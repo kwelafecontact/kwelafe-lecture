@@ -1,5 +1,5 @@
 /*!
- * KwFX Kolam v1.9 « Lapoud » (16 décembre 2026)
+ * KwFX Kolam v2.0 « Lapoud » (16 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Dessin de poudre colorée au sol, à la façon des kolams et rangolis : pétales pointus en couches, feuilles nervurées,
@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.9', TAU = Math.PI * 2;
+  var VERSION = '2.0', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -220,7 +220,7 @@
       var a = g.couches.slice().sort().join(), b = g.cibles.slice().sort().join(); return a === b;
     }
     function manque(g) { var r = g.cibles.slice(); g.couches.forEach(function (c) { var i = r.indexOf(c); if (i >= 0) r.splice(i, 1); }); return r; }
-    var grains = [], eclats = [], motes = [], ondes = [], vent = { phase: 0, t: o.vent ? o.vent * .6 : 0, fil: [] }, tAmb = 0;
+    var grains = [], eclats = [], motes = [], ondes = [], vent = { phase: 0, t: o.vent ? o.vent * .6 : 0, fil: [] }, tAmb = 0, brise = [], tBr = 6;
     if (o.poesie) for (var im = 0; im < 16; im++) motes.push({ x: Math.random() * W, y: Math.random() * W, v: .3 + Math.random() * .7, ph: Math.random() * 6.28, r: 1.2 + Math.random() * 2.4 });
     /* traçage à la craie (option trace) : avant de verser la poudre, on cerne la partie avec de la farine blanche en glissant le doigt sur ses points de repère (les pulli) */
     function ordrePts(g) {
@@ -406,6 +406,7 @@
         var gm = ctx.createRadialGradient(ptr[0], ptr[1], 0, ptr[0], ptr[1], R * .04); gm.addColorStop(0, '#ffffffcc'); gm.addColorStop(.4, verseC); gm.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = .7; ctx.fillStyle = gm; ctx.beginPath(); ctx.arc(ptr[0], ptr[1], R * .04, 0, TAU); ctx.fill();
       }
       for (i = grains.length - 1; i >= 0; i--) { var gr = grains[i]; gr.vy += R * 2.6 * dt; gr.y += gr.vy * dt; if (gr.y >= gr.cible) { grains.splice(i, 1); if (Math.random() < .5) eclats.push({ x: gr.x, y: gr.cible, vx: (Math.random() - .5) * R * .25, vy: -R * (.1 + Math.random() * .2), t: 0, vie: .3, c: gr.c, r: gr.r * .8 }); continue; } ctx.globalAlpha = .95; ctx.fillStyle = gr.c; ctx.beginPath(); ctx.arc(gr.x, gr.y, gr.r, 0, TAU); ctx.fill(); }
+      for (i = brise.length - 1; i >= 0; i--) { var bs = brise[i]; bs.t += dt; if (bs.t > bs.vie) { brise.splice(i, 1); continue; } if (bs.t < 0) continue; bs.vy += (-R * .03 - bs.vy) * dt * .8; bs.x += (bs.vx + Math.sin(bs.t * 5 + bs.ph) * R * .03) * dt; bs.y += (bs.vy + Math.cos(bs.t * 4 + bs.ph) * R * .02) * dt; ctx.globalAlpha = Math.max(0, 1 - bs.t / bs.vie) * .9; ctx.fillStyle = bs.c; ctx.beginPath(); ctx.arc(bs.x, bs.y, bs.r, 0, TAU); ctx.fill(); }
       for (i = eclats.length - 1; i >= 0; i--) { var ec = eclats[i]; ec.t += dt; if (ec.t > ec.vie) { eclats.splice(i, 1); continue; } ec.vy += R * 1.6 * dt; ec.x += ec.vx * dt; ec.y += ec.vy * dt; ctx.globalAlpha = 1 - ec.t / ec.vie; ctx.fillStyle = ec.c; ctx.beginPath(); ctx.arc(ec.x, ec.y, ec.r, 0, TAU); ctx.fill(); }
       for (i = ondes.length - 1; i >= 0; i--) { var on = ondes[i]; on.t += dt; if (on.t > 1.1) { ondes.splice(i, 1); continue; } ctx.globalAlpha = .5 * (1 - on.t / 1.1); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = R * .012; ctx.beginPath(); ctx.arc(on.x, on.y, R * .05 + on.t * R * .22, 0, TAU); ctx.stroke(); }
       if (vent.phase === 1) { ctx.globalAlpha = .18 + .12 * Math.sin(tAmb * 9); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; for (i = 0; i < 6; i++) { var yy = (i + .5) * W / 6 + Math.sin(tAmb * 2 + i) * 6; ctx.beginPath(); ctx.moveTo(W * .02, yy); ctx.lineTo(W * .14, yy); ctx.stroke(); } }
@@ -427,8 +428,17 @@
         else if (vent.phase === 1 && vent.t > 2) { vent.phase = 2; vent.t = 0; if (o.souffle) o.souffle('souffle'); G.forEach(function (h) { if (h.fill) { h.fill.p *= .35; sale = true; } }); for (var iv = 0; iv < 26; iv++) vent.fil.push({ x: -R * .1, y: Math.random() * W, v: W * (1.1 + Math.random()), l: R * (.1 + Math.random() * .2) }); }
         else if (vent.phase === 2 && vent.t > .9) { vent.phase = 0; vent.t = 0; if (o.souffle) o.souffle('calme'); }
       }
+      /* une petite brise : de temps en temps quelques grains de poudre quittent le dessin et s'envolent (option brise, par défaut avec poesie) */
+      if (o.brise !== false && o.poesie && !fini) {
+        tBr -= dt;
+        if (tBr <= 0) {
+          tBr = 7 + Math.random() * 7; var po = G.filter(function (h) { return h.pose; });
+          if (po.length) { var hg = po[Math.floor(Math.random() * po.length)], cg = centre(hg), n2 = 14 + Math.floor(Math.random() * 10), sens = Math.random() < .5 ? -1 : 1;
+            for (var ib2 = 0; ib2 < n2; ib2++) brise.push({ x: cg[0] + (Math.random() - .5) * R * .12, y: cg[1] + (Math.random() - .5) * R * .12, vx: sens * R * (.16 + Math.random() * .22), vy: -R * (.06 + Math.random() * .14), t: -Math.random() * .5, vie: 2.2 + Math.random() * 1.2, c: hg.pose, r: R * (.0055 + Math.random() * .005), ph: Math.random() * 6.28 }); }
+        }
+      }
       G.forEach(function (h) { if (h.flash > 0) { h.flash = Math.max(0, h.flash - dt); sale = true; } });
-      var anim = eclats.length || grains.length || ondes.length || motes.length || vent.fil.length || vent.phase === 1;
+      var anim = eclats.length || grains.length || brise.length || ondes.length || motes.length || vent.fil.length || vent.phase === 1;
       if (fini) {
         rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); sol(ctx); chalkB(ctx); plein.dessiner(ctx, 1); chalkB(ctx, S); ctx.globalAlpha = 1;
         if (rev >= 1) { raf = 0; if (o.fin) setTimeout(o.fin, 500); return; }
@@ -447,7 +457,7 @@
         return { couleur: couleurs.indexOf(manque(g)[0] || g.couleur), x: a[0], y: a[1], echelle: R, trace: g.traced ? null : g.pts.concat([g.pts[0]]) }; } }
       return null;
     }
-    return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, indice: indice, stocks: function () { return couleurs.map(function (k) { return stock[k]; }); }, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
+    return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, indice: indice, brise: function () { tBr = 0; }, stocks: function () { return couleurs.map(function (k) { return stock[k]; }); }, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
   }
 
   var API = { regions: regions, coloriage: coloriage, version: VERSION, palettes: PALETTES, plan: plan, creer: creer, floraison: floraison, nomsPalettes: function () { return Object.keys(PALETTES); } };
