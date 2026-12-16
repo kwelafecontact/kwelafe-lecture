@@ -1,68 +1,85 @@
-/* Schémas 2D à plat du cours « Les cyclones à La Réunion » (Kwélafé Éducation). Dessins simplifiés, pas à l'échelle. */
+/* Schémas du cours « Les cyclones à La Réunion » (Kwélafé Éducation). Illustrations (dossier img/) avec zones cliquables posées dessus. Illustrations, pas à l'échelle. */
 (function(){
-var VB='viewBox="0 0 480 300"';
-function svg(inner,label){return '<svg '+VB+' role="img" aria-label="'+label+'">'+inner+'</svg>'}
-function R(x,y,w,h,f,s,rx){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||0)+'" fill="'+f+'"'+(s?' stroke="'+s+'" stroke-width="1.6"':'')+'/>'}
-function P(d,f,s,w){return '<path d="'+d+'" fill="'+f+'"'+(s?' stroke="'+s+'" stroke-width="'+(w||1.6)+'" stroke-linejoin="round"':'')+'/>'}
-function C(x,y,r,f,s){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"'+(s?' stroke="'+s+'" stroke-width="1.5"':'')+'/>'}
-function T(x,y,t,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.s||13)+'" font-weight="'+(o.w||700)+'" fill="'+(o.c||'#3a2a22')+'" text-anchor="'+(o.a||'middle')+'" stroke="'+(o.hc||'#fff')+'" stroke-width="'+(o.h===0?0:3.2)+'" paint-order="stroke" stroke-linejoin="round">'+t+'</text>'}
-function line(x1,y1,x2,y2,c,w,d){return '<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+(c||'#3a2a22')+'" stroke-width="'+(w||1.6)+'" fill="none" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'}
-function arrow(x1,y1,x2,y2,c,w,d){var a=Math.atan2(y2-y1,x2-x1),h=9,f=function(n){return Math.round(n*10)/10};
-  return line(x1,y1,x2,y2,c,w||3,d)+'<path d="M'+x2+' '+y2+' L'+f(x2-h*Math.cos(a-.5))+' '+f(y2-h*Math.sin(a-.5))+' M'+x2+' '+y2+' L'+f(x2-h*Math.cos(a+.5))+' '+f(y2-h*Math.sin(a+.5))+'" stroke="'+(c||'#3a2a22')+'" stroke-width="'+(w||3)+'" fill="none" stroke-linecap="round"/>'}
+function svg(img,inner,label,W,H){var sc=480/W,vh=Math.round(H*sc*10)/10;return '<svg viewBox="0 0 480 '+vh+'" role="img" aria-label="'+label+'"><image href="img/'+img+'.webp" xlink:href="img/'+img+'.webp" x="0" y="0" width="480" height="'+vh+'" preserveAspectRatio="xMidYMid slice"/><g transform="scale('+Math.round(sc*10000)/10000+')">'+inner+'</g></svg>'}
+function poly(pts){return '<polygon class="zf" points="'+pts+'" fill="#fff" fill-opacity="0"/>'}
+function zpath(d){return '<path class="zf" fill-rule="evenodd" d="'+d+'" fill="#fff" fill-opacity="0"/>'}
 function z(id,inner){return '<g class="z" data-z="'+id+'">'+inner+'</g>'}
+function txt(x,y,t,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+s+'" font-weight="'+(o.w||700)+'" fill="'+(o.c||'#3a2a22')+'" text-anchor="'+(o.a||'middle')+'">'+t+'</text>'}
+function R(x,y,w,h,f,s,rx,sw){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||0)+'" fill="'+f+'"'+(s?' stroke="'+s+'" stroke-width="'+(sw||3)+'"':'')+'/>'}
+function ell(cx,cy,rx,ry){var r='M'+(cx-rx)+' '+cy+' a'+rx+' '+ry+' 0 1 0 '+(2*rx)+' 0 a'+rx+' '+ry+' 0 1 0 '+(-2*rx)+' 0 Z';return r}
+/* étiquette : nom (masqué pendant les activités) ou texte utile (fix) */
+function pill(x,y,l1,l2,o){o=o||{};var f1=o.s||50,f2=o.s2||38,L=l2?(Array.isArray(l2)?l2:[l2]):[],n=L.length,mx=0;L.forEach(function(t){mx=Math.max(mx,t.length*f2*.5)});
+  var w=Math.max(l1.length*f1*.56,mx)+64,h=f1+n*(f2+8)+(n?44:40);
+  var r='<g class="'+(o.fix?'fix':'lab')+'" pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" rx="'+Math.min(h/2,34)+'" fill="rgba(255,253,245,.93)" stroke="#3a2a22" stroke-width="3"/>';
+  var ty=y-h/2+f1+18;
+  r+=txt(x,ty,l1,f1);
+  L.forEach(function(t,i){r+=txt(x,ty+(i+1)*(f2+8)-2,t,f2,{w:600})});
+  return r+'</g>'}
+function line(x1,y1,x2,y2){return '<path class="lab" d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="#fffdf5" stroke-width="9" stroke-linecap="round" stroke-dasharray="3 18" fill="none" pointer-events="none"/>'}
 var S={},K={};
-var PAPIER='#fbf7ec';
-function carte(x,y,w,h,id,f,t1,t2,t3){return z(id,R(x,y,w,h,f,'#3a2a22',14)+T(x+w/2,y+h*.4,t1,{s:t3||26,h:0})+T(x+w/2,y+h*.72,t2,{s:11.5,w:600,h:0}))}
 
-/* 1. Anatomie d'un cyclone, vue du dessus */
-S.anatomie=svg(R(-10,-10,500,320,'#cfe7f2')+
- z('bandes',C(160,160,122,'#f4f7fa','#7a98b0')+C(160,160,96,'none','#aac0d0')+T(160,64,'Bandes de pluie',{s:11.5,h:0}))+
- z('mur',C(160,160,66,'#b6c4d0','#5a7488')+T(160,106,'Mur de l\'œil',{s:11,h:0}))+
- z('oeil',C(160,160,26,'#8fd3e8','#2a6a98')+T(160,164,'Œil',{s:12,h:0}))+
- T(310,92,'Œil',{s:13,a:'start',h:0})+T(310,108,'calme trompeur',{s:11,a:'start',w:600,h:0})+line(300,100,186,156,'#3a2a22',1.4,'3 4')+
- T(310,160,'Mur de l\'œil',{s:13,a:'start',h:0})+T(310,176,'vents et pluies',{s:11,a:'start',w:600,h:0})+T(310,190,'les plus violents',{s:11,a:'start',w:600,h:0})+line(300,166,224,160,'#3a2a22',1.4,'3 4')+
- T(310,236,'Bandes de nuages',{s:13,a:'start',h:0})+T(310,252,'qui apportent la pluie',{s:11,a:'start',w:600,h:0})+line(300,240,250,214,'#3a2a22',1.4,'3 4')+
- T(240,22,'Un cyclone vu du ciel',{s:15}),'Cyclone vu du dessus : œil, mur de l\'œil, bandes de pluie');
-K.anatomie=['Un cyclone vu du ciel','Au centre, l\'œil est calme en apparence. Autour, le mur de l\'œil concentre les vents et les pluies les plus violents, puis viennent les bandes de nuages. Dessin simplifié.'];
+/* 1. Anatomie d'un cyclone, vu du ciel */
+S.anatomie=svg('anatomie',
+ z('bandes',zpath('M0 0 H1586 V992 H0 Z '+ell(735,440,430,350)+' '+ell(1445,850,130,100)))+
+ z('mur',zpath(ell(735,440,430,350)+' '+ell(705,430,85,72)))+
+ z('oeil',poly('705,350 760,365 790,420 770,480 705,505 645,485 620,430 645,375'))+
+ line(1000,330,775,415)+pill(1130,300,'Œil','calme trompeur',{s:48})+
+ line(520,690,600,610)+pill(420,760,'Mur de l\'œil','vents les plus violents',{s:48})+
+ pill(1250,110,'Bandes de nuages','qui apportent la pluie',{s:44}),
+ 'Cyclone vu du ciel : œil, mur de l\'œil, bandes de pluie',1586,992);
+K.anatomie=['Un cyclone vu du ciel','Au centre, l\'œil est calme en apparence. Autour, le mur de l\'œil concentre les vents et les pluies les plus violents, puis viennent les bandes de nuages. Illustration, pas à l\'échelle.'];
 
-/* 2. Saison, mer chaude, vents */
+/* 2. Quand et comment ? */
 (function(){var m=['J','F','M','A','M','J','J','A','S','O','N','D'],h='',i;
- for(i=0;i<12;i++){var on=(i<4||i>9);h+=R(24+i*36,40,34,34,on?'#f0903a':'#e9e4d6','#3a2a22',6)+T(41+i*36,63,m[i],{s:13,h:0,c:on?'#fff':'#3a2a22'})}
- var bars=[[250,40,'100','arbres','déracinés'],[305,70,'150','rafales','du cœur'],[360,100,'212','très','intense'],[415,130,'277','record','2002']],b='';
- for(i=0;i<4;i++){var q=bars[i];b+=R(q[0],262-q[1],46,q[1],'#b4412f','#3a2a22',4)+T(q[0]+23,256-q[1],q[2],{s:12,h:0})+T(q[0]+23,277,q[3],{s:10.5,w:600,h:0})+T(q[0]+23,290,q[4],{s:10.5,w:600,h:0})}
- S.saison=svg(R(-10,-10,500,320,'#e6f1f8')+z('saison',h+T(240,98,'Nov. à avril environ : l\'été austral',{s:12,h:0}))+
-  z('mer',R(70,140,26,110,'#fff','#3a2a22',13)+C(83,258,20,'#d9473d','#3a2a22')+R(77,190,12,62,'#d9473d')+T(83,128,'26,5 °C',{s:13,h:0})+T(83,292,'Mer chaude',{s:11.5,h:0})+T(160,200,'au moins',{s:11,w:600,h:0})+T(160,216,'sur ~50 m',{s:11,w:600,h:0}))+
-  z('vent',b+T(340,134,'Vent en km/h',{s:12,h:0}))+T(240,22,'Quand et comment ?',{s:15}),'Mois de la saison cyclonique, température de la mer et échelle du vent')})();
-K.saison=['Quand et comment ?','Les cyclones se forment surtout de novembre à avril, quand la mer dépasse 26,5 °C. Le vent se mesure en km/h : 100 km/h déracine des arbres, 277 km/h est la rafale record de l\'île. Dessin simplifié.'];
+ for(i=0;i<12;i++){var on=(i<4||i>9);h+=R(785+i*64,90,58,62,on?'#f0903a':'#e9e4d6','#3a2a22',10,3)+txt(814+i*64,134,m[i],38,{c:on?'#fff':'#3a2a22'})}
+ var bars=[[900,60,'100'],[1060,95,'150'],[1220,135,'212'],[1380,175,'277']],b='';
+ for(i=0;i<4;i++){var q=bars[i];b+=R(q[0],930-q[1],110,q[1],'#b4412f','#3a2a22',8,3)+txt(q[0]+55,930-q[1]-14,q[2],40)}
+ S.saison=svg('saison',
+  z('saison',R(770,50,810,190,'rgba(255,253,245,.92)','#3a2a22',26,4)+h+txt(1175,214,'Novembre à avril environ',34,{w:600})+'<polygon class="zf" points="770,50 1580,50 1580,240 770,240" fill="#fff" fill-opacity="0"/>')+
+  z('mer',R(1220,270,350,310,'rgba(255,253,245,.92)','#3a2a22',26,4)+R(1380,290,34,180,'#fff','#3a2a22',17,3)+R(1389,390,16,92,'#d9473d')+'<circle cx="1397" cy="494" r="30" fill="#d9473d" stroke="#3a2a22" stroke-width="3"/>'+'<g class="lab">'+txt(1397,570,'26,5 °C',42)+'</g>'+'<polygon class="zf" points="1220,270 1570,270 1570,580 1220,580" fill="#fff" fill-opacity="0"/>')+
+  z('vent',R(860,610,720,350,'rgba(255,253,245,.92)','#3a2a22',26,4)+b+'<g class="fix">'+txt(1220,664,'Vitesse du vent (km/h)',36,{w:600})+'</g>'+'<polygon class="zf" points="860,610 1580,610 1580,960 860,960" fill="#fff" fill-opacity="0"/>'),
+  'Mois de la saison cyclonique, température de la mer et échelle du vent',1585,992)})();
+K.saison=['Quand et comment ?','Les cyclones se forment surtout de novembre à avril, quand la mer dépasse 26,5 °C. Le vent se mesure en km/h : 100 km/h déracine des arbres, 277 km/h est la rafale record de l\'île. Illustration, pas à l\'échelle.'];
 
 /* 3. Records de pluie */
-(function(){var rows=[['j1','24 heures',106,'1 825 mm','cyclone Denise, 1966'],['j3','72 heures',228,'3 929 mm','cyclone Gamède, 2007'],['j10','10 jours',330,'5 678 mm','cyclone Hyacinthe, 1980']],h='',i;
- for(i=0;i<3;i++){var r=rows[i],y=48+i*84;h+=z(r[0],R(30,y+14,r[2],36,'#4a8ab8','#2a6a98',6)+T(30,y+8,r[1]+' · '+r[4],{s:12,a:'start',h:0})+T(30+r[2]+8,y+39,r[3],{s:13,a:'start',h:0}))}
- S.records=svg(R(-10,-10,500,320,'#e6f1f8')+h+T(240,22,'Records de pluie à La Réunion',{s:15}),'Trois records de pluie : 24 heures, 72 heures et 10 jours')})();
-K.records=['Records de pluie','1 825 mm en 24 heures (Denise, 1966), 3 929 mm en 72 heures (Gamède, 2007), 5 678 mm en 10 jours (Hyacinthe, 1980). Les barres montrent la quantité relative. Dessin simplifié.'];
+S.records=svg('records',
+ z('j1',poly('220,245 500,245 440,340 435,840 460,885 260,885 290,840 285,340'))+
+ z('j3',poly('650,245 920,245 860,350 860,840 890,885 685,885 715,840 715,350'))+
+ z('j10',poly('1075,245 1345,245 1285,345 1285,840 1315,885 1110,885 1140,840 1140,345'))+
+ pill(360,175,'24 heures',null,{s:46,fix:1})+pill(785,175,'72 heures',null,{s:46,fix:1})+pill(1210,175,'10 jours',null,{s:46,fix:1})+
+ pill(360,925,'1 825 mm','Denise, 1966',{s:44,s2:32})+pill(785,925,'3 929 mm','Gamède, 2007',{s:44,s2:32})+pill(1210,925,'5 678 mm','Hyacinthe, 1980',{s:44,s2:32}),
+ 'Trois pluviomètres : records de pluie sur 24 heures, 72 heures et 10 jours',1585,992);
+K.records=['Records de pluie','1 825 mm en 24 heures (Denise, 1966), 3 929 mm en 72 heures (Gamède, 2007), 5 678 mm en 10 jours (Hyacinthe, 1980). Plus le pluviomètre est rempli, plus il est tombé d\'eau. Illustration, pas à l\'échelle.'];
 
 /* 4. Les cinq alertes */
-(function(){var a=[['jaune','#f2d04a','Pré-alerte','jaune','Je m\'informe','','#3a2a22'],['orange','#f0903a','Alerte','orange','Je me','prépare','#3a2a22'],['rouge','#d9473d','Alerte','rouge','Je me','confine','#fff'],['violette','#8a4fb0','Alerte','violette','Je reste','confiné','#fff'],['sauve','#6aa86a','Phase de','sauvegarde','J\'attends','les consignes','#fff']],h='',i;
- for(i=0;i<5;i++){var q=a[i],x=14+i*92,ht=70+i*20;h+=z(q[0],R(x,250-ht,84,ht,q[1],'#3a2a22',10)+T(x+42,250-ht+26,q[2],{s:12,h:0,c:q[6]})+T(x+42,250-ht+44,q[3],{s:12.5,h:0,c:q[6]}))+T(x+42,268,q[4],{s:10.5,w:600,h:0})+(q[5]?T(x+42,281,q[5],{s:10.5,w:600,h:0}):'')}
- S.alertes=svg(R(-10,-10,500,320,'#fbf7ec')+h+T(240,22,'Les cinq phases d\'alerte cyclonique',{s:15}),'Cinq phases : pré-alerte jaune, orange, rouge, violette, sauvegarde')})();
-K.alertes=['Les cinq alertes','Pré-alerte jaune (je m\'informe), alerte orange (je me prépare), alerte rouge (je me confine), alerte violette (je reste confiné), puis phase de sauvegarde (j\'attends les consignes). Dessin simplifié.'];
+S.alertes=svg('alertes',
+ z('jaune',poly('85,185 365,185 365,445 112,445 112,885 85,885'))+
+ z('orange',poly('375,195 655,195 655,445 405,445 405,885 375,885'))+
+ z('rouge',poly('675,195 960,195 960,445 705,445 705,885 675,885'))+
+ z('violette',poly('965,195 1260,195 1260,445 995,445 995,885 965,885'))+
+ z('sauve',poly('1265,195 1575,195 1575,455 1295,455 1295,885 1265,885'))+
+ pill(250,540,'Pré-alerte','jaune',{s:44})+pill(525,540,'Alerte','orange',{s:44})+pill(820,540,'Alerte','rouge',{s:44})+pill(1115,540,'Alerte','violette',{s:44})+pill(1410,540,'Phase de','sauvegarde',{s:44})+
+ pill(250,690,'Je','m\'informe',{s:40,fix:1})+pill(525,690,'Je me','prépare',{s:40,fix:1})+pill(820,690,'Je me','confine',{s:40,fix:1})+pill(1115,690,'Je reste','confiné',{s:40,fix:1})+pill(1410,690,'J\'attends','les consignes',{s:40,fix:1}),
+ 'Cinq phases : pré-alerte jaune, orange, rouge, violette, sauvegarde',1586,992);
+K.alertes=['Les cinq alertes','Pré-alerte jaune (je m\'informe), alerte orange (je me prépare), alerte rouge (je me confine), alerte violette (je reste confiné), puis phase de sauvegarde (j\'attends les consignes). Illustration.'];
 
-/* 5. Kit, kaz et cour */
-S.kit=svg(R(-10,-10,500,320,'#e6f1f8')+R(-10,236,500,80,'#8aa86a')+
- z('kaz',R(20,130,140,106,'#f3e2c0','#3a2a22',4)+P('M10 132 L90 76 L170 132 Z','#b4412f','#3a2a22')+R(70,176,40,60,'#8a5a3a','#3a2a22',3)+R(34,152,30,26,'#9cc4dc','#3a2a22',2)+R(116,152,30,26,'#9cc4dc','#3a2a22',2)+T(90,258,'La kaz fermée',{s:12,h:0}))+
- z('kit',R(196,150,104,96,'#fff','#3a2a22',10)+R(196,150,104,20,'#f0903a','#3a2a22',8)+T(248,165,'Mon kit',{s:12,h:0,c:'#fff'})+T(248,188,'Eau · Lampe',{s:11,w:600,h:0})+T(248,204,'Radio · Piles',{s:11,w:600,h:0})+T(248,220,'Médicaments',{s:11,w:600,h:0})+T(248,236,'Papiers',{s:11,w:600,h:0})+T(248,262,'Le kit',{s:12,h:0}))+
- z('cour',R(330,206,60,30,'#c88a4a','#3a2a22',3)+R(336,176,48,32,'#c88a4a','#3a2a22',3)+C(430,214,18,'#d98a6a','#3a2a22')+R(414,226,32,10,'#a85a3a','#3a2a22',2)+T(390,258,'La cour rangée',{s:12,h:0}))+
- T(240,22,'Avant l\'alerte rouge',{s:15})+line(344,100,416,100,'#c0504a',3,'4 6')+T(380,92,'le vent emporte',{s:10.5,w:600,h:0})+T(380,116,'ce qui n\'est pas rangé',{s:10.5,w:600,h:0}),'Kaz fermée, kit de secours et cour rangée');
-K.kit=['Préparer la famille','Avant l\'alerte, on prépare un kit, on ferme la kaz et on range ou attache ce que le vent peut emporter. Dessin simplifié.'];
+/* 5. Préparer la famille */
+S.kit=svg('kit',
+ z('kit',poly('0,0 665,0 545,793 0,793'))+
+ z('cour',poly('690,0 1355,0 1225,793 565,793'))+
+ z('kaz',poly('1375,0 1983,0 1983,793 1245,793'))+
+ pill(300,95,'Le kit',null,{s:60})+pill(1000,95,'La cour rangée',null,{s:60})+pill(1680,95,'La kaz fermée',null,{s:60}),
+ 'Kit de secours, cour rangée et kaz fermée',1983,793);
+K.kit=['Préparer la famille','Avant l\'alerte, on prépare un kit, on range ou on attache ce que le vent peut emporter et on ferme la kaz. Illustration.'];
 
 /* 6. Après le cyclone */
-function pers(x,y,c){return C(x,y,10,'#e8b890','#3a2a22')+P('M'+(x-14)+' '+(y+44)+' L'+(x-10)+' '+(y+14)+' L'+(x+10)+' '+(y+14)+' L'+(x+14)+' '+(y+44)+' Z',c,'#3a2a22')}
-S.apres=svg(R(-10,-10,500,320,'#e6f1f8')+R(-10,236,500,80,'#8aa86a')+
- z('ravine',P('M20 236 L60 150 L130 150 L170 236 Z','#8a6a3a','#3a2a22')+P('M44 236 L70 170 L120 170 L146 236 Z','#5aa8d6','#2a6a98')+line(60,200,130,200,'#c0504a',4)+T(95,142,'Ravine en crue',{s:12,h:0})+T(95,258,'Je ne la traverse pas',{s:11.5,h:0}))+
- z('fil',R(228,70,10,166,'#7a5a3a','#3a2a22',2)+line(190,92,276,92,'#3a2a22',3)+P('M238 94 C260 140 280 190 330 232','none','#3a2a22',3)+P('M320 224 L336 240 M336 224 L320 240','none','#d9473d',3)+T(268,60,'Fil à terre',{s:12,h:0})+T(280,258,'Je m\'éloigne, je préviens',{s:11.5,h:0}))+
- z('voisin',pers(380,170,'#f0903a')+pers(420,176,'#6aa86a')+P('M394 196 L406 196','none','#3a2a22',3)+T(400,258,'J\'aide mes voisins',{s:11.5,h:0})+T(400,150,'Solidarité',{s:12,h:0}))+
- T(240,22,'Après le passage du cyclone',{s:15}),'Après le cyclone : ravine en crue, fil à terre, entraide');
-K.apres=['Après le cyclone','On ne traverse pas une ravine en crue, on s\'éloigne d\'un fil électrique à terre et on aide ses voisins. Dessin simplifié.'];
+S.apres=svg('apres',
+ z('ravine',poly('0,0 705,0 530,793 0,793'))+
+ z('fil',poly('730,0 1350,0 1215,793 555,793'))+
+ z('voisin',poly('1375,0 1983,0 1983,793 1230,793'))+
+ pill(330,720,'Ravine en crue',null,{s:56})+pill(1000,720,'Fil à terre',null,{s:56})+pill(1680,725,'Entraide',null,{s:56}),
+ 'Après le cyclone : ravine en crue, fil à terre, entraide',1983,793);
+K.apres=['Après le cyclone','On ne traverse pas une ravine en crue, on s\'éloigne d\'un fil électrique à terre et on aide ses voisins. Illustration.'];
 
 window.KW_SCHEMAS=S;window.KW_LEG=K;
 })();

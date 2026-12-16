@@ -146,7 +146,15 @@ td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-widt
 @media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
 header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
 .schema svg text{pointer-events:none}
-.schema svg ellipse[fill="#000"]{display:none}</style>
+.schema svg ellipse[fill="#000"]{display:none}
+.schema .z .zf{transition:fill-opacity .15s;stroke-linejoin:round}
+.schema .z:hover .zf{fill-opacity:.22}
+.schema .z.bon .zf{fill:#2f8a3a;fill-opacity:.3;stroke-width:14}
+.schema .z.pas .zf{fill:#c9533d;fill-opacity:.3;stroke-width:14}
+.schema .z text{stroke:none}
+.schema .z.bon>rect:first-child{stroke:#2f8a3a;stroke-width:12}
+.schema .z.pas>rect:first-child{stroke:#c9533d;stroke-width:12}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -337,6 +345,7 @@ var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3, un 
  'Les explications « les herbivores broutent les algues » et « le corail mort se couvre d\'algues » sont des repères pédagogiques.',
  'Les règles de la réserve (pêche, zones, interdictions) changent : toujours donner celles de la Réserve marine et de la préfecture de l\'année en cours. Le cours ne traite ni des consignes de baignade ni du risque requin.',
  'Les liens avec les programmes de cycle 3 (sciences, géographie, EMC) sont à confirmer avec les textes en vigueur.',
+ 'Les illustrations (dossier img/) ont été créées avec ChatGPT : à relire pour l\'exactitude des aspects et des détails. Dans l\'illustration de la réserve, l\'emplacement des trois niveaux est simplifié, ce n\'est pas une carte.',
  'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
 
 /* ---------- État ---------- */
