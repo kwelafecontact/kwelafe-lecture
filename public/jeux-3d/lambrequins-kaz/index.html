@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kaz lontan : les lambrequins</title>
+<meta name="claude:search" content="Kaz lontan : les lambrequins. Redonne sa dentelle de bois à une case créole en glissant les pièces à leur place. 150 niveaux, cinq mécaniques : les pièces, le rythme, le miroir, la pièce abîmée, les bardeaux.">
+<style>
+:root{--bleu:#1f6fb5;--jaune:#f4c20d;--rouge:#d7263d;--vert:#2e9e5b;--nuit:#12213a;--creme:#fff3d6;--prune:#8e2f6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nuit);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+#app{position:fixed;inset:0;background:radial-gradient(circle at 12% 8%,#f6d6e8 0,transparent 45%),radial-gradient(circle at 92% 92%,#d4ecff 0,transparent 45%),#fff3d6}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.btn{border:0;border-radius:16px;padding:12px 20px;font:700 clamp(15px,2.4vmin,20px) inherit;font-family:inherit;color:#fff;background:var(--bleu);box-shadow:0 4px 0 #0f4678;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4678}
+.btn.r{background:var(--rouge);box-shadow:0 4px 0 #8f1425}.btn.v{background:var(--vert);box-shadow:0 4px 0 #1b6a3b}.btn.p{background:var(--prune);box-shadow:0 4px 0 #5a1b44}
+.btn.j{background:var(--jaune);color:var(--nuit);box-shadow:0 4px 0 #a98505}.btn.s{padding:8px 14px;font-size:clamp(13px,2vmin,17px)}
+.foot{flex:none;text-align:center;font-size:12px;color:#5b4d33;padding-top:4px}
+#menu{align-items:center;justify-content:center;text-align:center;gap:clamp(6px,1.8vmin,16px)}
+#menu h1{margin:0;font-size:clamp(30px,8vmin,68px);letter-spacing:1px;color:var(--nuit);text-shadow:3px 3px 0 var(--jaune)}
+#menu .sub{max-width:34em;font-size:clamp(13px,2.2vmin,19px);margin:0;color:#3d3220}
+#hero{flex:none}
+#flag{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(26px,env(safe-area-inset-right));width:clamp(70px,13vmin,120px);text-align:center;font-size:12px;font-weight:700}
+#flag svg{width:100%;display:block;border-radius:4px;box-shadow:0 2px 6px #0004}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#tot{font-weight:700;font-size:clamp(14px,2.4vmin,19px)}
+.top{flex:none;display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:48px}
+.top h2{margin:0;font-size:clamp(18px,3.2vmin,28px);text-align:center;flex:1}
+#tabs{flex:none;display:flex;gap:8px;justify-content:center;padding:8px 0}
+#tabs .btn{opacity:.55}#tabs .btn.on{opacity:1}
+#lgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-content:center;padding:4px 0}
+.tile{position:relative;border:0;border-radius:12px;padding:0;background:none;cursor:pointer;aspect-ratio:1;max-height:100%}
+.tile img{position:absolute;left:6.5%;top:0;width:87%;height:100%;object-fit:cover;opacity:.9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.tile span{position:absolute;inset:auto 0 30% 0;font:800 clamp(15px,3.2vmin,26px) inherit;font-family:inherit;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000}
+.tile i{position:absolute;left:0;right:0;bottom:12%;font-style:normal;font-size:clamp(9px,1.7vmin,13px);color:#ffe27a;text-shadow:0 0 3px #000,0 0 2px #000;letter-spacing:1px}
+#hud{flex:none;display:flex;align-items:center;gap:12px;min-height:46px}
+#hud .t{flex:1;text-align:center;line-height:1.15}
+#hud .t b{font-size:clamp(16px,3vmin,26px);display:block}
+#hud .t small{font-size:clamp(12px,2.1vmin,17px);color:#4a3d27;display:block}
+#hud .lc{display:flex;align-items:center;gap:4px;font-weight:800;min-width:56px;justify-content:flex-end}
+#hud .lc svg{width:24px;height:24px}
+#board{flex:1;min-height:0;display:flex;gap:12px;padding:6px 0;position:relative}
+.panel{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:16px;background:#ffffff88;border:2px dashed #c9a85a;padding:4px}
+.panel>em{position:absolute;top:4px;left:10px;font-size:11px;font-style:normal;color:#7a6431;font-weight:700}
+.bar{position:absolute;left:10px;right:10px;bottom:6px;height:8px;border-radius:5px;background:#0002;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--vert);transform-origin:left}
+.ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ctl span{font-weight:700;font-size:clamp(12px,2vmin,16px)}
+/* fenêtre */
+#modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#12213a99;z-index:30;padding:20px}
+#modal.on{display:flex}
+#mc{background:#fffaf0;border-radius:22px;border:4px solid var(--jaune);padding:clamp(14px,3vmin,26px);max-width:min(92vw,560px);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 10px 30px #0008}
+#mc h3{margin:0 0 6px;font-size:clamp(20px,3.6vmin,30px)}
+#mc .st{font-size:clamp(30px,6vmin,48px);color:var(--jaune);text-shadow:0 2px 0 #a98505;letter-spacing:4px}
+#mc .st .o{color:#d8cfae;text-shadow:none}
+#mc p{margin:8px 0;font-size:clamp(14px,2.4vmin,19px);line-height:1.35}
+#mc .fact{background:#f7e8f2;border-radius:14px;padding:10px 14px;text-align:left}
+#mc .fact b{color:var(--prune)}
+#mc .row{margin-top:10px}
+.letchi{position:fixed;z-index:40;width:64px;height:64px;left:-80px;cursor:pointer;animation:fly 11s linear forwards;filter:drop-shadow(0 0 10px #ffd34e) drop-shadow(0 0 4px #fff)}
+.letchi svg{width:100%;height:100%;animation:wob 1s ease-in-out infinite}
+@keyframes fly{to{left:calc(100vw + 40px)}}
+@keyframes wob{50%{transform:translateY(-14px) rotate(8deg)}}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 18px;border-radius:14px;z-index:60;font-weight:700;display:none;text-align:center;max-width:80vw}
+.conf{position:fixed;z-index:35;width:10px;height:14px;pointer-events:none;animation:cf 1.3s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.tile img{left:0;width:100%;clip-path:none;border-radius:12px}
+.ctl{flex:none;min-height:44px}
+@media (orientation:portrait){#lgrid{grid-template-columns:repeat(5,1fr)}}
+.gh{position:fixed!important;z-index:50;pointer-events:none;filter:drop-shadow(0 8px 6px #0007);opacity:.96;margin:0!important}
+.no{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pu{to{opacity:.55}}
+.panel{overflow:hidden}
+
+/* décor vivant : un souffle d'alizé qui fait glisser la lumière, en permanence */
+#app::before{content:"";position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.35) 0,transparent 40%),radial-gradient(ellipse at 70% 65%,rgba(255,236,190,.28) 0,transparent 42%);animation:aliz 26s ease-in-out infinite alternate}
+@keyframes aliz{from{transform:translate3d(-4%,-2%,0)}to{transform:translate3d(4%,3%,0)}}
+.tile svg{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+
+#wall{position:relative;border-radius:14px;padding:calc(var(--u)*.22) calc(var(--u)*.3) calc(var(--u)*.3);background:linear-gradient(var(--roof) 0 14%,var(--wall) 14% 100%);box-shadow:inset 0 0 0 3px #0003,0 3px 8px #0005;display:flex;flex-direction:column;gap:calc(var(--u)*.1);align-items:center}
+#wall .rowb{display:flex;gap:calc(var(--u)*.08);justify-content:center}
+.sl{position:relative;width:var(--u);height:calc(var(--u)*1.1);border:2px dashed #fff7;border-radius:8px;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:center;background:#0002}
+.sl.sh{height:var(--u)}
+.sl svg{width:86%;height:94%;display:block;pointer-events:none}
+.sl .gst{opacity:.3}
+.sl.on{border-color:transparent;background:none}
+.sl.hot{border-color:#ffd34e;background:#ffd34e33}
+.sl.pulse{animation:pu .5s infinite alternate;border-color:#7fe0a2}
+.sl.lk svg{filter:drop-shadow(0 2px 0 #0004)}
+#tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:center;padding:6px;max-height:100%;overflow:hidden}
+.pc{position:relative;width:var(--v);height:calc(var(--v)*1.1);touch-action:none;cursor:grab;user-select:none;border-radius:10px;background:#fff8;border:2px solid #c9a85a;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.pc svg{width:84%;height:90%;pointer-events:none}
+.pc.used{visibility:hidden}
+.pc.pulse{animation:pu .5s infinite alternate;border-color:#3fb87a}
+.gh.pc{background:#fffc}
+#side{display:none}
+.info{display:none}
+
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="menu" class="screen on">
+  <div id="flag"></div>
+  <div id="hero"></div>
+  <h1>Kaz lontan : les lambrequins</h1>
+  <p class="sub">Redonne sa dentelle de bois à la case : glisse chaque pièce à sa place sur la façade.</p>
+  <div id="tot"></div>
+  <div class="row">
+   <button class="btn v" id="bPlay">Jouer</button>
+   <button class="btn" id="bLevels">150 niveaux</button>
+   <button class="btn j" id="bInfo">La case créole</button>
+   <button class="btn p" id="bGard">Ce que j'ai protégé</button>
+  </div>
+  <p class="sub" style="font-style:italic">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="levels" class="screen">
+  <div class="top"><button class="btn s" data-go="menu">Retour</button><h2>Les 150 niveaux</h2><span style="width:80px"></span></div>
+  <div id="tabs"></div>
+  <div id="lgrid"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="game" class="screen">
+  <div id="hud"><button class="btn s" id="bBack">Niveaux</button><div class="t"><b id="hT"></b><small id="hS"></small></div><div class="lc" id="hL"></div></div>
+  <div id="board"></div>
+  <div id="ctl" class="ctl"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <div id="modal"><div id="mc"></div></div>
+ <div id="toast"></div>
+</div>
+
+<script src="../commun/letchis-pont-studio.js" data-jeu="lambrequins-kaz"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script>
+"use strict";
+/* Noyau commun de la série Tapis mendiant 4 à 10 (16 décembre 2026) : outils, tissus, letchi, glisser. */
+const $=s=>document.querySelector(s);
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function mk(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const NL=150,mechOf=L=>(L-1)%5,tierOf=L=>Math.floor((L-1)/5);
+const PAL=['#1f6fb5','#f4c20d','#d7263d','#2e9e5b','#f28c28','#e75a9b','#7b4fa3','#fff3d6'];
+/* 40 tissus (WebP 160 px) : famille de motif de chacun */
+const GR=['floral','dots','floral','floral','uni','uni','floral','dots','floral','gingham','floral','uni','floral','dots','fruit','floral','swirl','floral','floral','floral','uni','swirl','floral','floral','floral','dots','floral','floral','floral','floral','swirl','dots','floral','floral','swirl','floral','gingham','floral','floral','dots'];
+const ALL=GR.map((g,i)=>({i,g}));
+const GNOM={floral:'à fleurs',dots:'à pois',uni:'uni',gingham:'à carreaux',fruit:'à fruits',swirl:'à spirales'};
+const pad=n=>String(n).padStart(2,'0');
+const imgOf=i=>`<img src="tissus/${pad(i)}.webp" alt="" draggable="false">`;
+const bgOf=i=>`url(tissus/${pad(i)}.webp)`;
+const LETCHI=`<svg viewBox="0 0 64 64"><path d="M32 12 C24 4 14 8 12 14 C20 14 26 16 32 20Z" fill="#2e9e5b"/><path d="M32 12 C40 4 50 8 52 14 C44 14 38 16 32 20Z" fill="#23864a"/><circle cx="32" cy="38" r="21" fill="#d7263d"/><circle cx="32" cy="38" r="21" fill="none" stroke="#8f1425" stroke-width="2"/>${[[22,30],[34,26],[42,36],[26,42],[38,48],[30,36],[20,40],[44,46]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="#f06a7a"/>`).join('')}<ellipse cx="25" cy="28" rx="6" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-30 25 28)"/></svg>`;
+const FLAG=`<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#2f7fd0"/><g fill="#f4c20d"><polygon points="45,24 8,6 22,2"/><polygon points="45,24 30,0 46,0"/><polygon points="45,24 54,0 72,0"/><polygon points="45,24 82,8 90,22"/><polygon points="45,24 2,22 0,36"/></g><polygon points="6,60 36,30 54,30 84,60" fill="#7a3b1c"/><polygon points="36,30 54,30 49,38 41,38" fill="#d7263d"/><path d="M45 36 L40 60 H50Z" fill="#d7263d"/><rect x="0" y="0" width="90" height="60" fill="none" stroke="#0004"/></svg>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600)}
+function confetti(){for(let i=0;i<46;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
+/* glisser : o.start(ev) au premier mouvement net, o.move(x,y), o.end(x,y,moved) au relâchement */
+function track(e,o){const x0=e.clientX,y0=e.clientY;let moved=false;
+ const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>(o.thr||8)){moved=true;o.start&&o.start(ev)}if(moved&&o.move)o.move(ev.clientX,ev.clientY,ev)};
+ const up=ev=>{rm();o.end&&o.end(ev.clientX,ev.clientY,moved,ev)};
+ const rm=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+/* fantôme qui suit le doigt : copie d'un élément, posée en fixe */
+function ghostOf(el,w,h){const g=el.cloneNode(true);g.classList.add('gh');g.style.width=(w||el.getBoundingClientRect().width)+'px';g.style.height=(h||el.getBoundingClientRect().height)+'px';g.style.margin='0';g.style.transform='';document.body.appendChild(g);return g}
+function ghostAt(g,x,y){g.style.left=(x-parseFloat(g.style.width)/2)+'px';g.style.top=(y-parseFloat(g.style.height)/2)+'px'}
+const hit=(el,x,y)=>{if(!el)return false;const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+const ctr=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function shake(el){if(!el)return;el.classList.remove('no');void el.offsetWidth;el.classList.add('no');setTimeout(()=>el.classList.remove('no'),400)}
+const landscape=()=>$('#game').clientWidth>$('#game').clientHeight*1.1;
+let relayout=null;window.addEventListener('resize',()=>{if(relayout)relayout()});
+/* étoiles : e = erreurs, n = nombre de gestes utiles */
+const starsOf=(e,n)=>e<=n*.35?3:e<=n*1.1?2:1;
+
+/* Kaz lontan : les lambrequins. On glisse chaque pièce de bois découpé à sa place sur la façade d'une case créole. */
+let S=null;
+const WALLS=['#2e7d6b','#2f6fa8','#b5452c','#c8872a','#7b4f9e','#3f8f4b'],ROOFS=['#6b3a2a','#4a4a55','#7a2f2f','#5a4a2a'];
+const PEND=[
+ '<path d="M12 8H48C48 40 40 62 30 76C20 62 12 40 12 8Z"/><circle cx="30" cy="26" r="4" class="ho"/>',
+ '<path d="M10 8H50V34L30 74L10 34Z"/><circle cx="30" cy="26" r="4" class="ho"/>',
+ '<path d="M8 8H52V34A11 11 0 0 1 30 34A11 11 0 0 1 8 34Z"/><circle cx="30" cy="22" r="4" class="ho"/>',
+ '<path d="M22 8H38V46L48 52L30 76L12 52L22 46Z"/>',
+ '<path d="M26 8H34V32H26Z"/><path d="M30 74C6 52 8 28 20 28C26 28 30 34 30 38C30 34 34 28 40 28C52 28 54 52 30 74Z"/>',
+ '<path d="M26 8H34V40H26Z"/><circle cx="30" cy="30" r="10"/><circle cx="20" cy="46" r="10"/><circle cx="40" cy="46" r="10"/>',
+ '<path d="M8 8H52V28H44V44H36V60H24V44H16V28H8Z"/><circle cx="30" cy="20" r="4" class="ho"/>',
+ '<path d="M8 8H52V30L41 42L52 54L41 66L30 76L19 66L8 54L19 42L8 30Z"/>'];
+const SHIN=[
+ '<path d="M4 4H56V56H4Z"/><path d="M4 30H56" class="ln"/>',
+ '<path d="M4 4H56V32A26 24 0 0 1 4 32Z"/>',
+ '<path d="M4 4H56V34L30 58L4 34Z"/>',
+ '<path d="M4 4H56V40L44 56H16L4 40Z"/>'];
+const piece=(k,sh,cls='')=>sh?`<svg viewBox="0 0 60 60" class="${cls}"><g fill="#c58a4b" stroke="#7a4b22" stroke-width="2.5" stroke-linejoin="round">${SHIN[k]}</g></svg>`:`<svg viewBox="0 0 60 80" class="${cls}"><rect x="4" y="0" width="52" height="9" rx="2" fill="#fbf3e4" stroke="#8a6b3b" stroke-width="2"/><g fill="#fbf3e4" stroke="#8a6b3b" stroke-width="2.5" stroke-linejoin="round">${PEND[k]}</g><style>.ho{fill:var(--wall,#2e7d6b);stroke:none}</style></svg>`;
+const BROKEN='<svg viewBox="0 0 60 80"><path d="M10 8H50L50 30L38 40L48 52L34 62L40 76" fill="none" stroke="#fff9" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/><path d="M10 8V40" stroke="#fff6" stroke-width="3" fill="none"/></svg>';
+function patternOf(r,p,kk){const a=shuffle(r,Array.from({length:kk},(_,i)=>i));return a.slice(0,p)}
+function make(L){
+ const r=mul(L*15485863+3),m=mechOf(L),t=tierOf(L);let n=Math.min(9,4+Math.floor(t/5)),kk=Math.min(8,3+Math.floor(t/6)),sh=false,cols=n,rows=1;
+ const per=2+(t>=10?1:0)+(t>=20?1:0);let target=[],pre=new Set(),broken=new Set(),ghost=false,extra=2;
+ if(m===0){target=Array.from({length:n},()=>ri(r,0,kk-1));if(new Set(target).size<2)target[0]=(target[1]+1)%kk;ghost=true;extra=0}
+ else if(m===1){const pat=patternOf(r,per,Math.max(kk,per));target=Array.from({length:n},(_,i)=>pat[i%per]);const e=2+Math.floor(t/8);for(let i=0;i<n-e;i++)pre.add(i)}
+ else if(m===2){n=n+(n%2);cols=n;target=Array(n).fill(0);for(let i=0;i<n/2;i++){target[i]=ri(r,0,kk-1);target[n-1-i]=target[i]}if(new Set(target).size<2)target[0]=(target[0]+1)%kk,target[n-1]=target[0];for(let i=0;i<n/2;i++)pre.add(i)}
+ else if(m===3){const pat=patternOf(r,per,Math.max(kk,per));target=Array.from({length:n},(_,i)=>pat[i%per]);const d=1+Math.floor(t/10);for(let i=0;i<n;i++)pre.add(i);const idx=shuffle(r,Array.from({length:n},(_,i)=>i)).slice(0,d);idx.forEach(i=>{pre.delete(i);broken.add(i)});extra=3}
+ else{sh=true;rows=2+Math.floor(t/10);cols=Math.min(7,4+Math.floor(t/6));n=rows*cols;kk=Math.min(4,2+Math.floor(t/10));target=Array.from({length:n},(_,i)=>(i%cols+Math.floor(i/cols)*2)%kk);for(let i=0;i<n;i++)if(r()<.55)pre.add(i);while(n-pre.size<3)pre.delete(ri(r,0,n-1))}
+ const need=[];for(let i=0;i<n;i++)if(!pre.has(i))need.push(target[i]);
+ const dist=[];for(let i=0;i<extra;i++)dist.push(ri(r,0,kk-1));
+ const tray=shuffle(r,need.concat(dist)).map((k,i)=>({id:i,k,used:false}));
+ return{L,m,t,n,cols,rows,sh,kk,target,slots:target.map((k,i)=>({k,fill:pre.has(i),lock:pre.has(i),br:broken.has(i)})),ghost,tray,errors:0,won:false,need:need.length,wall:WALLS[L%WALLS.length],roof:ROOFS[L%ROOFS.length]}}
+function layout(){const pb=$('#pb');const W=pb.clientWidth-16,H=pb.clientHeight-26;
+ let u=Math.min(W/(S.cols*1.08+.6),(H*.5)/(S.rows*1.15+.5),110);u=Math.max(34,Math.floor(u));S.u=u;
+ const nt=S.tray.length;S.v=Math.max(40,Math.floor(Math.min(86,(W-12)/Math.min(nt,7)-8,(($('#tb').clientHeight-30)/Math.ceil(nt/7))/1.1)))}
+function render(){
+ const pb=$('#wallbox');pb.style.setProperty('--u',S.u+'px');
+ let h=`<div id="wall" style="--wall:${S.wall};--roof:${S.roof}">`;
+ for(let r=0;r<S.rows;r++){h+='<div class="rowb">';for(let c=0;c<S.cols;c++){const i=r*S.cols+c,s=S.slots[i];
+  h+=`<div class="sl${S.sh?' sh':''}${s.fill?' on lk':''}" data-i="${i}">${s.fill?piece(s.k,S.sh):s.br?BROKEN:(S.ghost?piece(s.k,S.sh,'gst'):'')}</div>`}h+='</div>'}
+ pb.innerHTML=h+'</div>';
+ const tb=$('#tray');tb.style.setProperty('--v',S.v+'px');tb.style.setProperty('--wall',S.wall);tb.innerHTML=S.tray.map(p=>`<div class="pc${p.used?' used':''}" data-p="${p.id}">${piece(p.k,S.sh)}</div>`).join('')}
+function ctl(){const c=$('#ctl');c.innerHTML='';const h=mk('button','btn j s','Coup de pouce');h.onclick=hint;c.appendChild(h)}
+function hint(){if(S.won)return;S.errors+=.5;const i=S.slots.findIndex(s=>!s.fill);if(i<0)return;const p=S.tray.find(x=>!x.used&&x.k===S.slots[i].k);if(!p)return;
+ const a=document.querySelector(`.sl[data-i="${i}"]`),b=document.querySelector(`.pc[data-p="${p.id}"]`);a.classList.add('pulse');b.classList.add('pulse');setTimeout(()=>{a.classList.remove('pulse');b.classList.remove('pulse')},2600);toast('Cette pièce va dans cette case')}
+function place(p,i){const s=S.slots[i];if(s.fill)return false;if(p.k!==s.k){S.errors+=1;toast(S.m===0?'Cette pièce n’a pas la même forme':'Ce n’est pas la bonne pièce pour ce rythme');return false}
+ s.fill=true;p.used=true;plaisir('semis');render();bindTray();if(S.slots.every(x=>x.fill)&&!S.won){S.won=true;const e=S.errors;setTimeout(()=>S.cb(starsOf(e,S.need),'façade restaurée'),800)}return true}
+function bindTray(){document.querySelectorAll('#tray .pc').forEach(el=>{el.onpointerdown=ev=>{if(S.won)return;const p=S.tray[+el.dataset.p];if(p.used)return;ev.preventDefault();
+  const g=el.cloneNode(true);g.classList.add('gh');g.style.width=el.offsetWidth+'px';g.style.height=el.offsetHeight+'px';document.body.appendChild(g);el.style.opacity=.35;
+  const mv=e=>{g.style.left=e.clientX-el.offsetWidth/2+'px';g.style.top=e.clientY-el.offsetHeight/2+'px';document.querySelectorAll('.sl').forEach(s=>{const r=s.getBoundingClientRect();s.classList.toggle('hot',!S.slots[+s.dataset.i].fill&&e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom)})};
+  const up=e=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);g.remove();el.style.opacity='';
+   let hit=-1;document.querySelectorAll('.sl').forEach(s=>{s.classList.remove('hot');const r=s.getBoundingClientRect(),pd=r.width*.15;if(e.clientX>r.left-pd&&e.clientX<r.right+pd&&e.clientY>r.top-pd&&e.clientY<r.bottom+pd)hit=+s.dataset.i});
+   if(hit>=0)place(p,hit)};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);mv(ev)}})}
+function startLevel(L,cb){
+ S=make(L);S.cb=cb;const b=$('#board');
+ b.innerHTML='<div class="panel" id="pb" style="flex:1 1 52%"><em>La façade</em><div id="wallbox"></div></div><div class="panel" id="tb" style="flex:1 1 40%"><em>Les pièces</em><div id="tray"></div></div>';
+ relayout=()=>{b.style.flexDirection='column';requestAnimationFrame(()=>{layout();render();bindTray();ctl()})};
+ relayout()}
+function next(){if(!S||S.won)return null;const i=S.slots.findIndex(s=>!s.fill);if(i<0)return null;const p=S.tray.find(x=>!x.used&&x.k===S.slots[i].k);if(!p)return null;
+ const a=document.querySelector(`.sl[data-i="${i}"]`),b=document.querySelector(`.pc[data-p="${p.id}"]`);return{k:'drag',from:ctr(b),to:ctr(a)}}
+const MECH=[
+ {n:"Les pièces",i:"Glisse chaque pièce dans la case qui a sa forme."},
+ {n:"Le rythme",i:"Continue la frise : les motifs se répètent dans le même ordre."},
+ {n:"Le miroir",i:"La moitié gauche est posée : la moitié droite est son reflet."},
+ {n:"La pièce abîmée",i:"Des pièces sont cassées : remplace-les par celles qui continuent le motif."},
+ {n:"Les bardeaux",i:"Pose les bardeaux manquants en suivant le dessin du toit."}];
+const FACTS=[
+ ["Le lambrequin","C’est une frise découpée, en bois ou en tôle, posée au bord du toit ou de la varangue d’une case créole."],
+ ["Une dentelle de bois","Découpé fin, le lambrequin laisse passer l’air et dessine de petites ombres sur la façade."],
+ ["La varangue","C’est la terrasse couverte, ouverte sur la façade : on y reçoit les visiteurs."],
+ ["Les bardeaux","Ce sont de petits éléments de bois, traditionnellement du tamarin des Hauts, qui couvrent façades et toits."],
+ ["Hell-Bourg","Ce village de Salazie comptait environ 150 cases créoles à son apogée, en 1875."],
+ ["Le guétali","Dans les rues de Hell-Bourg, ces kiosques de bois ajouré permettaient jadis d’observer la rue sans être vu."],
+ ["Chacune sa dentelle","Des grandes villas aux cases des Hauts, les motifs changent de forme et de matière d’une maison à l’autre."],
+ ["Des couleurs vives","Les cases créoles aiment les couleurs : une façade verte, bleue ou rouge se voit de loin."],
+ ["La signature du bâtisseur","Les motifs montrent le goût du décor et le savoir-faire de celui qui les a découpés. Repère à valider."],
+ ["Sauvegarder les cases","Depuis des années, on restaure des cases pour garder ce patrimoine bien vivant."],
+ ["Lo Mahavéli","Ce drapeau non officiel montre le volcan de la Fournaise et ses rayons dorés."]];
+const tileSvg=L=>{const s=make(L);let h=`<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="${s.wall}"/><rect width="100" height="16" fill="${s.roof}"/>`;
+ const cw=88/s.cols;s.target.forEach((k,i)=>{const c=i%s.cols,r=Math.floor(i/s.cols);const x=6+c*cw,y=20+r*(s.sh?cw:cw*1.2);h+=`<g transform="translate(${x} ${y}) scale(${cw/64})">${s.sh?`<g fill="#c58a4b" stroke="#7a4b22" stroke-width="3">${SHIN[k]}</g>`:`<g fill="#fbf3e4" stroke="#8a6b3b" stroke-width="3">${PEND[k]}</g>`}</g>`});return h+'</svg>'};
+const GAME={id:'lambrequins-kaz',key:'lambrequins',titre:'Kaz lontan : les lambrequins',doneTitle:'La façade est restaurée !',infoTitre:'La case créole',gesteFin:'façade restaurée',mech:MECH,facts:FACTS,tile:tileSvg,
+ bilan:'Chaque pièce remise en place garde vivante une dentelle de bois qu’on ne veut pas oublier.',
+ gard:{richesse:'Les cases créoles et leurs lambrequins de bois découpé',
+  menace:'La disparition des cases anciennes et du savoir-faire de la découpe',
+  action:'Remettre chaque pièce de la façade à sa place',
+  savoir:'Le lambrequin, la varangue, les bardeaux et le décor de la case créole',
+  responsabilite:'Tu repars avec l’envie de regarder, de respecter et de préserver les cases anciennes',
+  sources:['Cases créoles de La Réunion (CRDP, DAC-OI)','CAUE de La Réunion','Kwélafé Production'],
+  piliers:{nature:'Le bois du pays, comme le tamarin des Hauts, fait vivre la case',patrimoine:'Une dentelle de bois que l’on restaure pièce par pièce',richesse:'Des motifs différents sur chaque case de l’île',histoire:'Hell-Bourg et ses 150 cases à l’époque des cures thermales',langue:'Varangue, bardeau et guétali sont des mots de la case créole',gardien:'Tu rends sa dentelle à la façade'}},
+ hero(box){const w=mk('div','');w.innerHTML=`<svg viewBox="0 0 260 110" width="${Math.min(260,innerWidth*.5)}"><rect width="260" height="110" rx="14" fill="#2e7d6b"/><rect width="260" height="22" fill="#6b3a2a"/><g fill="#fbf3e4" stroke="#8a6b3b" stroke-width="2">${[0,1,2,3,4,5].map(i=>`<g transform="translate(${14+i*40} 26) scale(.55)">${PEND[[0,1,2,1,0,2][i]]}</g>`).join('')}</g></svg>`;box.appendChild(w)},
+ start:startLevel,S:()=>S,next};
+
+
+/* ---------- sauvegarde, gardiens, navigation, letchis (commun) ---------- */
+let SAVE={stars:{},last:1};
+try{const s=JSON.parse(localStorage.getItem('kw_'+GAME.key+'_v1')||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
+function save(){try{localStorage.setItem('kw_'+GAME.key+'_v1',JSON.stringify(SAVE))}catch(e){}}
+let GF=false;
+function gard(){const G=window.KwFX_GARDIENS;if(!G)return null;if(!GF){GF=true;try{G.declarer(Object.assign({nom:GAME.titre},GAME.gard))}catch(e){}}return G}
+function geste(p,l,n){const G=gard();if(G)try{G.geste(p,l,n||1)}catch(e){}}
+let CUR=null;
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='levels')buildLevels()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
+function refreshMenu(){$('#tot').innerHTML=`★ ${totalStars()} / ${NL*3} &nbsp;·&nbsp; Niveau ${SAVE.last}`}
+let tabP=0;
+function buildLevels(){const tb=$('#tabs');tb.innerHTML='';for(let p=0;p<5;p++){const bt=mk('button','btn s'+(p===tabP?' on':''),`${p*30+1}-${p*30+30}`);bt.onclick=()=>{tabP=p;buildLevels()};tb.appendChild(bt)}
+ const g=$('#lgrid');g.innerHTML='';for(let L=tabP*30+1;L<=tabP*30+30;L++){const t=mk('button','tile');const st=SAVE.stars[L]||0;t.innerHTML=(GAME.tile?GAME.tile(L):imgOf(ALL[(L*7)%ALL.length].i))+`<span>${L}</span><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i>`;t.onclick=()=>start(L);g.appendChild(t)}}
+function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Niveau ${L} · ${GAME.mech[mechOf(L)].n}`;$('#hS').textContent=GAME.mech[mechOf(L)].i;updLc();$('#ctl').innerHTML='';
+ GAME.start(L,(stars,info)=>end(L,stars,info))}
+function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
+function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
+function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien',GAME.gesteFin||'niveau terminé',1);plaisir('livraison');plaisir(stars>=3?'pret':'pousse');FXP.evenement(stars>=3?'victoire':'niveau',{x:LX,y:LY});FXP.evenement('bonne',{x:LX,y:LY});if(stars>=3)FXP.evenement('pepite',{x:LX,y:LY});if(stars>old&&old>0)FXP.evenement('record',{x:LX,y:LY});
+ const f=GAME.facts[(L-1)%GAME.facts.length];
+ $('#mc').innerHTML=`<h3>${GAME.doneTitle}</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
+ $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
+$('#bPlay').onclick=()=>start(Math.min(NL,SAVE.last||1));
+$('#bLevels').onclick=()=>{tabP=Math.floor(((SAVE.last||1)-1)/30);go('levels')};
+$('#bBack').onclick=()=>{tabP=Math.floor((CUR-1)/30);go('levels')};
+$('#bInfo').onclick=()=>{$('#mc').innerHTML=`<h3>${GAME.infoTitre}</h3>`+GAME.facts.slice(0,6).map(f=>`<p class="fact" style="margin:6px 0"><b>${f[0]}.</b> ${f[1]}</p>`).join('')+`<div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+$('#bGard').onclick=()=>{const G=gard();$('#mc').innerHTML='';$('#modal').classList.add('on');
+ if(G&&G.afficherBilan){try{G.afficherBilan($('#mc'),()=>$('#modal').classList.remove('on'));return}catch(e){}}
+ $('#mc').innerHTML=`<h3>Ce que j'ai protégé</h3><p>${GAME.bilan}</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+
+/* letchi précieux : toutes les 3 à 5 minutes de jeu */
+let playSec=0,nextL=180+Math.random()*120;
+function spawnLetchi(){if(document.querySelector('.letchi'))return;const e=mk('div','letchi',LETCHI);e.style.top=(18+Math.random()*40)+'vh';
+ const take=ev=>{ev.preventDefault();addLetchis(1);e.remove();toast('Letchi précieux trouvé ! +1');confetti();geste('richesse','letchi précieux ramassé',1)};e.addEventListener('pointerdown',take);document.body.appendChild(e);setTimeout(()=>e.remove(),11500)}
+setInterval(()=>{if($('#game').classList.contains('on')&&!document.hidden&&!$('#modal').classList.contains('on')){playSec++;if(playSec>=nextL){playSec=0;nextL=180+Math.random()*120;spawnLetchi()}}},1000);
+window.__tapis={spawnLetchi,start,get S(){return GAME.S()},next:()=>GAME.next&&GAME.next()};
+
+/* ---------- init ---------- */
+if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
+try{GAME.hero($('#hero'))}catch(e){}
+/* KwFX Plaisir : écho au toucher et petites victoires, sans son (?plaisir=0 coupe) */
+let RFX=null,LX=innerWidth/2,LY=innerHeight/2;
+addEventListener('pointerdown',e=>{LX=e.clientX;LY=e.clientY},true);
+const FXP={joue(n,o){try{RFX&&RFX.joue(n,o)}catch(e){}},evenement(t,o){try{RFX&&RFX.evenement(t,o)}catch(e){}}};
+function plaisir(m){try{const P=window.KwFX_PLAISIR;if(P&&RFX)P.celebrer(FXP,m,LX,LY)}catch(e){}}
+try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR){
+ const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
+ RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:GAME.id,manga:0,conteneur:fxd,collection:false,bonusRares:false});
+ if(RFX&&RFX.opt)RFX.opt.sons=false;
+ try{if(RFX&&RFX.iakwfx&&window.KwFX.iakwfx.maitre)RFX.iakwfx({jeu:GAME.id}).maitre({auto:true,journal:false})}catch(e){}
+ window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
+gard();refreshMenu();
+const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
+
+</script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body>
+</html>

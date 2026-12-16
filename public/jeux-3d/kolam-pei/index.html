@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kolam péi</title>
+<meta name="claude:search" content="Kolam péi : le dessin de seuil de la tradition tamoule, tracé du doigt entre des points de poudre. 150 niveaux, cinq mécaniques : la boucle, la moitié à refléter, le motif abîmé, les quatre axes, la boucle guidée.">
+<style>
+:root{--bleu:#1f6fb5;--jaune:#f4c20d;--rouge:#d7263d;--vert:#2e9e5b;--nuit:#12213a;--creme:#fff3d6;--prune:#8e2f6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nuit);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+#app{position:fixed;inset:0;background:radial-gradient(circle at 12% 8%,#f6d6e8 0,transparent 45%),radial-gradient(circle at 92% 92%,#d4ecff 0,transparent 45%),#fff3d6}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.btn{border:0;border-radius:16px;padding:12px 20px;font:700 clamp(15px,2.4vmin,20px) inherit;font-family:inherit;color:#fff;background:var(--bleu);box-shadow:0 4px 0 #0f4678;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4678}
+.btn.r{background:var(--rouge);box-shadow:0 4px 0 #8f1425}.btn.v{background:var(--vert);box-shadow:0 4px 0 #1b6a3b}.btn.p{background:var(--prune);box-shadow:0 4px 0 #5a1b44}
+.btn.j{background:var(--jaune);color:var(--nuit);box-shadow:0 4px 0 #a98505}.btn.s{padding:8px 14px;font-size:clamp(13px,2vmin,17px)}
+.foot{flex:none;text-align:center;font-size:12px;color:#5b4d33;padding-top:4px}
+#menu{align-items:center;justify-content:center;text-align:center;gap:clamp(6px,1.8vmin,16px)}
+#menu h1{margin:0;font-size:clamp(30px,8vmin,68px);letter-spacing:1px;color:var(--nuit);text-shadow:3px 3px 0 var(--jaune)}
+#menu .sub{max-width:34em;font-size:clamp(13px,2.2vmin,19px);margin:0;color:#3d3220}
+#hero{flex:none}
+#flag{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(26px,env(safe-area-inset-right));width:clamp(70px,13vmin,120px);text-align:center;font-size:12px;font-weight:700}
+#flag svg{width:100%;display:block;border-radius:4px;box-shadow:0 2px 6px #0004}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#tot{font-weight:700;font-size:clamp(14px,2.4vmin,19px)}
+.top{flex:none;display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:48px}
+.top h2{margin:0;font-size:clamp(18px,3.2vmin,28px);text-align:center;flex:1}
+#tabs{flex:none;display:flex;gap:8px;justify-content:center;padding:8px 0}
+#tabs .btn{opacity:.55}#tabs .btn.on{opacity:1}
+#lgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-content:center;padding:4px 0}
+.tile{position:relative;border:0;border-radius:12px;padding:0;background:none;cursor:pointer;aspect-ratio:1;max-height:100%}
+.tile img{position:absolute;left:6.5%;top:0;width:87%;height:100%;object-fit:cover;opacity:.9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.tile span{position:absolute;inset:auto 0 30% 0;font:800 clamp(15px,3.2vmin,26px) inherit;font-family:inherit;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000}
+.tile i{position:absolute;left:0;right:0;bottom:12%;font-style:normal;font-size:clamp(9px,1.7vmin,13px);color:#ffe27a;text-shadow:0 0 3px #000,0 0 2px #000;letter-spacing:1px}
+#hud{flex:none;display:flex;align-items:center;gap:12px;min-height:46px}
+#hud .t{flex:1;text-align:center;line-height:1.15}
+#hud .t b{font-size:clamp(16px,3vmin,26px);display:block}
+#hud .t small{font-size:clamp(12px,2.1vmin,17px);color:#4a3d27;display:block}
+#hud .lc{display:flex;align-items:center;gap:4px;font-weight:800;min-width:56px;justify-content:flex-end}
+#hud .lc svg{width:24px;height:24px}
+#board{flex:1;min-height:0;display:flex;gap:12px;padding:6px 0;position:relative}
+.panel{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:16px;background:#ffffff88;border:2px dashed #c9a85a;padding:4px}
+.panel>em{position:absolute;top:4px;left:10px;font-size:11px;font-style:normal;color:#7a6431;font-weight:700}
+.bar{position:absolute;left:10px;right:10px;bottom:6px;height:8px;border-radius:5px;background:#0002;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--vert);transform-origin:left}
+.ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ctl span{font-weight:700;font-size:clamp(12px,2vmin,16px)}
+/* fenêtre */
+#modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#12213a99;z-index:30;padding:20px}
+#modal.on{display:flex}
+#mc{background:#fffaf0;border-radius:22px;border:4px solid var(--jaune);padding:clamp(14px,3vmin,26px);max-width:min(92vw,560px);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 10px 30px #0008}
+#mc h3{margin:0 0 6px;font-size:clamp(20px,3.6vmin,30px)}
+#mc .st{font-size:clamp(30px,6vmin,48px);color:var(--jaune);text-shadow:0 2px 0 #a98505;letter-spacing:4px}
+#mc .st .o{color:#d8cfae;text-shadow:none}
+#mc p{margin:8px 0;font-size:clamp(14px,2.4vmin,19px);line-height:1.35}
+#mc .fact{background:#f7e8f2;border-radius:14px;padding:10px 14px;text-align:left}
+#mc .fact b{color:var(--prune)}
+#mc .row{margin-top:10px}
+.letchi{position:fixed;z-index:40;width:64px;height:64px;left:-80px;cursor:pointer;animation:fly 11s linear forwards;filter:drop-shadow(0 0 10px #ffd34e) drop-shadow(0 0 4px #fff)}
+.letchi svg{width:100%;height:100%;animation:wob 1s ease-in-out infinite}
+@keyframes fly{to{left:calc(100vw + 40px)}}
+@keyframes wob{50%{transform:translateY(-14px) rotate(8deg)}}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 18px;border-radius:14px;z-index:60;font-weight:700;display:none;text-align:center;max-width:80vw}
+.conf{position:fixed;z-index:35;width:10px;height:14px;pointer-events:none;animation:cf 1.3s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.tile img{left:0;width:100%;clip-path:none;border-radius:12px}
+.ctl{flex:none;min-height:44px}
+@media (orientation:portrait){#lgrid{grid-template-columns:repeat(5,1fr)}}
+.gh{position:fixed!important;z-index:50;pointer-events:none;filter:drop-shadow(0 8px 6px #0007);opacity:.96;margin:0!important}
+.no{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pu{to{opacity:.55}}
+.panel{overflow:hidden}
+
+/* décor vivant : un souffle d'alizé qui fait glisser la lumière, en permanence */
+#app::before{content:"";position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.35) 0,transparent 40%),radial-gradient(ellipse at 70% 65%,rgba(255,236,190,.28) 0,transparent 42%);animation:aliz 26s ease-in-out infinite alternate}
+@keyframes aliz{from{transform:translate3d(-4%,-2%,0)}to{transform:translate3d(4%,3%,0)}}
+.tile svg{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+
+#ksvg{touch-action:none;user-select:none;display:block;border-radius:14px;background:radial-gradient(circle at 30% 25%,#3b2c22 0,#2a1f18 70%);box-shadow:inset 0 0 0 3px #6b4a2e,0 3px 8px #0006}
+#ksvg .kl{stroke:#fff8e8;stroke-linecap:round;fill:none}
+#ksvg .kl.lock{stroke:#ffd34e}
+#ksvg .kl.ghost{stroke:#fff8e8;opacity:.18;stroke-dasharray:3 9}
+#ksvg .kl.pulse{animation:pu .5s infinite alternate;stroke:#7fe0a2}
+#ksvg .kd{fill:#fff8e8}
+#ksvg.win .kl{animation:kcol 2.2s linear infinite}
+#ksvg.win .kd{fill:#ff9f1c}
+@keyframes kcol{0%{stroke:#ff4d6d}25%{stroke:#ffd34e}50%{stroke:#3fd0a4}75%{stroke:#4aa8ff}100%{stroke:#ff4d6d}}
+#side{align-items:stretch;justify-content:flex-start}
+.info{flex:none;font-size:clamp(11px,1.9vmin,15px);padding:20px 8px 4px;text-align:center;line-height:1.3}
+.info span{display:inline-block;border-radius:10px;padding:2px 8px;margin:2px;background:#f7e8f2}
+.tile{overflow:hidden}
+
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="menu" class="screen on">
+  <div id="flag"></div>
+  <div id="hero"></div>
+  <h1>Kolam péi</h1>
+  <p class="sub">Glisse ton doigt d'un point à l'autre pour tracer le kolam, ce dessin de poudre de riz que l'on dépose devant la porte.</p>
+  <div id="tot"></div>
+  <div class="row">
+   <button class="btn v" id="bPlay">Jouer</button>
+   <button class="btn" id="bLevels">150 niveaux</button>
+   <button class="btn j" id="bInfo">L'art du kolam</button>
+   <button class="btn p" id="bGard">Ce que j'ai protégé</button>
+  </div>
+  <p class="sub" style="font-style:italic">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="levels" class="screen">
+  <div class="top"><button class="btn s" data-go="menu">Retour</button><h2>Les 150 niveaux</h2><span style="width:80px"></span></div>
+  <div id="tabs"></div>
+  <div id="lgrid"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="game" class="screen">
+  <div id="hud"><button class="btn s" id="bBack">Niveaux</button><div class="t"><b id="hT"></b><small id="hS"></small></div><div class="lc" id="hL"></div></div>
+  <div id="board"></div>
+  <div id="ctl" class="ctl"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <div id="modal"><div id="mc"></div></div>
+ <div id="toast"></div>
+</div>
+
+<script src="../commun/letchis-pont-studio.js" data-jeu="kolam-pei"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script>
+"use strict";
+/* Noyau commun de la série Tapis mendiant 4 à 10 (16 décembre 2026) : outils, tissus, letchi, glisser. */
+const $=s=>document.querySelector(s);
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function mk(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const NL=150,mechOf=L=>(L-1)%5,tierOf=L=>Math.floor((L-1)/5);
+const PAL=['#1f6fb5','#f4c20d','#d7263d','#2e9e5b','#f28c28','#e75a9b','#7b4fa3','#fff3d6'];
+/* 40 tissus (WebP 160 px) : famille de motif de chacun */
+const GR=['floral','dots','floral','floral','uni','uni','floral','dots','floral','gingham','floral','uni','floral','dots','fruit','floral','swirl','floral','floral','floral','uni','swirl','floral','floral','floral','dots','floral','floral','floral','floral','swirl','dots','floral','floral','swirl','floral','gingham','floral','floral','dots'];
+const ALL=GR.map((g,i)=>({i,g}));
+const GNOM={floral:'à fleurs',dots:'à pois',uni:'uni',gingham:'à carreaux',fruit:'à fruits',swirl:'à spirales'};
+const pad=n=>String(n).padStart(2,'0');
+const imgOf=i=>`<img src="tissus/${pad(i)}.webp" alt="" draggable="false">`;
+const bgOf=i=>`url(tissus/${pad(i)}.webp)`;
+const LETCHI=`<svg viewBox="0 0 64 64"><path d="M32 12 C24 4 14 8 12 14 C20 14 26 16 32 20Z" fill="#2e9e5b"/><path d="M32 12 C40 4 50 8 52 14 C44 14 38 16 32 20Z" fill="#23864a"/><circle cx="32" cy="38" r="21" fill="#d7263d"/><circle cx="32" cy="38" r="21" fill="none" stroke="#8f1425" stroke-width="2"/>${[[22,30],[34,26],[42,36],[26,42],[38,48],[30,36],[20,40],[44,46]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="#f06a7a"/>`).join('')}<ellipse cx="25" cy="28" rx="6" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-30 25 28)"/></svg>`;
+const FLAG=`<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#2f7fd0"/><g fill="#f4c20d"><polygon points="45,24 8,6 22,2"/><polygon points="45,24 30,0 46,0"/><polygon points="45,24 54,0 72,0"/><polygon points="45,24 82,8 90,22"/><polygon points="45,24 2,22 0,36"/></g><polygon points="6,60 36,30 54,30 84,60" fill="#7a3b1c"/><polygon points="36,30 54,30 49,38 41,38" fill="#d7263d"/><path d="M45 36 L40 60 H50Z" fill="#d7263d"/><rect x="0" y="0" width="90" height="60" fill="none" stroke="#0004"/></svg>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600)}
+function confetti(){for(let i=0;i<46;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
+/* glisser : o.start(ev) au premier mouvement net, o.move(x,y), o.end(x,y,moved) au relâchement */
+function track(e,o){const x0=e.clientX,y0=e.clientY;let moved=false;
+ const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>(o.thr||8)){moved=true;o.start&&o.start(ev)}if(moved&&o.move)o.move(ev.clientX,ev.clientY,ev)};
+ const up=ev=>{rm();o.end&&o.end(ev.clientX,ev.clientY,moved,ev)};
+ const rm=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+/* fantôme qui suit le doigt : copie d'un élément, posée en fixe */
+function ghostOf(el,w,h){const g=el.cloneNode(true);g.classList.add('gh');g.style.width=(w||el.getBoundingClientRect().width)+'px';g.style.height=(h||el.getBoundingClientRect().height)+'px';g.style.margin='0';g.style.transform='';document.body.appendChild(g);return g}
+function ghostAt(g,x,y){g.style.left=(x-parseFloat(g.style.width)/2)+'px';g.style.top=(y-parseFloat(g.style.height)/2)+'px'}
+const hit=(el,x,y)=>{if(!el)return false;const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+const ctr=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function shake(el){if(!el)return;el.classList.remove('no');void el.offsetWidth;el.classList.add('no');setTimeout(()=>el.classList.remove('no'),400)}
+const landscape=()=>$('#game').clientWidth>$('#game').clientHeight*1.1;
+let relayout=null;window.addEventListener('resize',()=>{if(relayout)relayout()});
+/* étoiles : e = erreurs, n = nombre de gestes utiles */
+const starsOf=(e,n)=>e<=n*.35?3:e<=n*1.1?2:1;
+
+/* Kolam péi : on glisse le doigt d'un point à l'autre pour tracer le dessin de poudre de riz posé devant la porte. */
+let S=null;
+const KEY=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+const SIZES=[[2,3],[3,4],[4,4],[4,5],[4,6],[5,6],[6,6],[6,7],[6,8],[7,8]];
+function allEdges(R,C){const e=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c;if(c<C-1)e.push([i,i+1]);if(r<R-1)e.push([i,i+C])}return e}
+function cycle(R,C,fl,tr){ // cycle hamiltonien d'une grille (R*C pair)
+ let rr=R,cc=C,t=false;if(rr%2){[rr,cc]=[cc,rr];t=true}
+ const p=[];for(let c=0;c<cc;c++)p.push([0,c]);
+ for(let r=1;r<rr;r++){if(r%2){for(let c=cc-1;c>=1;c--)p.push([r,c])}else{for(let c=1;c<cc;c++)p.push([r,c])}}
+ for(let r=rr-1;r>=1;r--)p.push([r,0]);
+ return p.map(([r,c])=>{if(t)[r,c]=[c,r];if(fl&1)c=C-1-c;if(fl&2)r=R-1-r;return r*C+c})}
+function mirrors(i,n,mx,my){const r=Math.floor(i/n),c=i%n,o=[i];if(mx)o.push(r*n+(n-1-c));if(my)o.push((n-1-r)*n+c);if(mx&&my)o.push((n-1-r)*n+(n-1-c));return o}
+function orbit(e,n,mx,my){const A=mirrors(e[0],n,mx,my),B=mirrors(e[1],n,mx,my),s=new Set();for(let k=0;k<A.length;k++)s.add(KEY(A[k],B[k]));return[...s]}
+function make(L){
+ const r=mul(L*104729+7),m=mechOf(L),t=tierOf(L);
+ if(m===0||m===4){
+  const [R,C]=SIZES[Math.min(9,Math.floor(t/3))],sol=cycle(R,C,ri(r,0,3),0),cols=C,rows=R;
+  const sk=new Set();for(let i=0;i<sol.length;i++)sk.add(KEY(sol[i],sol[(i+1)%sol.length]));
+  const lock=new Set();if(m===4){const arr=shuffle(r,[...sk]);const k=Math.max(2,Math.floor(R*C/3));arr.slice(0,k).forEach(x=>lock.add(x))}
+  return{L,m,t,cols,rows,loop:true,sol,target:sk,lock,edges:new Set(lock),errors:0,won:false,n:Math.max(3,sol.length)}}
+ const n=Math.min(9,4+Math.floor(t/5)),E=allEdges(n,n),mx=m!==0,my=m===3||m===2;
+ for(let tr=0;tr<40;tr++){
+  const target=new Set(),seen=new Set(),p=.4+Math.min(.12,t*.004);
+  for(const e of E){const k=KEY(e[0],e[1]);if(seen.has(k))continue;const o=orbit(e,n,true,m!==1);o.forEach(x=>seen.add(x));if(r()<p)o.forEach(x=>target.add(x))}
+  if(target.size<6)continue;
+  const mid=Math.floor((n-1)/2),pos=k=>k.split('-').map(Number),inHalf=k=>{const [a,b]=pos(k);return Math.max(a%n,b%n)<=mid},inQuad=k=>{const [a,b]=pos(k);return Math.max(a%n,b%n)<=mid&&Math.max(Math.floor(a/n),Math.floor(b/n))<=mid};
+  let lock=new Set();
+  if(m===1)target.forEach(k=>{if(inHalf(k))lock.add(k)});
+  if(m===3)target.forEach(k=>{if(inQuad(k))lock.add(k)});
+  if(m===2){const orbs=new Map();target.forEach(k=>{const e=pos(k);const o=orbit(e,n,true,true).sort().join('|');if(!orbs.has(o))orbs.set(o,[]);orbs.get(o).push(k)});
+   target.forEach(k=>lock.add(k));const cand=shuffle(r,[...orbs.values()].filter(a=>a.length>=2));const kk=Math.min(cand.length,2+Math.floor(t/3));
+   for(let i=0;i<kk;i++){lock.delete(pick(r,cand[i]))}}
+  const todo=[...target].filter(k=>!lock.has(k));if(!todo.length)continue;
+  return{L,m,t,cols:n,rows:n,loop:false,target,lock,edges:new Set(lock),errors:0,won:false,n:Math.max(3,todo.length)}}
+ return make(L+1)}
+const EL=k=>k.split('-').map(Number);
+function layout(){const pb=$('#pb');S.cell=Math.max(30,Math.floor(Math.min((pb.clientWidth-20)/(S.cols-1+1.4),(pb.clientHeight-34)/(S.rows-1+1.4),130)));S.pad=S.cell*.7}
+const pt=i=>[S.pad+(i%S.cols)*S.cell,S.pad+Math.floor(i/S.cols)*S.cell];
+function deg(){const d=new Array(S.cols*S.rows).fill(0);S.edges.forEach(k=>{const [a,b]=EL(k);d[a]++;d[b]++});return d}
+function isWin(){
+ if(S.loop){const d=deg();if(!d.every(x=>x===2)||S.edges.size!==S.cols*S.rows)return false;
+  const adj={};S.edges.forEach(k=>{const [a,b]=EL(k);(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});
+  let prev=-1,cur=0,n=0;do{const nx=adj[cur].find(x=>x!==prev)??adj[cur][0];prev=cur;cur=nx;n++}while(cur!==0&&n<=d.length+1);return n===d.length}
+ if(S.edges.size!==S.target.size)return false;for(const k of S.target)if(!S.edges.has(k))return false;return true}
+function render(){const W=S.pad*2+(S.cols-1)*S.cell,H=S.pad*2+(S.rows-1)*S.cell,b=$('#kwrap');b.innerHTML=`<svg id="ksvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"></svg>`;paint()}
+function paint(){const sv=$('#ksvg');if(!sv)return;let h='',w=S.cell*.12;
+ if(!S.loop&&S.m!==2){/* repère de l'axe de symétrie */const x=S.pad+(S.cols-1)*S.cell/2;h+=`<line x1="${x}" y1="${S.pad*.35}" x2="${x}" y2="${S.pad*1.65+(S.rows-1)*S.cell}" stroke="#fff3" stroke-dasharray="4 7" stroke-width="2"/>`;if(S.m===3){const y=S.pad+(S.rows-1)*S.cell/2;h+=`<line y1="${y}" x1="${S.pad*.35}" y2="${y}" x2="${S.pad*1.65+(S.cols-1)*S.cell}" stroke="#fff3" stroke-dasharray="4 7" stroke-width="2"/>`}}
+ S.edges.forEach(k=>{const [a,b]=EL(k),p=pt(a),q=pt(b);h+=`<line class="kl${S.lock.has(k)?' lock':''}${S.hint===k?' pulse':''}" data-k="${k}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke-width="${w}"/>`});
+ if(S.hint&&!S.edges.has(S.hint)){const [a,b]=EL(S.hint),p=pt(a),q=pt(b);h+=`<line class="kl pulse" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke-width="${w}"/>`}
+ for(let i=0;i<S.cols*S.rows;i++){const p=pt(i);h+=`<circle class="kd" data-d="${i}" cx="${p[0]}" cy="${p[1]}" r="${S.cell*.085}"/>`}
+ sv.innerHTML=h;sv.classList.toggle('win',!!S.won)}
+function info(){const t=['Trace une seule boucle fermée qui passe par tous les points, une fois chacun.','La moitié gauche est posée : dessine son reflet de l’autre côté de la ligne.','Le motif est abîmé : il est symétrique, retrouve les traits qui manquent.','Un quart du kolam est posé : complète les trois autres par symétrie.','Quelques traits sont déjà posés : termine la boucle qui passe par tous les points.'][S.m];
+ $('#info').innerHTML=t+'<br>Glisse d’un point à l’autre. Touche un trait pour l’effacer.'}
+function ctl(){const c=$('#ctl');c.innerHTML='';const h=mk('button','btn j s','Coup de pouce');h.onclick=hint;c.appendChild(h);const e=mk('button','btn s','Effacer');e.id='kclear';e.onclick=()=>{if(S.won)return;if([...S.edges].some(k=>!S.lock.has(k)))S.errors+=1;S.edges=new Set(S.lock);S.hint=null;paint()};c.appendChild(e)}
+function hint(){if(S.won)return;S.errors+=.5;let k=null;
+ if(S.loop){const sol=S.sol;for(let i=0;i<sol.length;i++){const kk=KEY(sol[i],sol[(i+1)%sol.length]);if(!S.edges.has(kk)){k=kk;break}}
+  const bad=[...S.edges].some(x=>!S.target.has(x)&&!S.lock.has(x));if(bad&&!k){toast('Un trait ne mène à rien : touche-le pour l’effacer');return}}
+ else{for(const x of S.target)if(!S.edges.has(x)){k=x;break}}
+ if(!k){toast('Efface les traits en trop');return}S.hint=k;paint();setTimeout(()=>{if(S.hint===k){S.hint=null;paint()}},2600);toast('Ce trait manque')}
+function winCheck(){if(S.won||!isWin())return;S.won=true;paint();const e=S.errors;setTimeout(()=>S.cb(starsOf(e,S.n),'kolam tracé'),900)}
+function nearest(x,y){const sv=$('#ksvg').getBoundingClientRect(),px=x-sv.left,py=y-sv.top;const c=Math.round((px-S.pad)/S.cell),r=Math.round((py-S.pad)/S.cell);if(c<0||r<0||c>=S.cols||r>=S.rows)return null;const p=pt(r*S.cols+c);return Math.hypot(px-p[0],py-p[1])<S.cell*.42?r*S.cols+c:null}
+function addEdge(a,b,drag){const k=KEY(a,b);
+ if(S.edges.has(k)){if(drag.last===k&&!S.lock.has(k)){S.edges.delete(k);drag.last=null}return}
+ if(S.loop){const d=deg();if(d[a]>=2||d[b]>=2){toast('Un point n’a que deux traits');return}}
+ S.edges.add(k);drag.last=k;plaisir('semis')}
+function bind(){const sv=$('#kwrap');let drag=null;
+ const stepTo=(x,y)=>{if(!drag)return;const o=drag.lp||[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-o[0],y-o[1])/(S.cell/4)));
+  for(let i=1;i<=n;i++){const d=nearest(o[0]+(x-o[0])*i/n,o[1]+(y-o[1])*i/n);if(d==null||d===drag.cur)continue;const dr=Math.abs(Math.floor(d/S.cols)-Math.floor(drag.cur/S.cols)),dc=Math.abs(d%S.cols-drag.cur%S.cols);if(dr+dc!==1)continue;drag.moved=true;addEdge(drag.cur,d,drag);drag.cur=d}
+  drag.lp=[x,y];paint();winCheck()};
+ sv.addEventListener('pointerdown',e=>{if(S.won||!$('#ksvg'))return;e.preventDefault();const d=nearest(e.clientX,e.clientY);drag={cur:d,last:null,moved:false,lp:[e.clientX,e.clientY],sx:e.clientX,sy:e.clientY};try{sv.setPointerCapture(e.pointerId)}catch(_){}});
+ sv.addEventListener('pointermove',e=>{if(drag&&drag.cur!=null)stepTo(e.clientX,e.clientY)});
+ const up=e=>{if(drag&&!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8&&!S.won){const r=$('#ksvg').getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null,bd=S.cell*.3;S.edges.forEach(k=>{if(S.lock.has(k))return;const [a,b]=EL(k),p=pt(a),q=pt(b),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=k}});if(best){S.edges.delete(best);paint()}}drag=null};
+ sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{drag=null})}
+function startLevel(L,cb){
+ S=make(L);S.cb=cb;const b=$('#board');
+ b.innerHTML='<div class="panel" id="pb"><em>Le seuil</em><div id="kwrap"></div></div><div class="panel" id="side"><div class="info" id="info"></div></div>';
+ relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';$('#pb').style.flex=l?'1 1 64%':'1 1 68%';$('#side').style.flex=l?'0 0 34%':'0 0 24%';requestAnimationFrame(()=>{layout();render();info();ctl();if(!S.bound){S.bound=1;bind()}})};
+ relayout()}
+function next(){if(!S||S.won)return null;const dot=i=>ctr(document.querySelector(`#ksvg .kd[data-d="${i}"]`));
+ if(S.loop){const sol=S.sol;if(S.edges.size>S.lock.size){const c=$('#kclear');return{k:'tap',at:ctr(c)}}return{k:'path',pts:sol.concat([sol[0]]).map(dot)}}
+ for(const k of S.target)if(!S.edges.has(k)){const [a,b]=EL(k);return{k:'path',pts:[dot(a),dot(b)]}}
+ const ex=[...S.edges].find(k=>!S.target.has(k));if(ex){const [a,b]=EL(ex),p=ctr(document.querySelector(`#ksvg .kl[data-k="${ex}"]`));return{k:'tap',at:p}}return null}
+const MECH=[
+ {n:"La boucle",i:"Trace d’un seul geste une boucle fermée qui passe par tous les points."},
+ {n:"Le reflet",i:"La moitié du kolam est posée : dessine son reflet de l’autre côté."},
+ {n:"Le motif abîmé",i:"Des traits ont disparu : retrouve-les grâce à la symétrie."},
+ {n:"Les quatre axes",i:"Un quart est posé : complète les trois autres quarts."},
+ {n:"La boucle guidée",i:"Des traits sont déjà posés : termine la boucle autour de tous les points."}];
+const FACTS=[
+ ["Le kolam","C’est un dessin de seuil de la tradition tamoule, tracé avec de la poudre blanche, souvent de la farine de riz."],
+ ["Pulli : les points","Dans un kolam « pulli », on pose d’abord des points, puis on les relie par des lignes."],
+ ["Une boucle sans fin","Dans un kolam « sikku », une même ligne tourne autour des points sans jamais s’arrêter."],
+ ["Nourrir les petits êtres","On dit que la poudre de riz nourrit fourmis et oiseaux : le dessin est aussi un geste de partage."],
+ ["Un dessin éphémère","Le kolam s’efface avec les pas et la pluie, puis on le recommence chaque jour."],
+ ["La symétrie","Les points bien placés donnent un motif symétrique : le miroir est la clé du dessin."],
+ ["La poudre de couleur","Pour les fêtes, on remplit parfois le dessin de poudres colorées."],
+ ["Dipavali","C’est la fête des lumières hindoue : les kolams décorent alors le seuil des maisons."],
+ ["Les Tamouls de La Réunion","Des Réunionnais d’origine tamoule gardent ces fêtes et ces gestes. Repère à valider."],
+ ["Un geste qui se transmet","Ce geste passe de mère en fille, et aussi de voisin en voisin."],
+ ["Lo Mahavéli","Ce drapeau non officiel montre le volcan de la Fournaise et ses rayons dorés."]];
+const tilePat=L=>{const s=make(L);const n=s.cols,m=s.rows,cs=100/(Math.max(n,m)+1),ox=(100-(n-1)*cs)/2,oy=(100-(m-1)*cs)/2;let h=`<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="hsl(${(L*37)%360} 45% 28%)"/>`;
+ s.target.forEach(k=>{const [a,b]=EL(k);h+=`<line x1="${ox+(a%n)*cs}" y1="${oy+Math.floor(a/n)*cs}" x2="${ox+(b%n)*cs}" y2="${oy+Math.floor(b/n)*cs}" stroke="#fff8e8" stroke-width="3" stroke-linecap="round" opacity=".85"/>`});return h+'</svg>'};
+const GAME={id:'kolam-pei',key:'kolam',titre:'Kolam péi',doneTitle:'Le kolam est tracé !',infoTitre:'L’art du kolam',gesteFin:'kolam tracé',mech:MECH,facts:FACTS,tile:tilePat,
+ bilan:'Chaque kolam tracé fait vivre un geste de seuil qu’on ne veut pas oublier.',
+ gard:{richesse:'Le kolam et les gestes de la tradition tamoule à La Réunion',
+  menace:'L’oubli des gestes de seuil, qu’on ne dessine plus à la main',
+  action:'Tracer le dessin de poudre d’un point à l’autre',
+  savoir:'Le kolam, ses points, sa symétrie et son sens de partage',
+  responsabilite:'Tu repars avec l’envie de reconnaître et de respecter ce dessin du seuil',
+  sources:['Tradition du kolam (Inde du Sud) transmise par la communauté tamoule de La Réunion','Kwélafé Production'],
+  piliers:{nature:'La poudre de riz nourrit les petits êtres du seuil',patrimoine:'Un dessin de seuil que l’on transmet de main en main',richesse:'Une des cultures qui font la richesse de l’île',histoire:'Un geste venu d’Inde du Sud avec les engagés tamouls',langue:'Kolam, pulli et sikku sont des mots tamouls',gardien:'Tu fais vivre le dessin, point après point'}},
+ hero(box){const w=mk('div','');const pts=[[40,30],[130,30],[220,30],[85,75],[175,75],[40,120],[130,120],[220,120]];w.innerHTML=`<svg viewBox="0 0 260 150" width="${Math.min(260,innerWidth*.5)}"><g stroke="#fff8e8" stroke-width="5" stroke-linecap="round" fill="none"><path d="M40 30 L85 75 L130 30 L175 75 L220 30 M40 120 L85 75 M130 120 L175 75 L220 120 M85 75 L130 120" stroke="#ff9f1c"/></g><g fill="#fff8e8">${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6"/>`).join('')}</g></svg>`;w.firstChild.style.background='#2a1f18';w.firstChild.style.borderRadius='16px';box.appendChild(w)},
+ start:startLevel,S:()=>S,next};
+
+
+/* ---------- sauvegarde, gardiens, navigation, letchis (commun) ---------- */
+let SAVE={stars:{},last:1};
+try{const s=JSON.parse(localStorage.getItem('kw_'+GAME.key+'_v1')||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
+function save(){try{localStorage.setItem('kw_'+GAME.key+'_v1',JSON.stringify(SAVE))}catch(e){}}
+let GF=false;
+function gard(){const G=window.KwFX_GARDIENS;if(!G)return null;if(!GF){GF=true;try{G.declarer(Object.assign({nom:GAME.titre},GAME.gard))}catch(e){}}return G}
+function geste(p,l,n){const G=gard();if(G)try{G.geste(p,l,n||1)}catch(e){}}
+let CUR=null;
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='levels')buildLevels()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
+function refreshMenu(){$('#tot').innerHTML=`★ ${totalStars()} / ${NL*3} &nbsp;·&nbsp; Niveau ${SAVE.last}`}
+let tabP=0;
+function buildLevels(){const tb=$('#tabs');tb.innerHTML='';for(let p=0;p<5;p++){const bt=mk('button','btn s'+(p===tabP?' on':''),`${p*30+1}-${p*30+30}`);bt.onclick=()=>{tabP=p;buildLevels()};tb.appendChild(bt)}
+ const g=$('#lgrid');g.innerHTML='';for(let L=tabP*30+1;L<=tabP*30+30;L++){const t=mk('button','tile');const st=SAVE.stars[L]||0;t.innerHTML=(GAME.tile?GAME.tile(L):imgOf(ALL[(L*7)%ALL.length].i))+`<span>${L}</span><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i>`;t.onclick=()=>start(L);g.appendChild(t)}}
+function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Niveau ${L} · ${GAME.mech[mechOf(L)].n}`;$('#hS').textContent=GAME.mech[mechOf(L)].i;updLc();$('#ctl').innerHTML='';
+ GAME.start(L,(stars,info)=>end(L,stars,info))}
+function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
+function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
+function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien',GAME.gesteFin||'niveau terminé',1);plaisir('livraison');plaisir(stars>=3?'pret':'pousse');FXP.evenement(stars>=3?'victoire':'niveau',{x:LX,y:LY});FXP.evenement('bonne',{x:LX,y:LY});if(stars>=3)FXP.evenement('pepite',{x:LX,y:LY});if(stars>old&&old>0)FXP.evenement('record',{x:LX,y:LY});
+ const f=GAME.facts[(L-1)%GAME.facts.length];
+ $('#mc').innerHTML=`<h3>${GAME.doneTitle}</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
+ $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
+$('#bPlay').onclick=()=>start(Math.min(NL,SAVE.last||1));
+$('#bLevels').onclick=()=>{tabP=Math.floor(((SAVE.last||1)-1)/30);go('levels')};
+$('#bBack').onclick=()=>{tabP=Math.floor((CUR-1)/30);go('levels')};
+$('#bInfo').onclick=()=>{$('#mc').innerHTML=`<h3>${GAME.infoTitre}</h3>`+GAME.facts.slice(0,6).map(f=>`<p class="fact" style="margin:6px 0"><b>${f[0]}.</b> ${f[1]}</p>`).join('')+`<div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+$('#bGard').onclick=()=>{const G=gard();$('#mc').innerHTML='';$('#modal').classList.add('on');
+ if(G&&G.afficherBilan){try{G.afficherBilan($('#mc'),()=>$('#modal').classList.remove('on'));return}catch(e){}}
+ $('#mc').innerHTML=`<h3>Ce que j'ai protégé</h3><p>${GAME.bilan}</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+
+/* letchi précieux : toutes les 3 à 5 minutes de jeu */
+let playSec=0,nextL=180+Math.random()*120;
+function spawnLetchi(){if(document.querySelector('.letchi'))return;const e=mk('div','letchi',LETCHI);e.style.top=(18+Math.random()*40)+'vh';
+ const take=ev=>{ev.preventDefault();addLetchis(1);e.remove();toast('Letchi précieux trouvé ! +1');confetti();geste('richesse','letchi précieux ramassé',1)};e.addEventListener('pointerdown',take);document.body.appendChild(e);setTimeout(()=>e.remove(),11500)}
+setInterval(()=>{if($('#game').classList.contains('on')&&!document.hidden&&!$('#modal').classList.contains('on')){playSec++;if(playSec>=nextL){playSec=0;nextL=180+Math.random()*120;spawnLetchi()}}},1000);
+window.__tapis={spawnLetchi,start,get S(){return GAME.S()},next:()=>GAME.next&&GAME.next()};
+
+/* ---------- init ---------- */
+if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
+try{GAME.hero($('#hero'))}catch(e){}
+/* KwFX Plaisir : écho au toucher et petites victoires, sans son (?plaisir=0 coupe) */
+let RFX=null,LX=innerWidth/2,LY=innerHeight/2;
+addEventListener('pointerdown',e=>{LX=e.clientX;LY=e.clientY},true);
+const FXP={joue(n,o){try{RFX&&RFX.joue(n,o)}catch(e){}},evenement(t,o){try{RFX&&RFX.evenement(t,o)}catch(e){}}};
+function plaisir(m){try{const P=window.KwFX_PLAISIR;if(P&&RFX)P.celebrer(FXP,m,LX,LY)}catch(e){}}
+try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR){
+ const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
+ RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:GAME.id,manga:0,conteneur:fxd,collection:false,bonusRares:false});
+ if(RFX&&RFX.opt)RFX.opt.sons=false;
+ try{if(RFX&&RFX.iakwfx&&window.KwFX.iakwfx.maitre)RFX.iakwfx({jeu:GAME.id}).maitre({auto:true,journal:false})}catch(e){}
+ window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
+gard();refreshMenu();
+const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
+
+</script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body>
+</html>
