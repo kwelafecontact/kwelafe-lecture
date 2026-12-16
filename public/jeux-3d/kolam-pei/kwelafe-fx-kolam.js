@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.4', TAU = Math.PI * 2;
+  var VERSION = '1.5', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -244,20 +244,33 @@
     }
     /* relief : ombre intérieure et fine lumière, comme un petit tas de poudre */
     function relief(c, R2) {
-      c.save(); c.lineJoin = 'round'; c.globalAlpha = .28; c.strokeStyle = '#000'; c.lineWidth = R2 * .04; c.stroke(); c.globalAlpha = .22; c.strokeStyle = '#fff'; c.lineWidth = R2 * .012; c.translate(-R2 * .006, -R2 * .006); c.stroke(); c.restore();
+      c.save(); c.lineJoin = 'round'; c.globalAlpha = .2; c.strokeStyle = '#000'; c.lineWidth = R2 * .035; c.stroke(); c.globalAlpha = .22; c.strokeStyle = '#fff'; c.lineWidth = R2 * .012; c.translate(-R2 * .006, -R2 * .006); c.stroke(); c.restore();
+    }
+    function clair(hex, t) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g2 = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r + (255 - r) * t) + ',' + Math.round(g2 + (255 - g2) * t) + ',' + Math.round(b + (255 - b) * t) + ')'; }
+    function centre(g) { return g.type === 'disque' ? [cx, cx] : [cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2]; }
+    /* sol d'argile éclairé au centre, avec les points (pulli) posés d'abord, comme sur un vrai seuil */
+    function sol(c) {
+      var gr = c.createRadialGradient(cx, cx, R * .05, cx, cx, R * 1.45); gr.addColorStop(0, '#7a5035'); gr.addColorStop(.55, '#4a2f1f'); gr.addColorStop(1, '#1f120b');
+      c.fillStyle = gr; c.fillRect(0, 0, W, W);
+      var n = Math.max(5, Math.round(o.petales || 8)), anneaux = [[.26, n * 2], [.5, n * 3], [.74, n * 4], [.93, n * 5]], i, k, a;
+      c.save(); c.globalAlpha = .1; c.strokeStyle = '#fff3d6'; c.lineWidth = Math.max(1, R * .004);
+      anneaux.forEach(function (an) { c.beginPath(); c.arc(cx, cx, an[0] * R, 0, TAU); c.stroke(); }); c.restore();
+      c.save(); c.fillStyle = '#fff3d6';
+      anneaux.forEach(function (an, ai) { for (k = 0; k < an[1]; k++) { a = k / an[1] * TAU + ai * .13; c.globalAlpha = .85; c.beginPath(); c.arc(cx + Math.cos(a) * an[0] * R, cx + Math.sin(a) * an[0] * R, R * .0095, 0, TAU); c.fill(); } });
+      c.restore();
     }
     function peindreTout() {
-      var c = bctx || ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W);
+      var c = bctx || ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); sol(c);
       G.forEach(function (g) {
         tracer(c, g, R, cx);
-        if (g.pose) { c.fillStyle = g.cibles.length > 1 && g.couches.length > 1 ? g.couches[0] : g.pose; c.fill(); c.save(); c.clip(); relief(c, R); c.restore(); tracer(c, g, R, cx); if (g.cibles.length > 1 && g.couches.length > 1) { c.save(); c.globalAlpha = .55; c.fillStyle = g.couches[1]; c.fill(); c.restore(); } }
-        if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.fillStyle = g.couleur; c.fill(); if (g.cibles.length > 1) { c.globalAlpha = .6; c.fillStyle = g.cibles[1]; c.beginPath(); c.arc(cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .035, 0, TAU); c.fill(); } c.restore(); }
-        if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); c.fillStyle = g.fill.c; front(c, g.fill); c.fill(); relief(c, R, g.fill.p < 1 ? g.fill : null); c.restore(); tracer(c, g, R, cx); }
+        if (g.pose) { var pc = g.cibles.length > 1 && g.couches.length > 1 ? g.couches[0] : g.pose, ce = centre(g), gp = c.createRadialGradient(ce[0], ce[1], 0, ce[0], ce[1], Math.max(R * g.l, R * .06) * 1.3); gp.addColorStop(0, clair(pc, .32)); gp.addColorStop(.7, pc); gp.addColorStop(1, pc); c.fillStyle = gp; c.fill(); c.save(); c.clip(); relief(c, R); c.restore(); tracer(c, g, R, cx); if (g.cibles.length > 1 && g.couches.length > 1) { c.save(); c.globalAlpha = .55; c.fillStyle = g.couches[1]; c.fill(); c.restore(); } }
+        if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.globalAlpha = ga * .55; c.fillStyle = g.couleur; c.fill(); if (ga > .1) { var cg = centre(g); c.globalAlpha = .95; c.fillStyle = g.couleur; c.beginPath(); c.arc(cg[0], cg[1], R * .022, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, R * .006); c.stroke(); } if (g.cibles.length > 1) { c.globalAlpha = .6; c.fillStyle = g.cibles[1]; c.beginPath(); c.arc(cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .035, 0, TAU); c.fill(); } c.restore(); }
+        if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); var gf = c.createRadialGradient(g.fill.x, g.fill.y, 0, g.fill.x, g.fill.y, Math.max(R * .08, (1 - Math.pow(1 - g.fill.p, 2)) * g.rmax)); gf.addColorStop(0, clair(g.fill.c, .32)); gf.addColorStop(.75, g.fill.c); gf.addColorStop(1, g.fill.c); c.fillStyle = gf; front(c, g.fill); c.fill(); relief(c, R, g.fill.p < 1 ? g.fill : null); c.restore(); tracer(c, g, R, cx); }
         if (g.pose && g.flash > 0) { c.save(); tracer(c, g, R, cx); c.clip(); c.globalAlpha = .55 * g.flash / .4; c.fillStyle = '#fff4cc'; c.fillRect(0, 0, W, W); c.restore(); tracer(c, g, R, cx); }
         if (!ok(g)) { c.save(); c.setLineDash([R * .02, R * .028]); c.lineWidth = Math.max(1.5, R * .006); c.strokeStyle = '#ffffffcc'; c.stroke(); c.restore(); }
       });
       if (bctx) {
-        var gr = grain(); if (gr) { bctx.save(); bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = bctx.createPattern(gr, 'repeat'); bctx.fillRect(0, 0, W, W); bctx.restore(); }
+        var gr = grain(); if (gr) { bctx.save(); bctx.globalAlpha = .55; bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = bctx.createPattern(gr, 'repeat'); bctx.fillRect(0, 0, W, W); bctx.restore(); }
         ctx.clearRect(0, 0, W, W); ctx.drawImage(buf, 0, 0);
       }
     }
