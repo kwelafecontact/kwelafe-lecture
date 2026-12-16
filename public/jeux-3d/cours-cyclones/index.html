@@ -146,7 +146,14 @@ td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-widt
 @media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
 header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
 .schema svg text{pointer-events:none}
-.schema svg ellipse[fill="#000"]{display:none}</style>
+.schema svg ellipse[fill="#000"]{display:none}.schema .z .zf{transition:fill-opacity .15s;stroke-linejoin:round}
+.schema .z:hover .zf{fill-opacity:.22}
+.schema .z.bon .zf{fill:#2f8a3a;fill-opacity:.3;stroke-width:14}
+.schema .z.pas .zf{fill:#c9533d;fill-opacity:.3;stroke-width:14}
+.schema .z text{stroke:none}
+.schema .z.bon>rect:first-child{stroke:#2f8a3a;stroke-width:12}
+.schema .z.pas>rect:first-child{stroke:#c9533d;stroke-width:12}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -254,7 +261,7 @@ var L = [
   {type:'zone', schema:'records', q:[
     {t:'Touche le record sur 24 heures.', z:'j1', ok:'Oui, 1 825 mm avec le cyclone Denise en 1966.'},
     {t:'Touche le record sur 72 heures.', z:'j3', ok:'Oui, 3 929 mm avec le cyclone Gamède en 2007.'},
-    {t:'Touche la barre la plus longue.', z:'j10', ok:'Oui, 5 678 mm en dix jours avec Hyacinthe.'}]},
+    {t:'Touche le pluviomètre le plus rempli.', z:'j10', ok:'Oui, 5 678 mm en dix jours avec Hyacinthe.'}]},
   {type:'ordre', q:'Range les records de pluie du plus court au plus long.', items:['24 heures','72 heures','10 jours'], hint:'Du plus court au plus long : heures, puis jours.'},
   {type:'choix', q:'Pourquoi tombe-t-il autant d\'eau pendant certains cyclones ?', o:['Le cyclone reste longtemps près de l\'île','La mer est froide','Il n\'y a pas de vent'], ok:0, ex:'Plus le cyclone reste longtemps, plus la pluie s\'accumule.'}],
  retiens:'La Réunion détient des <b>records mondiaux de pluie</b> : un cyclone qui <b>reste longtemps</b> près de l\'île fait cumuler l\'eau.'},
@@ -328,6 +335,7 @@ var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3 ou u
  'Le kit de secours, le rangement de la cour et l\'entraide sont des repères pédagogiques : voir les consignes de la préfecture.',
  'Les consignes officielles évoluent : toujours donner celles de la préfecture et de Météo-France de l\'année en cours.',
  'Les liens avec les programmes de cycle 3 (sciences, géographie, EMC) sont à confirmer avec les textes en vigueur.',
+ 'Les illustrations (dossier img/) ont été créées avec ChatGPT : à relire pour l\'exactitude des aspects et des détails. Les niveaux des pluviomètres sont approximatifs.',
  'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
 
 /* ---------- État ---------- */
