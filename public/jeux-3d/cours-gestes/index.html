@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève Les gestes qui protègent, cycle 3, 6e, CM2, EMC, secours, baignade, randonnée, moustique tigre">
+<title>Les gestes qui protègent · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
+.schema svg text{pointer-events:none}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<linearGradient id="gLave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8260f"/></linearGradient>
+<linearGradient id="gMagma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#d12a0c"/></linearGradient>
+<linearGradient id="gRoche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a52"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+<linearGradient id="gRocheC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08b78"/><stop offset="1" stop-color="#6a5648"/></linearGradient>
+<linearGradient id="gManteau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a3a"/><stop offset="1" stop-color="#b8300f"/></linearGradient>
+<linearGradient id="gCroute" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8878"/><stop offset="1" stop-color="#6a5a4c"/></linearGradient>
+<linearGradient id="gSoufre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e27a"/><stop offset="1" stop-color="#cfc04a"/></linearGradient>
+<radialGradient id="rLave"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#b4412f" stroke="#f6a04a" stroke-width="2"/><path d="M6 31 L16 17 L24 17 L34 31 Z" fill="#2a201c"/><path d="M16 17 L20 21 L24 17 Z" fill="#ff7a2a"/><path d="M18 10 q2 -5 4 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/></svg><h1>Les gestes qui protègent<small>Kwélafé Éducation · EMC · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+/* ---------- Leçons ---------- */
+var L = [
+{id:'secours', titre:'1. Appeler les secours',
+ obj:'Je sais quel numéro composer selon la situation et ce que je dois dire au téléphone.',
+ cartes:[
+  {t:'Quatre numéros', p:'Le <b>15</b> est le SAMU (urgence médicale), le <b>18</b> les pompiers (incendie, accident), le <b>17</b> la police ou la gendarmerie, le <b>112</b> le numéro européen. Ces appels sont gratuits, jour et nuit. <span class="badge s">source</span>'},
+  {t:'Le 114', p:'Le <b>114</b> permet de demander de l\'aide par SMS quand on ne peut pas parler : c\'est utile pour les personnes sourdes ou malentendantes. <span class="badge s">source</span>'},
+  {t:'Ce que je dis', p:'Je dis <b>qui</b> je suis, <b>où</b> je suis, <b>ce qui s\'est passé</b> et <b>combien de personnes</b> sont concernées. Je réponds aux questions et je <b>raccroche seulement quand on me le dit</b>. <span class="badge r">repère</span>'},
+  {t:'Pas pour jouer', p:'On n\'appelle pas pour s\'amuser : les lignes doivent rester libres pour ceux qui en ont besoin.'}],
+ schemas:['numeros'],
+ acts:[
+  {type:'zone', schema:'numeros', q:[
+    {t:'Touche le numéro des pompiers.', z:'n18', ok:'Oui, le 18, pour un incendie ou un accident.'},
+    {t:'Touche le numéro du SAMU, pour une urgence médicale.', z:'n15', ok:'Oui, le 15.'},
+    {t:'Touche le numéro européen.', z:'n112', ok:'Oui, le 112.'}]},
+  {type:'ordre', q:'Remets ce que je dis au téléphone dans l\'ordre.', items:['Je dis qui je suis','Je dis où je suis','Je dis ce qui s\'est passé','Je dis combien de personnes sont concernées'], hint:'On commence par se présenter et dire où on est, pour que les secours puissent venir.'},
+  {type:'choix', q:'Quand puis-je raccrocher ?', o:['Quand la personne au téléphone me le dit','Dès que j\'ai donné mon nom','Tout de suite'], ok:0, ex:'Les secours peuvent avoir encore des questions ou des conseils à donner.'}],
+ retiens:'<b>15, 17, 18, 112</b> : je sais qui appeler. Je dis <b>qui, où, quoi, combien</b>.'},
+
+{id:'eau', titre:'2. À l\'eau en sécurité',
+ obj:'Je sais lire les drapeaux de baignade et choisir un lieu sûr.',
+ cartes:[
+  {t:'Les trois drapeaux', p:'<b>Vert</b> : baignade surveillée et sans danger particulier. <b>Orange</b> : baignade dangereuse mais surveillée. <b>Rouge</b> : baignade interdite. <span class="badge s">source</span>'},
+  {t:'Les zones surveillées', p:'On préfère les zones surveillées : les secours y arrivent plus vite. À La Réunion, on suit aussi les panneaux et les consignes locales. <span class="badge s">source</span>'},
+  {t:'Les enfants', p:'Un adulte surveille les enfants en permanence, sans rien faire d\'autre. Les bouées et matelas ne protègent pas de la noyade. <span class="badge s">source</span>'},
+  {t:'Avant de se baigner', p:'On regarde la météo et l\'état de la mer. Si on a froid, de la fièvre ou si on est fatigué, on ne se baigne pas. <span class="badge s">source</span>'}],
+ schemas:['drapeaux'],
+ acts:[
+  {type:'zone', schema:'drapeaux', q:[
+    {t:'Touche le drapeau qui interdit la baignade.', z:'rouge', ok:'Oui, le drapeau rouge.'},
+    {t:'Touche le drapeau d\'une baignade sans danger particulier.', z:'vert', ok:'Oui, le drapeau vert.'},
+    {t:'Touche le drapeau d\'une baignade dangereuse mais surveillée.', z:'orange', ok:'Oui, le drapeau orange.'}]},
+  {type:'choix', q:'Où est-il préférable de se baigner ?', o:['Dans une zone surveillée','Seul, loin des autres','Là où personne ne regarde'], ok:0, ex:'Dans une zone surveillée, les secours interviennent plus vite.'},
+  {type:'choix', q:'Qui surveille les jeunes enfants dans l\'eau ?', o:['Un adulte, sans rien faire d\'autre','Une bouée','Les autres enfants'], ok:0, ex:'Un adulte surveille activement et en permanence.'}],
+ retiens:'<b>Vert</b> baignade surveillée, <b>orange</b> dangereux mais surveillé, <b>rouge</b> interdit. Je choisis les <b>zones surveillées</b>.'},
+
+{id:'rando', titre:'3. Randonner dans les Hauts',
+ obj:'Je sais ce qu\'il faut préparer avant une randonnée à La Réunion.',
+ cartes:[
+  {t:'Je prépare', p:'Avant de partir : je regarde la météo, je vérifie que le sentier est ouvert et je choisis un parcours adapté à ma forme. <span class="badge s">source</span>'},
+  {t:'Je préviens', p:'J\'informe un proche de mon parcours et de l\'heure de retour prévue. <span class="badge s">source</span>'},
+  {t:'Je m\'équipe', p:'Eau, nourriture, vêtement de pluie, casquette, chaussures adaptées, lampe frontale. Le téléphone est un équipement de sécurité : il doit être chargé. <span class="badge s">source</span>'},
+  {t:'Je sais renoncer', p:'Si le temps se gâte ou si la fatigue arrive, je fais demi-tour. Rester prudent, c\'est être courageux. <span class="badge r">repère</span>'}],
+ schemas:['sac'],
+ acts:[
+  {type:'zone', schema:'sac', q:[
+    {t:'Touche ce qui sert à voir quand la nuit tombe.', z:'lampe', ok:'Oui, la lampe frontale.'},
+    {t:'Touche ce qui permet de prévenir les secours.', z:'tel', ok:'Oui, un téléphone chargé.'},
+    {t:'Touche ce que je fais pour que quelqu\'un sache où je suis.', z:'proche', ok:'Oui, je préviens un proche.'}]},
+  {type:'choix', q:'Il commence à pleuvoir fort et le sentier devient glissant. Que fais-tu ?', o:['Je fais demi-tour prudemment','Je continue plus vite','Je quitte le sentier'], ok:0, ex:'Faire demi-tour est un bon réflexe. On reste sur le sentier.'},
+  {type:'ordre', q:'Remets les étapes avant la randonnée dans l\'ordre.', items:['Je regarde la météo','Je vérifie que le sentier est ouvert','Je prépare mon sac','Je préviens un proche'], hint:'On s\'informe d\'abord, puis on se prépare, puis on prévient.'}],
+ retiens:'Je <b>vérifie la météo et le sentier</b>, je <b>m\'équipe</b>, je <b>préviens un proche</b>, et je sais <b>renoncer</b>.'},
+
+{id:'moustique', titre:'4. Mon kaz pa la kaz moustik',
+ obj:'Je sais où le moustique tigre se reproduit et comment l\'en empêcher.',
+ cartes:[
+  {t:'Le moustique tigre', p:'À La Réunion, le moustique tigre (<i>Aedes albopictus</i>) peut transmettre la dengue et le chikungunya. <span class="badge s">source</span>'},
+  {t:'Il pond dans l\'eau qui reste', p:'Il pond dans de petits récipients : soucoupes, pots, bâches, gouttières. On estime que 80 % de ces endroits sont créés autour de nos maisons. <span class="badge s">source</span>'},
+  {t:'Le geste de chaque semaine', p:'Une fois par semaine, je vide ou je range tout ce qui contient de l\'eau. Un moustique se déplace sur environ 100 m : il faut que tout le quartier le fasse. <span class="badge s">source</span>'},
+  {t:'Se protéger', p:'On peut aussi utiliser des répulsifs, porter des vêtements longs et dormir sous une moustiquaire. En cas de doute sur sa santé, on voit un médecin. <span class="badge s">source</span>'}],
+ schemas:['jardin'],
+ acts:[
+  {type:'zone', schema:'jardin', q:[
+    {t:'Touche un endroit où l\'eau reste sous un pot de fleurs.', z:'soucoupe', ok:'Oui, la soucoupe, à vider chaque semaine.'},
+    {t:'Touche la gouttière bouchée.', z:'gouttiere', ok:'Oui, l\'eau peut y rester.'},
+    {t:'Touche la bâche où l\'eau s\'accumule.', z:'bache', ok:'Oui, la bâche creuse.'}]},
+  {type:'choix', q:'À quelle fréquence vide-t-on l\'eau stagnante ?', o:['Chaque semaine','Une fois par an','Jamais'], ok:0, ex:'Chaque semaine, pour casser le cycle du moustique.'},
+  {type:'choix', q:'Pourquoi le quartier entier doit-il agir ?', o:['Parce que le moustique ne vole qu\'à une centaine de mètres, donc chaque jardin compte','Parce que c\'est obligatoire pour les enfants','Parce que les moustiques n\'aiment pas les voisins'], ok:0, ex:'Si tout le monde vide l\'eau, il y a beaucoup moins de moustiques.'}],
+ retiens:'<b>Chaque semaine</b>, je vide l\'eau qui reste. <b>Mon kaz pa la kaz moustik !</b>'},
+
+{id:'ensemble', titre:'5. S\'informer et s\'entraider',
+ obj:'Je sais où trouver une information sûre et comment aider les autres.',
+ cartes:[
+  {t:'Des sources fiables', p:'Pour la météo, les alertes et les consignes : Météo-France, la préfecture, la radio locale. Pour les sentiers : l\'ONF. Pour les moustiques : l\'ARS. <span class="badge s">source</span>'},
+  {t:'Les rumeurs', p:'Un message transféré sans source peut être faux. Avant de partager, je vérifie. <span class="badge r">repère</span>'},
+  {t:'Aider les autres', p:'Je prends des nouvelles de mes voisins, surtout des personnes âgées ou seules. Je garde mon calme et je laisse les secours faire leur travail. <span class="badge r">repère</span>'},
+  {t:'Savoir apprendre', p:'Je peux apprendre les gestes de premiers secours avec ma famille ou à l\'école. C\'est utile toute la vie.'}],
+ schemas:['sources'],
+ acts:[
+  {type:'zone', schema:'sources', q:[
+    {t:'Touche la source qui donne les alertes météo.', z:'meteo', ok:'Oui, Météo-France.'},
+    {t:'Touche la source pour savoir si un sentier est ouvert.', z:'onf', ok:'Oui, l\'ONF.'},
+    {t:'Touche ce qu\'il vaut mieux éviter de partager sans vérifier.', z:'rumeur', ok:'Oui, une rumeur ou un message sans source.'}]},
+  {type:'choix', q:'Tu reçois un message qui fait peur et qui n\'a pas de source. Que fais-tu ?', o:['Je vérifie auprès d\'une source fiable avant de le partager','Je le transfère à tout le monde','Je le crois tout de suite'], ok:0, ex:'On vérifie d\'abord, pour ne pas inquiéter les gens pour rien.'}],
+ retiens:'Je <b>vérifie</b> avant de partager et je <b>m\'entraide</b> avec mes voisins.'},
+
+{id:'plan', titre:'6. Mon plan de sécurité',
+ obj:'Je sais résumer les gestes qui protègent et choisir ceux que je veux appliquer.',
+ cartes:[
+  {t:'Cinq gestes', p:'J\'appelle les bons numéros, je me baigne en zone surveillée, je randonne bien préparé, je vide l\'eau chaque semaine, je m\'informe et j\'aide.'},
+  {t:'En famille', p:'Je peux montrer ces gestes à ma famille et préparer ensemble une feuille avec les numéros utiles, collée près du téléphone.'},
+  {t:'Le kit d\'urgence', p:'Pour les cyclones et les crues, un kit d\'urgence (eau, radio à piles, lampe, trousse, papiers) se prépare à l\'avance. On le voit dans le cours « Habiter La Réunion ».'},
+  {t:'Je deviens gardien', p:'Je protège les autres et mon île en appliquant ces gestes. C\'est un geste de citoyen.'}],
+ schemas:['gestes'],
+ acts:[
+  {type:'zone', schema:'gestes', q:[
+    {t:'Touche le geste qui évite les moustiques.', z:'moustique', ok:'Oui, vider l\'eau chaque semaine.'},
+    {t:'Touche le geste pour appeler au secours.', z:'appeler', ok:'Oui : 15, 17, 18 ou 112.'},
+    {t:'Touche le geste pour aider les autres et vérifier les infos.', z:'entraide', ok:'Oui, s\'informer et s\'entraider.'}]},
+  {type:'choix', q:'Pourquoi ces gestes sont-ils importants ?', o:['Ils me protègent et protègent les autres','Ils servent seulement aux adultes','Ils ne servent à rien'], ok:0, ex:'Chacun protège les autres en même temps que lui-même.'}],
+ retiens:'Cinq gestes pour me protéger et protéger les autres. <b>Chaque geste compte.</b>'}
+];
+
+var BILAN_MOTS=['SAMU','pompiers','112','114','drapeau vert','drapeau orange','drapeau rouge','zone surveillée','sentier','lampe frontale','moustique tigre','gîte larvaire','source fiable','entraide'];
+var SOURCES=[
+ ['Numéros d\'urgence (15, 17, 18, 112, 114), gratuité, 24 h sur 24','Service-public.fr ; ministère de l\'Intérieur ; Gendarmerie nationale'],
+ ['Message à donner aux secours (qui, où, quoi, combien)','Repère pédagogique usuel, à confronter aux consignes du SDIS 974'],
+ ['Drapeaux de baignade vert, orange, rouge ; zones surveillées ; surveillance des enfants','Ministère des Sports (prévention des noyades) ; Santé publique France ; ARS La Réunion'],
+ ['Randonnée : météo, état des sentiers, proche prévenu, équipement','ONF ; Département de La Réunion (guide des conseils aux randonneurs) ; Académie de La Réunion'],
+ ['Moustique tigre, dengue, chikungunya, gîtes larvaires (80 %, 100 m), geste hebdomadaire','ARS La Réunion (campagnes, livrets pédagogiques) ; numéro 0 800 110 000'],
+ ['Sources fiables d\'information','Météo-France ; préfecture ; ONF ; ARS']];
+var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3 ou un conseiller pédagogique.',
+ 'Le message à donner aux secours est un repère : à confronter aux consignes du SDIS 974 et du SAMU avant la classe.',
+ 'Drapeaux de baignade : à La Réunion, des règles locales s\'ajoutent à la signalisation classique (arrêté préfectoral). Le cours renvoie aux consignes locales sans les détailler : à vérifier et à compléter avant usage.',
+ 'Le cours ne traite pas du risque requin, par choix, car il demande un traitement précis et à jour des consignes en vigueur.',
+ 'Chiffres sur les moustiques (80 % des gîtes, environ 100 m de déplacement) : repères de l\'ARS, à actualiser.',
+ 'Le cours ne remplace pas une formation aux premiers secours (PSC1) : à proposer en complément.',
+ 'Les liens avec les programmes de cycle 3 (EMC, sciences, EPS) sont à confirmer avec les textes en vigueur.',
+ 'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_gestes_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_gestes_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Quel numéro composer pour un incendie ?',['Le 18','Le 17','Le 114'],0],
+['Que signifie un drapeau rouge ?',['La baignade est interdite','La baignade est sans danger','On peut se baigner avec un adulte'],0],
+['Où préfère-t-on se baigner ?',['Dans une zone surveillée','Seul, loin des autres','Dans un endroit isolé'],0],
+['Que fait-on avant de randonner ?',['On regarde la météo et on prévient un proche','On part sans rien dire','On ne prend pas d\'eau'],0],
+['À quelle fréquence vide-t-on l\'eau stagnante ?',['Chaque semaine','Une fois par an','Jamais'],0],
+['Que fait-on d\'un message qui fait peur sans source ?',['On vérifie avant de le partager','On le transfère à tous','On le croit'],0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '</div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, cascade, volcan, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ secours:{texte:'Une lueur dans la nuit : les secours viennent quand on les appelle.',bouton:['Allumer la lueur','lueur']},
+ eau:{texte:'Une cascade claire : l\'eau demande du respect. On choisit les lieux surveillés pour se baigner.',bouton:['Relancer la cascade','cascade']},
+ rando:{texte:'Dans les Hauts, la brume peut monter vite. On est prêt et prudent.',bouton:['Faire monter la brume','brume']},
+ moustique:{texte:'Après la pluie, l\'eau reste dans les soucoupes et les pots : c\'est le moment de vider.',bouton:['Faire pleuvoir','pluie']},
+ ensemble:{texte:'Une lampe pour s\'informer et se retrouver, même quand le courant est coupé.',bouton:['Allumer la lampe','lueur']},
+ plan:{texte:'Une petite lumière pour chaque geste appris.',bouton:['Allumer la lumière','lueur']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,ems=[],tilt=.12,lamp=false,t=0;
+  var petit=Math.min(innerWidth,innerHeight)<500;
+  function pluie(incl){
+    ems=[];for(var i=0;i<7;i++){var e=E.emetteur({nom:'pluie',vie:[.5,.8],debit:34,vitesse:[260,360],angle:3,direction:Math.PI/2+incl,acceleration:{x:0,y:0},frottement:0,lumiere:.3,max:160,couleur:E.sequence([[0,[210,230,255]],[1,[170,200,240]]]),taille:E.sequence([[0,2.4],[1,2.4]]),transparence:E.sequence([[0,.3],[.1,0],[.9,0],[1,1]]),echelle:1,graine:11+i});e.position={x:W*(i+.2)/7-40,y:-10};ems.push(e)}}
+  function brume(){ems=[];for(var i=0;i<5;i++){var e=E.emetteur({nom:'brume',vie:[3,5],debit:3,vitesse:[8,14],angle:25,direction:-Math.PI/2,acceleration:{x:6,y:-2},frottement:.4,lumiere:.2,max:60,couleur:E.sequence([[0,[245,250,255]],[1,[225,235,245]]]),taille:E.sequence([[0,28],[1,60]]),transparence:E.sequence([[0,1],[.2,.6],[.8,.7],[1,1]]),echelle:1,graine:21+i});e.position={x:W*(i+.5)/5,y:H*.92};ems.push(e)}}
+  if(mode==='pluie')pluie(tilt);
+  else if(mode==='brume')brume();
+  else if(mode==='cascade'){sc=E.cascade({x:W/2,y:H*.04,hauteur:H*.78,largeur:30})}
+  else if(mode==='eruption'){sc=E.volcan({x:W/2,y:H*.36,echelle:2.6});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='pluie'){g.addColorStop(0,'#4a5a6c');g.addColorStop(.75,'#8ea3b4');g.addColorStop(.75,'#3f7a45');g.addColorStop(1,'#2a5a30');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else if(mode==='brume'){g.addColorStop(0,'#cfe6f0');g.addColorStop(.5,'#9ccf8a');g.addColorStop(1,'#4f8a3e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#6aa05a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.55);ctx.quadraticCurveTo(W*.3,H*.25,W*.55,H*.5);ctx.quadraticCurveTo(W*.8,H*.7,W,H*.45);ctx.lineTo(W,H);ctx.fill()}
+    else if(mode==='cascade'){g.addColorStop(0,'#bfe3f5');g.addColorStop(1,'#7a8f5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#5a6a4c';ctx.fillRect(0,0,W/2-60,H);ctx.fillRect(W/2+60,0,W/2-60,H)}
+    else if(mode==='lueur'){g.addColorStop(0,'#1d2230');g.addColorStop(1,'#10141e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;t+=dt;
+    if(visible){
+      fond();
+      ems.forEach(function(e){e.maj(dt,e.position);e.dessiner(ctx)});
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+      if(mode==='lueur'){
+        ctx.fillStyle='#4a3417';ctx.fillRect(W/2-30,H*.55,60,H*.3);ctx.fillStyle='#9aa4b0';ctx.fillRect(W/2-22,H*.4,44,H*.15);
+        if(lamp){E.lueur(ctx,W/2,H*.47,150+14*Math.sin(t*5),[255,214,120],.55);E.lueur(ctx,W/2,H*.47,60,[255,240,190],.8)}
+      }
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='pluie'){tilt=tilt>.5?.12:.7;pluie(tilt)}
+    else if(mode==='brume'){ems.forEach(function(e){e.emettre(25,e.position)})}
+    else if(mode==='cascade'){if(sc.relancer)sc.relancer()}
+    else if(mode==='eruption'){sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:W/2,y:H*.36})}
+    else if(mode==='lueur'){lamp=!lamp;this.textContent=lamp?'Éteindre la lampe':'Allumer la lampe'}
+  };
+}
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+var FICHES=[
+['1. Appeler les secours','30 min','Schéma des numéros.','Associer chaque situation à son numéro, jouer l\'appel en binôme (qui, où, quoi, combien).','15 SAMU, 18 pompiers, 17 police ou gendarmerie, 112 européen, 114 par SMS.','Jeu de rôle : l\'élève appelle, un autre joue l\'opérateur (en utilisant un faux numéro).'],
+['2. À l\'eau en sécurité','30 min','Schéma des drapeaux.','Lire les drapeaux, discuter des zones surveillées, parler de la surveillance des enfants.','Vert, orange, rouge. Zone surveillée, adulte attentif.','Dessiner une affiche des drapeaux pour la piscine ou la plage.'],
+['3. Randonner dans les Hauts','35 min','Schéma du sac.','Préparer un sac, ordonner les étapes, décider de renoncer.','Météo, sentier ouvert, sac, proche prévenu.','Préparer une sortie d\'une demi-journée avec liste d\'équipement.'],
+['4. Mon kaz pa la kaz moustik','30 min','Schéma du jardin.','Repérer les gîtes, expliquer pourquoi vider chaque semaine.','Soucoupe, pot, bâche, gouttière. Chaque semaine. Tout le quartier.','Inspection du jardin ou de la cour de l\'école avec une grille.'],
+['5. S\'informer et s\'entraider','30 min','Schéma des sources.','Classer les sources fiables et les rumeurs, discuter de l\'entraide.','Météo-France, préfecture, ONF, ARS, radio. Vérifier avant de partager.','Quiz fiable ou rumeur sur des messages inventés.'],
+['6. Mon plan de sécurité','35 min','Schéma des 5 gestes.','Choisir les gestes à appliquer, préparer une feuille de numéros pour la maison.','Cinq gestes. Chaque geste compte.','Affiche de la classe avec les cinq gestes.']];
+var COMPET=['EMC : agir pour sa sécurité et celle des autres, respecter les consignes, s\'entraider.','Sciences et technologie : le vivant (moustique, cycle de vie), les risques pour la santé.','EPS : connaître les règles de sécurité en milieu aquatique et en montagne.','Lire une signalisation, un schéma, une consigne.','Langue et culture régionales : vocabulaire de la prévention à La Réunion.'];
+var LEXIQUE=[['secours','sékour'],['moustique','moustik'],['eau','dilo'],['montagne','montagn'],['aide','led'],['maison','kaz']];
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','La durée de chaque leçon est réaliste en classe.','Les corrigés et les fiches enseignant sont utilisables tels quels.','Les compétences visées correspondent aux programmes en vigueur.','Les numéros et consignes sont exacts et à jour.','Les élèves ont retenu les numéros et les gestes.','Le ton est rassurant et non anxiogène.'];
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 30 à 35 minutes, cycle 3 (6e et CM2), EMC, sciences et EPS : les gestes qui protègent à La Réunion. À relire et à adapter avant usage.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, des schémas, des activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>

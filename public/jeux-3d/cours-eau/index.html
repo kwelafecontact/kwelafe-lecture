@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève L'eau à La Réunion, cycle 3, 6e, CM2, sciences, cycle de l'eau, rivières, ravines, eau potable, économiser l'eau">
+<title>L'eau à La Réunion · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
+.schema svg text{pointer-events:none}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<linearGradient id="gLave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8260f"/></linearGradient>
+<linearGradient id="gMagma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#d12a0c"/></linearGradient>
+<linearGradient id="gRoche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a52"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+<linearGradient id="gRocheC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08b78"/><stop offset="1" stop-color="#6a5648"/></linearGradient>
+<linearGradient id="gManteau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a3a"/><stop offset="1" stop-color="#b8300f"/></linearGradient>
+<linearGradient id="gCroute" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8878"/><stop offset="1" stop-color="#6a5a4c"/></linearGradient>
+<linearGradient id="gSoufre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e27a"/><stop offset="1" stop-color="#cfc04a"/></linearGradient>
+<radialGradient id="rLave"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#b4412f" stroke="#f6a04a" stroke-width="2"/><path d="M6 31 L16 17 L24 17 L34 31 Z" fill="#2a201c"/><path d="M16 17 L20 21 L24 17 Z" fill="#ff7a2a"/><path d="M18 10 q2 -5 4 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/></svg><h1>L'eau à La Réunion<small>Kwélafé Éducation · Sciences · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+/* ---------- Leçons ---------- */
+var L = [
+{id:'pluie', titre:'1. Une île de records de pluie',
+ obj:'Je sais expliquer le cycle de l\'eau et pourquoi il pleut autant à La Réunion.',
+ cartes:[
+  {t:'Un record du monde', p:'En 1966, lors du cyclone Denise, La Réunion a reçu 1 825 millimètres de pluie en 24 heures, un record mondial. L\'île détient presque tous les records de pluie entre 12 heures et 15 jours. <span class="badge s">source</span>'},
+  {t:'Le cycle de l\'eau', p:'L\'eau s\'évapore des rivières et de la mer, les plantes la rejettent par leurs feuilles, elle forme des nuages, puis elle retombe en pluie. <span class="badge s">source</span>'},
+  {t:'Pas partout pareil', p:'La pluie est inégalement répartie : l\'est de l\'île, face aux vents, reçoit beaucoup plus d\'eau que le côté ouest, abrité par les reliefs. <span class="badge s">source</span>'},
+  {t:'Un cycle court', p:'Sur l\'île, la pente est forte : l\'eau qui tombe est vite évacuée vers la mer par les ravines et les rivières. <span class="badge s">source</span>'}],
+ schemas:['cycle'],
+ acts:[
+  {type:'zone', schema:'cycle', q:[
+    {t:'Touche l\'endroit où l\'eau se transforme en gouttes qui retombent.', z:'nuage', ok:'Oui, le nuage donne la pluie.'},
+    {t:'Touche l\'eau qui s\'enfonce dans le sol.', z:'nappe', ok:'Oui, l\'eau forme une nappe souterraine.'},
+    {t:'Touche l\'endroit d\'où l\'eau s\'évapore beaucoup.', z:'mer', ok:'Oui, la mer.'}]},
+  {type:'ordre', q:'Remets le cycle de l\'eau dans l\'ordre.', items:['L\'eau s\'évapore','Les nuages se forment','La pluie tombe','L\'eau coule vers la mer'], hint:'L\'eau monte d\'abord, puis elle redescend.'},
+  {type:'choix', q:'Pourquoi l\'est de l\'île reçoit-il plus de pluie ?', o:['Il est face aux vents chargés d\'humidité','Il est plus grand','Il est plus près de la mer'], ok:0, ex:'Les reliefs arrêtent les nuages : le côté exposé au vent reçoit plus de pluie que le côté abrité.'}],
+ retiens:'<b>Évaporation, nuages, pluie, écoulement</b> : l\'eau circule en boucle. La Réunion détient des <b>records de pluie</b>.'},
+
+{id:'rivieres', titre:'2. Ravines et rivières',
+ obj:'Je sais faire la différence entre une rivière qui coule toute l\'année et une ravine.',
+ cartes:[
+  {t:'13 rivières qui coulent toujours', p:'La Réunion compte 13 rivières pérennes : l\'eau y coule toute l\'année. Rivière des Pluies, rivière du Mât, rivière Langevin sont des exemples. <span class="badge s">source</span>'},
+  {t:'Des ravines qui coulent parfois', p:'Les ravines sont souvent à sec, puis elles coulent très vite quand il pleut fort. C\'est pourquoi on ne s\'en approche pas par temps de pluie. <span class="badge s">source</span>'},
+  {t:'Des chiffres', p:'Environ 1 700 km de cours d\'eau et 3 600 km de ravines temporaires parcourent l\'île. <span class="badge s">source</span>'},
+  {t:'Sous la terre', p:'Une partie de l\'eau de pluie s\'infiltre dans le sol. Elle forme des nappes souterraines et ressort parfois en sources. <span class="badge s">source</span>'}],
+ schemas:['rivieres'],
+ acts:[
+  {type:'zone', schema:'rivieres', q:[
+    {t:'Touche la rivière qui coule toute l\'année.', z:'riviere', ok:'Oui, une rivière pérenne.'},
+    {t:'Touche la ravine souvent à sec.', z:'ravine', ok:'Oui, une ravine temporaire.'},
+    {t:'Touche l\'endroit où la rivière rejoint la mer.', z:'embouchure', ok:'Oui, l\'embouchure.'}]},
+  {type:'choix', q:'Que fait-on quand il pleut très fort près d\'une ravine ?', o:['On s\'éloigne et on ne la traverse pas','On la traverse vite','On s\'y baigne'], ok:0, ex:'Une ravine peut se remplir en quelques minutes : on s\'éloigne.'},
+  {type:'choix', q:'Combien de rivières pérennes compte La Réunion ?', o:['13','3','130'], ok:0, ex:'La Réunion compte 13 rivières pérennes.'}],
+ retiens:'<b>Rivière pérenne</b> : elle coule toute l\'année. <b>Ravine</b> : souvent à sec, dangereuse en cas de forte pluie.'},
+
+{id:'vivant', titre:'3. Les voyageurs de la rivière',
+ obj:'Je sais pourquoi les poissons et les crevettes de rivière ont besoin de la mer.',
+ cartes:[
+  {t:'Entre eau douce et mer', p:'Les rivières abritent 24 espèces de poissons migrateurs et 9 espèces de grosses crevettes ou crabes d\'eau douce. Elles passent une partie de leur vie en mer et une autre en rivière. <span class="badge s">source</span>'},
+  {t:'Le voyage des bichiques', p:'Les bichiques sont de tout petits poissons qui remontent les rivières depuis la mer. Leur pêche est une tradition à La Réunion. <span class="badge s">source</span>'},
+  {t:'Des obstacles', p:'Les barrages et les prises d\'eau peuvent gêner leur passage. On cherche à garder la rivière libre pour qu\'ils puissent circuler. <span class="badge s">source</span>'},
+  {t:'Des indicateurs', p:'Les êtres vivants de la rivière, comme les petits organismes, montrent si l\'eau est en bonne santé. <span class="badge s">source</span>'}],
+ schemas:['voyage'],
+ acts:[
+  {type:'zone', schema:'voyage', q:[
+    {t:'Touche l\'endroit où les jeunes poissons arrivent depuis la mer.', z:'embouchure', ok:'Oui, ils entrent par l\'embouchure.'},
+    {t:'Touche ce qui peut gêner le passage des poissons.', z:'seuil', ok:'Oui, un barrage ou une prise d\'eau.'},
+    {t:'Touche l\'endroit où les poissons adultes vivent en rivière.', z:'amont', ok:'Oui, la rivière plus en amont.'}]},
+  {type:'choix', q:'Pourquoi dit-on que les poissons migrateurs voyagent ?', o:['Ils vivent en mer et en rivière','Ils quittent l\'île','Ils vivent dans les nuages'], ok:0, ex:'Ils passent une partie de leur vie en mer et une autre en eau douce.'},
+  {type:'choix', q:'À quoi servent les êtres vivants d\'une rivière pour les scientifiques ?', o:['À savoir si l\'eau est en bonne santé','À décorer','À rien'], ok:0, ex:'Leur présence ou leur absence renseigne sur la qualité de l\'eau.'}],
+ retiens:'Poissons et crevettes de rivière <b>voyagent entre la mer et la rivière</b> : il faut garder le passage libre.'},
+
+{id:'robinet', titre:'4. De la rivière au robinet',
+ obj:'Je sais comment l\'eau arrive jusqu\'à mon robinet et où elle repart après.',
+ cartes:[
+  {t:'Où prend-on l\'eau ?', p:'L\'eau potable vient de captages. On compte environ 210 captages, dont près de 60 % prélèvent l\'eau dans les rivières et les ravines (eaux de surface). Le reste vient de nappes souterraines. <span class="badge s">source</span>'},
+  {t:'On la rend potable', p:'L\'eau passe par des unités de potabilisation, puis par des canalisations et des réservoirs, jusqu\'à nos robinets. <span class="badge s">source</span>'},
+  {t:'Des fuites', p:'Dans les tuyaux, une partie de l\'eau fuit : environ 63 % de l\'eau mise dans le réseau arrive à destination. Les communes cherchent à réparer les fuites. <span class="badge s">source</span>'},
+  {t:'Après l\'usage', p:'L\'eau utilisée devient eau usée. Elle doit être traitée dans une station d\'épuration avant de retourner dans la nature. <span class="badge r">repère</span>'}],
+ schemas:['chaine'],
+ acts:[
+  {type:'zone', schema:'chaine', q:[
+    {t:'Touche l\'endroit où l\'on prend l\'eau dans la nature.', z:'captage', ok:'Oui, le captage.'},
+    {t:'Touche l\'endroit où l\'eau est rendue potable.', z:'usine', ok:'Oui, l\'unité de potabilisation.'},
+    {t:'Touche l\'endroit où l\'eau usée est nettoyée.', z:'step', ok:'Oui, la station d\'épuration.'}]},
+  {type:'ordre', q:'Remets le trajet de l\'eau du robinet dans l\'ordre.', items:['Captage','Potabilisation','Réservoir','Robinet'], hint:'On prend l\'eau, on la nettoie, on la stocke, puis on la distribue.'},
+  {type:'choix', q:'Pourquoi cherche-t-on à réparer les fuites ?', o:['Pour ne pas gaspiller l\'eau','Pour faire du bruit','Pour boucher les rivières'], ok:0, ex:'Une eau qui fuit est une eau perdue avant d\'arriver au robinet.'}],
+ retiens:'<b>Captage, potabilisation, réservoir, robinet, puis station d\'épuration</b> : un long trajet à protéger.'},
+
+{id:'economiser', titre:'5. Chaque goutte compte',
+ obj:'Je sais quels gestes économisent l\'eau à la maison.',
+ cartes:[
+  {t:'Combien consomme-t-on ?', p:'À La Réunion, on estime la consommation entre 150 et 200 litres par jour et par personne. 1 mètre cube, c\'est 1 000 litres. <span class="badge s">source</span>'},
+  {t:'Douche ou bain', p:'Une douche de 15 minutes peut approcher 100 litres, et un bain jusqu\'à 200 litres. Une douche courte, de 5 minutes au plus, économise beaucoup d\'eau. <span class="badge s">source</span>'},
+  {t:'Chasse aux fuites', p:'Je relève le compteur le soir et je le relis le matin. S\'il a bougé pendant la nuit, il y a une fuite. On peut ainsi économiser jusqu\'à 100 litres par jour. <span class="badge s">source</span>'},
+  {t:'Au jardin', p:'J\'arrose tôt le matin ou le soir, et je récupère l\'eau de pluie : à La Réunion, il y a beaucoup de pluie à récupérer. <span class="badge s">source</span>'}],
+ schemas:['litres'],
+ acts:[
+  {type:'zone', schema:'litres', q:[
+    {t:'Touche ce qui consomme le plus d\'eau.', z:'bain', ok:'Oui, le bain, jusqu\'à 200 litres.'},
+    {t:'Touche le geste qui permet de trouver une fuite la nuit.', z:'compteur', ok:'Oui, relever le compteur le soir et le matin.'},
+    {t:'Touche ce qui permet de réutiliser l\'eau de pluie.', z:'recup', ok:'Oui, le récupérateur d\'eau de pluie.'}]},
+  {type:'choix', q:'Quand est-il préférable d\'arroser le jardin ?', o:['Tôt le matin ou le soir','En plein soleil','Toute la journée'], ok:0, ex:'L\'eau s\'évapore moins et profite mieux aux plantes.'},
+  {type:'choix', q:'Combien de litres y a-t-il dans 1 mètre cube ?', o:['1 000 litres','10 litres','100 litres'], ok:0, ex:'1 mètre cube, c\'est 1 000 litres.'}],
+ retiens:'<b>Douche courte, compteur surveillé, arrosage au bon moment, eau de pluie</b> : chaque goutte compte.'},
+
+{id:'gardien', titre:'6. Je protège l\'eau de mon île',
+ obj:'Je sais quels gestes gardent l\'eau propre et les rivières vivantes.',
+ cartes:[
+  {t:'Pas de déchets dans les ravines', p:'Quand il pleut, les ravines et les rivières emportent les déchets jusqu\'à la mer. Les plastiques viennent souvent de dépôts sauvages. <span class="badge s">source</span>'},
+  {t:'Ne pas polluer', p:'Je ne jette rien dans l\'évier ou les toilettes qui pourrait polluer : huiles, produits, déchets. <span class="badge r">repère</span>'},
+  {t:'Traiter les eaux usées', p:'Les eaux usées doivent être traitées. Environ 56 % de la population est raccordée à un assainissement collectif avec station d\'épuration. <span class="badge s">source</span>'},
+  {t:'Je deviens gardien de l\'eau', p:'Je répare, je réutilise, je ne gaspille pas et je protège les rivières : c\'est un geste de citoyen. <span class="badge r">repère</span>'}],
+ schemas:['gestes'],
+ acts:[
+  {type:'zone', schema:'gestes', q:[
+    {t:'Touche le geste qui évite que les déchets partent en mer.', z:'dechets', ok:'Oui, ne rien jeter dans les ravines.'},
+    {t:'Touche le geste qui évite de gaspiller.', z:'fuite', ok:'Oui, réparer les fuites.'},
+    {t:'Touche le geste qui garde la rivière libre pour les poissons.', z:'riviere', ok:'Oui, protéger la rivière.'}]},
+  {type:'choix', q:'Tu vois un sac plastique au bord d\'une ravine. Que fais-tu ?', o:['Je le ramasse et je le jette à la poubelle','Je le laisse','Je le jette dans la ravine'], ok:0, ex:'La pluie l\'emporterait jusqu\'à la mer.'},
+  {type:'choix', q:'Pourquoi est-il important de traiter les eaux usées ?', o:['Pour ne pas polluer la nature','Pour faire plus de pluie','Pour remplir les rivières'], ok:0, ex:'Une eau usée non traitée pollue les rivières et la mer.'}],
+ retiens:'Je <b>ne jette rien dans les ravines</b>, je <b>répare les fuites</b> et je <b>protège les rivières</b>.'}
+];
+
+var BILAN_MOTS=['cycle de l\'eau','pluviométrie','rivière pérenne','ravine','embouchure','bichique','captage','potabilisation','réservoir','station d\'épuration','fuite','compteur'];
+var SOURCES=[
+ ['Record de 1 825 mm en 24 h (cyclone Denise, 1966), 13 rivières pérennes, formation des nuages, déchets emportés par les ravines','Office de l\'eau Réunion (curiosités sur le cycle de l\'eau)'],
+ ['Pluie inégalement répartie, cycle de l\'eau court, 1 700 km de cours d\'eau, 3 600 km de ravines temporaires','DEAL Réunion (Profil environnemental, eaux continentales)'],
+ ['Nappes souterraines, infiltration pendant les fortes pluies','Observatoire volcanologique, Académie de La Réunion (hydrogéologie de La Réunion)'],
+ ['24 espèces de poissons migrateurs, 9 macrocrustacés, bio-indicateurs','Office de l\'eau Réunion (Chroniques de l\'eau)'],
+ ['Environ 210 captages, 60 % en eau de surface, rendement du réseau de 63 %, 56 % de la population en assainissement collectif','Conférence de l\'eau de La Réunion, 30 avril 2025 ; Office de l\'eau Réunion'],
+ ['Consommation de 150 à 200 L par jour et par personne','Conférence de l\'eau de La Réunion, 30 avril 2025'],
+ ['Douche et bain en litres, test du compteur (jusqu\'à 100 L par jour économisés), arrosage','ADEME ; info.gouv.fr (préservons notre ressource en eau)']];
+var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3 ou un conseiller pédagogique.',
+ 'Consommation d\'eau : selon les sources, de 150 à plus de 200 litres par jour et par personne ; en 2007, 501 litres étaient prélevés par habitant pertes de réseau comprises. Le cours donne une fourchette, à actualiser.',
+ 'Rendement du réseau : 62 % en 2019, 63 % en 2022 ou 2025 selon les documents. À actualiser avec l\'Office de l\'eau.',
+ 'La part des captages en eau de surface (60 %) et le nombre de captages (environ 210) varient avec les années : à confirmer.',
+ 'Les consignes de sécurité près des ravines sont des repères : voir aussi le cours « Habiter La Réunion » et les consignes de la préfecture.',
+ 'Le texte sur la pêche aux bichiques ne détaille pas la réglementation : à compléter avec la fédération de pêche.',
+ 'Les gestes « ne rien jeter dans l\'évier » et l\'assainissement individuel sont des repères pédagogiques.',
+ 'Les liens avec les programmes de cycle 3 (sciences, géographie, EMC) sont à confirmer avec les textes en vigueur.',
+ 'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_eau_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_eau_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Quel record mondial La Réunion détient-elle ?',['Un record de pluie','Un record de neige','Un record de chaleur'],0],
+['Que fait une rivière pérenne ?',['Elle coule toute l\'année','Elle est toujours à sec','Elle coule seulement la nuit'],0],
+['Pourquoi les poissons de rivière voyagent-ils ?',['Ils vivent en mer et en rivière','Ils cherchent de la nourriture sur terre','Ils quittent l\'île'],0],
+['Quelle est la première étape de l\'eau du robinet ?',['Le captage','Le réservoir','La douche'],0],
+['Comment trouver une fuite dans la nuit ?',['Relever le compteur le soir et le matin','Écouter le robinet','Fermer les yeux'],0],
+['Que fait-on d\'un sac plastique près d\'une ravine ?',['On le ramasse','On le laisse','On le jette dedans'],0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '</div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, cascade, volcan, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ pluie:{texte:'Une averse sur l\'île : l\'eau retombe et refait le cycle.',bouton:['Faire pleuvoir','pluie']},
+ rivieres:{texte:'Quand il pleut fort, une cascade se remplit vite.',bouton:['Relancer la cascade','cascade']},
+ vivant:{texte:'Une rivière claire est une rivière vivante.',bouton:['Relancer la cascade','cascade']},
+ robinet:{texte:'Une petite lumière suit le trajet de l\'eau jusqu\'au robinet.',bouton:['Allumer la lueur','lueur']},
+ economiser:{texte:'Après la pluie, on peut récupérer l\'eau.',bouton:['Faire pleuvoir','pluie']},
+ gardien:{texte:'Une eau claire : on la garde propre pour demain.',bouton:['Relancer la cascade','cascade']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,ems=[],tilt=.12,lamp=false,t=0;
+  var petit=Math.min(innerWidth,innerHeight)<500;
+  function pluie(incl){
+    ems=[];for(var i=0;i<7;i++){var e=E.emetteur({nom:'pluie',vie:[.5,.8],debit:34,vitesse:[260,360],angle:3,direction:Math.PI/2+incl,acceleration:{x:0,y:0},frottement:0,lumiere:.3,max:160,couleur:E.sequence([[0,[210,230,255]],[1,[170,200,240]]]),taille:E.sequence([[0,2.4],[1,2.4]]),transparence:E.sequence([[0,.3],[.1,0],[.9,0],[1,1]]),echelle:1,graine:11+i});e.position={x:W*(i+.2)/7-40,y:-10};ems.push(e)}}
+  function brume(){ems=[];for(var i=0;i<5;i++){var e=E.emetteur({nom:'brume',vie:[3,5],debit:3,vitesse:[8,14],angle:25,direction:-Math.PI/2,acceleration:{x:6,y:-2},frottement:.4,lumiere:.2,max:60,couleur:E.sequence([[0,[245,250,255]],[1,[225,235,245]]]),taille:E.sequence([[0,28],[1,60]]),transparence:E.sequence([[0,1],[.2,.6],[.8,.7],[1,1]]),echelle:1,graine:21+i});e.position={x:W*(i+.5)/5,y:H*.92};ems.push(e)}}
+  if(mode==='pluie')pluie(tilt);
+  else if(mode==='brume')brume();
+  else if(mode==='cascade'){sc=E.cascade({x:W/2,y:H*.04,hauteur:H*.78,largeur:30})}
+  else if(mode==='eruption'){sc=E.volcan({x:W/2,y:H*.36,echelle:2.6});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='pluie'){g.addColorStop(0,'#4a5a6c');g.addColorStop(.75,'#8ea3b4');g.addColorStop(.75,'#3f7a45');g.addColorStop(1,'#2a5a30');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else if(mode==='brume'){g.addColorStop(0,'#cfe6f0');g.addColorStop(.5,'#9ccf8a');g.addColorStop(1,'#4f8a3e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#6aa05a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.55);ctx.quadraticCurveTo(W*.3,H*.25,W*.55,H*.5);ctx.quadraticCurveTo(W*.8,H*.7,W,H*.45);ctx.lineTo(W,H);ctx.fill()}
+    else if(mode==='cascade'){g.addColorStop(0,'#bfe3f5');g.addColorStop(1,'#7a8f5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#5a6a4c';ctx.fillRect(0,0,W/2-60,H);ctx.fillRect(W/2+60,0,W/2-60,H)}
+    else if(mode==='lueur'){g.addColorStop(0,'#1d2230');g.addColorStop(1,'#10141e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;t+=dt;
+    if(visible){
+      fond();
+      ems.forEach(function(e){e.maj(dt,e.position);e.dessiner(ctx)});
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+      if(mode==='lueur'){
+        ctx.fillStyle='#4a3417';ctx.fillRect(W/2-30,H*.55,60,H*.3);ctx.fillStyle='#9aa4b0';ctx.fillRect(W/2-22,H*.4,44,H*.15);
+        if(lamp){E.lueur(ctx,W/2,H*.47,150+14*Math.sin(t*5),[255,214,120],.55);E.lueur(ctx,W/2,H*.47,60,[255,240,190],.8)}
+      }
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='pluie'){tilt=tilt>.5?.12:.7;pluie(tilt)}
+    else if(mode==='brume'){ems.forEach(function(e){e.emettre(25,e.position)})}
+    else if(mode==='cascade'){if(sc.relancer)sc.relancer()}
+    else if(mode==='eruption'){sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:W/2,y:H*.36})}
+    else if(mode==='lueur'){lamp=!lamp;this.textContent=lamp?'Éteindre la lampe':'Allumer la lampe'}
+  };
+}
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+var FICHES=[
+['1. Une île de records de pluie','35 min','Schéma du cycle de l\'eau.','Ordonner le cycle, lire une carte de pluie, expliquer pourquoi l\'est est plus arrosé.','Évaporation, nuage, pluie, nappe, pluviométrie.','Expérience : un bocal, de l\'eau chaude et un couvercle glacé pour voir la condensation.'],
+['2. Ravines et rivières','30 min','Schéma ravine, rivière, embouchure.','Distinguer pérenne et temporaire, rappeler les consignes près des ravines.','Rivière pérenne, ravine, embouchure, nappe.','Repérer sur une carte les 13 rivières pérennes.'],
+['3. Les voyageurs de la rivière','30 min','Schéma du voyage des poissons.','Comprendre le cycle de vie en eau douce et en mer, parler des obstacles.','Migrateur, embouchure, bichique, bio-indicateur.','Fiche d\'identité d\'une espèce de rivière.'],
+['4. De la rivière au robinet','35 min','Schéma de la chaîne de l\'eau.','Ordonner le trajet de l\'eau, comprendre les fuites.','Captage, potabilisation, réservoir, station d\'épuration.','Visite virtuelle ou réelle d\'une unité de potabilisation.'],
+['5. Chaque goutte compte','35 min','Schéma des litres.','Comparer douche et bain, simuler la recherche de fuite, calculer des mètres cubes.','Litre, mètre cube, compteur, fuite.','Relevé du compteur de l\'école sur une semaine.'],
+['6. Je protège l\'eau de mon île','35 min','Schéma des gestes.','Choisir les gestes à appliquer, préparer une charte de l\'eau.','Déchets, eaux usées, rivière, geste de gardien.','Nettoyage d\'un bord de ravine ou de rivière, avec l\'accord de la commune.']];
+var COMPET=['Sciences et technologie : le cycle de l\'eau, les états de l\'eau, les êtres vivants et leur milieu.','Géographie : habiter un territoire, ressources et usages de l\'eau.','EMC : agir pour l\'environnement, gestes responsables.','Mathématiques : litres, mètres cubes, calculs de consommation.','Langue et culture régionales : vocabulaire de l\'eau en créole.'];
+var LEXIQUE=[['eau','dilo'],['pluie','lapli'],['rivière','rivyèr'],['ravine','ravine'],['mer','lamèr'],['nuage','nyaz']];
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','La durée de chaque leçon est réaliste en classe.','Les corrigés et les fiches enseignant sont utilisables tels quels.','Les compétences visées correspondent aux programmes en vigueur.','Les chiffres sont exacts et à jour.','Les élèves savent décrire le cycle de l\'eau et le trajet du robinet.','Le ton est positif et donne envie d\'agir.'];
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 30 à 35 minutes, cycle 3 (6e et CM2), sciences, géographie et EMC : l\'eau à La Réunion. À relire et à adapter avant usage.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, des schémas, des activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>

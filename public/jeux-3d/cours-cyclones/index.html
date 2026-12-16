@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève Les cyclones à La Réunion, cycle 3, 6e, CM2, sciences, géographie, EMC, cyclone, saison cyclonique, alertes, records de pluie, sécurité">
+<title>Les cyclones à La Réunion · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
+.schema svg text{pointer-events:none}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<linearGradient id="gLave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8260f"/></linearGradient>
+<linearGradient id="gMagma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#d12a0c"/></linearGradient>
+<linearGradient id="gRoche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a52"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+<linearGradient id="gRocheC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08b78"/><stop offset="1" stop-color="#6a5648"/></linearGradient>
+<linearGradient id="gManteau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a3a"/><stop offset="1" stop-color="#b8300f"/></linearGradient>
+<linearGradient id="gCroute" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8878"/><stop offset="1" stop-color="#6a5a4c"/></linearGradient>
+<linearGradient id="gSoufre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e27a"/><stop offset="1" stop-color="#cfc04a"/></linearGradient>
+<radialGradient id="rLave"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#b4412f" stroke="#f6a04a" stroke-width="2"/><path d="M6 31 L16 17 L24 17 L34 31 Z" fill="#2a201c"/><path d="M16 17 L20 21 L24 17 Z" fill="#ff7a2a"/><path d="M18 10 q2 -5 4 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/></svg><h1>Les cyclones à La Réunion<small>Kwélafé Éducation · Sciences · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+/* ---------- Leçons ---------- */
+var L = [
+{id:'naissance', titre:'1. Comment naît un cyclone',
+ obj:'Je sais expliquer comment un cyclone se forme et comment il est fait.',
+ cartes:[
+  {t:'Un moteur : la mer chaude', p:'Un cyclone se forme quand la mer est chaude, au moins 26,5 °C sur une cinquantaine de mètres de profondeur. L\'eau chaude s\'évapore, l\'air humide monte et forme des nuages d\'orage. <span class="badge s">source</span>'},
+  {t:'Il tourne', p:'La rotation de la Terre fait tourner l\'air autour du centre du cyclone. Près de l\'équateur, cet effet est nul : les cyclones s\'y forment très rarement. <span class="badge s">source</span> Dans l\'hémisphère sud, où se trouve La Réunion, il tourne dans le sens des aiguilles d\'une montre. <span class="badge r">repère</span>'},
+  {t:'L\'œil et son mur', p:'Au centre se trouve l\'œil, large de quelques dizaines de kilomètres : le ciel peut y être dégagé et le vent faible. Autour, le mur de l\'œil concentre les vents et les pluies les plus violents. <span class="badge s">source</span>'},
+  {t:'Cyclone ou ouragan ?', p:'C\'est le même phénomène. On dit ouragan dans l\'Atlantique nord, et cyclone dans l\'océan Indien et le Pacifique sud, donc à La Réunion. <span class="badge s">source</span>'}],
+ schemas:['anatomie'],
+ acts:[
+  {type:'zone', schema:'anatomie', q:[
+    {t:'Touche le centre calme du cyclone.', z:'oeil', ok:'Oui, l\'œil. Son calme est trompeur.'},
+    {t:'Touche la zone où les vents sont les plus forts.', z:'mur', ok:'Oui, le mur de l\'œil.'},
+    {t:'Touche les bandes de nuages qui apportent la pluie.', z:'bandes', ok:'Oui, les bandes de pluie.'}]},
+  {type:'ordre', q:'Remets la naissance d\'un cyclone dans l\'ordre.', items:['La mer chaude s\'évapore','L\'air humide monte et forme des nuages','Le tourbillon se met à tourner','Un œil se forme au centre'], hint:'Tout commence par la chaleur de la mer.'},
+  {type:'choix', q:'Pourquoi un cyclone se forme-t-il sur une mer chaude ?', o:['L\'eau chaude lui fournit sa vapeur, son carburant','Parce que la mer est salée','Parce que le vent est froid'], ok:0, ex:'La chaleur et l\'humidité prises à la mer alimentent le cyclone.'}],
+ retiens:'Un cyclone naît sur une <b>mer chaude</b>, tourne autour d\'un <b>œil</b> et son <b>mur</b> concentre les vents les plus forts.'},
+
+{id:'saison', titre:'2. La saison des cyclones',
+ obj:'Je sais quand ont lieu les cyclones et comment on mesure la force du vent.',
+ cartes:[
+  {t:'L\'été austral', p:'Les cyclones se forment surtout en été austral, quand la mer est la plus chaude, de novembre à avril environ. Le reste de l\'année, ils sont rares. <span class="badge r">repère</span>'},
+  {t:'Des géants lents', p:'Un cyclone peut mesurer de 300 à 500 kilomètres de large. Il avance lentement et peut rester plusieurs jours près d\'une île. <span class="badge s">source</span>'},
+  {t:'Mesurer le vent', p:'L\'échelle de Saffir-Simpson classe les cyclones de la catégorie 1, à partir de 119 km/h, à la catégorie 5, à partir de 252 km/h. À La Réunion, un cyclone « très intense » dépasse 212 km/h. <span class="badge s">source</span>'},
+  {t:'Rafales et records', p:'Un arbre peut être déraciné dès 100 km/h. Au cœur d\'un cyclone, les rafales dépassent 150 km/h. La plus forte rafale mesurée à La Réunion : 277 km/h, au Maïdo, en janvier 2002, pendant le cyclone Dina. <span class="badge s">source</span>'}],
+ schemas:['saison'],
+ acts:[
+  {type:'zone', schema:'saison', q:[
+    {t:'Touche les mois où les cyclones sont les plus fréquents.', z:'saison', ok:'Oui, de novembre à avril environ.'},
+    {t:'Touche la température minimale de la mer pour un cyclone.', z:'mer', ok:'Oui, au moins 26,5 °C.'},
+    {t:'Touche l\'échelle qui montre la vitesse du vent.', z:'vent', ok:'Oui, jusqu\'à la rafale record de 277 km/h.'}]},
+  {type:'choix', q:'Quand se forment surtout les cyclones à La Réunion ?', o:['De novembre à avril environ','En juillet','Toute l\'année pareil'], ok:0, ex:'C\'est l\'été austral, quand la mer est la plus chaude.'},
+  {type:'choix', q:'À partir de quelle vitesse un arbre peut-il être déraciné ?', o:['Vers 100 km/h','Vers 10 km/h','Vers 500 km/h'], ok:0, ex:'Dès 100 km/h, le vent peut déraciner un arbre.'}],
+ retiens:'La saison des cyclones va de <b>novembre à avril</b> environ. Le vent se mesure en <b>km/h</b> : la rafale record de l\'île est de <b>277 km/h</b>.'},
+
+{id:'records', titre:'3. Des records de pluie',
+ obj:'Je sais pourquoi un cyclone peut apporter autant d\'eau et quels records l\'île détient.',
+ cartes:[
+  {t:'Un mur de pluie', p:'Quand un cyclone passe près de l\'île, ses nuages s\'accrochent aux montagnes et la pluie s\'ajoute. Les Hauts reçoivent les plus gros cumuls. <span class="badge r">repère</span>'},
+  {t:'Hyacinthe, 1980', p:'Le cyclone Hyacinthe est resté près de l\'île plus d\'une semaine en janvier 1980. Il a fait tomber environ 5 678 mm de pluie en dix jours au cratère Commerson, un record du monde. <span class="badge s">source</span>'},
+  {t:'Gamède, 2007', p:'En février 2007, le cyclone Gamède a fait tomber 3 929 mm de pluie en 72 heures au même endroit, soit presque 4 mètres d\'eau : un record du monde sur trois jours. <span class="badge s">source</span>'},
+  {t:'La durée compte', p:'Les records viennent surtout d\'un cyclone qui reste longtemps près de l\'île. Gamède était un cyclone tropical intense, pas le plus fort possible. <span class="badge s">source</span>'}],
+ schemas:['records'],
+ acts:[
+  {type:'zone', schema:'records', q:[
+    {t:'Touche le record sur 24 heures.', z:'j1', ok:'Oui, 1 825 mm avec le cyclone Denise en 1966.'},
+    {t:'Touche le record sur 72 heures.', z:'j3', ok:'Oui, 3 929 mm avec le cyclone Gamède en 2007.'},
+    {t:'Touche la barre la plus longue.', z:'j10', ok:'Oui, 5 678 mm en dix jours avec Hyacinthe.'}]},
+  {type:'ordre', q:'Range les records de pluie du plus court au plus long.', items:['24 heures','72 heures','10 jours'], hint:'Du plus court au plus long : heures, puis jours.'},
+  {type:'choix', q:'Pourquoi tombe-t-il autant d\'eau pendant certains cyclones ?', o:['Le cyclone reste longtemps près de l\'île','La mer est froide','Il n\'y a pas de vent'], ok:0, ex:'Plus le cyclone reste longtemps, plus la pluie s\'accumule.'}],
+ retiens:'La Réunion détient des <b>records mondiaux de pluie</b> : un cyclone qui <b>reste longtemps</b> près de l\'île fait cumuler l\'eau.'},
+
+{id:'alertes', titre:'4. Les alertes cycloniques',
+ obj:'Je sais ce que veut dire chaque phase d\'alerte et ce que je fais.',
+ cartes:[
+  {t:'Cinq phases', p:'À La Réunion, il y a cinq phases d\'alerte cyclonique : la pré-alerte jaune, l\'alerte orange, l\'alerte rouge, l\'alerte violette, puis la phase de sauvegarde. <span class="badge s">source</span>'},
+  {t:'Jaune : je m\'informe', p:'La pré-alerte jaune annonce un événement cyclonique qui peut menacer l\'île dans les 24 à 72 heures. Je m\'informe. <span class="badge s">source</span>'},
+  {t:'Orange, rouge, violette', p:'Orange : je me prépare. Rouge : je me confine, c\'est-à-dire que je reste à l\'abri chez moi. Violette : un cyclone majeur, avec des vents de plus de 200 km/h, est un danger imminent, je reste confiné. <span class="badge s">source</span>'},
+  {t:'Sauvegarde', p:'Je ne sors que quand la levée de l\'alerte est annoncée. Les décisions du préfet sont relayées par les médias, notamment Réunion La 1ère. <span class="badge s">source</span>'}],
+ schemas:['alertes'],
+ acts:[
+  {type:'zone', schema:'alertes', q:[
+    {t:'Touche l\'alerte où l\'on se prépare.', z:'orange', ok:'Oui, l\'alerte orange.'},
+    {t:'Touche l\'alerte d\'un cyclone majeur : on reste confiné.', z:'violette', ok:'Oui, l\'alerte violette.'},
+    {t:'Touche la phase où l\'on attend les consignes pour sortir.', z:'sauve', ok:'Oui, la phase de sauvegarde.'}]},
+  {type:'ordre', q:'Range les alertes de la plus faible à la plus forte.', items:['Pré-alerte jaune','Alerte orange','Alerte rouge','Alerte violette'], hint:'Les couleurs montent comme un feu.'},
+  {type:'choix', q:'C\'est l\'alerte rouge. Que fais-tu ?', o:['Je reste confiné chez moi','Je vais voir la mer','Je pars en voiture'], ok:0, ex:'En alerte rouge, on se confine à l\'abri.'}],
+ retiens:'<b>Jaune</b> : je m\'informe. <b>Orange</b> : je me prépare. <b>Rouge</b> : je me confine. <b>Violette</b> : je reste confiné. <b>Sauvegarde</b> : j\'attends les consignes.'},
+
+{id:'preparer', titre:'5. Je prépare ma famille et ma kaz',
+ obj:'Je sais ce qu\'on prépare avant un cyclone et pourquoi on ne sort pas dans l\'œil.',
+ cartes:[
+  {t:'Le kit', p:'Avant l\'alerte, la famille prépare un kit : eau potable, nourriture qui se garde sans frigo, lampe et piles, radio à piles, médicaments, papiers dans un sac fermé. <span class="badge r">repère</span>'},
+  {t:'La cour', p:'On range ou on attache ce que le vent peut emporter : chaises, pots, bâches, outils. Un objet qui vole devient dangereux. <span class="badge r">repère</span>'},
+  {t:'Les numéros', p:'Samu : 15, pompiers : 18, police et gendarmerie : 17. On les note avant l\'alerte. <span class="badge s">source</span>'},
+  {t:'L\'œil trompe', p:'Dans l\'œil, le calme n\'est qu\'apparent : peu de vent et pas de pluie. Mais le mur de l\'œil passe ensuite de l\'autre côté, avec des vents violents. On reste à l\'abri. <span class="badge s">source</span>'}],
+ schemas:['kit'],
+ acts:[
+  {type:'zone', schema:'kit', q:[
+    {t:'Touche ce qu\'on prépare dans un sac.', z:'kit', ok:'Oui, le kit de la famille.'},
+    {t:'Touche l\'endroit où l\'on range ce que le vent peut emporter.', z:'cour', ok:'Oui, la cour.'},
+    {t:'Touche l\'endroit où l\'on reste à l\'abri en alerte rouge.', z:'kaz', ok:'Oui, la kaz fermée.'}]},
+  {type:'choix', q:'Le vent s\'arrête et le ciel s\'éclaircit. Que fais-tu ?', o:['Je reste à l\'abri : ce peut être l\'œil','Je sors jouer','Je vais voir les dégâts'], ok:0, ex:'Le vent peut revenir très fort après l\'œil.'},
+  {type:'ordre', q:'Remets les gestes dans l\'ordre.', items:['Je prépare le kit et la cour','Je reste confiné à l\'abri','J\'attends la levée de l\'alerte','Je sors avec prudence'], hint:'Avant, pendant, puis après.'}],
+ retiens:'Je prépare un <b>kit</b>, je range la <b>cour</b>, je reste à l\'<b>abri</b> et je ne sors pas <b>dans l\'œil</b>.'},
+
+{id:'gardien', titre:'6. Après le cyclone : je suis un gardien',
+ obj:'Je sais me protéger après le passage du cyclone et aider les autres.',
+ cartes:[
+  {t:'Attendre la levée', p:'On attend la levée de l\'alerte rouge pour sortir, et on ne prend la voiture que si le réseau routier est annoncé praticable. <span class="badge s">source</span>'},
+  {t:'Ravines et rivières', p:'Après les fortes pluies, on ne franchit pas les ravines ni les rivières, à pied ou en voiture : l\'eau monte très vite. <span class="badge s">source</span>'},
+  {t:'Fils et électricité', p:'Les dégâts sont souvent indirects : de brusques variations de tension peuvent détruire des appareils. <span class="badge s">source</span> Un fil électrique tombé est dangereux : on s\'en éloigne et on prévient les secours, au 18. <span class="badge r">repère</span>'},
+  {t:'S\'entraider', p:'On prend des nouvelles de la famille et des voisins, on aide les personnes seules ou âgées et on suit les informations officielles. <span class="badge r">repère</span>'}],
+ schemas:['apres'],
+ acts:[
+  {type:'zone', schema:'apres', q:[
+    {t:'Touche le danger de l\'eau qui monte vite.', z:'ravine', ok:'Oui, la ravine en crue : on ne la traverse pas.'},
+    {t:'Touche le danger de l\'électricité.', z:'fil', ok:'Oui, le fil à terre : on s\'éloigne.'},
+    {t:'Touche le geste qui aide les autres.', z:'voisin', ok:'Oui, aider ses voisins.'}]},
+  {type:'choix', q:'Une ravine coule fort après le cyclone. Que fais-tu ?', o:['Je ne la traverse pas','Je la traverse vite','Je m\'y baigne'], ok:0, ex:'Une ravine peut monter en quelques minutes.'},
+  {type:'choix', q:'Tu vois un fil électrique par terre. Que fais-tu ?', o:['Je m\'éloigne et je préviens les secours','Je le touche avec un bâton','Je joue avec'], ok:0, ex:'On ne touche jamais un fil tombé.'}],
+ retiens:'Après le cyclone : j\'<b>attends la levée</b>, je ne traverse <b>pas les ravines</b>, je m\'éloigne des <b>fils</b> et j\'<b>aide</b> les autres.'}
+];
+
+var BILAN_MOTS=['cyclone','œil','mur de l\'œil','saison cyclonique','rafale','pré-alerte','alerte rouge','confinement','phase de sauvegarde','kit','ravine','solidarité'];
+var SOURCES=[
+ ['Mer à 26,5 °C sur 50 m, effet de rotation nul près de l\'équateur, œil et mur de l\'œil, cyclone et ouragan','Service météorologique australien (BOM) ; Environnement Canada ; Encyclopédie de l\'environnement ; Reporterre'],
+ ['Cyclone de 300 à 500 km de large, œil de quelques dizaines de km, calme apparent','RTBF (Comment se forment les cyclones et les ouragans)'],
+ ['Échelle de Saffir-Simpson (catégorie 1 à 119 km/h, catégorie 5 à 252 km/h), cyclone très intense à plus de 212 km/h','Reporterre ; plaquette Risque cyclonique à La Réunion (Météo-France, préfecture)'],
+ ['Arbres déracinés dès 100 km/h, rafales de plus de 150 km/h, rafale record de 277 km/h au Maïdo (Dina, janvier 2002), dégâts indirects','Plaquette des événements météorologiques dangereux, Météo-France et préfecture de La Réunion'],
+ ['Hyacinthe 1980 (5 678 mm en 10 jours), Gamède 2007 (3 929 mm en 72 h, Commerson), Denise 1966 (1 825 mm en 24 h)','NOAA (AOML), Hurricane Research Division ; Quetelard, Bessemoulin, Cerveny, Peterson (BAMS) ; Météo Paris'],
+ ['Cinq phases d\'alerte cyclonique, menace dans les 24 à 72 heures, cyclone majeur de plus de 200 km/h, levée de l\'alerte, Réunion La 1ère','Vigilance Météo-France La Réunion ; préfecture de La Réunion ; rectorat de l\'Académie de La Réunion'],
+ ['Samu 15, pompiers 18, police et gendarmerie 17, ne pas franchir les ravines, véhicule seulement si les routes sont praticables','Vigilance Météo-France La Réunion ; plaquette Météo-France et préfecture']];
+var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3 ou un conseiller pédagogique.',
+ 'Les records de pluie varient selon les sources et les durées : 6 083 mm ou 6 433 mm pour Hyacinthe sur 14 jours, 5 512 mm pour Gamède sur 39 jours. Le cours retient les valeurs sur 10 jours et 72 heures, à confirmer avec Météo-France.',
+ 'Le seuil « cyclone très intense à plus de 212 km/h » et l\'échelle de Saffir-Simpson sont donnés d\'après des documents grand public : à confirmer avec Météo-France La Réunion.',
+ 'La période « novembre à avril environ » est un repère : confirmer avec Météo-France.',
+ 'Le sens de rotation (sens des aiguilles d\'une montre dans l\'hémisphère sud) et l\'effet des reliefs sur la pluie sont des repères.',
+ 'Le kit de secours, le rangement de la cour et l\'entraide sont des repères pédagogiques : voir les consignes de la préfecture.',
+ 'Les consignes officielles évoluent : toujours donner celles de la préfecture et de Météo-France de l\'année en cours.',
+ 'Les liens avec les programmes de cycle 3 (sciences, géographie, EMC) sont à confirmer avec les textes en vigueur.',
+ 'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_cyclones_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_cyclones_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Qu\'est-ce qui donne son énergie à un cyclone ?',['La mer chaude','La neige','Les montagnes'],0],
+['Quand les cyclones sont-ils les plus fréquents ?',['De novembre à avril environ','En août','Tous les jours'],0],
+['Que fait un cyclone qui reste longtemps près de l\'île ?',['Il apporte beaucoup de pluie','Il apporte de la neige','Il arrête le vent'],0],
+['Que fait-on en alerte rouge ?',['On reste confiné','On va à la plage','On traverse les ravines'],0],
+['Le vent s\'arrête. Est-ce forcément fini ?',['Non, ce peut être l\'œil','Oui, toujours','Oui, si le ciel est bleu'],0],
+['Que fait-on face à un fil électrique tombé ?',['On s\'éloigne et on prévient','On le touche','On l\'attache']  ,0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '</div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, cascade, volcan, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ naissance:{texte:'Des nuages épais tournent autour d\'un centre.',bouton:['Faire monter la brume','brume']},
+ saison:{texte:'Pendant la saison chaude, la mer nourrit les orages.',bouton:['Faire pleuvoir','pluie']},
+ records:{texte:'Une pluie qui dure : l\'eau s\'accumule.',bouton:['Faire pleuvoir','pluie']},
+ alertes:{texte:'Une petite lumière rappelle le niveau d\'alerte.',bouton:['Allumer la lueur','lueur']},
+ preparer:{texte:'À la lumière d\'une lampe, on vérifie le kit.',bouton:['Allumer la lueur','lueur']},
+ gardien:{texte:'Après la pluie, la brume se lève sur l\'île.',bouton:['Faire monter la brume','brume']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,ems=[],tilt=.12,lamp=false,t=0;
+  var petit=Math.min(innerWidth,innerHeight)<500;
+  function pluie(incl){
+    ems=[];for(var i=0;i<7;i++){var e=E.emetteur({nom:'pluie',vie:[.5,.8],debit:34,vitesse:[260,360],angle:3,direction:Math.PI/2+incl,acceleration:{x:0,y:0},frottement:0,lumiere:.3,max:160,couleur:E.sequence([[0,[210,230,255]],[1,[170,200,240]]]),taille:E.sequence([[0,2.4],[1,2.4]]),transparence:E.sequence([[0,.3],[.1,0],[.9,0],[1,1]]),echelle:1,graine:11+i});e.position={x:W*(i+.2)/7-40,y:-10};ems.push(e)}}
+  function brume(){ems=[];for(var i=0;i<5;i++){var e=E.emetteur({nom:'brume',vie:[3,5],debit:3,vitesse:[8,14],angle:25,direction:-Math.PI/2,acceleration:{x:6,y:-2},frottement:.4,lumiere:.2,max:60,couleur:E.sequence([[0,[245,250,255]],[1,[225,235,245]]]),taille:E.sequence([[0,28],[1,60]]),transparence:E.sequence([[0,1],[.2,.6],[.8,.7],[1,1]]),echelle:1,graine:21+i});e.position={x:W*(i+.5)/5,y:H*.92};ems.push(e)}}
+  if(mode==='pluie')pluie(tilt);
+  else if(mode==='brume')brume();
+  else if(mode==='cascade'){sc=E.cascade({x:W/2,y:H*.04,hauteur:H*.78,largeur:30})}
+  else if(mode==='eruption'){sc=E.volcan({x:W/2,y:H*.36,echelle:2.6});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='pluie'){g.addColorStop(0,'#4a5a6c');g.addColorStop(.75,'#8ea3b4');g.addColorStop(.75,'#3f7a45');g.addColorStop(1,'#2a5a30');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else if(mode==='brume'){g.addColorStop(0,'#cfe6f0');g.addColorStop(.5,'#9ccf8a');g.addColorStop(1,'#4f8a3e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#6aa05a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.55);ctx.quadraticCurveTo(W*.3,H*.25,W*.55,H*.5);ctx.quadraticCurveTo(W*.8,H*.7,W,H*.45);ctx.lineTo(W,H);ctx.fill()}
+    else if(mode==='cascade'){g.addColorStop(0,'#bfe3f5');g.addColorStop(1,'#7a8f5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#5a6a4c';ctx.fillRect(0,0,W/2-60,H);ctx.fillRect(W/2+60,0,W/2-60,H)}
+    else if(mode==='lueur'){g.addColorStop(0,'#1d2230');g.addColorStop(1,'#10141e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;t+=dt;
+    if(visible){
+      fond();
+      ems.forEach(function(e){e.maj(dt,e.position);e.dessiner(ctx)});
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+      if(mode==='lueur'){
+        ctx.fillStyle='#4a3417';ctx.fillRect(W/2-30,H*.55,60,H*.3);ctx.fillStyle='#9aa4b0';ctx.fillRect(W/2-22,H*.4,44,H*.15);
+        if(lamp){E.lueur(ctx,W/2,H*.47,150+14*Math.sin(t*5),[255,214,120],.55);E.lueur(ctx,W/2,H*.47,60,[255,240,190],.8)}
+      }
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='pluie'){tilt=tilt>.5?.12:.7;pluie(tilt)}
+    else if(mode==='brume'){ems.forEach(function(e){e.emettre(25,e.position)})}
+    else if(mode==='cascade'){if(sc.relancer)sc.relancer()}
+    else if(mode==='eruption'){sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:W/2,y:H*.36})}
+    else if(mode==='lueur'){lamp=!lamp;this.textContent=lamp?'Éteindre la lampe':'Allumer la lampe'}
+  };
+}
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+var FICHES=[
+['1. Comment naît un cyclone','35 min','Schéma du cyclone vu du dessus.','Ordonner la naissance d\'un cyclone, situer l\'œil, le mur et les bandes de pluie.','Évaporation, tourbillon, œil, mur de l\'œil.','Expérience : un bol d\'eau chaude et un couvercle froid pour voir la vapeur monter et se condenser.'],
+['2. La saison des cyclones','30 min','Schéma des mois, du thermomètre et du vent.','Lire une échelle de vitesses, repérer la saison, comparer des vitesses en km/h.','Saison, rafale, catégorie, km/h.','Relever sur un calendrier les mois de la saison cyclonique.'],
+['3. Des records de pluie','35 min','Schéma des trois records.','Comparer des quantités en millimètres, ordonner par durée, expliquer le rôle de la durée.','Millimètre, cumul, durée, record.','Mesurer 1 mm de pluie : un récipient gradué laissé dehors un jour de pluie.'],
+['4. Les alertes cycloniques','35 min','Schéma des cinq phases d\'alerte.','Associer chaque phase à son geste, ordonner les alertes, jouer une mise en situation.','Pré-alerte, alerte, confinement, sauvegarde.','Écouter ou lire un bulletin officiel de la préfecture et en dégager le message.'],
+['5. Je prépare ma famille et ma kaz','35 min','Schéma de la kaz, du kit et de la cour.','Dresser la liste d\'un kit, expliquer le piège de l\'œil, ranger une cour fictive.','Kit, abri, œil, confinement.','Préparer une liste de kit à rapporter à la maison et à compléter avec la famille.'],
+['6. Après le cyclone : je suis un gardien','35 min','Schéma des dangers et de l\'entraide.','Reconnaître les dangers après le cyclone, choisir le bon geste, préparer une charte d\'entraide.','Crue, ravine, fil électrique, solidarité.','Écrire un message de remerciement ou de nouvelles à un voisin.']];
+var COMPET=['Sciences et technologie : phénomènes météorologiques, états de l\'eau, risques naturels.','Géographie : habiter un territoire, vivre avec un risque.','EMC : comportements responsables, sécurité, solidarité.','Mathématiques : vitesses en km/h, millimètres, comparaison et rangement de grandeurs.','Langue et culture régionales : vocabulaire du cyclone en créole.'];
+var LEXIQUE=[['cyclone','siklon'],['vent','van'],['pluie','lapli'],['nuage','nyaz'],['maison','kaz'],['mer','lamèr']];
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','Le ton rassure les élèves sans minimiser le danger.','La durée de chaque leçon est réaliste en classe.','Les consignes de sécurité sont conformes à celles de la préfecture et de Météo-France.','Les compétences visées correspondent aux programmes en vigueur.','Les chiffres sont exacts et à jour.','Les élèves savent dire ce qu\'ils font à chaque phase d\'alerte.'];
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 30 à 35 minutes, cycle 3 (6e et CM2), sciences, géographie et EMC : les cyclones à La Réunion. À relire et à adapter avant usage. Les consignes officielles de l\'année en cours priment toujours.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, des schémas, des activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>
