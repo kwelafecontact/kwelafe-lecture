@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', TAU = Math.PI * 2;
+  var VERSION = '1.1', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -192,14 +192,23 @@
   function coloriage(canvas, o) {
     o = o || {}; var G = regions(o), ctx = canvas.getContext('2d'), W = canvas.width, cx = W / 2, R = W * .46, couleurs = [], sel = 0, ptr = null, sale = true, fini = false, raf = 0, derniere = 0, buf = null, bctx = null, rev = 0, plein = null;
     G.forEach(function (g) { if (couleurs.indexOf(g.couleur) < 0) couleurs.push(g.couleur); g.pose = null; g.fill = null; g.rmax = R * (g.r1 + g.l) * 1.15; });
+    var erreurs = 0, stock = {}, voile = 0, tFant = 0, rappelJusque = 0;
+    /* options : pre (part des parties déjà remplies, 0 à 1), ordre (une seule partie à la fois), memoire (ms avant que les couleurs fantômes s'effacent), quota (poudre comptée) */
+    var nPre = Math.min(G.length - 2, Math.floor(G.length * (o.pre || 0))), ordreP = []; G.forEach(function (g, i) { if (i % 2 === 0) ordreP.push(g); }); G.forEach(function (g, i) { if (i % 2) ordreP.push(g); }); for (var ip = 0; ip < nPre; ip++) ordreP[ip].pose = ordreP[ip].couleur;
+    if (o.quota) couleurs.forEach(function (c) { stock[c] = G.filter(function (g) { return g.couleur === c && !g.pose; }).length + 3; });
+    function suivante() { for (var i = 0; i < G.length; i++) if (G[i].pose !== G[i].couleur) return G[i]; return null; }
     if (typeof document !== 'undefined') { buf = document.createElement('canvas'); buf.width = buf.height = W; bctx = buf.getContext('2d'); }
     function dessus(x, y) { for (var i = G.length - 1; i >= 0; i--) { tracer(ctx, G[i], R, cx); if (ctx.isPointInPath(x, y)) return G[i]; } return null; }
     function verser(x, y, force) {
       var g = dessus(x, y); if (!g || fini) return; var c = couleurs[sel]; if (g.pose === c) return;
-      if (!g.fill || g.fill.c !== c) g.fill = { x: x, y: y, c: c, p: 0 }; g.fill.p = Math.min(1, g.fill.p + force); sale = true; verifier(g);
+      if (o.ordre && g !== suivante()) return;
+      if (!g.fill || g.fill.c !== c) {
+        if (o.quota) { if (stock[c] <= 0) { stock[c] += 2; if (o.epuise) o.epuise(couleurs.indexOf(c)); } stock[c]--; if (o.stocks) o.stocks(couleurs.map(function (k) { return stock[k]; })); }
+        g.fill = { x: x, y: y, c: c, p: 0 };
+      } g.fill.p = Math.min(1, g.fill.p + force); sale = true; verifier(g);
     }
-    function verifier(g) { if (g.fill && g.fill.p >= 1) { g.pose = g.fill.c; g.fill = null; if (o.progres) o.progres(etat()); if (G.every(function (h) { return h.pose === h.couleur; })) terminer(); } }
-    function etat() { var n = G.filter(function (h) { return h.pose === h.couleur; }).length; return { poses: n, total: G.length, fini: fini }; }
+    function verifier(g) { if (g.fill && g.fill.p >= 1) { if (g.fill.c !== g.couleur) erreurs++; g.pose = g.fill.c; g.fill = null; if (o.progres) o.progres(etat()); if (G.every(function (h) { return h.pose === h.couleur; })) terminer(); } }
+    function etat() { var n = G.filter(function (h) { return h.pose === h.couleur; }).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs }; }
     function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette }); sale = true; }
     function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; }
     function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} verser(q[0], q[1], .3); e.preventDefault(); }
@@ -212,7 +221,7 @@
       G.forEach(function (g) {
         tracer(c, g, R, cx);
         if (g.pose) { c.fillStyle = g.pose; c.fill(); }
-        else { c.save(); c.globalAlpha = .34; c.fillStyle = g.couleur; c.fill(); c.restore(); }
+        else { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.fillStyle = g.couleur; c.fill(); c.restore(); }
         if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); c.fillStyle = g.fill.c; c.beginPath(); c.arc(g.fill.x, g.fill.y, g.fill.p * g.rmax, 0, TAU); c.fill(); c.restore(); tracer(c, g, R, cx); }
         if (!g.pose) { c.save(); c.setLineDash([R * .02, R * .028]); c.lineWidth = Math.max(1.5, R * .006); c.strokeStyle = '#ffffffcc'; c.stroke(); c.restore(); }
       });
@@ -223,6 +232,7 @@
     }
     function image(t) {
       var dt = derniere ? Math.min(.05, (t - derniere) / 1000) : 0; derniere = t;
+      if (o.memoire && !fini && (Math.abs(Date.now() - tFant) < 60 || Math.abs(Date.now() - rappelJusque) < 60)) sale = true;
       if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { g.fill.p = Math.min(1, g.fill.p + dt / .6); sale = true; verifier(g); } }
       if (fini) {
         rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); plein.dessiner(ctx, 1); ctx.globalAlpha = 1;
@@ -230,14 +240,15 @@
       } else if (sale) { peindreTout(); sale = false; }
       raf = global.requestAnimationFrame(image);
     }
-    raf = global.requestAnimationFrame(image);
+    tFant = Date.now() + (o.memoire || 0); raf = global.requestAnimationFrame(image);
+    function indice() { rappelJusque = Date.now() + 3000; sale = true; setTimeout(function () { sale = true; }, 3100); }
     function prochain() {
       for (var i = 0; i < G.length; i++) { var g = G[i]; if (g.pose !== g.couleur) {
         var a = g.type === 'disque' ? [cx, cx] : [cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2];
         return { couleur: couleurs.indexOf(g.couleur), x: a[0], y: a[1], echelle: R }; } }
       return null;
     }
-    return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
+    return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, indice: indice, stocks: function () { return couleurs.map(function (k) { return stock[k]; }); }, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
   }
 
   var API = { regions: regions, coloriage: coloriage, version: VERSION, palettes: PALETTES, plan: plan, creer: creer, floraison: floraison, nomsPalettes: function () { return Object.keys(PALETTES); } };
