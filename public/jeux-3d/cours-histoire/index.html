@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève Histoire de l'île, cycle 3, histoire de La Réunion, Mascarin, Bourbon, esclavage, abolition, département">
+<title>Histoire de l'île · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
+.schema svg text{pointer-events:none}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<linearGradient id="gLave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8260f"/></linearGradient>
+<linearGradient id="gMagma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#d12a0c"/></linearGradient>
+<linearGradient id="gRoche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a52"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+<linearGradient id="gRocheC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08b78"/><stop offset="1" stop-color="#6a5648"/></linearGradient>
+<linearGradient id="gManteau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a3a"/><stop offset="1" stop-color="#b8300f"/></linearGradient>
+<linearGradient id="gCroute" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8878"/><stop offset="1" stop-color="#6a5a4c"/></linearGradient>
+<linearGradient id="gSoufre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e27a"/><stop offset="1" stop-color="#cfc04a"/></linearGradient>
+<radialGradient id="rLave"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#b4412f" stroke="#f6a04a" stroke-width="2"/><path d="M6 31 L16 17 L24 17 L34 31 Z" fill="#2a201c"/><path d="M16 17 L20 21 L24 17 Z" fill="#ff7a2a"/><path d="M18 10 q2 -5 4 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/></svg><h1>Histoire de l\'île<small>Kwélafé Éducation · Histoire · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+var L = [
+{id:'naissance', titre:'1. Une île sans habitants',
+ obj:'Je sais raconter comment l\'île est née et comment elle a reçu ses premiers noms.',
+ cartes:[
+  {t:'Deux volcans', p:'L\'île naît d\'un volcan sous la mer. Le <b>Piton des Neiges</b> sort de l\'eau il y a environ 2 à 3 millions d\'années et culmine à 3 071 m. Il est endormi depuis plus de 10 000 ans. <span class="badge s">source</span> <span class="badge r">repère</span>'},
+  {t:'Un volcan plus jeune', p:'Le <b>Piton de la Fournaise</b> naît il y a environ 530 000 ans, sur le flanc du premier. Il est toujours actif et culmine à 2 632 m. <span class="badge s">source</span>'},
+  {t:'Des marins, mais pas d\'habitants', p:'Des marins portugais repèrent l\'île vers 1507. Les dates varient selon les sources. Pendant longtemps, personne n\'y vit de façon durable. <span class="badge r">repère</span>'},
+  {t:'Un nom, puis un autre', p:'En 1642, l\'île reçoit le nom de <b>Mascarin</b>. En 1649, elle est rebaptisée <b>Bourbon</b>, du nom de la famille royale. En 1663, les premiers habitants s\'installent à Saint-Paul. <span class="badge s">source</span>'}],
+ schemas:['naissance','noms'],
+ acts:[
+  {type:'zone', schema:'naissance', q:[
+    {t:'Touche le volcan qui est endormi.', z:'neiges', ok:'Oui, le Piton des Neiges ne fait plus d\'éruption.'},
+    {t:'Touche le volcan qui est encore actif.', z:'fournaise', ok:'Oui, le Piton de la Fournaise est le volcan actif.'}]},
+  {type:'ordre', q:'Remets dans l\'ordre les noms reçus par l\'île.', items:['Mascarin (1642)','Bourbon (1649)','La Réunion (1793)'], hint:'Le premier nom est Mascarin, le dernier est celui d\'aujourd\'hui.'}],
+ retiens:'L\'île est née de volcans. Elle a d\'abord été <b>inhabitée</b>, puis s\'est appelée Mascarin, Bourbon, puis La Réunion.'},
+
+{id:'compagnie', titre:'2. La Compagnie des Indes',
+ obj:'Je sais dire comment le peuplement de l\'île a commencé et situer Saint-Paul et Saint-Denis.',
+ cartes:[
+  {t:'Une compagnie de commerce', p:'En 1664, le roi Louis XIV crée la Compagnie des Indes orientales. Elle reçoit le droit de gouverner Madagascar et les îles voisines, dont Bourbon. <span class="badge s">source</span>'},
+  {t:'Les premiers colons', p:'En 1665, Étienne Régnault arrive à Saint-Paul avec une vingtaine de colons. C\'est le début du peuplement organisé de l\'île. <span class="badge s">source</span>'},
+  {t:'Combien d\'habitants ?', p:'Le premier recensement compte 734 habitants en 1704. Quarante ans plus tôt, l\'île était encore déserte. <span class="badge r">repère</span>'},
+  {t:'Une nouvelle capitale', p:'En 1738, <b>Saint-Denis</b> devient le chef-lieu de l\'île, à la place de Saint-Paul. En 1767, le roi reprend l\'île à la Compagnie. <span class="badge s">source</span>'}],
+ schemas:['compagnie','carte'],
+ acts:[
+  {type:'ordre', q:'Remets ces événements dans l\'ordre.', items:['La Compagnie des Indes est créée (1664)','Étienne Régnault arrive (1665)','Le premier recensement (1704)','Saint-Denis devient chef-lieu (1738)'], hint:'On commence par la création de la Compagnie.'},
+  {type:'zone', schema:'carte', q:[
+    {t:'Touche Saint-Paul, où arrivent les colons en 1665.', z:'stpaul', ok:'Oui, Saint-Paul est sur la côte ouest.'},
+    {t:'Touche Saint-Denis, chef-lieu depuis 1738.', z:'stdenis', ok:'Oui, Saint-Denis est au nord de l\'île.'}]}],
+ retiens:'Le peuplement commence avec la <b>Compagnie des Indes</b> en 1665. <b>Saint-Denis</b> devient le chef-lieu en 1738.'},
+
+{id:'cafe', titre:'3. Café, sucre et esclavage',
+ obj:'Je sais expliquer pourquoi des personnes ont été amenées de force sur l\'île et comment certaines ont résisté.',
+ cartes:[
+  {t:'Le café arrive', p:'En 1715, des plants de café de Moka sont introduits. Cette culture demande de plus en plus de bras. De nombreuses personnes sont alors amenées de force pour travailler comme <b>esclaves</b>. <span class="badge s">source</span>'},
+  {t:'Des règles injustes', p:'En 1723, des lettres patentes du roi fixent les règles de l\'esclavage aux Mascareignes. Elles ont maintenu des personnes dans la servitude jusqu\'en 1848. <span class="badge s">source</span>'},
+  {t:'Le sucre', p:'Un premier moulin à sucre fonctionne en 1783. Plus tard, la canne à sucre deviendra la grande culture de l\'île. <span class="badge r">repère</span>'},
+  {t:'Résister, fuir, inventer', p:'En 1811, des personnes réduites en esclavage se révoltent à Saint-Leu pour retrouver la liberté. En 1829, plus de 4 000 d\'entre elles ont fui dans les montagnes : on les appelle les <b>marrons</b>. <span class="badge r">repère</span>'},
+  {t:'Edmond Albius', p:'En 1841, Edmond Albius, un jeune garçon réduit en esclavage, trouve le geste qui permet de féconder la fleur de vanille à la main. On l\'utilise encore dans le monde entier. <span class="badge r">repère</span>'}],
+ schemas:['cafe'],
+ acts:[
+  {type:'zone', schema:'cafe', q:[
+    {t:'Touche l\'année où un jeune garçon trouve le geste pour féconder la vanille.', z:'e1841', ok:'Oui, c\'est Edmond Albius, en 1841 selon la plupart des sources.'},
+    {t:'Touche l\'année où des plants de café de Moka arrivent.', z:'e1715', ok:'Oui, le café arrive en 1715.'}]},
+  {type:'choix', q:'Comment appelle-t-on les personnes qui ont fui dans les montagnes ?', o:['Les marrons','Les engagés','Les colons'], ok:0, ex:'Beaucoup se cachaient dans les cirques, comme celui de Mafate.'}],
+ retiens:'Le café et le sucre ont entraîné l\'<b>esclavage</b>. Des personnes ont résisté : les <b>marrons</b> ont fui, Edmond Albius a inventé un geste utile à tous.'},
+
+{id:'liberte', titre:'4. La liberté et les engagés',
+ obj:'Je sais dire ce qui change en 1848 et qui sont les engagés.',
+ cartes:[
+  {t:'Les premiers engagés', p:'En avril 1828, quinze travailleurs venus de Yanaon, en Inde, arrivent à La Réunion. Ce sont les premiers <b>engagés</b> des plantations de canne. <span class="badge s">source</span>'},
+  {t:'1848, l\'abolition', p:'Le commissaire Sarda Garriga arrive à Saint-Denis en octobre 1848 et proclame l\'<b>abolition</b> de l\'esclavage le 20 décembre. Environ 62 000 personnes retrouvent la liberté. <span class="badge s">source</span>'},
+  {t:'Un jour férié', p:'Le 20 décembre est encore férié à La Réunion. L\'île reprend alors définitivement le nom de La Réunion. <span class="badge s">source</span>'},
+  {t:'Après 1848', p:'Vers 1860, un accord entre la France et le Royaume-Uni permet de recruter des travailleurs en Inde. L\'arrivée des engagés s\'accélère. L\'engagisme prend fin entre 1933 et 1938 selon les sources. <span class="badge r">repère</span>'}],
+ schemas:['liberte'],
+ acts:[
+  {type:'ordre', q:'Remets ces dates dans l\'ordre.', items:['1828 : les premiers engagés arrivent','1848 : l\'abolition de l\'esclavage','Vers 1860 : un accord pour recruter en Inde','Entre 1933 et 1938 : fin de l\'engagisme'], hint:'Les engagés arrivent avant l\'abolition, et l\'engagisme finit bien après.'},
+  {type:'choix', q:'Quel jour fête-t-on la liberté à La Réunion ?', o:['Le 20 décembre','Le 14 juillet','Le 1er janvier'], ok:0, ex:'Le 20 décembre est encore férié à La Réunion.'}],
+ retiens:'En 1848, l\'esclavage est <b>aboli</b> le 20 décembre. Après, des <b>engagés</b> venus d\'Inde, d\'Afrique ou de Chine viennent travailler sur l\'île.'},
+
+{id:'transports', titre:'5. Un canal, un train, un port',
+ obj:'Je sais relier les grands changements des transports à ce qu\'ils changent pour l\'île.',
+ cartes:[
+  {t:'Le canal de Suez', p:'Avec l\'ouverture du canal de Suez en 1869, les navires ne contournent plus l\'Afrique et ne font plus escale près de l\'île. La Réunion perd de son importance sur les routes du commerce. <span class="badge s">source</span>'},
+  {t:'Le train', p:'Le 11 février 1882, le chemin de fer est inauguré jusqu\'à la Pointe des Galets. Le train facilite le transport du sucre et des marchandises. <span class="badge s">source</span>'},
+  {t:'Le port', p:'Le 14 février 1886, le port de la Pointe des Galets ouvre sur la côte nord-ouest. C\'est toujours le grand port de l\'île. <span class="badge s">source</span>'},
+  {t:'La France libre', p:'À la fin de novembre 1942, l\'île quitte le gouvernement de Vichy et rejoint la France libre du général de Gaulle. <span class="badge s">source</span>'}],
+ schemas:['transports','carte'],
+ acts:[
+  {type:'zone', schema:'carte', q:[
+    {t:'Touche la Pointe des Galets, où le port ouvre en 1886.', z:'galets', ok:'Oui, sur la côte nord-ouest.'},
+    {t:'Touche Saint-Denis, la ville où l\'on a proclamé l\'abolition.', z:'stdenis', ok:'Oui, Saint-Denis est au nord.'}]},
+  {type:'choix', q:'Pourquoi l\'île perd-elle de l\'importance après 1869 ?', o:['Les navires ne contournent plus l\'Afrique','Le port a fermé','Les volcans se sont éteints'], ok:0, ex:'Avec le canal de Suez, les navires ne font plus escale près de l\'île.'}],
+ retiens:'Le <b>canal de Suez</b> éloigne les navires. Le <b>train</b> (1882) et le <b>port</b> (1886) aident l\'île à transporter le sucre.'},
+
+{id:'departement', titre:'6. Un département, un patrimoine',
+ obj:'Je sais situer 1946 et citer des éléments du patrimoine de l\'île reconnus aujourd\'hui.',
+ cartes:[
+  {t:'1946, un département', p:'La loi du 19 mars 1946 fait de La Réunion un département français, comme la Guadeloupe, la Martinique et la Guyane. <span class="badge s">source</span>'},
+  {t:'Des départs, des familles', p:'En 1963, un organisme public, le Bumidom, organise le départ de milliers de Réunionnais vers la France hexagonale pour y travailler. Cette histoire a marqué beaucoup de familles : tu peux en parler avec tes proches. <span class="badge r">repère</span>'},
+  {t:'Protéger la nature', p:'En 2007, le Parc national de La Réunion est créé. Le 1er août 2010, l\'UNESCO inscrit les Pitons, cirques et remparts au patrimoine mondial : cela couvre environ 40 % de l\'île. <span class="badge s">source</span>'},
+  {t:'Une musique, une mémoire', p:'En 2009, le maloya, musique et danse nées de la mémoire de l\'esclavage et de l\'engagisme, est inscrit au patrimoine culturel immatériel de l\'humanité. <span class="badge s">source</span>'},
+  {t:'Une route sur la mer', p:'Le 28 août 2022, la Nouvelle route du littoral ouvre en partie. Son viaduc de 5,4 km passe au-dessus de la mer entre Saint-Denis et La Possession. <span class="badge s">source</span>'}],
+ schemas:['departement'],
+ acts:[
+  {type:'ordre', q:'Remets ces événements dans l\'ordre.', items:['1946 : La Réunion devient un département','2007 : le Parc national est créé','2009 : le maloya à l\'UNESCO','2010 : les Pitons, cirques et remparts','2022 : la Nouvelle route du littoral'], hint:'On commence par 1946 et on finit par la route de 2022.'},
+  {type:'choix', q:'Qu\'est-ce que l\'UNESCO inscrit au patrimoine mondial en 2010 ?', o:['Les Pitons, cirques et remparts','Le port de la Pointe des Galets','La ville de Saint-Denis'], ok:0, ex:'Cela couvre environ 40 % de l\'île.'}],
+ retiens:'Depuis 1946, La Réunion est un <b>département</b>. Son <b>patrimoine</b> naturel et culturel est reconnu : Parc national, maloya, Pitons, cirques et remparts.'}
+];
+
+var BILAN_MOTS=['Mascarin','Bourbon','La Réunion','Compagnie des Indes','chef-lieu','recensement','esclavage','marron','engagé','abolition','département','maloya','patrimoine mondial'];
+var SOURCES=[
+ ['Âges des volcans, altitudes, Enclos Fouqué','OVPF et IPGP (ipgp.fr) ; Parc national de La Réunion'],
+ ['Découverte, noms de l\'île, premiers habitants, Compagnie des Indes, recensement','Université de La Réunion (HAL) ; académie de La Réunion ; Universalis'],
+ ['Esclavage, marronnage, révolte de Saint-Leu, abolition de 1848','Portail de l\'esclavage de La Réunion ; académie de La Réunion'],
+ ['Engagisme, chemin de fer, port de la Pointe des Galets','Université de La Réunion (HAL) ; académie de La Réunion'],
+ ['Département, population, repères actuels','INSEE'],
+ ['Parc national, patrimoine mondial, maloya, tourisme','Parc national de La Réunion ; IRT La Réunion ; UNESCO']];
+var A_VALIDER=['Le contenu est issu du jeu Frise de l\'île : à faire relire par un enseignant d\'histoire et par un historien avant usage en classe.',
+ 'Plusieurs dates varient selon les sources (découverte vers 1507 à 1513, nom La Réunion en 1793 ou 1794, vanille en 1840 ou 1841, fin de l\'engagisme entre 1933 et 1938) : elles sont signalées « repère ».',
+ 'Les sujets de l\'esclavage et du Bumidom sont sensibles : adapter la présentation à la classe et prévoir un temps de parole.',
+ 'Le lexique créole (lil, lamèr) est à relire dans la graphie de l\'Académie de La Réunion.',
+ 'Parcours à relire par un enseignant de cycle 3 avant usage en classe.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_histoire_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_histoire_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Quel volcan est endormi depuis plus de 10 000 ans ?',['Le Piton des Neiges','Le Piton de la Fournaise','Le Dolomieu'],0],
+['En quelle année Étienne Régnault arrive-t-il à Saint-Paul avec des colons ?',['1665','1848','1946'],0],
+['Quelle plante arrive en 1715 et demande beaucoup de bras ?',['Le café de Moka','La vanille','Le thé'],0],
+['Que se passe-t-il le 20 décembre 1848 ?',['L\'abolition de l\'esclavage est proclamée','Le port ouvre','Le train est inauguré'],0],
+['Quel événement éloigne les navires de l\'île en 1869 ?',['L\'ouverture du canal de Suez','Une éruption','Un cyclone'],0],
+['Que devient La Réunion en 1946 ?',['Un département français','Une île inhabitée','Une colonie anglaise'],0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '</div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, lave, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ naissance:{texte:'Le Piton de la Fournaise, le volcan actif, peut entrer en éruption.',bouton:['Lancer une éruption','eruption']},
+ compagnie:{texte:'Les navires de la Compagnie traversent l\'océan pour atteindre l\'île.',bouton:['Faire partir un navire','navire']},
+ liberte:{texte:'Le 20 décembre, la liberté est fêtée à La Réunion.',bouton:['Fêter la liberté','fete']},
+ transports:{texte:'Le port de la Pointe des Galets accueille les navires.',bouton:['Faire entrer un navire','navire']},
+ departement:{texte:'Le maloya est inscrit à l\'UNESCO en 2009. Un petit feu d\'artifice pour la fête.',bouton:['Faire la fête','fete']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!d){box.style.display='none';var h3=box.previousElementSibling;if(h3&&h3.tagName==='H3')h3.style.display='none';return}
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,sil=null,nav=-1,tn=0;
+  var petit=Math.min(innerWidth,innerHeight)<500,cx=W/2,cy=H*.36;
+  if(mode==='eruption'){sc=E.volcan({x:cx,y:cy,echelle:2.6});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  else if(mode==='fete'){sc=E.explosion({x:cx,y:H*.4,echelle:2,puissance:2})}
+  else{sil=E.emetteur({nom:'ecume',vie:[.8,1.6],debit:20,vitesse:[8,22],angle:40,direction:Math.PI,acceleration:{x:0,y:0},frottement:.8,lumiere:.3,max:160,couleur:E.sequence([[0,[255,255,255]],[1,[200,230,245]]]),taille:E.sequence([[0,4],[1,1]]),transparence:E.sequence([[0,0],[1,1]]),echelle:2,graine:5});sil.position={x:-300,y:-300}}
+  function fond(now){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='eruption'){g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else if(mode==='fete'){g.addColorStop(0,'#1d2a4a');g.addColorStop(1,'#4a3a6a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{g.addColorStop(0,'#bfe3f5');g.addColorStop(.45,'#e8f4f8');g.addColorStop(.45,'#3a8fc4');g.addColorStop(1,'#1f5f8b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;for(var i=0;i<6;i++){var y=H*.5+i*32;ctx.beginPath();for(var x=0;x<=W;x+=16){var yy=y+Math.sin(x/38+now/700+i)*4;x?ctx.lineTo(x,yy):ctx.moveTo(x,yy)}ctx.stroke()}}
+  }
+  function navire(x,y){
+    ctx.fillStyle='#6a3f22';ctx.beginPath();ctx.moveTo(x-46,y);ctx.lineTo(x+50,y);ctx.lineTo(x+34,y+20);ctx.lineTo(x-34,y+20);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#3a2a22';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-84);ctx.stroke();
+    ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.moveTo(x+4,y-80);ctx.lineTo(x+40,y-8);ctx.lineTo(x+4,y-8);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x-4,y-72);ctx.lineTo(x-36,y-8);ctx.lineTo(x-4,y-8);ctx.closePath();ctx.fill();
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;
+    if(visible){
+      fond(now);
+      if(mode==='navire'){
+        var sx=W*.3,sy=H*.52+Math.sin(now/500)*4;
+        if(nav>=0){tn+=dt;sx=-60+(W+120)*(tn/7);if(tn>=7){nav=-1;tn=0;sx=W*.3}}
+        sil.position={x:sx-44,y:sy+18};if(nav<0)sil.position={x:-300,y:-300};
+        sil.maj(dt,sil.position);sil.dessiner(ctx);navire(sx,sy)}
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='eruption'){sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:cx,y:cy})}
+    else if(mode==='fete'){for(var i=0;i<4;i++)(function(i){setTimeout(function(){sc.declencher(120+Math.random()*400,60+Math.random()*160)},i*260)})(i)}
+    else{nav=0;tn=0}
+  };
+}
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+
+var FICHES=[
+['1. Une île sans habitants','25 min','Schéma des deux volcans, schéma des noms de l\'île.','Situer les deux volcans, ranger les noms Mascarin, Bourbon, La Réunion.','Piton des Neiges endormi, Fournaise actif. Mascarin, Bourbon, La Réunion.'],
+['2. La Compagnie des Indes','25 min','Frise de 1664 à 1767, carte simplifiée.','Ordonner les événements, situer Saint-Paul et Saint-Denis.','1664, 1665, 1704, 1738. Chef-lieu : Saint-Denis.'],
+['3. Café, sucre et esclavage','30 min','Frise de 1715 à 1841.','Relier café et sucre à l\'esclavage, parler des marrons et d\'Edmond Albius avec calme.','Esclavage, marrons, résistance. Sujet sensible : prévoir un temps de parole.'],
+['4. La liberté et les engagés','30 min','Frise de 1828 à 1938.','Ordonner les dates, comprendre l\'abolition et l\'engagisme.','1828, 1848, 20 décembre férié, engagés.'],
+['5. Un canal, un train, un port','25 min','Frise de 1869 à 1942, carte simplifiée.','Relier chaque changement de transport à son effet.','Suez 1869, train 1882, port 1886.'],
+['6. Un département, un patrimoine','30 min','Frise de 1946 à 2022.','Ordonner les événements récents, citer le patrimoine reconnu.','1946, 2007, 2009, 2010, 2022. Maloya, Pitons, cirques et remparts.']];
+var COMPET=['Se repérer dans le temps : construire des repères historiques (histoire, cycle 3).','Comprendre qu\'une société change : peuplement, économie, esclavage, abolition, engagisme.','Lire une frise chronologique et une carte simplifiée.','Connaître des éléments du patrimoine naturel et culturel de La Réunion.','Langue et culture régionales : vocabulaire de l\'histoire de l\'île.'];
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+
+var LEXIQUE=[['île','lil'],['mer','lamèr']];
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','La durée de chaque leçon est réaliste en classe.','Les corrigés et les fiches enseignant sont utilisables tels quels.','Les compétences visées correspondent aux programmes en vigueur.','Les faits historiques sont exacts (dates, noms, chiffres) et les sujets sensibles sont bien traités.','Le lexique créole respecte la graphie de l\'Académie.','Je l\'utiliserais dans ma classe (oui, avec modifications, non) et pourquoi.'];
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 25 à 30 minutes, cycle 3, histoire (repères, société, patrimoine). À relire et à adapter avant usage.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, un schéma, 2 activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>

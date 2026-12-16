@@ -352,7 +352,7 @@ function schemaCol(l){
   var ids=l.schemas;
   return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
    ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
-   '<div class="astuce">Touche et glisse sur le schéma pour l\'incliner : c\'est de la 2,5D.</div></div>';
+   '</div>';
 }
 function bindTabs(p){
   var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
