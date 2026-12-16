@@ -192,7 +192,7 @@ const NOMS=['fete','soleil','lagon','letchi'];
 function make(L){const m=mechOf(L),t=tierOf(L),pet=5+Math.min(3,Math.floor(t/8));
  return{L,m,t,petales:pet,palette:NOMS[L%NOMS.length],pre:m===1?.5:0,memoire:m===2?Math.max(2200,6500-t*140):0,ordre:m===3,quota:m===4,won:false,errors:0,n:28+pet*4}}
 function chargerKolam(cb){if(window.KwFX_KOLAM)return cb();const sc=document.createElement('script');sc.src='kwelafe-fx-kolam.js';sc.onload=cb;sc.onerror=()=>cb();document.head.appendChild(sc)}
-const CONSIGNE=['Choisis une couleur, puis glisse le doigt sur chaque partie en pointillé : la couleur à poser apparaît en fantôme.','La moitié du kolam est déjà versée : remplis l’autre moitié avec les bonnes couleurs.','Les couleurs fantômes s’effacent vite : retiens-les, ou touche « Coup de pouce » pour les revoir.','Une seule partie attend sa poudre à la fois : suis le fantôme, de l’extérieur vers le centre.','La poudre est comptée : chaque couleur a sa réserve, verse-la au bon endroit.'];
+const CONSIGNE=['Choisis une couleur, puis pose le doigt sur une partie en pointillé et laisse la poudre s’y verser : la couleur à poser apparaît en fantôme.','La moitié du kolam est déjà versée : remplis l’autre moitié avec les bonnes couleurs.','Les couleurs fantômes s’effacent vite : retiens-les, ou touche « Coup de pouce » pour les revoir.','Une seule partie attend sa poudre à la fois : suis le fantôme, de l’extérieur vers le centre.','La poudre est comptée : chaque couleur a sa réserve, verse-la au bon endroit.'];
 function coloriage(){const w=$('#pb');if(!w||!window.KwFX_KOLAM){setTimeout(()=>{S.won=true;S.cb(3,'poudre versée')},900);return}
  const r=w.getBoundingClientRect(),n=Math.max(200,Math.round(Math.min(r.width,r.height)-58)),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
  const maj=e=>{$('#info').innerHTML=CONSIGNE[S.m]+'<br><b>'+e.poses+' / '+e.total+' parties remplies</b>'};
@@ -215,7 +215,7 @@ function startLevel(L,cb){
 function next(){if(!S||S.won)return null;
  if(!S.col)return{k:'wait',ms:300};const c=S.col.prochain();if(!c)return{k:'wait',ms:300};
  if(S.col.choix()!==c.couleur)return{k:'tap',at:ctr(S.pal[c.couleur])};
- const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y-j],[X+j,Y+j],[X-j,Y-j],[X,Y]]}}
+ const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y]],hold:1800}}
 const MECH=[
  {n:"La poudre guidée",i:"Choisis une couleur et verse la poudre dans chaque partie du kolam."},
  {n:"La moitié versée",i:"La moitié du kolam est déjà colorée : verse la poudre de l’autre moitié."},

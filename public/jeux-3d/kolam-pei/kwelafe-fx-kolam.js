@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1', TAU = Math.PI * 2;
+  var VERSION = '1.2', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -211,8 +211,8 @@
     function etat() { var n = G.filter(function (h) { return h.pose === h.couleur; }).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs }; }
     function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette }); sale = true; }
     function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; }
-    function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} verser(q[0], q[1], .3); e.preventDefault(); }
-    function bouge(e) { if (!ptr) return; var q = pos(e); ptr = q; verser(q[0], q[1], .22); }
+    function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} verser(q[0], q[1], 0); e.preventDefault(); }
+    function bouge(e) { if (!ptr) return; var q = pos(e); ptr = q; verser(q[0], q[1], 0); }
     function haut() { ptr = null; }
     canvas.style.touchAction = 'none'; canvas.style.pointerEvents = 'auto';
     canvas.addEventListener('pointerdown', bas); canvas.addEventListener('pointermove', bouge); canvas.addEventListener('pointerup', haut); canvas.addEventListener('pointercancel', haut);
@@ -233,7 +233,7 @@
     function image(t) {
       var dt = derniere ? Math.min(.05, (t - derniere) / 1000) : 0; derniere = t;
       if (o.memoire && !fini && (Math.abs(Date.now() - tFant) < 60 || Math.abs(Date.now() - rappelJusque) < 60)) sale = true;
-      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { g.fill.p = Math.min(1, g.fill.p + dt / .6); sale = true; verifier(g); } }
+      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 1.5)); sale = true; verifier(g); } }
       if (fini) {
         rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); plein.dessiner(ctx, 1); ctx.globalAlpha = 1;
         if (rev >= 1) { raf = 0; if (o.fin) setTimeout(o.fin, 500); return; }
