@@ -74,6 +74,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 @keyframes pu{to{opacity:.55}}
 .panel{overflow:hidden}
 
+/* décor vivant : un souffle d'alizé qui fait glisser la lumière, en permanence */
+#app::before{content:"";position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.35) 0,transparent 40%),radial-gradient(ellipse at 70% 65%,rgba(255,236,190,.28) 0,transparent 42%);animation:aliz 26s ease-in-out infinite alternate}
+@keyframes aliz{from{transform:translate3d(-4%,-2%,0)}to{transform:translate3d(4%,3%,0)}}
+
 #pb{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:16px}
 #map{position:relative;flex:none;border-radius:20px;background:radial-gradient(ellipse at 50% 50%,#2f8fd0 0 60%,#2680c0 100%)}
 #isle{position:absolute;left:5%;top:4%;width:90%;height:90%;border-radius:48% 52% 50% 50%/46% 48% 52% 54%;background:#cfe5b4;box-shadow:inset 0 0 0 4px #e8d9a8,0 0 0 6px #ffffff66;opacity:.9}
@@ -133,6 +137,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 <script src="kwelafe-fx-perf.js"></script>
 <script src="kwelafe-fx-drapeau.js"></script>
 <script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
 <script src="kwelafe-fx-plaisir.js"></script>
 <script>
 "use strict";
@@ -274,7 +280,7 @@ function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Nive
 function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
 function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
 function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
-function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien',GAME.gesteFin||'niveau terminé',1);plaisir('livraison');
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien',GAME.gesteFin||'niveau terminé',1);plaisir('livraison');plaisir(stars>=3?'pret':'pousse');FXP.evenement(stars>=3?'victoire':'niveau',{x:LX,y:LY});FXP.evenement('bonne',{x:LX,y:LY});if(stars>=3)FXP.evenement('pepite',{x:LX,y:LY});if(stars>old&&old>0)FXP.evenement('record',{x:LX,y:LY});
  const f=GAME.facts[(L-1)%GAME.facts.length];
  $('#mc').innerHTML=`<h3>${GAME.doneTitle}</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
  $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
@@ -305,6 +311,7 @@ try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR)
  const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
  RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:GAME.id,manga:0,conteneur:fxd,collection:false,bonusRares:false});
  if(RFX&&RFX.opt)RFX.opt.sons=false;
+ try{if(RFX&&RFX.iakwfx&&window.KwFX.iakwfx.maitre)RFX.iakwfx({jeu:GAME.id}).maitre({auto:true,journal:false})}catch(e){}
  window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
 gard();refreshMenu();
 const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
