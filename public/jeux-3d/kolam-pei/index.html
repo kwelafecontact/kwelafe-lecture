@@ -222,7 +222,7 @@ function startLevel(L,cb){
 function next(){if(!S||S.won)return null;
  if(!S.col)return{k:'wait',ms:300};const c=S.col.prochain();if(!c)return{k:'wait',ms:300};
  if(S.col.choix()!==c.couleur)return{k:'tap',at:ctr(S.pal[c.couleur])};
- const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y]],hold:1700}}
+ const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y]],hold:3400}}
 const MECH=[
  {n:"La poudre guidée",i:"Choisis une couleur et verse la poudre dans chaque partie du kolam."},
  {n:"La moitié versée",i:"La moitié du kolam est déjà colorée : verse la poudre de l’autre moitié."},

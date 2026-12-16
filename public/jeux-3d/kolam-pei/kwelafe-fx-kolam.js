@@ -279,7 +279,7 @@
       var dt = derniere ? Math.min(.05, (t - derniere) / 1000) : 0; derniere = t;
       if (o.memoire && !fini && (Math.abs(Date.now() - tFant) < 60 || Math.abs(Date.now() - rappelJusque) < 60)) sale = true;
       var verse = false;
-      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { verse = true; g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 1.5)); sale = true;
+      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { verse = true; g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 3)); sale = true;
         for (var ng = 0; ng < 3; ng++) grains.push({ x: ptr[0] + (Math.random() - .5) * R * .05, y: ptr[1] - R * (.18 + Math.random() * .12), vy: R * (.9 + Math.random() * .7), c: g.fill.c, r: R * (.004 + Math.random() * .004), cible: ptr[1] + (Math.random() - .5) * R * .03 });
         verifier(g); } }
       if (o.vent && !fini) {
