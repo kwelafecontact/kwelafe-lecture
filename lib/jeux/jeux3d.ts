@@ -106,6 +106,8 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "tapis-mendiant-8", titre: "Tapis mendiant 8", image: "/jeux-3d/tapis-mendiant-8/vignette.webp", accroche: "Le fil de couture : trace le fil de l'aiguille à la bobine en passant par les tissus.", emoji: "🧵", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
   { id: "tapis-mendiant-9", titre: "Tapis mendiant 9", image: "/jeux-3d/tapis-mendiant-9/vignette.webp", accroche: "La teinture : mélange les teintures pour retrouver la couleur du tissu.", emoji: "🧵", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
   { id: "tapis-mendiant-10", titre: "Tapis mendiant 10", image: "/jeux-3d/tapis-mendiant-10/vignette.webp", accroche: "Le grand tapis de l'île : chaque commune est un morceau de tissu.", emoji: "🧵", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
+  { id: "kolam-pei", titre: "Kolam péi", image: "/jeux-3d/kolam-pei/vignette.webp", accroche: "Trace du doigt le dessin de poudre de la tradition tamoule.", emoji: "🪔", fond: "linear-gradient(135deg,#2a1f18,#c8344a 60%,#f6b73c)" },
+  { id: "lambrequins-kaz", titre: "Kaz lontan : les lambrequins", image: "/jeux-3d/lambrequins-kaz/vignette.webp", accroche: "Redonne sa dentelle de bois à une case créole.", emoji: "🏠", fond: "linear-gradient(135deg,#2e7d6b,#6b3a2a 60%,#f6d27a)" },
   { id: "tapis-mendiant-2", titre: "Tapis mendiant 2", image: "/jeux-3d/tapis-mendiant-2/vignette.webp", accroche: "Le jardin de grand-mère : coudre des rosettes d’hexagones de tissu, memory en nid d’abeille.", emoji: "🌸", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
 ];
 
