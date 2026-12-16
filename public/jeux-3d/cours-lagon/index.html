@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève Le lagon et les récifs coralliens de La Réunion, cycle 3, 6e, CM2, sciences, géographie, EMC, corail, lagon, blanchissement, réserve marine, protection de la mer">
+<title>Le lagon et les récifs coralliens · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
+.schema svg text{pointer-events:none}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<linearGradient id="gLave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8260f"/></linearGradient>
+<linearGradient id="gMagma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#d12a0c"/></linearGradient>
+<linearGradient id="gRoche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a52"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+<linearGradient id="gRocheC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08b78"/><stop offset="1" stop-color="#6a5648"/></linearGradient>
+<linearGradient id="gManteau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a3a"/><stop offset="1" stop-color="#b8300f"/></linearGradient>
+<linearGradient id="gCroute" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8878"/><stop offset="1" stop-color="#6a5a4c"/></linearGradient>
+<linearGradient id="gSoufre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e27a"/><stop offset="1" stop-color="#cfc04a"/></linearGradient>
+<radialGradient id="rLave"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#b4412f" stroke="#f6a04a" stroke-width="2"/><path d="M6 31 L16 17 L24 17 L34 31 Z" fill="#2a201c"/><path d="M16 17 L20 21 L24 17 Z" fill="#ff7a2a"/><path d="M18 10 q2 -5 4 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/></svg><h1>Le lagon et les récifs coralliens<small>Kwélafé Éducation · Sciences · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+/* ---------- Leçons ---------- */
+var L = [
+{id:'recif', titre:'1. Le corail, un animal bâtisseur',
+ obj:'Je sais ce qu\'est un corail et comment il construit un récif.',
+ cartes:[
+  {t:'Le corail est un animal', p:'Le corail n\'est ni une plante ni un caillou : c\'est un petit animal appelé polype. Il vit en colonie, avec des milliers de polypes serrés les uns contre les autres. <span class="badge s">source</span>'},
+  {t:'Un squelette de pierre', p:'Chaque polype fabrique un petit disque de calcaire sur lequel il repose. Au fil du temps, ces squelettes s\'ajoutent et forment un grand édifice qui sert d\'abri à d\'autres animaux : le récif. <span class="badge s">source</span>'},
+  {t:'Une alliance avec des algues', p:'Le polype héberge des algues microscopiques, les zooxanthelles. Elles donnent au corail sa couleur et jusqu\'à 90 % de son énergie grâce à la lumière ; en échange, il les abrite. Cette alliance s\'appelle une symbiose. <span class="badge s">source</span>'},
+  {t:'Le récif de La Réunion', p:'À La Réunion, les récifs sont dits frangeants : ils bordent la côte. Ils s\'étendent sur environ 25 km de côte à l\'ouest et au sud de l\'île, surtout entre Saint-Leu et Saint-Gilles, sur environ 12 km². <span class="badge s">source</span>'}],
+ schemas:['corail'],
+ acts:[
+  {type:'zone', schema:'corail', q:[
+    {t:'Touche le petit animal qui construit le récif.', z:'polype', ok:'Oui, le polype.'},
+    {t:'Touche les algues microscopiques qui donnent sa couleur au corail.', z:'algue', ok:'Oui, les zooxanthelles.'},
+    {t:'Touche le squelette de calcaire.', z:'squelette', ok:'Oui, le squelette de pierre sur lequel vit le polype.'}]},
+  {type:'ordre', q:'Remets la construction du récif dans l\'ordre.', items:['Un polype fabrique un squelette de calcaire','Des milliers de polypes forment une colonie','Les squelettes s\'accumulent au fil du temps','Le récif abrite d\'autres animaux'], hint:'On commence par un seul polype.'},
+  {type:'choix', q:'Que sont les zooxanthelles ?', o:['Des algues microscopiques qui vivent dans le corail','Des poissons du lagon','Des cailloux du fond'], ok:0, ex:'Ces algues nourrissent le corail et lui donnent sa couleur.'}],
+ retiens:'Le corail est un <b>animal</b> qui vit en colonie. Il s\'allie à des <b>algues</b> et ses squelettes de calcaire bâtissent le <b>récif</b>.'},
+
+{id:'zones', titre:'2. Du rivage au large',
+ obj:'Je sais nommer les zones du récif frangeant, de la plage à la pente externe.',
+ cartes:[
+  {t:'Quatre zones', p:'Du rivage vers le large, on rencontre la plage, le lagon (qu\'on appelle aussi dépression d\'arrière-récif), le platier récifal, puis la pente externe. <span class="badge s">source</span>'},
+  {t:'Le lagon', p:'Entre la plage et le récif, l\'eau est peu profonde, souvent d\'environ un mètre, et le fond est surtout du sable. On y trouve aussi des herbiers. <span class="badge s">source</span> Sa profondeur varie selon l\'endroit. <span class="badge r">repère</span>'},
+  {t:'Le platier', p:'Le platier est la plateforme de corail, presque à fleur d\'eau (environ 1 à 2 mètres). La houle y déferle et brasse l\'eau, ce qui convient bien à de nombreux coraux. <span class="badge s">source</span>'},
+  {t:'La pente externe et la passe', p:'Côté large, la pente externe descend en « éperons et sillons », à 6 à 10 mètres de profondeur environ. Une échancrure du récif, la passe, laisse repartir l\'eau du lagon vers le large. <span class="badge s">source</span>'}],
+ schemas:['coupe'],
+ acts:[
+  {type:'zone', schema:'coupe', q:[
+    {t:'Touche la zone calme et peu profonde, au fond de sable.', z:'lagon', ok:'Oui, le lagon.'},
+    {t:'Touche la plateforme de corail, presque à fleur d\'eau.', z:'platier', ok:'Oui, le platier récifal.'},
+    {t:'Touche la zone qui descend vers le large.', z:'pente', ok:'Oui, la pente externe.'}]},
+  {type:'ordre', q:'Du rivage vers le large, remets les zones dans l\'ordre.', items:['La plage','Le lagon','Le platier','La pente externe'], hint:'On part de la plage.'},
+  {type:'choix', q:'Où se trouve la pente externe ?', o:['Du côté du large, face à la houle','Sur la plage','Au fond du lagon'], ok:0, ex:'Elle descend vers le large, après le platier.'}],
+ retiens:'Du rivage au large : la <b>plage</b>, le <b>lagon</b>, le <b>platier</b>, puis la <b>pente externe</b>.'},
+
+{id:'vie', titre:'3. La vie du récif',
+ obj:'Je sais qui vit dans le lagon et pourquoi le récif est précieux.',
+ cartes:[
+  {t:'Une ville sous l\'eau', p:'Le récif de Saint-Leu a une richesse très élevée : la fiche scientifique de cette zone compte 592 espèces, entre coraux, poissons et autres animaux et algues. <span class="badge s">source</span>'},
+  {t:'L\'herbier', p:'Dans le lagon de l\'Ermitage vit le seul herbier récifal de l\'île : des plantes marines (Syringodium isoetifolium), en cercles ou en réseau, qui abritent de petits animaux. <span class="badge s">source</span>'},
+  {t:'Des poissons gardiens', p:'Dans les zones très protégées de la réserve, on compte plus de poissons herbivores (les Scaridae, dont font partie les poissons-perroquets) et de grands prédateurs. Des mérous y sont observés en grand nombre. <span class="badge s">source</span> Les herbivores broutent les algues qui pourraient gêner le corail. <span class="badge r">repère</span>'},
+  {t:'Une digue vivante', p:'Le récif freine la houle et protège la côte de l\'érosion : c\'est l\'une des fonctions reconnues des zones de récif. <span class="badge s">source</span>'}],
+ schemas:['vie'],
+ acts:[
+  {type:'zone', schema:'vie', q:[
+    {t:'Touche les plantes marines du lagon.', z:'herbier', ok:'Oui, l\'herbier.'},
+    {t:'Touche le poisson qui broute les algues.', z:'herbivore', ok:'Oui, un poisson herbivore.'},
+    {t:'Touche le grand poisson prédateur, un mérou.', z:'merou', ok:'Oui, un mérou.'}]},
+  {type:'choix', q:'À quoi sert le récif pour la côte ?', o:['Il freine la houle','Il fabrique du vent','Il fait fondre la neige'], ok:0, ex:'Le récif protège le rivage de la houle et de l\'érosion.'},
+  {type:'choix', q:'Où trouve-t-on plus de poissons herbivores et de grands prédateurs ?', o:['Dans les zones très protégées de la réserve','Seulement dans les rivières','Nulle part'], ok:0, ex:'La protection laisse aux poissons le temps de grandir.'}],
+ retiens:'Le récif est une <b>ville sous l\'eau</b> : herbier, poissons, mérous. Il <b>freine la houle</b> et protège la côte.'},
+
+{id:'blanchi', titre:'4. Le corail qui blanchit',
+ obj:'Je sais pourquoi un corail devient blanc et ce que cela veut dire.',
+ cartes:[
+  {t:'Trop chaud !', p:'Quand l\'eau est trop chaude, au-dessus de 30 °C à La Réunion, le polype expulse ses algues et perd sa couleur : c\'est le blanchissement. Une hausse de 1 à 2 °C au-dessus du maximum habituel peut suffire. <span class="badge s">source</span>'},
+  {t:'Blanc ne veut pas dire mort', p:'Un corail blanchi est affaibli : il a perdu environ 80 % de son énergie. Si l\'eau redevient assez fraîche, il peut guérir ; si la chaleur dure, il peut mourir. <span class="badge s">source</span>'},
+  {t:'L\'épisode de 2025', p:'Au début de 2025, un blanchissement intense a touché l\'île : environ 78 % des coraux des pentes externes et 54 % de ceux des platiers, avec une mortalité encore faible, 3 %, au moment de l\'étude. Le cyclone Garance est passé sur un récif déjà fragilisé. <span class="badge s">source</span>'},
+  {t:'Un problème mondial', p:'Entre le 1er janvier 2023 et le 20 avril 2025, un stress thermique capable de provoquer le blanchissement a touché 83,7 % des récifs de la planète. Ce n\'est donc pas propre à La Réunion. <span class="badge s">source</span>'}],
+ schemas:['blanc'],
+ acts:[
+  {type:'zone', schema:'blanc', q:[
+    {t:'Touche le corail en bonne santé, plein de couleurs.', z:'sain', ok:'Oui, le corail sain.'},
+    {t:'Touche le corail blanchi : affaibli, mais encore vivant.', z:'blanchi', ok:'Oui, il peut encore guérir.'},
+    {t:'Touche le corail mort, recouvert d\'algues.', z:'mort', ok:'Oui, le corail mort.'},
+    {t:'Touche les barres du blanchissement de 2025.', z:'taux', ok:'Oui : 78 % sur les pentes externes, 54 % sur les platiers.'}]},
+  {type:'ordre', q:'Remets le blanchissement dans l\'ordre.', items:['L\'eau devient trop chaude','Le polype expulse ses algues','Le corail devient blanc et s\'affaiblit','Il guérit si l\'eau refroidit, sinon il meurt'], hint:'Tout commence par la chaleur de l\'eau.'},
+  {type:'choix', q:'Un corail blanc est-il forcément mort ?', o:['Non, il est affaibli mais peut guérir','Oui, toujours','Non, il est en pleine forme'], ok:0, ex:'Un corail blanchi a perdu ses algues, mais il peut survivre.'}],
+ retiens:'Un corail <b>blanchit</b> quand l\'eau est <b>trop chaude</b> : il perd ses <b>algues</b>. Il est <b>affaibli</b>, pas toujours mort.'},
+
+{id:'reserve', titre:'5. La réserve naturelle marine',
+ obj:'Je sais ce que protège la réserve marine et comment elle est organisée.',
+ cartes:[
+  {t:'Créée en 2007', p:'La réserve naturelle nationale marine de La Réunion a été créée par un décret du 21 février 2007. Elle couvre environ 3 500 hectares (35 km²) sur la côte ouest, du Cap La Houssaye à l\'Étang-Salé. <span class="badge s">source</span>'},
+  {t:'80 % des récifs', p:'La réserve protège environ 80 % des récifs coralliens proches des côtes de l\'île. <span class="badge s">source</span>'},
+  {t:'Trois niveaux', p:'Niveau 1 : zone ouverte, avec les règles générales de la réserve. Niveau 2 : zone de protection renforcée, où la pêche est interdite (2A) ou réservée aux professionnels (2B). Niveau 3 : zone de protection intégrale, où toutes les activités sont interdites. <span class="badge s">source</span>'},
+  {t:'Des effets mesurés', p:'Dans les zones de protection renforcée et intégrale, les chercheurs ont trouvé en moyenne plus de poissons herbivores et de grands prédateurs, et des récifs en meilleur état. <span class="badge s">source</span>'}],
+ schemas:['reserve'],
+ acts:[
+  {type:'zone', schema:'reserve', q:[
+    {t:'Touche la zone où toutes les activités sont interdites.', z:'n3', ok:'Oui, la zone de protection intégrale.'},
+    {t:'Touche la zone ouverte, avec les règles générales.', z:'n1', ok:'Oui, le niveau 1.'},
+    {t:'Touche la zone où la pêche est interdite ou réservée aux professionnels.', z:'n2', ok:'Oui, la protection renforcée.'},
+    {t:'Touche les chiffres de la réserve.', z:'chiffres', ok:'Oui : créée en 2007, 3 500 hectares, 80 % des récifs.'}]},
+  {type:'ordre', q:'Range les niveaux du moins protégé au plus protégé.', items:['Niveau 1 : zone ouverte','Niveau 2 : protection renforcée','Niveau 3 : protection intégrale'], hint:'Plus le chiffre monte, plus la protection est forte.'},
+  {type:'choix', q:'Quelle part des récifs proches des côtes la réserve protège-t-elle ?', o:['Environ 80 %','Environ 8 %','Aucun'], ok:0, ex:'La réserve protège environ 80 % des récifs de l\'île.'}],
+ retiens:'La réserve, créée en <b>2007</b>, protège environ <b>80 %</b> des récifs. Elle a <b>trois niveaux</b> : plus le niveau monte, plus la protection est forte.'},
+
+{id:'gardien', titre:'6. Je protège le lagon',
+ obj:'Je sais quels gestes protègent le lagon et pourquoi ce qui part dans la ravine arrive au récif.',
+ cartes:[
+  {t:'Regarder sans toucher', p:'Dans la réserve, il est interdit de marcher sur les coraux : piétinés, ils se cassent et les poissons perdent leurs abris. On peut observer avec un masque et un tuba, sans toucher ni piétiner. <span class="badge s">source</span>'},
+  {t:'Ne pas déranger', p:'Il est interdit de déranger, de nourrir ou d\'emporter les animaux de la réserve, et de rouler sur le récif avec un véhicule à moteur. Les jet-skis sont interdits dans toute la réserve. <span class="badge s">source</span>'},
+  {t:'La ravine mène au lagon', p:'Quand il pleut, l\'eau des ravines emporte terre, boue et pollutions jusqu\'à la mer. Une eau boueuse empêche la lumière d\'atteindre les algues du corail. En 2018, des coulées de boue ont touché le récif de Saint-Leu. <span class="badge s">source</span>'},
+  {t:'Mes gestes', p:'Je jette mes déchets à la poubelle, même loin de la mer. Je ne ramasse ni corail ni coquillage. Je respecte les panneaux et les zones, et j\'en parle autour de moi. <span class="badge r">repère</span>'}],
+ schemas:['bassin'],
+ acts:[
+  {type:'zone', schema:'bassin', q:[
+    {t:'Touche le chemin que prend l\'eau de pluie vers la mer.', z:'ravine', ok:'Oui, la ravine.'},
+    {t:'Touche la boue qui arrive dans le lagon.', z:'plume', ok:'Oui, la boue trouble l\'eau et cache la lumière.'},
+    {t:'Touche le geste qui évite que les déchets arrivent à la mer.', z:'poubelle', ok:'Oui, la poubelle.'}]},
+  {type:'ordre', q:'Suis le trajet d\'une goutte de pluie sale.', items:['La pluie tombe sur la montagne','L\'eau descend par la ravine','Elle arrive à la mer avec la boue','La boue trouble le lagon'], hint:'On va du haut vers le bas.'},
+  {type:'choix', q:'Tu observes un beau corail. Que fais-tu ?', o:['Je le regarde sans le toucher','Je le casse en souvenir','Je marche dessus'], ok:0, ex:'Un corail piétiné ou cassé met très longtemps à repousser.'},
+  {type:'choix', q:'Pourquoi un déchet jeté dans la rue peut-il finir au lagon ?', o:['La pluie l\'emporte par les ravines jusqu\'à la mer','Le vent l\'enterre','Il disparaît tout seul'], ok:0, ex:'Ce qui part par la ravine arrive au lagon.'}],
+ retiens:'Je <b>regarde sans toucher</b>, je ne <b>piétine</b> pas le corail et je jette mes <b>déchets</b> à la poubelle : ce qui part par la <b>ravine</b> arrive au <b>lagon</b>.'}
+];
+
+var BILAN_MOTS=['corail','polype','symbiose','récif frangeant','lagon','platier','passe','blanchissement','réserve marine','protection intégrale','ravine','gardien'];
+var SOURCES=[
+ ['Le corail est un animal en colonie, le polype, son squelette de calcaire, la symbiose avec les zooxanthelles','Reporterre (Coraux menacés) ; Futura-Sciences ; Techniques de l\'ingénieur'],
+ ['Les zooxanthelles fournissent jusqu\'à 90 % de l\'énergie du corail','Scuba Schools International (SSI), article sur le blanchiment du corail'],
+ ['Récifs frangeants de La Réunion : environ 25 km de côte, 12 km², ouest et sud, entre Saint-Leu et Saint-Gilles','Tessier et coll., Revue d\'écologie (Terre et Vie), 2008 ; IRD ; CNRS Images'],
+ ['Zonation (plage, arrière-récif, platier, pente externe), profondeurs, passe, éperons et sillons','CNRS Images (vue aérienne de Saint-Gilles) ; fiches habitats de la DEAL Réunion ; INPN (ZNIEFF marines)'],
+ ['592 espèces à Saint-Leu, herbier de l\'Ermitage, protection contre la houle et l\'érosion','INPN, fiches ZNIEFF marines de La Réunion'],
+ ['Poissons herbivores et grands prédateurs plus nombreux dans les zones renforcées et intégrales, mérous en forte densité','Broudic, Pinault, Claud (Université de La Réunion, 2024) ; Chroniques de l\'eau n° 144 (décembre 2024)'],
+ ['Blanchissement au-dessus de 30 °C, perte d\'environ 80 % de l\'énergie, hausse de 1 à 2 °C au-dessus du maximum habituel, récupération possible','Reporterre (Le cyclone Garance, fossoyeur des coraux de La Réunion) ; UNDRR ; Figaro Nautisme'],
+ ['Épisode de 2025 : 78 % sur les pentes externes, 54 % sur les platiers, mortalité de 3 %','Outremers 360 (étude pilotée par l\'État et l\'Ifrecor avec la réserve marine)'],
+ ['Stress thermique sur 83,7 % des récifs du monde entre janvier 2023 et avril 2025','NOAA, rapportée par Figaro Nautisme'],
+ ['Réserve créée par le décret du 21 février 2007, 3 500 ha, environ 80 % des récifs, trois niveaux de protection','Légifrance ; INSEE (Insee Analyses Réunion n° 64) ; Réunion Tourisme ; Ifremer (Archimer)'],
+ ['Interdictions : marcher sur le corail, déranger ou nourrir les animaux, jet-skis, véhicules à moteur sur le récif','Décret n° 2007-236 ; arrêté préfectoral n° 1744 du 15 juillet 2008 ; dépliant de la réserve marine'],
+ ['Blanchissement de 2016, coulées de boue de 2018, eaux boueuses qui privent les algues de lumière','INPN (ZNIEFF Saint-Leu récif) ; Reporterre']];
+var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3, un conseiller pédagogique et la Réserve naturelle nationale marine de La Réunion.',
+ 'Les chiffres du récif (environ 25 km de côte, 12 km²) datent de 2007 : à confirmer avec la Réserve marine.',
+ 'Les sources donnent des mesures différentes pour la réserve (35 km² ou 3 500 ha, jusqu\'à 40 km de côte) et pour ses limites : le cours cite la superficie et la limite du Cap La Houssaye à l\'Étang-Salé, à confirmer.',
+ 'Les profondeurs (lagon environ 1 m, platier 1 à 2 m, pente externe 6 à 10 m) varient selon les sites : ce sont des ordres de grandeur.',
+ 'Le taux de blanchissement de 2025 (78 % et 54 %, mortalité de 3 %) vient d\'une première évaluation rapportée par la presse : les bilans définitifs peuvent différer.',
+ 'Le seuil de 30 °C vient d\'un article de presse : la température qui déclenche le blanchissement dépend du récif et de la saison.',
+ 'Les explications « les herbivores broutent les algues » et « le corail mort se couvre d\'algues » sont des repères pédagogiques.',
+ 'Les règles de la réserve (pêche, zones, interdictions) changent : toujours donner celles de la Réserve marine et de la préfecture de l\'année en cours. Le cours ne traite ni des consignes de baignade ni du risque requin.',
+ 'Les liens avec les programmes de cycle 3 (sciences, géographie, EMC) sont à confirmer avec les textes en vigueur.',
+ 'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_lagon_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_lagon_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Le corail est…',['Un animal qui vit en colonie','Une plante','Un caillou'],0],
+['Que donnent les algues au corail ?',['Sa couleur et son énergie','Du sable','Du vent'],0],
+['Quelle zone du récif est presque à fleur d\'eau ?',['Le platier','La plage','La pente externe'],0],
+['Pourquoi un corail blanchit-il ?',['L\'eau est trop chaude','Il manque de sable','Il y a trop de lune'],0],
+['Un corail blanchi est-il forcément mort ?',['Non, il peut guérir','Oui, toujours','Il est en pleine forme'],0],
+['Que fait-on face à un beau corail ?',['On regarde sans toucher','On marche dessus','On le ramasse'],0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '</div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, cascade, volcan, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ recif:{texte:'Un rayon de lumière traverse l\'eau claire.',bouton:['Allumer la lueur','lueur']},
+ zones:{texte:'Les vagues arrivent sur le récif.',bouton:['Faire monter la brume','brume']},
+ vie:{texte:'Dans le lagon, la lumière danse sur le sable.',bouton:['Allumer la lueur','lueur']},
+ blanchi:{texte:'Le soleil chauffe la mer toute la journée.',bouton:['Allumer la lueur','lueur']},
+ reserve:{texte:'Au petit matin, la brume flotte sur le lagon.',bouton:['Faire monter la brume','brume']},
+ gardien:{texte:'La pluie descend vers les ravines.',bouton:['Faire pleuvoir','pluie']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,ems=[],tilt=.12,lamp=false,t=0;
+  var petit=Math.min(innerWidth,innerHeight)<500;
+  function pluie(incl){
+    ems=[];for(var i=0;i<7;i++){var e=E.emetteur({nom:'pluie',vie:[.5,.8],debit:34,vitesse:[260,360],angle:3,direction:Math.PI/2+incl,acceleration:{x:0,y:0},frottement:0,lumiere:.3,max:160,couleur:E.sequence([[0,[210,230,255]],[1,[170,200,240]]]),taille:E.sequence([[0,2.4],[1,2.4]]),transparence:E.sequence([[0,.3],[.1,0],[.9,0],[1,1]]),echelle:1,graine:11+i});e.position={x:W*(i+.2)/7-40,y:-10};ems.push(e)}}
+  function brume(){ems=[];for(var i=0;i<5;i++){var e=E.emetteur({nom:'brume',vie:[3,5],debit:3,vitesse:[8,14],angle:25,direction:-Math.PI/2,acceleration:{x:6,y:-2},frottement:.4,lumiere:.2,max:60,couleur:E.sequence([[0,[245,250,255]],[1,[225,235,245]]]),taille:E.sequence([[0,28],[1,60]]),transparence:E.sequence([[0,1],[.2,.6],[.8,.7],[1,1]]),echelle:1,graine:21+i});e.position={x:W*(i+.5)/5,y:H*.92};ems.push(e)}}
+  if(mode==='pluie')pluie(tilt);
+  else if(mode==='brume')brume();
+  else if(mode==='cascade'){sc=E.cascade({x:W/2,y:H*.04,hauteur:H*.78,largeur:30})}
+  else if(mode==='eruption'){sc=E.volcan({x:W/2,y:H*.36,echelle:2.6});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='pluie'){g.addColorStop(0,'#4a5a6c');g.addColorStop(.75,'#8ea3b4');g.addColorStop(.75,'#3f7a45');g.addColorStop(1,'#2a5a30');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else if(mode==='brume'){g.addColorStop(0,'#cfe6f0');g.addColorStop(.5,'#9ccf8a');g.addColorStop(1,'#4f8a3e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#6aa05a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.55);ctx.quadraticCurveTo(W*.3,H*.25,W*.55,H*.5);ctx.quadraticCurveTo(W*.8,H*.7,W,H*.45);ctx.lineTo(W,H);ctx.fill()}
+    else if(mode==='cascade'){g.addColorStop(0,'#bfe3f5');g.addColorStop(1,'#7a8f5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#5a6a4c';ctx.fillRect(0,0,W/2-60,H);ctx.fillRect(W/2+60,0,W/2-60,H)}
+    else if(mode==='lueur'){g.addColorStop(0,'#1d2230');g.addColorStop(1,'#10141e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;t+=dt;
+    if(visible){
+      fond();
+      ems.forEach(function(e){e.maj(dt,e.position);e.dessiner(ctx)});
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+      if(mode==='lueur'){
+        ctx.fillStyle='#4a3417';ctx.fillRect(W/2-30,H*.55,60,H*.3);ctx.fillStyle='#9aa4b0';ctx.fillRect(W/2-22,H*.4,44,H*.15);
+        if(lamp){E.lueur(ctx,W/2,H*.47,150+14*Math.sin(t*5),[255,214,120],.55);E.lueur(ctx,W/2,H*.47,60,[255,240,190],.8)}
+      }
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='pluie'){tilt=tilt>.5?.12:.7;pluie(tilt)}
+    else if(mode==='brume'){ems.forEach(function(e){e.emettre(25,e.position)})}
+    else if(mode==='cascade'){if(sc.relancer)sc.relancer()}
+    else if(mode==='eruption'){sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:W/2,y:H*.36})}
+    else if(mode==='lueur'){lamp=!lamp;this.textContent=lamp?'Éteindre la lampe':'Allumer la lampe'}
+  };
+}
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+var FICHES=[
+['1. Le corail, un animal bâtisseur','35 min','Schéma du polype, de ses algues et de son squelette.','Situer le polype, les zooxanthelles et le squelette, ordonner la construction d\'un récif.','Polype, colonie, calcaire, symbiose, zooxanthelle.','Observer des photos de coraux vivants et d\'un morceau de squelette de corail, puis dessiner un polype.'],
+['2. Du rivage au large','35 min','Schéma en coupe du récif frangeant.','Nommer les quatre zones, les ordonner du rivage au large, situer la houle.','Lagon, platier, pente externe, passe, houle.','Construire une coupe du récif avec du sable, des cailloux et de l\'eau dans un bac.'],
+['3. La vie du récif','30 min','Schéma de l\'herbier, du poisson herbivore et du mérou.','Distinguer herbier, herbivore et prédateur, expliquer le rôle protecteur du récif.','Herbier, herbivore, prédateur, érosion.','Choisir un animal du lagon et préparer une courte fiche d\'identité (nom, taille, aliment).'],
+['4. Le corail qui blanchit','35 min','Schéma des trois états du corail et des taux de 2025.','Distinguer corail sain, blanchi et mort, lire deux pourcentages, ordonner les étapes du blanchissement.','Blanchissement, stress thermique, pourcentage.','Calculer 78 % et 54 % de 100 coraux, puis comparer les deux zones du récif.'],
+['5. La réserve naturelle marine','35 min','Schéma des trois niveaux de protection et des chiffres clés.','Associer chaque niveau à sa règle, ordonner les niveaux, retenir les chiffres.','Réserve, protection renforcée, protection intégrale, hectare.','Convertir 3 500 hectares en kilomètres carrés et situer la réserve sur une carte de l\'île.'],
+['6. Je protège le lagon','35 min','Schéma du trajet de l\'eau entre la ravine et le lagon.','Suivre le trajet d\'une goutte de pluie, choisir les bons gestes, préparer une charte.','Ravine, bassin versant, pollution, gardien.','Écrire une charte du lagon à afficher en classe : trois gestes que chacun s\'engage à faire.']];
+var COMPET=['Sciences et technologie : le vivant, la symbiose, les effets de la température sur les êtres vivants, les écosystèmes.','Géographie : habiter un littoral, un espace protégé, un risque pour la nature.','EMC : engagement, responsabilité, respect du vivant, règles communes.','Mathématiques : pourcentages (80 %, 78 %, 54 %), hectares et kilomètres carrés, mesures de profondeur.','Langue et culture régionales : vocabulaire de la mer et du lagon en créole.'];
+var LEXIQUE=[['mer','lamèr'],['poisson','pwason'],['pluie','lapli'],['eau','dilo'],['sable','sab']];
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','Le ton donne envie de protéger le lagon sans culpabiliser les élèves.','La durée de chaque leçon est réaliste en classe.','Les règles de la réserve sont conformes à celles de la Réserve marine et de la préfecture.','Les compétences visées correspondent aux programmes en vigueur.','Les chiffres (récif, réserve, blanchissement) sont exacts et à jour.','Les élèves savent citer trois gestes pour protéger le lagon.'];
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 30 à 35 minutes, cycle 3 (6e et CM2), sciences, géographie et EMC : le lagon et les récifs coralliens de La Réunion. À relire et à adapter avant usage. Les règles officielles de la réserve et de la préfecture de l\'année en cours priment toujours.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, des schémas, des activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>
