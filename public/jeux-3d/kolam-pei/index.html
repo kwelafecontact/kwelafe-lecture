@@ -93,6 +93,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 .info span{display:inline-block;border-radius:10px;padding:2px 8px;margin:2px;background:#f7e8f2}
 .tile{overflow:hidden}
 
+#kwrap{position:relative;display:flex;align-items:center;justify-content:center}
+#kbloom{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 4px 10px #0008)}
+#ksvg.win .kl{animation:none;opacity:.3}
+#ksvg.win .kd{opacity:0}
+
 </style>
 </head>
 <body>
@@ -234,7 +239,12 @@ function hint(){if(S.won)return;S.errors+=.5;let k=null;
   const bad=[...S.edges].some(x=>!S.target.has(x)&&!S.lock.has(x));if(bad&&!k){toast('Un trait ne mène à rien : touche-le pour l’effacer');return}}
  else{for(const x of S.target)if(!S.edges.has(x)){k=x;break}}
  if(!k){toast('Efface les traits en trop');return}S.hint=k;paint();setTimeout(()=>{if(S.hint===k){S.hint=null;paint()}},2600);toast('Ce trait manque')}
-function winCheck(){if(S.won||!isWin())return;S.won=true;paint();const e=S.errors;setTimeout(()=>S.cb(starsOf(e,S.n),'kolam tracé'),900)}
+/* Poudre colorée : à la victoire, le kolam fleurit du centre vers le bord (KwFX_KOLAM, chargé à la demande). */
+function chargerKolam(cb){if(window.KwFX_KOLAM)return cb();const sc=document.createElement('script');sc.src='kwelafe-fx-kolam.js';sc.onload=cb;sc.onerror=()=>cb();document.head.appendChild(sc)}
+function floraison(fin){const w=$('#kwrap');if(!w||!window.KwFX_KOLAM){setTimeout(fin,900);return}
+ const r=w.getBoundingClientRect(),n=Math.max(160,Math.round(Math.min(r.width,r.height))),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
+ const noms=KwFX_KOLAM.nomsPalettes(),f=KwFX_KOLAM.floraison(cv,{petales:6+(S.n*3)%7,graine:S.n,palette:noms[S.n%noms.length],duree:2300,fin:()=>setTimeout(fin,700)});S.bloom=f;f.demarrer()}
+function winCheck(){if(S.won||!isWin())return;S.won=true;paint();const e=S.errors;chargerKolam(()=>floraison(()=>S.cb(starsOf(e,S.n),'kolam tracé')))}
 function nearest(x,y){const sv=$('#ksvg').getBoundingClientRect(),px=x-sv.left,py=y-sv.top;const c=Math.round((px-S.pad)/S.cell),r=Math.round((py-S.pad)/S.cell);if(c<0||r<0||c>=S.cols||r>=S.rows)return null;const p=pt(r*S.cols+c);return Math.hypot(px-p[0],py-p[1])<S.cell*.42?r*S.cols+c:null}
 function addEdge(a,b,drag){const k=KEY(a,b);
  if(S.edges.has(k)){if(drag.last===k&&!S.lock.has(k)){S.edges.delete(k);drag.last=null}return}
