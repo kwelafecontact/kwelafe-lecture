@@ -97,6 +97,7 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "osselets-pei", titre: "Osselets péi", image: "/jeux-3d/osselets-pei/vignette.webp", accroche: "Ramasse les osselets pendant que la balle est en l'air, puis rattrape-la à temps.", emoji: "✋", fond: "linear-gradient(135deg,#f0d8b0,#b8804a 60%,#4a3020)" },
   { id: "pirates-des-mascareignes", titre: "Pirates des Mascareignes", image: "/jeux-3d/pirates-des-mascareignes/vignette.webp", accroche: "Pirates, pêche et aventure vus du dessus, sur les vraies côtes des Mascareignes.", emoji: "🏴‍☠️", fond: "linear-gradient(135deg,#2a7ab0,#0a3a5a 60%,#e8b84a)" },
   { id: "si-mwin-lete", titre: "Si mwin lété… mwin soré…", image: "/jeux-3d/si-mwin-lete/vignette.webp", accroche: "Devinettes façon « Qui est-ce ? » : 150 cartes, 3 indices progressifs, 3 cœurs.", emoji: "❓", fond: "linear-gradient(135deg,#f6b8d0,#8a4a9a 60%,#2a1a4a)" },
+  { id: "tapis-mendiant", titre: "Tapis mendiant", image: "/jeux-3d/tapis-mendiant/vignette.webp", accroche: "Puzzle et memory autour du patchwork créole : coudre, mémoriser, retrouver les tissus.", emoji: "🧵", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
 ];
 
 export const jeu3d = (id: string) => JEUX_3D.find((j) => j.id === id);
