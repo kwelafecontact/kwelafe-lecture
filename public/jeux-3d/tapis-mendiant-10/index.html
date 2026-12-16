@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tapis mendiant 10 : le grand tapis de l'île</title>
+<meta name="claude:search" content="Tapis mendiant 10 : le patchwork de La Réunion. Chaque commune est un morceau de tissu du grand tapis de l'île. Glisse les noms, les régions et les trésors sur la bonne commune. 150 niveaux, cinq mécaniques : où est la commune, les régions, les trésors, les voisines, la carte de mémoire.">
+<style>
+:root{--bleu:#1f6fb5;--jaune:#f4c20d;--rouge:#d7263d;--vert:#2e9e5b;--nuit:#12213a;--creme:#fff3d6;--prune:#8e2f6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nuit);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+#app{position:fixed;inset:0;background:radial-gradient(circle at 12% 8%,#f6d6e8 0,transparent 45%),radial-gradient(circle at 92% 92%,#d4ecff 0,transparent 45%),#fff3d6}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.btn{border:0;border-radius:16px;padding:12px 20px;font:700 clamp(15px,2.4vmin,20px) inherit;font-family:inherit;color:#fff;background:var(--bleu);box-shadow:0 4px 0 #0f4678;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4678}
+.btn.r{background:var(--rouge);box-shadow:0 4px 0 #8f1425}.btn.v{background:var(--vert);box-shadow:0 4px 0 #1b6a3b}.btn.p{background:var(--prune);box-shadow:0 4px 0 #5a1b44}
+.btn.j{background:var(--jaune);color:var(--nuit);box-shadow:0 4px 0 #a98505}.btn.s{padding:8px 14px;font-size:clamp(13px,2vmin,17px)}
+.foot{flex:none;text-align:center;font-size:12px;color:#5b4d33;padding-top:4px}
+#menu{align-items:center;justify-content:center;text-align:center;gap:clamp(6px,1.8vmin,16px)}
+#menu h1{margin:0;font-size:clamp(30px,8vmin,68px);letter-spacing:1px;color:var(--nuit);text-shadow:3px 3px 0 var(--jaune)}
+#menu .sub{max-width:34em;font-size:clamp(13px,2.2vmin,19px);margin:0;color:#3d3220}
+#hero{flex:none}
+#flag{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(26px,env(safe-area-inset-right));width:clamp(70px,13vmin,120px);text-align:center;font-size:12px;font-weight:700}
+#flag svg{width:100%;display:block;border-radius:4px;box-shadow:0 2px 6px #0004}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#tot{font-weight:700;font-size:clamp(14px,2.4vmin,19px)}
+.top{flex:none;display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:48px}
+.top h2{margin:0;font-size:clamp(18px,3.2vmin,28px);text-align:center;flex:1}
+#tabs{flex:none;display:flex;gap:8px;justify-content:center;padding:8px 0}
+#tabs .btn{opacity:.55}#tabs .btn.on{opacity:1}
+#lgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-content:center;padding:4px 0}
+.tile{position:relative;border:0;border-radius:12px;padding:0;background:none;cursor:pointer;aspect-ratio:1;max-height:100%}
+.tile img{position:absolute;left:6.5%;top:0;width:87%;height:100%;object-fit:cover;opacity:.9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.tile span{position:absolute;inset:auto 0 30% 0;font:800 clamp(15px,3.2vmin,26px) inherit;font-family:inherit;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000}
+.tile i{position:absolute;left:0;right:0;bottom:12%;font-style:normal;font-size:clamp(9px,1.7vmin,13px);color:#ffe27a;text-shadow:0 0 3px #000,0 0 2px #000;letter-spacing:1px}
+#hud{flex:none;display:flex;align-items:center;gap:12px;min-height:46px}
+#hud .t{flex:1;text-align:center;line-height:1.15}
+#hud .t b{font-size:clamp(16px,3vmin,26px);display:block}
+#hud .t small{font-size:clamp(12px,2.1vmin,17px);color:#4a3d27;display:block}
+#hud .lc{display:flex;align-items:center;gap:4px;font-weight:800;min-width:56px;justify-content:flex-end}
+#hud .lc svg{width:24px;height:24px}
+#board{flex:1;min-height:0;display:flex;gap:12px;padding:6px 0;position:relative}
+.panel{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:16px;background:#ffffff88;border:2px dashed #c9a85a;padding:4px}
+.panel>em{position:absolute;top:4px;left:10px;font-size:11px;font-style:normal;color:#7a6431;font-weight:700}
+.bar{position:absolute;left:10px;right:10px;bottom:6px;height:8px;border-radius:5px;background:#0002;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--vert);transform-origin:left}
+.ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ctl span{font-weight:700;font-size:clamp(12px,2vmin,16px)}
+/* fenêtre */
+#modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#12213a99;z-index:30;padding:20px}
+#modal.on{display:flex}
+#mc{background:#fffaf0;border-radius:22px;border:4px solid var(--jaune);padding:clamp(14px,3vmin,26px);max-width:min(92vw,560px);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 10px 30px #0008}
+#mc h3{margin:0 0 6px;font-size:clamp(20px,3.6vmin,30px)}
+#mc .st{font-size:clamp(30px,6vmin,48px);color:var(--jaune);text-shadow:0 2px 0 #a98505;letter-spacing:4px}
+#mc .st .o{color:#d8cfae;text-shadow:none}
+#mc p{margin:8px 0;font-size:clamp(14px,2.4vmin,19px);line-height:1.35}
+#mc .fact{background:#f7e8f2;border-radius:14px;padding:10px 14px;text-align:left}
+#mc .fact b{color:var(--prune)}
+#mc .row{margin-top:10px}
+.letchi{position:fixed;z-index:40;width:64px;height:64px;left:-80px;cursor:pointer;animation:fly 11s linear forwards;filter:drop-shadow(0 0 10px #ffd34e) drop-shadow(0 0 4px #fff)}
+.letchi svg{width:100%;height:100%;animation:wob 1s ease-in-out infinite}
+@keyframes fly{to{left:calc(100vw + 40px)}}
+@keyframes wob{50%{transform:translateY(-14px) rotate(8deg)}}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 18px;border-radius:14px;z-index:60;font-weight:700;display:none;text-align:center;max-width:80vw}
+.conf{position:fixed;z-index:35;width:10px;height:14px;pointer-events:none;animation:cf 1.3s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.tile img{left:0;width:100%;clip-path:none;border-radius:12px}
+.ctl{flex:none;min-height:44px}
+@media (orientation:portrait){#lgrid{grid-template-columns:repeat(5,1fr)}}
+.gh{position:fixed!important;z-index:50;pointer-events:none;filter:drop-shadow(0 8px 6px #0007);opacity:.96;margin:0!important}
+.no{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pu{to{opacity:.55}}
+.panel{overflow:hidden}
+
+#pb{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:16px}
+#map{position:relative;flex:none;border-radius:20px;background:radial-gradient(ellipse at 50% 50%,#2f8fd0 0 60%,#2680c0 100%)}
+#isle{position:absolute;left:5%;top:4%;width:90%;height:90%;border-radius:48% 52% 50% 50%/46% 48% 52% 54%;background:#cfe5b4;box-shadow:inset 0 0 0 4px #e8d9a8,0 0 0 6px #ffffff66;opacity:.9}
+.pa{position:absolute;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 4px #0007;background-size:cover;background-position:center;transform:translate(-50%,-50%);transition:box-shadow .2s}
+.pa.hl{box-shadow:0 0 0 4px var(--vert),0 2px 4px #0007}
+.pa.ok{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--vert)}
+.pa.pulse{animation:pu .5s infinite alternate}
+.pl{position:absolute;transform:translate(-50%,0);font-size:clamp(8px,1.5vmin,12px);font-weight:700;line-height:1;color:#1b2b3a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none}
+#regs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;flex:none}
+.rg{padding:8px 12px;border-radius:12px;border:3px solid #fff;box-shadow:0 2px 4px #0006;font-weight:700;color:#fff;text-shadow:0 0 3px #0008;font-size:clamp(11px,2vmin,15px);min-width:70px;text-align:center}
+.rg.hl{outline:4px solid var(--vert)}
+.rg.pulse{animation:pu .5s infinite alternate}
+#side{align-items:stretch;justify-content:flex-start}
+.info{flex:none;font-size:clamp(11px,1.9vmin,15px);padding:20px 8px 4px;text-align:center;line-height:1.3}
+#tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start;padding:6px;overflow:auto}
+.chip{padding:8px 12px;border-radius:14px;background:#fffaf0;border:3px solid var(--nuit);font-weight:700;font-size:clamp(11px,2vmin,15px);touch-action:none;cursor:grab;color:var(--nuit);max-width:100%;text-align:center}
+.chip.tr{font-weight:600;font-size:clamp(10px,1.8vmin,13px);text-align:left;max-width:240px}
+.chip.pulse{animation:pu .5s infinite alternate}
+#map:after{content:"N ↑";position:absolute;right:10px;top:6px;color:#fff;font-weight:800;font-size:clamp(11px,2vmin,16px);text-shadow:0 0 3px #0008}
+
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="menu" class="screen on">
+  <div id="flag"></div>
+  <div id="hero"></div>
+  <h1>Tapis mendiant 10 : le grand tapis de l'île</h1>
+  <p class="sub">Le grand tapis de l'île : chaque commune est un morceau de tissu. Glisse les étiquettes au bon endroit.</p>
+  <div id="tot"></div>
+  <div class="row">
+   <button class="btn v" id="bPlay">Jouer</button>
+   <button class="btn" id="bLevels">150 niveaux</button>
+   <button class="btn j" id="bInfo">Les 24 communes</button>
+   <button class="btn p" id="bGard">Ce que j'ai protégé</button>
+  </div>
+  <p class="sub" style="font-style:italic">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="levels" class="screen">
+  <div class="top"><button class="btn s" data-go="menu">Retour</button><h2>Les 150 niveaux</h2><span style="width:80px"></span></div>
+  <div id="tabs"></div>
+  <div id="lgrid"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="game" class="screen">
+  <div id="hud"><button class="btn s" id="bBack">Niveaux</button><div class="t"><b id="hT"></b><small id="hS"></small></div><div class="lc" id="hL"></div></div>
+  <div id="board"></div>
+  <div id="ctl" class="ctl"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <div id="modal"><div id="mc"></div></div>
+ <div id="toast"></div>
+</div>
+
+<script src="../commun/letchis-pont-studio.js" data-jeu="tapis-mendiant-10"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script>
+"use strict";
+/* Noyau commun de la série Tapis mendiant 4 à 10 (16 décembre 2026) : outils, tissus, letchi, glisser. */
+const $=s=>document.querySelector(s);
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function mk(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const NL=150,mechOf=L=>(L-1)%5,tierOf=L=>Math.floor((L-1)/5);
+const PAL=['#1f6fb5','#f4c20d','#d7263d','#2e9e5b','#f28c28','#e75a9b','#7b4fa3','#fff3d6'];
+/* 40 tissus (WebP 160 px) : famille de motif de chacun */
+const GR=['floral','dots','floral','floral','uni','uni','floral','dots','floral','gingham','floral','uni','floral','dots','fruit','floral','swirl','floral','floral','floral','uni','swirl','floral','floral','floral','dots','floral','floral','floral','floral','swirl','dots','floral','floral','swirl','floral','gingham','floral','floral','dots'];
+const ALL=GR.map((g,i)=>({i,g}));
+const GNOM={floral:'à fleurs',dots:'à pois',uni:'uni',gingham:'à carreaux',fruit:'à fruits',swirl:'à spirales'};
+const pad=n=>String(n).padStart(2,'0');
+const imgOf=i=>`<img src="tissus/${pad(i)}.webp" alt="" draggable="false">`;
+const bgOf=i=>`url(tissus/${pad(i)}.webp)`;
+const LETCHI=`<svg viewBox="0 0 64 64"><path d="M32 12 C24 4 14 8 12 14 C20 14 26 16 32 20Z" fill="#2e9e5b"/><path d="M32 12 C40 4 50 8 52 14 C44 14 38 16 32 20Z" fill="#23864a"/><circle cx="32" cy="38" r="21" fill="#d7263d"/><circle cx="32" cy="38" r="21" fill="none" stroke="#8f1425" stroke-width="2"/>${[[22,30],[34,26],[42,36],[26,42],[38,48],[30,36],[20,40],[44,46]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="#f06a7a"/>`).join('')}<ellipse cx="25" cy="28" rx="6" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-30 25 28)"/></svg>`;
+const FLAG=`<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#2f7fd0"/><g fill="#f4c20d"><polygon points="45,24 8,6 22,2"/><polygon points="45,24 30,0 46,0"/><polygon points="45,24 54,0 72,0"/><polygon points="45,24 82,8 90,22"/><polygon points="45,24 2,22 0,36"/></g><polygon points="6,60 36,30 54,30 84,60" fill="#7a3b1c"/><polygon points="36,30 54,30 49,38 41,38" fill="#d7263d"/><path d="M45 36 L40 60 H50Z" fill="#d7263d"/><rect x="0" y="0" width="90" height="60" fill="none" stroke="#0004"/></svg>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1600)}
+function confetti(){for(let i=0;i<46;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
+/* glisser : o.start(ev) au premier mouvement net, o.move(x,y), o.end(x,y,moved) au relâchement */
+function track(e,o){const x0=e.clientX,y0=e.clientY;let moved=false;
+ const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>(o.thr||8)){moved=true;o.start&&o.start(ev)}if(moved&&o.move)o.move(ev.clientX,ev.clientY,ev)};
+ const up=ev=>{rm();o.end&&o.end(ev.clientX,ev.clientY,moved,ev)};
+ const rm=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+/* fantôme qui suit le doigt : copie d'un élément, posée en fixe */
+function ghostOf(el,w,h){const g=el.cloneNode(true);g.classList.add('gh');g.style.width=(w||el.getBoundingClientRect().width)+'px';g.style.height=(h||el.getBoundingClientRect().height)+'px';g.style.margin='0';g.style.transform='';document.body.appendChild(g);return g}
+function ghostAt(g,x,y){g.style.left=(x-parseFloat(g.style.width)/2)+'px';g.style.top=(y-parseFloat(g.style.height)/2)+'px'}
+const hit=(el,x,y)=>{if(!el)return false;const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+const ctr=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function shake(el){if(!el)return;el.classList.remove('no');void el.offsetWidth;el.classList.add('no');setTimeout(()=>el.classList.remove('no'),400)}
+const landscape=()=>$('#game').clientWidth>$('#game').clientHeight*1.1;
+let relayout=null;window.addEventListener('resize',()=>{if(relayout)relayout()});
+/* étoiles : e = erreurs, n = nombre de gestes utiles */
+const starsOf=(e,n)=>e<=n*.35?3:e<=n*1.1?2:1;
+
+/* Tapis mendiant 10 : le grand tapis de l'île. Chaque commune est un morceau de tissu du grand tapis ; on glisse les étiquettes au bon endroit. Version solo (le mode live TikTok n'est pas fait). */
+const COM=[ // nom, x, y (carte schématique 100 x 80), région
+['Saint-Denis',45,9,'Nord'],['Sainte-Marie',56,9.5,'Nord'],['Sainte-Suzanne',66,12,'Nord'],['Saint-André',74,17,'Est'],['Bras-Panon',79,24,'Est'],['Saint-Benoît',82,32,'Est'],['Sainte-Rose',88,43,'Est'],
+['Saint-Philippe',78,62,'Sud'],['Saint-Joseph',63,70,'Sud'],['Petite-Île',52,72,'Sud'],['Saint-Pierre',42,70,'Sud'],['Saint-Louis',31,66,'Sud'],['L’Étang-Salé',22,60,'Ouest'],['Les Avirons',17,54,'Ouest'],['Saint-Leu',12,46,'Ouest'],['Trois-Bassins',13,37,'Ouest'],['Saint-Paul',17,27,'Ouest'],['Le Port',25,17,'Ouest'],['La Possession',34,12,'Ouest'],
+['Salazie',55,28,'Cirques'],['Cilaos',42,42,'Cirques'],['La Plaine-des-Palmistes',70,42,'Est'],['Le Tampon',52,56,'Sud'],['Entre-Deux',40,56,'Sud']];
+const COAST=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+const BIG=[0,16,10,21,20,19,14,22,6,8,3,5,17,18,7,9];
+const REG=[['Nord','#c0392b'],['Est','#2e8b57'],['Sud','#8e44ad'],['Ouest','#d98c1a'],['Cirques','#2a6fb0']];
+const TRE=[['La broderie des jours de Cilaos',20],['Le village créole de Hell-Bourg',19],['Le Voile de la Mariée, une cascade',19],['Kélonia, observatoire des tortues marines',14],['L’église Notre-Dame-des-Laves',6],['Le Cap Méchant, au sud',7],['Le Barachois, en bord de mer',0],['La statue d’Edmond Albius',2],['Le marché forain de Saint-Paul',16],['Le Cimetière marin',16],['La vanille de Bras-Panon',4],['L’usine sucrière du Gol',11],['La Cité du Volcan',22],['Le Grand Étang',5],['La forêt de Bébour',21],['Les cases créoles d’Entre-Deux',23]];
+let S=null;
+const R2=3.7;
+function make(L){
+ const r=mul(L*4421+9),m=mechOf(L),t=tierOf(L),n=Math.min(10,3+Math.floor(t/4)),pool=t<8?BIG:COM.map((_,i)=>i);let items=[];
+ if(m===0||m===4){shuffle(r,pool).slice(0,n).forEach(c=>items.push({id:items.length,txt:COM[c][0],target:'c'+c}))}
+ if(m===1)shuffle(r,pool).slice(0,n).forEach(c=>items.push({id:items.length,txt:COM[c][0],target:'r'+COM[c][3]}));
+ if(m===2)shuffle(r,TRE.map((_,i)=>i)).slice(0,Math.min(n,TRE.length)).forEach(k=>items.push({id:items.length,txt:TRE[k][0],tr:1,target:'c'+TRE[k][1]}));
+ if(m===3){const idx=shuffle(r,COAST.map((_,i)=>i)).slice(0,n);idx.forEach(i=>{const a=COAST[(i+COAST.length-1)%COAST.length],c=COAST[(i+1)%COAST.length];items.push({id:items.length,txt:'Entre '+COM[a][0]+' et '+COM[c][0],tr:1,target:'c'+COAST[i]})})}
+ const fab=COM.map((_,i)=>ALL[(i*7+3)%ALL.length].i);
+ return{L,m,t,items,placed:{},fab,phase:m===4?'show':'play',errors:0,won:false,n:items.length}}
+function render(){
+ const pb=$('#pb');pb.innerHTML='';const W=Math.min(pb.clientWidth-16,(pb.clientHeight-(S.m===1?70:30))/0.8);
+ const map=mk('div','');map.id='map';map.style.width=W+'px';map.style.height=W*.8+'px';map.innerHTML='<div id="isle"></div>';pb.appendChild(map);
+ const d=W*2*R2/100;
+ COM.forEach((c,i)=>{const e=mk('div','pa'+(S.placed['c'+i]!=null?' ok':''));e.dataset.t='c'+i;e.style.cssText=`left:${c[1]}%;top:${c[2]/.8}%;width:${d}px;height:${d}px;background-image:${bgOf(S.fab[i])}`;map.appendChild(e);
+  const show=S.placed['c'+i]!=null||S.phase==='show';if(show){const l=mk('div','pl',c[0]);l.style.cssText=`left:${c[1]}%;top:calc(${c[2]/.8}% + ${d/2+2}px)`;map.appendChild(l)}});
+ if(S.m===1){const rg=mk('div','');rg.id='regs';REG.forEach(([n,c])=>{const b=mk('div','rg',n);b.dataset.t='r'+n;b.style.background=c;rg.appendChild(b)});pb.appendChild(rg)}
+ const tr=$('#tray');tr.innerHTML='';S.items.filter(x=>S.placed[x.id]==null).forEach(x=>{if(S.phase==='show')return;const e=mk('div','chip'+(x.tr?' tr':''),x.txt);e.dataset.id=x.id;e.addEventListener('pointerdown',ev=>grab(ev,x,e));tr.appendChild(e)});
+ info();ctl()}
+function info(){const t=['Glisse chaque nom sur la bonne commune du grand tapis.','Glisse chaque commune sur sa région.','Glisse chaque trésor sur la commune où il se trouve.','Glisse chaque étiquette sur la commune qui se trouve entre les deux autres.','Regarde bien la carte, cache les noms, puis retrouve chaque commune de mémoire.'][S.m];$('#info').innerHTML=t+(S.phase==='show'?'<br>Prends ton temps.':'')}
+function ctl(){const c=$('#ctl');c.innerHTML='';
+ if(S.phase==='show'){const b=mk('button','btn v','Cacher les noms');b.onclick=()=>{S.phase='play';render()};c.appendChild(b);return}
+ const h=mk('button','btn j s','Coup de pouce');h.onclick=hint;c.appendChild(h);
+ if(S.m===4){const rv=mk('button','btn s','Revoir les noms');rv.onclick=()=>{S.errors+=1;S.phase='peek';render();document.querySelectorAll('.pl').length||0;setTimeout(()=>{S.phase='play';render()},2500)};c.appendChild(rv)}}
+function remaining(){return S.items.filter(x=>S.placed[x.id]==null)}
+function hint(){if(S.won||S.phase!=='play')return;const x=remaining()[0];if(!x)return;S.errors+=.5;const t=document.querySelector(`#pb [data-t="${x.target}"]`);if(t){t.classList.add('pulse');setTimeout(()=>t.classList.remove('pulse'),2400)}const ch=document.querySelector(`#tray .chip[data-id="${x.id}"]`);if(ch){ch.classList.add('pulse');setTimeout(()=>ch.classList.remove('pulse'),2400)}toast('Cette étiquette va là')}
+function under(px,py){const els=[...document.querySelectorAll('#pb [data-t]')];let best=null,bd=1e9;els.forEach(e=>{const r=e.getBoundingClientRect();if(px>=r.left-6&&px<=r.right+6&&py>=r.top-6&&py<=r.bottom+6){const d=Math.hypot(px-(r.left+r.width/2),py-(r.top+r.height/2));if(d<bd){bd=d;best=e}}});return best}
+function grab(e,x,el){if(!S||S.won||S.phase!=='play')return;e.preventDefault();let ghost=null,last=null;
+ track(e,{start(){ghost=ghostOf(el);el.style.visibility='hidden'},move(px,py){ghostAt(ghost,px,py);const t=under(px,py);if(last&&last!==t)last.classList.remove('hl');last=t;if(t)t.classList.add('hl')},
+  end(px,py,moved){if(last)last.classList.remove('hl');if(ghost)ghost.remove();el.style.visibility='';if(!moved)return;const t=under(px,py);if(!t)return;
+   if(t.dataset.t===x.target){S.placed[x.id]=1;if(x.target[0]==='c')S.placed[x.target]=x.id;plaisir('semis');geste('patrimoine','communes placées',0);render();if(!remaining().length&&!S.won){S.won=true;const er=S.errors;setTimeout(()=>S.cb(starsOf(er,S.n),'étiquettes placées'),700)}}
+   else{S.errors+=1;toast('Ce n’est pas la bonne place');shake(t)}}})}
+function startLevel(L,cb){
+ S=make(L);S.cb=cb;const b=$('#board');
+ b.innerHTML='<div class="panel" id="pb"></div><div class="panel" id="side"><div class="info" id="info"></div><div id="tray"></div></div>';
+ relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';$('#pb').style.flex=l?'1 1 62%':'1 1 62%';$('#side').style.flex=l?'1 1 36%':'1 1 36%';requestAnimationFrame(render)};
+ relayout()}
+function next(){if(!S||S.won)return{k:'wait',ms:300};
+ if(S.phase==='show'){const b=document.querySelector('#ctl .btn.v');return b?{k:'tap',at:ctr(b)}:{k:'wait',ms:200}}
+ if(S.phase!=='play')return{k:'wait',ms:300};
+ const x=remaining()[0];if(!x)return null;const ch=document.querySelector(`#tray .chip[data-id="${x.id}"]`),t=document.querySelector(`#pb [data-t="${x.target}"]`);if(!ch||!t)return{k:'wait',ms:200};return{k:'drag',from:ctr(ch),to:ctr(t)}}
+const MECH=[
+ {n:"Où est la commune ?",i:"Glisse chaque nom sur la bonne commune du grand tapis."},
+ {n:"Les régions",i:"Glisse chaque commune sur sa région : Nord, Est, Sud, Ouest ou Cirques."},
+ {n:"Les trésors",i:"Glisse chaque trésor du patrimoine sur la commune où il se trouve."},
+ {n:"Les voisines",i:"Trouve la commune qui se trouve entre deux voisines, au bord de la mer."},
+ {n:"La carte de mémoire",i:"Observe les noms, cache-les, puis retrouve chaque commune de mémoire."}];
+const FACTS=[
+ ["Vingt-quatre communes","La Réunion compte 24 communes, du littoral aux Hauts."],
+ ["Un tapis de communes","Comme un tapis mendiant, l’île se compose de morceaux très différents, assemblés."],
+ ["Les cirques","Cilaos et Salazie sont deux cirques, au cœur de l’île."],
+ ["Cilaos et ses broderies","Les jours de Cilaos sont une broderie ajourée de la commune de Cilaos."],
+ ["Saint-Denis","Saint-Denis est la préfecture de La Réunion, au nord de l’île."],
+ ["Le tour de l’île","Une route longe le littoral : on peut faire le tour de l’île en passant par les communes côtières."],
+ ["Les Hauts et les Bas","Les Hauts sont les hauteurs de l’île ; les Bas sont le littoral."],
+ ["Un patrimoine à protéger","Chaque commune garde des savoirs, des lieux et des histoires à transmettre."],
+ ["Carte schématique","Cette carte est schématique : les positions sont approximatives."],
+ ["Lo Mahavéli","Ce drapeau non officiel montre le volcan de la Fournaise et ses rayons dorés."]];
+const GAME={id:'tapis-mendiant-10',key:'tapis10',titre:'Tapis mendiant 10 : le grand tapis de l’île',doneTitle:'Le grand tapis est complet !',infoTitre:'Les 24 communes',gesteFin:'commune placée',mech:MECH,facts:FACTS,
+ bilan:'Chaque commune retrouvée fait vivre un morceau du grand tapis de l’île.',
+ gard:{richesse:'Les 24 communes de La Réunion et leur patrimoine',
+  menace:'L’oubli des lieux, des noms et des savoirs de chaque commune',
+  action:'Placer chaque commune sur le grand tapis de l’île',
+  savoir:'Les communes, les régions et les trésors de La Réunion',
+  responsabilite:'Tu repars en connaissant mieux les communes de ton île',
+  sources:['Communes de La Réunion, repères à valider','Kwélafé Production'],
+  piliers:{nature:'Du littoral aux cirques, chaque commune a sa nature',patrimoine:'Chaque commune garde des trésors à transmettre',richesse:'Des paysages et des savoirs variés',histoire:'Chaque commune a son histoire',langue:'Les noms des communes sont des noms de l’histoire de l’île',gardien:'Tu fais vivre le grand tapis de l’île'}},
+ hero(box){const w=mk('div','');w.style.cssText='position:relative;width:150px;height:96px;margin:0 auto';[[10,40],[30,15],[55,10],[80,30],[85,60],[60,80],[30,75],[50,45]].forEach((p,i)=>{const d=mk('div','');d.style.cssText=`position:absolute;left:${p[0]}%;top:${p[1]}%;width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 4px #0007;background:${bgOf(ALL[(i*7+3)%ALL.length].i)};background-size:cover;transform:translate(-50%,-50%)`;w.appendChild(d)});box.appendChild(w)},
+ start:startLevel,S:()=>S,next};
+
+
+/* ---------- sauvegarde, gardiens, navigation, letchis (commun) ---------- */
+let SAVE={stars:{},last:1};
+try{const s=JSON.parse(localStorage.getItem('kw_'+GAME.key+'_v1')||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
+function save(){try{localStorage.setItem('kw_'+GAME.key+'_v1',JSON.stringify(SAVE))}catch(e){}}
+let GF=false;
+function gard(){const G=window.KwFX_GARDIENS;if(!G)return null;if(!GF){GF=true;try{G.declarer(Object.assign({nom:GAME.titre},GAME.gard))}catch(e){}}return G}
+function geste(p,l,n){const G=gard();if(G)try{G.geste(p,l,n||1)}catch(e){}}
+let CUR=null;
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='levels')buildLevels()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
+function refreshMenu(){$('#tot').innerHTML=`★ ${totalStars()} / ${NL*3} &nbsp;·&nbsp; Niveau ${SAVE.last}`}
+let tabP=0;
+function buildLevels(){const tb=$('#tabs');tb.innerHTML='';for(let p=0;p<5;p++){const bt=mk('button','btn s'+(p===tabP?' on':''),`${p*30+1}-${p*30+30}`);bt.onclick=()=>{tabP=p;buildLevels()};tb.appendChild(bt)}
+ const g=$('#lgrid');g.innerHTML='';for(let L=tabP*30+1;L<=tabP*30+30;L++){const t=mk('button','tile');const st=SAVE.stars[L]||0;t.innerHTML=imgOf(ALL[(L*7)%ALL.length].i)+`<span>${L}</span><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i>`;t.onclick=()=>start(L);g.appendChild(t)}}
+function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Niveau ${L} · ${GAME.mech[mechOf(L)].n}`;$('#hS').textContent=GAME.mech[mechOf(L)].i;updLc();$('#ctl').innerHTML='';
+ GAME.start(L,(stars,info)=>end(L,stars,info))}
+function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
+function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
+function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien',GAME.gesteFin||'niveau terminé',1);plaisir('livraison');
+ const f=GAME.facts[(L-1)%GAME.facts.length];
+ $('#mc').innerHTML=`<h3>${GAME.doneTitle}</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
+ $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
+$('#bPlay').onclick=()=>start(Math.min(NL,SAVE.last||1));
+$('#bLevels').onclick=()=>{tabP=Math.floor(((SAVE.last||1)-1)/30);go('levels')};
+$('#bBack').onclick=()=>{tabP=Math.floor((CUR-1)/30);go('levels')};
+$('#bInfo').onclick=()=>{$('#mc').innerHTML=`<h3>${GAME.infoTitre}</h3>`+GAME.facts.slice(0,6).map(f=>`<p class="fact" style="margin:6px 0"><b>${f[0]}.</b> ${f[1]}</p>`).join('')+`<div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+$('#bGard').onclick=()=>{const G=gard();$('#mc').innerHTML='';$('#modal').classList.add('on');
+ if(G&&G.afficherBilan){try{G.afficherBilan($('#mc'),()=>$('#modal').classList.remove('on'));return}catch(e){}}
+ $('#mc').innerHTML=`<h3>Ce que j'ai protégé</h3><p>${GAME.bilan}</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+
+/* letchi précieux : toutes les 3 à 5 minutes de jeu */
+let playSec=0,nextL=180+Math.random()*120;
+function spawnLetchi(){if(document.querySelector('.letchi'))return;const e=mk('div','letchi',LETCHI);e.style.top=(18+Math.random()*40)+'vh';
+ const take=ev=>{ev.preventDefault();addLetchis(1);e.remove();toast('Letchi précieux trouvé ! +1');confetti();geste('richesse','letchi précieux ramassé',1)};e.addEventListener('pointerdown',take);document.body.appendChild(e);setTimeout(()=>e.remove(),11500)}
+setInterval(()=>{if($('#game').classList.contains('on')&&!document.hidden&&!$('#modal').classList.contains('on')){playSec++;if(playSec>=nextL){playSec=0;nextL=180+Math.random()*120;spawnLetchi()}}},1000);
+window.__tapis={spawnLetchi,start,get S(){return GAME.S()},next:()=>GAME.next&&GAME.next()};
+
+/* ---------- init ---------- */
+if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
+try{GAME.hero($('#hero'))}catch(e){}
+/* KwFX Plaisir : écho au toucher et petites victoires, sans son (?plaisir=0 coupe) */
+let RFX=null,LX=innerWidth/2,LY=innerHeight/2;
+addEventListener('pointerdown',e=>{LX=e.clientX;LY=e.clientY},true);
+const FXP={joue(n,o){try{RFX&&RFX.joue(n,o)}catch(e){}},evenement(t,o){try{RFX&&RFX.evenement(t,o)}catch(e){}}};
+function plaisir(m){try{const P=window.KwFX_PLAISIR;if(P&&RFX)P.celebrer(FXP,m,LX,LY)}catch(e){}}
+try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR){
+ const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
+ RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:GAME.id,manga:0,conteneur:fxd,collection:false,bonusRares:false});
+ if(RFX&&RFX.opt)RFX.opt.sons=false;
+ window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
+gard();refreshMenu();
+const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
+
+</script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body>
+</html>
