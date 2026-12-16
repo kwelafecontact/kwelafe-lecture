@@ -291,6 +291,15 @@
       c.save(); c.lineJoin = 'round'; c.globalAlpha = .2; c.strokeStyle = '#000'; c.lineWidth = R2 * .035; c.stroke(); c.globalAlpha = .22; c.strokeStyle = '#fff'; c.lineWidth = R2 * .012; c.translate(-R2 * .006, -R2 * .006); c.stroke(); c.restore();
     }
     function clair(hex, t) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g2 = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r + (255 - r) * t) + ',' + Math.round(g2 + (255 - g2) * t) + ',' + Math.round(b + (255 - b) * t) + ')'; }
+    /* petit tas de poudre (cône éclairé, ombre au sol, grains alentour) : remplace les ronds de couleur */
+    function tas(c, x, y, r, col) {
+      c.save(); c.globalAlpha = .35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, y + r * .55, r * 1.25, r * .3, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = col; c.beginPath(); c.moveTo(x - r * 1.2, y + r * .5); c.quadraticCurveTo(x - r * .5, y + r * .35, x - r * .3, y - r * .3); c.quadraticCurveTo(x, y - r * 1.25, x + r * .3, y - r * .3); c.quadraticCurveTo(x + r * .5, y + r * .35, x + r * 1.2, y + r * .5); c.quadraticCurveTo(x, y + r * .8, x - r * 1.2, y + r * .5); c.fill();
+      c.globalAlpha = .4; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - r * .3, y - r * .3); c.quadraticCurveTo(x, y - r * 1.25, x + r * .3, y - r * .3); c.quadraticCurveTo(x, y - r * .6, x - r * .3, y - r * .3); c.fill();
+      c.globalAlpha = .9; c.fillStyle = col; c.strokeStyle = '#ffffffaa'; c.lineWidth = Math.max(.5, r * .06);
+      [[-1.4, .6, .12], [1.4, .55, .1], [.8, .85, .09], [-.7, .9, .09]].forEach(function (d) { c.beginPath(); c.arc(x + d[0] * r, y + d[1] * r, r * d[2], 0, TAU); c.fill(); c.stroke(); });
+      c.restore();
+    }
     function centre(g) { return g.type === 'disque' ? [cx, cx] : [cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2]; }
     /* sol d'argile éclairé au centre, avec les points (pulli) posés d'abord, comme sur un vrai seuil */
     function sol(c) {
@@ -309,7 +318,7 @@
       G.forEach(function (g) {
         tracer(c, g, R, cx);
         if (g.pose) { var pc = g.cibles.length > 1 && g.couches.length > 1 ? g.couches[0] : g.pose, ce = centre(g), gp = c.createRadialGradient(ce[0], ce[1], 0, ce[0], ce[1], Math.max(R * g.l, R * .06) * 1.3); gp.addColorStop(0, clair(pc, .32)); gp.addColorStop(.7, pc); gp.addColorStop(1, pc); c.fillStyle = gp; c.fill(); c.save(); c.clip(); relief(c, R); c.restore(); tracer(c, g, R, cx); if (g.cibles.length > 1 && g.couches.length > 1) { c.save(); c.globalAlpha = .55; c.fillStyle = g.couches[1]; c.fill(); c.restore(); } }
-        if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.globalAlpha = ga * .55; c.fillStyle = g.couleur; c.fill(); if (ga > .1) { var cg = centre(g); c.globalAlpha = .95; c.fillStyle = g.couleur; c.beginPath(); c.arc(cg[0], cg[1], R * .022, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, R * .006); c.stroke(); } if (g.cibles.length > 1) { c.globalAlpha = .6; c.fillStyle = g.cibles[1]; c.beginPath(); c.arc(cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .035, 0, TAU); c.fill(); } c.restore(); }
+        if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.globalAlpha = ga * .55; c.fillStyle = g.couleur; c.fill(); if (ga > .1) { var cg = centre(g); c.globalAlpha = 1; tas(c, cg[0], cg[1], R * .042, g.couleur); } if (g.cibles.length > 1) { c.globalAlpha = 1; tas(c, cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2 + R * .05, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .026, g.cibles[1]); } c.restore(); }
         if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); var gf = c.createRadialGradient(g.fill.x, g.fill.y, 0, g.fill.x, g.fill.y, Math.max(R * .08, ease(g.fill.p) * g.fill.rmax)); gf.addColorStop(0, clair(g.fill.c, .32)); gf.addColorStop(.75, g.fill.c); gf.addColorStop(1, g.fill.c); c.fillStyle = gf; front(c, g.fill); c.fill(); relief(c, R); if (g.fill.p < 1) embruns(c, g.fill); c.restore(); tracer(c, g, R, cx); }
         if (g.pose && g.flash > 0) { c.save(); tracer(c, g, R, cx); c.clip(); c.globalAlpha = .55 * g.flash / .4; c.fillStyle = '#fff4cc'; c.fillRect(0, 0, W, W); c.restore(); tracer(c, g, R, cx); }
         tracer(c, g, R, cx); craie(c, Math.max(1.5, R * .0085));
