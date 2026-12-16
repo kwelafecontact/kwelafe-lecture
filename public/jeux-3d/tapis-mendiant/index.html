@@ -139,6 +139,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 
 <script src="../commun/letchis-pont-studio.js" data-jeu="tapis-mendiant"></script>
 <script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script src="kwelafe-fx.js"></script>
 <script src="kwelafe-fx-drapeau.js"></script>
 <script>
 "use strict";
@@ -207,7 +209,7 @@ function lvMemory(L,fin){
  const b=clearBoard(),pn=mk('div','panel');pn.style.flex='1';const g=mk('div','grid');pn.appendChild(g);b.appendChild(pn);
  let open=[],lock=false,moves=0,found=0;const els=[];
  cards.forEach((c,i)=>{const el=mk('button','card');el.innerHTML=`<div class="in"><div class="a"></div><div class="b"></div></div>`;el.querySelector('.b').appendChild(patchEl(c.s));el.querySelector('.b .p').style.cssText='width:100%;height:100%;border-radius:0;box-shadow:none';
-  el.onclick=async()=>{if(lock||el.classList.contains('f'))return;el.classList.add('f');open.push(i);if(open.length===2){moves++;lock=true;const[a,bb]=open;await wait(650);if(cards[a].id===cards[bb].id){els[a].classList.add('m');els[bb].classList.add('m');found++;geste('patrimoine','tissus retrouvés',1);if(found===pairs){await wait(500);fin(moves<=pairs+Math.ceil(pairs*.6)?3:moves<=pairs*2?2:1,`${moves} essais`)}}else{els[a].classList.remove('f');els[bb].classList.remove('f')}open=[];lock=false}};
+  el.onclick=async()=>{if(lock||el.classList.contains('f'))return;el.classList.add('f');open.push(i);if(open.length===2){moves++;lock=true;const[a,bb]=open;await wait(650);if(cards[a].id===cards[bb].id){els[a].classList.add('m');els[bb].classList.add('m');found++;geste('patrimoine','tissus retrouvés',1);plaisir('pousse');if(found===pairs){await wait(500);fin(moves<=pairs+Math.ceil(pairs*.6)?3:moves<=pairs*2?2:1,`${moves} essais`)}}else{els[a].classList.remove('f');els[bb].classList.remove('f')}open=[];lock=false}};
   els.push(el);g.appendChild(el)});
  relayout=()=>fitGrid(pn,g,cards.length,null,10,190);relayout();
 }
@@ -227,7 +229,7 @@ function lvAssemble(L,fin){
  const slots=model.map((s,i)=>{const e=mk('div','slot');e.dataset.i=i;gw.appendChild(e);return e});
  let sel=null,errors=0,done=0;
  const trayEls=tray.map((s,i)=>{const p=patchEl(s);p.dataset.t=i;gt.appendChild(p);return p});
- function tryPlace(ti,si){const s=tray[ti],sl=slots[si];if(sl.classList.contains('ok'))return false;if(key(s)===key(model[si])){sl.classList.add('ok');geste('patrimoine','pièce cousue',0);sl.innerHTML='';sl.appendChild(patchEl(s));trayEls[ti].classList.add('used');trayEls[ti].classList.remove('sel');sel=null;done++;if(done===model.length)setTimeout(()=>fin(errors===0?3:errors<=3?2:1,`${errors} erreur${errors>1?'s':''}`),500);return true}errors++;sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');return false}
+ function tryPlace(ti,si){const s=tray[ti],sl=slots[si];if(sl.classList.contains('ok'))return false;if(key(s)===key(model[si])){sl.classList.add('ok');geste('patrimoine','pièce cousue',0);plaisir('semis');sl.innerHTML='';sl.appendChild(patchEl(s));trayEls[ti].classList.add('used');trayEls[ti].classList.remove('sel');sel=null;done++;if(done===model.length)setTimeout(()=>fin(errors===0?3:errors<=3?2:1,`${errors} erreur${errors>1?'s':''}`),500);return true}errors++;sl.classList.remove('bad');void sl.offsetWidth;sl.classList.add('bad');return false}
  trayEls.forEach((el,ti)=>{el.addEventListener('pointerdown',e=>{if(el.classList.contains('used'))return;e.preventDefault();const x0=e.clientX,y0=e.clientY;let ghost=null,moved=false;
   const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>9){moved=true;ghost=patchEl(tray[ti]);ghost.className='p ghost';ghost.style.setProperty('--c',el.offsetWidth+'px');document.body.appendChild(ghost);el.style.opacity=.35}if(ghost){ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px'}};
   const up=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);el.style.opacity='';
@@ -326,7 +328,7 @@ function gard(){const G=window.KwFX_GARDIENS;if(!G)return null;if(!GF){GF=true;t
  sources:['Artisanat et patrimoine textile de La Réunion','Kwélafé Production'],
  piliers:{nature:'Réutiliser les chutes de tissu protège les ressources',patrimoine:'Le patchwork se transmet de main en main',richesse:'Des tissus de toutes les couleurs de l’île',histoire:'Un savoir-faire de couturières, passé de famille en famille',langue:'Le mot tapis mendiant se dit aussi à La Réunion',gardien:'Tu fais revivre un geste de couture'}})}catch(e){}}return G}
 function geste(p,l,n){const G=gard();if(G)try{G.geste(p,l,n||1)}catch(e){}}
-function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste("gardien","tapis terminé",1);
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste("gardien","tapis terminé",1);plaisir("livraison");
  const f=FACTS[(L-1)%FACTS.length];
  $('#mc').innerHTML=`<h3>Tapis terminé !</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn s j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
  $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
@@ -350,6 +352,16 @@ window.__tapis={spawnLetchi,start};
 /* ---------- init ---------- */
 if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
 $('#banner').innerHTML=[...Array(8).keys()].map(i=>svgOf(ALL[(i*5+2)%ALL.length])).join('');
+/* KwFX Plaisir : écho au toucher et petites victoires, sans son (?plaisir=0 coupe) */
+let RFX=null,LX=innerWidth/2,LY=innerHeight/2;
+addEventListener('pointerdown',e=>{LX=e.clientX;LY=e.clientY},true);
+const FXP={joue(n,o){try{RFX&&RFX.joue(n,o)}catch(e){}},evenement(t,o){try{RFX&&RFX.evenement(t,o)}catch(e){}}};
+function plaisir(m){try{const P=window.KwFX_PLAISIR;if(P&&RFX)P.celebrer(FXP,m,LX,LY)}catch(e){}}
+try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR){
+ const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
+ RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'tapis-mendiant',manga:0,conteneur:fxd,collection:false,bonusRares:false});
+ if(RFX&&RFX.opt)RFX.opt.sons=false;
+ window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
 refreshMenu();
 const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
 </script>
