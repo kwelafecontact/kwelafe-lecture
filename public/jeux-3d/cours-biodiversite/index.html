@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Kwélafé Éducation, parcours élève La biodiversité de La Réunion, cycle 3, 6e, CM2, sciences, espèces endémiques, espèces envahissantes, étages de végétation, Parc national">
+<title>La biodiversité de La Réunion · Kwélafé Éducation</title>
+<style>
+:root{--vert:#2f6b3a;--vert2:#dcebd2;--miel:#e8a317;--miel2:#fff3cf;--ivoire:#fbf7ec;--brun:#4a3417;--bleu:#1f5f8b;--rouge:#b4412f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ivoire);color:var(--brun);font-family:"Avenir Next",Avenir,"Trebuchet MS",system-ui,sans-serif;font-size:17px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#2f6b3a,#3f8a4c);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{opacity:.85;font-size:12.5px;display:block;font-weight:400}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:1}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+nav button.on{background:var(--miel);color:#3a2705}
+nav button.ok::after{content:" ✓"}
+main{max-width:1020px;margin:0 auto;padding:16px 16px 90px}
+h2{font-size:26px;margin:6px 0 4px;color:var(--vert)}
+h3{font-size:19px;margin:22px 0 8px;color:var(--bleu)}
+.obj{background:var(--miel2);border-left:6px solid var(--miel);border-radius:10px;padding:10px 14px;margin:8px 0 14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 #eee6cf}
+.carte b{color:var(--vert)}
+.schema{background:#fff;border:1px solid #e3dcc6;border-radius:14px;padding:8px}
+.schema svg{width:100%;height:auto;display:block}
+.act{background:#fff;border:2px solid var(--vert2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.act .q{font-weight:700;margin-bottom:8px}
+.act .etat{font-size:13px;color:#7a6a45;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.btn{border:2px solid #d9cfae;background:#fffdf5;border-radius:12px;padding:10px 14px;font:inherit;min-height:46px;color:var(--brun)}
+.btns button:active,.btn:active{transform:scale(.98)}
+.btns button.bon{background:#d7efd0;border-color:#5aa65a}
+.btns button.pas{background:#fde6dc;border-color:#d99a84}
+.btn{background:var(--vert);color:#fff;border-color:var(--vert);font-weight:700}
+.btn.clair{background:#fffdf5;color:var(--vert)}
+.retour{margin-top:8px;padding:9px 12px;border-radius:10px;background:#eef6ea;display:none}
+.retour.vu{display:block}
+.retour.doux{background:#fff3e8}
+.suite{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.retiens{background:var(--vert);color:#fff;border-radius:16px;padding:12px 16px;margin-top:18px}
+.retiens b{color:#ffe7a1}
+.reponse{min-height:48px;border:2px dashed #cdbf91;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px}
+.reponse span{background:#d7efd0;border-radius:10px;padding:6px 10px;font-size:15px}
+.z{cursor:pointer}
+.z:hover,.z.sel{opacity:.82}
+.z.bon{stroke:#2f8a3a;stroke-width:5}
+.z.pas{stroke:#c9533d;stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid #e3dcc6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--miel2)}
+.pied{margin-top:26px;font-size:13px;color:#7a6a45;border-top:1px solid #e3dcc6;padding-top:10px}
+.pied a{color:var(--bleu);font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.badge.s{background:#d7efd0;color:#25601f}.badge.r{background:#ffe9b8;color:#7a4b00}
+.mots span{display:inline-block;background:var(--miel2);border:1px solid #ecd48a;border-radius:999px;padding:3px 11px;margin:3px 4px 3px 0;font-size:15px}
+.schemas{position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{border:2px solid #d9cfae;background:#fffdf5;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--brun);min-height:40px}
+.tab.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.sv.off{position:absolute;visibility:hidden;height:0;overflow:hidden;pointer-events:none;top:0;left:0;right:0}
+.schema{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.schema svg{border-radius:10px;overflow:hidden}
+.schema .cap{font-size:14px;color:#7a6a45;padding:8px 6px 2px}
+.astuce{font-size:12.5px;color:#7a6a45;margin:6px 2px 0}
+.z:hover{filter:brightness(1.07)}
+.act .lab{display:none}
+.flap{animation:flap .16s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.flap2{animation:flap .16s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:15% 95%}
+@keyframes flap{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+.fumee{animation:fum 2.4s ease-out infinite}
+@keyframes fum{0%{transform:translateY(8px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
+.fe .fiche{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.fe .cadre{height:90px;border:1px dashed #999;border-radius:8px}@media print{.fe .fiche{page-break-after:always}.fe .cadre{height:200px;border:1px solid #888;border-radius:8px}header,.suite,.btns,.act,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+.schema svg [filter*="flou"]{display:none}.schema svg [filter*="ombre"]{filter:none}.schema svg .L{transform:none!important}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+<style id="premium">
+:root{--vert:#1f5a3a;--vert3:#123d27;--or:#c98a12;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--ombre:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08)}
+html,body{background:#f7f1e1}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23c98a12' stroke-opacity='.09' stroke-width='1.5'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#fbf6e8,#f3ead3);background-attachment:fixed}
+header{background:linear-gradient(100deg,#123d27,#1f5a3a 55%,#2c7148);padding:10px 16px 12px;box-shadow:0 6px 20px rgba(18,61,39,.25)}
+header .marque{display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;flex:0 0 auto}
+header h1{font-family:var(--serif);font-size:20px;letter-spacing:.1px}
+header small{font-family:"Avenir Next",Avenir,system-ui,sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px;color:#f2d58a;opacity:1}
+#prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c64a,#e8a317);border-radius:0 4px 4px 0;transition:width .5s ease}
+nav{gap:7px;padding:3px 0}
+nav button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);min-width:42px;transition:background .2s,transform .15s}
+nav button.on{background:linear-gradient(180deg,#f6c64a,#e8a317);border-color:#f6c64a;color:#2c1d02;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+nav button.ok:not(.on){background:rgba(246,198,74,.2);border-color:rgba(246,198,74,.55)}
+main{padding-top:20px}#page>*{animation:entre .45s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 18px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,#123d27,#1f5a3a 60%,#3a7d45);box-shadow:var(--ombre)}
+.hero::after{content:"";position:absolute;right:-30px;top:-40px;width:230px;height:230px;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5-26 63M55 47.5 82 63' fill='none' stroke='%23f6c64a' stroke-width='2.5'/%3E%3C/svg%3E");transform:rotate(12deg);pointer-events:none}
+.hero .sur{display:inline-block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#2c1d02;background:linear-gradient(180deg,#f6c64a,#e8a317);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.hero h2,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.2px}
+.hero h2{color:#fff;font-size:32px;line-height:1.15;margin:0 0 10px;position:relative}
+.hero .obj{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-left:4px solid #f6c64a;color:#f4f8ef;margin:0;position:relative;backdrop-filter:blur(2px)}
+.hero .obj b{color:#f6c64a}
+h2{font-size:30px;color:var(--vert3)}
+h3{font-family:var(--serif);font-size:22px;color:var(--vert3);display:flex;align-items:center;gap:10px;margin-top:28px}
+h3::before{content:"";width:14px;height:16px;flex:0 0 auto;background:#e8a317;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.obj{border-radius:14px;box-shadow:var(--ombre);border-left-width:4px}
+.carte{border:1px solid #eadfc0;border-radius:18px;padding:14px 16px;box-shadow:var(--ombre);margin-bottom:12px}
+.grille>div:first-child>.carte{border-left:4px solid #e8a317}
+.carte>b:first-child{font-family:var(--serif);font-size:18.5px;color:var(--vert3)}
+.schema{border:1px solid #e6d6a6;border-radius:20px;padding:10px;box-shadow:0 2px 4px rgba(60,40,10,.06),0 18px 40px rgba(60,40,10,.13);background:linear-gradient(180deg,#fff,#fffaf0)}
+.schema svg{border-radius:14px}
+.schema .cap{font-style:italic;font-family:var(--serif);font-size:15px;color:#6a5a35}
+.tabs{background:#efe5c8;border-radius:999px;padding:4px;display:inline-flex;max-width:100%}
+.tab{border:0;background:transparent;min-height:38px;transition:background .2s}
+.tab.on{background:linear-gradient(180deg,#2c7148,#1f5a3a);box-shadow:0 2px 8px rgba(18,61,39,.3)}
+.astuce{display:inline-block;background:#fff;border:1px solid #eadfc0;border-radius:999px;padding:4px 12px;margin-top:10px}
+.act{border:1px solid #d6e6cd;border-radius:20px;padding:16px 18px;box-shadow:var(--ombre);margin:14px 0}
+.act .num{display:inline-block;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--vert);background:#e4f0dc;border-radius:999px;padding:2px 11px;margin-bottom:8px}
+.act .q{font-family:var(--serif);font-size:19.5px;color:var(--vert3)}
+.btns button,.btn{border:1.5px solid #dccf9f;border-radius:14px;padding:11px 16px;box-shadow:0 2px 0 #e6dab0;transition:transform .12s,box-shadow .12s,background .2s}
+.btns button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.btns button.bon{background:linear-gradient(180deg,#e2f5da,#cdebc3);border-color:#5aa65a;box-shadow:0 2px 0 #9bcb95}
+.btns button.pas{box-shadow:0 2px 0 #e7b9a6}
+.btn{background:linear-gradient(180deg,#2c7148,#1f5a3a);border-color:#1f5a3a;box-shadow:0 3px 0 #123d27;padding:12px 22px}
+.btn.clair{background:#fff;color:var(--vert);border-color:#cfe0c6;box-shadow:0 3px 0 #dfe9d6}
+.retour{border-radius:12px;border-left:4px solid #5aa65a;animation:entre .3s ease both}
+.retour.doux{border-left-color:#e8a317}
+.reponse{border-radius:14px;background:#fffdf6}
+.reponse span{background:linear-gradient(180deg,#e2f5da,#cdebc3);border:1px solid #9bcb95}
+.retiens{background:linear-gradient(125deg,#123d27,#1f5a3a);border-radius:20px;padding:18px 20px 18px 58px;position:relative;box-shadow:var(--ombre);font-size:18px;font-family:var(--serif)}
+.retiens::before{content:"";position:absolute;left:18px;top:20px;width:26px;height:30px;background:linear-gradient(180deg,#f6c64a,#e8a317);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.retiens b{color:#f6c64a}
+table{border-collapse:separate;border-spacing:0;border:1px solid #eadfc0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--ombre)}
+td,th{border:0;border-bottom:1px solid #f0e8cf;padding:9px 12px}
+th{background:#f6ecc8;font-family:var(--serif);color:var(--vert3)}
+tr:last-child td{border-bottom:0}
+.mots span{background:#fff;border-color:#e6d6a6;box-shadow:0 1px 0 #eadfc0;padding:5px 13px}
+.fe .fiche{border-radius:18px;border:1px solid #eadfc0;padding:16px;box-shadow:var(--ombre)}
+.fe .fiche h2{font-size:24px}
+.pied{text-align:center;border-top:0;margin-top:34px}
+.pied::before{content:"";display:block;width:64px;height:3px;border-radius:3px;background:#e8a317;margin:0 auto 12px}
+.pied a{color:var(--vert)}
+td,th{overflow-wrap:anywhere}.grille>*{min-width:0}.schemas{min-width:0;max-width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){header nav{flex:0 0 100%}.hero{padding:18px 16px 14px;border-radius:18px}.hero h2{font-size:26px}h2{font-size:25px}header h1{font-size:17.5px}.retiens{font-size:17px}}
+@media print{body{background:#fff}.hero{background:none;color:#000;box-shadow:none;padding:0}.hero h2{color:#000}.hero .obj{color:#000;border:1px solid #999}.hero .sur,#prog,.hero::after{display:none}.carte,.fe .fiche,table,.obj{box-shadow:none}}
+header{background:linear-gradient(90deg,#4a1d12,#8a2f1a)!important}
+.schema svg text{pointer-events:none}
+.schema svg ellipse[fill="#000"]{display:none}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f4ff"/><stop offset="1" stop-color="#f5fbe9"/></linearGradient>
+<linearGradient id="gHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d37a"/><stop offset="1" stop-color="#5f9e45"/></linearGradient>
+<linearGradient id="gMiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd860"/><stop offset="1" stop-color="#e39a0c"/></linearGradient>
+<linearGradient id="gMielT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f4c040"/></linearGradient>
+<linearGradient id="gMielL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b83a"/><stop offset="1" stop-color="#cf8f12"/></linearGradient>
+<linearGradient id="gMielR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba020"/><stop offset="1" stop-color="#b27608"/></linearGradient>
+<linearGradient id="gBrun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a20"/><stop offset="1" stop-color="#3a2208"/></linearGradient>
+<linearGradient id="gCire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f1d584"/></linearGradient>
+<linearGradient id="gCireD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c15a"/><stop offset="1" stop-color="#b98a2a"/></linearGradient>
+<linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e0ac"/><stop offset="1" stop-color="#e8c47c"/></linearGradient>
+<linearGradient id="gWoodL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbb06a"/><stop offset="1" stop-color="#b98638"/></linearGradient>
+<linearGradient id="gWoodR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c59a48"/><stop offset="1" stop-color="#97692a"/></linearGradient>
+<linearGradient id="gRoofT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6db"/><stop offset="1" stop-color="#a5b0b8"/></linearGradient>
+<linearGradient id="gRoofL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#909ba3"/><stop offset="1" stop-color="#6e7b84"/></linearGradient>
+<linearGradient id="gRoofR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e8b94"/><stop offset="1" stop-color="#5c6871"/></linearGradient>
+<linearGradient id="gEnvol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5ad78"/><stop offset="1" stop-color="#a8845a"/></linearGradient>
+<linearGradient id="gRouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9604a"/><stop offset="1" stop-color="#a82d1c"/></linearGradient>
+<linearGradient id="gVertB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bbf4c"/><stop offset="1" stop-color="#4f8a2e"/></linearGradient>
+<linearGradient id="gPetalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f48fb8"/><stop offset="1" stop-color="#d63a78"/></linearGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd27a"/><stop offset="1" stop-color="#2f7a3a"/></linearGradient>
+<linearGradient id="gPollen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34a"/><stop offset="1" stop-color="#e8962a"/></linearGradient>
+<linearGradient id="gMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0e8"/><stop offset="1" stop-color="#2a8fb4"/></linearGradient>
+<linearGradient id="gMont" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8f5a"/><stop offset="1" stop-color="#4a5a3a"/></linearGradient>
+<radialGradient id="gFur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e0b050"/><stop offset=".55" stop-color="#9a6a1c"/><stop offset="1" stop-color="#4a2e08"/></radialGradient>
+<radialGradient id="gEye" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a6a30"/><stop offset="1" stop-color="#1e1204"/></radialGradient>
+<radialGradient id="gWing" cx=".4" cy=".4" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#cfe9f6" stop-opacity=".5"/></radialGradient>
+<radialGradient id="gPetal" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#e0457b"/><stop offset="1" stop-color="#ffc4da"/></radialGradient>
+<radialGradient id="gPetal2" cx=".5" cy=".75" r=".9"><stop offset="0" stop-color="#ef7a3a"/><stop offset="1" stop-color="#ffe0b0"/></radialGradient>
+<radialGradient id="gLetchi" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ee5a48"/><stop offset="1" stop-color="#a81818"/></radialGradient>
+<radialGradient id="gVarroa" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#c97a4a"/><stop offset="1" stop-color="#6b2c12"/></radialGradient>
+<linearGradient id="gLave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#c8260f"/></linearGradient>
+<linearGradient id="gMagma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3a"/><stop offset="1" stop-color="#d12a0c"/></linearGradient>
+<linearGradient id="gRoche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a52"/><stop offset="1" stop-color="#2a201c"/></linearGradient>
+<linearGradient id="gRocheC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a08b78"/><stop offset="1" stop-color="#6a5648"/></linearGradient>
+<linearGradient id="gManteau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a3a"/><stop offset="1" stop-color="#b8300f"/></linearGradient>
+<linearGradient id="gCroute" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8878"/><stop offset="1" stop-color="#6a5a4c"/></linearGradient>
+<linearGradient id="gSoufre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e27a"/><stop offset="1" stop-color="#cfc04a"/></linearGradient>
+<radialGradient id="rLave"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+<filter id="ombre" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#5a4a20" flood-opacity=".18"/></filter>
+<filter id="flou" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="cAbd"><ellipse cx="345" cy="170" rx="88" ry="50"/></clipPath>
+<clipPath id="cEye"><circle cx="0" cy="0" r="46"/></clipPath>
+</defs></svg>
+<header>
+  <div class="marque"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#b4412f" stroke="#f6a04a" stroke-width="2"/><path d="M6 31 L16 17 L24 17 L34 31 Z" fill="#2a201c"/><path d="M16 17 L20 21 L24 17 Z" fill="#ff7a2a"/><path d="M18 10 q2 -5 4 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/></svg><h1>La biodiversité de La Réunion<small>Kwélafé Éducation · Sciences · Cycle 3</small></h1></div>
+  <nav id="nav" aria-label="Leçons"></nav><div id="prog"><i></i></div>
+</header>
+<main id="page"></main>
+
+<script src="schemas.js"></script>
+<script src="kwelafe-fx-effets.js"></script>
+<script>
+var S=window.KW_SCHEMAS,C=window.KW_LEG;
+
+/* ---------- Leçons ---------- */
+/* ---------- Leçons ---------- */
+var L = [
+{id:'ile', titre:'1. Une île isolée, des espèces uniques',
+ obj:'Je sais ce que veulent dire « endémique », « indigène » et « exotique ».',
+ cartes:[
+  {t:'Une île née du volcan', p:'La Réunion est une île volcanique tropicale, née au milieu de l\'océan Indien. Les plantes et les animaux y sont arrivés de loin : par le vent, par les oiseaux et par la mer. <span class="badge s">source</span>'},
+  {t:'Indigène', p:'Une espèce <b>indigène</b> est arrivée seule sur l\'île, sans l\'aide de l\'humain. Elle vit aussi ailleurs, par exemple à Madagascar ou à Maurice. <span class="badge s">source</span>'},
+  {t:'Endémique', p:'Une espèce <b>endémique</b> n\'existe que dans une région précise. Une espèce endémique stricte de La Réunion ne vit nulle part ailleurs : si elle disparaît ici, elle disparaît du monde entier. <span class="badge s">source</span>'},
+  {t:'Exotique', p:'Une espèce <b>exotique</b> a été apportée par l\'humain, volontairement ou non. Beaucoup sont inoffensives, quelques-unes deviennent envahissantes. <span class="badge s">source</span>'}],
+ schemas:['mots'],
+ acts:[
+  {type:'zone', schema:'mots', q:[
+    {t:'Touche l\'espèce qu\'on ne trouve nulle part ailleurs dans le monde.', z:'endemique', ok:'Oui, c\'est une espèce endémique.'},
+    {t:'Touche l\'espèce arrivée seule, qui vit aussi dans d\'autres pays.', z:'indigene', ok:'Oui, c\'est une espèce indigène.'},
+    {t:'Touche l\'espèce apportée par l\'humain.', z:'exotique', ok:'Oui, c\'est une espèce exotique.'}]},
+  {type:'choix', q:'Une plante endémique stricte de La Réunion disparaît de l\'île. Que se passe-t-il ?', o:['Elle disparaît du monde entier','Elle existe encore ailleurs','On la remplace sans problème'], ok:0, ex:'Elle ne vit nulle part ailleurs : c\'est pourquoi La Réunion a une grande responsabilité.'},
+  {type:'choix', q:'Comment une plante a-t-elle pu arriver seule sur l\'île ?', o:['Par le vent, les oiseaux ou la mer','Par avion','En marchant'], ok:0, ex:'Les graines ont voyagé par le vent, les oiseaux et les courants marins.'}],
+ retiens:'<b>Indigène</b> : arrivée seule. <b>Endémique</b> : n\'existe qu\'ici. <b>Exotique</b> : apportée par l\'humain.'},
+
+{id:'etages', titre:'2. Du littoral aux sommets : les étages',
+ obj:'Je sais que la végétation change avec l\'altitude et je sais nommer quatre milieux.',
+ cartes:[
+  {t:'La végétation s\'étage', p:'Quand on monte, il fait plus frais et il pleut autrement : les plantes changent. On parle d\'<b>étages de végétation</b>. <span class="badge s">source</span>'},
+  {t:'En bas', p:'Sur le littoral et les basses pentes, on trouvait des forêts plus sèches du côté sous le vent et des forêts humides ailleurs. Il en reste très peu, souvent en petits morceaux. <span class="badge s">source</span>'},
+  {t:'Les forêts humides et de montagne', p:'Plus haut, la forêt tropicale humide est riche en espèces. Dans les Hauts, la forêt de montagne compte des bois de couleurs et des tamarins des Hauts. Elle s\'étale environ de 800 à 1 900 m dans l\'est et de 1 100 à 2 000 m dans l\'ouest. <span class="badge s">source</span>'},
+  {t:'Tout en haut', p:'Vers 1 700 m et au-delà, la forêt laisse la place à des landes basses (brandes, ambavilles) et à des fourrés d\'altitude. <span class="badge s">source</span>'}],
+ schemas:['etages'],
+ acts:[
+  {type:'zone', schema:'etages', q:[
+    {t:'Touche le milieu qui se trouve tout en haut, avec des landes basses.', z:'lande', ok:'Oui, les landes d\'altitude.'},
+    {t:'Touche le milieu du bord de mer et des basses pentes.', z:'bas', ok:'Oui, le littoral et les bas.'},
+    {t:'Touche la forêt de montagne avec les tamarins des Hauts.', z:'montagne', ok:'Oui, la forêt de montagne.'}]},
+  {type:'ordre', q:'Remets les milieux dans l\'ordre, du bord de mer vers le sommet.', items:['Le littoral et les bas','Les forêts humides','La forêt de montagne','Les landes d\'altitude'], hint:'On monte : la forêt change, puis laisse la place à des plantes basses.'},
+  {type:'choix', q:'Pourquoi les plantes changent-elles quand on monte ?', o:['Parce que le climat change avec l\'altitude','Parce qu\'on a planté des arbres différents','Parce que le sol est tout neuf'], ok:0, ex:'Plus on monte, plus il fait frais et plus le climat change : les plantes s\'y adaptent.'}],
+ retiens:'La végétation <b>change avec l\'altitude</b> : littoral, forêts humides, forêt de montagne, landes d\'altitude.'},
+
+{id:'uniques', titre:'3. Des espèces qu\'on ne voit qu\'ici',
+ obj:'Je connais quelques espèces de La Réunion et je sais pourquoi elles sont précieuses.',
+ cartes:[
+  {t:'Des chiffres qui impressionnent', p:'Plus d\'un quart des espèces de plantes indigènes de l\'île sont endémiques strictes. Pour les oiseaux nicheurs terrestres ou marins, 10 espèces sur 18 sont endémiques. <span class="badge s">source</span>'},
+  {t:'Le Tuit-tuit', p:'L\'échenilleur de La Réunion, appelé <b>Tuit-tuit</b>, est un petit oiseau qu\'on ne trouve que dans les forêts du nord-est de l\'île, comme celle de la Roche Écrite. Il est classé en danger critique d\'extinction. <span class="badge s">source</span>'},
+  {t:'Les pétrels', p:'Le <b>pétrel de Barau</b> et le <b>pétrel noir de Bourbon</b> sont des oiseaux de mer endémiques. Ils nichent dans les montagnes. Le premier est classé en danger, le second en danger critique. <span class="badge s">source</span>'},
+  {t:'Le gecko vert de Manapany', p:'Ce petit gecko est lui aussi menacé, notamment par l\'urbanisation et par des plantes exotiques envahissantes. <span class="badge s">source</span>'}],
+ schemas:['uniques'],
+ acts:[
+  {type:'zone', schema:'uniques', q:[
+    {t:'Touche l\'oiseau appelé Tuit-tuit.', z:'tuit', ok:'Oui, l\'échenilleur de La Réunion.'},
+    {t:'Touche l\'oiseau de mer qui niche dans les montagnes.', z:'petrel', ok:'Oui, les pétrels endémiques.'},
+    {t:'Touche le petit reptile menacé par l\'urbanisation.', z:'gecko', ok:'Oui, le gecko vert de Manapany.'}]},
+  {type:'choix', q:'Pourquoi dit-on que La Réunion a une grande responsabilité ?', o:['Parce que des espèces n\'existent nulle part ailleurs','Parce que l\'île est grande','Parce qu\'il y a beaucoup de touristes'], ok:0, ex:'Si une espèce endémique disparaît ici, elle disparaît partout.'},
+  {type:'choix', q:'Combien d\'oiseaux nicheurs sur 18 sont endémiques ?', o:['10','2','18'], ok:0, ex:'10 espèces sur 18 sont endémiques.'}],
+ retiens:'Le <b>Tuit-tuit</b>, les <b>pétrels</b>, le <b>gecko vert de Manapany</b> : des trésors qu\'on ne trouve qu\'ici.'},
+
+{id:'menaces', titre:'4. Ce qui met la nature en danger',
+ obj:'Je sais nommer les principales menaces pour la nature de l\'île.',
+ cartes:[
+  {t:'Une grande perte', p:'Depuis l\'arrivée de l\'humain, plus de 70 % de la végétation indigène a disparu. Il reste environ 30 % des habitats d\'origine. <span class="badge s">source</span>'},
+  {t:'Les espèces envahissantes', p:'Les espèces exotiques envahissantes sont devenues la première cause de perte de biodiversité sur l\'île. <span class="badge s">source</span>'},
+  {t:'Rats et chats', p:'Rats et chats arrivés avec l\'humain s\'attaquent aux oiseaux et à leurs poussins. Le Tuit-tuit en est une victime. <span class="badge s">source</span>'},
+  {t:'Les lumières la nuit', p:'Les lumières artificielles attirent les jeunes pétrels, qui s\'échouent au sol. Éteindre les lumières inutiles les aide. <span class="badge s">source</span>'}],
+ schemas:['menaces'],
+ acts:[
+  {type:'zone', schema:'menaces', q:[
+    {t:'Touche ce qui attire les jeunes pétrels et les fait tomber.', z:'lumiere', ok:'Oui, les lumières artificielles.'},
+    {t:'Touche ce qui s\'attaque aux oiseaux et à leurs poussins.', z:'predateurs', ok:'Oui, les rats et les chats introduits.'},
+    {t:'Touche la première cause de perte de biodiversité.', z:'envahissantes', ok:'Oui, les espèces exotiques envahissantes.'}]},
+  {type:'choix', q:'Que peut-on faire pour aider les jeunes pétrels la nuit ?', o:['Éteindre les lumières inutiles','Allumer plus de lampes','Rien du tout'], ok:0, ex:'Moins de lumière évite que les jeunes oiseaux s\'échouent.'},
+  {type:'choix', q:'Quelle part de la végétation indigène a disparu ?', o:['Plus de 70 %','Environ 5 %','Aucune'], ok:0, ex:'Plus de 70 % de la végétation indigène a disparu.'}],
+ retiens:'Menaces : <b>perte des milieux</b>, <b>espèces envahissantes</b>, <b>rats et chats</b>, <b>lumières la nuit</b>.'},
+
+{id:'envahissantes', titre:'5. Les plantes envahissantes',
+ obj:'Je sais ce qu\'est une plante envahissante et je connais quelques exemples.',
+ cartes:[
+  {t:'Envahissante, c\'est quoi ?', p:'Une plante exotique devient <b>envahissante</b> quand elle se répand très vite, prend la place des plantes locales et abîme le milieu. <span class="badge s">source</span>'},
+  {t:'Des exemples', p:'La <b>vigne marronne</b> (venue de Thaïlande), le <b>goyavier</b> (goyavier-fraise), l\'<b>ajonc épineux</b> (Europe de l\'Ouest) et le <b>bringellier marron</b> (Brésil) font partie des plantes qui posent problème. <span class="badge s">source</span>'},
+  {t:'Comment lutter', p:'On arrache, on coupe, on surveille, et parfois on utilise un insecte spécifique. La lutte biologique contre la vigne marronne est citée comme un succès. <span class="badge s">source</span>'},
+  {t:'Les animaux aussi', p:'Pour les animaux (hors insectes), l\'île compte 45 espèces indigènes et 50 introduites, dont 16 sont connues pour être envahissantes. <span class="badge s">source</span>'}],
+ schemas:['plantes'],
+ acts:[
+  {type:'zone', schema:'plantes', q:[
+    {t:'Touche la plante venue de Thaïlande.', z:'vigne', ok:'Oui, la vigne marronne.'},
+    {t:'Touche la plante venue d\'Europe de l\'Ouest.', z:'ajonc', ok:'Oui, l\'ajonc épineux.'},
+    {t:'Touche la plante venue du Brésil.', z:'bringellier', ok:'Oui, le bringellier marron.'}]},
+  {type:'choix', q:'Pourquoi une plante envahissante est-elle un problème ?', o:['Elle prend la place des plantes locales','Elle est trop petite','Elle n\'a pas de fleurs'], ok:0, ex:'En se répandant, elle étouffe et remplace les plantes locales.'},
+  {type:'choix', q:'Peut-on dire que toute plante exotique est envahissante ?', o:['Non, seulement quelques-unes','Oui, toutes','Oui, mais seulement les fleurs'], ok:0, ex:'Beaucoup de plantes exotiques sont inoffensives. Quelques-unes deviennent envahissantes.'}],
+ retiens:'Une plante <b>envahissante</b> se répand vite et <b>prend la place</b> des plantes locales.'},
+
+{id:'gardien', titre:'6. Je deviens gardien de l\'île',
+ obj:'Je sais quels gestes protègent la nature de La Réunion.',
+ cartes:[
+  {t:'Un patrimoine reconnu', p:'Le Parc national couvre 42 % de l\'île. Depuis 2010, les « Pitons, cirques et remparts » sont inscrits au patrimoine mondial de l\'UNESCO. <span class="badge s">source</span>'},
+  {t:'Au cœur du parc', p:'Dans le cœur du parc, on reste sur les sentiers et on respecte la réglementation : on ne cueille pas et on n\'introduit rien. <span class="badge r">repère</span>'},
+  {t:'La brosse aux chaussures', p:'Des stations de biosécurité sur certains sentiers invitent à brosser ses chaussures : la terre peut contenir des graines de plantes envahissantes. <span class="badge s">source</span>'},
+  {t:'Chez moi', p:'Je garde mon chat à la maison la nuit, je n\'abandonne pas mes animaux, j\'éteins les lumières inutiles et je ne plante pas de plantes envahissantes. <span class="badge r">repère</span>'}],
+ schemas:['gestes'],
+ acts:[
+  {type:'zone', schema:'gestes', q:[
+    {t:'Touche le geste qui évite de transporter des graines.', z:'brosse', ok:'Oui, brosser ses chaussures.'},
+    {t:'Touche le geste qui aide les jeunes pétrels la nuit.', z:'lumiere', ok:'Oui, éteindre les lumières inutiles.'},
+    {t:'Touche le geste qui protège les plantes du parc.', z:'sentier', ok:'Oui, rester sur le sentier et ne rien cueillir.'}]},
+  {type:'choix', q:'Tu trouves une jolie fleur au bord d\'un sentier dans le parc. Que fais-tu ?', o:['Je la regarde et je la laisse','Je la cueille','Je l\'arrache pour la planter chez moi'], ok:0, ex:'On observe sans prélever : chaque plante compte.'},
+  {type:'choix', q:'Pourquoi brosser ses chaussures avant et après une randonnée ?', o:['Pour ne pas transporter de graines envahissantes','Pour les rendre plus brillantes','Pour les sécher'], ok:0, ex:'La terre des chaussures peut contenir des graines de plantes envahissantes.'}],
+ retiens:'Je <b>reste sur les sentiers</b>, je <b>brosse mes chaussures</b>, j\'<b>éteins les lumières</b> et je <b>protège</b> ce qui n\'existe qu\'ici.'}
+];
+
+var BILAN_MOTS=['endémique','indigène','exotique','étage de végétation','landes','Tuit-tuit','pétrel','gecko vert de Manapany','envahissante','vigne marronne','biosécurité','Parc national'];
+var SOURCES=[
+ ['Définitions d\'indigène et d\'endémique ; plus d\'un quart des espèces indigènes endémiques ; plus de 70 % de la végétation indigène disparue','INSEE (Insee Analyses La Réunion, dossier faune et flore) ; DEAL Réunion (fiche biodiversité)'],
+ ['10 espèces endémiques sur 18 oiseaux nicheurs','INSEE (dossier faune et flore de La Réunion)'],
+ ['Étages de végétation, forêt de montagne de 800 à 1 900 m (est) et 1 100 à 2 000 m (ouest), landes au-dessus de 1 700 m','Département de La Réunion (espaces naturels sensibles) ; Conservatoire botanique de Mascarin ; revue Bois et Forêts des Tropiques'],
+ ['Tuit-tuit, pétrels de Barau et noir de Bourbon, statuts de menace, rats, chats, lumières','Liste rouge UICN France (dossier de presse faune de La Réunion) ; Parc national de La Réunion ; Plan national d\'actions pétrels'],
+ ['Espèces exotiques envahissantes : première cause de perte, 45 espèces indigènes contre 50 introduites dont 16 envahissantes','DEAL Réunion (plaquette stratégie contre les espèces invasives) ; OFB'],
+ ['Exemples de plantes envahissantes et origines (vigne marronne, goyavier, ajonc, bringellier) ; lutte biologique','Bois et Forêts des Tropiques (Cirad) ; Cirad (lutte contre les EEE)'],
+ ['Parc national (42 % de l\'île), patrimoine mondial UNESCO 2010, stations de biosécurité','Parc national de La Réunion ; UNESCO ; Office français de la biodiversité']];
+var A_VALIDER=['Le contenu est à faire relire par un enseignant de cycle 3 ou un conseiller pédagogique.',
+ 'Chiffres de la flore : selon les sources, la flore indigène compte de 871 à 962 espèces et la part d\'endémiques stricte va d\'environ 28 à 30 %. Le cours dit « plus d\'un quart » ; à confronter à la Liste rouge la plus récente.',
+ 'Altitudes des étages : elles varient selon les versants et les sources. À présenter comme des ordres de grandeur, à confirmer avec le Conservatoire botanique de Mascarin.',
+ 'Statuts de menace (en danger, en danger critique) : à actualiser sur la Liste rouge UICN France avant usage.',
+ 'Les gestes pour le chat (garder à la maison la nuit) et pour le cœur du parc sont des repères pédagogiques : à confronter à la réglementation du Parc national.',
+ 'Le cours ne détaille pas la liste officielle des espèces envahissantes réglementées : à compléter avec la DEAL.',
+ 'Les liens avec les programmes de cycle 3 (sciences, géographie, EMC) sont à confirmer avec les textes en vigueur.',
+ 'Le lexique créole est à relire dans la graphie de l\'Académie de La Réunion.'];
+
+/* ---------- État ---------- */
+var etat={fait:{}};
+try{var s=localStorage.getItem('kw_biodiversite_cours');if(s)etat=JSON.parse(s)}catch(e){}
+function sauve(){try{localStorage.setItem('kw_biodiversite_cours',JSON.stringify(etat))}catch(e){}}
+var cur=0;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+
+/* ---------- Navigation ---------- */
+function nav(){
+  var n=$('#nav');n.innerHTML='';try{$('#prog i').style.width=(100*L.filter(function(l){return etat.fait[l.id]}).length/L.length)+'%'}catch(e){}
+  var labs=L.map(function(l,i){return {t:String(i+1),id:l.id}}).concat([{t:'Avant/Après',id:'eval'},{t:'Bilan',id:'bilan'},{t:'Enseignant',id:'ens'}]);
+  labs.forEach(function(l,i){
+    var b=document.createElement('button');b.textContent=l.t;
+    if(i===cur)b.className='on';
+    if(etat.fait[l.id])b.className+=' ok';
+    b.onclick=function(){go(i)};n.appendChild(b);
+  });
+}
+function go(i){cur=i;render();window.scrollTo(0,0);try{$('#nav .on').scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+
+/* ---------- Rendu ---------- */
+
+var EVAL=[
+['Une espèce « endémique » stricte de La Réunion, c\'est…',['Une espèce qu\'on ne trouve nulle part ailleurs','Une espèce apportée par l\'humain','Une espèce qui vit partout'],0],
+['Que change quand on monte en altitude ?',['Le climat et les plantes','Rien','Seulement la couleur du ciel'],0],
+['Qui est le Tuit-tuit ?',['Un petit oiseau endémique très menacé','Un insecte','Une plante'],0],
+['Qu\'est-ce qui attire les jeunes pétrels la nuit ?',['Les lumières artificielles','Les étoiles','La pluie'],0],
+['Une plante envahissante est un problème parce que…',['Elle prend la place des plantes locales','Elle est trop petite','Elle ne pousse pas'],0],
+['Dans un parc naturel, que fait-on d\'une jolie fleur ?',['On la regarde sans la cueillir','On la cueille','On l\'arrache'],0]];
+function evalPage(p){
+  var e=etat.eval||(etat.eval={});
+  var phase=!e.avant?'avant':(!e.apres?'apres':'fin');
+  if(phase==='fin'){
+    var a=e.avant.filter(Boolean).length,b=e.apres.filter(Boolean).length;
+    p.innerHTML='<h2>Avant et après</h2><div class="obj">Au début : <b>'+a+' sur '+EVAL.length+'</b>. Maintenant : <b>'+b+' sur '+EVAL.length+'</b>. '+(b>a?'Tu as appris des choses, bravo.':'Tu peux relire les leçons quand tu veux, il n\'y a pas de note.')+'</div><div class="noprint"><button class="suite" id="rej">Recommencer</button></div>'+pied();
+    $('#rej').onclick=function(){delete etat.eval;sauve();render()};return}
+  var q=0,res=[];
+  p.innerHTML='<h2>'+(phase==='avant'?'Avant de commencer':'Après le parcours')+'</h2><div class="obj">'+(phase==='avant'?'Que sais-tu déjà ? Ce n\'est pas noté. Réponds comme tu peux.':'Retrouvons ce que tu as appris. Ce n\'est pas noté.')+'</div><div class="carte" id="ev"></div>'+pied();
+  function poser(){
+    var d=$('#ev');var Q=EVAL[q];
+    d.innerHTML='<div class="q">'+(q+1)+'/'+EVAL.length+' : '+Q[0]+'</div><div class="btns"></div>';
+    Q[1].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;
+      b.onclick=function(){res.push(i===Q[2]);q++;if(q<EVAL.length)poser();else{e[phase]=res;sauve();render()}};
+      $('.btns',d).appendChild(b)})}
+  poser();
+}
+function render(){
+  nav();
+  var p=$('#page');p.innerHTML='';
+  if(cur<L.length)return lecon(p,L[cur]);
+  if(cur===L.length)return evalPage(p);
+  if(cur===L.length+1)return bilan(p);
+  return enseignant(p);
+}
+
+function schemaCol(l){
+  var ids=l.schemas;
+  return '<div class="schemas"><div class="tabs">'+ids.map(function(id,i){return '<button class="tab'+(i?'':' on')+'" data-i="'+i+'">'+C[id][0]+'</button>'}).join('')+'</div>'+
+   ids.map(function(id,i){return '<div class="schema sv'+(i?' off':'')+'" data-i="'+i+'">'+S[id]+'<div class="cap">'+C[id][1]+'</div></div>'}).join('')+
+   '</div>';
+}
+function bindTabs(p){
+  var tabs=p.querySelectorAll('.tab'),svs=p.querySelectorAll('.sv');
+  tabs.forEach(function(t){t.onclick=function(){var i=t.getAttribute('data-i');
+    tabs.forEach(function(x){x.classList.toggle('on',x===t)});svs.forEach(function(v){v.classList.toggle('off',v.getAttribute('data-i')!==i)})}});
+}
+function bindTilt(root){return; /* schémas en 2D : plus de relief ni de parallaxe */
+  root.querySelectorAll('.schema').forEach(function(sc){
+    if(sc._t)return;var st={x:0,y:0,tx:0,ty:0,last:0};sc._t=st;
+    sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();st.tx=((e.clientX-r.left)/r.width-.5)*2;st.ty=((e.clientY-r.top)/r.height-.5)*2;st.last=performance.now()});
+    sc.addEventListener('pointerleave',function(){st.last=0});
+  });
+}
+(function boucle(){
+  var now=performance.now();
+  document.querySelectorAll('.schema:not(.off)').forEach(function(sc){
+    var st=sc._t;if(!st)return;var r=sc.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    var act=now-st.last<2500;var tx=act?st.tx:Math.sin(now/1700)*.55,ty=act?st.ty:Math.cos(now/2300)*.35;
+    st.x+=(tx-st.x)*.08;st.y+=(ty-st.y)*.08;
+    sc.querySelectorAll('.L').forEach(function(g){var d=+g.getAttribute('data-d');g.style.transform='translate('+(st.x*d*9).toFixed(2)+'px,'+(st.y*d*6).toFixed(2)+'px)'});
+  });
+  requestAnimationFrame(boucle);
+})();
+
+/* ---------- Animations KwFX (module KwFX_EFFETS : particules, cascade, volcan, lueurs) ----------
+   Les animations ignorent « réduire les animations », sans son ni voix. Une seule boucle, arrêtée quand la page change. */
+var ANIM={id:0};
+var ANIM_DEF={
+ ile:{texte:'Une île qui a poussé seule dans l\'océan : la nature y a pris son temps.',bouton:['Faire monter la brume','brume']},
+ etages:{texte:'Plus on monte, plus la brume est fréquente dans les Hauts.',bouton:['Faire monter la brume','brume']},
+ uniques:{texte:'Une lueur pour chaque espèce qu\'on ne trouve qu\'ici.',bouton:['Allumer la lueur','lueur']},
+ menaces:{texte:'La nuit, une lumière peut perdre un jeune pétrel.',bouton:['Allumer la lueur','lueur']},
+ envahissantes:{texte:'Après la pluie, les graines germent vite : les envahissantes aussi.',bouton:['Faire pleuvoir','pluie']},
+ gardien:{texte:'Une cascade claire : un milieu préservé, on le garde pour demain.',bouton:['Relancer la cascade','cascade']}};
+function animLecon(l){
+  var box=document.getElementById('anim');if(!box)return;var d=ANIM_DEF[l.id];
+  if(!window.KwFX_EFFETS){box.innerHTML='<p>Animation indisponible sur cet appareil. Le schéma reste utilisable.</p>';return}
+  var E=window.KwFX_EFFETS,my=++ANIM.id;
+  box.innerHTML='<p>'+d.texte+'</p><canvas width="640" height="400" style="width:100%;max-width:640px;border-radius:14px;display:block;background:#1d1f2b" aria-label="Animation"></canvas><div class="noprint" style="margin-top:8px"><button class="btn" id="animgo">'+d.bouton[0]+'</button></div>';
+  var cv=box.querySelector('canvas'),ctx=cv.getContext('2d'),W=640,H=400,mode=d.bouton[1],sc=null,ems=[],tilt=.12,lamp=false,t=0;
+  var petit=Math.min(innerWidth,innerHeight)<500;
+  function pluie(incl){
+    ems=[];for(var i=0;i<7;i++){var e=E.emetteur({nom:'pluie',vie:[.5,.8],debit:34,vitesse:[260,360],angle:3,direction:Math.PI/2+incl,acceleration:{x:0,y:0},frottement:0,lumiere:.3,max:160,couleur:E.sequence([[0,[210,230,255]],[1,[170,200,240]]]),taille:E.sequence([[0,2.4],[1,2.4]]),transparence:E.sequence([[0,.3],[.1,0],[.9,0],[1,1]]),echelle:1,graine:11+i});e.position={x:W*(i+.2)/7-40,y:-10};ems.push(e)}}
+  function brume(){ems=[];for(var i=0;i<5;i++){var e=E.emetteur({nom:'brume',vie:[3,5],debit:3,vitesse:[8,14],angle:25,direction:-Math.PI/2,acceleration:{x:6,y:-2},frottement:.4,lumiere:.2,max:60,couleur:E.sequence([[0,[245,250,255]],[1,[225,235,245]]]),taille:E.sequence([[0,28],[1,60]]),transparence:E.sequence([[0,1],[.2,.6],[.8,.7],[1,1]]),echelle:1,graine:21+i});e.position={x:W*(i+.5)/5,y:H*.92};ems.push(e)}}
+  if(mode==='pluie')pluie(tilt);
+  else if(mode==='brume')brume();
+  else if(mode==='cascade'){sc=E.cascade({x:W/2,y:H*.04,hauteur:H*.78,largeur:30})}
+  else if(mode==='eruption'){sc=E.volcan({x:W/2,y:H*.36,echelle:2.6});sc.prechauffer(6);sc.relancer();if(petit)sc.qualite(.6)}
+  function fond(){
+    var g=ctx.createLinearGradient(0,0,0,H);
+    if(mode==='pluie'){g.addColorStop(0,'#4a5a6c');g.addColorStop(.75,'#8ea3b4');g.addColorStop(.75,'#3f7a45');g.addColorStop(1,'#2a5a30');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else if(mode==='brume'){g.addColorStop(0,'#cfe6f0');g.addColorStop(.5,'#9ccf8a');g.addColorStop(1,'#4f8a3e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#6aa05a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.55);ctx.quadraticCurveTo(W*.3,H*.25,W*.55,H*.5);ctx.quadraticCurveTo(W*.8,H*.7,W,H*.45);ctx.lineTo(W,H);ctx.fill()}
+    else if(mode==='cascade'){g.addColorStop(0,'#bfe3f5');g.addColorStop(1,'#7a8f5a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#5a6a4c';ctx.fillRect(0,0,W/2-60,H);ctx.fillRect(W/2+60,0,W/2-60,H)}
+    else if(mode==='lueur'){g.addColorStop(0,'#1d2230');g.addColorStop(1,'#10141e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{g.addColorStop(0,'#f6c37a');g.addColorStop(.55,'#b8c9d8');g.addColorStop(1,'#6a8a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  }
+  var dernier=performance.now();
+  function boucle(now){
+    if(my!==ANIM.id||!cv.isConnected)return;
+    var r=cv.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;
+    var dt=Math.min(.05,(now-dernier)/1000);dernier=now;t+=dt;
+    if(visible){
+      fond();
+      ems.forEach(function(e){e.maj(dt,e.position);e.dessiner(ctx)});
+      if(sc){sc.maj(dt);sc.dessiner(ctx)}
+      if(mode==='lueur'){
+        ctx.fillStyle='#4a3417';ctx.fillRect(W/2-30,H*.55,60,H*.3);ctx.fillStyle='#9aa4b0';ctx.fillRect(W/2-22,H*.4,44,H*.15);
+        if(lamp){E.lueur(ctx,W/2,H*.47,150+14*Math.sin(t*5),[255,214,120],.55);E.lueur(ctx,W/2,H*.47,60,[255,240,190],.8)}
+      }
+    }
+    requestAnimationFrame(boucle)}
+  requestAnimationFrame(boucle);
+  document.getElementById('animgo').onclick=function(){
+    if(mode==='pluie'){tilt=tilt>.5?.12:.7;pluie(tilt)}
+    else if(mode==='brume'){ems.forEach(function(e){e.emettre(25,e.position)})}
+    else if(mode==='cascade'){if(sc.relancer)sc.relancer()}
+    else if(mode==='eruption'){sc.relancer();var b=sc.braises;if(b&&b.emettre)b.emettre(40,{x:W/2,y:H*.36})}
+    else if(mode==='lueur'){lamp=!lamp;this.textContent=lamp?'Éteindre la lampe':'Allumer la lampe'}
+  };
+}
+function pied(){return '<div class="pied">Kwélafé Éducation · <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>'}
+
+function lecon(p,l){
+  var h='<div class="hero"><span class="sur">Leçon '+(cur+1)+' sur '+L.length+'</span><h2>'+l.titre.replace(/^\d+\.\s*/,'')+'</h2><div class="obj"><b>Objectif.</b> '+l.obj+'</div></div>'+
+   '<div class="grille"><div>'+l.cartes.map(function(c){return '<div class="carte"><b>'+c.t+'</b><br>'+c.p+'</div>'}).join('')+'</div>'+
+   schemaCol(l)+'</div><h3>En mouvement</h3><div class="carte animbloc" id="anim"></div><h3>À toi de jouer</h3><div id="acts"></div>'+
+   '<div class="retiens"><b>Je retiens.</b> '+l.retiens+'</div>'+
+   '<div class="suite"><button class="btn clair" id="prec">Précédent</button><button class="btn" id="suiv">Suivant</button></div>'+pied();
+  p.innerHTML=h;bindTabs(p);bindTilt(p);animLecon(l);
+  $('#prec').onclick=function(){go(Math.max(0,cur-1))};
+  $('#suiv').onclick=function(){go(cur+1)};
+  if(cur===0)$('#prec').style.visibility='hidden';
+  var box=$('#acts'),restantes=l.acts.length;
+  function fini(){restantes--;if(restantes<=0){etat.fait[l.id]=true;sauve();nav()}}
+  l.acts.forEach(function(a){
+    var d=document.createElement('div');d.className='act';box.appendChild(d);
+    ({zone:actZone,ordre:actOrdre,choix:actChoix})[a.type](d,a,fini);
+    var nm=document.createElement('span');nm.className='num';nm.textContent='Activité '+(box.children.length);d.insertBefore(nm,d.firstChild);
+  });
+}
+
+function retour(d,txt,doux){var r=$('.retour',d);r.textContent=txt;r.className='retour vu'+(doux?' doux':'')}
+
+function actChoix(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="btns"></div><div class="retour"></div>';
+  var bs=$('.btns',d),done=false;
+  a.o.forEach(function(o,i){
+    var b=document.createElement('button');b.textContent=o;
+    b.onclick=function(){
+      if(done)return;
+      if(i===a.ok){b.className='bon';done=true;retour(d,'Bravo. '+a.ex);fini()}
+      else{b.className='pas';retour(d,'Pas tout à fait, essaie une autre réponse.',true)}
+    };bs.appendChild(b)});
+}
+
+function actOrdre(d,a,fini){
+  d.innerHTML='<div class="q">'+a.q+'</div><div class="etat">Touche les étapes dans l\'ordre.</div><div class="reponse"></div><div class="btns"></div><div class="retour"></div>';
+  var rep=$('.reponse',d),bs=$('.btns',d),next=0,err=0;
+  var idx=a.items.map(function(_,i){return i});
+  idx.sort(function(x,y){return ((x*7+3)%5)-((y*7+3)%5)||x-y});
+  if(idx.every(function(v,i){return v===i}))idx.reverse();
+  idx.forEach(function(i){
+    var b=document.createElement('button');b.textContent=a.items[i];
+    b.onclick=function(){
+      if(i===next){var s=document.createElement('span');s.textContent=(next+1)+'. '+a.items[i];rep.appendChild(s);b.style.display='none';next++;err=0;
+        if(next===a.items.length){retour(d,'Bravo, tout est dans le bon ordre.');fini()}else $('.retour',d).className='retour'}
+      else{err++;retour(d,err>1?'Indice : '+a.hint:'Pas encore, réfléchis à ce qui vient d\'abord.',true)}
+    };bs.appendChild(b)});
+}
+
+function actZone(d,a,fini){
+  var q=0;
+  d.innerHTML='<div class="q" id="zq"></div><div class="schema">'+S[a.schema]+'</div><div class="retour"></div>';
+  var zs=d.querySelectorAll('.z'),verrou=false;
+  function poser(){$('#zq',d).textContent=a.q[q].t;zs.forEach(function(z){z.classList.remove('bon','pas')});verrou=false;$('.retour',d).className='retour'}
+  poser();bindTilt(d);
+  zs.forEach(function(z){z.onclick=function(){
+    if(verrou)return;
+    var ok=z.getAttribute('data-z')===a.q[q].z;
+    if(ok){verrou=true;d.querySelectorAll('.z[data-z="'+a.q[q].z+'"]').forEach(function(x){x.classList.add('bon')});
+      q++;
+      if(q>=a.q.length){retour(d,'Bravo. '+a.q[q-1].ok);fini()}
+      else{retour(d,'Bravo. '+a.q[q-1].ok+' Question suivante dans un instant.');setTimeout(poser,1600)}}
+    else{z.classList.add('pas');retour(d,'Pas ici, regarde encore le schéma.',true);setTimeout(function(){z.classList.remove('pas')},700)}
+  }});
+}
+
+function bilan(p){
+  var nb=L.filter(function(l){return etat.fait[l.id]}).length;
+  var h='<h2>Bilan</h2><div class="obj">Tu as terminé <b>'+nb+' leçon'+(nb>1?'s':'')+' sur '+L.length+'</b>. Il n\'y a pas de note : le but est de comprendre.</div>'+
+  '<h3>Ce que je retiens</h3>'+L.map(function(l){return '<div class="carte"><b>'+l.titre+'</b><br>'+l.retiens+'</div>'}).join('')+
+  '<h3>Mes mots</h3><div class="mots">'+BILAN_MOTS.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+
+  '<div class="noprint" style="margin-top:14px"><button class="btn" onclick="window.print()">Imprimer ma fiche</button> <button class="btn clair" id="raz">Recommencer</button></div>'+pied();
+  p.innerHTML=h;
+  $('#raz').onclick=function(){etat={fait:{}};sauve();go(0)};
+}
+
+function fichesEns(){return '<h3>Fiches par leçon</h3>'+FICHES.map(function(f){return '<div class="carte"><b>'+f[0]+'</b> &middot; '+f[1]+'<br><b>Matériel :</b> '+f[2]+'<br><b>Déroulé :</b> '+f[3]+'<br><b>Corrigé :</b> '+f[4]+'<br><b>Prolongement :</b> '+f[5]+'</div>'}).join('')+'<h3>Compétences visées (cycle 3, à confronter aux programmes en vigueur)</h3><div class="carte">'+COMPET.map(function(c){return '&bull; '+c}).join('<br>')+'</div><div class="noprint"><button class="suite" onclick="window.print()">Imprimer les fiches</button></div>'}
+function fichesEleve(){
+  var h='<h3>Fiches élève à imprimer</h3><div class="carte noprint">Une page par leçon, avec un espace pour répondre et dessiner, puis un lexique créole et français.<br><button class="suite" onclick="window.print()">Imprimer les fiches élève</button></div><div class="fe">';
+  L.forEach(function(l,i){var Q=EVAL[i];
+    h+='<div class="fiche"><h4>Prénom : ______________ &nbsp; Date : __________</h4><h2>'+l.titre+'</h2><div class="obj">'+l.obj+'</div><p><b>Question.</b> '+Q[0]+'</p><p>'+Q[1].map(function(t){return '&#9744; '+t}).join(' &nbsp; ')+'</p><p><b>Je dessine ou j\'écris ce que j\'ai compris :</b></p><div class="cadre"></div><p><b>Je retiens.</b> '+l.retiens+'</p></div>'});
+  h+='<div class="fiche"><h2>Mes mots créoles</h2><table><tr><th>Français</th><th>Kréol</th></tr>'+LEXIQUE.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+m[1]+'</td></tr>'}).join('')+'</table><p>Je cherche un autre mot en créole avec ma famille : ______________________</p></div></div>';
+  return h}
+function testEns(){return '<h3>Fiche de retour pour l\'enseignant testeur</h3><div class="carte"><p>Merci de tester le cours avec une classe ou un groupe d\'élèves. Pour chaque point, notez : oui, à améliorer ou non, puis un commentaire.</p><table><tr><th>Point à vérifier</th><th>Réponse et commentaire</th></tr>'+TEST_ENS.map(function(t){return '<tr><td>'+t+'</td><td style="height:54px"></td></tr>'}).join('')+'</table><p>Nom, école, niveau de classe, appareil utilisé : ______________________________</p><div class="noprint"><button class="suite" onclick="window.print()">Imprimer la fiche de retour</button></div></div>'}
+var FICHES=[
+['1. Une île isolée, des espèces uniques','30 min','Schéma des trois mots.','Définir indigène, endémique, exotique avec des exemples, jouer à classer des étiquettes.','Indigène, endémique, exotique, isolement, point chaud de biodiversité.','Classer des photos d\'espèces locales en trois colonnes.'],
+['2. Du littoral aux sommets','35 min','Schéma de la coupe de l\'île.','Placer les milieux sur la coupe, relier altitude et climat.','Étage de végétation, littoral, forêt humide, forêt de montagne, landes.','Construire une maquette en couches de l\'île.'],
+['3. Des espèces qu\'on ne voit qu\'ici','30 min','Schéma des espèces.','Présenter une espèce par groupe, dire pourquoi elle est précieuse.','Tuit-tuit, pétrel de Barau, pétrel noir de Bourbon, gecko vert de Manapany.','Fiche d\'identité d\'une espèce endémique.'],
+['4. Ce qui met la nature en danger','30 min','Schéma des menaces.','Associer chaque menace à une conséquence, parler des lumières la nuit.','Perte des milieux, envahissantes, prédateurs introduits, pollution lumineuse.','Enquête : combien de lumières autour de l\'école ?'],
+['5. Les plantes envahissantes','35 min','Schéma des plantes.','Relier chaque plante à son origine, débattre : toute plante exotique est-elle un problème ?','Envahissante, origine, lutte biologique.','Planche de reconnaissance des envahissantes courantes de la commune.'],
+['6. Je deviens gardien de l\'île','35 min','Schéma des gestes.','Choisir les gestes à appliquer, préparer une charte de classe.','Parc national, UNESCO, biosécurité, geste de gardien.','Charte du gardien de l\'île affichée en classe.']];
+var COMPET=['Sciences et technologie : classer les êtres vivants, relier milieu et peuplement, biodiversité.','Géographie : habiter un territoire, les milieux et l\'altitude.','EMC : agir pour l\'environnement, respecter les règles de protection.','Lire un schéma, une coupe, une légende.','Langue et culture régionales : noms de la nature en créole.'];
+var LEXIQUE=[['forêt','la fore'],['montagne','montagn'],['oiseau','zoizo'],['plante','plant'],['île','lil'],['nature','la nature']];
+var TEST_ENS=['Les consignes sont claires pour un élève de cycle 3 (sans aide).','Le vocabulaire est adapté (trop facile, juste bien, trop difficile).','Les schémas aident à comprendre (lesquels, lesquels non).','Les activités fonctionnent au doigt sur tablette, sans blocage.','La durée de chaque leçon est réaliste en classe.','Les corrigés et les fiches enseignant sont utilisables tels quels.','Les compétences visées correspondent aux programmes en vigueur.','Les chiffres et les noms d\'espèces sont exacts et à jour.','Les élèves ont retenu les trois mots et quelques espèces.','Le ton est rassurant et donne envie d\'agir.'];
+function enseignant(p){
+  var h='<h2>Pour l\'enseignant</h2><div class="obj">Parcours d\'environ 6 séances de 30 à 35 minutes, cycle 3 (6e et CM2), sciences, géographie et EMC : la biodiversité de La Réunion. À relire et à adapter avant usage.</div>'+
+  '<h3>Ce que contient le parcours</h3><div class="carte">6 leçons, chacune avec un objectif, des cartes d\'explication, des schémas, des activités et une phrase à retenir. Aucun score, aucun chronomètre, aucune voix, aucun achat. Un bilan imprimable.</div>'+
+  fichesEns()+fichesEleve()+testEns()+'<h3>Sources</h3><table><tr><th>Information</th><th>Source</th></tr>'+SOURCES.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td></tr>'}).join('')+'</table>'+
+  '<h3>À valider avant la classe</h3><div class="carte">'+A_VALIDER.map(function(a){return '&bull; '+a}).join('<br>')+'</div>'+
+  '<div class="carte"><b>Licence.</b> Version de démonstration de Kwélafé Éducation. Les licences pour écoles, médiathèques, musées et institutions sont proposées par Kwélafé Production.</div>'+pied();
+  p.innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>
