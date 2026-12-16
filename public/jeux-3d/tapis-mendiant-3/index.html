@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tapis mendiant 3 : la courtepointe</title>
+<meta name="claude:search" content="Tapis mendiant 3 : jeu de puzzle de patchwork. Recouvre la courtepointe en faisant glisser et tourner des pièces de tissu de formes différentes. 150 niveaux, cinq mécaniques : coudre la courtepointe, pièces à tourner, bons tissus, trous du tapis, courtepointe de mémoire. Patchwork créole de La Réunion.">
+<style>
+:root{--bleu:#1f6fb5;--jaune:#f4c20d;--rouge:#d7263d;--vert:#2e9e5b;--nuit:#12213a;--creme:#fff3d6;--prune:#8e2f6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nuit);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+#app{position:fixed;inset:0;background:radial-gradient(circle at 12% 8%,#f6d6e8 0,transparent 45%),radial-gradient(circle at 92% 92%,#d4ecff 0,transparent 45%),#fff3d6}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.btn{border:0;border-radius:16px;padding:12px 20px;font:700 clamp(15px,2.4vmin,20px) inherit;font-family:inherit;color:#fff;background:var(--bleu);box-shadow:0 4px 0 #0f4678;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4678}
+.btn.r{background:var(--rouge);box-shadow:0 4px 0 #8f1425}.btn.v{background:var(--vert);box-shadow:0 4px 0 #1b6a3b}.btn.p{background:var(--prune);box-shadow:0 4px 0 #5a1b44}
+.btn.j{background:var(--jaune);color:var(--nuit);box-shadow:0 4px 0 #a98505}.btn.s{padding:8px 14px;font-size:clamp(13px,2vmin,17px)}
+.foot{flex:none;text-align:center;font-size:12px;color:#5b4d33;padding-top:4px}
+#menu{align-items:center;justify-content:center;text-align:center;gap:clamp(6px,1.8vmin,16px)}
+#menu h1{margin:0;font-size:clamp(30px,8vmin,68px);letter-spacing:1px;color:var(--nuit);text-shadow:3px 3px 0 var(--jaune)}
+#menu .sub{max-width:34em;font-size:clamp(13px,2.2vmin,19px);margin:0;color:#3d3220}
+#hero{flex:none}
+#flag{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(26px,env(safe-area-inset-right));width:clamp(70px,13vmin,120px);text-align:center;font-size:12px;font-weight:700}
+#flag svg{width:100%;display:block;border-radius:4px;box-shadow:0 2px 6px #0004}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#tot{font-weight:700;font-size:clamp(14px,2.4vmin,19px)}
+.top{flex:none;display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:48px}
+.top h2{margin:0;font-size:clamp(18px,3.2vmin,28px);text-align:center;flex:1}
+#tabs{flex:none;display:flex;gap:8px;justify-content:center;padding:8px 0}
+#tabs .btn{opacity:.55}#tabs .btn.on{opacity:1}
+#lgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-content:center;padding:4px 0}
+.tile{position:relative;border:0;border-radius:12px;padding:0;background:none;cursor:pointer;aspect-ratio:1;max-height:100%}
+.tile img{position:absolute;left:6.5%;top:0;width:87%;height:100%;object-fit:cover;opacity:.9;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.tile span{position:absolute;inset:auto 0 30% 0;font:800 clamp(15px,3.2vmin,26px) inherit;font-family:inherit;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000}
+.tile i{position:absolute;left:0;right:0;bottom:12%;font-style:normal;font-size:clamp(9px,1.7vmin,13px);color:#ffe27a;text-shadow:0 0 3px #000,0 0 2px #000;letter-spacing:1px}
+#hud{flex:none;display:flex;align-items:center;gap:12px;min-height:46px}
+#hud .t{flex:1;text-align:center;line-height:1.15}
+#hud .t b{font-size:clamp(16px,3vmin,26px);display:block}
+#hud .t small{font-size:clamp(12px,2.1vmin,17px);color:#4a3d27;display:block}
+#hud .lc{display:flex;align-items:center;gap:4px;font-weight:800;min-width:56px;justify-content:flex-end}
+#hud .lc svg{width:24px;height:24px}
+#board{flex:1;min-height:0;display:flex;gap:12px;padding:6px 0;position:relative}
+.panel{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:16px;background:#ffffff88;border:2px dashed #c9a85a;padding:4px}
+.panel>em{position:absolute;top:4px;left:10px;font-size:11px;font-style:normal;color:#7a6431;font-weight:700}
+/* hexagones */
+.hexb{position:relative;touch-action:none;flex:none}
+.hx{position:absolute;pointer-events:none}
+.hxi{position:absolute;left:3%;top:3%;width:94%;height:94%;pointer-events:auto;background:#fff;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);overflow:hidden}
+.hxi img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.hx.slot .hxi{background:#a98d4a}
+.hx.slot .hxi:after{content:"";position:absolute;inset:7%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#fff8ee}
+.hx.slot.ok .hxi:after{display:none}
+.hx.sel .hxi{background:var(--rouge)}
+.hx.bad .hxi{background:var(--rouge);animation:sh .35s}
+.hx.miss .hxi{background:var(--rouge)}
+.hx.miss .hxi:after{content:"?";position:absolute;inset:7%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#fff8ee;display:flex;align-items:center;justify-content:center;font:800 clamp(20px,5vmin,40px) inherit;color:var(--rouge)}
+.hx.tray .hxi{cursor:grab;touch-action:none}
+.hx.choice .hxi{cursor:pointer}
+.hx.no .hxi{opacity:.25;animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hx.ghost{position:fixed;z-index:50;transform:translate(-50%,-50%) scale(1.1);filter:drop-shadow(0 6px 6px #0006)}
+.hx.ghost .hxi{pointer-events:none}
+.card .a,.card .b{position:absolute;inset:0;animation:fl .3s}
+.card .a{background:url(tissus/05.webp) center/cover}
+.card .a:after{content:"";position:absolute;inset:30%;border-radius:50%;background:#fff3d6;border:3px dashed #8f1425}
+.card.f .a,.card:not(.f) .b{display:none}
+.card.m .b{animation:pop .5s}
+@keyframes fl{0%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+@keyframes pop{50%{transform:scale(1.15)}}
+.bar{position:absolute;left:10px;right:10px;bottom:6px;height:8px;border-radius:5px;background:#0002;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--vert);transform-origin:left}
+.ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ctl span{font-weight:700;font-size:clamp(12px,2vmin,16px)}
+/* fenêtre */
+#modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#12213a99;z-index:30;padding:20px}
+#modal.on{display:flex}
+#mc{background:#fffaf0;border-radius:22px;border:4px solid var(--jaune);padding:clamp(14px,3vmin,26px);max-width:min(92vw,560px);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 10px 30px #0008}
+#mc h3{margin:0 0 6px;font-size:clamp(20px,3.6vmin,30px)}
+#mc .st{font-size:clamp(30px,6vmin,48px);color:var(--jaune);text-shadow:0 2px 0 #a98505;letter-spacing:4px}
+#mc .st .o{color:#d8cfae;text-shadow:none}
+#mc p{margin:8px 0;font-size:clamp(14px,2.4vmin,19px);line-height:1.35}
+#mc .fact{background:#f7e8f2;border-radius:14px;padding:10px 14px;text-align:left}
+#mc .fact b{color:var(--prune)}
+#mc .row{margin-top:10px}
+.letchi{position:fixed;z-index:40;width:64px;height:64px;left:-80px;cursor:pointer;animation:fly 11s linear forwards;filter:drop-shadow(0 0 10px #ffd34e) drop-shadow(0 0 4px #fff)}
+.letchi svg{width:100%;height:100%;animation:wob 1s ease-in-out infinite}
+@keyframes fly{to{left:calc(100vw + 40px)}}
+@keyframes wob{50%{transform:translateY(-14px) rotate(8deg)}}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 18px;border-radius:14px;z-index:60;font-weight:700;display:none;text-align:center;max-width:80vw}
+.conf{position:fixed;z-index:35;width:10px;height:14px;pointer-events:none;animation:cf 1.3s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.tile img{left:0;width:100%;clip-path:none;border-radius:12px}
+.sl{position:absolute;box-sizing:border-box;border:2px dashed #c9a85a;background:#fff8ee;border-radius:3px;overflow:hidden}
+.sl i{position:absolute;inset:0;background-size:cover;opacity:.42}
+.sl.prev{background:#bfe8c8;border-color:var(--vert)}.sl.hint{background:#ffe27a;border-color:var(--rouge);animation:pu .6s infinite alternate}.sl.bad{background:#f3a1a8;border-color:var(--rouge)}
+@keyframes pu{to{opacity:.55}}
+#bgrid{position:relative;flex:none;margin-top:12px;touch-action:none}
+#tray{position:relative;flex:none;margin-top:12px;touch-action:none}
+.pc{position:absolute;touch-action:none;cursor:grab;filter:drop-shadow(0 2px 2px #0006)}
+.pcc{position:absolute;box-sizing:border-box;box-shadow:inset 0 0 0 1px #0003}
+.pcc i{position:absolute;inset:3px;pointer-events:none}
+.pc.pulse{animation:pu .5s infinite alternate}
+.pc.gh{position:fixed;z-index:50;pointer-events:none;filter:drop-shadow(0 8px 6px #0007);opacity:.96}
+.peek{position:absolute;left:0;top:0;pointer-events:none;background:#fff8ee;z-index:5;animation:fi .25s}
+.peek .pc{filter:none}
+@keyframes fi{from{opacity:0}}
+.ctl{flex:none;min-height:44px}
+@media (orientation:portrait){#lgrid{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="menu" class="screen on">
+  <div id="flag"></div>
+  <div id="hero"></div>
+  <h1>Tapis mendiant 3</h1>
+  <p class="sub">La courtepointe : recouvre la couverture avec des pièces de tissu de toutes les formes, comme on assemble les chutes d'un tapis mendiant.</p>
+  <div id="tot"></div>
+  <div class="row">
+   <button class="btn v" id="bPlay">Jouer</button>
+   <button class="btn" id="bLevels">150 niveaux</button>
+   <button class="btn j" id="bInfo">La courtepointe</button>
+   <button class="btn p" id="bGard">Ce que j'ai protégé</button>
+  </div>
+  <p class="sub" style="font-style:italic">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="levels" class="screen">
+  <div class="top"><button class="btn s" data-go="menu">Retour</button><h2>Les 150 niveaux</h2><span style="width:80px"></span></div>
+  <div id="tabs"></div>
+  <div id="lgrid"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <section id="game" class="screen">
+  <div id="hud"><button class="btn s" id="bBack">Niveaux</button><div class="t"><b id="hT"></b><small id="hS"></small></div><div class="lc" id="hL"></div></div>
+  <div id="board"></div>
+  <div id="ctl" class="ctl"></div>
+  <div class="foot">kwelafeproduction.com</div>
+ </section>
+ <div id="modal"><div id="mc"></div></div>
+ <div id="toast"></div>
+</div>
+
+<script src="../commun/letchis-pont-studio.js" data-jeu="tapis-mendiant-3"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function mk(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+let SAVE={stars:{},last:1};
+try{const s=JSON.parse(localStorage.getItem('kw_tapis3_v1')||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
+function save(){try{localStorage.setItem('kw_tapis3_v1',JSON.stringify(SAVE))}catch(e){}}
+
+/* ---------- tissus ---------- */
+const PAL=['#1f6fb5','#f4c20d','#d7263d','#2e9e5b','#f28c28','#e75a9b','#7b4fa3','#fff3d6'];
+const GR=['floral', 'dots', 'floral', 'floral', 'uni', 'uni', 'floral', 'dots', 'floral', 'gingham', 'floral', 'uni', 'floral', 'dots', 'fruit', 'floral', 'swirl', 'floral', 'floral', 'floral', 'uni', 'swirl', 'floral', 'floral', 'floral', 'dots', 'floral', 'floral', 'floral', 'floral', 'swirl', 'dots', 'floral', 'floral', 'swirl', 'floral', 'gingham', 'floral', 'floral', 'dots'];
+const ALL=GR.map((g,i)=>({i,g}));
+const TWINS=[[8,18],[8,26],[8,37],[18,26],[18,37],[26,37]];
+const key=s=>s.i;
+const pad=n=>String(n).padStart(2,'0');
+function svgOf(s){return `<img src="tissus/${pad(s.i)}.webp" alt="" draggable="false">`}
+const LETCHI=`<svg viewBox="0 0 64 64"><path d="M32 12 C24 4 14 8 12 14 C20 14 26 16 32 20Z" fill="#2e9e5b"/><path d="M32 12 C40 4 50 8 52 14 C44 14 38 16 32 20Z" fill="#23864a"/><circle cx="32" cy="38" r="21" fill="#d7263d"/><circle cx="32" cy="38" r="21" fill="none" stroke="#8f1425" stroke-width="2"/>${[[22,30],[34,26],[42,36],[26,42],[38,48],[30,36],[20,40],[44,46]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="#f06a7a"/>`).join('')}<ellipse cx="25" cy="28" rx="6" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-30 25 28)"/></svg>`;
+const FLAG=`<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#2f7fd0"/><g fill="#f4c20d"><polygon points="45,24 8,6 22,2"/><polygon points="45,24 30,0 46,0"/><polygon points="45,24 54,0 72,0"/><polygon points="45,24 82,8 90,22"/><polygon points="45,24 2,22 0,36"/></g><polygon points="6,60 36,30 54,30 84,60" fill="#7a3b1c"/><polygon points="36,30 54,30 49,38 41,38" fill="#d7263d"/><path d="M45 36 L40 60 H50Z" fill="#d7263d"/><rect x="0" y="0" width="90" height="60" fill="none" stroke="#0004"/></svg>`;
+function kinds(r,n,tier){let pool;if(tier>=8){const gs={};ALL.forEach(x=>(gs[x.g]=gs[x.g]||[]).push(x));const order=shuffle(r,Object.keys(gs).filter(g=>gs[g].length>=3));pool=order.flatMap(g=>shuffle(r,gs[g]));const rest=shuffle(r,ALL.filter(x=>!pool.includes(x)));pool=pool.concat(rest)}else pool=shuffle(r,ALL);return pool.slice(0,n)}
+const NL=150,mechOf=L=>(L-1)%5,tierOf=L=>Math.floor((L-1)/5);
+
+/* ---------- gardiens de l'île ---------- */
+let GF=false;
+function gard(){const G=window.KwFX_GARDIENS;if(!G)return null;if(!GF){GF=true;try{G.declarer({nom:'Tapis mendiant 3 : la courtepointe',
+ richesse:'Le patchwork créole et ses courtepointes cousues avec des chutes de tissus colorés',
+ menace:'L’oubli des gestes de couture d’autrefois et le gaspillage des tissus que l’on pourrait réutiliser',
+ action:'Recoudre des pièces, retrouver les tissus et réutiliser les chutes plutôt que de les jeter',
+ savoir:'Le tapis mendiant, le patchwork, l’assemblage de pièces de formes différentes qui ne laissent aucun vide',
+ responsabilite:'Tu repars avec l’envie de réparer, de réutiliser et de transmettre un geste de couture',
+ sources:['Artisanat et patrimoine textile de La Réunion','Kwélafé Production'],
+ piliers:{nature:'Réutiliser les chutes de tissu protège les ressources',patrimoine:'Le patchwork se transmet de main en main',richesse:'Des tissus de toutes les couleurs de l’île',histoire:'Un savoir-faire de couturières, passé de famille en famille',langue:'Le mot tapis mendiant se dit aussi à La Réunion',gardien:'Tu fais revivre un geste de couture'}})}catch(e){}}return G}
+function geste(p,l,n){const G=gard();if(G)try{G.geste(p,l,n||1)}catch(e){}}
+
+/* ---------- savoirs ---------- */
+const FACTS=[
+ ["La courtepointe","Une courtepointe est une couverture faite de petites pièces de tissu cousues ensemble."],
+ ["Le patchwork","Le patchwork assemble des pièces de formes et de couleurs différentes pour en faire une seule grande pièce."],
+ ["Le tapis mendiant","C'est un patchwork de chutes de tissus colorés, cousu à la main."],
+ ["Aucun vide","Dans un patchwork, les pièces s'emboîtent comme un puzzle : il ne doit rester aucun trou."],
+ ["Rien ne se perd","Réutiliser les chutes et les vieux textiles, c'est une démarche durable : on préserve ce qui existe déjà."],
+ ["Chaque tapis est unique","Les tissus viennent parfois de la famille, parfois de motifs revisités."],
+ ["Autrefois","Le tapis mendiant décorait les salons ou servait de couverture."],
+ ["Un savoir-faire qui revient","Longtemps délaissé, le tapis mendiant revient dans les maisons réunionnaises."],
+ ["Coudre à petits points","Les pièces s'assemblent à petits points, à la main ou à la machine."],
+ ["La tresse du vacoa","Les feuilles de vacoa sont tressées depuis des générations : chapeaux, paniers, nattes."],
+ ["Les jours de Cilaos","Cette broderie blanche ajourée a la finesse d'une dentelle. Ses motifs s'inspirent de la faune et de la flore réunionnaises."],
+ ["Une technique née ici","La technique des jours de Cilaos a été inventée à La Réunion."],
+ ["Des influences mêlées","L'artisanat réunionnais mêle des influences malgaches, indiennes, européennes et créoles."],
+ ["Acheter péi","Choisir de vrais artisans locaux, c'est aider à transmettre ces gestes aux générations futures."],
+ ["Lo Mahavéli","Ce drapeau non officiel montre le volcan de la Fournaise et ses rayons dorés. Il a été dessiné en 1974 par Guy Pignolet."]
+];
+
+/* ---------- courtepointe : pièces de tissu en polyominos ---------- */
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+const K=(x,y)=>x+','+y;
+function norm(cells){let mx=1e9,my=1e9;cells.forEach(c=>{mx=Math.min(mx,c[0]);my=Math.min(my,c[1])});return cells.map(c=>[c[0]-mx,c[1]-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])}
+function rotCells(cells,k){let o=cells;for(let i=0;i<(k&3);i++)o=norm(o.map(c=>[-c[1],c[0]]));return norm(o)}
+function dims(cells){let w=0,h=0;cells.forEach(c=>{w=Math.max(w,c[0]+1);h=Math.max(h,c[1]+1)});return{w,h}}
+function connected(set){const a=[...set];if(!a.length)return false;const seen=new Set([a[0]]),st=[a[0]];while(st.length){const [x,y]=st.pop().split(',').map(Number);D4.forEach(d=>{const k=K(x+d[0],y+d[1]);if(set.has(k)&&!seen.has(k)){seen.add(k);st.push(k)}})}return seen.size===set.size}
+function makeShape(r,w,h,carve){const set=new Set();for(let y=0;y<h;y++)for(let x=0;x<w;x++)set.add(K(x,y));
+ let tries=0,done=0;while(done<carve&&tries<300){tries++;const x=Math.floor(r()*w),y=Math.floor(r()*h),k=K(x,y);if(!set.has(k))continue;
+  const edge=x===0||y===0||x===w-1||y===h-1||D4.some(d=>!set.has(K(x+d[0],y+d[1])));if(!edge)continue;
+  set.delete(k);if(!connected(set)){set.add(k);continue}done++}
+ return [...set].map(k=>k.split(',').map(Number))}
+function partition(r,shape,lo,hi){
+ const free=new Map(shape.map(c=>[K(c[0],c[1]),c])),own=new Map(),pieces=[];
+ const fnb=c=>D4.map(d=>[c[0]+d[0],c[1]+d[1]]).filter(p=>free.has(K(p[0],p[1])));
+ while(free.size){let best=[],bn=9;free.forEach(c=>{const n=fnb(c).length;if(n<bn){bn=n;best=[c]}else if(n===bn)best.push(c)});
+  const seed=best[Math.floor(r()*best.length)],target=lo+Math.floor(r()*(hi-lo+1)),cells=[seed];free.delete(K(seed[0],seed[1]));
+  while(cells.length<target){const opts=[];cells.forEach(c=>fnb(c).forEach(p=>opts.push(p)));if(!opts.length)break;opts.sort((a,b)=>fnb(a).length-fnb(b).length);
+   const pick=r()<.55?opts[0]:opts[Math.floor(r()*opts.length)];cells.push(pick);free.delete(K(pick[0],pick[1]))}
+  const pi=pieces.length;pieces.push(cells);cells.forEach(c=>own.set(K(c[0],c[1]),pi))}
+ for(let i=pieces.length-1;i>=0;i--){if(pieces[i].length>=2)continue;const c=pieces[i][0];let j=-1;for(const d of D4){const o=own.get(K(c[0]+d[0],c[1]+d[1]));if(o!==undefined&&o!==i&&pieces[o]){j=o;break}}
+  if(j<0)continue;pieces[j].push(c);own.set(K(c[0],c[1]),j);pieces[i]=null}
+ return pieces.filter(Boolean)}
+function makeLevel(L){
+ const r=mul(L*7919+13),m=mechOf(L),t=tierOf(L),A=8+Math.round(t*1.25);
+ let h=Math.max(3,Math.min(6,Math.round(Math.sqrt(A*.75)))),w=Math.max(3,Math.min(8,Math.ceil(A/h))),carve=0;
+ if(m===3){w=Math.min(8,w+1);carve=Math.min(9,2+Math.floor(t/4)+Math.floor(r()*2))}
+ const shape=makeShape(r,w,h,carve),lo=t<6?2:3,hi=t<6?3:t<16?4:5,parts=partition(r,shape,lo,hi),fabs=shuffle(r,ALL);
+ const pieces=parts.map((cells,i)=>{const base=norm(cells);let mx=1e9,my=1e9;cells.forEach(c=>{mx=Math.min(mx,c[0]);my=Math.min(my,c[1])});
+  const p={id:i,fab:fabs[i].i,sol:cells,base,solAt:{c:mx,r:my},rot:0,at:null,drag:false};
+  if(m===1){const ks=[1,2,3].filter(k=>JSON.stringify(rotCells(base,k))!==JSON.stringify(base));if(ks.length)p.rot=ks[Math.floor(r()*ks.length)]}return p});
+ const zone=new Map();pieces.forEach(p=>p.sol.forEach(c=>zone.set(K(c[0],c[1]),p.fab)));
+ return{L,m,t,w,h,shape:new Set(shape.map(c=>K(c[0],c[1]))),pieces,zone,order:shuffle(r,pieces.map(p=>p.id)),occ:new Map(),
+  enforce:m===2||m===4,rotOK:m===1,errors:0,hints:0,won:false,phase:m===4?'show':'play',s:40,ts:30,tpos:{},peek:false}}
+
+let S=null;
+function pieceEl(p,k,s){const cells=rotCells(p.base,k),d=dims(cells),big=Math.max(d.w,d.h)*s,set=new Set(cells.map(c=>K(c[0],c[1])));
+ const el=mk('div','pc');el.style.width=d.w*s+'px';el.style.height=d.h*s+'px';
+ cells.forEach(c=>{const e=mk('div','pcc');e.style.cssText=`left:${c[0]*s}px;top:${c[1]*s}px;width:${s}px;height:${s}px;background:url(tissus/${pad(p.fab)}.webp) -${c[0]*s}px -${c[1]*s}px/${big}px ${big}px`;
+  const sd=(dx,dy)=>set.has(K(c[0]+dx,c[1]+dy))?'0':'2px dashed #fffe';const i=mk('i');i.style.cssText=`border-top:${sd(0,-1)};border-bottom:${sd(0,1)};border-left:${sd(-1,0)};border-right:${sd(1,0)}`;e.appendChild(i);el.appendChild(e)});
+ el._w=d.w;el._h=d.h;return el}
+function fits(p,cells,c,r){return cells.every(q=>{const k=K(c+q[0],r+q[1]);if(!S.shape.has(k)||S.occ.has(k))return false;if(S.enforce&&S.zone.get(k)!==p.fab)return false;return true})}
+function place(p,c,r){p.at={c,r};rotCells(p.base,p.rot).forEach(q=>S.occ.set(K(c+q[0],r+q[1]),p.id))}
+function unplace(p){if(!p.at)return;rotCells(p.base,p.rot).forEach(q=>S.occ.delete(K(p.at.c+q[0],p.at.r+q[1])));p.at=null}
+function snap(p,left,top){const br=$('#bgrid').getBoundingClientRect(),s=S.s,fx=(left-br.left)/s,fy=(top-br.top)/s,cells=rotCells(p.base,p.rot);let best=null,bd=9;
+ for(const c of [Math.floor(fx),Math.ceil(fx)])for(const r of [Math.floor(fy),Math.ceil(fy)]){const d=Math.hypot(c-fx,r-fy);if(d<bd&&d<.85&&fits(p,cells,c,r)){bd=d;best={c,r}}}
+ return best}
+function layout(){
+ const pb=$('#pb'),pt=$('#pt'),pw=pb.clientWidth-16,ph=pb.clientHeight-28;
+ S.s=Math.max(16,Math.floor(Math.min(pw/S.w,ph/S.h,120)));
+ const tw=pt.clientWidth-16,th=pt.clientHeight-28,list=S.order.map(id=>{const p=S.pieces[id],d=dims(rotCells(p.base,p.rot)),m=Math.max(d.w,d.h);return{id,w:S.rotOK?m:d.w,h:S.rotOK?m:d.h}});
+ let ts=Math.min(S.s,64),res=null;
+ for(;ts>=10;ts--){let x=0,y=0,rowH=0,rows=[[]];const gap=Math.max(6,Math.round(ts*.3));
+  for(const it of list){const pw2=it.w*ts,ph2=it.h*ts;if(x+pw2>tw&&x>0){x=0;y+=rowH+gap;rowH=0;rows.push([])}const o={id:it.id,x,y,w:pw2,h:ph2};rows[rows.length-1].push(o);x+=pw2+gap;rowH=Math.max(rowH,ph2)}
+  const H=y+rowH;res={rows,H};if(H<=th)break}
+ const pos={};res.rows.forEach(rw=>{const used=rw[rw.length-1].x+rw[rw.length-1].w,dx=Math.max(0,(tw-used)/2),dy=Math.max(0,(th-res.H)/2);rw.forEach(o=>{pos[o.id]={x:o.x+dx,y:o.y+dy,w:o.w,h:o.h}})});res.pos=pos;
+ S.ts=ts;S.tpos=res.pos;S.tH=res.H;S.tw=tw;S.th=th}
+function render(){
+ if(!S)return;const g=$('#bgrid'),tr=$('#tray'),s=S.s;g.innerHTML='';tr.innerHTML='';
+ g.style.width=S.w*s+'px';g.style.height=S.h*s+'px';S.slotEls=new Map();
+ S.shape.forEach(k=>{const [x,y]=k.split(',').map(Number),d=mk('div','sl');d.style.cssText=`left:${x*s}px;top:${y*s}px;width:${s}px;height:${s}px`;
+  if(S.m===2){const z=mk('i');z.style.backgroundImage=`url(tissus/${pad(S.zone.get(k))}.webp)`;d.appendChild(z)}g.appendChild(d);S.slotEls.set(k,d)});
+ S.pieces.forEach(p=>{if(!p.at)return;const el=pieceEl(p,p.rot,s);el.classList.add('pl');el.style.left=p.at.c*s+'px';el.style.top=p.at.r*s+'px';
+  if(S.phase==='play')el.addEventListener('pointerdown',e=>grab(e,p,el));else el.style.cursor='default';g.appendChild(el)});
+ tr.style.width=S.tw+'px';tr.style.height=S.th+'px';
+ S.order.forEach(id=>{const p=S.pieces[id];if(p.at||p.drag)return;const el=pieceEl(p,p.rot,S.ts),q=S.tpos[id];
+  el.classList.add('tp');el.dataset.id=id;el.style.left=(q.x+(q.w-el._w*S.ts)/2)+'px';el.style.top=(q.y+(q.h-el._h*S.ts)/2)+'px';
+  el.addEventListener('pointerdown',e=>grab(e,p,el));tr.appendChild(el)});
+ const left=S.pieces.filter(p=>!p.at).length;$('#hS').textContent=S.phase==='show'?'Regarde bien la courtepointe, puis appuie sur « J’ai mémorisé ».':MECH[S.m].i;
+ $('#pt').firstChild.textContent=S.phase==='show'?'Les pièces arrivent après la mémorisation':`Les pièces (${left})`;
+ ctl()}
+function ctl(){const c=$('#ctl');c.innerHTML='';
+ if(S.phase==='show'){const b=mk('button','btn v','J’ai mémorisé');b.onclick=()=>{S.pieces.forEach(unplace);S.phase='play';plaisir('semis');layout();render()};c.appendChild(b);return}
+ const h=mk('button','btn j s','Coup de pouce');h.onclick=hint;c.appendChild(h);
+ if(S.m===4){const v=mk('button','btn s','Revoir la courtepointe');v.onclick=peek;c.appendChild(v)}}
+function hint(){if(!S||S.won)return;const cand=S.pieces.filter(p=>!p.at);if(!cand.length)return;const p=cand[Math.floor(Math.random()*cand.length)];S.hints++;S.errors+=.5;
+ p.sol.forEach(c=>{const e=S.slotEls.get(K(c[0],c[1]));if(e)e.classList.add('hint')});const te=document.querySelector(`.tp[data-id="${p.id}"]`);if(te)te.classList.add('pulse');
+ toast(S.rotOK?'Cette pièce va ici : tourne-la si besoin':'Cette pièce va ici');
+ setTimeout(()=>{S.slotEls&&S.slotEls.forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.pulse').forEach(e=>e.classList.remove('pulse'))},2400)}
+function peek(){if(!S||S.won||S.peek)return;S.peek=true;S.errors+=1;const g=$('#bgrid'),ov=mk('div','peek');ov.style.cssText=`width:${S.w*S.s}px;height:${S.h*S.s}px`;
+ S.pieces.forEach(p=>{const el=pieceEl(p,0,S.s);el.style.left=p.solAt.c*S.s+'px';el.style.top=p.solAt.r*S.s+'px';ov.appendChild(el)});g.appendChild(ov);
+ setTimeout(()=>{ov.remove();S.peek=false},3000)}
+function grab(e,p,el){
+ if(!S||S.won||S.phase!=='play')return;e.preventDefault();
+ const rc=el.getBoundingClientRect(),fx=(e.clientX-rc.left)/rc.width,fy=(e.clientY-rc.top)/rc.height,x0=e.clientX,y0=e.clientY,wasPlaced=!!p.at;let ghost=null,moved=false,gw=0,gh=0;
+ const gpos=ev=>({l:ev.clientX-fx*gw,t:ev.clientY-fy*gh});
+ const clearPrev=()=>S.slotEls.forEach(d=>d.classList.remove('prev'));
+ const mv=ev=>{
+  if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){moved=true;if(wasPlaced){unplace(p);S.errors+=.5}p.drag=true;ghost=pieceEl(p,p.rot,S.s);ghost.classList.add('gh');gw=ghost._w*S.s;gh=ghost._h*S.s;document.body.appendChild(ghost);render()}
+  if(ghost){const q=gpos(ev);ghost.style.left=q.l+'px';ghost.style.top=q.t+'px';clearPrev();const sn=snap(p,q.l,q.t);if(sn)rotCells(p.base,p.rot).forEach(c=>{const d=S.slotEls.get(K(sn.c+c[0],sn.r+c[1]));if(d)d.classList.add('prev')})}};
+ const up=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+  if(!moved){if(wasPlaced){unplace(p);S.errors+=.5}else if(S.rotOK){p.rot=(p.rot+1)&3}render();return}
+  const q=gpos(ev);ghost.remove();clearPrev();p.drag=false;const sn=snap(p,q.l,q.t);
+  if(sn){place(p,sn.c,sn.r);plaisir('semis');geste('patrimoine','pièce cousue',0);
+   const left=S.pieces.filter(x=>!x.at).length;if(left===1)plaisir('presque')}
+  else{const br=$('#bgrid').getBoundingClientRect(),cx=q.l+gw/2,cy=q.t+gh/2;
+   if(cx>br.left&&cx<br.right&&cy>br.top&&cy<br.bottom){S.errors+=1;const fxx=(q.l-br.left)/S.s,fyy=(q.t-br.top)/S.s,cells=rotCells(p.base,p.rot),c0=Math.round(fxx),r0=Math.round(fyy);
+    const inside=cells.every(z=>S.shape.has(K(c0+z[0],r0+z[1]))&&!S.occ.has(K(c0+z[0],r0+z[1])));
+    toast(S.enforce&&inside?'Ce n’est pas le bon tissu pour cette zone':'La pièce ne rentre pas ici');
+    cells.forEach(z=>{const d=S.slotEls.get(K(c0+z[0],r0+z[1]));if(d){d.classList.add('bad');setTimeout(()=>d.classList.remove('bad'),500)}})}}
+  render();
+  if(S.occ.size===S.shape.size&&!S.won){S.won=true;const n=S.pieces.length,e=S.errors;setTimeout(()=>S.cb(e<=n*.35?3:e<=n*1.1?2:1,`${n} pièces cousues`),650)}};
+ window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}
+let CUR=null,relayout=null;
+window.addEventListener('resize',()=>{if(relayout)relayout()});
+const landscape=()=>$('#game').clientWidth>$('#game').clientHeight*1.1;
+function startLevel(L,cb){
+ S=makeLevel(L);S.cb=cb;const b=$('#board');b.innerHTML='<div class="panel" id="pb"><em>Courtepointe</em><div id="bgrid"></div></div><div class="panel" id="pt"><em>Les pièces</em><div id="tray"></div></div>';
+ if(S.phase==='show')S.pieces.forEach(p=>place(p,p.solAt.c,p.solAt.r));
+ relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';$('#pb').style.flex=l?'1 1 58%':'1 1 60%';$('#pt').style.flex=l?'0 0 40%':'0 0 36%';requestAnimationFrame(()=>{layout();render()})};
+ relayout()}
+const BUILD=[0,1,2,3,4].map(()=>startLevel);
+const MECH=[
+ {n:"Coudre la courtepointe",i:"Fais glisser chaque pièce de tissu pour recouvrir toute la couverture, sans trou."},
+ {n:"Pièces à tourner",i:"Touche une pièce pour la tourner, puis glisse-la à sa place."},
+ {n:"Les bons tissus",i:"Chaque zone pâle montre son tissu : pose la bonne pièce dessus."},
+ {n:"Les trous du tapis",i:"La couverture est abîmée sur les bords : épouse sa forme avec les pièces."},
+ {n:"Courtepointe de mémoire",i:"Observe la courtepointe, puis recouds-la de mémoire."}
+];
+
+/* ---------- navigation ---------- */
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='levels')buildLevels()}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
+function refreshMenu(){$('#tot').innerHTML=`★ ${totalStars()} / ${NL*3} &nbsp;·&nbsp; Niveau ${SAVE.last}`}
+let tabP=0;
+function buildLevels(){const tb=$('#tabs');tb.innerHTML='';for(let p=0;p<5;p++){const bt=mk('button','btn s'+(p===tabP?' on':''),`${p*30+1}-${p*30+30}`);bt.onclick=()=>{tabP=p;buildLevels()};tb.appendChild(bt)}
+ const g=$('#lgrid');g.innerHTML='';for(let L=tabP*30+1;L<=tabP*30+30;L++){const t=mk('button','tile');const st=SAVE.stars[L]||0;t.innerHTML=svgOf(ALL[(L*7)%ALL.length])+`<span>${L}</span><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i>`;t.onclick=()=>start(L);g.appendChild(t)}}
+function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Niveau ${L} · ${MECH[mechOf(L)].n}`;$('#hS').textContent=MECH[mechOf(L)].i;updLc();
+ BUILD[mechOf(L)](L,(stars,info)=>end(L,stars,info))}
+function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
+function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
+function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
+function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien','courtepointe terminée',1);plaisir('livraison');
+ const f=FACTS[(L-1)%FACTS.length];
+ $('#mc').innerHTML=`<h3>Courtepointe terminée !</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
+ $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
+$('#bPlay').onclick=()=>start(Math.min(NL,SAVE.last||1));
+$('#bLevels').onclick=()=>{tabP=Math.floor(((SAVE.last||1)-1)/30);go('levels')};
+$('#bBack').onclick=()=>{tabP=Math.floor((CUR-1)/30);go('levels')};
+$('#bInfo').onclick=()=>{$('#mc').innerHTML=`<h3>La courtepointe</h3>`+FACTS.slice(0,6).map(f=>`<p class="fact" style="margin:6px 0"><b>${f[0]}.</b> ${f[1]}</p>`).join('')+`<div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+$('#bGard').onclick=()=>{const G=gard();$('#mc').innerHTML='';$('#modal').classList.add('on');
+ if(G&&G.afficherBilan){try{G.afficherBilan($('#mc'),()=>$('#modal').classList.remove('on'));return}catch(e){}}
+ $('#mc').innerHTML=`<h3>Ce que j'ai protégé</h3><p>Chaque courtepointe cousue fait revivre un geste de couture.</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1500)}
+function confetti(){for(let i=0;i<46;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
+
+/* ---------- letchi précieux : toutes les 3 à 5 minutes de jeu ---------- */
+let playSec=0,nextL=180+Math.random()*120;
+function spawnLetchi(){if(document.querySelector('.letchi'))return;const e=mk('div','letchi',LETCHI);e.style.top=(18+Math.random()*40)+'vh';
+ const take=ev=>{ev.preventDefault();addLetchis(1);e.remove();toast('Letchi précieux trouvé ! +1');confetti();geste('richesse','letchi précieux ramassé',1)};e.addEventListener('pointerdown',take);document.body.appendChild(e);setTimeout(()=>e.remove(),11500)}
+setInterval(()=>{if($('#game').classList.contains('on')&&!document.hidden&&!$('#modal').classList.contains('on')){playSec++;if(playSec>=nextL){playSec=0;nextL=180+Math.random()*120;spawnLetchi()}}},1000);
+window.__tapis={spawnLetchi,start,get S(){return S}};
+
+/* ---------- init ---------- */
+if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
+(function(){const r=mul(2026),sh=makeShape(r,5,3,0),pt=partition(r,sh,3,3),fb=shuffle(r,ALL),s=Math.max(30,Math.min(52,Math.min(innerWidth,innerHeight)*.075));
+ const box=mk('div','');box.style.cssText=`position:relative;width:${5*s}px;height:${3*s}px;margin:0 auto`;
+ pt.forEach((cells,i)=>{const base=norm(cells);let mx=1e9,my=1e9;cells.forEach(c=>{mx=Math.min(mx,c[0]);my=Math.min(my,c[1])});const el=pieceEl({base,fab:fb[i].i},0,s);el.style.left=mx*s+'px';el.style.top=my*s+'px';el.style.cursor='default';box.appendChild(el)});$('#hero').appendChild(box)})();
+/* KwFX Plaisir : écho au toucher et petites victoires, sans son (?plaisir=0 coupe) */
+let RFX=null,LX=innerWidth/2,LY=innerHeight/2;
+addEventListener('pointerdown',e=>{LX=e.clientX;LY=e.clientY},true);
+const FXP={joue(n,o){try{RFX&&RFX.joue(n,o)}catch(e){}},evenement(t,o){try{RFX&&RFX.evenement(t,o)}catch(e){}}};
+function plaisir(m){try{const P=window.KwFX_PLAISIR;if(P&&RFX)P.celebrer(FXP,m,LX,LY)}catch(e){}}
+try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR){
+ const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
+ RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'tapis-mendiant-3',manga:0,conteneur:fxd,collection:false,bonusRares:false});
+ if(RFX&&RFX.opt)RFX.opt.sons=false;
+ window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
+gard();refreshMenu();
+const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
+</script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body>
+</html>

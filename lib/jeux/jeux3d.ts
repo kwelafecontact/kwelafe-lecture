@@ -98,6 +98,7 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "pirates-des-mascareignes", titre: "Pirates des Mascareignes", image: "/jeux-3d/pirates-des-mascareignes/vignette.webp", accroche: "Pirates, pêche et aventure vus du dessus, sur les vraies côtes des Mascareignes.", emoji: "🏴‍☠️", fond: "linear-gradient(135deg,#2a7ab0,#0a3a5a 60%,#e8b84a)" },
   { id: "si-mwin-lete", titre: "Si mwin lété… mwin soré…", image: "/jeux-3d/si-mwin-lete/vignette.webp", accroche: "Devinettes façon « Qui est-ce ? » : 150 cartes, 3 indices progressifs, 3 cœurs.", emoji: "❓", fond: "linear-gradient(135deg,#f6b8d0,#8a4a9a 60%,#2a1a4a)" },
   { id: "tapis-mendiant", titre: "Tapis mendiant", image: "/jeux-3d/tapis-mendiant/vignette.webp", accroche: "Puzzle et memory autour du patchwork créole : coudre, mémoriser, retrouver les tissus.", emoji: "🧵", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
+  { id: "tapis-mendiant-3", titre: "Tapis mendiant 3", image: "/jeux-3d/tapis-mendiant-3/vignette.webp", accroche: "La courtepointe : recouvre la couverture avec des pièces de tissu à glisser et à tourner.", emoji: "🧵", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
   { id: "tapis-mendiant-2", titre: "Tapis mendiant 2", image: "/jeux-3d/tapis-mendiant-2/vignette.webp", accroche: "Le jardin de grand-mère : coudre des rosettes d’hexagones de tissu, memory en nid d’abeille.", emoji: "🌸", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
 ];
 
