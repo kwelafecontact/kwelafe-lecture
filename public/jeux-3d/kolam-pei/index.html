@@ -104,6 +104,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 
 #ctl .btn{position:relative}#ctl .btn .q{position:absolute;right:2px;bottom:0;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000}
 
+#info .verse{margin-top:10px;font:italic 15px/1.5 Georgia,serif;color:#7a3b12}#info .verse span{transition:opacity 1s}
+
 </style>
 </head>
 <body>
@@ -189,14 +191,19 @@ const starsOf=(e,n)=>e<=n*.35?3:e<=n*1.1?2:1;
 /* Kolam péi : on choisit une couleur et on verse la poudre dans chaque partie du kolam (KwFX_KOLAM, chargé à la demande). */
 let S=null;
 const NOMS=['fete','soleil','lagon','letchi'];
+const TWISTS=['','melange','vent','miroir','melange+vent'];
+const TNOM={'':'','melange':'Le mélange','vent':'Le souffle du vent','miroir':'Le miroir','melange+vent':'Le mélange et le vent'};
+const TCONS={'':'','melange':'Certaines parties ont un petit point de deux couleurs : verse les deux, l’une après l’autre, pour les mêler.','vent':'Quand de fines lignes blanches apparaissent à gauche, le vent se lève : il emporte la poudre à moitié versée. Attends qu’il passe.','miroir':'Une partie versée se répète en miroir sur la partie qui lui fait face : choisis bien ta couleur.','melange+vent':'Deux couleurs à mêler pour certaines parties, et le vent qui se lève de temps en temps.'};
+const VERS=[['À l’aube, la poudre de riz','offre un festin aux fourmis du seuil.'],['Un pétale de lumière naît','sous le doigt qui lâche le sable.'],['La maison s’éveille','et le seuil se pare de couleurs.'],['Chaque grain tombe comme une pluie fine','et dessine le chemin des visiteurs.'],['Le vent efface, la main recommence :','c’est ainsi que vivent les jardins de seuil.'],['Le jaune garde le soleil,','le rouge garde la fête.'],['Au bout de la ruelle, une lampe','attend le dessin du matin.'],['On ne garde pas le kolam,','on garde le geste qui le fait naître.'],['Les couleurs se parlent à voix basse','dans le creux de chaque pétale.'],['Quand la pluie viendra, nous serons déjà','là, avec le sable et la patience.']];
 function make(L){const m=mechOf(L),t=tierOf(L),pet=5+Math.min(3,Math.floor(t/8));
- return{L,m,t,petales:pet,palette:NOMS[L%NOMS.length],pre:m===1?.5:0,memoire:m===2?Math.max(2200,6500-t*140):0,ordre:m===3,quota:m===4,won:false,errors:0,n:28+pet*4}}
+ const tw=TWISTS[Math.floor((L-1)/5)%5];
+ return{L,m,t,tw,verse:VERS[(L-1)%VERS.length],petales:pet,melange:tw.includes('melange'),vent:tw.includes('vent')?(Math.max(7000,13000-t*140)/1000):0,miroir:tw==='miroir',palette:NOMS[L%NOMS.length],pre:m===1?.5:0,memoire:m===2?Math.max(2200,6500-t*140):0,ordre:m===3,quota:m===4,won:false,errors:0,n:28+pet*4}}
 function chargerKolam(cb){if(window.KwFX_KOLAM)return cb();const sc=document.createElement('script');sc.src='kwelafe-fx-kolam.js';sc.onload=cb;sc.onerror=()=>cb();document.head.appendChild(sc)}
 const CONSIGNE=['Choisis une couleur, puis pose le doigt sur une partie en pointillé et laisse la poudre s’y verser : la couleur à poser apparaît en fantôme.','La moitié du kolam est déjà versée : remplis l’autre moitié avec les bonnes couleurs.','Les couleurs fantômes s’effacent vite : retiens-les, ou touche « Coup de pouce » pour les revoir.','Une seule partie attend sa poudre à la fois : suis le fantôme, de l’extérieur vers le centre.','La poudre est comptée : chaque couleur a sa réserve, verse-la au bon endroit.'];
 function coloriage(){const w=$('#pb');if(!w||!window.KwFX_KOLAM){setTimeout(()=>{S.won=true;S.cb(3,'poudre versée')},900);return}
  const r=w.getBoundingClientRect(),n=Math.max(200,Math.round(Math.min(r.width,r.height)-58)),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
- const maj=e=>{$('#info').innerHTML=CONSIGNE[S.m]+'<br><b>'+e.poses+' / '+e.total+' parties remplies</b>'};
- const col=KwFX_KOLAM.coloriage(cv,{petales:S.petales,graine:S.L,palette:S.palette,pre:S.pre,memoire:S.memoire,ordre:S.ordre,quota:S.quota,
+ const maj=e=>{const k=e.poses/e.total,v=S.verse;$('#info').innerHTML=CONSIGNE[S.m]+(S.tw?'<br><i>'+TNOM[S.tw]+' : '+TCONS[S.tw]+'</i>':'')+'<br><b>'+e.poses+' / '+e.total+' parties remplies</b><div class="verse"><span>'+(k>=.01||e.fini?v[0]:'&nbsp;')+'</span><br><span>'+(k>=.5?v[1]:'&nbsp;')+'</span></div>'};
+ const col=KwFX_KOLAM.coloriage(cv,{petales:S.petales,graine:S.L,palette:S.palette,pre:S.pre,memoire:S.memoire,melange:S.melange,vent:S.vent,miroir:S.miroir,poesie:true,souffle:ph=>{if(ph==='annonce')toast('Le vent se lève…');if(ph==='souffle')toast('Le vent a emporté la poudre à moitié versée');},ordre:S.ordre,quota:S.quota,
   progres:e=>{maj(e);plaisir('semis')},
   stocks:st=>{if(S.pal)S.pal.forEach((b,i)=>{const q=b.querySelector('.q');if(q)q.textContent=st[i]})},
   epuise:()=>toast('Réserve vide : un peu de poudre en plus !'),
@@ -215,7 +222,7 @@ function startLevel(L,cb){
 function next(){if(!S||S.won)return null;
  if(!S.col)return{k:'wait',ms:300};const c=S.col.prochain();if(!c)return{k:'wait',ms:300};
  if(S.col.choix()!==c.couleur)return{k:'tap',at:ctr(S.pal[c.couleur])};
- const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y]],hold:1800}}
+ const cv=$('#kbloom').getBoundingClientRect(),f=cv.width/S.col.taille,X=cv.left+c.x*f,Y=cv.top+c.y*f,j=c.echelle*f*.015;return{k:'path',pts:[[X,Y],[X+j,Y],[X,Y+j],[X-j,Y],[X,Y]],hold:1700}}
 const MECH=[
  {n:"La poudre guidée",i:"Choisis une couleur et verse la poudre dans chaque partie du kolam."},
  {n:"La moitié versée",i:"La moitié du kolam est déjà colorée : verse la poudre de l’autre moitié."},

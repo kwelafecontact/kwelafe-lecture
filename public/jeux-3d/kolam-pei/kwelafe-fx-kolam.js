@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.2', TAU = Math.PI * 2;
+  var VERSION = '1.3', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -191,24 +191,43 @@
   /* coloriage(canvas, { petales, graine, palette, fin, progres }) : rend { couleurs, choisir(i), etat(), prochain(), arreter() }. */
   function coloriage(canvas, o) {
     o = o || {}; var G = regions(o), ctx = canvas.getContext('2d'), W = canvas.width, cx = W / 2, R = W * .46, couleurs = [], sel = 0, ptr = null, sale = true, fini = false, raf = 0, derniere = 0, buf = null, bctx = null, rev = 0, plein = null;
-    G.forEach(function (g) { if (couleurs.indexOf(g.couleur) < 0) couleurs.push(g.couleur); g.pose = null; g.fill = null; g.rmax = R * (g.r1 + g.l) * 1.15; });
+    G.forEach(function (g) { if (couleurs.indexOf(g.couleur) < 0) couleurs.push(g.couleur); g.pose = null; g.fill = null; g.couches = []; g.cibles = [g.couleur]; g.rmax = R * (g.r1 + g.l) * 1.15; });
+    /* mélange : une partie sur trois demande deux couleurs versées l'une après l'autre (l'ordre est libre) */
+    if (o.melange && couleurs.length > 1) G.forEach(function (g, i) { if (i % 3 === 1) { var k = couleurs.indexOf(g.couleur); g.cibles = [g.couleur, couleurs[(k + 1) % couleurs.length]]; } });
+    function ok(g) {
+      if (g.cibles.length === 1) return g.pose === g.couleur;
+      if (g.couches.length !== g.cibles.length) return false;
+      var a = g.couches.slice().sort().join(), b = g.cibles.slice().sort().join(); return a === b;
+    }
+    function manque(g) { var r = g.cibles.slice(); g.couches.forEach(function (c) { var i = r.indexOf(c); if (i >= 0) r.splice(i, 1); }); return r; }
+    var grains = [], motes = [], ondes = [], vent = { phase: 0, t: o.vent ? o.vent * .6 : 0, fil: [] }, tAmb = 0;
+    if (o.poesie) for (var im = 0; im < 16; im++) motes.push({ x: Math.random() * W, y: Math.random() * W, v: .3 + Math.random() * .7, ph: Math.random() * 6.28, r: 1.2 + Math.random() * 2.4 });
     var erreurs = 0, stock = {}, voile = 0, tFant = 0, rappelJusque = 0;
     /* options : pre (part des parties déjà remplies, 0 à 1), ordre (une seule partie à la fois), memoire (ms avant que les couleurs fantômes s'effacent), quota (poudre comptée) */
-    var nPre = Math.min(G.length - 2, Math.floor(G.length * (o.pre || 0))), ordreP = []; G.forEach(function (g, i) { if (i % 2 === 0) ordreP.push(g); }); G.forEach(function (g, i) { if (i % 2) ordreP.push(g); }); for (var ip = 0; ip < nPre; ip++) ordreP[ip].pose = ordreP[ip].couleur;
-    if (o.quota) couleurs.forEach(function (c) { stock[c] = G.filter(function (g) { return g.couleur === c && !g.pose; }).length + 3; });
-    function suivante() { for (var i = 0; i < G.length; i++) if (G[i].pose !== G[i].couleur) return G[i]; return null; }
+    var nPre = Math.min(G.length - 2, Math.floor(G.length * (o.pre || 0))), ordreP = []; G.forEach(function (g, i) { if (i % 2 === 0) ordreP.push(g); }); G.forEach(function (g, i) { if (i % 2) ordreP.push(g); }); for (var ip = 0; ip < nPre; ip++) { ordreP[ip].pose = ordreP[ip].couleur; ordreP[ip].couches = ordreP[ip].cibles.slice(); }
+    if (o.quota) couleurs.forEach(function (c) { stock[c] = G.filter(function (g) { return g.cibles.indexOf(c) >= 0 && !ok(g); }).length + 3; });
+    function suivante() { for (var i = 0; i < G.length; i++) if (!ok(G[i])) return G[i]; return null; }
     if (typeof document !== 'undefined') { buf = document.createElement('canvas'); buf.width = buf.height = W; bctx = buf.getContext('2d'); }
     function dessus(x, y) { for (var i = G.length - 1; i >= 0; i--) { tracer(ctx, G[i], R, cx); if (ctx.isPointInPath(x, y)) return G[i]; } return null; }
     function verser(x, y, force) {
-      var g = dessus(x, y); if (!g || fini) return; var c = couleurs[sel]; if (g.pose === c) return;
+      var g = dessus(x, y); if (!g || fini) return; var c = couleurs[sel]; if (ok(g) || (g.cibles.length === 1 && g.pose === c)) return;
       if (o.ordre && g !== suivante()) return;
       if (!g.fill || g.fill.c !== c) {
         if (o.quota) { if (stock[c] <= 0) { stock[c] += 2; if (o.epuise) o.epuise(couleurs.indexOf(c)); } stock[c]--; if (o.stocks) o.stocks(couleurs.map(function (k) { return stock[k]; })); }
         g.fill = { x: x, y: y, c: c, p: 0 };
       } g.fill.p = Math.min(1, g.fill.p + force); sale = true; verifier(g);
     }
-    function verifier(g) { if (g.fill && g.fill.p >= 1) { if (g.fill.c !== g.couleur) erreurs++; g.pose = g.fill.c; g.fill = null; if (o.progres) o.progres(etat()); if (G.every(function (h) { return h.pose === h.couleur; })) terminer(); } }
-    function etat() { var n = G.filter(function (h) { return h.pose === h.couleur; }).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs }; }
+    function poser(g, c, x, y) {
+      g.pose = c; g.couches.push(c); if (g.couches.length > g.cibles.length) g.couches.shift();
+      if (g.cibles.length === 1 ? c !== g.couleur : (g.couches.length === g.cibles.length && !ok(g))) erreurs++;
+      ondes.push({ x: x, y: y, t: 0, c: c });
+    }
+    function miroir(g) {
+      if (!o.miroir || g.type === 'disque') return;
+      for (var i = 0; i < G.length; i++) { var h = G[i]; if (h !== g && h.type === g.type && h.nom === g.nom && h.r0 === g.r0 && !ok(h) && Math.abs(((h.rot - g.rot - Math.PI) % TAU + TAU * 1.5) % TAU - Math.PI) < .02 && h.cibles.length === 1) { poser(h, g.pose, cx + Math.cos(h.rot) * R * (h.r0 + h.r1) / 2, cx + Math.sin(h.rot) * R * (h.r0 + h.r1) / 2); return; } }
+    }
+    function verifier(g) { if (g.fill && g.fill.p >= 1) { var fx = g.fill.x, fy = g.fill.y; poser(g, g.fill.c, fx, fy); g.fill = null; miroir(g); if (o.progres) o.progres(etat()); if (G.every(ok)) terminer(); } }
+    function etat() { var n = G.filter(ok).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs }; }
     function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette }); sale = true; }
     function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; }
     function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} verser(q[0], q[1], 0); e.preventDefault(); }
@@ -220,32 +239,58 @@
       var c = bctx || ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W);
       G.forEach(function (g) {
         tracer(c, g, R, cx);
-        if (g.pose) { c.fillStyle = g.pose; c.fill(); }
-        else { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.fillStyle = g.couleur; c.fill(); c.restore(); }
+        if (g.pose) { c.fillStyle = g.cibles.length > 1 && g.couches.length > 1 ? g.couches[0] : g.pose; c.fill(); if (g.cibles.length > 1 && g.couches.length > 1) { c.save(); c.globalAlpha = .55; c.fillStyle = g.couches[1]; c.fill(); c.restore(); } }
+        if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.fillStyle = g.couleur; c.fill(); if (g.cibles.length > 1) { c.globalAlpha = .6; c.fillStyle = g.cibles[1]; c.beginPath(); c.arc(cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .035, 0, TAU); c.fill(); } c.restore(); }
         if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); c.fillStyle = g.fill.c; c.beginPath(); c.arc(g.fill.x, g.fill.y, g.fill.p * g.rmax, 0, TAU); c.fill(); c.restore(); tracer(c, g, R, cx); }
-        if (!g.pose) { c.save(); c.setLineDash([R * .02, R * .028]); c.lineWidth = Math.max(1.5, R * .006); c.strokeStyle = '#ffffffcc'; c.stroke(); c.restore(); }
+        if (!ok(g)) { c.save(); c.setLineDash([R * .02, R * .028]); c.lineWidth = Math.max(1.5, R * .006); c.strokeStyle = '#ffffffcc'; c.stroke(); c.restore(); }
       });
       if (bctx) {
         var gr = grain(); if (gr) { bctx.save(); bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = bctx.createPattern(gr, 'repeat'); bctx.fillRect(0, 0, W, W); bctx.restore(); }
         ctx.clearRect(0, 0, W, W); ctx.drawImage(buf, 0, 0);
       }
     }
+    /* couche poétique : filet de poudre qui tombe, lucioles de seuil, ondes de lumière, souffle du vent */
+    function couche(dt, verse) {
+      tAmb += dt; var i;
+      ctx.save();
+      for (i = 0; i < motes.length; i++) { var m = motes[i]; m.y -= m.v * dt * W * .02; m.x += Math.sin(tAmb * .8 + m.ph) * dt * W * .02; if (m.y < -10) { m.y = W + 10; m.x = Math.random() * W; }
+        ctx.globalAlpha = (.25 + .25 * Math.sin(tAmb * 1.6 + m.ph)) ; ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = '#ffd34e'; ctx.shadowBlur = m.r * 4; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill(); }
+      ctx.shadowBlur = 0;
+      for (i = grains.length - 1; i >= 0; i--) { var gr = grains[i]; gr.y += gr.vy * dt; if (gr.y >= gr.cible) { grains.splice(i, 1); continue; } ctx.globalAlpha = .95; ctx.fillStyle = gr.c; ctx.beginPath(); ctx.arc(gr.x, gr.y, gr.r, 0, TAU); ctx.fill(); }
+      for (i = ondes.length - 1; i >= 0; i--) { var on = ondes[i]; on.t += dt; if (on.t > 1.1) { ondes.splice(i, 1); continue; } ctx.globalAlpha = .5 * (1 - on.t / 1.1); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = R * .012; ctx.beginPath(); ctx.arc(on.x, on.y, R * .05 + on.t * R * .22, 0, TAU); ctx.stroke(); }
+      if (vent.phase === 1) { ctx.globalAlpha = .18 + .12 * Math.sin(tAmb * 9); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; for (i = 0; i < 6; i++) { var yy = (i + .5) * W / 6 + Math.sin(tAmb * 2 + i) * 6; ctx.beginPath(); ctx.moveTo(W * .02, yy); ctx.lineTo(W * .14, yy); ctx.stroke(); } }
+      for (i = vent.fil.length - 1; i >= 0; i--) { var f = vent.fil[i]; f.x += f.v * dt; if (f.x > W + f.l) { vent.fil.splice(i, 1); continue; } ctx.globalAlpha = .45; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.x - f.l, f.y); ctx.lineTo(f.x, f.y); ctx.stroke(); }
+      ctx.restore();
+    }
     function image(t) {
       var dt = derniere ? Math.min(.05, (t - derniere) / 1000) : 0; derniere = t;
       if (o.memoire && !fini && (Math.abs(Date.now() - tFant) < 60 || Math.abs(Date.now() - rappelJusque) < 60)) sale = true;
-      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 1.5)); sale = true; verifier(g); } }
+      var verse = false;
+      if (ptr && !fini) { var g = dessus(ptr[0], ptr[1]); if (g && g.fill) { verse = true; g.fill.p = Math.min(1, g.fill.p + dt / (o.duree || 1.5)); sale = true;
+        for (var ng = 0; ng < 3; ng++) grains.push({ x: ptr[0] + (Math.random() - .5) * R * .05, y: ptr[1] - R * (.18 + Math.random() * .12), vy: R * (.9 + Math.random() * .7), c: g.fill.c, r: R * (.004 + Math.random() * .004), cible: ptr[1] + (Math.random() - .5) * R * .03 });
+        verifier(g); } }
+      if (o.vent && !fini) {
+        vent.t += dt;
+        if (vent.phase === 0 && vent.t > o.vent) { vent.phase = 1; vent.t = 0; if (o.souffle) o.souffle('annonce'); }
+        else if (vent.phase === 1 && vent.t > 2) { vent.phase = 2; vent.t = 0; if (o.souffle) o.souffle('souffle'); G.forEach(function (h) { if (h.fill) { h.fill.p *= .35; sale = true; } }); for (var iv = 0; iv < 26; iv++) vent.fil.push({ x: -R * .1, y: Math.random() * W, v: W * (1.1 + Math.random()), l: R * (.1 + Math.random() * .2) }); }
+        else if (vent.phase === 2 && vent.t > .9) { vent.phase = 0; vent.t = 0; if (o.souffle) o.souffle('calme'); }
+      }
+      var anim = grains.length || ondes.length || motes.length || vent.fil.length || vent.phase === 1;
       if (fini) {
         rev = Math.min(1, rev + dt / .8); ctx.clearRect(0, 0, W, W); plein.dessiner(ctx, 1); ctx.globalAlpha = 1;
         if (rev >= 1) { raf = 0; if (o.fin) setTimeout(o.fin, 500); return; }
-      } else if (sale) { peindreTout(); sale = false; }
+      } else if (sale || anim) {
+        if (sale) { peindreTout(); sale = false; }
+        if (anim && bctx) { ctx.clearRect(0, 0, W, W); ctx.drawImage(buf, 0, 0); couche(dt, verse); }
+      }
       raf = global.requestAnimationFrame(image);
     }
     tFant = Date.now() + (o.memoire || 0); raf = global.requestAnimationFrame(image);
     function indice() { rappelJusque = Date.now() + 3000; sale = true; setTimeout(function () { sale = true; }, 3100); }
     function prochain() {
-      for (var i = 0; i < G.length; i++) { var g = G[i]; if (g.pose !== g.couleur) {
+      for (var i = 0; i < G.length; i++) { var g = G[i]; if (!ok(g)) {
         var a = g.type === 'disque' ? [cx, cx] : [cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2];
-        return { couleur: couleurs.indexOf(g.couleur), x: a[0], y: a[1], echelle: R }; } }
+        return { couleur: couleurs.indexOf(manque(g)[0] || g.couleur), x: a[0], y: a[1], echelle: R }; } }
       return null;
     }
     return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, indice: indice, stocks: function () { return couleurs.map(function (k) { return stock[k]; }); }, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
