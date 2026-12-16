@@ -1,5 +1,5 @@
 /*!
- * KwFX Kolam v1.6 « Lapoud » (16 décembre 2026)
+ * KwFX Kolam v1.7 « Lapoud » (16 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Dessin de poudre colorée au sol, à la façon des kolams et rangolis : pétales pointus en couches, feuilles nervurées,
@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.6', TAU = Math.PI * 2;
+  var VERSION = '1.7', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -222,9 +222,31 @@
     function manque(g) { var r = g.cibles.slice(); g.couches.forEach(function (c) { var i = r.indexOf(c); if (i >= 0) r.splice(i, 1); }); return r; }
     var grains = [], eclats = [], motes = [], ondes = [], vent = { phase: 0, t: o.vent ? o.vent * .6 : 0, fil: [] }, tAmb = 0;
     if (o.poesie) for (var im = 0; im < 16; im++) motes.push({ x: Math.random() * W, y: Math.random() * W, v: .3 + Math.random() * .7, ph: Math.random() * 6.28, r: 1.2 + Math.random() * 2.4 });
+    /* traçage à la craie (option trace) : avant de verser la poudre, on cerne la partie avec de la farine blanche en glissant le doigt sur ses points de repère (les pulli) */
+    function ordrePts(g) {
+      var pts = [], i, t, u;
+      if (g.type === 'disque') { for (i = 0; i < 32; i++) pts.push([cx + Math.cos(i / 32 * TAU) * g.r1 * R, cx + Math.sin(i / 32 * TAU) * g.r1 * R]); return pts; }
+      var r0 = g.r0 * R, r1 = g.r1 * R, l = g.l * R, m = r0 + (r1 - r0) * .35, m2 = r0 + (r1 - r0) * .82, ca = Math.cos(g.rot), sa = Math.sin(g.rot);
+      function B(a, b, c2, d, k) { u = 1 - k; return u * u * u * a + 3 * u * u * k * b + 3 * u * k * k * c2 + k * k * k * d; }
+      function P(x, y) { pts.push([cx + x * ca - y * sa, cx + x * sa + y * ca]); }
+      for (i = 0; i < 14; i++) { t = i / 14; P(B(r0, m, m2, r1, t), B(0, -l * 1.15, -l * .95, 0, t)); }
+      for (i = 0; i < 14; i++) { t = i / 14; P(B(r1, m2, m, r0, t), B(0, l * .95, l * 1.15, 0, t)); }
+      return pts;
+    }
+    G.forEach(function (g) { g.traced = !o.trace; if (o.trace) { g.pts = ordrePts(g); g.done = g.pts.map(function () { return false; }); } });
+    function dseg(q, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? borne(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2, 0, 1) : 0; return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy); }
+    function marquer(a, b) {
+      var chg = false;
+      G.forEach(function (g) {
+        if (g.traced || fini || (o.ordre && g !== suivante())) return;
+        g.pts.forEach(function (q, i) { if (!g.done[i] && dseg(q, a, b) < R * .05) { g.done[i] = true; chg = true; if (eclats.length < 80) for (var e2 = 0; e2 < 2; e2++) eclats.push({ x: q[0], y: q[1], vx: (Math.random() - .5) * R * .2, vy: -R * (.05 + Math.random() * .1), t: 0, vie: .3, c: '#fffbe9', r: R * .004 }); } });
+        if (g.done.every(Boolean)) { g.traced = true; var ce = centre(g); ondes.push({ x: ce[0], y: ce[1], t: 0, c: '#fff' }); g.flash = .3; if (o.progres) o.progres(etat()); }
+      });
+      if (chg) sale = true;
+    }
     var erreurs = 0, stock = {}, voile = 0, tFant = 0, rappelJusque = 0;
     /* options : pre (part des parties déjà remplies, 0 à 1), ordre (une seule partie à la fois), memoire (ms avant que les couleurs fantômes s'effacent), quota (poudre comptée) */
-    var nPre = Math.min(G.length - 2, Math.floor(G.length * (o.pre || 0))), ordreP = []; G.forEach(function (g, i) { if (i % 2 === 0) ordreP.push(g); }); G.forEach(function (g, i) { if (i % 2) ordreP.push(g); }); for (var ip = 0; ip < nPre; ip++) { ordreP[ip].pose = ordreP[ip].couleur; ordreP[ip].couches = ordreP[ip].cibles.slice(); }
+    var nPre = Math.min(G.length - 2, Math.floor(G.length * (o.pre || 0))), ordreP = []; G.forEach(function (g, i) { if (i % 2 === 0) ordreP.push(g); }); G.forEach(function (g, i) { if (i % 2) ordreP.push(g); }); for (var ip = 0; ip < nPre; ip++) { ordreP[ip].pose = ordreP[ip].couleur; ordreP[ip].couches = ordreP[ip].cibles.slice(); ordreP[ip].traced = true; }
     if (o.quota) couleurs.forEach(function (c) { stock[c] = G.filter(function (g) { return g.cibles.indexOf(c) >= 0 && !ok(g); }).length + 3; });
     /* le contour de la partie (points en coordonnées du canvas) : sert à savoir jusqu'où la poudre doit aller, pour qu'elle arrive au bord exactement quand le versement se termine */
     function contour(g) {
@@ -243,7 +265,7 @@
     if (typeof document !== 'undefined') { buf = document.createElement('canvas'); buf.width = buf.height = W; bctx = buf.getContext('2d'); }
     function dessus(x, y) { for (var i = G.length - 1; i >= 0; i--) { tracer(ctx, G[i], R, cx); if (ctx.isPointInPath(x, y)) return G[i]; } return null; }
     function verser(x, y, force) {
-      var g = dessus(x, y); if (!g || fini) return; var c = couleurs[sel]; if (ok(g) || (g.cibles.length === 1 && g.pose === c)) return;
+      var g = dessus(x, y); if (!g || fini || !g.traced) return; var c = couleurs[sel]; if (ok(g) || (g.cibles.length === 1 && g.pose === c)) return;
       if (o.ordre && g !== suivante()) return;
       if (!g.fill || g.fill.c !== c) {
         if (o.quota) { if (stock[c] <= 0) { stock[c] += 2; if (o.epuise) o.epuise(couleurs.indexOf(c)); } stock[c]--; if (o.stocks) o.stocks(couleurs.map(function (k) { return stock[k]; })); }
@@ -260,11 +282,11 @@
       for (var i = 0; i < G.length; i++) { var h = G[i]; if (h !== g && h.type === g.type && h.nom === g.nom && h.r0 === g.r0 && !ok(h) && Math.abs(((h.rot - g.rot - Math.PI) % TAU + TAU * 1.5) % TAU - Math.PI) < .02 && h.cibles.length === 1) { poser(h, g.pose, cx + Math.cos(h.rot) * R * (h.r0 + h.r1) / 2, cx + Math.sin(h.rot) * R * (h.r0 + h.r1) / 2); return; } }
     }
     function verifier(g) { if (g.fill && g.fill.p >= 1) { var fx = g.fill.x, fy = g.fill.y; poser(g, g.fill.c, fx, fy); g.fill = null; miroir(g); if (o.progres) o.progres(etat()); if (G.every(ok)) terminer(); } }
-    function etat() { var n = G.filter(ok).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs }; }
+    function etat() { var n = G.filter(ok).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs, traces: G.filter(function (g) { return g.traced; }).length }; }
     function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette }); sale = true; }
     function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; }
-    function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} verser(q[0], q[1], 0); e.preventDefault(); }
-    function bouge(e) { if (!ptr) return; var q = pos(e); ptr = q; verser(q[0], q[1], 0); }
+    function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} if (o.trace) marquer(q, q); verser(q[0], q[1], 0); e.preventDefault(); }
+    function bouge(e) { if (!ptr) return; var q = pos(e), q0 = ptr; ptr = q; if (o.trace) marquer(q0, q); verser(q[0], q[1], 0); }
     function haut() { ptr = null; }
     canvas.style.touchAction = 'none'; canvas.style.pointerEvents = 'auto';
     canvas.addEventListener('pointerdown', bas); canvas.addEventListener('pointermove', bouge); canvas.addEventListener('pointerup', haut); canvas.addEventListener('pointercancel', haut);
@@ -313,15 +335,25 @@
       c.restore();
       c.save(); c.translate(cx, cx); decor(c, R, n, palette(o.palette)); c.restore();
     }
+    /* contour de la partie : tracé complet en farine, ou points de repère et bout de trait déjà craies */
+    function chalk(c, g) {
+      if (g.traced) { tracer(c, g, R, cx); craie(c, Math.max(1.5, R * .0085)); return; }
+      var n = g.pts.length, i, j;
+      c.save(); c.lineCap = 'round'; c.strokeStyle = '#fffbe9'; c.lineWidth = Math.max(1.5, R * .0085); c.globalAlpha = .95;
+      for (i = 0; i < n; i++) { j = (i + 1) % n; if (g.done[i] && g.done[j]) { c.beginPath(); c.moveTo(g.pts[i][0], g.pts[i][1]); c.lineTo(g.pts[j][0], g.pts[j][1]); c.stroke(); } }
+      c.fillStyle = '#fffbe9';
+      for (i = 0; i < n; i++) { c.globalAlpha = g.done[i] ? .95 : .6; c.beginPath(); c.arc(g.pts[i][0], g.pts[i][1], R * (g.done[i] ? .0085 : .0065), 0, TAU); c.fill(); }
+      c.restore();
+    }
     function peindreTout() {
       var c = bctx || ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); sol(c);
       G.forEach(function (g) {
         tracer(c, g, R, cx);
         if (g.pose) { var pc = g.cibles.length > 1 && g.couches.length > 1 ? g.couches[0] : g.pose, ce = centre(g), gp = c.createRadialGradient(ce[0], ce[1], 0, ce[0], ce[1], Math.max(R * g.l, R * .06) * 1.3); gp.addColorStop(0, clair(pc, .32)); gp.addColorStop(.7, pc); gp.addColorStop(1, pc); c.fillStyle = gp; c.fill(); c.save(); c.clip(); relief(c, R); c.restore(); tracer(c, g, R, cx); if (g.cibles.length > 1 && g.couches.length > 1) { c.save(); c.globalAlpha = .55; c.fillStyle = g.couches[1]; c.fill(); c.restore(); } }
-        if (!(g.pose && ok(g))) { var ga = .34; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.globalAlpha = ga * .55; c.fillStyle = g.couleur; c.fill(); if (ga > .1) { var cg = centre(g); c.globalAlpha = 1; tas(c, cg[0], cg[1], R * .042, g.couleur); } if (g.cibles.length > 1) { c.globalAlpha = 1; tas(c, cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2 + R * .05, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .026, g.cibles[1]); } c.restore(); }
+        if (!(g.pose && ok(g))) { var ga = .34; if (o.trace && !g.traced) ga = .09; if (o.ordre && g !== suivante()) ga = .05; if (o.memoire && Date.now() > tFant && Date.now() > rappelJusque) ga = .04; c.save(); c.globalAlpha = ga; c.globalAlpha = ga * .55; c.fillStyle = g.couleur; c.fill(); if (ga > .1) { var cg = centre(g); c.globalAlpha = 1; tas(c, cg[0], cg[1], R * .042, g.couleur); } if (g.cibles.length > 1) { c.globalAlpha = 1; tas(c, cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2 + R * .05, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2, R * .026, g.cibles[1]); } c.restore(); }
         if (g.fill) { c.save(); tracer(c, g, R, cx); c.clip(); var gf = c.createRadialGradient(g.fill.x, g.fill.y, 0, g.fill.x, g.fill.y, Math.max(R * .08, ease(g.fill.p) * g.fill.rmax)); gf.addColorStop(0, clair(g.fill.c, .32)); gf.addColorStop(.75, g.fill.c); gf.addColorStop(1, g.fill.c); c.fillStyle = gf; front(c, g.fill); c.fill(); relief(c, R); if (g.fill.p < 1) embruns(c, g.fill); c.restore(); tracer(c, g, R, cx); }
         if (g.pose && g.flash > 0) { c.save(); tracer(c, g, R, cx); c.clip(); c.globalAlpha = .55 * g.flash / .4; c.fillStyle = '#fff4cc'; c.fillRect(0, 0, W, W); c.restore(); tracer(c, g, R, cx); }
-        tracer(c, g, R, cx); craie(c, Math.max(1.5, R * .0085));
+        chalk(c, g);
       });
       if (bctx) {
         var gr = grain(); if (gr) { bctx.save(); bctx.globalAlpha = .55; bctx.globalCompositeOperation = 'source-atop'; bctx.fillStyle = bctx.createPattern(gr, 'repeat'); bctx.fillRect(0, 0, W, W); bctx.restore(); }
@@ -378,7 +410,7 @@
     function prochain() {
       for (var i = 0; i < G.length; i++) { var g = G[i]; if (!ok(g)) {
         var a = g.type === 'disque' ? [cx, cx] : [cx + Math.cos(g.rot) * R * (g.r0 + g.r1) / 2, cx + Math.sin(g.rot) * R * (g.r0 + g.r1) / 2];
-        return { couleur: couleurs.indexOf(manque(g)[0] || g.couleur), x: a[0], y: a[1], echelle: R }; } }
+        return { couleur: couleurs.indexOf(manque(g)[0] || g.couleur), x: a[0], y: a[1], echelle: R, trace: g.traced ? null : g.pts.concat([g.pts[0]]) }; } }
       return null;
     }
     return { couleurs: couleurs, taille: W, choisir: function (i) { sel = borne(i, 0, couleurs.length - 1); }, choix: function () { return sel; }, etat: etat, prochain: prochain, indice: indice, stocks: function () { return couleurs.map(function (k) { return stock[k]; }); }, arreter: function () { if (raf) global.cancelAnimationFrame(raf); raf = 0; } };
