@@ -109,6 +109,8 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "kolam-pei", titre: "Kolam péi", image: "/jeux-3d/kolam-pei/vignette.webp", accroche: "Trace du doigt le dessin de poudre de la tradition tamoule.", emoji: "🪔", fond: "linear-gradient(135deg,#2a1f18,#c8344a 60%,#f6b73c)" },
   { id: "lambrequins-kaz", titre: "Kaz lontan : les lambrequins", image: "/jeux-3d/lambrequins-kaz/vignette.webp", accroche: "Redonne sa dentelle de bois à une case créole.", emoji: "🏠", fond: "linear-gradient(135deg,#2e7d6b,#6b3a2a 60%,#f6d27a)" },
   { id: "tapis-mendiant-2", titre: "Tapis mendiant 2", image: "/jeux-3d/tapis-mendiant-2/vignette.webp", accroche: "Le jardin de grand-mère : coudre des rosettes d’hexagones de tissu, memory en nid d’abeille.", emoji: "🌸", fond: "linear-gradient(135deg,#f6d27a,#c8344a 60%,#1f4e9a)" },
+  { id: "dipavali-lumieres", titre: "Dipavali : la rangée de lumières", image: "/jeux-3d/dipavali-lumieres/vignette.webp", accroche: "La fête des lumières : allume les diyas, huile, vent et flammes à retenir.", emoji: "🪔", fond: "linear-gradient(135deg,#0e0a2a,#5b1d3d 60%,#ff9f1c)" },
+  { id: "guirlandes-fleurs", titre: "Guirlandes de fleurs : le fil des offrandes", image: "/jeux-3d/guirlandes-fleurs/vignette.webp", accroche: "Continue le motif, trie, retiens et rattrape les fleurs des fêtes tamoules.", emoji: "🌺", fond: "linear-gradient(135deg,#fff6dc,#f7c9b8 55%,#e8508a)" },
 ];
 
 export const jeu3d = (id: string) => JEUX_3D.find((j) => j.id === id);
