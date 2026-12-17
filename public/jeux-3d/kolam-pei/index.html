@@ -206,7 +206,7 @@ function coloriage(){const w=$('#pb');if(!w||!window.KwFX_KOLAM){setTimeout(()=>
  const r=w.getBoundingClientRect(),n=Math.max(200,Math.round(Math.min(r.width,r.height)-58)),cv=mk('canvas');cv.id='kbloom';cv.width=cv.height=Math.min(720,n);cv.style.width=cv.style.height=n+'px';w.appendChild(cv);
  const maj=e=>{const k=e.poses/e.total,v=S.verse;$('#info').innerHTML='<b>1.</b> Trace d’abord la guirlande de boucles, puis le sikku central (quatre boucles autour de quatre points), puis le contour de chaque partie : glisse le doigt sur les points blancs. <b>2.</b> Verse la poudre. <br>'+CONSIGNE[S.m]+(S.tw?'<br><i>'+TNOM[S.tw]+' : '+TCONS[S.tw]+'</i>':'')+'<br><b>'+e.poses+' / '+e.total+' parties remplies</b>'};
  const col=KwFX_KOLAM.coloriage(cv,{petales:S.petales,graine:S.L,palette:S.palette,style:(S.L-1)%5,pre:S.pre,memoire:S.memoire,melange:S.melange,vent:S.vent,miroir:S.miroir,poesie:true,boucles:new URLSearchParams(location.search).get('boucles')!=='0',trace:new URLSearchParams(location.search).get('trace')!=='0',souffle:ph=>{if(ph==='annonce')toast('Le vent se lève…');if(ph==='souffle')toast('Le vent a emporté la poudre à moitié versée');},ordre:S.ordre,quota:S.quota,
-  progres:e=>{maj(e);plaisir('semis')},
+  progres:e=>{maj(e);gout(e)},pouls:()=>{const d={x:LX,y:LY};if(_pfL!==S.L){_pfL=S.L;FXP.evenement('pepite',d)}FXP.joue(DOUX[Math.floor(Math.random()*DOUX.length)],d)},
   stocks:st=>{if(S.pal)S.pal.forEach((b,i)=>{const q=b.querySelector('.q');if(q)q.textContent=st[i]})},
   epuise:()=>toast('Réserve vide : un peu de poudre en plus !'),
   fin:()=>{S.won=true;S.cb(starsOf(S.col.etat().erreurs+S.hints*.5,S.n),'poudre versée')}});
@@ -260,6 +260,11 @@ const GAME={id:'kolam-pei',key:'kolam',titre:'Kolam péi',doneTitle:'Le kolam es
  start:startLevel,S:()=>S,next};
 
 function plaisir(){}
+/* petites joies sans mot ni bannière : à chaque partie versée, une pépite de lumière après un court délai tiré au hasard, et un effet doux choisi parmi sept */
+let _dp=0,_pfL=-1;const DOUX=['petales','poussiereOr','eclat','etincelles','anneau','etoiles','bulles'];
+function gout(e){const n=(e.poses|0)+(e.traces|0)+(e.guirlande?1:0)+(e.sikku?1:0);if(n<=_dp){_dp=n;return}_dp=n;const d={x:LX,y:LY},presque=(e.poses|0)===e.total-1;
+ try{if(RFX&&!RFX._sansBanniere){RFX.banniere=function(){};RFX._sansBanniere=1}}catch(_){}
+ setTimeout(()=>{FXP.evenement(presque?'presque':'bonne',d);FXP.joue(DOUX[Math.floor(Math.random()*DOUX.length)],d);if(Math.random()<.4)FXP.evenement('pepite',d)},Math.round(Math.random()*650))}
 
 
 /* ---------- sauvegarde, gardiens, navigation, letchis (commun) ---------- */
