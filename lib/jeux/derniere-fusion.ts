@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:tapis-mendiant-2": { date: "2026-12-17T23:31:00+01:00", pr: null },
   "3d:guirlandes-fleurs": { date: "2026-12-17T09:25:00+01:00", pr: null },
   "3d:dipavali-lumieres": { date: "2026-12-17T02:27:00+01:00", pr: null },
   "3d:kolam-pei": { date: "2026-12-16T18:57:00+01:00", pr: null },
@@ -14,7 +15,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:tapis-mendiant-4": { date: "2026-12-16T09:18:00+01:00", pr: null },
   "3d:tapis-mendiant-3": { date: "2026-12-16T03:42:00+01:00", pr: null },
   "3d:tapis-mendiant": { date: "2026-12-16T02:37:00+01:00", pr: null },
-  "3d:tapis-mendiant-2": { date: "2026-12-16T02:32:00+01:00", pr: null },
   "3d:education": { date: "2026-12-16T00:20:00+01:00", pr: null },
   "3d:directeur-d-effets": { date: "2026-12-15T06:40:00+01:00", pr: null },
   "3d:cache-cache-pei": { date: "2026-12-14T02:08:00+01:00", pr: null },

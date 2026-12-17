@@ -90,6 +90,34 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
 #toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:10px 18px;border-radius:14px;z-index:60;font-weight:700;display:none;text-align:center;max-width:80vw}
 .conf{position:fixed;z-index:35;width:10px;height:14px;pointer-events:none;animation:cf 1.3s ease-out forwards}
 @keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+
+/* ---- rendu 3D (kw3d.js) : le dessin à plat de la page s'efface, les pièces restent touchables ---- */
+body.g3d #app{background:transparent}
+body.g3d .hxi{background:transparent!important}
+body.g3d .hxi>*{visibility:hidden}
+body.g3d .hxi:after{display:none!important}
+body.g3d .panel{background:transparent;border:2px dashed #8a6a3088}
+body.g3d .hx.ghost{filter:none}
+body.g3d #menu h1{text-shadow:2px 2px 0 #f4c20d,0 6px 14px #3c230a55}
+.foot{color:#3d3220}
+.tile{filter:drop-shadow(0 3px 2px #3c230a70)}
+.tile.boss span{color:#f4c20d}
+#pills{flex:none;display:flex;gap:8px;justify-content:center;align-items:center;min-height:28px;flex-wrap:wrap}
+.pill{background:#fffaf0dd;border:2px solid var(--jaune);border-radius:14px;padding:1px 10px;font-weight:800;font-size:clamp(12px,2vmin,16px);color:var(--nuit);box-shadow:0 2px 0 #a98505;animation:pop2 .45s}
+.pill.gold{background:#f7d36a}.pill.boss{background:var(--prune);color:#fff}
+.hx.m .hxi{animation:pop2 .6s both}
+@keyframes pop2{40%{transform:scale(1.14)}}
+#hero .hxi{animation:br 4.2s ease-in-out infinite}@keyframes br{50%{transform:translateY(-5px) scale(1.05)}}
+#rank{font-weight:800;font-size:clamp(13px,2.2vmin,18px);color:var(--prune)}
+.finger{position:fixed;z-index:45;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#ffffffcc;border:4px solid var(--rouge);pointer-events:none;box-shadow:0 0 0 8px #d7263d33}
+#tutoTxt{position:fixed;z-index:46;left:50%;bottom:9%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:8px 16px;border-radius:14px;font-weight:700;pointer-events:none;max-width:80vw;text-align:center}
+#alb{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+#alb button{border:0;background:none;padding:0;cursor:pointer;font:inherit;font-size:11px;color:var(--nuit)}
+#alb .hh{width:100%;aspect-ratio:1;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#cdbf9f;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:22px}
+#alb img{width:100%;height:100%;object-fit:cover;display:block}
+#alb .un .hh{filter:grayscale(1)}
+.bar2{height:10px;border-radius:6px;background:#0002;overflow:hidden;margin:4px 0 8px}.bar2 i{display:block;height:100%;background:var(--vert)}
+.mis{text-align:left;margin:6px 0}.mis b{display:block}
 @media (orientation:portrait){#lgrid{grid-template-columns:repeat(5,1fr)}}
 </style>
 </head>
@@ -100,11 +128,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
   <div id="hero"></div>
   <h1>Tapis mendiant 2</h1>
   <p class="sub">Le jardin de grand-mère : couds des rosettes d'hexagones de tissu, comme les tapis mendiants cousus avec des chutes.</p>
-  <div id="tot"></div>
+  <div id="tot"></div><div id="rank"></div>
   <div class="row">
    <button class="btn v" id="bPlay">Jouer</button>
    <button class="btn" id="bLevels">150 niveaux</button>
    <button class="btn j" id="bInfo">Le jardin de grand-mère</button>
+   <button class="btn r" id="bMis">Missions du jour</button>
+   <button class="btn v" id="bAlb">Album des tissus</button>
    <button class="btn p" id="bGard">Ce que j'ai protégé</button>
   </div>
   <p class="sub" style="font-style:italic">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>
@@ -118,6 +148,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3d6;color:var(--nu
  </section>
  <section id="game" class="screen">
   <div id="hud"><button class="btn s" id="bBack">Niveaux</button><div class="t"><b id="hT"></b><small id="hS"></small></div><div class="lc" id="hL"></div></div>
+  <div id="pills"></div>
   <div id="board"></div>
   <div class="foot">kwelafeproduction.com</div>
  </section>
@@ -135,7 +166,7 @@ function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15
 function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function mk(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
-let SAVE={stars:{},last:1};
+let SAVE={stars:{},last:1,album:{},pts:0,best:{},day:null,tuto:0};
 try{const s=JSON.parse(localStorage.getItem('kw_tapis2_v1')||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
 function save(){try{localStorage.setItem('kw_tapis2_v1',JSON.stringify(SAVE))}catch(e){}}
 
@@ -182,6 +213,10 @@ const FACTS=[
  ["Lo Mahavéli","Ce drapeau non officiel montre le volcan de la Fournaise et ses rayons dorés. Il a été dessiné en 1974 par Guy Pignolet."]
 ];
 
+
+/* ---------- l'album : chaque tissu a un nom et un petit savoir ---------- */
+const NAMES=[["Petites roses","Les roses à l'ancienne, très aimées dans les tissus de jardin."],["Pois prune","Les pois blancs sur fond sombre : un motif simple qui repose l'œil."],["Grandes roses grises","Des roses larges sur un fond gris, comme sur les vieux coussins."],["Fleurettes bleues","De petites fleurs bleues dispersées, un classique des tissus de grand-mère."],["Uni prune","Un tissu uni sert de repos entre deux motifs chargés."],["Uni taupe","Le taupe s'accorde avec presque toutes les couleurs."],["Hibiscus turquoise","L'hibiscus est une fleur très répandue dans les jardins de La Réunion."],["Pois marine","Des pois blancs sur du bleu nuit."],["Frangipanier rose","Les fleurs du frangipanier sont très parfumées."],["Vichy bleu","Le vichy est un tissu à carreaux, tissé avec deux couleurs."],["Hibiscus jaune","Un hibiscus jaune comme un petit soleil."],["Uni rose","Un rose doux pour calmer les motifs voisins."],["Hibiscus rouge","L'hibiscus rouge est la fleur que l'on voit le plus souvent."],["Pois turquoise","Des pois blancs sur du turquoise, couleur du lagon."],["Letchis","Le letchi se récolte en fin d'année à La Réunion, de novembre à janvier."],["Bougainvillée magenta","Les couleurs de la bougainvillée sont en fait des bractées, des feuilles colorées."],["Feuillage bleu","Un feuillage stylisé en bleu marine."],["Hibiscus jaune et rouge","Un grand hibiscus entouré de petites fleurs rouges."],["Frangipanier sur gris","Des fleurs blanches à cœur jaune sur un fond gris."],["Fleurs bleues","Des fleurs bleues à cœur jaune."],["Uni prune","Le même prune que son voisin, mais plus profond."],["Feuillage turquoise","Un feuillage clair sur un fond turquoise."],["Lavande","La lavande est une plante aromatique aux petits épis violets."],["Hibiscus rose","Un hibiscus rose, doux et lumineux."],["Fleurettes sur marine","De petites fleurs blanches sur un fond bleu nuit."],["Pois taupe","Des pois crème sur du taupe."],["Frangipanier turquoise","Le frangipanier sur le turquoise du lagon."],["Héliconia","Ses grandes bractées rouges ressemblent à des becs d'oiseau."],["Petites fleurs prune","Des fleurettes roses sur un fond prune."],["Jacaranda","Le jacaranda fleurit en violet, au printemps austral."],["Palmes","Des palmes vertes comme celles des jardins créoles."],["Pois roses","Des pois blancs sur du rose."],["Fleurettes multicolores","Un jardin de petites fleurs de toutes les couleurs."],["Bougainvillée rouge","La bougainvillée grimpe sur les murs et les clôtures."],["Feuillage prune","Un feuillage clair sur un fond prune."],["Hibiscus blanc","Un hibiscus blanc sur du bleu marine."],["Vichy rose","Le vichy rose, tendre et joyeux."],["Frangipanier sur ciel","Des fleurs de frangipanier sur un fond bleu ciel."],["Anthurium","L'anthurium est cultivé à La Réunion pour ses fleurs coupées."],["Pois gris","Des pois blancs sur du gris."]];
+
 /* ---------- géométrie hexagonale (pointe en haut) ---------- */
 const HH=0.57735,S3=0.8660254;
 function rosette(R){const c=[];for(let q=-R;q<=R;q++)for(let r=Math.max(-R,-q-R);r<=Math.min(R,-q+R);r++){const ring=Math.max(Math.abs(q),Math.abs(r),Math.abs(-q-r)),x=q+r/2,y=r*S3;c.push({x,y,ring,a:Math.atan2(y,x)})}
@@ -196,7 +231,8 @@ function hexBoard(cells){
  function fit(panel,max){const pw=panel.clientWidth-14,ph=panel.clientHeight-30;return setW(Math.max(12,Math.min(pw/W,ph/H,max||150)))}
  return {el,items,cells,W,H,setW,fit}
 }
-function put(item,s){item._s=s;item.firstChild.innerHTML=svgOf(s)}
+const USED=new Set();
+function put(item,s){item._s=s;USED.add(s.i);item.firstChild.innerHTML=svgOf(s)}
 function bestCols(panel,n,max){const pw=panel.clientWidth-14,ph=panel.clientHeight-30;let best=-1,bc=1;for(let c=1;c<=n;c++){const rows=Math.ceil(n/c),W=c+(rows>1?.5:0),H=(rows-1)*S3+2*HH,w=Math.min(pw/W,ph/H,max),sc=w*(1-.1*Math.abs(Math.log((W/H)/(pw/ph))));if(sc>best){best=sc;bc=c}}return bc}
 function centre(el){const b=el.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,w:b.width}}
 function nearest(items,x,y,ok){let bi=-1,bd=1e9,rw=0;items.forEach((it,i)=>{if(ok&&!ok(i))return;const c=centre(it),d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;bi=i;rw=c.w}});return bd<rw*.62?bi:-1}
@@ -209,7 +245,7 @@ const landscape=()=>$('#game').clientWidth>$('#game').clientHeight*1.1;
 /* glisser un tissu du tray vers une case : onDrop(index de case) ; sinon toucher = sélection */
 function makeDraggable(el,fab,slotsItems,onDrop,onTap){
  el.firstChild.addEventListener('pointerdown',e=>{e.preventDefault();const x0=e.clientX,y0=e.clientY;let ghost=null,moved=false;
-  const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>9){moved=true;ghost=mk('div','hx ghost','<div class="hxi"></div>');ghost.style.width=el.offsetWidth+'px';ghost.style.height=el.offsetHeight+'px';ghost.firstChild.innerHTML=svgOf(fab);document.body.appendChild(ghost);el.style.opacity=.35}
+  const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>9){moved=true;ghost=mk('div','hx ghost','<div class="hxi"></div>');ghost.style.width=el.offsetWidth+'px';ghost.style.height=el.offsetHeight+'px';ghost.firstChild.innerHTML=svgOf(fab);ghost._s=fab;document.body.appendChild(ghost);el.style.opacity=.35}
    if(ghost){ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px'}};
   const up=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);el.style.opacity='';
    if(moved){ghost.remove();const si=nearest(slotsItems(),ev.clientX,ev.clientY);if(si>=0)onDrop(si)}else onTap()};
@@ -228,44 +264,76 @@ function genModel(r,R,ks,t,ded){
 function ringPos(cells,c){let k=0;for(const d of cells){if(d.ring!==c.ring)continue;if(d===c)return k;k++}return 0}
 const RING=(cells,ring)=>cells.map((c,i)=>c.ring===ring?i:-1).filter(i=>i>=0);
 
+/* ---------- score, séries, indices, missions, tutoriel ---------- */
+let RUN={pts:0,combo:0,best:0,gold:0,boss:''};
+function drawPills(){const p=$('#pills');if(!p)return;let h='';if(RUN.boss)h+=`<span class="pill boss">${RUN.boss}</span>`;h+=`<span class="pill">Fils ${RUN.pts}</span>`;if(RUN.combo>=2)h+=`<span class="pill gold">Série ×${RUN.combo}</span>`;if(RUN.gold)h+=`<span class="pill gold">Fil doré ✦</span>`;p.innerHTML=h}
+function fxBurst(el,n,gold){try{if(window.KW3D&&el){const b=el.getBoundingClientRect();KW3D.burst(b.left+b.width/2,b.top+b.height/2,n||10,gold)}}catch(e){}}
+function bonne(pts,el){RUN.combo++;RUN.best=Math.max(RUN.best,RUN.combo);RUN.pts+=(pts||10)+5*Math.min(RUN.combo-1,10);drawPills();if(el)fxBurst(el,8)}
+function rate(){RUN.combo=0;drawPills()}
+function filDore(el){RUN.gold++;RUN.pts+=50;drawPills();toast('Fil doré ! +50');fxBurst(el,26,true)}
+let HINT=null,idleT=0,SUNT=0,FIN=null,FANIM=null;
+function clearHints(){document.querySelectorAll('.hx.hint').forEach(h=>h.classList.remove('hint'))}
+function resetIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(HINT&&$('#game').classList.contains('on')&&!$('#modal').classList.contains('on')){try{HINT()}catch(e){}}},14000)}
+function armHint(fn){HINT=fn;resetIdle()}
+function disarm(){HINT=null;clearTimeout(idleT);clearTimeout(SUNT);clearHints();hideFinger()}
+function sunEvent(){if(!HINT||!$('#game').classList.contains('on')||$('#modal').classList.contains('on'))return;toast('Un rayon de soleil éclaire le tapis ! +30');RUN.pts+=30;drawPills();const b=$('#board').getBoundingClientRect();try{KW3D.burst(b.left+b.width/2,b.top+b.height/3,24,true)}catch(e){}try{HINT()}catch(e){}}
+function showFinger(a,b){hideFinger();if(!a||!b)return;const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();FIN=mk('div','finger');document.body.appendChild(FIN);const t=mk('div','','Glisse le tissu sur la case qui lui ressemble');t.id='tutoTxt';document.body.appendChild(t);
+ const ax=ra.left+ra.width/2,ay=ra.top+ra.height/2,bx=rb.left+rb.width/2,by=rb.top+rb.height/2;
+ FANIM=FIN.animate([{transform:`translate(${ax}px,${ay}px) scale(1)`,opacity:0},{transform:`translate(${ax}px,${ay}px) scale(.85)`,opacity:1,offset:.15},{transform:`translate(${bx}px,${by}px) scale(.85)`,opacity:1,offset:.75},{transform:`translate(${bx}px,${by}px) scale(1)`,opacity:0}],{duration:2200,iterations:Infinity})}
+function hideFinger(){if(FANIM){try{FANIM.cancel()}catch(e){}}FANIM=null;if(FIN)FIN.remove();FIN=null;const t=document.getElementById('tutoTxt');if(t)t.remove()}
+function endTuto(){if(!SAVE.tuto){SAVE.tuto=1;save()}hideFinger()}
+$('#board').addEventListener('pointerdown',()=>{clearHints();resetIdle()},true);
+const MPOOL=[{k:'sew',t:'Coudre 20 hexagones',n:20},{k:'pair',t:'Retrouver 8 paires',n:8},{k:'flaw',t:'Terminer 2 niveaux avec 3 étoiles',n:2},{k:'lvl',t:'Terminer 4 niveaux',n:4},{k:'rot',t:'Faire tourner 10 fois une couronne',n:10},{k:'fill',t:'Compléter 6 motifs',n:6}];
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function ensureDay(){const k=dayKey();if(!SAVE.day||SAVE.day.d!==k){const r=mul([...k].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));SAVE.day={d:k,ms:shuffle(r,MPOOL.map((m,i)=>i)).slice(0,3),p:{},got:{}};save()}return SAVE.day}
+function mission(k,n){const D=ensureDay();D.p[k]=(D.p[k]||0)+(n||1);D.ms.forEach(i=>{const m=MPOOL[i];if(m.k===k&&!D.got[i]&&D.p[k]>=m.n){D.got[i]=1;addLetchis(2);toast('Mission accomplie : '+m.t+' · +2 letchis')}});save()}
+const RANKS=[[0,'Petite main'],[30,'Main habile'],[90,"Fil d'or"],[200,'Maître patchwork'],[350,'Main de grand-mère']];
+function rankOf(n){let r=0;RANKS.forEach((x,i)=>{if(n>=x[0])r=i});return r}
+function bloom(){const hs=[...document.querySelectorAll('#board .hx')].filter(h=>h.firstChild.getBoundingClientRect().width>3);hs.forEach((h,i)=>{h.classList.remove('m');void h.offsetWidth;h.firstChild.style.animationDelay=(i*45)+'ms';h.classList.add('m')});hs.filter((h,i)=>i%3===0).slice(0,8).forEach(h=>fxBurst(h,10))}
+
+
 /* ---------- 0 : coudre la rosette (glisser) ---------- */
-function lvRosette(L,fin){
- const r=mul(L*7919),t=tierOf(L),R=t<18?1:2,nk=Math.min(8,3+Math.floor(t/5)),ks=kinds(r,nk,t);
+function lvRosette(L,fin,big){
+ const r=mul(L*7919),t=tierOf(L),R=(big||t>=18)?2:1,nk=Math.min(8,3+Math.floor(t/5)),ks=kinds(r,nk,t);
  const {cells,model}=genModel(r,R,ks,t,false);
  const used=[];model.forEach(s=>{if(!used.some(u=>key(u)===key(s)))used.push(s)});
- const decoys=t>=6?Math.min(3,Math.floor((t-2)/4)):0,extra=kinds(r,14,0).filter(s=>!used.some(u=>key(u)===key(s))).slice(0,decoys);
+ const decoys=big?3:(t>=6?Math.min(3,Math.floor((t-2)/4)):0),extra=kinds(r,14,0).filter(s=>!used.some(u=>key(u)===key(s))).slice(0,decoys);
  const tray=shuffle(r,[...used,...extra]);
+ const rg=mul(Math.floor(L*100)*31+7),goldI=Math.floor(rg()*cells.length);
  const b=clearBoard(),pm=mk('div','panel','<em>Modèle</em>'),pw=mk('div','panel','<em>Ta rosette</em>'),pt=mk('div','panel','<em>Tissus : fais-les glisser</em>'),top=mk('div');
  top.style.cssText='display:flex;gap:12px;min-height:0;min-width:0';
  const bm=hexBoard(cells),bw=hexBoard(cells);pm.appendChild(bm.el);pw.appendChild(bw.el);top.append(pm,pw);b.append(top,pt);
- bm.items.forEach((h,i)=>put(h,model[i]));bw.items.forEach(h=>h.classList.add('slot'));
+ bm.items.forEach((h,i)=>put(h,model[i]));bw.items.forEach(h=>h.classList.add('slot'));bw.items[goldI].classList.add('gold');
  let sel=null,errors=0,done=0,bt=null,trayEls=[];
  function place(ti,si){const sl=bw.items[si];if(sl.classList.contains('ok'))return;
-  if(key(tray[ti])===key(model[si])){sl.classList.add('ok');put(sl,tray[ti]);done++;geste('patrimoine','pièce cousue',0);if(done===cells.length){setTimeout(()=>fin(errors===0?3:errors<=2?2:1,`${errors} erreur${errors>1?'s':''}`),450)}}
-  else{errors++;sl.classList.add('bad');setTimeout(()=>sl.classList.remove('bad'),400);toast('Ce n’est pas le bon tissu pour cette case')}}
+  if(key(tray[ti])===key(model[si])){sl.classList.add('ok');put(sl,tray[ti]);done++;geste('patrimoine','pièce cousue',0);bonne(10,sl);mission('sew');if(si===goldI)filDore(sl);if(L===1)endTuto();if(done===cells.length){setTimeout(()=>fin(errors===0?3:errors<=2?2:1,`${errors} erreur${errors>1?'s':''}`),450)}}
+  else{errors++;rate();sl.classList.add('bad');setTimeout(()=>sl.classList.remove('bad'),400);toast('Ce n’est pas le bon tissu pour cette case')}}
  function buildTray(){pt.querySelectorAll('.hexb').forEach(x=>x.remove());const cols=bestCols(pt,tray.length,120);bt=hexBoard(honey(tray.length,cols));bt.items.forEach((h,i)=>{h.classList.add('tray');put(h,tray[i])});pt.appendChild(bt.el);trayEls=bt.items;
   bt.items.forEach((h,ti)=>makeDraggable(h,tray[ti],()=>bw.items,si=>place(ti,si),()=>{bt.items.forEach(x=>x.classList.remove('sel'));if(sel===ti)sel=null;else{sel=ti;h.classList.add('sel')}}))}
  bw.items.forEach((sl,si)=>sl.firstChild.addEventListener('click',()=>{if(sel!=null)place(sel,si)}));
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';if(l){top.style.flex='1 1 60%';pt.style.flex='1 1 40%'}else{top.style.flex='1 1 55%';pt.style.flex='1 1 45%'}
   pm.style.flex='0 0 36%';pw.style.flex='1';requestAnimationFrame(()=>{bm.fit(pm,90);bw.fit(pw,190);if(bt)bt.el.remove();buildTray();sel=null;bt.fit(pt,130)})};
  relayout();
+ armHint(()=>{const si=bw.items.findIndex(x=>!x.classList.contains('ok'));if(si<0)return;bw.items[si].classList.add('hint');const ti=tray.findIndex(x=>key(x)===key(model[si]));if(ti>=0&&bt&&bt.items[ti])bt.items[ti].classList.add('hint');toast('Indice : ce tissu va sur la case qui brille')});
+ if(L===1&&!SAVE.tuto)setTimeout(()=>{const ti=tray.findIndex(x=>key(x)===key(model[0]));if(bt&&bt.items[ti])showFinger(bt.items[ti],bw.items[0])},900);
 }
 
 /* ---------- 1 : memory en nid d'abeille ---------- */
 function lvMemory(L,fin){
  const r=mul(L*104729),t=tierOf(L),pairs=Math.min(12,3+Math.floor(t/3)),ks=kinds(r,pairs,t);
- const cards=shuffle(r,[...ks,...ks].map((s,i)=>({s,id:i%pairs})));
+ const cards=shuffle(r,[...ks,...ks].map((s,i)=>({s,id:i%pairs}))),goldId=Math.floor(mul(L*271+3)()*pairs);
  const b=clearBoard(),pn=mk('div','panel');pn.style.flex='1';b.appendChild(pn);
  let open=[],lock=false,moves=0,found=0,hb=null;
  function build(){if(hb)hb.el.remove();const cols=bestCols(pn,cards.length,170);hb=hexBoard(honey(cards.length,cols));pn.appendChild(hb.el);
-  hb.items.forEach((h,i)=>{h.classList.add('card');h.firstChild.innerHTML='<div class="a"></div><div class="b"></div>';h.firstChild.querySelector('.b').innerHTML=svgOf(cards[i].s);
+  hb.items.forEach((h,i)=>{h.classList.add('card');h.firstChild.innerHTML='<div class="a"></div><div class="b"></div>';h.firstChild.querySelector('.b').innerHTML=svgOf(cards[i].s);h._s=cards[i].s;USED.add(cards[i].s.i);if(cards[i].id===goldId)h.classList.add('gold');
    const c=cards[i];if(c.found){h.classList.add('f','m')}else if(open.includes(i))h.classList.add('f');
    h.firstChild.onclick=async()=>{if(lock||h.classList.contains('f'))return;h.classList.add('f');open.push(i);if(open.length===2){moves++;lock=true;const[a,bb]=open;await wait(650);
-    if(cards[a].id===cards[bb].id){cards[a].found=cards[bb].found=true;hb.items[a].classList.add('m');hb.items[bb].classList.add('m');found++;geste('patrimoine','tissus retrouvés',1);open=[];lock=false;
+    if(cards[a].id===cards[bb].id){cards[a].found=cards[bb].found=true;hb.items[a].classList.add('m');hb.items[bb].classList.add('m');found++;geste('patrimoine','tissus retrouvés',1);bonne(15,hb.items[a]);mission('pair');if(cards[a].id===goldId)filDore(hb.items[a]);open=[];lock=false;
      if(found===pairs)setTimeout(()=>fin(moves<=pairs+2?3:moves<=pairs*2?2:1,`${moves} essais pour ${pairs} paires`),450)}
-    else{hb.items[a].classList.remove('f');hb.items[bb].classList.remove('f');open=[];lock=false}}}});
+    else{rate();hb.items[a].classList.remove('f');hb.items[bb].classList.remove('f');open=[];lock=false}}}});
   hb.fit(pn,170)}
  relayout=()=>requestAnimationFrame(build);relayout();
+ armHint(()=>{const un=cards.map((c,i)=>i).filter(i=>!cards[i].found&&!open.includes(i));if(!un.length||!hb)return;const id=cards[un[0]].id;un.filter(i=>cards[i].id===id).forEach(i=>hb.items[i].classList.add('hint'));toast('Indice : ces deux cartes se ressemblent')});
 }
 
 /* ---------- 2 : compléter la rosette ---------- */
@@ -285,12 +353,13 @@ function lvComplete(L,fin){
  function build(){const{cells,model,mi,ans,opts}=cur;pn.querySelectorAll('.hexb').forEach(x=>x.remove());ch.querySelectorAll('.hexb').forEach(x=>x.remove());
   hb=hexBoard(cells);pn.appendChild(hb.el);hb.items.forEach((h,i)=>{if(i===mi)h.classList.add('miss');else put(h,model[i])});
   hc=hexBoard(honey(opts.length,bestCols(ch,opts.length,120)));ch.appendChild(hc.el);
-  hc.items.forEach((h,i)=>{h.classList.add('choice');put(h,opts[i]);h.firstChild.onclick=()=>{if(key(opts[i])===key(ans)){h.classList.remove('no');put(hb.items[mi],ans);hb.items[mi].classList.remove('miss');q++;geste('patrimoine','motif complété',1);
+  hc.items.forEach((h,i)=>{h.classList.add('choice');put(h,opts[i]);h.firstChild.onclick=()=>{if(key(opts[i])===key(ans)){h.classList.remove('no');put(hb.items[mi],ans);hb.items[mi].classList.remove('miss');q++;geste('patrimoine','motif complété',1);bonne(15,hb.items[mi]);mission('fill');
     if(q===QN)setTimeout(()=>fin(errors===0?3:errors<=2?2:1,`${errors} erreur${errors>1?'s':''}`),500);else{toast(`Bravo ! Question ${q+1} sur ${QN}`);setTimeout(question,700)}}
-   else{errors++;h.classList.add('no');setTimeout(()=>h.classList.remove('no'),400);toast('Regarde bien comment les tissus se répètent')}}});
+   else{errors++;rate();h.classList.add('no');setTimeout(()=>h.classList.remove('no'),400);toast('Regarde bien comment les tissus se répètent')}}});
   hb.fit(pn,150);hc.fit(ch,110)}
  relayout=()=>{if(cur)draw()};
  question();
+ armHint(()=>{if(!cur||!hc)return;const i=cur.opts.findIndex(o=>key(o)===key(cur.ans));if(i>=0&&hc.items[i])hc.items[i].classList.add('hint');toast('Indice : regarde le tissu qui se répète')});
 }
 
 /* ---------- 3 : mémoriser la rosette ---------- */
@@ -308,11 +377,11 @@ function lvMemorise(L,fin){
  function setSlot(si,s){guess[si]=s;const h=bw.items[si];h.classList.add('slot','ok');put(h,s)}
  function buildPal(){if(bt)bt.el.remove();bt=hexBoard(honey(palette.length,bestCols(pt,palette.length,110)));pt.appendChild(bt.el);
   bt.items.forEach((h,pi)=>{h.classList.add('tray');put(h,palette[pi]);makeDraggable(h,palette[pi],()=>bw.items,si=>{if(phase===1)setSlot(si,palette[pi])},()=>{if(phase!==1)return;if(selS!=null){setSlot(selS,palette[pi])}else toast('Touche une case, ou fais glisser le tissu dessus')})});bt.fit(pt,110)}
- setTimeout(()=>{phase=1;bar.remove();$('#lab').textContent='Reconstruis la rosette';bw.items.forEach(h=>{h.className='hx slot';h.firstChild.innerHTML='';h._s=null});pt.style.visibility='visible';vb.style.display='block';buildPal();
+ setTimeout(()=>{if(!document.body.contains(bar))return;phase=1;bar.remove();$('#lab').textContent='Reconstruis la rosette';bw.items.forEach(h=>{h.className='hx slot';h.firstChild.innerHTML='';h._s=null});pt.style.visibility='visible';vb.style.display='block';buildPal();
   bw.items.forEach((h,si)=>h.firstChild.onclick=()=>{if(phase!==1)return;bw.items.forEach(x=>x.classList.remove('sel'));selS=si;h.classList.add('sel')})},ms);
  vb.onclick=()=>{if(phase!==1)return;if(guess.some(x=>x==null)){toast('Complète toutes les cases');return}phase=2;let bad=0;
   bw.items.forEach((h,i)=>{if(key(guess[i])!==key(model[i])){bad++;h.classList.add('bad')}});
-  if(bad)geste('patrimoine','rosette refaite de mémoire',1);else geste('patrimoine','rosette refaite de mémoire',1);
+  geste('patrimoine','rosette refaite de mémoire',1);RUN.pts+=(cells.length-bad)*10;mission('sew',cells.length-bad);if(bad)rate();else bonne(40,bw.items[0]);
   setTimeout(()=>fin(bad===0?3:bad<=2?2:1,bad?`${bad} case${bad>1?'s':''} à revoir`:'Tout juste !'),bad?1300:500)};
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';pw.style.flex='1 1 58%';pt.style.flex='1 1 42%';requestAnimationFrame(()=>{bw.fit(pw,160);if(phase>=1)buildPal()})};
  relayout();
@@ -334,19 +403,20 @@ function lvCouronne(L,fin){
  bm.items.forEach((h,i)=>put(h,model[i]));const refresh=()=>bw.items.forEach((h,i)=>put(h,cur[i]));refresh();
  const ctl=mk('div','ctl');pw.appendChild(ctl);let moves=0,won=false;
  const same=()=>cells.every((c,i)=>key(cur[i])===key(model[i]));
- function check(){if(!won&&same()){won=true;geste('patrimoine','couronne remise en place',1);bw.items.forEach(h=>h.classList.add('m'));setTimeout(()=>fin(moves<=R+1?3:moves<=R*3+2?2:1,`${moves} geste${moves>1?'s':''}`),600)}}
+ function check(){if(!won&&same()){won=true;geste('patrimoine','couronne remise en place',1);bonne(40,bw.items[0]);bw.items.forEach(h=>h.classList.add('m'));setTimeout(()=>fin(moves<=R+1?3:moves<=R*3+2?2:1,`${moves} geste${moves>1?'s':''}`),600)}}
  function rot(ix,steps,base){const n=ix.length,o=base||ix.map(c=>cur[c]);ix.forEach((c,j)=>cur[c]=o[((j-steps)%n+n)%n]);refresh()}
  rings.forEach((ix,k)=>{const l=mk('button','btn s p','↺'),rr=mk('button','btn s p','↻');l.setAttribute('aria-label','Tourner la couronne '+(k+1)+' vers la gauche');rr.setAttribute('aria-label','Tourner la couronne '+(k+1)+' vers la droite');
-  l.onclick=()=>{if(won)return;moves++;rot(ix,-1);check()};rr.onclick=()=>{if(won)return;moves++;rot(ix,1);check()};
+  l.onclick=()=>{if(won)return;moves++;mission('rot');rot(ix,-1);check()};rr.onclick=()=>{if(won)return;moves++;mission('rot');rot(ix,1);check()};
   ctl.append(mk('span','',R===1?'Couronne':'Couronne '+(k+1)),l,rr)});
  // glisser autour du centre
  bw.el.addEventListener('pointerdown',e=>{if(won)return;const c=centre(bw.items[0]),w=c.w,d=Math.hypot(e.clientX-c.x,e.clientY-c.y);if(d<w*.45)return;const ri=d<w*1.45?0:(R===2?1:-1);if(ri<0)return;
   e.preventDefault();const ix=rings[ri],n=ix.length,base=ix.map(i=>cur[i]),a0=Math.atan2(e.clientY-c.y,e.clientX-c.x);let last=0;
   const mv=ev=>{let da=Math.atan2(ev.clientY-c.y,ev.clientX-c.x)-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const st=Math.round(da/(2*Math.PI/n));if(st!==last){last=st;rot(ix,st,base)}};
-  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(last!==0){moves++;check()}};
+  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(last!==0){moves++;mission('rot');check()}};
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';pm.style.flex=l?'0 0 34%':'0 0 34%';pw.style.flex='1';requestAnimationFrame(()=>{bm.fit(pm,100);bw.fit(pw,150)})};
  relayout();
+ armHint(()=>{const k=rings.findIndex(ix=>ix.some(c=>key(cur[c])!==key(model[c])));if(k<0)return;toast(R===1?'Indice : tourne la couronne jusqu’à retrouver le modèle':'Indice : la couronne '+(k+1)+' n’est pas encore à sa place');rings[k].slice(0,2).forEach(c=>bw.items[c].classList.add('hint'))});
 }
 const BUILD=[lvRosette,lvMemory,lvComplete,lvMemorise,lvCouronne];
 const MECH=[
@@ -361,19 +431,35 @@ const MECH=[
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='levels')buildLevels()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
-function refreshMenu(){$('#tot').innerHTML=`★ ${totalStars()} / ${NL*3} &nbsp;·&nbsp; Niveau ${SAVE.last}`}
+function refreshMenu(){const ts=totalStars(),ri=rankOf(ts),nx=RANKS[ri+1];$('#tot').innerHTML=`★ ${ts} / ${NL*3} &nbsp;·&nbsp; Niveau ${SAVE.last}`;$('#rank').textContent='Rang : '+RANKS[ri][1]+(nx?' · prochain rang à '+nx[0]+' ★':'')}
 let tabP=0;
 function buildLevels(){const tb=$('#tabs');tb.innerHTML='';for(let p=0;p<5;p++){const bt=mk('button','btn s'+(p===tabP?' on':''),`${p*30+1}-${p*30+30}`);bt.onclick=()=>{tabP=p;buildLevels()};tb.appendChild(bt)}
- const g=$('#lgrid');g.innerHTML='';for(let L=tabP*30+1;L<=tabP*30+30;L++){const t=mk('button','tile');const st=SAVE.stars[L]||0;t.innerHTML=svgOf(ALL[(L*7)%ALL.length])+`<span>${L}</span><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i>`;t.onclick=()=>start(L);g.appendChild(t)}}
-function start(L){CUR=L;SAVE.last=L;save();go('game');$('#hT').textContent=`Niveau ${L} · ${MECH[mechOf(L)].n}`;$('#hS').textContent=MECH[mechOf(L)].i;updLc();
- BUILD[mechOf(L)](L,(stars,info)=>end(L,stars,info))}
+ const g=$('#lgrid');g.innerHTML='';for(let L=tabP*30+1;L<=tabP*30+30;L++){const t=mk('button','tile'+(L%10===0?' boss':''));const st=SAVE.stars[L]||0;t.innerHTML=svgOf(ALL[(L*7)%ALL.length])+`<span>${L}</span><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i>`;t.onclick=()=>start(L);g.appendChild(t)}}
+function start(L){disarm();USED.clear();CUR=L;SAVE.last=L;save();go('game');updLc();RUN={pts:0,combo:0,best:0,gold:0,boss:''};
+ if(L%10===0&&L>=10)bossRun(L);
+ else{$('#hT').textContent=`Niveau ${L} · ${MECH[mechOf(L)].n}`;$('#hS').textContent=MECH[mechOf(L)].i;drawPills();BUILD[mechOf(L)](L,(stars,info)=>end(L,stars,info))}
+ clearTimeout(SUNT);SUNT=setTimeout(sunEvent,25000+Math.random()*20000)}
+const BOSSM=[0,2,4],BOSSN=['Coudre la grande rosette','Compléter la rosette','Tourner les couronnes'];
+function bossRun(L){const acc=[];let i=0;
+ const stage=()=>{disarm();SUNT=setTimeout(sunEvent,20000+Math.random()*15000);RUN.boss='Défi du palier '+(i+1)+'/3';drawPills();$('#hT').textContent=`Niveau ${L} · ${BOSSN[i]}`;$('#hS').textContent='Défi de fin de palier : trois épreuves, une seule récompense.';
+  BUILD[BOSSM[i]](L+.37*(i+1),(stars,info)=>{acc.push(stars);if(i<2){i++;toast('Bravo ! Épreuve suivante…');setTimeout(stage,900)}else end(L,Math.max(1,Math.round(acc.reduce((a,b)=>a+b,0)/3)),'Trois épreuves réussies',true)},i===0)};
+ stage()}
 function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
 function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
 function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
-function end(L,stars,info){const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);if(stars>old)addLetchis(stars-old);try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}if(L<NL)SAVE.last=L+1;save();confetti();geste('gardien','rosette terminée',1);
- const f=FACTS[(L-1)%FACTS.length];
- $('#mc').innerHTML=`<h3>Rosette terminée !</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
- $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}}
+function end(L,stars,info,boss){disarm();const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);let gain=Math.max(0,stars-old);if(boss&&stars===3&&old<3)gain+=3;if(gain)addLetchis(gain);
+ try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}
+ if(stars===3)RUN.pts+=40;SAVE.pts=(SAVE.pts||0)+RUN.pts;const pb=(SAVE.best[L]||0)<RUN.pts;if(pb)SAVE.best[L]=RUN.pts;
+ const news=[];USED.forEach(i=>{if(!SAVE.album[i]){SAVE.album[i]=1;news.push(NAMES[i][0])}});
+ mission('lvl');if(stars===3)mission('flaw');
+ if(L<NL)SAVE.last=L+1;save();drawPills();geste('gardien','rosette terminée',1);
+ const f=FACTS[(L-1)%FACTS.length];bloom();confetti();
+ setTimeout(()=>{
+ $('#mc').innerHTML=`<h3>${boss?'Défi du palier réussi !':'Rosette terminée !'}</h3><div class="st">${'★'.repeat(stars)}<span class="o">${'★'.repeat(3-stars)}</span></div><p>${info||''}</p><p><b>Fils : ${RUN.pts}</b>${pb&&RUN.pts>0?' · nouveau record !':''}${RUN.best>=3?' · meilleure série ×'+RUN.best:''}${gain?' · +'+gain+' letchi'+(gain>1?'s':''):''}</p>${news.length?`<p class="fact"><b>Nouveau dans l’album :</b> ${news.slice(0,4).join(', ')}${news.length>4?'…':''}</p>`:''}<div class="fact"><b>Le savais-tu ? ${f[0]}</b><br>${f[1]}</div><div class="row"><button class="btn" id="mR">Rejouer</button><button class="btn j" id="mL">Niveaux</button>${L<NL?'<button class="btn v" id="mN">Suivant</button>':''}</div>`;
+ $('#modal').classList.add('on');$('#mR').onclick=()=>{$('#modal').classList.remove('on');start(L)};$('#mL').onclick=()=>{$('#modal').classList.remove('on');tabP=Math.floor((L-1)/30);go('levels')};const mn=$('#mN');if(mn)mn.onclick=()=>{$('#modal').classList.remove('on');start(L+1)}},900)}
+$('#bMis').onclick=()=>{const D=ensureDay();$('#mc').innerHTML='<h3>Missions du jour</h3>'+D.ms.map(i=>{const m=MPOOL[i],p=Math.min(m.n,D.p[m.k]||0);return `<div class="mis"><b>${D.got[i]?'✓ ':''}${m.t}</b><div class="bar2"><i style="width:${p/m.n*100}%"></i></div><small>${p} / ${m.n} · récompense : 2 letchis</small></div>`}).join('')+'<p class="fact">Les missions changent chaque jour. Aucune pression : reviens quand tu veux.</p><div class="row"><button class="btn" id="mX">Fermer</button></div>';$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on')};
+$('#bAlb').onclick=()=>{const n=Object.keys(SAVE.album).length;$('#mc').innerHTML=`<h3>Album des tissus</h3><p>${n} / ${NAMES.length} découverts. Termine des niveaux pour en trouver d’autres.</p><div id="alb">`+NAMES.map((nm,i)=>SAVE.album[i]?`<button data-i="${i}"><div class="hh"><img src="tissus/${pad(i)}.webp" alt="${nm[0]}"></div>${nm[0]}</button>`:`<button class="un" data-i="-1"><div class="hh">?</div>?</button>`).join('')+`</div><p class="fact" id="albT">Touche un tissu pour en savoir plus.</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#modal').classList.add('on');$('#mX').onclick=()=>$('#modal').classList.remove('on');
+ document.querySelectorAll('#alb button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;$('#albT').innerHTML=i>=0?`<b>${NAMES[i][0]}.</b> ${NAMES[i][1]}`:'Pas encore découvert : continue à coudre !'})};
 $('#bPlay').onclick=()=>start(Math.min(NL,SAVE.last||1));
 $('#bLevels').onclick=()=>{tabP=Math.floor(((SAVE.last||1)-1)/30);go('levels')};
 $('#bBack').onclick=()=>{tabP=Math.floor((CUR-1)/30);go('levels')};
@@ -382,7 +468,7 @@ $('#bGard').onclick=()=>{const G=gard();$('#mc').innerHTML='';$('#modal').classL
  if(G&&G.afficherBilan){try{G.afficherBilan($('#mc'),()=>$('#modal').classList.remove('on'));return}catch(e){}}
  $('#mc').innerHTML=`<h3>Ce que j'ai protégé</h3><p>Chaque rosette cousue fait revivre un geste de couture.</p><div class="row"><button class="btn" id="mX">Fermer</button></div>`;$('#mX').onclick=()=>$('#modal').classList.remove('on')};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',1500)}
-function confetti(){for(let i=0;i<46;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
+function confetti(){for(let i=0;i<30;i++){const c=mk('div','conf');c.style.left='50%';c.style.top='45%';c.style.background=PAL[i%7];let vx=0,vy=0;try{const PF=window.KwFX_PERF;if(PF&&PF.curl2){const v=PF.curl2(i*.37,Math.random()*9,Date.now()*.001,7);vx=v.x*160;vy=v.y*100}}catch(e){}c.style.setProperty('--dx',(Math.random()*800-400+vx)+'px');c.style.setProperty('--dy',(Math.random()*500-150+vy)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}}
 
 /* ---------- letchi précieux : toutes les 3 à 5 minutes de jeu ---------- */
 let playSec=0,nextL=180+Math.random()*120;
@@ -393,10 +479,11 @@ window.__tapis={spawnLetchi,start};
 
 /* ---------- init ---------- */
 if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
-(function(){const hb=hexBoard(rosette(1));hb.items.forEach((h,i)=>put(h,ALL[[12,6,8,10,15,24,27][i]]));$('#hero').appendChild(hb.el);const w=Math.max(46,Math.min(84,Math.min(innerWidth,innerHeight)*.12));hb.setW(w);
- window.addEventListener('resize',()=>hb.setW(Math.max(46,Math.min(84,Math.min(innerWidth,innerHeight)*.12))))})();
+(function(){const hb=hexBoard(rosette(1));hb.items.forEach((h,i)=>{put(h,ALL[[12,6,8,10,15,24,27][i]]);h.firstChild.style.animationDelay=(i*.4)+'s'});$('#hero').appendChild(hb.el);const hw=()=>Math.max(52,Math.min(96,Math.min(innerWidth,innerHeight)*.14));hb.setW(hw());
+ window.addEventListener('resize',()=>hb.setW(hw()))})();
 gard();refreshMenu();
 const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
 </script>
-<script src="kwelafe-fx-coeur.js" data-kw-socle></script></body>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script>
+<script type="module" src="kw3d.js"></script></body>
 </html>
