@@ -1,5 +1,5 @@
 /*!
- * KwFX Kolam v2.0 « Lapoud » (16 décembre 2026)
+ * KwFX Kolam v2.1 « Lapoud » (16 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Dessin de poudre colorée au sol, à la façon des kolams et rangolis : pétales pointus en couches, feuilles nervurées,
@@ -18,7 +18,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '2.0', TAU = Math.PI * 2;
+  var VERSION = '2.1', TAU = Math.PI * 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function facile(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function rng(s) { s = (s | 0) + 0x6D2B79F5; return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -36,14 +36,16 @@
   /* ======== 1. Le plan : des couches décrites en nombres (rayons relatifs, 1 = bord du dessin) ======== */
   function plan(o) {
     o = o || {}; var n = borne(Math.round(o.petales || 8), 5, 16), r = rng(o.graine == null ? 1 : o.graine), P = palette(o.palette), dec = (r() - .5) * .05, L = [];
+    var st = (o.style | 0) % 5; if (st === 3) n = Math.min(n, 10);
+    var V = [[.2, .27, .18, .105, 0], [.2, .31, .2, .09, .02], [.16, .22, .17, .1, -.02], [.18, .22, .15, .1, 0], [.2, .25, .2, .15, .03]][st];
     var pas = TAU / n;
     /* de l'extérieur vers l'intérieur : l'ordre de peinture */
-    L.push({ type: 'lampes', n: n * 2, r: 1.0, taille: .032, couleur: P.lampe, plan: 0, P: P });
+    L.push({ type: 'lampes', n: n * 2, r: 1.0, taille: .032, couleur: P.lampe, plan: 0, P: P, style: st });
     L.push({ type: 'points', n: n * 4, r: .93, taille: .018, couleur: P.accent[1], rot: pas / 4, plan: 1 });
-    L.push({ type: 'petale', n: n, r0: .36, r1: .92, l: .2, rot: pas / 2 + dec, couleurs: P.accent, bord: null, plan: 2, nom: 'accents' });
-    L.push({ type: 'petale', n: n, r0: .3, r1: 0.88, l: .27, rot: dec, couleurs: P.grand, bord: P.bord, ovales: { n: 4, couleur: P.pois }, plan: 3, nom: 'grands pétales' });
-    L.push({ type: 'arc', n: n, r0: .24, r1: .6, l: .18, rot: pas / 2 + dec, bandes: P.arc, pois: P.pois, plan: 4, nom: 'couronne arc-en-ciel' });
-    L.push({ type: 'feuille', n: n, r0: .15, r1: .43, l: .105, rot: dec, couleurs: P.feuille, plan: 5, nom: 'feuilles' });
+    L.push({ type: 'petale', n: n, r0: .36, r1: .92, l: V[0], rot: pas / 2 + dec, couleurs: P.accent, bord: null, plan: 2, nom: 'accents' });
+    L.push({ type: 'petale', n: n, r0: .3, r1: 0.88 + V[4], l: V[1], rot: dec, couleurs: P.grand, bord: P.bord, ovales: { n: 4, couleur: P.pois }, plan: 3, nom: 'grands pétales' });
+    L.push({ type: 'arc', n: n, r0: .24, r1: .6, l: V[2], rot: pas / 2 + dec, bandes: P.arc, pois: P.pois, plan: 4, nom: 'couronne arc-en-ciel' });
+    L.push({ type: 'feuille', n: n, r0: .15, r1: .43, l: V[3], rot: dec, couleurs: P.feuille, plan: 5, nom: 'feuilles' });
     L.push({ type: 'disque', r: .27, couleur: P.centre[0], treillis: P.pois, plan: 6, nom: 'disque' });
     L.push({ type: 'etoile', n: Math.max(5, Math.min(8, n)), r0: .035, r1: .19, couleurs: P.centre, plan: 7, nom: 'fleur du centre' });
     return L;
@@ -69,7 +71,8 @@
   /* trait de craie : le chemin courant cerclé de farine blanche, en deux passes légèrement décalées (comme un vrai contour tracé à la main) */
   function craie(c, lw, col) { c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = col || '#fffbe9'; c.lineWidth = lw; c.globalAlpha = .96; c.stroke(); c.globalAlpha = .5; c.lineWidth = lw * .5; c.translate(lw * .22, lw * .16); c.stroke(); c.restore(); }
   /* couronne de gouttes (rouge et bleu en alternance), doubles pois et fin cercle blanc : le décor posé avant la poudre, centré sur l'origine */
-  function decor(c, R, n, P) {
+  function decor(c, R, n, P, st) {
+    st = st | 0; if (st === 2 || st === 1 || st === 3) { decorAlt(c, R, n, P, st); return; }
     var m = n * 5, i, w = Math.PI * R / m * .62, r0 = R * .955, r1 = R * 1.075, a;
     c.save(); c.strokeStyle = '#fffbe9'; c.globalAlpha = .9; c.lineWidth = Math.max(1, R * .007); c.beginPath(); c.arc(0, 0, R * .945, 0, TAU); c.stroke(); c.restore();
     for (i = 0; i < m; i++) tourner(c, i / m * TAU, function () {
@@ -91,9 +94,35 @@
     for (i = 0; i < m; i++) { a = (i + .5) / m * TAU; c.beginPath(); c.arc(Math.cos(a) * R * .945, Math.sin(a) * R * .945, R * .0085, 0, TAU); c.fill(); }
   }
 
+  /* variantes du décor extérieur, d'après des photos de rangoli : perles ovales (2), fleurs de souci et feuilles (1), éventails (3) */
+  function decorAlt(c, R, n, P, st) {
+    var i, m, a;
+    c.save(); c.strokeStyle = '#fffbe9'; c.globalAlpha = .9; c.lineWidth = Math.max(1, R * .007); c.beginPath(); c.arc(0, 0, R * .945, 0, TAU); c.stroke(); c.restore();
+    if (st === 2) {
+      m = n * 6;
+      for (i = 0; i < m; i++) tourner(c, i / m * TAU, function () { c.beginPath(); c.ellipse(R * 1.0, 0, R * .035, R * .02, 0, 0, TAU); c.fillStyle = P.arc[i % 2 ? 1 : 3]; c.fill(); craie(c, R * .006); });
+      for (i = 0; i < m; i++) tourner(c, (i + .5) / m * TAU, function () { c.beginPath(); c.arc(R * 1.075, 0, R * .011, 0, TAU); c.fillStyle = '#ffd23a'; c.fill(); });
+    } else if (st === 1) {
+      m = n * 3;
+      for (i = 0; i < m; i++) tourner(c, i / m * TAU, function () {
+        c.beginPath(); c.arc(R * 1.015, 0, R * .026, 0, TAU); c.fillStyle = i % 3 === 0 ? '#fffbe9' : '#ff9a2e'; c.fill();
+        if (i % 3 === 0) { c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(R * 1.015, 0, R * .01, 0, TAU); c.fill(); }
+      });
+      for (i = 0; i < n; i++) tourner(c, (i + .5) / n * TAU, function () { c.beginPath(); c.moveTo(R * .97, 0); c.quadraticCurveTo(R * 1.04, -R * .05, R * 1.12, 0); c.quadraticCurveTo(R * 1.04, R * .05, R * .97, 0); c.fillStyle = '#2fae52'; c.fill(); craie(c, R * .007); });
+    } else {
+      m = n * 4;
+      for (i = 0; i < m; i++) tourner(c, i / m * TAU, function () {
+        var w = Math.PI * R / m * .9; c.beginPath(); c.moveTo(R * .96, -w); c.quadraticCurveTo(R * 1.1, -w * 1.1, R * 1.1, 0); c.quadraticCurveTo(R * 1.1, w * 1.1, R * .96, w); c.closePath(); c.fillStyle = P.arc[i % 2 ? 1 : 0]; c.fill(); craie(c, R * .007);
+        c.fillStyle = '#fffbe9'; c.beginPath(); c.arc(R * 1.035, 0, R * .009, 0, TAU); c.fill();
+      });
+    }
+    c.fillStyle = '#fffbe9'; m = n * 6;
+    for (i = 0; i < m; i++) { a = (i + .5) / m * TAU; c.beginPath(); c.arc(Math.cos(a) * R * .93, Math.sin(a) * R * .93, R * .006, 0, TAU); c.fill(); }
+  }
+
   function peindre(c, L, p, R) {
     var i, a, pas;
-    if (L.type === 'lampes') { decor(c, R, L.n / 2, L.P); } else if (L.type === 'points') {
+    if (L.type === 'lampes') { decor(c, R, L.n / 2, L.P, L.style); } else if (L.type === 'points') {
       pas = TAU / L.n; c.fillStyle = L.couleur;
       for (i = 0; i < L.n; i++) tourner(c, L.rot + i * pas, function () { c.beginPath(); c.arc(L.r * R, 0, L.taille * R, 0, TAU); c.fill(); });
     } else if (L.type === 'petale') {
@@ -315,7 +344,7 @@
     }
     function verifier(g) { if (g.fill && g.fill.p >= 1) { var fx = g.fill.x, fy = g.fill.y; poser(g, g.fill.c, fx, fy); g.fill = null; miroir(g); if (o.progres) o.progres(etat()); if (G.every(ok)) terminer(); } }
     function etat() { var n = G.filter(ok).length; return { poses: n, total: G.length, fini: fini, erreurs: erreurs, traces: G.filter(function (g) { return g.traced; }).length, guirlande: B ? B.traced : null, sikku: S ? S.traced : null }; }
-    function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette }); sale = true; }
+    function terminer() { fini = true; rev = 0; plein = creer({ taille: W, petales: o.petales, graine: o.graine, palette: o.palette, style: o.style }); sale = true; }
     function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; }
     function bas(e) { var q = pos(e); ptr = q; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} if (o.trace) marquer(q, q); verser(q[0], q[1], 0); e.preventDefault(); }
     function bouge(e) { if (!ptr) return; var q = pos(e), q0 = ptr; ptr = q; if (o.trace) marquer(q0, q); verser(q[0], q[1], 0); }
@@ -365,7 +394,7 @@
       c.save(); c.fillStyle = '#fff3d6';
       anneaux.forEach(function (an, ai) { for (k = 0; k < an[1]; k++) { a = k / an[1] * TAU + ai * .13; c.globalAlpha = .85; c.beginPath(); c.arc(cx + Math.cos(a) * an[0] * R, cx + Math.sin(a) * an[0] * R, R * .0095, 0, TAU); c.fill(); } });
       c.restore();
-      c.save(); c.translate(cx, cx); decor(c, R, n, palette(o.palette)); c.restore();
+      c.save(); c.translate(cx, cx); decor(c, R, n, palette(o.palette), o.style); c.restore();
     }
     /* contour de la partie : tracé complet en farine, ou points de repère et bout de trait déjà craies */
     function chalk(c, g) {
