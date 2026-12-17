@@ -159,6 +159,10 @@ body.g3d #menu h1{text-shadow:2px 2px 0 #f4c20d,0 6px 14px #3c230a55}
 <script src="../commun/letchis-pont-studio.js" data-jeu="tapis-mendiant-2"></script>
 <script src="kwelafe-fx-perf.js"></script>
 <script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -268,14 +272,15 @@ const RING=(cells,ring)=>cells.map((c,i)=>c.ring===ring?i:-1).filter(i=>i>=0);
 let RUN={pts:0,combo:0,best:0,gold:0,boss:''};
 function drawPills(){const p=$('#pills');if(!p)return;let h='';if(RUN.boss)h+=`<span class="pill boss">${RUN.boss}</span>`;h+=`<span class="pill">Fils ${RUN.pts}</span>`;if(RUN.combo>=2)h+=`<span class="pill gold">Série ×${RUN.combo}</span>`;if(RUN.gold)h+=`<span class="pill gold">Fil doré ✦</span>`;p.innerHTML=h}
 function fxBurst(el,n,gold){try{if(window.KW3D&&el){const b=el.getBoundingClientRect();KW3D.burst(b.left+b.width/2,b.top+b.height/2,n||10,gold)}}catch(e){}}
-function bonne(pts,el){RUN.combo++;RUN.best=Math.max(RUN.best,RUN.combo);RUN.pts+=(pts||10)+5*Math.min(RUN.combo-1,10);drawPills();if(el)fxBurst(el,8)}
+function bonne(pts,el){try{window.FXP&&FXP.evenement('bonne',{x:LX,y:LY})}catch(e){}RUN.combo++;RUN.best=Math.max(RUN.best,RUN.combo);RUN.pts+=(pts||10)+5*Math.min(RUN.combo-1,10);drawPills();if(el)fxBurst(el,8)}
 function rate(){RUN.combo=0;drawPills()}
 function filDore(el){RUN.gold++;RUN.pts+=50;drawPills();toast('Fil doré ! +50');fxBurst(el,26,true)}
+let ROBOT=null;const cx=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 let HINT=null,idleT=0,SUNT=0,FIN=null,FANIM=null;
 function clearHints(){document.querySelectorAll('.hx.hint').forEach(h=>h.classList.remove('hint'))}
 function resetIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(HINT&&$('#game').classList.contains('on')&&!$('#modal').classList.contains('on')){try{HINT()}catch(e){}}},14000)}
 function armHint(fn){HINT=fn;resetIdle()}
-function disarm(){HINT=null;clearTimeout(idleT);clearTimeout(SUNT);clearHints();hideFinger()}
+function disarm(){HINT=null;ROBOT=null;clearTimeout(idleT);clearTimeout(SUNT);clearHints();hideFinger()}
 function sunEvent(){if(!HINT||!$('#game').classList.contains('on')||$('#modal').classList.contains('on'))return;toast('Un rayon de soleil éclaire le tapis ! +30');RUN.pts+=30;drawPills();const b=$('#board').getBoundingClientRect();try{KW3D.burst(b.left+b.width/2,b.top+b.height/3,24,true)}catch(e){}try{HINT()}catch(e){}}
 function showFinger(a,b){hideFinger();if(!a||!b)return;const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();FIN=mk('div','finger');document.body.appendChild(FIN);const t=mk('div','','Glisse le tissu sur la case qui lui ressemble');t.id='tutoTxt';document.body.appendChild(t);
  const ax=ra.left+ra.width/2,ay=ra.top+ra.height/2,bx=rb.left+rb.width/2,by=rb.top+rb.height/2;
@@ -314,6 +319,7 @@ function lvRosette(L,fin,big){
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';if(l){top.style.flex='1 1 60%';pt.style.flex='1 1 40%'}else{top.style.flex='1 1 55%';pt.style.flex='1 1 45%'}
   pm.style.flex='0 0 36%';pw.style.flex='1';requestAnimationFrame(()=>{bm.fit(pm,90);bw.fit(pw,190);if(bt)bt.el.remove();buildTray();sel=null;bt.fit(pt,130)})};
  relayout();
+ ROBOT=()=>{const si=bw.items.findIndex(x=>!x.classList.contains('ok'));if(si<0||!bt)return{k:'wait'};const ti=tray.findIndex(x=>key(x)===key(model[si]));return ti<0?{k:'wait'}:{k:'drag',from:cx(bt.items[ti]),to:cx(bw.items[si])}};
  armHint(()=>{const si=bw.items.findIndex(x=>!x.classList.contains('ok'));if(si<0)return;bw.items[si].classList.add('hint');const ti=tray.findIndex(x=>key(x)===key(model[si]));if(ti>=0&&bt&&bt.items[ti])bt.items[ti].classList.add('hint');toast('Indice : ce tissu va sur la case qui brille')});
  if(L===1&&!SAVE.tuto)setTimeout(()=>{const ti=tray.findIndex(x=>key(x)===key(model[0]));if(bt&&bt.items[ti])showFinger(bt.items[ti],bw.items[0])},900);
 }
@@ -333,6 +339,7 @@ function lvMemory(L,fin){
     else{rate();hb.items[a].classList.remove('f');hb.items[bb].classList.remove('f');open=[];lock=false}}}});
   hb.fit(pn,170)}
  relayout=()=>requestAnimationFrame(build);relayout();
+ ROBOT=()=>{if(lock||!hb)return{k:'wait'};const un=cards.map((c,i)=>i).filter(i=>!cards[i].found&&!open.includes(i));if(!un.length)return{k:'wait'};let i=un[0];if(open.length===1)i=un.find(j=>cards[j].id===cards[open[0]].id);return i==null?{k:'wait'}:{k:'tap',at:cx(hb.items[i])}};
  armHint(()=>{const un=cards.map((c,i)=>i).filter(i=>!cards[i].found&&!open.includes(i));if(!un.length||!hb)return;const id=cards[un[0]].id;un.filter(i=>cards[i].id===id).forEach(i=>hb.items[i].classList.add('hint'));toast('Indice : ces deux cartes se ressemblent')});
 }
 
@@ -359,6 +366,7 @@ function lvComplete(L,fin){
   hb.fit(pn,150);hc.fit(ch,110)}
  relayout=()=>{if(cur)draw()};
  question();
+ ROBOT=()=>{if(!cur||!hc)return{k:'wait'};const i=cur.opts.findIndex(o=>key(o)===key(cur.ans));return i<0||!hc.items[i]||hc.items[i].getBoundingClientRect().width<3?{k:'wait'}:{k:'tap',at:cx(hc.items[i])}};
  armHint(()=>{if(!cur||!hc)return;const i=cur.opts.findIndex(o=>key(o)===key(cur.ans));if(i>=0&&hc.items[i])hc.items[i].classList.add('hint');toast('Indice : regarde le tissu qui se répète')});
 }
 
@@ -385,6 +393,7 @@ function lvMemorise(L,fin){
   setTimeout(()=>fin(bad===0?3:bad<=2?2:1,bad?`${bad} case${bad>1?'s':''} à revoir`:'Tout juste !'),bad?1300:500)};
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';pw.style.flex='1 1 58%';pt.style.flex='1 1 42%';requestAnimationFrame(()=>{bw.fit(pw,160);if(phase>=1)buildPal()})};
  relayout();
+ ROBOT=()=>{if(phase!==1)return{k:'wait'};const si=guess.findIndex(x=>x==null);if(si<0)return{k:'tap',at:cx(vb)};const pi=palette.findIndex(x=>key(x)===key(model[si]));return pi<0||!bt?{k:'wait'}:{k:'drag',from:cx(bt.items[pi]),to:cx(bw.items[si])}};
 }
 
 /* ---------- 4 : faire tourner les couronnes ---------- */
@@ -416,6 +425,7 @@ function lvCouronne(L,fin){
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
  relayout=()=>{const l=landscape();b.style.flexDirection=l?'row':'column';pm.style.flex=l?'0 0 34%':'0 0 34%';pw.style.flex='1';requestAnimationFrame(()=>{bm.fit(pm,100);bw.fit(pw,150)})};
  relayout();
+ ROBOT=()=>{if(won)return{k:'wait'};const k=rings.findIndex(ix=>ix.some(c=>key(cur[c])!==key(model[c])));if(k<0)return{k:'wait'};return{k:'tap',at:cx(ctl.querySelectorAll('button')[k*2+1])}};
  armHint(()=>{const k=rings.findIndex(ix=>ix.some(c=>key(cur[c])!==key(model[c])));if(k<0)return;toast(R===1?'Indice : tourne la couronne jusqu’à retrouver le modèle':'Indice : la couronne '+(k+1)+' n’est pas encore à sa place');rings[k].slice(0,2).forEach(c=>bw.items[c].classList.add('hint'))});
 }
 const BUILD=[lvRosette,lvMemory,lvComplete,lvMemorise,lvCouronne];
@@ -447,7 +457,7 @@ function bossRun(L){const acc=[];let i=0;
 function letchis(){try{return Math.max(0,parseInt(localStorage.getItem('kw_letchis')||'0',10)||0)}catch(e){return 0}}
 function addLetchis(n){if(!n)return;try{localStorage.setItem('kw_letchis',String(letchis()+n))}catch(e){}updLc()}
 function updLc(){$('#hL').innerHTML=LETCHI+`<span>${letchis()}</span>`}
-function end(L,stars,info,boss){disarm();const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);let gain=Math.max(0,stars-old);if(boss&&stars===3&&old<3)gain+=3;if(gain)addLetchis(gain);
+function end(L,stars,info,boss){disarm();try{window.FXP&&FXP.evenement('niveau',{etoiles:stars})}catch(e){}const old=SAVE.stars[L]||0;SAVE.stars[L]=Math.max(old,stars);let gain=Math.max(0,stars-old);if(boss&&stars===3&&old<3)gain+=3;if(gain)addLetchis(gain);
  try{window.KwLetchisSite&&KwLetchisSite.partie(stars,'trankil')}catch(e){}
  if(stars===3)RUN.pts+=40;SAVE.pts=(SAVE.pts||0)+RUN.pts;const pb=(SAVE.best[L]||0)<RUN.pts;if(pb)SAVE.best[L]=RUN.pts;
  const news=[];USED.forEach(i=>{if(!SAVE.album[i]){SAVE.album[i]=1;news.push(NAMES[i][0])}});
@@ -481,6 +491,17 @@ window.__tapis={spawnLetchi,start};
 if(window.KwFX_DRAPEAU){$('#flag').remove();try{KwFX_DRAPEAU.placer()}catch(e){}}else $('#flag').innerHTML=FLAG+'<div>Lo Mahavéli</div>';
 (function(){const hb=hexBoard(rosette(1));hb.items.forEach((h,i)=>{put(h,ALL[[12,6,8,10,15,24,27][i]]);h.firstChild.style.animationDelay=(i*.4)+'s'});$('#hero').appendChild(hb.el);const hw=()=>Math.max(52,Math.min(96,Math.min(innerWidth,innerHeight)*.14));hb.setW(hw());
  window.addEventListener('resize',()=>hb.setW(hw()))})();
+/* KwFX Plaisir : écho au toucher et petites victoires, sans son (?plaisir=0 coupe) */
+let RFX=null,LX=innerWidth/2,LY=innerHeight/2;
+addEventListener('pointerdown',e=>{LX=e.clientX;LY=e.clientY},true);
+window.FXP=window.FXP||{};const FXP=window.FXP;Object.assign(FXP,{joue(n,o){try{RFX&&RFX.joue(n,o)}catch(e){}},evenement(t,o){try{RFX&&RFX.evenement(t,o)}catch(e){}}});
+try{if(!/[?&]plaisir=0/.test(location.search)&&window.KwFX&&window.KwFX_PLAISIR){
+ const fxd=document.createElement('div');fxd.id='fx';fxd.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40';document.body.appendChild(fxd);
+ RFX=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'tapis-mendiant-2',manga:0,conteneur:fxd,collection:false,bonusRares:false});
+ if(RFX&&RFX.opt)RFX.opt.sons=false;
+ try{if(RFX&&RFX.iakwfx&&window.KwFX.iakwfx.maitre)RFX.iakwfx({jeu:'tapis-mendiant-2'}).maitre({auto:true,journal:false})}catch(e){}
+ window.KwFX_PLAISIR.echoToucher(FXP,{intensite:.25,actif:()=>true})}}catch(e){RFX=null}
+window.__tapis={start,next(){return ROBOT?ROBOT():null}};
 gard();refreshMenu();
 const q=new URLSearchParams(location.search);if(q.get('niveau'))start(Math.max(1,Math.min(NL,+q.get('niveau'))));
 </script>
