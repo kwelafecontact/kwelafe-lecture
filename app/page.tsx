@@ -205,15 +205,7 @@ export default async function Accueil() {
               </div>
             </div>
           </section>
-        ) : (
-          <section className="panneau panneau-couleur">
-            <h2>Bienvenue dans ta bibliothèque</h2>
-            <p style={{ margin: "6px 0 16px" }}>
-              {abonne ? "Ton abonnement est actif : tous les livres marqués « Inclus » t'attendent." : "Retrouve ici les livres achetés sur la boutique Kwélafé."}
-            </p>
-            <Link className="btn" href="/livres">Voir mes livres</Link>
-          </section>
-        )}
+        ) : null}
 
         {/* 2. Le rendez-vous du jour, court. */}
 
@@ -293,16 +285,6 @@ export default async function Accueil() {
 
         {/* 4. Les grands espaces, chacun une fois. */}
 
-        {!session.eleve && (
-          <EncartApprendre
-            serie={serieCreole}
-            xp={cr?.xp || 0}
-            finies={finiesCreole}
-            total={unitesCreole.length}
-            mots={unitesCreole.reduce((n, u) => n + u.mots.length, 0)}
-          />
-        )}
-
         <CarteIle />
 
         {/* 5. Ce qui vient, et le mot de l'éditrice. */}
@@ -318,16 +300,6 @@ export default async function Accueil() {
           </section>
         )}
 
-        {!abonne && (
-          <section className="section panneau panneau-couleur" style={{ textAlign: "center" }}>
-            <h2>Commencez, c’est offert</h2>
-            <p style={{ margin: "8px 0 14px" }}>{PHRASE_DECOUVERTE} Un extrait gratuit de chaque livre, ou le livre complet à l'achat sur la boutique.</p>
-            <div className="enf-abo-boutons">
-              <Link className="btn" href="/enfants/mon-ile">Essayer maintenant</Link>
-              <Link className="btn secondaire" href="/catalogue">Voir les livres</Link>
-            </div>
-          </section>
-        )}
         <LienSite />
       </main>
       <NavBas />
