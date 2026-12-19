@@ -138,9 +138,8 @@ export default function ParcoursIle({ ouvert = true }: { ouvert?: boolean }) {
       </ol>
       {!ouvert && (
         <section className="panneau panneau-couleur pc-abo">
-          <h2>La suite du chemin est dans l'abonnement</h2>
-          <p>Les {ETAPES.length - 1} autres étapes, les coloriages, les puzzles et tous les jeux péi s'ouvrent avec l'abonnement Kwélafé, à partir de {PRIX.anParMois} par mois.</p>
-          <a className="btn" href={config.abonnementUrl}>Voir l'abonnement</a>
+          <h2>La suite du chemin arrive bientôt</h2>
+          <p>Les {ETAPES.length - 1} autres étapes s'ouvriront bientôt. En attendant, les premières étapes sont offertes.</p>
         </section>
       )}
       <div className="pc-liens">

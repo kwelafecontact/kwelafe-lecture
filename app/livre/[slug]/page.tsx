@@ -95,6 +95,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             </div>
             {!ok && (
               <p className="texte-doux" style={{ marginTop: 12 }}>
+                <b>Déjà acheté ce livre ?</b> <a href="/auth/login">Connecte-toi</a> avec l'adresse e-mail de ta commande : il s'ouvre ici, sur ton téléphone, ta tablette ou ton ordinateur.<br />
                 {tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "Un extrait gratuit, ou le livre complet à l'achat." : "Ce livre est disponible à l'achat sur la boutique."}
               </p>
             )}

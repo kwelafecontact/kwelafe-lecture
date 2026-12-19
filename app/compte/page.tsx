@@ -125,8 +125,8 @@ export default async function Compte() {
           ) : (
             <>
               <p className="statut non">Pas d'abonnement en cours</p>
-              <p className="texte-doux" style={{ margin: "10px 0 16px" }}>Avec l'abonnement, tous les livres marqués « Inclus » sont à toi. Les 7 premiers jours sont offerts, et le premier paiement n'arrive qu'au 7e jour.</p>
-              <a className="btn" href={config.abonnementUrl}>Commencer mes 7 jours</a>
+              <p className="texte-doux" style={{ margin: "10px 0 16px" }}>Tes livres achetés sur la boutique s'ouvrent ici, avec l'adresse e-mail de ta commande. Pour les autres, un extrait gratuit de 5 pages est proposé.</p>
+              <a className="btn" href="/catalogue">Voir les livres</a>
             </>
           )}
         </section>

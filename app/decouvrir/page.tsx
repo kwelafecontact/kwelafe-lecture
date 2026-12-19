@@ -51,9 +51,9 @@ export default async function Decouvrir({ searchParams }: { searchParams: Promis
         {!ouvert ? (
           <section className="section dc-verrou">
             <Ico n="cadenas" t={48} />
-            <h2>{rub.nom} fait partie de l'abonnement Kwélafé</h2>
-            <p>Les vidéos et la carte sont ouvertes à tous. Pour lire l'histoire de l'île, ses 24 communes, les « Ou té koné ? » et les portraits, abonne-toi.</p>
-            <a className="btn" href={config.abonnementUrl}>Découvrir l'abonnement</a>
+            <h2>{rub.nom} n'est pas encore ouvert à tous</h2>
+            <p>Les vidéos et la carte sont ouvertes à tous. L'histoire de l'île, ses 24 communes, les « Ou té koné ? » et les portraits s'ouvriront bientôt.</p>
+            <a className="btn" href="/decouvrir">Voir ce qui est ouvert</a>
           </section>
         ) : rub.id === "videos" ? <Videotheque videos={videos} enfants={enfants} />
           : rub.id === "carte" ? <CarteIle />

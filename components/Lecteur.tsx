@@ -840,13 +840,11 @@ export default function Lecteur({ livre, jetonInitial, positionInitiale, email, 
                 <h2>Fin de l'extrait</h2>
                 <p className="texte-doux" style={{ margin: "8px 0 20px" }}>
                   Tu viens de découvrir un extrait de ce livre.<br />
-                  <b>Tes 7 premiers jours sont offerts.</b> Toute la bibliothèque, le Coin des
-                  enfants et les nouveautés. Premier paiement au 7e jour, annulation en deux
-                  clics avant.
+                  <b>Pour lire la suite, achète le livre.</b> Il s'ouvrira ici, avec l'adresse
+                  e-mail de ta commande.
                 </p>
                 <div style={{ display: "grid", gap: 10 }}>
-                  <a className="btn" href={extrait.abonnement}>Commencer mes 7 jours</a>
-                  <a className="btn secondaire" href={extrait.boutique}>Voir le livre sur la boutique</a>
+                  <a className="btn" href={extrait.boutique}>Acheter ce livre</a>
                   <Link className="lien" href={`/livre/${livre.slug}`}>Retour à la fiche du livre</Link>
                 </div>
               </>
