@@ -9,7 +9,6 @@ import BoutonFavori from "@/components/BoutonFavori";
 import BoutonHorsLigne from "@/components/BoutonHorsLigne";
 import { contexte } from "@/lib/contexte";
 import { UNIVERS, config } from "@/lib/config";
-import { PRIX, AVANTAGES, ESSAI } from "@/lib/decouverte";
 import { autresFormats, formatDe, infoFormat, sansDoublon, versions } from "@/lib/formats";
 import { leger } from "@/lib/leger";
 import { collectionDe, cleCollection } from "@/lib/organisation";
@@ -56,7 +55,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               <span className="badge format" style={{ background: f.clair, color: f.couleur }}>{f.emoji} {f.nom.replace("Livres ", "Livre ")}</span>
               {nbPages && <span className="badge neutre"><Ico n="livres" t={15} /> {nbPages} pages</span>}
               {minutes && <span className="badge neutre">⏱ environ {minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`}</span>}
-              {livre.inclus_abonnement && <span className="badge inclus">Inclus dans l'abonnement</span>}
+              {ok && livre.inclus_abonnement && <span className="badge inclus">Inclus dans l'abonnement</span>}
             </div>
             {livre.resume && <p style={{ whiteSpace: "pre-line" }}>{livre.resume}</p>}
 
@@ -71,15 +70,15 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               <div className="encart-extrait">
                 <span className="badge-extrait gros">Extrait offert</span>
                 <b>{tailleExtrait(livre.manifeste as any, livre.slug)} pages offertes</b>
-                <small>Sans compte, sans carte bancaire. La suite s'ouvre avec l'abonnement.</small>
+                <small>Sans compte, sans carte bancaire. Pour lire la suite, achète le livre.</small>
               </div>
             )}
 
             <div className="actions-fiche">
               {deuxFormats ? (
                 <div className="choix-lecture" style={pdfDabord ? { flexDirection: "row-reverse" } : undefined}>
-                  <Link className="btn large" href={acces.get(vEpub!.id) || tailleExtrait(vEpub!.manifeste as any, vEpub!.slug) > 0 ? `/lire/${vEpub!.slug}` : (livre.url_boutique || config.abonnementUrl)}><Ico n="lire" t={18} /> Lire en EPUB{acces.get(vEpub!.id) ? "" : <Ico n="cadenas" t={15} />}<small>Texte adapté à l'écran</small></Link>
-                  <Link className="btn large secondaire" href={acces.get(vPdf!.id) || tailleExtrait(vPdf!.manifeste as any, vPdf!.slug) > 0 ? `/lire/${vPdf!.slug}` : (livre.url_boutique || config.abonnementUrl)}><Ico n="livres" t={18} /> Lire en classique (PDF){acces.get(vPdf!.id) ? "" : <Ico n="cadenas" t={15} />}<small>Mise en page du livre</small></Link>
+                  <Link className="btn large" href={acces.get(vEpub!.id) || tailleExtrait(vEpub!.manifeste as any, vEpub!.slug) > 0 ? `/lire/${vEpub!.slug}` : (livre.url_boutique || `/livre/${livre.slug}`)}><Ico n="lire" t={18} /> Lire en EPUB{acces.get(vEpub!.id) ? "" : <Ico n="cadenas" t={15} />}<small>Texte adapté à l'écran</small></Link>
+                  <Link className="btn large secondaire" href={acces.get(vPdf!.id) || tailleExtrait(vPdf!.manifeste as any, vPdf!.slug) > 0 ? `/lire/${vPdf!.slug}` : (livre.url_boutique || `/livre/${livre.slug}`)}><Ico n="livres" t={18} /> Lire en classique (PDF){acces.get(vPdf!.id) ? "" : <Ico n="cadenas" t={15} />}<small>Mise en page du livre</small></Link>
                 </div>
               ) : ok ? (
                 <Link className="btn large" href={`/lire/${livre.slug}`}>
@@ -88,9 +87,7 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
               ) : (
                 <>
                   {tailleExtrait(livre.manifeste as any, livre.slug) > 0 && <Link className="btn large" href={`/lire/${livre.slug}`}><Ico n="livres" t={20} /> Lire l'extrait</Link>}
-                  {livre.inclus_abonnement && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={config.abonnementUrl}>{ESSAI.bouton}</a>}
-                  {livre.url_boutique && <a className={`btn large ${livre.inclus_abonnement || tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Découvrir sur la boutique</a>}
-                  {!livre.inclus_abonnement && !livre.url_boutique && <a className="btn large" href={config.abonnementUrl}>Découvrir l'abonnement</a>}
+                  {livre.url_boutique && <a className={`btn large ${tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "secondaire" : ""}`} href={livre.url_boutique}>Acheter ce livre</a>}
                 </>
               )}
               <BoutonFavori livreId={livre.id} initial={favoris.has(livre.id)} />
@@ -98,19 +95,9 @@ export default async function FicheLivre({ params }: { params: Promise<{ slug: s
             </div>
             {!ok && (
               <p className="texte-doux" style={{ marginTop: 12 }}>
-                {livre.inclus_abonnement ? "Ce livre est inclus dans l'abonnement Kwélafé." : "Ce livre est disponible à l'achat sur la boutique."}
+                {tailleExtrait(livre.manifeste as any, livre.slug) > 0 ? "Un extrait gratuit, ou le livre complet à l'achat." : "Ce livre est disponible à l'achat sur la boutique."}
               </p>
             )}
-            {!ok && livre.inclus_abonnement && (
-              <div className="encart-abo">
-                <div className="ea-essai"><b>{ESSAI.titre}.</b> {ESSAI.phrase}</div>
-                <div className="ea-prix"><b>{PRIX.anParMois}</b> par mois<small>avec l'abonnement annuel à {PRIX.an}, ou {PRIX.mois} par mois sans engagement</small></div>
-                <ul>{AVANTAGES.map((a) => <li key={a}><Ico n="coche" t={16} />{a}</li>)}</ul>
-                <a className="btn" href={config.abonnementUrl}>{ESSAI.bouton}</a>
-                <small className="ea-note">{ESSAI.note}</small>
-              </div>
-            )}
-
             {autres.length > 0 && !deuxFormats && (
               <div className="autres-formats">
                 <h3>Aussi disponible en</h3>
