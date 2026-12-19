@@ -20,7 +20,7 @@ export const metadata = { title: "Les livres · Kwélafé" };
 export default async function Catalogue({ searchParams }: { searchParams: Promise<{ univers?: string; format?: string; public?: string; vue?: string }> }) {
   const { univers, format, public: pourQui, vue } = await searchParams;
   if (univers && !vue) redirect(`/univers/${univers}`);
-  const { livres, acces, prog, favoris } = await contexte();
+  const { livres, acces, prog, favoris } = await contexte({ ouvert: true });
   const items = livres.map((l) => ({
     livre: leger(l), acces: !!acces.get(l.id), pourcentage: prog.get(l.id)?.pourcentage || 0, termine: !!prog.get(l.id)?.termine, favori: favoris.has(l.id),
   }));

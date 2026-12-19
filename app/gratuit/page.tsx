@@ -35,7 +35,7 @@ const OUVERT: { href: string; ico: string; titre: string; sous: string }[] = [
 ];
 
 export default async function PageGratuit() {
-  const { livres, acces, abonne } = await contexte();
+  const { livres, acces, abonne } = await contexte({ ouvert: true });
   const jours = zordiTous();
   const quiz = quizDuJour();
   const dessin = coloriageSemaine();

@@ -6,12 +6,22 @@ import { aAcces, client, livresPublies, progressions, abonnementActif } from "./
 import { favorisDe } from "./stats";
 import { groupeDeSession, selectionDe } from "./etablissements";
 import { publicsDe } from "./organisation";
+import { SESSION_VISITEUR_ANONYME, clientAnonyme } from "./visiteur";
 
-/** Charge tout ce dont une page a besoin, ou renvoie vers l'écran de connexion. */
-export async function contexte() {
-  const session = await lireSession();
-  if (!session) redirect("/bienvenue");
-  const [c, tousLivres, progs, favoris] = await Promise.all([client(session), livresPublies(), progressions(session.cid), favorisDe(session.cid)]);
+/**
+ * Charge tout ce dont une page a besoin, ou renvoie vers l'écran de connexion.
+ * { ouvert: true } : page du gratuit (accueil, catalogue, fiches, Gratuit, Découvrir). Sans session,
+ * la page s'ouvre avec un visiteur anonyme (aucun droit, aucune écriture en base) au lieu de renvoyer
+ * vers /bienvenue. Les droits restent calculés par aAcces : un livre payant ne s'ouvre jamais.
+ */
+export async function contexte(options?: { ouvert?: boolean }) {
+  const lue = await lireSession();
+  if (!lue && !options?.ouvert) redirect("/bienvenue");
+  const anonyme = !lue;
+  const session = lue ?? SESSION_VISITEUR_ANONYME;
+  const [c, tousLivres, progs, favoris] = anonyme
+    ? [clientAnonyme(), await livresPublies(), [] as Awaited<ReturnType<typeof progressions>>, new Set<string>()]
+    : await Promise.all([client(session), livresPublies(), progressions(session.cid), favorisDe(session.cid)]);
   let livres = tousLivres;
   if (session.eleve) {
     // Élève : uniquement la sélection de son enseignant ; sans sélection, les livres jeunesse

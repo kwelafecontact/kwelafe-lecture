@@ -18,7 +18,7 @@ export default async function Decouvrir({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const enfants = sp.enfants === "1";
   const rub = RUBRIQUES.find((x) => x.id === sp.r) || RUBRIQUES[0];
-  const { session, abonne } = await contexte();
+  const { session, abonne } = await contexte({ ouvert: true });
   const acces = accesEnfants(session, abonne);
   const ouvert = rub.libre || acces;
   const videos = rub.id === "videos" ? await listeVideos(enfants) : [];

@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function PageLecture({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const session = await lireSession();
-  if (!session) redirect("/bienvenue");
+  // Sans session : on crée un visiteur (sans compte) puis on revient ici, pour lire l'extrait gratuit sans écran de connexion.
+  if (!session) redirect(`/auth/visiteur?suite=${encodeURIComponent(`/lire/${slug}`)}`);
   const livre = await livreParSlug(slug, session.admin); // l'éditeur peut prévisualiser un brouillon
   if (!livre) notFound();
   const c = await client(session);

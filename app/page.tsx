@@ -52,7 +52,7 @@ const ACCES = [
 export default async function Accueil() {
   if (config.studio) redirect("/studio"); // Kwélafé Studio n'a pas de bibliothèque : son accueil est /studio
   if (process.env.KWELAFE_NOUVEL_ACCUEIL === "1" || (await sessionAdmin())) redirect("/nouveau"); // nouvelle version : tout le monde si l'option est active, sinon les administrateurs seulement
-  const { session, livres, progs, prog, acces, favoris, abonne } = await contexte();
+  const { session, livres, progs, prog, acces, favoris, abonne } = await contexte({ ouvert: true });
   // Toutes ces lectures sont indépendantes : on les lance ensemble plutôt qu'à la file,
   // sinon chaque aller-retour vers la base s'ajoute au temps d'affichage de l'accueil.
   const [stats, bientot, lignesAlertes, reglageMot, populaires, jar, lignesCreole] = await Promise.all([

@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FicheLivre({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { livres, acces, prog, favoris } = await contexte();
+  const { livres, acces, prog, favoris } = await contexte({ ouvert: true });
   const livre = livres.find((l) => l.slug === slug);
   if (!livre) notFound();
   const ok = acces.get(livre.id);
