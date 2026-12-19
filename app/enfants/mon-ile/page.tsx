@@ -5,7 +5,7 @@ import ParcoursIle from "@/components/ParcoursIle";
 export const metadata = { title: "Mon île, pas à pas · Kwélafé" };
 
 export default async function Page() {
-  await contexte();
+  await contexte({ suite: "/enfants/mon-ile" });
   return (
     <>
       <main className="page page-creole-enfant">

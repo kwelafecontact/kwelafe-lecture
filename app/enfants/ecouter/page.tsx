@@ -20,7 +20,7 @@ async function clesExistantes(): Promise<Set<string>> {
 }
 
 export default async function PageEcouter() {
-  await contexte();
+  await contexte({ suite: "/enfants/ecouter" });
   const cles = await clesExistantes();
 
   const themes: ThemeEcoute[] = THEMES_ENFANTS.map((t) => ({

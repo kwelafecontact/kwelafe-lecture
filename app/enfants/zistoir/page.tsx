@@ -6,7 +6,7 @@ import FabriqueZistoir from "@/components/FabriqueZistoir";
 import Ico from "@/components/Ico";
 export const metadata = { title: "Fabrique à zistoir · Kwélafé" };
 export default async function Page() {
-  const { session, abonne } = await contexte();
+  const { session, abonne } = await contexte({ suite: "/enfants/zistoir" });
   if (!accesEnfants(session, abonne)) redirect("/enfants");
 
   return (<><main className="page page-creole-enfant">

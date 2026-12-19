@@ -21,7 +21,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
   const { q } = await searchParams;
   const mot = (q || "").trim();
   const t = normal(mot);
-  const { livres, acces, prog, favoris } = await contexte();
+  const { livres, acces, prog, favoris } = await contexte({ suite: "/recherche" });
 
   const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
     href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,

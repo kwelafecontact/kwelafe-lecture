@@ -14,7 +14,7 @@ export default async function PageJeu({ params }: { params: Promise<{ jeu: strin
   const { jeu } = await params;
   const f = fiche(jeu);
   if (!f || f.troisD) notFound();
-  const { session, abonne } = await contexte();
+  const { session, abonne } = await contexte({ suite: `/jeux/${jeu}` });
   if (!session.admin && !jeuPublie(jeu)) redirect("/jeux");
   const acces = modeAcces(jeu, false, { abonne, admin: !!session.admin, demo: !!config.demo, studio: config.studio, jeuDuJour: jeuGratuitDuJour() });
   if (acces === "ferme") redirect("/jeux");

@@ -58,7 +58,7 @@ function CarteJeu({ j, lien, ouvert, offert }: {
 }
 
 export default async function PageJeux() {
-  const { session, abonne } = await contexte();
+  const { session, abonne } = await contexte({ suite: "/jeux" });
   // 5/12/2026 : tous les jeux sont gratuits. Les extras payants se trouvent dans chaque jeu (lib/extras.ts).
   void abonne; const acces = true;
 

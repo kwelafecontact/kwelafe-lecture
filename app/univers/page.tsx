@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Thèmes et âges · Kwélafé" };
 
 export default async function PortailUnivers() {
-  const { livres, acces } = await contexte();
+  const { livres, acces } = await contexte({ suite: "/univers" });
   const vis = sansDoublon(livres, acces);
   return (
     <>

@@ -5,7 +5,7 @@ import Coloriage from "@/components/Coloriage";
 export const metadata = { title: "Coloriages péi · Kwélafé" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
-  await contexte();
+  await contexte({ suite: "/enfants/coloriage" });
   const { d } = await searchParams;
 
   return (
