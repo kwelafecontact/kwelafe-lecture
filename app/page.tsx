@@ -23,7 +23,6 @@ import Bienvenue from "@/components/Bienvenue";
 import Zordi from "@/components/Zordi";
 import EncartApprendre from "@/components/EncartApprendre";
 import Agenda from "@/components/Agenda";
-import CarteIle from "@/components/CarteIle";
 import { unites } from "@/lib/apprendre";
 import { zordiDuJour } from "@/lib/zordi";
 import { bandeauNoelVisible, calendrierOuvert, jourDecembre } from "@/lib/noel";
@@ -285,7 +284,6 @@ export default async function Accueil() {
 
         {/* 4. Les grands espaces, chacun une fois. */}
 
-        <CarteIle />
 
         {/* 5. Ce qui vient, et le mot de l'éditrice. */}
 
