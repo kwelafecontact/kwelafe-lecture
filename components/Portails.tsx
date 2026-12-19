@@ -65,12 +65,14 @@ export default function Portails({ prenom, visiteur, eleve, nbLivres, nbJeux, en
           { href: "/enfants", nom: "Coin des enfants", ico: "enfants", c: "#2e9d4f", detail: "Albums, contes, imagiers", illu: "/kwelafe/portes/porte-famille.webp" },
           { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
           { href: "/jeux", nom: "Jeux péi", ico: "de", c: "#e8a200", detail: "Quiz, mots, jardin", illu: "/kwelafe/portes/porte-puzzle.webp" },
+          { href: "/decouvrir", nom: "Découvrir l'île", ico: "carte", c: "#1b94b3", detail: "Vidéos, carte, histoire", illu: "/kwelafe/portes/porte-videos.webp" },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Progrès et favoris" },
         ]
       : [
           { href: "/", nom: "Bibliothèque", ico: "livres", c: "#1f6fb2", detail: `${nbLivres} livres à lire`, couv: couvertures },
           { href: "/apprendre", nom: "Apprendre le créole", ico: "creole", c: "#3f9c2e", detail: "Ti pa ti pa, chaque jour", img: "/apprendre/mascotte-detouree.webp" },
           { href: "/jeux", nom: "Jeux péi", ico: "jeux", c: "#e8a200", detail: "Quiz, mots, jardin", illu: "/kwelafe/portes/porte-puzzle.webp" },
+          { href: "/decouvrir", nom: "Découvrir l'île", ico: "carte", c: "#1b94b3", detail: "Vidéos, carte, histoire", illu: "/kwelafe/portes/porte-videos.webp" },
           { href: "/compte", nom: "Mon espace", ico: "etoile", c: "#d6332a", detail: visiteur ? "Créer mon compte" : "Mes progrès, mes favoris" },
         ];
 

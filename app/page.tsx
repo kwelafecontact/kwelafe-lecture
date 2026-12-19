@@ -139,6 +139,21 @@ export default async function Accueil() {
           </div>
         </header>
 
+        {/* Les grandes portes tout en haut : on choisit son chemin dès l'arrivée. */}
+        <section className="section">
+<div className="bloc-editorial petit"><div className="eyebrow">Tout Kwélafé</div><h2>Où veux-tu aller ?</h2></div>
+        <nav className="acces" aria-label="Accès rapides">
+          {ACCES.map((a) => (
+            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
+                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
+              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
+              <b>{a.titre}</b>
+              <small>{a.sous}</small>
+            </Link>
+          ))}
+        </nav>
+        </section>
+
         {bandeauNoelVisible() && (
           <Link href="/noel" className="bandeau-noel">
             <span className="bn-num">{calendrierOuvert() ? Math.min(jourDecembre(), 24) : "1"}</span>
@@ -325,19 +340,6 @@ export default async function Accueil() {
 
         <Agenda />
 
-        <section className="section">
-<div className="bloc-editorial petit"><div className="eyebrow">Tout Kwélafé</div><h2>Où veux-tu aller ?</h2></div>
-        <nav className="acces" aria-label="Accès rapides">
-          {ACCES.map((a) => (
-            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
-                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
-              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
-              <b>{a.titre}</b>
-              <small>{a.sous}</small>
-            </Link>
-          ))}
-        </nav>
-        </section>
 
         {motDuMois && (
           <section className="mot-du-mois">
