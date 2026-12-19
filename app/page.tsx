@@ -139,20 +139,6 @@ export default async function Accueil() {
           </div>
         </header>
 
-        {/* Les grandes portes tout en haut : on choisit son chemin dès l'arrivée. */}
-        <section className="section">
-<div className="bloc-editorial petit"><div className="eyebrow">Tout Kwélafé</div><h2>Où veux-tu aller ?</h2></div>
-        <nav className="acces" aria-label="Accès rapides">
-          {ACCES.map((a) => (
-            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
-                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
-              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
-              <b>{a.titre}</b>
-              <small>{a.sous}</small>
-            </Link>
-          ))}
-        </nav>
-        </section>
 
         {bandeauNoelVisible() && (
           <Link href="/noel" className="bandeau-noel">
@@ -283,6 +269,21 @@ export default async function Accueil() {
           </div>
         </section>
 
+        {/* Juste après les univers : les grandes portes de l'app, une fois chacune. */}
+        <section className="section">
+<div className="bloc-editorial petit"><div className="eyebrow">Tout Kwélafé</div><h2>Où veux-tu aller ?</h2></div>
+        <nav className="acces" aria-label="Accès rapides">
+          {ACCES.map((a) => (
+            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
+                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
+              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
+              <b>{a.titre}</b>
+              <small>{a.sous}</small>
+            </Link>
+          ))}
+        </nav>
+        </section>
+
         {bientot.length > 0 && (
           <section className="section">
             <div className="bloc-editorial petit"><div className="eyebrow">Ça arrive</div><h2>Bientôt dans l'app</h2><p className="texte-doux">Votre bibliothèque grandit chaque mois. Voici les prochains livres.</p></div>
@@ -309,11 +310,6 @@ export default async function Accueil() {
 
         {/* 4. Les grands espaces, chacun une fois. */}
 
-        <Link href="/enfants" className="encart-enfants">
-          <div><div className="eyebrow">Coin des enfants</div><h2>Grandir avec son île.</h2><p>Des activités simples, joyeuses et éducatives pour apprendre et transmettre en famille.</p></div>
-          <Ico n="enfants" t={54} className="ee-emoji" />
-        </Link>
-
         {!session.eleve && (
           <EncartApprendre
             serie={serieCreole}
@@ -323,16 +319,6 @@ export default async function Accueil() {
             mots={unitesCreole.reduce((n, u) => n + u.mots.length, 0)}
           />
         )}
-
-        <Link href="/jeux" className="encart-jeux">
-          <div><div className="eyebrow">Jeux péi</div><h2>Apprendre en s'amusant.</h2><p>Quiz sur l'île, mots fléchés en créole, sirandanes, jardin péi, mémoire des objets lontan. Les mots fléchés, le mot péi du jour et les neuf jeux de l'École sont ouverts à tous.</p></div>
-          <Ico n="jeux" t={54} className="ee-emoji" />
-        </Link>
-
-        <Link href="/decouvrir" className="encart-decouvrir">
-          <div><div className="eyebrow">Vidéos et documentaires</div><h2>Découvrir La Réunion</h2><p>Le volcan, les cirques, les coraux, la vanille, les objets lontan, les animaux de l'île : des vidéos éducatives choisies pour toute la famille.</p></div>
-          <Ico n="videos" t={54} className="ee-emoji" />
-        </Link>
 
         <CarteIle />
 
