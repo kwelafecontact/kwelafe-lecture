@@ -15,7 +15,7 @@ function quand(iso: string) {
 }
 
 export default async function PageMesLectures() {
-  const { livres, progs, prog, acces, favoris } = await contexte();
+  const { livres, progs, prog, acces, favoris } = await contexte({ suite: "/livres" });
   // Seulement les livres ouverts, du plus récent au plus ancien
   const lus = progs
     .map((p) => ({ p, l: livres.find((l) => l.id === p.livre_id) }))

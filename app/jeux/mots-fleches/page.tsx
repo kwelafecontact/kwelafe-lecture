@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Mo fléshé · Mots fléchés en créole · Kwélafé" };
 
 export default async function PageMotsFleches({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
-  await contexte();
+  await contexte({ suite: "/jeux/mots-fleches" });
   const { g } = await searchParams;
   const grille = grilleFlechee(g);
 

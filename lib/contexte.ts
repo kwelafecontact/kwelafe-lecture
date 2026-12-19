@@ -14,8 +14,10 @@ import { SESSION_VISITEUR_ANONYME, clientAnonyme } from "./visiteur";
  * la page s'ouvre avec un visiteur anonyme (aucun droit, aucune écriture en base) au lieu de renvoyer
  * vers /bienvenue. Les droits restent calculés par aAcces : un livre payant ne s'ouvre jamais.
  */
-export async function contexte(options?: { ouvert?: boolean }) {
+export async function contexte(options?: { ouvert?: boolean; suite?: string }) {
   const lue = await lireSession();
+  // suite : page qui a besoin d'un cookie visiteur (jeux, Coin des enfants) : on le crée en passant, sans écran, puis on revient ici.
+  if (!lue && options?.suite) redirect(`/auth/visiteur?suite=${encodeURIComponent(options.suite)}`);
   if (!lue && !options?.ouvert) redirect("/bienvenue");
   const anonyme = !lue;
   const session = lue ?? SESSION_VISITEUR_ANONYME;

@@ -7,7 +7,7 @@ import CreoleEnfant from "@/components/CreoleEnfant";
 export const metadata = { title: "Mon premier créole · Kwélafé" };
 
 export default async function PageCreoleEnfant() {
-  const { session, abonne } = await contexte();
+  const { session, abonne } = await contexte({ suite: "/enfants/creole" });
   if (!accesEnfants(session, abonne)) redirect("/enfants");
 
   return (

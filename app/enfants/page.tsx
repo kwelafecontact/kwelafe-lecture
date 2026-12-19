@@ -68,7 +68,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Coin des enfants · Kwélafé" };
 
 export default async function CoinEnfants() {
-  const { session, livres, acces, abonne } = await contexte();
+  const { session, livres, acces, abonne } = await contexte({ suite: "/enfants" });
   const ouvert = accesEnfants(session, abonne);
   const pourEnfants = sansDoublon(livres, acces).filter((l) => l.univers !== "horreur" && publicsDe(l).some((p) => p === "tout-petits" || p === "enfants"));
   const petits = pourEnfants.filter((l) => publicsDe(l).includes("tout-petits"));

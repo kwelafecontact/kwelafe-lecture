@@ -5,7 +5,7 @@ import SavoirsEnfants from "@/components/SavoirsEnfants";
 export const metadata = { title: "Apprendre en m'amusant · Kwélafé" };
 
 export default async function Page() {
-  await contexte();
+  await contexte({ suite: "/enfants/apprendre" });
 
   return (
     <>

@@ -15,7 +15,7 @@ export default async function PageUnivers({ params, searchParams }: { params: Pr
   const { age } = await searchParams;
   const u = UNIVERS.find((x) => x.id === id);
   if (!u) notFound();
-  const { livres, acces, prog, favoris } = await contexte();
+  const { livres, acces, prog, favoris } = await contexte({ suite: `/univers/${id}` });
   const duTheme = sansDoublon(livres, acces).filter((l) => l.univers === u.id);
   const ages = PUBLICS.filter((p) => !(u.id === "jeunesse" && p.id === "adultes")).filter((p) => duTheme.some((l) => publicsDe(l).includes(p.id)));
   const liste = duTheme.filter((l) => !age || publicsDe(l).includes(age as any)).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));

@@ -5,7 +5,7 @@ import Puzzle from "@/components/Puzzle";
 export const metadata = { title: "Puzzles de l'île · Kwélafé" };
 
 export default async function Page() {
-  await contexte();
+  await contexte({ suite: "/enfants/puzzle" });
 
   return (
     <>

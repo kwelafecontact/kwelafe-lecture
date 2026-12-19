@@ -19,8 +19,8 @@ export default function AccueilProjet({ studio, kwelafeUrl = "" }: { studio: boo
     if (!PAGES.includes(chemin)) { setOuvert(false); return; }
     try {
       const force = new URLSearchParams(window.location.search).get("accueil") === "1";
-      if (force || !localStorage.getItem(CLE)) setOuvert(true);
-    } catch { setOuvert(true); }
+      if (force) setOuvert(true); // KW-04b : plus de fenêtre bloquante à l'ouverture, seulement avec ?accueil=1
+    } catch { setOuvert(false); }
   }, [chemin, CLE]);
 
   useEffect(() => {

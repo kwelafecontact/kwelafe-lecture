@@ -15,7 +15,7 @@ export default async function PageAge({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const p = PUBLICS.find((x) => x.id === id);
   if (!p) notFound();
-  const { livres, acces, prog, favoris } = await contexte();
+  const { livres, acces, prog, favoris } = await contexte({ suite: `/age/${id}` });
   const duPublic = sansDoublon(livres, acces).filter((l) => publicsDe(l).includes(p.id));
   return (
     <>
