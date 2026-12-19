@@ -121,15 +121,12 @@ export default async function Accueil() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo-kwelafe.webp" alt="Kwélafé Production" />
           </Link>
-          <span className="entete-actions"><Link href="/reglages" className="changer-espace" aria-label="Réglages"><Ico n="reglages" t={20} /></Link><Link href="/portails" className="changer-espace"><Ico n="grille" t={16} /> Mes espaces</Link></span>
+          <span className="entete-actions"><Link href="/reglages" className="changer-espace" aria-label="Réglages"><Ico n="reglages" t={20} /></Link><Link href="/compte" className="changer-espace" aria-label="Mon profil"><Ico n="compte" t={18} /> {session.prenom || "Mon profil"}</Link></span>
         </div>
 
         <header className="hero-accueil">
           <div className="hero-texte">
             <div className="hero-salut">{new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Indian/Reunion" })} · {salut()}{session.prenom ? ` ${session.prenom}` : ""} !</div>
-            <div className="eyebrow hero-eyebrow">Votre bibliothèque</div>
-            <h1>Tout un univers à découvrir.</h1>
-            <p>Des lectures pour découvrir, comprendre et transmettre les richesses de La Réunion.</p>
           </div>
           <div className="hero-stats">
             <div className="stat-bulle feu"><b>{stats.serie}</b><span><Ico n="feu" t={15} /> jour{stats.serie > 1 ? "s" : ""} de suite</span></div>
@@ -269,20 +266,6 @@ export default async function Accueil() {
           </div>
         </section>
 
-        {/* Juste après les univers : les grandes portes de l'app, une fois chacune. */}
-        <section className="section">
-<div className="bloc-editorial petit"><div className="eyebrow">Tout Kwélafé</div><h2>Où veux-tu aller ?</h2></div>
-        <nav className="acces" aria-label="Accès rapides">
-          {ACCES.map((a) => (
-            <Link key={a.href} href={a.href} className={"acces-carte" + (a.img ? " illustree" : "") + (a.mascotte ? " mascotte" : "")}
-                  style={{ ["--a" as any]: a.a, ["--b" as any]: a.b, ["--img" as any]: a.img ? `url(/kwelafe/cartes/${a.img}.webp)` : undefined }}>
-              <span className="ac-ico"><Ico n={a.ico} t={32} /></span>
-              <b>{a.titre}</b>
-              <small>{a.sous}</small>
-            </Link>
-          ))}
-        </nav>
-        </section>
 
         {bientot.length > 0 && (
           <section className="section">
