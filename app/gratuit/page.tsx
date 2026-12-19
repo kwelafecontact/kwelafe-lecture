@@ -167,13 +167,12 @@ export default async function PageGratuit() {
 
         {!abonne && (
           <section className="section panneau panneau-couleur gr-abo">
-            <h2>Et pour tout le reste ?</h2>
+            <h2>Et pour les livres ?</h2>
             <p>
-              Toute la bibliothèque, tous les jeux, les fiches pédagogiques, la progression gardée,
-              les profils de la famille : vos 7 premiers jours sont offerts, puis {PRIX.mois} par mois
-              ({PRIX.anParMois} par mois avec l'abonnement annuel). Annulable quand vous voulez.
+              Chaque livre propose un extrait gratuit de 5 pages. Pour lire le livre en entier,
+              achetez-le sur la boutique : il s'ouvre ensuite ici, avec l'adresse e-mail de votre commande.
             </p>
-            <a className="btn" href={config.abonnementUrl}>Commencer mes 7 jours</a>
+            <a className="btn" href="/catalogue">Voir les livres</a>
           </section>
         )}
 
