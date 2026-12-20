@@ -68,6 +68,11 @@ export default async function PortailApprendre() {
           </div>
         </section>
 
+        <Link href="/nouveau/creole" className="v2-enfants-passerelle">
+          <div><small>LA LANGUE DE L’ÎLE</small><strong>Le portail du créole</strong><span>Des mots à écouter, des livres à lire.</span></div>
+          <IcoV2 n="fleche" t={18} c="#18432d" />
+        </Link>
+
         <Link href="/nouveau/enfants" className="v2-enfants-passerelle">
           <div><small>À PARTAGER EN FAMILLE</small><strong>Le Coin des enfants</strong><span>Des histoires et des premiers mots en douceur.</span></div>
           <IcoV2 n="fleche" t={18} c="#18432d" />

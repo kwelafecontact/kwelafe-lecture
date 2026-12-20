@@ -544,3 +544,12 @@
 @keyframes sec-gerbe { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
 @media (min-width: 700px) { .v2 .v2-sec-hero { height: clamp(400px, 50vh, 560px); } .v2 .sec-haut, .v2 .sec-texte { left: max(var(--e4), calc((100% - 1092px) / 2)); right: max(var(--e4), calc((100% - 1092px) / 2)); } .v2 .sec-texte h1 { font-size: var(--t-xxl); } .v2 .v2-sec-reprise { margin-left: auto; margin-right: auto; max-width: 1092px; } }
 @media (prefers-reduced-motion: reduce) { .v2 .v2-sec-hero * { animation: none !important; transition: none !important; } .v2 .sec-braises { display: none; } }
+
+/* ===== Portail Créole ===== */
+.v2 .v2-creole { padding-bottom: 96px; }
+.v2 .v2-creole .v2-scenes { margin-top: var(--e4); }
+.v2 .v2-creole-livres { margin: var(--e5) var(--e3) 0; max-width: 1118px; }
+@media (min-width: 700px) { .v2 .v2-creole-livres { margin-left: auto; margin-right: auto; } }
+.v2 .v2-creole-livres h2 { margin: 0 0 var(--e3); font: 800 var(--t-l) var(--v2-titre, Georgia, serif); color: #18432d; }
+.v2 .v2-creole-rang { display: flex; gap: var(--e3); overflow-x: auto; padding-bottom: var(--e2); scroll-snap-type: x proximity; }
+.v2 .v2-creole-rang .v2-couv { flex: 0 0 110px; scroll-snap-align: start; }
