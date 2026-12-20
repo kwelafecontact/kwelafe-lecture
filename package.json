@@ -10,6 +10,7 @@
     "postinstall": "node scripts/copier-worker-pdf.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "sync:directeur": "node scripts/synchroniser-directeur.mjs",
     "deploy:studio": "APP_MODE=studio opennextjs-cloudflare build && opennextjs-cloudflare deploy -- --config wrangler.studio.jsonc",
     "test": "node --import tsx --test tests/*.test.ts",
     "db:init": "wrangler d1 migrations apply kwelafe-lecture --remote",

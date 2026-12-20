@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Générateur de kaz créoles · Labo KwFX Kaz</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#cfe8f3;font-family:system-ui,-apple-system,sans-serif;color:#1d2b36;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#pan{position:fixed;left:10px;top:10px;bottom:10px;width:310px;max-width:calc(100% - 20px);background:rgba(255,255,255,.93);border-radius:16px;padding:14px;overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:5}
+#pan.min{bottom:auto;width:190px;height:60px;overflow:hidden}
+h1{font-size:17px;margin:0 0 2px;padding-right:96px}.sub{font-size:12px;color:#51606b;margin-bottom:10px}
+label{display:block;font-size:12px;font-weight:600;margin:9px 0 3px}
+select,input[type=range]{width:100%;min-height:44px}select{padding:7px;border-radius:8px;border:1px solid #b9c5cd;font-size:15px}
+.row{display:flex;gap:4px;flex-wrap:wrap}.sw{width:44px;height:44px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 1px #8a98a2;cursor:pointer}.sw.on{box-shadow:0 0 0 3px #1d6fb8}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0;min-height:44px}.chk input{width:22px;height:22px}
+button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 12px;min-height:44px;background:#1d6fb8;color:#fff;cursor:pointer;margin:4px 4px 0 0}button.alt{background:#e7b61c;color:#2a2200}button.gr{background:#2c8a4b}
+#info{font-size:12px;line-height:1.4;background:#f3f7f9;border-radius:10px;padding:8px;margin-top:10px;color:#34434d}
+#min{position:absolute;right:8px;top:8px;border:0;background:#e8eef2;border-radius:8px;padding:4px 10px;font-size:12px;margin:0;color:#1d2b36}
+#ft{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:rgba(20,40,60,.8);color:#fff;font-size:12px;padding:5px 14px;border-radius:12px;z-index:4;white-space:nowrap}
+#ft b{color:#ffd23f;font-weight:700}
+@media(max-width:700px){#pan{width:calc(100% - 20px);bottom:auto;max-height:52%}#ft{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+</head><body>
+<canvas id="c" aria-label="Kaz créole en 3D"></canvas>
+<div id="pan"><button id="min">Réduire</button>
+<h1>Générateur de kaz créoles</h1><div class="sub">Modèles d'après l'architecture réelle de La Réunion</div>
+<label for="type">Type de kaz</label><select id="type"></select>
+<div class="chk"><input type="checkbox" id="bl"><span>Modèle fait dans Blender (décocher pour régler les dimensions)</span></div>
+<label for="W">Largeur : <span id="vW"></span> m</label><input type="range" id="W" min="3" max="14" step=".5">
+<label for="D">Profondeur : <span id="vD"></span> m</label><input type="range" id="D" min="3" max="10" step=".5">
+<label for="H">Hauteur des murs : <span id="vH"></span> m</label><input type="range" id="H" min="1.8" max="4.2" step=".1">
+<label>Murs</label><div class="row" id="cw"></div>
+<label>Toit</label><div class="row" id="cr"></div>
+<label>Décor et volets</label><div class="row" id="ct"></div>
+<label for="sv">Volets</label><select id="sv"><option value="0">Persiennes</option><option value="1">Volets en Z</option><option value="2">Volets à panneaux</option></select>
+<div class="row" id="cs" style="margin-top:6px"></div>
+<label>Croix et cadres des volets</label><div class="row" id="cz"></div>
+<label for="lamb">Dentelle de lambrequins</label><select id="lamb"><option value="0">Aucune</option><option value="1">Festons</option><option value="2">Dents de scie</option><option value="3">Fleurs de lys</option></select>
+<label for="rm">Matière du toit</label><select id="rm"><option value="tole">Tôle ondulée</option><option value="bardeau">Bardeaux de bois</option><option value="vacoa">Vacoa (paille)</option></select>
+<div class="chk"><input type="checkbox" id="varangue"><span>Varangue</span></div>
+<div class="chk"><input type="checkbox" id="vol"><span>Volets aux fenêtres</span></div>
+<label for="wo">État des fenêtres</label><select id="wo"><option value="0">Fermées</option><option value="1">Ouvertes</option><option value="2">Quelques-unes ouvertes</option></select>
+<div class="chk"><input type="checkbox" id="life"><span>Vie quotidienne (cuisine, linge, poules, hamac, oiseau…)</span></div>
+<label for="tod">Moment de la journée</label><select id="tod"><option value="0">Jour</option><option value="1">Fin d'après-midi</option><option value="2">Nuit (fenêtres allumées)</option></select>
+<label for="gd">Jardin</label><select id="gd"><option value="0">Fleuri (arbustes)</option><option value="1">Potager</option><option value="2">Potager et arbres fruitiers</option></select>
+<div class="chk"><input type="checkbox" id="door"><span>Porte-fenêtre vitrée</span></div>
+<div class="chk"><input type="checkbox" id="gf"><span>Pignon en façade (toit à deux pentes)</span></div>
+<div class="chk"><input type="checkbox" id="terr"><span>Terrasse carrelée</span></div>
+<div class="chk"><input type="checkbox" id="bonnet"><span>Bonnets de poinçon</span></div>
+<div class="chk"><input type="checkbox" id="vit"><span>Varangue vitrée (Hauts)</span></div>
+<div class="chk"><input type="checkbox" id="luc"><span>Lucarne (houteau)</span></div>
+<div class="chk"><input type="checkbox" id="gue"><span>Guétali (kiosque de jardin)</span></div>
+<div class="chk"><input type="checkbox" id="baro"><span>Baro et guétali</span></div>
+<div class="chk"><input type="checkbox" id="jar"><span>Jardin, clôture et palmiers</span></div>
+<label>Objets de jardin (modélisés dans Blender)</label>
+<div class="chk"><input type="checkbox" id="obr"><span>Brouette de jardin</span></div>
+<div class="chk"><input type="checkbox" id="oar"><span>Arrosoir en zinc</span></div>
+<div class="chk"><input type="checkbox" id="ope"><span>Pelle plantée dans le potager</span></div>
+<div class="chk"><input type="checkbox" id="ora"><span>Râteau appuyé contre la clôture</span></div>
+<div class="row"><button id="rnd" class="alt">🎲 Au hasard</button><button id="png" class="gr">📷 Image</button><button id="glb">📦 Modèle 3D</button><button id="jsn">📝 Recette</button></div>
+<div id="info"></div></div>
+<div id="ft">Glisser pour tourner · <b>kwelafeproduction.com</b></div>
+<script src="kwelafe-fx-ciel.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-textures.js"></script><script src="kwelafe-fx-kaz.js"></script>
+<script type="module">
+import*as T from 'three';import{OrbitControls}from 'three/addons/controls/OrbitControls.js';import{GLTFExporter}from 'three/addons/exporters/GLTFExporter.js';import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id);
+const KZ=window.KwFX_KAZ,TYPES=KZ.TYPES,[PW,PR,PT,PS,PZ]=[KZ.palettes.murs,KZ.palettes.toit,KZ.palettes.decor,KZ.palettes.volets,KZ.palettes.croix];
+const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+const sc=new T.Scene();sc.background=new T.Color(0xbfe3f2);sc.fog=new T.Fog(0xbfe3f2,40,90);
+const cam=new T.PerspectiveCamera(38,1,.1,200);cam.position.set(13,6.5,17);
+const oc=new OrbitControls(cam,$('c'));oc.target.set(0,2,0);oc.enableDamping=true;oc.maxPolarAngle=1.5;oc.minDistance=6;oc.maxDistance=38;oc.autoRotate=true;oc.autoRotateSpeed=.8;
+const hemi=new T.HemisphereLight(0xdff2ff,0x6a8a4a,1.05);sc.add(hemi);
+const sun=new T.DirectionalLight(0xfff3d6,2.6);sun.position.set(12,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sh=sun.shadow.camera;sh.left=-16;sh.right=16;sh.top=16;sh.bottom=-16;sh.near=1;sh.far=60;sun.shadow.bias=-.0004;sc.add(sun);
+function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+let P={},cur=null,seed=1;const rn=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+// le module du Cœur fabrique la kaz ; les objets de Blender (objets/objets-data.js) sont facultatifs
+const K=KZ.creer(T,{GLTFLoader,textures:window.KwFX_TEXTURES,onObjet:()=>{if(P&&(P.obr||P.oar||P.ope||P.ora))rebuild()}});
+const buildKaz=K.construire;
+function chargerObjets(){const s=document.createElement('script');s.src='objets/objets-data.js';s.onload=()=>{try{const t=KZ.creer(T,{GLTFLoader,objets:window.KAZ_OBJETS,onObjet:k=>{K.objets[k]=t.objets[k];if(P&&(P.obr||P.oar||P.ope||P.ora))rebuild()}})}catch(e){console.warn('objets',e)}};s.onerror=()=>{};document.head.appendChild(s)}
+chargerObjets();
+function swatches(id,arr,key){const el=$(id);el.innerHTML='';for(const c of arr){const d=document.createElement('div');d.className='sw';d.style.background=c;d.onclick=()=>{P[key]=c;mark();rebuild()};d.dataset.c=c;el.appendChild(d)}}
+function mark(){for(const[id,k]of[['cw','wc'],['cr','rc'],['ct','tc'],['cs','sc'],['cz','zc']])for(const d of $(id).children)d.classList.toggle('on',d.dataset.c==P[k])}
+function sync(){for(const k of['W','D','H']){$(k).value=P[k];$('v'+k).textContent=P[k]}$('lamb').value=P.lamb||0;$('sv').value=P.sv|0;$('wo').value=P.wo|0;$('tod').value=P.tod|0;$('life').checked=P.life!==0;$('gd').value=P.gd|0;$('door').checked=!!P.door;$('gf').checked=!!P.gf;$('terr').checked=!!P.terr;$('rm').value=P.rm;$('varangue').checked=!!P.varangue;$('vol').checked=!!P.vol;$('bonnet').checked=!!P.bonnet;$('vit').checked=!!P.vit;$('luc').checked=!!P.luc;$('gue').checked=!!P.gue;$('jar').checked=P.jar!==0;$('obr').checked=!!P.obr;$('oar').checked=!!P.oar;$('ope').checked=!!P.ope;$('ora').checked=!!P.ora;$('baro').checked=P.baro!==0;$('info').innerHTML='<b>'+TYPES[P.type].n+'</b><br>'+TYPES[P.type].I+'<br><br><i>Sources : collection « Cases créoles de La Réunion » (Habiter La Réunion), maisonscreoles.net, CAUE et architectes des Bâtiments de France. Les dimensions sont des repères, à faire valider.</i>';mark();blEtat()}
+const ATM=[{bg:0xbfe3f2,hs:0xdff2ff,hg:0x6a8a4a,hi:1.05,sc:0xfff3d6,si:2.6,sp:[12,16,10]},{bg:0xf3a46a,hs:0xffd9b0,hg:0x6a6a3a,hi:.7,sc:0xff9a4d,si:2.0,sp:[-14,5,8]},{bg:0x0f1a38,hs:0x5f7fc0,hg:0x1a2a18,hi:.38,sc:0x8aa6e8,si:.55,sp:[10,14,6]}];
+const HEURE=[11.5,18.3,22.5];let CI=null,CN=null;
+function fxInit(){const a=ATM[0];sc.background.set(a.bg);hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;sun.color.set(a.sc);sun.intensity=a.si;sun.position.set(...a.sp);
+ const petit=Math.min(innerWidth,innerHeight)<700;const q=new URLSearchParams(location.search);
+ if(window.KwFX_CIEL&&q.get('ciel')!=='0'){try{const c=KwFX_CIEL.installer({THREE:T,scene:sc,camera:cam,renderer:ren,soleil:sun,hemi,heure:HEURE[P.tod|0],nuages:.5,small:petit});if(c&&c.actif!==false)CI=c}catch(e){console.warn('KwFX Ciel: repli',e)}}
+ if(window.KwFX_CINEMA&&q.get('cine')!=='0'){try{const c=KwFX_CINEMA.installer({THREE:T,renderer:ren,scene:sc,camera:cam,soleil:sun,heure:HEURE[P.tod|0],small:petit,bloom:.5,ao:.8,aoRayon:.35,brume:.003,rayons:.6,flou:0,vignette:.18,grain:.008});if(c&&c.actif!==false)CN=c}catch(e){console.warn('KwFX Cinéma: repli',e)}}}
+function fxRender(){if(CN)CN.rendre();else ren.render(sc,cam)}
+function atmo(){if(CI){CI.heure(HEURE[P.tod|0]);if(CN)CN.heure(HEURE[P.tod|0]);return}const a=ATM[P.tod|0];sc.background.set(a.bg);sc.fog.color.set(a.bg);hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;sun.color.set(a.sc);sun.intensity=a.si;sun.position.set(...a.sp)}
+
+// ── Modèles faits dans Blender (outils/kaz-blender/, GLB dans blender/) : couleurs par nom de matière, jour/nuit, cour animée par nom de nœud
+let BL=new URLSearchParams(location.search).get('blender')!=='0',blPret=false;const blCache={};
+const OFF_BL=['W','D','H','lamb','sv','wo','rm','varangue','vol','door','gf','terr','bonnet','vit','luc','gue','baro','gd'];
+function blEtat(){for(const id of OFF_BL){const e=$(id);if(e)e.disabled=BL}$('bl').checked=BL;const i=$('info');if(BL&&i&&!i.dataset.bl){i.dataset.bl=1;i.innerHTML+='<br><br><b>Modèle Blender</b> : fabriqué dans Blender (fichier .blend gardé), proportions d\'or. Couleurs, moment de la journée, jardin et vie se règlent ici ; pour changer les dimensions, décoche « Modèle fait dans Blender ».'}if(!BL&&i)delete i.dataset.bl}
+function blCharger(t){return blCache[t]||(blCache[t]=new Promise((ok,ko)=>{const ld=new GLTFLoader();ld.load('blender/kaz-'+t+'.glb',g=>ok(g.scene),undefined,()=>{
+ // artefact public : le .glb part en texte (.glb.json, base64)
+ fetch('blender/kaz-'+t+'.glb.json').then(r=>r.json()).then(j=>{const b=atob(j.glb),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ld.parse(u.buffer,'',g=>ok(g.scene),ko)}).catch(ko)})}))}
+function blAppliquer(root){const vu=new Set(),tod=P.tod|0;const col={kw_mur:P.wc,kw_toit:P.rc,kw_boiserie:P.tc,kw_volet:P.sc,kw_croix:P.zc};
+ root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(vu.has(m))continue;vu.add(m);
+  if(col[m.name]&&/^#/.test(col[m.name]))m.color.set(col[m.name]);
+  if(m.name==='kw_vitre'||m.name==='kw_vitre_ouvert'){m.emissive.set(0xffc866);m.emissiveIntensity=tod===2?1.5:0}}});
+ const j=root.getObjectByName('jardin'),v=root.getObjectByName('vie');if(j)j.visible=P.jar!==0;if(v)v.visible=P.life!==0;blObjets(root)}
+function blObjets(root){const vieux=root.getObjectByName('objets_bl');if(vieux)root.remove(vieux);const g=new T.Group();g.name='objets_bl';const W=P.W,D=P.D,vdp=P.varangue?(P.vd||0):0,gd=P.gd,gzo=gd?(vdp/2-.3+Math.min(6,D+vdp)+.9):(D/2+vdp+2.2);
+ const put=(k,x,z,ry,sc)=>{if(!K.objets[k])return;const o=K.objets[k].clone(true);o.position.set(x,0,z);o.rotation.order='YXZ';o.rotation.y=ry;if(k==='rateau')o.rotation.x=.32;if(sc)o.scale.setScalar(sc);g.add(o)};
+ if(P.obr)put('brouette',gd?W/2+2.1:W/2+3.6,gzo,gd?Math.PI/2+.25:-.55);if(P.oar)put('arrosoir',W/2+(gd?3.6:1.6),(gd?vdp/2+.8:D/2+vdp+1.2),.9);if(P.ope)put('pelle',W/2+3.0,(gd?vdp/2+1.4:D/2+vdp+3.4),.4,1);if(P.ora)put('rateau',-W/2-2.2,D/2+vdp+4.2,2.2,1);root.add(g)}
+function blAnimer(root){const fs=[];root.traverse(o=>{const n=o.name,p0=o.position.clone(),r0=o.rotation.clone(),s0=o.scale.clone();let m;
+ if(m=/^anim_palm_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.rotation.z=r0.z+Math.sin(t*1.1+i*1.7)*.03;o.rotation.x=r0.x+Math.sin(t*.9+i)*.02})}
+ else if(n==='anim_chaise')fs.push(t=>{o.rotation.x=r0.x+Math.sin(t*1.3)*.09});
+ else if(n==='anim_hamac')fs.push(t=>{o.rotation.z=r0.z+Math.sin(t*.8)*.05});
+ else if(m=/^anim_linge_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.rotation.z=r0.z+Math.sin(t*1.6+i*.9)*.07})}
+ else if(m=/^anim_fumee_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{const f=(t*.35+i/6)%1;o.position.y=p0.y+f*1.4;o.position.x=p0.x+Math.sin(t+i)*.12*f;const k=.6+f*1.4;o.scale.set(s0.x*k,s0.y*k,s0.z*k)})}
+ else if(m=/^anim_poule_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.position.x=p0.x+Math.sin(t*.4+i*2)*.25;o.position.z=p0.z+Math.cos(t*.33+i*3)*.2;o.rotation.y=r0.y+Math.sin(t*.4+i*2)*.8})}
+ else if(m=/^cou_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.rotation.x=r0.x+Math.max(0,Math.sin(t*2+i))*.8})}
+ else if(n==='anim_oiseau')fs.push(t=>{o.position.set(p0.x+Math.cos(t*.5)*1.6,p0.y+Math.sin(t*1.3)*.25,p0.z+Math.sin(t*.5)*1.6);o.rotation.y=r0.y-t*.5});
+ else if(m=/^anim_papillon_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.position.set(p0.x+Math.cos(t*.7+i*2)*.9,p0.y+Math.sin(t*1.9+i)*.2,p0.z+Math.sin(t*.7+i*2)*.9);o.rotation.y=r0.y-t*.7})}
+ else if(m=/^aile_([gd])_/.exec(n)){const sg=m[1]==='g'?1:-1,vit=/oiseau/.test(o.parent&&o.parent.name)?12:9;fs.push(t=>{o.rotation.z=r0.z+sg*Math.sin(t*vit)*.7})}});return fs}
+function blRetirer(){if(cur&&cur.userData.bl){sc.remove(cur);cur=null}}
+function rebuildBlender(){const t=P.type;blPret=false;blCharger(t).then(root=>{if(!BL||P.type!==t)return;if(cur&&cur!==root){sc.remove(cur);if(!cur.userData.bl)cur.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ cur=root;blAppliquer(root);if(!root.userData.anim){root.userData.anim=blAnimer(root);root.userData.bl=1}sc.add(cur);oc.target.set(0,2+(P.lv||1)*.4,0);blPret=true}).catch(e=>{console.warn('Blender : repli sur le modèle procédural',e);BL=false;blEtat();rebuild()})}
+function rebuild(){atmo();if(BL){rebuildBlender();return}if(cur){sc.remove(cur);if(!cur.userData.bl)cur.traverse(o=>{if(o.geometry)o.geometry.dispose()})}cur=buildKaz(P);sc.add(cur);blPret=true;oc.target.set(0,2+P.lv*.4,0)}
+function setType(t,keep){const o={tod:P.tod|0,life:P.life===0?0:1,jar:P.jar,obr:P.obr,oar:P.oar,ope:P.ope,ora:P.ora,gue:keep?P.gue:0};P=KZ.parametres(t,o);P.lv=P.lv||1;sync();rebuild()}
+for(const k in TYPES){const o=document.createElement('option');o.value=k;o.textContent=TYPES[k].n;$('type').appendChild(o)}
+swatches('cw',PW,'wc');swatches('cr',PR,'rc');swatches('ct',PT,'tc');swatches('cs',PS,'sc');swatches('cz',PZ,'zc');
+$('type').onchange=e=>setType(e.target.value,true);
+for(const k of['W','D','H'])$(k).oninput=e=>{P[k]=+e.target.value;$('v'+k).textContent=P[k];rebuild()};
+for(const[id,k]of[['obr','obr'],['oar','oar'],['ope','ope'],['ora','ora'],['life','life'],['baro','baro'],['jar','jar']])$(id).onchange=e=>{P[k]=e.target.checked?1:0;rebuild()};
+for(const[id,k]of[['sv','sv'],['wo','wo'],['tod','tod'],['gd','gd'],['lamb','lamb']])$(id).onchange=e=>{P[k]=+e.target.value;rebuild()};
+$('rm').onchange=e=>{P.rm=e.target.value;rebuild()};
+for(const[id,k]of[['varangue','varangue'],['vol','vol'],['door','door'],['gf','gf'],['terr','terr'],['bonnet','bonnet'],['vit','vit'],['luc','luc'],['gue','gue']])$(id).onchange=e=>{P[k]=e.target.checked?1:0;if(k=='varangue'&&P.varangue&&!P.vd)P.vd=2;rebuild()};
+$('rnd').onclick=()=>{seed=(Date.now()%100000)+7;const ks=Object.keys(TYPES);const t=ks[Math.floor(rn()*ks.length)];setType(t,true);const b=TYPES[t].p;P.W=Math.max(3,Math.min(14,+(b.W+(rn()-.5)*2.5).toFixed(1)));P.D=Math.max(3,Math.min(10,+(b.D+(rn()-.5)*1.6).toFixed(1)));P.wc=PW[Math.floor(rn()*PW.length)];P.rc=PR[Math.floor(rn()*PR.length)];P.tc=PT[Math.floor(rn()*PT.length)];if(P.varangue)P.lamb=Math.floor(rn()*4);P.gue=rn()<.3?1:0;P.sc=PS[Math.floor(rn()*PS.length)];P.zc=PZ[Math.floor(rn()*PZ.length)];P.sv=Math.floor(rn()*3);P.wo=Math.floor(rn()*3);P.gd=Math.floor(rn()*3);$('type').value=t;sync();rebuild()};
+function save(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click()}
+$('png').onclick=()=>{oc.update();fxRender();$('c').toBlob(b=>save('kaz-'+P.type+'.png',b))};
+$('glb').onclick=()=>{if(BL){const a=document.createElement('a');a.href='blender/kaz-'+P.type+'.glb';a.download='kaz-'+P.type+'.glb';a.click();return}new GLTFExporter().parse(cur,r=>save('kaz-'+P.type+'.glb',new Blob([r],{type:'model/gltf-binary'})),e=>{},{binary:true,maxTextureSize:512})};
+$('jsn').onclick=()=>save('kaz-'+P.type+'.json',new Blob([JSON.stringify(P,null,1)],{type:'application/json'}));
+$('min').onclick=()=>{const m=$('pan').classList.toggle('min');$('min').textContent=m?'Ouvrir':'Réduire'};
+$('c').addEventListener('pointerdown',()=>{oc.autoRotate=false});
+P={jar:1};fxInit();$('bl').onchange=e=>{BL=e.target.checked;if(!BL)blRetirer();blEtat();rebuild()};const q0=new URLSearchParams(location.search);setType(q0.get('t')&&TYPES[q0.get('t')]?q0.get('t'):'lambrequins');$('type').value=P.type;blEtat();
+// pilotage pour le Directeur d'effets et pour les tests (même origine)
+window.KwKazLabo={etat:()=>({type:P.type,params:JSON.parse(JSON.stringify(P)),meshes:(()=>{let n=0;cur&&cur.traverse(o=>{if(o.isMesh)n++});return n})(),anime:!!(cur&&cur.userData.anim),objets:Object.keys(K.objets),pret:BL?blPret:!!cur,blender:BL}),type:t=>{if(!TYPES[t])return false;$('type').value=t;setType(t,true);return true},regler:(k,v)=>{P[k]=v;sync();rebuild();return true},hasard:()=>$('rnd').click(),blender:v=>{if(v===undefined)return BL;BL=!!v;if(!BL)blRetirer();blEtat();rebuild();return BL},recette:()=>JSON.parse(JSON.stringify(P)),controle:()=>KZ.controler(P)};
+(function loop(){requestAnimationFrame(loop);const tt=performance.now()/1000;if(cur&&cur.userData.anim)for(const f of cur.userData.anim)f(tt);oc.update();fxRender()})();
+</script></body></html>

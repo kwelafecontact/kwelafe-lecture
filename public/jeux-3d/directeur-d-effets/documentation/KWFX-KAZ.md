@@ -1,0 +1,35 @@
+# KwFX Kaz : le générateur de kaz créoles (20 décembre 2026)
+
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-kaz.js` (`KwFX_KAZ`), option `kaz` du Cœur, labo `jeux/kwfx-kaz-labo/`, section « Kaz créoles » du Directeur d'effets. Repris de l'artefact « Générateur de kaz créoles » (17-18 déc. 2026), sans changer le dessin.
+
+## Mode d'emploi
+```js
+const K = KwFX_KAZ.creer(THREE, { textures: KwFX_TEXTURES, GLTFLoader, objets: window.KAZ_OBJETS });
+const recette = KwFX_KAZ.parametres('lambrequins', { W: 10 });   // objet simple, copiable en JSON
+KwFX_KAZ.controler(recette);                                      // { ok, problemes }
+scene.add(K.construire(recette));                                 // THREE.Group, animations dans userData.anim (appeler chaque f(t))
+```
+Dix types : paillote, bois, pavillon, lambrequins, etage, tomi, tapenac, pignon, villa, ecran. `KwFX_KAZ.conseiller(texte)` propose des types.
+
+## Limites (à lire)
+- **Dimensions = repères** de l'auteur : les sources (Habiter La Réunion, maisonscreoles.net, CAUE) donnent la typologie, presque aucune mesure. À faire valider par un architecte du patrimoine avant usage scolaire.
+- Poules, linge, hamac, cultures : formes simples, pas des modèles détaillés.
+- **Les 4 objets de Blender** (brouette, arrosoir, pelle, râteau) ne sont pas dans le dépôt : ils vivent dans l'artefact d'origine (`objets/objets-data.js`, 701 Ko). Sans ce fichier le labo marche sans eux. À rapatrier dans `jeux/kwfx-kaz-labo/objets/`.
+- La kaz elle-même est fabriquée par le code, pas par Blender ; l'export « Modèle 3D » (GLB) vient de three.js, pas d'un .blend.
+- Le jardin ajoute un disque d'herbe de 16 m ; une PointLight par kaz la nuit.
+- Ajouts du Cœur : `three/addons/controls/OrbitControls.js` et `exporters/GLTFExporter.js` (r187) dans `jeux/commun/addons/`.
+- Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.
+
+Tests : `tests/kwfx-kaz.test.cjs`, `tests/kwfx-kaz-labo-browser.py`, `tests/directeur-kaz-browser.py`.
+
+
+## Kaz modelées dans Blender (20 décembre 2026)
+
+Règle de KWélafé : toute création 3D passe par Blender. Les 10 types de kaz et les 4 objets de jardin sont maintenant **modelés dans Blender** (bpy 5.3, sans application) puis exportés en GLB ; le labo `jeux/kwfx-kaz-labo/` les charge par défaut (`?blender=0` ou la case « Modèle fait dans Blender » décochée rend l'ancien modèle fabriqué par le code, seul à régler les dimensions).
+
+- Sources : `outils/kaz-blender/` (`kaz_coeur.py` primitives et matières, `kaz_blender.py` murs, toits, varangue, `kaz_jardin.py` jardin et cour vivante, `objets_jardin.py`, `recettes.json`). Lancer : `python3 outils/kaz-blender/generer_kaz.py [type...]` (10 types par défaut), `--recette fichier.json` pour une recette précise, `python3 outils/kaz-blender/objets_jardin.py` pour les objets. Les fichiers `.blend` sont gardés dans `outils/kaz-blender/blend/` ; les GLB sont dans `jeux/kwfx-kaz-labo/blender/` ; les objets en base64 dans `objets/objets-data.js`.
+- Nombre d'or : portes de largeur hauteur/φ, fenêtres, bac de la brouette (1, 1/φ, 1/φ²), feuilles de palmiers, bananiers et cultures à 137,5°.
+- Environ 110 formes par kaz (contre 1 660 avant), 12 000 à 28 000 triangles, 1 à 2 Mo.
+- Matières nommées recolorées par le labo sans reconstruire : `kw_mur`, `kw_toit`, `kw_boiserie`, `kw_volet`, `kw_croix` ; vitres `kw_vitre`, `kw_vitre_ouvert` (émission pilotée par le moment de la journée). Nœuds `jardin` et `vie` masquables ; nœuds animés par nom : `anim_palm_i`, `anim_chaise`, `anim_hamac`, `anim_oiseau` (+ `aile_g_*`, `aile_d_*`), `anim_poule_i` (+ `cou_i`), `anim_papillon_i`, `anim_fumee_i`, `anim_linge_i`.
+- Limites : en mode Blender les dimensions et options de forme (volets, varangue, lambrequins…) sont celles de la recette de départ de chaque type ; pour les changer, utiliser le modèle procédural ou refaire un GLB avec `--recette`. Dimensions = repères à valider. Rendu mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad. Le module `KwFX_KAZ` lui-même n'est pas modifié.
+- Tests : `tests/kaz-blender.test.cjs`, `tests/kwfx-kaz-labo-browser.py`.

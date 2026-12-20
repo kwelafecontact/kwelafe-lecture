@@ -102,6 +102,11 @@
       regles: ["Tout jeu reconstruit déclare sa fiche : KwFX_GARDIENS.declarer({ ... }).", "Un geste est compté seulement quand le joueur le fait : KwFX_GARDIENS.geste(pilier, texte, n).", "Signature : « Préserver aujourd'hui ce que nous voulons transmettre demain. »"],
       pieges: ["Le module mesure des gestes dans la partie, pas l'effet sur un vrai joueur.", "Les faits (espèces, histoire, savoir-faire) restent à sourcer et à faire valider (AVE2M, Parc national, associations)."],
       sources: ["documentation/KWFX-GARDIENS.md"] },
+    { sujet: 'kolam-poudre', ou: 'module', moduleNom: 'kwelafe-fx-kolam.js', version: '1.0',
+      resume: "Poudre colorée façon kolam et rangoli : pétales pointus en couches, couronne arc-en-ciel, feuilles nervurées, pois blancs, fleur centrale, petites lampes, grain de poudre ; le dessin se pose du centre vers le bord (floraison) ; coloriage : on choisit une couleur et on verse la poudre en glissant le doigt dans chaque partie. Canvas 2D, aucune image.",
+      regles: ["KwFX_KOLAM.creer({ taille, petales, graine, palette }).dessiner(ctx, croissance) ; KwFX_KOLAM.floraison(canvas, opts) pour l'animation ; KwFX_KOLAM.coloriage(canvas, opts) pour verser la poudre.", "Même graine = même dessin ; quatre palettes (fete, soleil, lagon, letchi).", "KwFX_KOLAM.plan() rend les couches en données pures, testables sans écran."],
+      pieges: ["Les proportions sont un repère d'après deux photos de rangoli fournies par KWélafé : ni motif traditionnel précis, ni copie d'une œuvre.", "Le lien du kolam avec la communauté tamoule de La Réunion reste à faire valider.", "Non mesuré sur iPhone ni iPad."],
+      sources: ["documentation/KWFX-KOLAM.md"] },
     { sujet: 'paille3d', ou: 'module', moduleNom: 'kwelafe-fx-paille3d.js', version: '1.0',
       resume: "Paille-en-queue 3D qui plane en cercles et hibiscus rouge 3D, faits par le code (aucune image). Tu passes THREE au module.",
       regles: ["P.pailleEnQueue(THREE, { scene, centre, rayon, vitesse }) rend objet, maj(dt) et liberer().", "P.hibiscus(THREE, { echelle, graine }) rend un Group à poser dans la scène.", "La queue fait environ deux fois la longueur du corps ; les ailes sont longues et pointues."],
@@ -151,7 +156,12 @@
       resume: "Sonothèque KwFX : 291 bruitages, ambiances et musiques générés avec ElevenLabs, sans aucune voix. Fichier de données à charger avant kwelafe-fx.js ; chaque jeu garde sa copie.",
       regles: ["Aucune voix, jamais : uniquement bruitages, ambiances et musiques instrumentales.", "À charger avant kwelafe-fx.js : le Cœur ne peut donc pas la charger.", "Les fichiers sonores sont dans kwfx-sons/biblio/ à côté du jeu."],
       pieges: ["Les copies des jeux du Studio peuvent être plus anciennes que la version v1.3 du site : comparer avant de remplacer.", "Dans le Directeur d'effets, seuls 27 sons sont copiés à côté de la page ; message clair quand un fichier manque."],
-      sources: ["En-tête de kwelafe-fx-sonotheque.js (copie du site)", "CLAUDE.md : Directeur d'effets, sonothèque"] }
+      sources: ["En-tête de kwelafe-fx-sonotheque.js (copie du site)", "CLAUDE.md : Directeur d'effets, sonothèque"] },
+    { sujet: 'couche-3d-sur-jeu-dom', ou: 'module', moduleNom: 'jeux/tapis-mendiant-2/kw3d.js', version: '1.0',
+      resume: "Donner de la matière et de la profondeur à un jeu en DOM sans réécrire sa logique : un canevas three.js lit chaque frame les rectangles des éléments du jeu et dessine à leur place des coussins de tissu avec relief, couture, ombres portées et gabarits ; les éléments DOM restent les zones tactiles invisibles.",
+      regles: ["Le canevas est le premier enfant de l'application, sans événements ; le CSS (body.g3d) cache le dessin plat seulement quand la couche est prête, et ?3d=0 rend l'ancien dessin.", "Caméra en perspective très étroite calée sur les pixels de la page : un rectangle DOM correspond à une pièce 3D au même endroit.", "Matériaux mis en cache par tissu et par état (base, sélection, erreur, indice) ; nettoyer les pièces disparues : aucune fuite de textures ni de géométries.", "KwFX_PERF installé (résolution dynamique), pause en arrière-plan, perte et retour du contexte WebGL gérés.", "three.js r187 a retiré PCFSoftShadowMap : utiliser PCFShadowMap ou VSMShadowMap.", "Jamais d'effet qui masque la lecture ou une zone tactile ; l'étincelle dorée est brève."],
+      pieges: ["Mesuré en rendu logiciel dans Chromium seulement : aucune cadence réelle sur iPhone ou iPad.", "Les rectangles sont relus à chaque image : prévoir un plafond de pièces (environ 60) pour les grands plateaux."],
+      sources: ["documentation/TAPIS-MENDIANT-2.md", "tests/tapis-mendiant-2-browser.cjs", "tests/tapis-mendiant-2-fuite.cjs"] }
   ];
 
   function registre() {
