@@ -504,3 +504,18 @@
 .v2 .ile-test div { display: flex; flex-wrap: wrap; gap: 6px; }
 .v2 .ile-test button { border: 0; border-radius: 8px; padding: 6px 10px; background: #fffdf6; color: #14352b; font: inherit; }
 .v2 .ile-test button[aria-pressed="true"] { background: #29664e; color: #fff; }
+
+/* ===== Hero et fond vert sapin sur toute la largeur de l'écran (mobile, iPad, ordinateur) ===== */
+.v2 .v2-imm-bloc { --marge: max(var(--e3), calc((100% - 1118px) / 2)); width: 100%; max-width: none; margin: 0; border-radius: 0 0 var(--r3) var(--r3); }
+.v2 .v2-imm-hero { width: 100%; }
+.v2 .v2-imm-haut { left: var(--marge); right: var(--marge); }
+.v2 .v2-imm-texte { left: var(--marge); right: var(--marge); }
+.v2 .v2-imm-reprise { max-width: 1118px; margin-left: var(--marge); margin-right: var(--marge); }
+.v2 .v2-imm-portes { max-width: 1118px; margin-left: var(--marge); margin-right: var(--marge); }
+@media (min-width: 700px) {
+  .v2 .v2-imm-bloc { --marge: max(var(--e4), calc((100% - 1092px) / 2)); border-radius: 0 0 var(--r3) var(--r3); }
+  .v2 .v2-imm-haut { left: var(--marge); right: var(--marge); }
+  .v2 .v2-imm-texte { left: var(--marge); right: var(--marge); }
+  .v2 .v2-imm-reprise, .v2 .v2-imm-portes { margin-left: var(--marge); margin-right: var(--marge); }
+}
+@media (min-width: 1200px) { .v2 .v2-imm-bloc { border-radius: 0; } }
