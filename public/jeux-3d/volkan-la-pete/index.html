@@ -60,6 +60,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
  <div id="bd"><div id="fx"></div><div id="toast"></div><div id="etat3d"></div><div id="screen"></div></div>
  <div id="bot"><div id="msg"></div><button id="aide">Un indice</button></div>
 </div>
+<script src="volcan-mesh-data.js"></script><script src="volcan-mesh.js"></script>
 <script src="../commun/letchis-pont-studio.js" data-jeu="volkan-la-pete"></script>
 <script src="../commun/zones-interactives.js"></script>
 <script type="module">try{const m=await import("../commun/performances.js");window.KwPerf={appareil:m.appareil,journal:m.journal};m.journal("demarrage","volkan-la-pete");document.addEventListener("visibilitychange",()=>{if(document.hidden&&window.__volkan&&window.__volkan.etat&&window.__volkan.etat.mode==="play"){const b=document.getElementById("bpause");if(b)b.click()}})}catch(e){}</script>
@@ -225,8 +226,8 @@ function matToit(coul) { const h = new THREE.Color(coul).getHex(); if (h === 0xc
 function matStd(c, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {})); }
 
 function construireDecor() {
-  scene = new THREE.Scene(); scene.background = new THREE.Color(0x24121a); scene.fog = new THREE.Fog(DECOR ? 0x4a2634 : 0x24121a, DECOR ? 14 : 16, DECOR ? 46 : 42);
-  if (DECOR) { domeCiel = DECOR.ciel(); scene.add(domeCiel); if (window.VOLKAN_IMAGES && window.VOLKAN_IMAGES.fond) DECOR.chargerFond(window.VOLKAN_IMAGES.fond, domeCiel); }
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x24121a); scene.fog = new THREE.Fog(DECOR ? 0x4a2634 : 0x24121a, DECOR ? 24 : 16, DECOR ? 70 : 42);
+  if (DECOR) { domeCiel = DECOR.ciel(); scene.add(domeCiel); }
   camera = new THREE.PerspectiveCamera(38, 1, .1, 80);
   scene.add(new THREE.HemisphereLight(0xffe2c8, 0x2a1626, .85));
   const so = new THREE.DirectionalLight(DECOR ? 0xffcf9a : 0xfff0d8, DECOR ? 1.5 : 1.1); so.position.set(-4, 9, 7); scene.add(so); soleilV = so;
@@ -296,13 +297,14 @@ function construireNiveau() {
   /* terrain autour : sol de basalte et plateau de roche */
   const sol = new THREE.Mesh(new THREE.BoxGeometry(W + 1.1, .3, H + .6), matTex('basalte', 5, 0x2e2220)); sol.position.set(0, -.3, 0); plateauG.add(sol);
   /* volcan : cône bruité derrière la rangée du haut */
-  const RV = 2.5, HV = 2.3, ZV = -(H / 2) - RV - .1, cg = new THREE.CylinderGeometry(.5, RV, HV, 28, 6, true), pa = cg.attributes.position;
-  const bz = PF && PF.bruit ? PF.bruit(niv + 3) : null; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), n = (bz ? bz.simplex2(x * 1.3 + y, z * 1.3 - y) * .12 : (Math.sin(x * 3.1 + y * 1.7) + Math.sin(z * 2.3 - y * 2.9)) * .07) * ((HV / 2 - y) / HV); pa.setX(i, x + n); pa.setZ(i, z + n); }
+  const RV = 2.7, VM = window.VolkanMesh ? window.VolkanMesh.creer(THREE) : null, HV = VM ? 2.71 : 2.3, ZV = -(H / 2) - 2.5 - .1, cg = VM || new THREE.CylinderGeometry(.5, 2.5, HV, 28, 6, true), pa = cg.attributes.position;
+  const bz = PF && PF.bruit ? PF.bruit(niv + 3) : null; for (let i = 0; !VM && i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), n = (bz ? bz.simplex2(x * 1.3 + y, z * 1.3 - y) * .12 : (Math.sin(x * 3.1 + y * 1.7) + Math.sin(z * 2.3 - y * 2.9)) * .07) * ((HV / 2 - y) / HV); pa.setX(i, x + n); pa.setZ(i, z + n); }
   cg.computeVertexNormals();
-  volcan = new THREE.Group(); volcan.position.set(0, HV / 2, ZV); volcan.userData.zc = ZV; volcan.userData.hv = HV;
-  const matCone = matTex('gratons', 3, 0x5a4640, { flatShading: true, side: THREE.DoubleSide });
-  const cone = new THREE.Mesh(cg, LAVE ? LAVE.cone(matCone) : matCone); volcan.add(cone); volcan.userData.cone = cone;
-  const lac = new THREE.Mesh(new THREE.CircleGeometry(.46, 24), LAVE ? LAVE.lac() : new THREE.MeshBasicMaterial({ color: 0xff6a1a })); lac.rotation.x = -Math.PI / 2; lac.position.y = HV / 2 + .01; volcan.add(lac); volcan.userData.lac = lac;
+  volcan = new THREE.Group(); volcan.position.set(0, 1.15, ZV); volcan.userData.zc = ZV; volcan.userData.hv = HV;
+  if (VM) { VM.scale(.82, 1.18, .82); VM.translate(0, -1.4, 0); }
+  const matCone = matTex('gratons', 3, 0x5a4640, { flatShading: !VM, side: THREE.DoubleSide });
+  const cone = new THREE.Mesh(cg, LAVE ? LAVE.cone(matCone) : matCone); if (VM) { cone.material.vertexColors = true; cone.material.map = null; cone.material.roughness = .92; cone.material.needsUpdate = true; } volcan.add(cone); volcan.userData.cone = cone;
+  const lac = new THREE.Mesh(new THREE.CircleGeometry(VM ? .26 : .46, 24), LAVE ? LAVE.lac() : new THREE.MeshBasicMaterial({ color: 0xff6a1a })); lac.rotation.x = -Math.PI / 2; lac.position.y = VM ? .99 : HV / 2 + .01; volcan.add(lac); volcan.userData.lac = lac;
   plateauG.add(volcan); lumiereCratere.position.set(0, HV + 1.2, ZV);
   /* ruisseau de départ : du cratère à la tuile de départ */
   const dep = posCase(lv.sx, 0), a = new THREE.Vector3(0, HV + .03, ZV + .5), b = new THREE.Vector3(dep.x, .06, dep.z - .5);
@@ -317,7 +319,6 @@ function construireNiveau() {
   if (DECOR) {
     panacheV = DECOR.panache(plateauG, new THREE.Vector3(0, HV + .1, ZV), 22);
     const mrock = matTex('basalte', 2, 0x6f6360, { flatShading: true }); DECOR.rochers(plateauG, W, H, mrock, niv + 11);
-    for (const [mx, mz, mr, mh, mc] of [[-4.6, -9, 4.2, 3.4, 0x3a2236], [5.2, -10.5, 5, 4.2, 0x2f1c30]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 9, 1), matTexN('basalte', 2, new THREE.Color(mc).offsetHSL(0, 0, .3), { flatShading: true, roughness: 1 })); m.position.set(mx, mh / 2 - .3, mz); plateauG.add(m); }
   }
   if (renderer.shadowMap && renderer.shadowMap.enabled) plateauG.traverse(o => { if (o.isMesh && o !== mer && o !== lac && o !== ru && o !== sortie && !o.isInstancedMesh) { o.castShadow = true; o.receiveShadow = true; } });
   terrainG.rotation.x = TILT; fumees = [];
