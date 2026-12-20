@@ -55,6 +55,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 <script src="../commun/letchis-pont-studio.js" data-jeu="volkan-la-pete"></script>
 <script src="../commun/zones-interactives.js"></script>
 <script type="module">try{const m=await import("../commun/performances.js");window.KwPerf={appareil:m.appareil,journal:m.journal};m.journal("demarrage","volkan-la-pete");document.addEventListener("visibilitychange",()=>{if(document.hidden&&window.__volkan&&window.__volkan.etat&&window.__volkan.etat.mode==="play"){const b=document.getElementById("bpause");if(b)b.click()}})}catch(e){}</script>
+<script src="img/liste.js"></script>
 <script src="kwelafe-fx-sonotheque.js"></script>
 <script src="kwelafe-fx.js"></script>
 <script src="kwelafe-fx-iakwfx.js"></script>
@@ -90,11 +91,15 @@ try { if (fx && fx.iakwfx && window.KwFX.iakwfx && window.KwFX.iakwfx.maitre) fx
 try { if (fx && fx.meteo && !/[?&]meteo=0/.test(location.search)) fx.meteo('alize', { force: 0.3 }); } catch (e) {}
 setTimeout(() => { try { if (!fx || !fx.iakwfx) return; const ia = fx.iakwfx({ jeu: 'volkan-la-pete', fiche: { modes: true, pause: true, niveaux: true, defiDuJour: true, album: true, record: true, meteo: true } }), IAk = window.KwFX.iakwfx; if (ia.oeuvre) ia.oeuvre(); const m = ia.maitre && ia.maitre(); if (m && m.mecaniques) m.mecaniques(); if (IAk && IAk.references) IAk.references.creer({}); } catch (e) {} }, 2500);
 let son = lsGet('kw:volkan3d:son', true);
-const ev = (t, x, y, o) => { if (!fx || !son) return; try { fx.evenement(t, Object.assign({ x: x, y: y }, o || {})); } catch (e) {} };
-const jou = (n, x, y, i) => { if (!fx) return; try { fx.joue(n, { x: x, y: y, intensite: i || .6 }); } catch (e) {} };
+/* Ni confettis, ni étoiles, ni éclats génériques : seuls comptent la lave, la pluie et la fumée de la mer. Un événement ne joue plus que son son. */
+const SONEV = { bonne: 'volkan/gagne', victoire: 'volkan/arrivee', erreur: 'volkan/rate', presque: 'volkan/presque', pepite: 'volkan/precieux', niveau: 'volkan/niveau' };
+const ev = (t, x, y, o) => { const n = SONEV[t]; if (n) snd(n, .35); };
+const jou = (n, x, y, i) => { if (n !== 'pluie' || !fx) return; try { fx.joue(n, { x: x, y: y, intensite: i || .6 }); } catch (e) {} };
+let amb = null;
+const ambiance = on => { try { if (amb) { amb.arreter(1); amb = null; } if (on && fx && son && !/[?&]sons=0/.test(location.search)) { const L3 = [fx.sonBiblio('meteo/vent-alize', { vol: .08, boucle: true, fondu: 2 }), fx.sonBiblio('volkan/vagues', { vol: .16, boucle: true, fondu: 2 }), fx.sonBiblio('volkan/lave-crepite', { vol: .1, boucle: true, fondu: 2 })]; amb = { arreter: f => L3.forEach(h => { try { h && h.arreter(f); } catch (e) {} }) }; } } catch (e) { amb = null; } };
 const snd = (n, v) => { if (!fx || !son) return; try { fx.sonBiblio(n, { vol: v == null ? .5 : v, varier: true }); } catch (e) {} };
 /* KwFX Plaisir est chargé par le Cœur, après ce script : on attend qu'il arrive (au plus 5 s) avant de brancher l'écho des touchers */
-(function bp(n) { const P = window.KwFX_PLAISIR; if (P && P.__kwcoeur && fx) { try { P.echoToucher(fx, { intensite: .3, actif: () => mode === 'play' }); } catch (e) {} } else if (n < 100) setTimeout(() => bp(n + 1), 50); })(0);
+
 /* Indices temporisés (KwFX Boucles) : guidage visuel d'abord, phrase courte en dernier, jamais de pénalité */
 let IND = null, progres = false;
 
@@ -144,7 +149,40 @@ async function demarrerRendu() {
   });
   THREE = r.THREE; renderer = r.renderer; canvas = r.canvas; rendu = r.mode;
   renderer.setClearColor(0x1a0e14, 1);
+  if (!/[?&]ombres=0/.test(location.search)) { try { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; } catch (e) {} }
+  if (!/[?&]decor=0/.test(location.search)) { try { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; } catch (e) {} }
   $('#etat3d').textContent = 'Rendu : ' + rendu;
+  await preparerLueur();
+  await preparerLave();
+  await preparerDecor();
+}
+/* Décor (decor.js) : ciel du soir, panache du cratère, rochers ; ?decor=0 coupe, ?ombres=0 coupe les ombres. */
+let DECOR = null, domeCiel = null, panacheV = null;
+async function preparerDecor() {
+  if (/[?&]decor=0/.test(location.search)) return;
+  try { const M = await import('./decor.js'); let T = null; if (renderer.isWebGPURenderer && THREE.MeshBasicNodeMaterial) { try { T = await import('../commun/three.tsl.js'); } catch (e) { T = null; } } DECOR = M.creer(THREE, T); $('#etat3d').textContent += ' + décor' + (T ? ' TSL' : ''); }
+  catch (e) { DECOR = null; console.warn('décor indisponible', e); }
+}
+/* Lave en TSL (lave-tsl.js) : seulement avec WebGPURenderer, ?lavetsl=0 pour couper ; sinon les matériaux d'origine restent. */
+let LAVE = null;
+async function preparerLave() {
+  if (/[?&]lavetsl=0/.test(location.search) || !renderer.isWebGPURenderer || !THREE.MeshStandardNodeMaterial || !THREE.MeshBasicNodeMaterial) return;
+  try { const [T, M] = await Promise.all([import('../commun/three.tsl.js'), import('./lave-tsl.js')]); LAVE = M.creer(THREE, T); $('#etat3d').textContent += ' + lave TSL'; }
+  catch (e) { LAVE = null; console.warn('lave TSL indisponible', e); }
+}
+/* Lueur de la lave (bloom de Three.js, gratuit, MIT) : essai par défaut, ?bloom=0 pour couper, seulement avec WebGPURenderer (WebGPU ou WebGL2). */
+let lueur = null;
+async function preparerLueur() {
+  if (/[?&]bloom=0/.test(location.search) || !renderer.isWebGPURenderer || !THREE.RenderPipeline) return;
+  try {
+    const [T, B] = await Promise.all([import('../commun/three.tsl.js'), import('../commun/three-bloom.js')]);
+    window.__lueurFab = () => {
+      const passe = T.pass(scene, camera), couleur = passe.getTextureNode('output');
+      const bl = new B.default(couleur, 1.1, .5, .28);
+      const pipe = new THREE.RenderPipeline(renderer); pipe.outputNode = couleur.add(bl);
+      lueur = { render: () => pipe.render() }; $('#etat3d').textContent += ' + lueur';
+    };
+  } catch (e) { console.warn('lueur indisponible', e); }
 }
 
 const COUL = { basalte: 0x8a7868, basalteClair: 0xa89684, braise: 0x1c1210, kaz: [0xc8321e, 0x0B49B0, 0xEFA20B, 0x058A45, 0xD51B28, 0x7a3a8a] };
@@ -156,13 +194,25 @@ function matTex(nom, rep, teinte, o) {
   if (!t) { t = _texC[k] = T.versTexture(THREE, T.generer(nom, { taille: 256, graine: 5 }), { anisotropie: 4 }); t.repeat.set(rep, rep); t.needsUpdate = true; }
   return matStd(0xffffff, Object.assign({ map: t, roughness: T.reglages(nom).rugosite }, o || {}));
 }
+/* Matière KwFX Textures avec relief (carte de normales tirée de la clarté), teintée par la couleur du jeu */
+function matTexN(nom, rep, teinte, o) {
+  if (!TEXOK) return matStd(teinte, o);
+  const T = window.KwFX_TEXTURES, k = 'n' + nom + rep; let c = _texC[k];
+  if (!c) { const img = T.generer(nom, { taille: 256, graine: 7 }), t = T.versTexture(THREE, img, { anisotropie: 4 }); t.repeat.set(rep, rep); t.needsUpdate = true; let nm = null; try { nm = T.versTexture(THREE, T.normales(img, 2.2), { anisotropie: 4 }); nm.colorSpace = THREE.NoColorSpace; nm.repeat.set(rep, rep); nm.needsUpdate = true; } catch (e) { nm = null; } c = _texC[k] = { t: t, nm: nm }; }
+  return matStd(teinte, Object.assign({ map: c.t, roughness: T.reglages(nom).rugosite }, c.nm ? { normalMap: c.nm } : {}, o || {}));
+}
+/* toit en tôle : rouge et vert ont leur tôle, les autres couleurs sont du bois peint */
+function matToit(coul) { const h = new THREE.Color(coul).getHex(); if (h === 0xc8321e || h === 0xD51B28) return matTexN('tole-rouge', 2, 0xffffff); if (h === 0x058A45) return matTexN('tole-verte', 2, 0xffffff); return matTexN('bois-peint-blanc', 2, coul); }
 function matStd(c, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {})); }
 
 function construireDecor() {
-  scene = new THREE.Scene(); scene.background = new THREE.Color(0x24121a); scene.fog = new THREE.Fog(0x24121a, 16, 42);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x24121a); scene.fog = new THREE.Fog(DECOR ? 0x4a2634 : 0x24121a, DECOR ? 14 : 16, DECOR ? 46 : 42);
+  if (DECOR) { domeCiel = DECOR.ciel(); scene.add(domeCiel); if (window.VOLKAN_IMAGES && window.VOLKAN_IMAGES.fond) DECOR.chargerFond(window.VOLKAN_IMAGES.fond, domeCiel); }
   camera = new THREE.PerspectiveCamera(38, 1, .1, 80);
   scene.add(new THREE.HemisphereLight(0xffe2c8, 0x2a1626, .85));
-  const so = new THREE.DirectionalLight(0xfff0d8, 1.1); so.position.set(-4, 9, 7); scene.add(so);
+  const so = new THREE.DirectionalLight(DECOR ? 0xffcf9a : 0xfff0d8, DECOR ? 1.5 : 1.1); so.position.set(-4, 9, 7); scene.add(so); soleilV = so;
+  if (renderer.shadowMap && renderer.shadowMap.enabled) { so.castShadow = true; so.shadow.mapSize.set(1024, 1024); const c = so.shadow.camera; c.left = -6; c.right = 6; c.top = 6; c.bottom = -6; c.near = 1; c.far = 30; so.shadow.bias = -.0006; so.shadow.normalBias = .02; }
+  if (DECOR) { const rim = new THREE.DirectionalLight(0x7a8cff, .45); rim.position.set(5, 3, -7); scene.add(rim); }
   lumiereCratere = new THREE.PointLight(0xff6a1a, 6, 14, 1.6); scene.add(lumiereCratere);
   terrainG = new THREE.Group(); scene.add(terrainG); plateauG = new THREE.Group(); terrainG.add(plateauG);
   /* braises qui montent du cratère et des cases allumées (un seul InstancedMesh) */
@@ -192,12 +242,13 @@ function posCase(x, y) { return { x: x - (lv.w - 1) / 2, z: y - (lv.h - 1) / 2 }
 
 function creerTuile(c, k) {
   const g = new THREE.Group(), pos = posCase(k % lv.w, Math.floor(k / lv.w)); g.position.set(pos.x, 0, pos.z);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(.96, .16, .96), matStd(COUL.basalte, { color: new THREE.Color(COUL.basalte).offsetHSL(0, 0, (Math.sin(k * 12.9898) * .5) * .05) }));
+  if (!matBaseA) { matBaseA = matTex('pave-basalte', 1, 0x7a6a62); matBaseB = matTex('pave-basalte', 1, 0x665750); }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(.96, .16, .96), TEXOK ? ((k + Math.floor(k / lv.w)) % 2 ? matBaseA : matBaseB) : matStd(COUL.basalte, { color: new THREE.Color(COUL.basalte).offsetHSL(0, 0, (Math.sin(k * 12.9898) * .5) * .05) }));
   base.position.y = -.08; g.add(base); base.userData.k = k;
   const t = { g: g, base: base, k: k, aff: 0, ang: 0, peur: 0, chan: [], pivot: new THREE.Group(), kaz: null };
   g.add(t.pivot);
   if (c.t !== 'V') {
-    const mc = matStd(COUL.braise, { emissive: new THREE.Color(0x000000), roughness: .6 });
+    const mc = LAVE ? LAVE.surface() : matStd(COUL.braise, { emissive: new THREE.Color(0x000000), roughness: .6 });
     t.mat = mc;
     const centre = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .07, 16), mc); centre.position.y = .035; t.pivot.add(centre);
     for (const d of L.OUV[c.t]) {
@@ -205,19 +256,19 @@ function creerTuile(c, k) {
       // d = 0 nord : la tuile du modèle regarde -z
       bras.position.set(0, .035, -.26); const gp = new THREE.Group(); gp.rotation.y = -d * Math.PI / 2; gp.add(bras); t.pivot.add(gp);
     }
-    for (const d of L.OUV[c.t]) { const bord = new THREE.Mesh(new THREE.BoxGeometry(.4, .03, .12), matStd(0x5a4a40)); bord.position.set(0, .015, -.46); const gp = new THREE.Group(); gp.rotation.y = -d * Math.PI / 2; gp.add(bord); t.pivot.add(gp); }
+    for (const d of L.OUV[c.t]) { const bord = new THREE.Mesh(new THREE.BoxGeometry(.4, .03, .12), matTexN('scories', 1, 0xb09a8c)); bord.position.set(0, .015, -.46); const gp = new THREE.Group(); gp.rotation.y = -d * Math.PI / 2; gp.add(bord); t.pivot.add(gp); }
   } else {
     const kz = new THREE.Group(), coul = COUL.kaz[(k * 7 + niv) % COUL.kaz.length];
-    const mur = new THREE.Mesh(new THREE.BoxGeometry(.6, .4, .5), matStd(0xf4efe3, { roughness: .9 })); mur.position.y = .2; kz.add(mur);
-    const toit = new THREE.Mesh(new THREE.ConeGeometry(.46, .38, 4), matStd(coul)); toit.rotation.y = Math.PI / 4; toit.scale.set(1.0, 1, .85); toit.position.y = .59; kz.add(toit);
-    const porte = new THREE.Mesh(new THREE.BoxGeometry(.13, .2, .02), matStd(coul)); porte.position.set(0, .11, .26); kz.add(porte);
-    const varangue = new THREE.Mesh(new THREE.BoxGeometry(.5, .04, .12), matStd(0x8a5a30)); varangue.position.set(0, .04, .31); kz.add(varangue);
+    const mur = new THREE.Mesh(new THREE.BoxGeometry(.6, .4, .5), matTexN('enduit-chaux', 1, 0xffffff, { roughness: .9 })); mur.position.y = .2; kz.add(mur);
+    const toit = new THREE.Mesh(new THREE.ConeGeometry(.46, .38, 4), matToit(coul)); toit.rotation.y = Math.PI / 4; toit.scale.set(1.0, 1, .85); toit.position.y = .59; kz.add(toit);
+    const porte = new THREE.Mesh(new THREE.BoxGeometry(.13, .2, .02), matTexN('bois-peint-blanc', 1, coul)); porte.position.set(0, .11, .26); kz.add(porte);
+    const varangue = new THREE.Mesh(new THREE.BoxGeometry(.5, .04, .12), matTexN('bois-vieilli', 1, 0xffffff)); varangue.position.set(0, .04, .31); kz.add(varangue);
     g.add(kz); t.kaz = kz;
   }
   return t;
 }
 
-let mursSea = null;
+let mursSea = null, soleilV = null, matBaseA = null, matBaseB = null;
 function construireNiveau() {
   while (plateauG.children.length) { const o = plateauG.children.pop(); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.dispose()); }); }
   tuiles = lv.cases.map((c, k) => { const t = creerTuile(c, k); plateauG.add(t.g); rr[k] = c.r; t.ang = t.cible = -c.r * Math.PI / 2; t.pivot.rotation.y = t.ang; return t; });
@@ -229,28 +280,46 @@ function construireNiveau() {
   const bz = PF && PF.bruit ? PF.bruit(niv + 3) : null; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), n = (bz ? bz.simplex2(x * 1.3 + y, z * 1.3 - y) * .12 : (Math.sin(x * 3.1 + y * 1.7) + Math.sin(z * 2.3 - y * 2.9)) * .07) * ((HV / 2 - y) / HV); pa.setX(i, x + n); pa.setZ(i, z + n); }
   cg.computeVertexNormals();
   volcan = new THREE.Group(); volcan.position.set(0, HV / 2, ZV); volcan.userData.zc = ZV; volcan.userData.hv = HV;
-  const cone = new THREE.Mesh(cg, matTex('gratons', 3, 0x5a4640, { flatShading: true, side: THREE.DoubleSide })); volcan.add(cone);
-  const lac = new THREE.Mesh(new THREE.CircleGeometry(.46, 24), new THREE.MeshBasicMaterial({ color: 0xff6a1a })); lac.rotation.x = -Math.PI / 2; lac.position.y = HV / 2 + .01; volcan.add(lac); volcan.userData.lac = lac;
+  const matCone = matTex('gratons', 3, 0x5a4640, { flatShading: true, side: THREE.DoubleSide });
+  const cone = new THREE.Mesh(cg, LAVE ? LAVE.cone(matCone) : matCone); volcan.add(cone); volcan.userData.cone = cone;
+  const lac = new THREE.Mesh(new THREE.CircleGeometry(.46, 24), LAVE ? LAVE.lac() : new THREE.MeshBasicMaterial({ color: 0xff6a1a })); lac.rotation.x = -Math.PI / 2; lac.position.y = HV / 2 + .01; volcan.add(lac); volcan.userData.lac = lac;
   plateauG.add(volcan); lumiereCratere.position.set(0, HV + 1.2, ZV);
   /* ruisseau de départ : du cratère à la tuile de départ */
   const dep = posCase(lv.sx, 0), a = new THREE.Vector3(0, HV + .03, ZV + .5), b = new THREE.Vector3(dep.x, .06, dep.z - .5);
-  const mr = matStd(0x3a1a10, { emissive: new THREE.Color(0xff5a14), emissiveIntensity: .0 }); const ru = new THREE.Mesh(new THREE.BoxGeometry(.26, .05, a.distanceTo(b)), mr);
+  const mr = LAVE ? LAVE.surface({ echelle: 4, vitesse: .9, force: 1 }) : matStd(0x3a1a10, { emissive: new THREE.Color(0xff5a14), emissiveIntensity: .0 }); const ru = new THREE.Mesh(new THREE.BoxGeometry(.26, .05, a.distanceTo(b)), mr);
   ru.position.copy(a.clone().add(b).multiplyScalar(.5)); ru.lookAt(b); plateauG.add(ru); volcan.userData.ruisseau = mr;
-  const fx0 = posCase(lv.ex, H - 1), ms = matStd(0x3a1a10, { emissive: new THREE.Color(0xff5a14), emissiveIntensity: 0 }), sortie = new THREE.Mesh(new THREE.BoxGeometry(.28, .05, 1.1), ms); sortie.position.set(fx0.x, .03, fx0.z + 1.0); plateauG.add(sortie); volcan.userData.sortie = ms;
+  const fx0 = posCase(lv.ex, H - 1), ms = LAVE ? LAVE.surface({ echelle: 4, vitesse: .9, force: 1 }) : matStd(0x3a1a10, { emissive: new THREE.Color(0xff5a14), emissiveIntensity: 0 }), sortie = new THREE.Mesh(new THREE.BoxGeometry(.28, .05, 1.1), ms); sortie.position.set(fx0.x, .03, fx0.z + 1.0); plateauG.add(sortie); volcan.userData.sortie = ms;
   /* mer : plan à vagues en bas de la grille */
   const mg = new THREE.PlaneGeometry(W + 14, 3.6, 44, 10); mg.rotateX(-Math.PI / 2);
   const col = new Float32Array(mg.attributes.position.count * 3); mg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  mer = new THREE.Mesh(mg, matStd(0xffffff, { vertexColors: true, roughness: .35, metalness: .1 })); mer.position.set(0, -.12, H / 2 + 2.1); plateauG.add(mer); mer.userData.base = Float32Array.from(mg.attributes.position.array);
+  mer = new THREE.Mesh(mg, matMer()); mer.position.set(0, -.12, H / 2 + 2.1); plateauG.add(mer); mer.userData.base = Float32Array.from(mg.attributes.position.array);
   const plage = new THREE.Mesh(new THREE.BoxGeometry(W + 1.1, .12, .8), matTex('sable-etang-sale', 4, 0x2a1e1c)); plage.position.set(0, -.14, H / 2 + .35); plateauG.add(plage);
+  if (DECOR) {
+    panacheV = DECOR.panache(plateauG, new THREE.Vector3(0, HV + .1, ZV), 22);
+    const mrock = matTex('basalte', 2, 0x6f6360, { flatShading: true }); DECOR.rochers(plateauG, W, H, mrock, niv + 11);
+    for (const [mx, mz, mr, mh, mc] of [[-4.6, -9, 4.2, 3.4, 0x3a2236], [5.2, -10.5, 5, 4.2, 0x2f1c30]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 9, 1), matTexN('basalte', 2, new THREE.Color(mc).offsetHSL(0, 0, .3), { flatShading: true, roughness: 1 })); m.position.set(mx, mh / 2 - .3, mz); plateauG.add(m); }
+  }
+  if (renderer.shadowMap && renderer.shadowMap.enabled) plateauG.traverse(o => { if (o.isMesh && o !== mer && o !== lac && o !== ru && o !== sortie && !o.isInstancedMesh) { o.castShadow = true; o.receiveShadow = true; } });
   terrainG.rotation.x = TILT; fumees = [];
   ajusterCamera();
 }
+/* mer : eau-turquoise de KwFX Textures étirée sur le plan, avec ses normales, qui glisse lentement ; la profondeur et l'écume viennent des couleurs de sommets */
+function matMer() {
+  const o = { vertexColors: true, roughness: .3, metalness: .1 };
+  if (!TEXOK) return matStd(0xffffff, o);
+  const T = window.KwFX_TEXTURES, img = T.generer('eau-profonde', { taille: 256, graine: 3 }), t = T.versTexture(THREE, img, { anisotropie: 4 }); t.repeat.set(5, 1); t.needsUpdate = true; let nm = null;
+  try { nm = T.versTexture(THREE, T.normales(img, 3), { anisotropie: 4 }); nm.colorSpace = THREE.NoColorSpace; nm.repeat.set(5, 1); nm.needsUpdate = true; } catch (e) { nm = null; }
+  merTex = { t: t, nm: nm }; return matStd(0xffffff, Object.assign({ map: t }, nm ? { normalMap: nm, normalScale: new THREE.Vector2(.35, .35) } : {}, o));
+}
+let merTex = null;
 function majMer(t) {
+  if (merTex) { merTex.t.offset.set(t * .012, Math.sin(t * .25) * .03); if (merTex.nm) merTex.nm.offset.set(-t * .018, t * .01); }
   const g = mer.geometry, p = g.attributes.position, c = g.attributes.color, b = mer.userData.base;
   for (let i = 0; i < p.count; i++) {
     const x = b[i * 3], z = b[i * 3 + 2], y = Math.sin(x * .9 + t * 1.3) * .035 + Math.sin(z * 1.4 - t * 1.7) * .03;
     p.setY(i, y); const d = Math.min(1, Math.max(0, (z + 1.8) / 3.6)), f = .5 + y * 4;
     c.setXYZ(i, .02 + .1 * (1 - d) * f, .25 + .25 * (1 - d) + y, .55 + .25 * (1 - d) + y);
+    if (DECOR) { const ec = Math.max(0, 1 - d * 5.5) * (.55 + .45 * Math.sin(x * 2.2 + t * 1.6 + z * 3)); c.setXYZ(i, c.getX(i) + ec * .3, c.getY(i) + ec * .28, c.getZ(i) + ec * .22); }
   }
   p.needsUpdate = true; c.needsUpdate = true; g.computeVertexNormals();
 }
@@ -287,7 +356,7 @@ function depart(n, diff) {
   niv = Math.max(1, Math.min(150, n)); difficile = !!diff; lv = L.niveau(niv, difficile);
   tours = 0; indices = 0; gagne = false; perdu = false; arrive = false; finT = 0; froid = []; pluieCompteur = 0; ltPris = 0; precieux && retirerPrecieux();
   lv.avecPluie = niv >= 17; if (lv.avecPluie) lv.limite += 4;
-  L.couler(lv, froid); construireNiveau(); mode = 'play'; paused = false;
+  L.couler(lv, froid); construireNiveau(); mode = 'play'; paused = false; snd('base/volcan', .28); ambiance(true);
   hideScreen(); hud();
   const ch = L.CHAPITRES[L.chapitreDe(niv)].nom; toast(ch + (lv.avecPluie ? ' · la pluie peut refroidir une case' : ''), 2600);
   say2(difficile ? 'Guide la lave jusqu’à la mer en ' + lv.limite + ' tours au plus. Touche une tuile pour la tourner.' : 'Touche une tuile pour la tourner, ou glisse dessus. Guide la lave jusqu’à la mer sans toucher les kaz.');
@@ -302,7 +371,7 @@ function tourner(k, sens) {
   if (mode !== 'play' || paused || gagne || perdu || !tuiles[k] || lv.cases[k].t === 'V') { if (tuiles[k] && lv.cases[k].t === 'V' && mode === 'play') { tuiles[k].peur = 1; snd('base/clic', .1); } return false; }
   const c = lv.cases[k], t = tuiles[k], avant = nbAllumes();
   const mod = 4; c.r = (c.r + (sens < 0 ? 3 : 1)) % mod; rr[k] += sens < 0 ? -1 : 1; t.cible = -rr[k] * Math.PI / 2; tours++; progres = true; indices && lv.indice === k && (lv.indice = -1);
-  const p = ecran(k); ev('clic', p.x, p.y);
+  const p = ecran(k); ev('clic', p.x, p.y); snd('volkan/toc', .3);
   froidTour();
   const ok = L.couler(lv, froid.map(f => f.k));
   if (ok) { gagne = true; finT = 0; } else if (difficile && tours >= lv.limite) { perdu = true; finT = 0; ev('erreur', p.x, p.y); }
@@ -319,8 +388,8 @@ function lancerPluie() {
   const rnd = L.aleatoire(niv * 977 + tours); const k = L.casePluie(lv, rnd); if (k < 0) return;
   froid.push({ k: k, tours: 3, t: 6 }); L.couler(lv, froid.map(f => f.k));
   toast('La pluie refroidit une case. La lave repart dans 3 tours.', 3000); say2('Une averse a refroidi une case : tourne d’autres tuiles, la lave repartira bientôt.');
-  const p = ecran(k); jou('pluie', p.x, p.y - 30, .7); snd('base/clic', .12);
-  if (!nuage) { nuage = new THREE.Group(); [[0, 0, 0, .34], [.3, -.04, .05, .27], [-.3, -.05, 0, .26], [.12, .1, -.1, .24]].forEach(s => { const m = new THREE.Mesh(new THREE.SphereGeometry(s[3], 10, 8), new THREE.MeshStandardMaterial({ color: 0xc8d4e6, roughness: 1 })); m.position.set(s[0], s[1], s[2]); nuage.add(m); }); plateauG.add(nuage); }
+  const p = ecran(k); jou('pluie', p.x, p.y - 30, .7); snd('base/clic', .12); snd('meteo/pluie-fine', .3); snd('labos/vapeur', .22);
+  if (!nuage) { nuage = new THREE.Group(); [[0, 0, 0, .34], [.3, -.04, .05, .27], [-.3, -.05, 0, .26], [.12, .1, -.1, .24]].forEach(s => { const m = new THREE.Mesh(new THREE.SphereGeometry(s[3], 10, 8), matTexN('cendres', 1, 0xdfe6f2, { roughness: 1 })); m.position.set(s[0], s[1], s[2]); nuage.add(m); }); plateauG.add(nuage); }
   nuage.visible = true; nuage.position.set(tuiles[k].g.position.x, 1.5, tuiles[k].g.position.z); nuage.userData.k = k; nuage.userData.t = 6;
   geste('nature', 'a regardé la pluie calmer une coulée', 1);
 }
@@ -342,8 +411,8 @@ function froidTemps(dt) {
 function apparaitrePrecieux() {
   const libres = lv.cases.map((c, k) => k).filter(k => lv.cases[k].t !== 'V'); if (!libres.length || precieux) return;
   const k = libres[Math.floor(Math.random() * libres.length)], g = new THREE.Group();
-  const fruit = new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 1), matStd(0xc8102e, { emissive: new THREE.Color(0x601020), flatShading: true, roughness: .55 })); g.add(fruit);
-  const feuille = new THREE.Mesh(new THREE.ConeGeometry(.06, .16, 5), matStd(0x2f8a3a)); feuille.position.y = .2; feuille.rotation.z = .5; g.add(feuille);
+  const fruit = new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 1), matTexN('peau-letchi', 1, 0xffffff, { emissive: new THREE.Color(0x601020), roughness: .55 })); g.add(fruit);
+  const feuille = new THREE.Mesh(new THREE.ConeGeometry(.06, .16, 5), matTexN('feuilles', 1, 0xffffff)); feuille.position.y = .2; feuille.rotation.z = .5; g.add(feuille);
   const halo = new THREE.Mesh(new THREE.TorusGeometry(.27, .018, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffe38a })); halo.rotation.x = Math.PI / 2; g.add(halo);
   g.position.set(tuiles[k].g.position.x, .55, tuiles[k].g.position.z); plateauG.add(g); precieux = { k: k, g: g, t: 14, halo: halo };
   toast('Un letchi précieux est apparu sur le plateau ! Touche-le.', 3200); snd('base/clic', .2);
@@ -382,7 +451,7 @@ function hideScreen() { scr.classList.remove('on'); scr.innerHTML = ''; }
 const FLAG = () => '';
 const prog = () => (P ? P.dernier() : 1);
 function title() {
-  mode = 'title'; paused = true; const dern = prog();
+  mode = 'title'; paused = true; ambiance(false); const dern = prog();
   showScreen('<div class="card" data-kw-menu>' + FLAG() + '<h1>Volkan la pété 3D</h1><p class="sub">Tourne les tuiles pour guider la lave du Piton de la Fournaise jusqu’à la mer, sans toucher les kaz. 150 niveaux, du cratère à la Route des Laves.</p><p class="sub">Ton record : ' + (P ? P.totalEtoiles() : 0) + ' étoiles sur 450</p>' +
     '<button class="big" id="b1">Jouer le niveau ' + dern + '</button><div class="row"><button class="alt" id="b2">Les 150 niveaux</button><button class="alt" id="b3">Tableau du jour</button><button class="alt" id="b6" style="flex:.6">Règles</button></div><div class="row"><button class="alt" id="b4">' + (P && P.mode() === 'probleme' ? 'Mi rode problèm' : 'Mi vé zoué trankil') + '</button><button class="alt" id="b5">Album Lé vré !</button></div></div>');
   $('#b1').onclick = () => depart(dern, P && P.mode() === 'probleme'); $('#b2').onclick = niveaux;
@@ -404,16 +473,16 @@ function album() {
   $('#bb').onclick = title;
 }
 function pauseMenu() {
-  if (mode !== 'play') return title(); paused = true;
+  if (mode !== 'play') return title(); paused = true; ambiance(false);
   showScreen('<div class="card" data-kw-menu>' + FLAG() + '<h2>Pause</h2><button class="big" id="b1">Reprendre</button><button class="alt" id="b2">Recommencer le niveau</button><button class="alt" id="b3">Les niveaux</button><button class="alt" id="b4">' + (son ? 'Couper les sons' : 'Remettre les sons') + '</button><button class="alt" id="b5">Menu</button></div>');
-  $('#b1').onclick = () => { paused = false; hideScreen(); }; $('#b2').onclick = () => depart(niv, difficile); $('#b3').onclick = niveaux;
-  $('#b4').onclick = () => { son = !son; lsSet('kw:volkan3d:son', son); pauseMenu(); }; $('#b5').onclick = title;
+  $('#b1').onclick = () => { paused = false; hideScreen(); if (!amb) ambiance(true); }; $('#b2').onclick = () => depart(niv, difficile); $('#b3').onclick = niveaux;
+  $('#b4').onclick = () => { son = !son; lsSet('kw:volkan3d:son', son); ambiance(false); pauseMenu(); }; $('#b5').onclick = title;
 }
 $('#bpause').onclick = pauseMenu;
 $('#aide').onclick = () => { if (mode !== 'play' || paused || gagne || perdu) return; const k = L.prochaineAide(lv); if (k >= 0) { lv.indice = k; indices++; tuiles[k].indice = 2.6; toast('Cette tuile est à tourner.', 1800); ev('clic', ecran(k).x, ecran(k).y); } };
 
 function fin() {
-  mode = 'fin';
+  mode = 'fin'; ambiance(false);
   if (perdu) {
     showScreen('<div class="card"><h2>Presque !</h2><p class="sub">Les tours sont finis, mais la lave n’est pas arrivée. Ce n’est pas grave : le volcan t’attend.</p><button class="big" id="b1">Réessayer</button><button class="alt" id="b2">Mode trankil</button><button class="alt" id="b3">Menu</button></div>');
     $('#b1').onclick = () => depart(niv, difficile); $('#b2').onclick = () => { if (P) P.regler('trankil'); depart(niv, false); }; $('#b3').onclick = title; return;
@@ -458,20 +527,26 @@ function majLogique(dt) {
       t.aff += ((pret ? 1 : 0) - t.aff) * Math.min(1, dt * (pret ? 4 : 5));
       const dEq = t.cible - t.ang; t.ang += dEq * Math.min(1, dt * 14); t.pivot.rotation.y = t.ang;
       const fr = froid.some(f => f.k === k), a = t.aff, fl = .88 + Math.sin(clock * 7 + k) * .12;
-      t.mat.emissive.setRGB((1 * a * fl) * (fr ? .2 : 1), (.36 * a * fl) * (fr ? .5 : 1), (.06 * a) * (fr ? 2.5 : 1)); t.mat.emissiveIntensity = 1.1;
-      t.mat.color.setRGB(.06 + a * .6, .045 + a * .14, .04 + a * .05); if (fr) t.mat.color.setRGB(.35, .42, .5);
+      if (t.mat.userData.lave) t.mat.userData.lave(a * (.95 + .05 * fl), fr);
+      else {
+        t.mat.emissive.setRGB((1 * a * fl) * (fr ? .2 : 1), (.36 * a * fl) * (fr ? .5 : 1), (.06 * a) * (fr ? 2.5 : 1)); t.mat.emissiveIntensity = 1.1;
+        t.mat.color.setRGB(.06 + a * .6, .045 + a * .14, .04 + a * .05); if (fr) t.mat.color.setRGB(.35, .42, .5);
+      }
       if (a > .5 && Math.random() < dt * 4) { const w = new THREE.Vector3(); t.g.getWorldPosition(w); braise(w.x + (Math.random() - .5) * .3, w.y + .1, w.z + (Math.random() - .5) * .3, .8); }
       if (t.indice > 0) { t.indice -= dt; t.base.material.emissive = t.base.material.emissive || new THREE.Color(0); t.base.material.emissive.setRGB(.5 * Math.abs(Math.sin(clock * 8)), .4 * Math.abs(Math.sin(clock * 8)), 0); if (t.indice <= 0) t.base.material.emissive.setRGB(0, 0, 0); }
     }
     for (const t of tuiles) if (t.kaz) { t.kaz.rotation.z = Math.sin(clock * 30) * .06 * t.peur; t.kaz.position.y = Math.abs(Math.sin(clock * 22)) * .02 * t.peur; if (t.peur > .6 && Math.random() < dt * 5) { const w = new THREE.Vector3(); t.g.getWorldPosition(w); braise(w.x, w.y + .7, w.z, .3); } }
-    const kf = (lv.h - 1) * lv.w + lv.ex, s = tuiles[kf]; if (volcan) { const rm = volcan.userData.ruisseau, d0 = tuiles[lv.sx]; if (rm && d0) { rm.emissiveIntensity = d0.aff * 1.4; rm.color.setRGB(.2 + d0.aff * .5, .1, .06); } volcan.userData.lac.material.color.setRGB(1, .35 + .15 * Math.sin(clock * 3), .1); const so = volcan.userData.sortie; if (so && s) { so.emissiveIntensity = s.aff * (lv.cases[kf].lave > 0 ? 1.4 : 0); so.color.setRGB(.2 + s.aff * .5, .1, .06); } lumiereCratere.intensity = 5.5 + Math.sin(clock * 5) * 1.2; }
+    const kf = (lv.h - 1) * lv.w + lv.ex, s = tuiles[kf]; if (volcan) { const rm = volcan.userData.ruisseau, d0 = tuiles[lv.sx]; const so = volcan.userData.sortie;
+      if (LAVE) { LAVE.temps(clock); if (rm && d0) rm.userData.lave(d0.aff, false); if (so && s) so.userData.lave(s.aff * (lv.cases[kf].lave > 0 ? 1 : 0), false); const cm = volcan.userData.cone; if (cm && d0) cm.material.userData.lave(d0.aff); }
+      else { if (rm && d0) { rm.emissiveIntensity = d0.aff * 1.4; rm.color.setRGB(.2 + d0.aff * .5, .1, .06); } volcan.userData.lac.material.color.setRGB(1, .35 + .15 * Math.sin(clock * 3), .1); if (so && s) { so.emissiveIntensity = s.aff * (lv.cases[kf].lave > 0 ? 1.4 : 0); so.color.setRGB(.2 + s.aff * .5, .1, .06); } } lumiereCratere.intensity = 5.5 + Math.sin(clock * 5) * 1.2; }
     if (Math.random() < dt * 6) braise((Math.random() - .5) * .6, volcan.userData.hv + .1, volcan.userData.zc + (Math.random() - .5) * .6, 1.6);
-    if (gagne && !arrive && s && s.aff > .9) { arrive = true; const p = ecran(kf); ev('victoire', p.x, p.y + 20); jou('confettis', p.x, p.y, .8); try { const P = window.KwFX_PLAISIR; if (P && fx) P.celebrer(fx, 'pret', p.x, p.y); } catch (e) {} for (let i = 0; i < 40; i++) braise((lv.ex - (lv.w - 1) / 2) + (Math.random() - .5) * .6, .2, lv.h / 2 + .3, 2.4); fumeeMer(); toast('FIOUu ! La lave est arrivée à la mer !', 2200); }
+    if (gagne && !arrive && s && s.aff > .9) { arrive = true; const p = ecran(kf); ev('victoire', p.x, p.y + 20); for (let i = 0; i < 40; i++) braise((lv.ex - (lv.w - 1) / 2) + (Math.random() - .5) * .6, .2, lv.h / 2 + .3, 2.4); fumeeMer(); toast('FIOUu ! La lave est arrivée à la mer !', 2200); }
     if ((gagne && arrive) || perdu) { finT += dt; if (finT > (gagne ? 2.2 : 1.1) * TF && mode === 'play') fin(); }
     for (const f of fumees) { f.t += dt; f.m.position.y += dt * .9; f.m.scale.setScalar(.3 + f.t * .7); f.m.material.opacity = Math.max(0, .55 - f.t * .28); }
     fumees = fumees.filter(f => { if (f.t > 2.2) { plateauG.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); return false; } return true; });
     if (nuage && nuage.visible) { nuage.position.y = 1.5 + Math.sin(clock * 2) * .05; const k = nuage.userData.k; if (Math.random() < dt * 30) { const w = tuiles[k].g.position; braise(w.x + (Math.random() - .5) * .5, 1.3, w.z + (Math.random() - .5) * .5, -.2); } }
-    majMer(clock); majBraises(dt); for (const t of tuiles) { if (t.kaz) continue; }
+    majMer(clock); majBraises(dt);
+    if (DECOR) { DECOR.maj(clock); if (panacheV) { const d0 = tuiles[lv.sx]; panacheV.maj(dt, clock, d0 ? .55 + .45 * d0.aff : .6); } } for (const t of tuiles) { if (t.kaz) continue; }
   }
 }
 function fumeeMer() {
@@ -484,18 +559,19 @@ function tour(t) {
   if (mode === 'play' && !paused && !gagne && !perdu && lv) { const B = window.KwFX_BOUCLES; if (B) { try { if (!IND) IND = B.creerIndices({ delai: 9000 }); const r = IND.maj(dt * 1000, progres); progres = false; if (r) { const k = L.prochaineAide(lv); if (k >= 0 && tuiles[k]) { lv.indice = k; tuiles[k].indice = r.niveau === 1 ? 1.6 : 2.6; if (r.type === 'phrase') toast('Cette tuile est à tourner.', 1800); } } } catch (e) {} } }
   if (pas) pas.avancer(dt); else { acc += dt; let n = 0; while (acc >= PAS && n < 3) { majLogique(PAS); acc -= PAS; n++; } if (n === 3) acc = 0; }
   if (res) { try { res.image(dt * 1000); } catch (e) {} }
-  try { renderer.render(scene, camera); } catch (e) { /* un rendu manqué ne coupe pas le jeu */ }
+  try { if (lueur) lueur.render(); else renderer.render(scene, camera); } catch (e) { lueur = null; /* un rendu manqué ne coupe pas le jeu */ }
 }
 function redim() {
   const r = $('#bd').getBoundingClientRect(); vue.w = Math.max(160, r.width); vue.h = Math.max(160, r.height);
   if (!renderer) return; renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * SC); renderer.setSize(vue.w, vue.h, false); canvas.style.width = '100%'; canvas.style.height = '100%'; ajusterCamera();
 }
 /* chaque bouton répond : petit écho visuel et sonore à chaque appui */
+document.addEventListener('pointerdown', function () { if (mode === 'play' && !paused && !amb && son) ambiance(true); }, true);
 document.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button,.opt')) { try { ev('clic', e.clientX, e.clientY); snd('base/clic', .18); } catch (_) {} } }, true);
 window.addEventListener('resize', redim); window.addEventListener('orientationchange', () => setTimeout(redim, 200));
 
 (async function main() {
-  await demarrerRendu(); construireDecor(); brancherTouchers();
+  await demarrerRendu(); construireDecor(); if (window.__lueurFab) { try { window.__lueurFab(); } catch (e) { lueur = null; console.warn('lueur', e); } } brancherTouchers();
   /* KwFX Perf : pas de temps fixe (même jeu sur tous les appareils) et résolution dynamique (?perf=0 pour couper) */
   try { if (PF && !/[?&]perf=0/.test(location.search)) { pas = PF.pasFixe({ pas: 1 / 60, maj: majLogique }); res = PF.resolution({ min: .7, max: 1, cibleMs: 20, appliquer: function (e) { const n = Math.round(e * 20) / 20; if (Math.abs(n - SC) > .04) { SC = n; redim(); } } }); } } catch (e) { pas = null; res = null; }
   lv = L.niveau(prog(), false); construireNiveau(); redim(); chips(); title(); requestAnimationFrame(tour);
