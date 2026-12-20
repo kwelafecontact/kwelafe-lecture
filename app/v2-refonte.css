@@ -519,3 +519,28 @@
   .v2 .v2-imm-reprise, .v2 .v2-imm-portes { margin-left: var(--marge); margin-right: var(--marge); }
 }
 @media (min-width: 1200px) { .v2 .v2-imm-bloc { border-radius: 0; } }
+
+/* ===== Entrée immersive d'une section (Jouer, puis les autres) ===== */
+.v2 .v2-sec-hero { position: relative; width: 100%; height: clamp(340px, 52vh, 520px); overflow: hidden; background: #1c0f0a; isolation: isolate; contain: layout paint; --px: 0px; --py: 0px; color: #fff; }
+.v2 .sec-fond { position: absolute; inset: -4%; transform: translate3d(var(--px), var(--py), 0); transition: transform .35s ease-out; z-index: -4; }
+.v2 .sec-fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; animation: sec-respire 28s ease-in-out infinite alternate; }
+.v2 .sec-brume { position: absolute; mix-blend-mode: screen; opacity: .22; pointer-events: none; z-index: -3; animation: ile-derive 50s ease-in-out infinite alternate; will-change: transform; }
+.v2 .sec-brume-1 { width: 60%; left: 0; top: 34%; } .v2 .sec-brume-2 { width: 50%; right: -6%; top: 46%; animation-duration: 64s; animation-direction: alternate-reverse; opacity: .15; }
+.v2 .sec-voile { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,24,18,.5) 0%, rgba(10,24,18,0) 32%, rgba(10,24,18,.2) 58%, rgba(15,59,42,.92) 100%); }
+.v2 .sec-braise .sec-voile { background: linear-gradient(180deg, rgba(30,10,4,.5) 0%, rgba(30,10,4,0) 30%, rgba(40,14,6,.25) 55%, rgba(15,59,42,.92) 100%); }
+.v2 .sec-braises { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+.v2 .sec-braises i { position: absolute; bottom: -6px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 8px 2px rgba(255,140,40,.7); opacity: 0; animation: sec-monte linear infinite; }
+.v2 .sec-haut { position: absolute; left: max(var(--e3), calc((100% - 1118px) / 2)); right: max(var(--e3), calc((100% - 1118px) / 2)); top: var(--e2); display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+.v2 .sec-texte { position: absolute; left: max(var(--e3), calc((100% - 1118px) / 2)); right: max(var(--e3), calc((100% - 1118px) / 2)); bottom: var(--e4); z-index: 2; pointer-events: none; }
+.v2 .sec-texte > span { font: 800 var(--t-s) var(--v2-corps, sans-serif); letter-spacing: .14em; color: #ffd98a; }
+.v2 .sec-texte h1 { margin: var(--e1) 0 0; font: 800 var(--t-xl)/1.08 var(--v2-titre, Georgia, serif); color: #fff; letter-spacing: -.03em; text-shadow: 0 2px 18px rgba(0,0,0,.4); }
+.v2 .sec-texte h1::after { content: ""; display: block; width: var(--e4); height: 2px; margin-top: var(--e2); background: var(--kw-or-fin); border-radius: 2px; }
+.v2 .sec-texte p { margin: var(--e2) 0 0; max-width: 34ch; font: 500 var(--t-m)/1.4 var(--v2-corps, sans-serif); color: #f1f6ef; text-shadow: 0 1px 10px rgba(0,0,0,.4); }
+.v2 .v2-sec-hero.sec-pause * { animation-play-state: paused !important; }
+.v2 .sec-etincelle { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffc15e; box-shadow: 0 0 10px 3px rgba(255,150,50,.85); pointer-events: none; z-index: 3; animation: sec-gerbe .85s ease-out forwards; }
+.v2 .v2-sec-reprise { position: relative; z-index: 3; max-width: 1118px; margin: calc(-1 * var(--e4)) var(--e3) 0; }
+@keyframes sec-respire { from { transform: scale(1); } to { transform: scale(1.08) translateX(-1.5%); } }
+@keyframes sec-monte { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translate(18px, -320px); opacity: 0; } }
+@keyframes sec-gerbe { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+@media (min-width: 700px) { .v2 .v2-sec-hero { height: clamp(400px, 50vh, 560px); } .v2 .sec-haut, .v2 .sec-texte { left: max(var(--e4), calc((100% - 1092px) / 2)); right: max(var(--e4), calc((100% - 1092px) / 2)); } .v2 .sec-texte h1 { font-size: var(--t-xxl); } .v2 .v2-sec-reprise { margin-left: auto; margin-right: auto; max-width: 1092px; } }
+@media (prefers-reduced-motion: reduce) { .v2 .v2-sec-hero * { animation: none !important; transition: none !important; } .v2 .sec-braises { display: none; } }

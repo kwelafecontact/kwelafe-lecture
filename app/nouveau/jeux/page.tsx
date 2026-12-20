@@ -4,7 +4,7 @@ import { CATEGORIES_ESPACE, cartesDe, nouveautes, encoreDesJeux } from "@/lib/je
 import { SCENE_JEUX, SCENE_DEFAUT, COULEURS, dernierJeu } from "@/lib/v2/scenes";
 import { fiche } from "@/lib/jeux/catalogue";
 import { jeu3d } from "@/lib/jeux/jeux3d";
-import Entete from "@/components/v2/Entete";
+import HeroSection from "@/components/v2/HeroSection";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
@@ -30,16 +30,12 @@ export default async function PortailJeux() {
 
   return (
     <>
-      <Entete titre="Jeux" />
-
-      <div className="v2-bandeau v2-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/kwelafe/bandeaux/bandeau-jeux.webp" alt="" width={820} height={132} />
-        <div className="v2-hero-texte"><span>LE PLAISIR DE JOUER</span><strong>Un monde de jeux péi.</strong></div>
-      </div>
+      <HeroSection photo="/kwelafe/lieux-photos/volcan.webp" ton="braise" surtitre="LE PLAISIR DE JOUER"
+        titre="Un monde de jeux péi" sous="Touche l'écran : le volcan s'éveille." retour="/nouveau"
+        avatar={undefined} />
 
       {vedette && (
-        <div className="v2-reprise">
+        <div className="v2-reprise v2-sec-reprise">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={vedette.image} alt="" width={104} height={82} />
           <div className="v2-reprise-corps">
