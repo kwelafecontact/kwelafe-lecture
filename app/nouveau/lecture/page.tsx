@@ -5,7 +5,7 @@ import { formatDe, groupes, sansDoublon } from "@/lib/formats";
 import { extraitLivre } from "@/lib/decouverte";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS } from "@/lib/v2/scenes";
-import Entete from "@/components/v2/Entete";
+import HeroSection from "@/components/v2/HeroSection";
 import BarreBasse from "@/components/v2/BarreBasse";
 import IcoV2 from "@/components/v2/IcoV2";
 
@@ -55,9 +55,9 @@ export default async function PortailLecture() {
 
   return (
     <>
-      <Entete titre="Lecture" />
+      <HeroSection photo="/kwelafe/lieux-photos/salazie.webp" ton="brume" surtitre="LA BIBLIOTHÈQUE PÉI"
+        titre="Des histoires qui sentent l'île" sous="Dans la brume de Salazie, un livre t'attend." retour="/nouveau" />
       <main className="v2-lecture">
-        <p className="v2-lecture-intro">Des histoires de La Réunion à découvrir, à votre rythme.</p>
 
         <section className="v2-lecture-decouverte" aria-labelledby="v2-lire-offert">
           <div className="v2-lecture-decouverte-texte">
