@@ -421,21 +421,6 @@
   --kw-feuille: #1f6b4c; --kw-lagon: #1d6384; --kw-creme: #fff7e6; --kw-encre: #1d2b22;
   --phi: 1.618;
 }
-.v2 .v2-ile { position: absolute; inset: 0; overflow: hidden; }
-.v2 .v2-ile svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.v2 .ile-couche, .v2 [data-p] { will-change: transform; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
-.v2 .ile-halo { animation: ile-respire 7s ease-in-out infinite; }
-.v2 .ile-brume { opacity: var(--brume, .45); }
-.v2 .ile-brume-a ellipse, .v2 .ile-brume-b ellipse { filter: blur(14px); }
-.v2 .ile-brume-a { animation: ile-derive 38s ease-in-out infinite alternate; }
-.v2 .ile-brume-b { animation: ile-derive 52s ease-in-out infinite alternate-reverse; }
-.v2 .ile-vol { animation: ile-traverse 46s linear infinite; }
-.v2 .ile-aile { transform-origin: 12px 0; animation: ile-bat 1.7s ease-in-out infinite; }
-@keyframes ile-respire { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
-@keyframes ile-derive { from { transform: translateX(-46px); } to { transform: translateX(46px); } }
-@keyframes ile-traverse { 0% { transform: translate(1080px, 150px); } 50% { transform: translate(520px, 118px); } 100% { transform: translate(-120px, 162px); } }
-@keyframes ile-bat { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
-@media (prefers-reduced-motion: reduce) { .v2 .v2-ile * { animation: none !important; transition: none !important; } .v2 .ile-vol { transform: translate(700px, 130px); } }
 
 .v2 .v2-imm-bloc { max-width: 1160px; margin: 0 auto; background: var(--kw-nuit); border-radius: 0 0 var(--r3) var(--r3); padding-bottom: var(--e3); overflow: hidden; }
 .v2 .v2-imm-hero { position: relative; height: 377px; }
@@ -489,3 +474,33 @@
   .v2 .v2-rangee-couv a { flex-basis: 140px; }
   .v2 .v2-rangee-couv .v2-couv { width: 140px; height: 227px; }
 }
+
+/* ===== Hero immersif photoréaliste ===== */
+.v2 .v2-ile { position: absolute; inset: 0; overflow: hidden; background: #102e27; isolation: isolate; contain: layout paint; --px: 0px; --py: 0px; --lueur: .17; --lueur-x: -9%; --lumi: .93; }
+.v2 .ile-fonds { position: absolute; inset: -1.6%; transform: translate3d(var(--px), var(--py), 0); transition: transform .35s ease-out; z-index: -5; }
+.v2 .ile-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0; transition: opacity 1.1s linear; }
+.v2 .ile-fond:not([src]) { visibility: hidden; }
+.v2 .ile-brume, .v2 .ile-lueur, .v2 .ile-flore, .v2 .ile-oiseau { position: absolute; pointer-events: none; user-select: none; object-fit: contain; will-change: transform; }
+.v2 .ile-brume:not([src]), .v2 .ile-flore:not([src]), .v2 .ile-oiseau:not([src]), .v2 .ile-lueur:not([src]) { display: none; }
+.v2 .ile-brume { mix-blend-mode: screen; opacity: .24; animation: ile-derive 45s ease-in-out infinite alternate; }
+.v2 .ile-brume-1 { width: 53%; left: 5%; top: 30%; }
+.v2 .ile-brume-2 { width: 45%; right: -4%; top: 28%; animation-duration: 55s; animation-direction: alternate-reverse; }
+.v2 .ile-brume-3 { width: 40%; left: 37%; top: 48%; animation-duration: 65s; opacity: .12; }
+.v2 .ile-lueur { mix-blend-mode: screen; opacity: var(--lueur); width: 52%; height: 66%; top: -12%; left: var(--lueur-x); transition: opacity 2s; }
+.v2 .ile-flore { bottom: -13%; width: 26%; transform-origin: 50% 100%; animation: ile-vent 9s ease-in-out infinite alternate; filter: brightness(var(--lumi)); opacity: .92; z-index: -1; transition: filter 2s; }
+.v2 .ile-flore-g { left: -8%; }
+.v2 .ile-flore-d { right: -9%; width: 22%; animation-delay: -4s; }
+.v2 .ile-oiseau { width: clamp(40px, 7vw, 100px); height: auto; left: 0; top: 24%; z-index: -2; opacity: 0; animation: ile-vol 40s linear infinite; animation-delay: 3s; }
+.v2 .v2-ile.ile-nuit .ile-oiseau { display: none; }
+.v2 .v2-ile.ile-pause *, .v2 .v2-ile.ile-pause { animation-play-state: paused !important; }
+.v2 .v2-ile.ile-modeste .ile-brume, .v2 .v2-ile.ile-modeste .ile-flore, .v2 .v2-ile.ile-modeste .ile-oiseau { display: none; }
+@keyframes ile-derive { from { transform: translate(-5%, 0); } to { transform: translate(12%, -3%); } }
+@keyframes ile-vent { from { transform: rotate(-1.3deg); } to { transform: rotate(1.7deg); } }
+@keyframes ile-vol { 0%, 15% { transform: translate(-16vw, 5px); opacity: 0; } 18% { opacity: .85; } 48% { opacity: .95; } 65% { transform: translate(115vw, -28px); opacity: .8; } 68%, 100% { transform: translate(120vw, -30px); opacity: 0; } }
+@media (max-width: 700px) { .v2 .ile-fond { object-position: 54% center; } .v2 .ile-flore { width: 48%; bottom: -6%; } .v2 .ile-flore-d { width: 36%; } }
+@media (prefers-reduced-motion: reduce) { .v2 .v2-ile *, .v2 .ile-fonds { animation: none !important; transition: none !important; } .v2 .ile-oiseau { display: none; } }
+.v2 .v2-imm-hero:has(.ile-test) .v2-imm-texte, .v2 .v2-imm-hero:has(.ile-test) .v2-imm-voile { pointer-events: none; }
+.v2 .ile-test { position: absolute; z-index: 5; left: 8px; right: 8px; top: 58px; display: grid; gap: 6px; padding: 8px; border-radius: 12px; background: #153124cc; color: #fff; font: 600 12px var(--v2-corps, sans-serif); backdrop-filter: blur(6px); }
+.v2 .ile-test div { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2 .ile-test button { border: 0; border-radius: 8px; padding: 6px 10px; background: #fffdf6; color: #14352b; font: inherit; }
+.v2 .ile-test button[aria-pressed="true"] { background: #29664e; color: #fff; }

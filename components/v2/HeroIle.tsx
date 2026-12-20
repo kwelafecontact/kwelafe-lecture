@@ -1,123 +1,175 @@
 "use client";
-// Paysage vivant de La Réunion : le ciel suit l'heure de l'île, les couches bougent avec le doigt
-// ou la souris et avec le défilement, les nuages dérivent, un paille-en-queue traverse le ciel.
-import { useEffect, useRef } from "react";
+// Hero immersif photoréaliste : quatre paysages (aube, jour, crépuscule, nuit) fondus selon l'heure
+// de La Réunion, nuages et brume qui dérivent, fougères au vent, parallaxe, lueur, paille-en-queue.
+// Les animations s'arrêtent hors écran, onglet caché, « réduire les animations » ou appareil modeste.
+// Mode test (curseur horaire, cycle démo, ambiances) : ajouter ?heroTest=1 à l'adresse.
+import { useEffect, useRef, useState } from "react";
 
-type Phase = "nuit" | "aube" | "jour" | "soir";
-const CIELS: Record<Phase, { c: [string, string, string]; soleil: string; sx: number; sy: number; etoiles: number; brume: number }> = {
-  nuit: { c: ["#06122a", "#12325a", "#285a7c"], soleil: "#dfe8f5", sx: 250, sy: 120, etoiles: 1, brume: 0.16 },
-  aube: { c: ["#27466f", "#d9806a", "#f6c98c"], soleil: "#ffe2a8", sx: 760, sy: 215, etoiles: 0.1, brume: 0.42 },
-  jour: { c: ["#2f78b8", "#7ab8da", "#d8edf0"], soleil: "#fff4cc", sx: 690, sy: 95, etoiles: 0, brume: 0.5 },
-  soir: { c: ["#1c3358", "#c4627a", "#f3a56c"], soleil: "#ffd08a", sx: 280, sy: 210, etoiles: 0.15, brume: 0.4 },
-};
+const D = "/kwelafe/hero/";
+const PHASES = ["aube", "jour", "soir", "nuit"] as const;
+// Fond affiché pour chaque phase : 0 aube, 1 jour, 2 crépuscule, 3 nuit
+const ARRETS: [number, number][] = [[0, 3], [300, 3], [390, 0], [510, 1], [990, 1], [1080, 2], [1170, 3], [1440, 3]];
+const LUEUR = [0, 1, 2, 3, 3, 3];
+const LUMI = [0.79, 0.93, 0.58, 0.34];
+const SEQ = [0, 1, 2, 3, 4, 5, 2, 2, 2, 2, 2, 2];
 
-function phaseReunion(): Phase {
-  const h = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Indian/Reunion" }).format(new Date()));
-  if (h >= 19 || h < 5) return "nuit";
-  if (h < 8) return "aube";
-  if (h < 17) return "jour";
-  return "soir";
+function minutesReunion(): number {
+  const p = new Intl.DateTimeFormat("fr-FR", { timeZone: "Indian/Reunion", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  return Number(p.find((x) => x.type === "hour")!.value) * 60 + Number(p.find((x) => x.type === "minute")!.value);
 }
 
-const ETOILES = Array.from({ length: 34 }, (_, i) => ({ x: (i * 197) % 1000, y: (i * 73) % 170, r: 0.8 + ((i * 7) % 5) / 6 }));
+function melange(n: number) {
+  n = ((Math.round(n) % 1440) + 1440) % 1440;
+  let i = 0;
+  while (i < ARRETS.length - 2 && n >= ARRETS[i + 1][0]) i++;
+  const [a, ai] = ARRETS[i], [b, bi] = ARRETS[i + 1];
+  const f = (n - a) / (b - a);
+  return { ai, bi, f, fort: ai === bi ? ai : f < 0.5 ? ai : bi, nuit: n >= 1200 || n < 300 };
+}
+
+const AMBIANCES: [string, number | null][] = [["Auto", null], ["Aube", 360], ["Journée", 720], ["Crépuscule", 1080], ["Nuit", 1320]];
 
 export default function HeroIle() {
   const racine = useRef<HTMLDivElement>(null);
+  const [test, setTest] = useState(false);
+  const [minute, setMinute] = useState(0);
+  const [amb, setAmb] = useState("Auto");
+  const reglage = useRef<{ set: (n: number) => void; auto: (b: boolean) => void; cycle: (b: boolean) => void } | null>(null);
+  const [cycle, setCycle] = useState(false);
 
   useEffect(() => {
     const el = racine.current;
     if (!el) return;
-    const p = CIELS[phaseReunion()];
-    el.style.setProperty("--ciel1", p.c[0]);
-    el.style.setProperty("--ciel2", p.c[1]);
-    el.style.setProperty("--ciel3", p.c[2]);
-    el.style.setProperty("--soleil", p.soleil);
-    el.style.setProperty("--sx", `${p.sx}px`);
-    el.style.setProperty("--sy", `${p.sy}px`);
-    el.style.setProperty("--etoiles", String(p.etoiles));
-    el.style.setProperty("--brume", String(p.brume));
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setTest(new URLSearchParams(location.search).get("heroTest") === "1");
 
-    const couches = Array.from(el.querySelectorAll<SVGGElement>("[data-p]"));
-    let nx = 0, ny = 0, sc = 0, rafId = 0;
-    const dessiner = () => {
-      rafId = 0;
-      for (const g of couches) {
-        const f = Number(g.dataset.p);
-        g.style.transform = `translate3d(${(-nx * f * 26).toFixed(1)}px, ${(-ny * f * 9 + sc * f * 0.22).toFixed(1)}px, 0)`;
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const reduit = matchMedia("(prefers-reduced-motion: reduce)");
+    const modeste = !!nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2;
+    const mobile = matchMedia("(max-width: 700px)").matches;
+    el.classList.toggle("ile-modeste", modeste);
+
+    const fonds = Array.from(el.querySelectorAll<HTMLImageElement>(".ile-fond"));
+    const fogs = Array.from(el.querySelectorAll<HTMLImageElement>(".ile-brume"));
+    const floras = Array.from(el.querySelectorAll<HTMLImageElement>(".ile-flore"));
+    const lueur = el.querySelector<HTMLImageElement>(".ile-lueur")!;
+    const oiseau = el.querySelector<HTMLImageElement>(".ile-oiseau")!;
+    const charge = (img: HTMLImageElement, src: string) => { if (img.dataset.s !== src) { img.dataset.s = src; img.src = src; } };
+    const fond = (j: number) => D + (mobile ? "bg-m-" : "bg-") + j + ".webp";
+
+    let animer = !reduit.matches && !modeste;
+    let visible = true, auto = true, cycleOn = false, vitesse = 20000, h = minutesReunion(), timer = 0, tw = 0;
+    let derniere = -1;
+
+    const appliquer = (n: number) => {
+      h = ((Math.round(n) % 1440) + 1440) % 1440;
+      const m = melange(h);
+      if (m.ai !== derniere || m.ai !== m.bi) {
+        // on ne charge que les fonds nécessaires : la phase courante et la suivante pendant le fondu
+        charge(fonds[m.ai], fond(m.ai));
+        if (m.ai !== m.bi) charge(fonds[m.bi], fond(m.bi));
+        derniere = m.ai;
       }
+      fonds.forEach((f, j) => {
+        f.style.zIndex = String(j === m.ai ? 1 : j === m.bi ? 2 : 0);
+        f.style.opacity = String(m.ai === m.bi ? (j === m.ai ? 1 : 0) : j === m.ai ? 1 : j === m.bi ? m.f : 0);
+      });
+      charge(lueur, D + "light-" + LUEUR[m.fort] + ".webp");
+      el.style.setProperty("--lueur", String(m.fort === 1 ? 0.1 : m.fort === 3 ? 0.08 : 0.2));
+      el.style.setProperty("--lueur-x", m.fort === 2 ? "57%" : "-9%");
+      el.style.setProperty("--lumi", String(LUMI[m.fort]));
+      el.classList.toggle("ile-nuit", m.nuit);
+      setMinute(h);
     };
-    const planifier = () => { if (!rafId) rafId = requestAnimationFrame(dessiner); };
-    const bouge = (e: PointerEvent) => {
+
+    // ressources secondaires : après le premier affichage, et seulement en mode complet
+    const secondaires = () => {
+      if (modeste) return;
+      fogs.forEach((f, i) => charge(f, D + "fog-" + (3 + i) + ".webp"));
+      charge(floras[0], D + "flora-0.webp");
+      charge(floras[1], D + "flora-5.webp");
+      charge(oiseau, D + "birds-0.webp");
+    };
+    appliquer(h);
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
+    const tId = idle ? idle(secondaires) : window.setTimeout(secondaires, 400);
+
+    // Oiseau : changement d'image uniquement quand l'animation tourne
+    let fr = 0, ti = 0;
+    const battre = () => { if (animer && visible && !document.hidden && !el.classList.contains("ile-nuit")) charge(oiseau, D + "birds-" + SEQ[fr++ % SEQ.length] + ".webp"); };
+
+    const tic = () => {
+      if (!visible || document.hidden) return;
+      if (cycleOn) appliquer(h + 12);
+      else if (auto) appliquer(minutesReunion());
+    };
+    const demarrer = () => { clearInterval(timer); clearInterval(ti); timer = window.setInterval(tic, cycleOn ? 1000 : vitesse); if (animer) ti = window.setInterval(battre, 125); };
+    const arreter = () => { clearInterval(timer); clearInterval(ti); };
+    const etat = () => {
+      el.classList.toggle("ile-pause", !(visible && !document.hidden && animer));
+      if (visible && !document.hidden) { if (auto) appliquer(minutesReunion()); demarrer(); } else arreter();
+    };
+
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; etat(); }, { threshold: 0.05 });
+    io.observe(el);
+    document.addEventListener("visibilitychange", etat);
+    const surReduit = () => { animer = !reduit.matches && !modeste; etat(); };
+    reduit.addEventListener("change", surReduit);
+
+    // Parallaxe : souris et défilement doux, sur un seul élément transformé
+    let mx = 0, my = 0, sc = 0;
+    const ecrire = () => { tw = 0; el.style.setProperty("--px", mx.toFixed(1) + "px"); el.style.setProperty("--py", (my + sc).toFixed(1) + "px"); };
+    const plan = () => { if (!tw) tw = requestAnimationFrame(ecrire); };
+    const bouge = (ev: PointerEvent) => {
+      if (!animer || !visible || ev.pointerType !== "mouse") return;
       const r = el.getBoundingClientRect();
-      nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      planifier();
+      mx = ((ev.clientX - r.left) / r.width - 0.5) * 12; my = ((ev.clientY - r.top) / r.height - 0.5) * 8; plan();
     };
-    const quitte = () => { nx = 0; ny = 0; planifier(); };
-    const defile = () => { sc = Math.min(window.scrollY, 400); planifier(); };
-    el.addEventListener("pointermove", bouge);
-    el.addEventListener("pointerleave", quitte);
+    const quitte = () => { mx = 0; my = 0; plan(); };
+    const defile = () => { if (!animer || !visible) return; sc = Math.min(window.scrollY, 300) * 0.04; plan(); };
+    el.addEventListener("pointermove", bouge); el.addEventListener("pointerleave", quitte);
     window.addEventListener("scroll", defile, { passive: true });
+
+    reglage.current = {
+      set: (n) => { auto = false; cycleOn = false; setCycle(false); setAmb(""); appliquer(n); demarrer(); },
+      auto: (b) => { auto = b; cycleOn = false; setCycle(false); if (b) appliquer(minutesReunion()); demarrer(); },
+      cycle: (b) => { cycleOn = b; auto = false; setCycle(b); setAmb(""); demarrer(); },
+    };
+    etat();
     return () => {
-      el.removeEventListener("pointermove", bouge);
-      el.removeEventListener("pointerleave", quitte);
+      arreter(); io.disconnect(); reduit.removeEventListener("change", surReduit);
+      document.removeEventListener("visibilitychange", etat);
+      el.removeEventListener("pointermove", bouge); el.removeEventListener("pointerleave", quitte);
       window.removeEventListener("scroll", defile);
-      if (rafId) cancelAnimationFrame(rafId);
+      if (tw) cancelAnimationFrame(tw);
+      if (idle) (window as unknown as { cancelIdleCallback?: (i: number) => void }).cancelIdleCallback?.(tId); else clearTimeout(tId);
     };
   }, []);
 
+  const hh = String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
   return (
     <div ref={racine} className="v2-ile" aria-hidden="true">
-      <svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" focusable="false">
-        <defs>
-          <linearGradient id="ile-ciel" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--ciel1)" }} />
-            <stop offset=".55" style={{ stopColor: "var(--ciel2)" }} />
-            <stop offset="1" style={{ stopColor: "var(--ciel3)" }} />
-          </linearGradient>
-          <radialGradient id="ile-halo">
-            <stop offset="0" style={{ stopColor: "var(--soleil)", stopOpacity: 0.95 }} />
-            <stop offset=".35" style={{ stopColor: "var(--soleil)", stopOpacity: 0.35 }} />
-            <stop offset="1" style={{ stopColor: "var(--soleil)", stopOpacity: 0 }} />
-          </radialGradient>
-          <linearGradient id="ile-lointain" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#355f7e" />
-            <stop offset="1" stopColor="#2c5a6a" />
-          </linearGradient>
-          <linearGradient id="ile-milieu" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#1f5a52" />
-            <stop offset="1" stopColor="#154236" />
-          </linearGradient>
-        </defs>
-        <rect width="1000" height="400" fill="url(#ile-ciel)" />
-        <g className="ile-etoiles" style={{ opacity: "var(--etoiles)" } as React.CSSProperties}>
-          {ETOILES.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#fff" />)}
-        </g>
-        <g data-p="0.25" className="ile-couche">
-          <circle className="ile-halo" cx="0" cy="0" r="170" fill="url(#ile-halo)" style={{ transform: "translate(var(--sx), var(--sy))" }} />
-          <circle cx="0" cy="0" r="22" style={{ transform: "translate(var(--sx), var(--sy))", fill: "var(--soleil)" }} />
-        </g>
-        <g data-p="0.4" className="ile-couche">
-          <path d="M-40 400V250L90 235 160 215 240 170 300 150 350 120 390 112 430 108 470 122 520 150 580 172 650 168 720 190 800 178 880 205 1040 215V400Z" fill="url(#ile-lointain)" opacity=".7" />
-          <path d="M640 250 700 206 736 206 806 252Z" fill="#2a4a58" opacity=".85" />
-        </g>
-        <g className="ile-brume ile-brume-a" data-p="0.55"><ellipse cx="300" cy="262" rx="260" ry="26" fill="#fff" /><ellipse cx="780" cy="250" rx="220" ry="22" fill="#fff" /></g>
-        <g data-p="0.7" className="ile-couche">
-          <path d="M-40 400V292L60 270 110 285 170 250 230 272 300 240 360 268 430 236 500 270 570 245 640 276 720 255 790 282 860 262 1040 285V400Z" fill="url(#ile-milieu)" />
-        </g>
-        <g className="ile-brume ile-brume-b" data-p="0.85"><ellipse cx="520" cy="318" rx="300" ry="20" fill="#fff" /><ellipse cx="110" cy="330" rx="180" ry="16" fill="#fff" /></g>
-        <g className="ile-oiseau" data-p="0.5">
-          <g className="ile-vol">
-            <path d="M0 0Q12-4 24 0Q12 3 0 0Z" fill="#fff" />
-            <path className="ile-aile" d="M9 -1Q15 -13 27 -16Q21 -6 14 0Z" fill="#fff" />
-            <path d="M0 0 -52 9M2 1 -46 15" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" fill="none" />
-          </g>
-        </g>
-        <g data-p="1" className="ile-couche">
-          <path d="M-40 400V338Q120 312 250 332T500 326T760 336T1040 318V400Z" fill="#0f3b2a" />
-        </g>
-      </svg>
+      <div className="ile-fonds">
+        {PHASES.map((p, i) => <img key={p} className="ile-fond" alt="" decoding="async" fetchPriority={i === 1 ? "high" : "low"} />)}
+      </div>
+      <img className="ile-brume ile-brume-1" alt="" decoding="async" />
+      <img className="ile-brume ile-brume-2" alt="" decoding="async" />
+      <img className="ile-brume ile-brume-3" alt="" decoding="async" />
+      <img className="ile-lueur" alt="" decoding="async" />
+      <img className="ile-flore ile-flore-g" alt="" decoding="async" />
+      <img className="ile-flore ile-flore-d" alt="" decoding="async" />
+      <img className="ile-oiseau" alt="" decoding="async" />
+      {test && (
+        <div className="ile-test" aria-hidden="false">
+          <b>Test hero {hh}</b>
+          <input type="range" min={0} max={1439} value={minute} aria-label="Heure" onChange={(e) => reglage.current?.set(+e.target.value)} />
+          <div>
+            {AMBIANCES.map(([nom, n]) => (
+              <button key={nom} type="button" aria-pressed={amb === nom} onClick={() => { setAmb(nom); n === null ? reglage.current?.auto(true) : reglage.current?.set(n); setAmb(nom); }}>{nom}</button>
+            ))}
+            <button type="button" aria-pressed={cycle} onClick={() => reglage.current?.cycle(!cycle)}>{cycle ? "Arrêter le cycle" : "Cycle démo"}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
