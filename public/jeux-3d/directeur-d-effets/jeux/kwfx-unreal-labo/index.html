@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KwFX Unreal, le labo</title>
+<style>
+:root{--sauge:#8aa88a;--beige:#f3ead8;--ivoire:#fbf7ee;--nuit:#1d2b3a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--ivoire);color:var(--nuit)}
+header{padding:14px 18px 6px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:14px;max-width:70ch}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;padding:12px 18px 80px}
+section{background:#fff;border:1px solid #d8cfb8;border-radius:14px;padding:12px}
+h2{margin:0 0 4px;font-size:17px}p.e{margin:0 0 8px;font-size:13.5px;color:#46586a}
+canvas{width:100%;height:auto;display:block;background:var(--beige);border-radius:10px;touch-action:none}
+.l{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-size:14px}
+label{display:flex;gap:6px;align-items:center}input[type=range]{width:150px}
+button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #9bb09b;background:#e7f0e4;min-height:40px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{border-bottom:1px solid #e6dcc4;padding:3px 6px;text-align:right}th:first-child,td:first-child{text-align:left}
+#stat{position:fixed;left:8px;right:8px;bottom:8px;background:#000a;color:#9fffa8;font:12px monospace;padding:4px 8px;border-radius:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+footer{padding:0 18px 70px;font-size:13px;color:#46586a;max-width:80ch}
+</style></head><body>
+<header><h1>KwFX Unreal, le labo</h1>
+<p>Sept techniques des grands moteurs, réécrites pour KwFX : arbre de comportement, IK, ombres en cascade avec niveaux de détail, TAA, jauges et capacités, entrées par actions, étalonnage des couleurs. Touche ou glisse pour jouer. Mesuré dans Chromium seulement, pas sur iPhone ni iPad.</p></header>
+<main>
+<section><h2>1. Arbre de comportement et EQS</h2><p class="e">Le tec-tec flâne. Quand ton doigt (le rapace) approche, l'arbre bascule en fuite : une requête choisit le point le plus loin du danger.</p>
+<canvas id="c1" width="480" height="320"></canvas><div class="l"><span id="t1">…</span></div></section>
+<section><h2>2. IK : la patte et la chaîne</h2><p class="e">IK à deux os pour la patte (loi des cosinus), FABRIK pour la queue en cinq segments. Glisse pour déplacer la cible.</p>
+<canvas id="c2" width="480" height="320"></canvas><div class="l"><span id="t2">…</span></div></section>
+<section><h2>3. Cascades d'ombres et niveaux de détail</h2><p class="e">Les tranches de profondeur et la sphère de chaque cascade. Le niveau de détail d'un arbre dépend de sa taille à l'écran, avec hystérésis.</p>
+<canvas id="c3" width="480" height="320"></canvas>
+<div class="l"><label>Distance de l'arbre <input id="d3" type="range" min="2" max="120" value="20"></label><label>Lambda <input id="lam" type="range" min="0" max="100" value="80"></label></div><div id="t3" class="l"></div></section>
+<section><h2>4. TAA : l'historique écrêté</h2><p class="e">Un point lumineux passe. Sans écrêtage, l'historique laisse une traînée. Avec l'écrêtage par voisinage, la traînée disparaît.</p>
+<canvas id="c4" width="480" height="320"></canvas>
+<div class="l"><label><input id="clip" type="checkbox" checked> Écrêtage</label><label>Part d'historique <input id="w" type="range" min="0" max="95" value="85"></label><button id="jit">Jitter de Halton</button><span id="t4"></span></div></section>
+<section><h2>5. Jauges, effets et capacités</h2><p class="e">Une jauge a une base et des effets. « Souffle » coûte 30 d'endurance et se recharge en 2 s. « Boisson fraîche » double la vitesse 5 s. « Plein soleil » fait perdre un peu d'endurance toutes les secondes tant qu'il dure. Tout est lisible, rien n'est caché.</p>
+<canvas id="c5" width="480" height="240"></canvas>
+<div class="l"><button id="b5a">Souffle</button><button id="b5b">Boisson fraîche</button><button id="b5c">Plein soleil</button><button id="b5d">Se reposer (+40)</button><span id="t5"></span></div></section>
+<section><h2>6. Entrées : tape, tenue, glisser</h2><p class="e">Le jeu lit des actions, pas des touches. Touche vite pour « sauter », garde le doigt 0,5 s pour « ouvrir le menu », glisse pour « se déplacer ».</p>
+<canvas id="c6" width="480" height="240"></canvas><div class="l"><span id="t6">…</span></div></section>
+<section><h2>7. Étalonnage des couleurs</h2><p class="e">Le même paysage, étalonné par le jumeau JavaScript de l'étalonnage Unreal (contraste, saturation, température, vignette). Sur un jeu, le même calcul tourne dans le shader.</p>
+<canvas id="c7" width="320" height="200"></canvas>
+<div class="l"><label>Contraste <input id="e7c" type="range" min="50" max="180" value="100"></label><label>Saturation <input id="e7s" type="range" min="0" max="200" value="100"></label><label>Température <input id="e7t" type="range" min="-100" max="100" value="0"></label><label>Vignette <input id="e7v" type="range" min="0" max="100" value="0"></label><button id="e7r">Neutre</button></div></section>
+<section><h2>8. Flou de mouvement et aberration</h2><p class="e">Le même paysage passé dans le jumeau JavaScript du flou de mouvement (caméra qui tourne vers la droite) et de l'aberration chromatique. Sur un jeu, le même calcul tourne dans le shader. Aucun effet n'est branché dans un jeu.</p>
+<canvas id="c8" width="320" height="200"></canvas>
+<div class="l"><label>Flou de mouvement <input id="e8f" type="range" min="0" max="100" value="0"></label><label>Aberration <input id="e8a" type="range" min="0" max="100" value="0"></label><button id="e8r">Neutre</button></div></section>
+<section><h2>9. Occlusion ambiante</h2><p class="e">Une carte de profondeur : un sol qui s'éloigne, une marche et deux blocs. À gauche la profondeur, à droite l'occlusion calculée par le jumeau JavaScript : les pieds des blocs et le creux de la marche s'assombrissent. Aucun effet n'est branché dans un jeu.</p>
+<canvas id="c9" width="320" height="100" style="width:100%;max-width:640px;image-rendering:pixelated"></canvas>
+<div class="l"><label>Force <input id="e9f" type="range" min="0" max="100" value="100"></label><label>Rayon <input id="e9r" type="range" min="1" max="12" value="5"></label><button id="e9b">Remettre</button></div></section>
+<section><h2>10. Arbre d'états, matière compilée, tests automatiques</h2><p class="e">Trois outils du lot 6. À gauche : une île qui passe de jour à nuit et de calme à averse par un arbre d'états (l'averse repasse au calme seule après 5 s). Au centre : une matière décrite en nœuds, calculée en JavaScript puis compilée en GLSL et dessinée par la carte graphique. À droite : une suite de tests qui s'exécute devant toi.</p>
+<div class="l"><button id="a10jour">Jour</button><button id="a10pluie">Pluie</button><button id="a10nuit">Nuit</button><span id="t10">…</span></div>
+<canvas id="c10" width="320" height="120" style="width:100%;max-width:480px"></canvas>
+<div class="l"><label>Vitesse <input id="m10v" type="range" min="0" max="8" step="0.5" value="2"></label><span id="g10">…</span></div>
+<div class="l"><button id="r10">Lancer les tests</button><span id="x10">…</span></div></section>
+</main>
+<footer>Modules : <code>KwFX_UNREAL</code> et <code>KwFX_UNREAL_RENDU</code> (Cœur KwFX 1.5). Aucune récompense, aucune voix, aucun minuteur. Ce n'est pas Unreal Engine.</footer>
+<div id="stat"></div>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-unreal.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-unreal-rendu.js"></script>
+<script>
+(function(){
+const U=KwFX_UNREAL,R=KwFX_UNREAL_RENDU,$=id=>document.getElementById(id);
+U.cvars.appliquerURL(location.search);
+const P=U.profil({fenetre:90});
+function pt(cv,e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+function souris(cv,o){o.x=cv.width*.7;o.y=cv.height*.4;const f=e=>{const p=pt(cv,e);o.x=p.x;o.y=p.y};cv.addEventListener('pointermove',f);cv.addEventListener('pointerdown',f)}
+
+/* 1. comportement */
+const c1=$('c1'),g1=c1.getContext('2d'),danger={x:0,y:0};souris(c1,danger);
+const bete={x:120,y:200,but:null},bb=U.tableauNoir();
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const vers=(ctx,p,v)=>{const d=dist(bete,p);if(d<4)return true;bete.x+=(p.x-bete.x)/d*v*ctx.dt;bete.y+=(p.y-bete.y)/d*v*ctx.dt;return 'enCours'};
+let etat='flâne',pts=[];
+const arbre=U.bt.arbre(U.bt.selecteurPrioritaire(
+  U.bt.condition('danger proche',()=>dist(bete,danger)<110,U.bt.sequence(
+    U.bt.tache('choisir le refuge',()=>{pts=U.eqs.generer.anneau({centre:bete,rayons:[60,110],n:14});
+      pts=pts.filter(p=>p.x>20&&p.x<460&&p.y>20&&p.y<300);
+      const r=U.eqs.evaluer(pts,[U.eqs.tests.loinDe([danger],70),U.eqs.tests.distanceA(danger,{prefere:'loin'})]);
+      if(!r.meilleur)return false;bete.but=r.meilleur;etat='fuit';return true}),
+    U.bt.tache('courir',ctx=>vers(ctx,bete.but,170)))),
+  U.bt.sequence(
+    U.bt.tache('choisir un coin',()=>{etat='flâne';bete.but={x:40+Math.random()*400,y:40+Math.random()*240};return true}),
+    U.bt.tache('marcher',ctx=>vers(ctx,bete.but,50)),
+    U.bt.attendre(.8))),{blackboard:bb});
+
+/* 2. IK */
+const c2=$('c2'),g2=c2.getContext('2d'),cible={x:0,y:0};souris(c2,cible);let t2=0;
+/* 3. cascades */
+const c3=$('c3'),g3=c3.getContext('2d');let lod=-1;
+const SEUILS=[0.25,0.08,0.02];
+/* 4. TAA */
+const c4=$('c4'),g4=c4.getContext('2d');let histo=0,jit=false,fr=0;
+$('jit').onclick=()=>{jit=!jit;$('jit').style.background=jit?'#cfe3c8':''};
+const W4=40;let hist=new Array(W4).fill(0);
+
+function dessine1(){g1.clearRect(0,0,480,320);
+  g1.fillStyle='#bcd3a8';g1.fillRect(0,250,480,70);
+  pts.forEach(p=>{g1.fillStyle='#0003';g1.fillRect(p.x-1,p.y-1,3,3)});
+  if(bete.but){g1.strokeStyle='#2a7';g1.beginPath();g1.arc(bete.but.x,bete.but.y,6,0,7);g1.stroke()}
+  g1.fillStyle='#5a3b22';g1.beginPath();g1.ellipse(bete.x,bete.y,13,9,0,0,7);g1.fill();g1.fillStyle='#e8c55a';g1.beginPath();g1.arc(bete.x+9,bete.y-5,4,0,7);g1.fill();
+  g1.fillStyle='#223';g1.beginPath();g1.moveTo(danger.x,danger.y-14);g1.lineTo(danger.x+14,danger.y+8);g1.lineTo(danger.x-14,danger.y+8);g1.fill();
+  g1.strokeStyle='#c44';g1.setLineDash([5,4]);g1.beginPath();g1.arc(danger.x,danger.y,110,0,7);g1.stroke();g1.setLineDash([]);
+  $('t1').textContent='État : '+etat+' · nœud : '+arbre.dernier}
+function dessine2(){t2+=.016;g2.clearRect(0,0,480,320);
+  const hip=[110,90],c=[cible.x,cible.y],r=U.ik.deuxOs({racine:[hip[0],hip[1],0],cible:[c[0],c[1],0],l1:90,l2:80,pole:[0,-1,0]});
+  g2.lineCap='round';g2.lineWidth=10;g2.strokeStyle='#6b4a2c';g2.beginPath();g2.moveTo(hip[0],hip[1]);g2.lineTo(r.genou[0],r.genou[1]);g2.lineTo(r.bout[0],r.bout[1]);g2.stroke();
+  g2.fillStyle='#2a7';g2.beginPath();g2.arc(c[0],c[1],6,0,7);g2.fill();
+  const pts=[[300,260,0]];for(let i=1;i<5;i++)pts.push([300+i*40,260+Math.sin(t2+i)*4,0]);
+  const f=U.ik.fabrik({points:pts,cible:[c[0],c[1],0],iterations:12,tolerance:.5,fixerRacine:true});
+  g2.lineWidth=7;g2.strokeStyle='#c8372d';g2.beginPath();f.points.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.stroke();
+  g2.fillStyle='#223';g2.beginPath();g2.arc(110,90,7,0,7);g2.fill();g2.beginPath();g2.arc(300,260,7,0,7);g2.fill();
+  $('t2').textContent='Patte : '+(r.atteint?'atteint':'étirée ×'+r.etirement.toFixed(2))+' · queue : '+(f.atteint?'atteint en '+f.iterations+' passes':'tendue, erreur '+f.erreur.toFixed(0)+' px')}
+function dessine3(){const d=+$('d3').value,lam=+$('lam').value/100;g3.clearRect(0,0,480,320);
+  const co=R.coupesCascade({n:4,proche:.5,loin:200,lambda:lam}),maxd=200;
+  g3.fillStyle='#223';g3.font='12px system-ui';
+  co.forEach((c,i)=>{const x0=20+c.debut/maxd*440,x1=20+c.fin/maxd*440;g3.fillStyle=['#cfe3c8','#e7e0b0','#e9cfa8','#e3b8b0'][i];g3.fillRect(x0,60,Math.max(1,x1-x0),70);g3.fillStyle='#223';if(x1-x0>34)g3.fillText('C'+(i+1),x0+6,100)});
+  g3.fillStyle='#223';g3.fillText('0 m',20,52);g3.fillText('200 m',420,52);
+  const ar=20+d/maxd*440;g3.fillStyle='#2a7';g3.fillRect(ar-4,140,8,40);g3.beginPath();g3.arc(ar,138,15,0,7);g3.fill();
+  const taille=R.tailleEcran(4,d,60);lod=R.choisirLOD(SEUILS,taille,lod,.1);
+  g3.fillStyle='#223';g3.font='14px system-ui';g3.fillText('Taille à l\'écran : '+(taille*100).toFixed(1)+' % · niveau de détail : '+(lod<0?'masqué':lod),20,230);
+  const s=R.sphereTranche(60,16/9,co[0].debut,co[0].fin);g3.fillText('Cascade 1 : sphère de rayon '+s.rayon.toFixed(1)+' m',20,252);
+  const cs=R.cascades({n:4,proche:.5,loin:200,lambda:lam,fov:60,aspect:16/9,camPos:[0,2,0],camDir:[0,0,1],lumiereDir:[.3,-.8,.5],resolution:2048});
+  g3.fillText(cs.length+' cascades, bords calés sur les texels',20,274);
+  $('t3').textContent=co.map((c,i)=>'C'+(i+1)+' '+c.debut.toFixed(1)+' à '+c.fin.toFixed(1)+' m').join(' · ')}
+function dessine4(){g4.clearRect(0,0,480,320);fr++;
+  const w=+$('w').value/100,clip=$('clip').checked,x=40+((fr*1.6)%400);
+  const jx=jit?R.jitter(fr,1)[0]*.5:0;
+  const sample=i=>Math.abs(i-x-jx)<2?1:0;
+  for(let i=0;i<W4*10;i++){const px=20+i*(440/(W4*10)),cur=sample(20+i*(440/(W4*10))+0),h=hist[i]||0;
+    const nb=[sample(px-1),cur,sample(px+1)],r=R.resoudreTAA([cur,cur,cur],clip?nb.map(v=>[v,v,v]):[[0,0,0],[1,1,1]],[h,h,h],w)[0];
+    hist[i]=r;g4.fillStyle='rgb('+(243-r*200|0)+','+(234-r*150|0)+','+(216-r*190|0)+')';g4.fillRect(20+i*(440/(W4*10)),100,440/(W4*10)+.6,70);}
+  g4.fillStyle='#223';g4.font='13px system-ui';g4.fillText(clip?'Avec écrêtage : pas de traînée':'Sans écrêtage : traînée derrière le point',20,210);
+  let tr=0;for(let i=0;i<hist.length;i++){const px=20+i*(440/(W4*10));if(px<x-4&&hist[i]>.05)tr++}
+  $('t4').textContent='pixels de traînée : '+tr}
+hist=new Array(W4*10).fill(0);
+$('clip').onchange=$('w').oninput=()=>{hist.fill(0)};
+
+/* 5. jauges et capacités */
+const c5=$('c5'),g5=c5.getContext('2d');
+const A5=U.attributs({valeurs:{vie:{base:100,min:0,max:100},endurance:{base:100,min:0,max:100},vitesse:{base:1,min:0,max:10}}});
+const C5=U.capacites({attributs:A5});
+C5.donner({nom:'souffle',cout:{endurance:30},recharge:2});
+const soleil={nom:'soleil',type:'duree',duree:6,periode:1,modifs:[],periodique:[{attr:'endurance',val:-6}],etiquettes:{donne:['etat.chaleur']}};
+$('b5a').onclick=()=>C5.activer('souffle');
+$('b5b').onclick=()=>A5.appliquer({nom:'fraiche',type:'duree',duree:5,modifs:[{attr:'vitesse',op:'mult',val:2}],etiquettes:{donne:['etat.rapide']}});
+$('b5c').onclick=()=>A5.appliquer(soleil);
+$('b5d').onclick=()=>A5.appliquer({type:'instant',modifs:[{attr:'endurance',val:40}]});
+function dessine5(dt){A5.tick(dt);C5.tick(dt);g5.clearRect(0,0,480,240);
+  const barres=[['Vie','vie',100,'#c0392b'],['Endurance','endurance',100,'#2e9d4f'],['Vitesse','vitesse',4,'#1e6ec8']];
+  barres.forEach((b,i)=>{const y=24+i*52,v=A5.valeur(b[1]);g5.fillStyle='#223';g5.font='13px system-ui';g5.fillText(b[0]+' '+(Math.round(v*10)/10),16,y-6);
+    g5.fillStyle='#e6dcc4';g5.fillRect(16,y,448,18);g5.fillStyle=b[3];g5.fillRect(16,y,448*Math.min(1,v/b[2]),18)});
+  const e=C5.etat('souffle');g5.fillStyle='#223';g5.fillText('Souffle : '+(e.ok?'prêt':e.raison==='recharge'?'recharge '+e.reste.toFixed(1)+' s':'pas assez de '+e.manque),16,196);
+  g5.fillText('Étiquettes : '+(A5.etiquettes.liste().join(', ')||'aucune'),16,218);
+  $('t5').textContent=A5.effets().length+' effet(s) actif(s)'}
+
+/* 6. entrées */
+const c6=$('c6'),g6=c6.getContext('2d'),journal6=[];
+const I6=U.entrees({actions:{saut:{type:'bool'},menu:{type:'bool'},deplacer:{type:'axe2D'}},contextes:[{nom:'jeu',mappages:[
+  {action:'saut',source:'toucher',declencheurs:[{type:'tape',seuil:.25}]},
+  {action:'menu',source:'toucher',declencheurs:[{type:'tenue',seuil:.5}]},
+  {action:'deplacer',source:'glisser',declencheurs:[{type:'glisser',seuil:10}],modificateurs:[{type:'zoneMorte',min:4}]}]}]});
+let dep6=null;const marque6={saut:0,menu:0};
+I6.sur('saut','declenche',()=>{marque6.saut=1;journal6.unshift('saut');});I6.sur('menu','declenche',()=>{marque6.menu=1;journal6.unshift('menu ouvert');});
+I6.sur('deplacer','demarre',()=>journal6.unshift('glisser'));
+c6.addEventListener('pointerdown',e=>{const p=pt(c6,e);dep6={x:p.x,y:p.y};I6.pousser('toucher',1);try{c6.setPointerCapture(e.pointerId)}catch(_){}});
+c6.addEventListener('pointermove',e=>{if(!dep6)return;const p=pt(c6,e);I6.pousser('glisser',[p.x-dep6.x,p.y-dep6.y]);});
+const fin6=()=>{dep6=null;I6.pousser('toucher',0);I6.lacher('glisser')};
+c6.addEventListener('pointerup',fin6);c6.addEventListener('pointercancel',fin6);
+function dessine6(dt){I6.tick(dt);g6.clearRect(0,0,480,240);g6.fillStyle='#223';g6.font='14px system-ui';
+  g6.fillText('saut : '+(marque6.saut>.05?'oui':'…'),16,28);g6.fillText('menu : '+(marque6.menu>.05?'oui':'…'),16,52);
+  const v=I6.valeur('deplacer');g6.fillText('déplacer : '+(I6.actif('deplacer')?v.map(n=>Math.round(n)).join(', '):'…'),16,76);
+  g6.fillStyle='#8aa88a';if(I6.actif('deplacer')&&dep6){g6.beginPath();g6.arc(dep6.x,dep6.y,6,0,7);g6.fill();g6.beginPath();g6.moveTo(dep6.x,dep6.y);g6.lineTo(dep6.x+v[0],dep6.y+v[1]);g6.strokeStyle='#8aa88a';g6.stroke()}
+  g6.fillStyle='#46586a';g6.font='12px system-ui';journal6.slice(0,5).forEach((t,i)=>g6.fillText(t,300,28+i*18));
+  marque6.saut*=Math.pow(.02,dt);marque6.menu*=Math.pow(.02,dt);
+  $('t6').textContent=I6.contextes()[0].nom+' · '+journal6.length+' événement(s)'}
+
+/* 7. étalonnage */
+const c7=$('c7'),g7=c7.getContext('2d',{willReadFrequently:true});
+(function(){const W=c7.width,H=c7.height,ciel=g7.createLinearGradient(0,0,0,H*.6);ciel.addColorStop(0,'#3a7bd5');ciel.addColorStop(1,'#cfe8ff');g7.fillStyle=ciel;g7.fillRect(0,0,W,H);
+  g7.fillStyle='#2f9a4a';g7.beginPath();g7.moveTo(0,H*.6);g7.lineTo(W*.3,H*.35);g7.lineTo(W*.55,H*.6);g7.fill();
+  g7.fillStyle='#7a5a3a';g7.beginPath();g7.moveTo(W*.4,H*.6);g7.lineTo(W*.75,H*.25);g7.lineTo(W,H*.6);g7.fill();
+  g7.fillStyle='#e8c25a';g7.fillRect(0,H*.6,W,H*.4);g7.fillStyle='#e04a35';g7.beginPath();g7.arc(W*.8,H*.18,16,0,7);g7.fill()})();
+const base7=g7.getImageData(0,0,c7.width,c7.height);
+function etalonne(){const p={contraste:$('e7c').value/100,saturation:$('e7s').value/100,temperature:$('e7t').value/100,vignette:$('e7v').value/100};
+  const out=g7.createImageData(base7.width,base7.height),W=base7.width,H=base7.height;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,c=R.gradation([base7.data[i]/255,base7.data[i+1]/255,base7.data[i+2]/255],[x/W,1-y/H],p);
+    out.data[i]=c[0]*255;out.data[i+1]=c[1]*255;out.data[i+2]=c[2]*255;out.data[i+3]=255}
+  g7.putImageData(out,0,0)}
+['e7c','e7s','e7t','e7v'].forEach(id=>$(id).oninput=etalonne);
+$('e7r').onclick=()=>{$('e7c').value=100;$('e7s').value=100;$('e7t').value=0;$('e7v').value=0;etalonne()};
+
+/* 8. flou de mouvement et aberration */
+const c8=$('c8'),g8=c8.getContext('2d',{willReadFrequently:true});
+g8.drawImage(c7,0,0);const base8=g8.getImageData(0,0,c8.width,c8.height);
+function effets8(){const W=base8.width,H=base8.height,f=$('e8f').value/100,ab=$('e8a').value/100*0.12,d=base8.data;
+  const ech=(u,v)=>{const x=Math.min(W-1,Math.max(0,Math.round(u*W-.5))),y=Math.min(H-1,Math.max(0,Math.round(v*H-.5))),i=(y*W+x)*4;return [d[i]/255,d[i+1]/255,d[i+2]/255]};
+  const ech2=ab>0?(u,v)=>R.aberration(ech,[u,v],ab):ech,out=g8.createImageData(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const uv=[(x+.5)/W,(y+.5)/H],c=f>0?R.flouMouvement(ech2,uv,[0.06,0],f,12):ech2(uv[0],uv[1]),i=(y*W+x)*4;
+    out.data[i]=c[0]*255;out.data[i+1]=c[1]*255;out.data[i+2]=c[2]*255;out.data[i+3]=255}
+  g8.putImageData(out,0,0)}
+['e8f','e8a'].forEach(id=>$(id).oninput=effets8);
+$('e8r').onclick=()=>{$('e8f').value=0;$('e8a').value=0;effets8()};
+
+/* 9. occlusion ambiante : profondeur à gauche, ombre d'occlusion à droite */
+const c9=$('c9'),g9=c9.getContext('2d'),W9=160,H9=100,prof9=new Float32Array(W9*H9);
+(function(){for(let y=0;y<H9;y++)for(let x=0;x<W9;x++){let z=8-y*0.004;
+  if(x>20&&x<55&&y>45&&y<80)z=5.8;if(x>85&&x<120&&y>35&&y<75)z=5.2;if(x>=55&&x<85&&y>60)z=7.2;prof9[y*W9+x]=z}})();
+const ech9=(u,v)=>prof9[Math.min(H9-1,Math.max(0,Math.floor(v*H9)))*W9+Math.min(W9-1,Math.max(0,Math.floor(u*W9)))];
+function occlusion9(){const f=$('e9f').value/100,r=$('e9r').value/100,img=g9.createImageData(320,H9);
+  for(let y=0;y<H9;y++)for(let x=0;x<W9;x++){const g=Math.round(255*(1-(prof9[y*W9+x]-5.0)/3.0)),
+    o=Math.round(255*R.occlusionAmbiante(ech9,[(x+.5)/W9,(y+.5)/H9],{rayonUV:r*2,rayonMonde:2.5,biais:0.05,force:f,echantillons:12})),
+    a=(y*320+x)*4,b=(y*320+x+W9)*4;
+    img.data[a]=img.data[a+1]=img.data[a+2]=g;img.data[a+3]=255;img.data[b]=img.data[b+1]=img.data[b+2]=o;img.data[b+3]=255}
+  g9.putImageData(img,0,0)}
+['e9f','e9r'].forEach(id=>$(id).oninput=occlusion9);
+$('e9b').onclick=()=>{$('e9f').value=100;$('e9r').value=5;occlusion9()};
+occlusion9();
+/* 10. lot 6 : arbre d'états, graphe de matière (JS et GLSL), tests automatiques */
+const E10=U.etats.arbre({nom:'ile',initial:'jour',etats:[{nom:'jour',etats:[{nom:'calme'},{nom:'averse',transitions:[{quand:'delai',delai:5,vers:'calme'}]}],
+  transitions:[{quand:'evenement',evenement:'nuit',vers:'nuit'},{quand:'evenement',evenement:'pluie',vers:'averse'}]},{nom:'nuit',transitions:[{quand:'evenement',evenement:'jour',vers:'jour'}]}]}).demarrer();
+$('a10jour').onclick=()=>E10.envoyer('jour');$('a10pluie').onclick=()=>E10.envoyer('pluie');$('a10nuit').onclick=()=>E10.envoyer('nuit');
+const G10=U.matiere.graphe();
+G10.noeud('u','u').noeud('t','temps').noeud('v','param',{nom:'vitesse',defaut:2}).noeud('tv','multiplier',{},['t','v']).noeud('f','constante',{valeur:12})
+ .noeud('uf','multiplier',{},['u','f']).noeud('o','ajouter',{},['uf','tv']).noeud('s','sin',{},['o']).noeud('un','constante',{valeur:1}).noeud('s1','ajouter',{},['s','un'])
+ .noeud('d','constante',{valeur:2}).noeud('n','diviser',{},['s1','d']).noeud('bleu','constante',{valeur:0.55}).noeud('vert','melanger',{},['n','bleu','n']).noeud('rouge','multiplier',{},['n','n']);
+G10.sortie(['rouge','vert','bleu']);
+const gl10=(function(){const c=$('c10'),gl=c.getContext('webgl2');if(!gl)return null;const g=G10.glsl({nom:'kwOnde'});
+  const vs='#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0,1);}';
+  const fs='#version 300 es\nprecision mediump float;in vec2 uv;out vec4 o;uniform float kwTemps;\n'+g.code+'void main(){o=vec4(kwOnde(uv,kwTemps),1.);}';
+  const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return {x,ok:gl.getShaderParameter(x,gl.COMPILE_STATUS),log:gl.getShaderInfoLog(x)}};
+  const a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs);if(!a.ok||!b.ok)return {ok:false,log:(a.log||'')+(b.log||'')};
+  const pr=gl.createProgram();gl.attachShader(pr,a.x);gl.attachShader(pr,b.x);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return {ok:false,log:gl.getProgramInfoLog(pr)};
+  gl.useProgram(pr);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  return {ok:true,gl,pr,uT:gl.getUniformLocation(pr,'kwTemps'),uV:gl.getUniformLocation(pr,g.uniforms[0]),g}})();
+function dessine10(t){const v=+$('m10v').value;
+  if(gl10&&gl10.ok){const gl=gl10.gl;gl.viewport(0,0,320,120);gl.uniform1f(gl10.uT,t);gl.uniform1f(gl10.uV,v);gl.drawArrays(gl.TRIANGLES,0,3);$('g10').textContent='GLSL compilé : oui ('+gl10.g.uniforms.join(', ')+')'}
+  else $('g10').textContent='GLSL non compilé : '+(gl10?gl10.log:'WebGL2 absent');
+  const js=G10.evaluer({temps:t,uv:[0.5,0.5],params:{vitesse:v}});$('g10').title='JS au centre : '+js.map(x=>x.toFixed(2)).join(', ')}
+function etats10(dt){E10.tick(dt);$('t10').textContent=E10.actif().join(' › ')}
+$('r10').onclick=async()=>{const S=U.auto.suite('labo');
+  S.test('l\'averse repasse au calme',v=>{const e=U.etats.arbre({nom:'r',initial:'a',etats:[{nom:'a',transitions:[{quand:'delai',delai:1,vers:'b'}]},{nom:'b'}]}).demarrer();U.auto.simuler(e,{secondes:1.1});v.vrai(e.dans('b'))})
+   .test('le rouge de la matière vaut 0,25 à t = 0',v=>v.proche(G10.evaluer({temps:0,uv:[0,0]})[0],0.25,1e-9))
+   .test('ce test échoue exprès',v=>v.egal(1,2,'un et deux'),{tags:['exprès']});
+  const r=await S.executer();$('x10').textContent=r.texte().replace(/\n/g,' | ')};
+let dernier=0;
+function boucle(t){requestAnimationFrame(boucle);const a=performance.now();const dt=Math.min(.05,(t-dernier)/1000||.016);if(dernier)P.image(t-dernier);dernier=t;
+  arbre.tick(dt);dessine1();dessine2();dessine3();dessine4();dessine5(dt);dessine6(dt);etats10(dt);dessine10(t/1000);P.mesure('labo',performance.now()-a);$('stat').textContent=P.texte()}
+requestAnimationFrame(boucle);
+window.KwUnrealLabo={pixel10:(x,y,t)=>{dessine10(t);const o=new Uint8Array(4);gl10.gl.readPixels(x,y,1,1,gl10.gl.RGBA,gl10.gl.UNSIGNED_BYTE,o);return Array.from(o)},etats10:E10,graphe10:G10,gl10:gl10,attributs:A5,capacites:C5,entrees:I6,etalonne:etalonne,effets8:effets8,occlusion9:occlusion9,arbre:arbre,etat:()=>etat,bete:bete,danger:danger,profil:P,hist:()=>hist};
+})();
+</script></body></html>
