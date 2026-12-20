@@ -1,0 +1,27 @@
+/* Kwélafé map camera controls. Independent implementation for the local Three.js r128 map. */
+(function(g){'use strict';
+function create(T,camera,element){
+ if(!T?.Vector3||!T?.Spherical||!camera?.isPerspectiveCamera||!element?.addEventListener)throw TypeError('Caméra perspective et élément interactif requis');
+ const target=new T.Vector3(),offset=new T.Vector3(),sphere=new T.Spherical(),pendingPan=new T.Vector3(),right=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(0,1,0),points=new Map();let theta=0,phi=0,zoom=0,disposed=false;
+ const api={target,enabled:true,enableDamping:true,dampingFactor:.08,minDistance:1.5,maxDistance:340,minPolarAngle:.0001,maxPolarAngle:1.52,rotateSpeed:.7,zoomSpeed:.9,panSpeed:1,screenSpacePanning:false,update,resetMotion,dispose,getPolarAngle:()=>read().phi,getAzimuthalAngle:()=>read().theta};
+ const listeners=[];const previousTouchAction=element.style.touchAction;element.style.touchAction='none';
+ function on(name,fn,opts){element.addEventListener(name,fn,opts);listeners.push([name,fn,opts]);}
+ function read(){offset.copy(camera.position).sub(target);sphere.setFromVector3(offset);return sphere;}
+ function dims(){return Math.max(1,element.clientHeight||element.getBoundingClientRect?.().height||1);}
+ function rotate(dx,dy){const scale=2*Math.PI*api.rotateSpeed/dims();theta-=dx*scale;phi-=dy*scale;}
+ function pan(dx,dy){const s=read(),scale=2*Math.max(s.radius,api.minDistance)*Math.tan(camera.fov*Math.PI/360)/dims()*api.panSpeed;right.set(Math.cos(s.theta),0,-Math.sin(s.theta));if(api.screenSpacePanning){camera.getWorldDirection(forward);up.crossVectors(right,forward).normalize();}else up.set(Math.sin(s.theta),0,Math.cos(s.theta));pendingPan.addScaledVector(right,-dx*scale).addScaledVector(up,dy*scale);}
+ function dolly(amount){if(Number.isFinite(amount))zoom=Math.max(-8,Math.min(8,zoom+amount*api.zoomSpeed));}
+ function resetMotion(){theta=phi=zoom=0;pendingPan.set(0,0,0);}
+ function update(){if(disposed)return false;if(!api.enabled)resetMotion();const s=read(),old=camera.position.clone(),oldTarget=target.clone(),fraction=api.enableDamping?Math.max(.001,Math.min(1,api.dampingFactor)):1;const min=Math.max(.0001,api.minDistance),max=Math.max(min,api.maxDistance),minP=Math.max(.0001,api.minPolarAngle),maxP=Math.max(minP,Math.min(Math.PI-.0001,api.maxPolarAngle));s.theta+=theta*fraction;s.phi=Math.max(minP,Math.min(maxP,s.phi+phi*fraction));s.radius=Math.max(min,Math.min(max,Math.max(s.radius,min)*Math.exp(zoom*fraction)));target.addScaledVector(pendingPan,fraction);camera.position.copy(target).add(offset.setFromSpherical(s));camera.lookAt(target);camera.updateMatrixWorld();if(api.enableDamping){const f=1-fraction;theta*=f;phi*=f;zoom*=f;pendingPan.multiplyScalar(f);if(Math.abs(theta)+Math.abs(phi)+Math.abs(zoom)+pendingPan.length()<1e-8)resetMotion();}else resetMotion();return old.distanceToSquared(camera.position)>1e-12||oldTarget.distanceToSquared(target)>1e-12;}
+ function snapshot(){return [...points.values()];}function center(p){return {x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y))};}
+ function down(e){if(!api.enabled||disposed||e.pointerType!=='touch'&&![0,1,2].includes(e.button))return;if(points.size===0)resetMotion();points.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType,button:e.button,pan:e.shiftKey||e.ctrlKey||e.metaKey});try{element.focus?.({preventScroll:true});}catch{}try{element.setPointerCapture?.(e.pointerId);}catch{}e.preventDefault?.();}
+ function move(e){if(!api.enabled||disposed||!points.has(e.pointerId))return;const before=snapshot(),p=points.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;points.set(e.pointerId,{...p,x:e.clientX,y:e.clientY});const after=snapshot();if(before.length===2&&before.every(v=>v.type==='touch')){const a=center(before),b=center(after);pan(b.x-a.x,b.y-a.y);dolly(Math.log(a.d/b.d));}else if(before.length===1){if(p.type==='touch'||p.button===0&&!p.pan)rotate(dx,dy);else if(p.button===1)dolly(dy*.008);else pan(dx,dy);}e.preventDefault?.();}
+ function release(e){points.delete(e.pointerId);try{if(element.hasPointerCapture?.(e.pointerId))element.releasePointerCapture(e.pointerId);}catch{}}
+ function cancel(e){release(e);resetMotion();}
+ function wheel(e){if(!api.enabled||disposed||!Number.isFinite(e.deltaY))return;e.preventDefault?.();const factor=e.deltaMode===1?16:e.deltaMode===2?dims():1;dolly(Math.max(-2,Math.min(2,e.deltaY*factor*.002)));}
+ function key(e){if(!api.enabled||disposed)return;const d=25,keys={ArrowLeft:[d,0],ArrowRight:[-d,0],ArrowUp:[0,d],ArrowDown:[0,-d]};if(Object.hasOwn(keys,e.key)){pan(...keys[e.key]);e.preventDefault?.();}else if(e.key==='+'||e.key==='='){dolly(-.2);e.preventDefault?.();}else if(e.key==='-'){dolly(.2);e.preventDefault?.();}}
+ function dispose(){if(disposed)return;disposed=true;for(const [n,f,o] of listeners)element.removeEventListener(n,f,o);for(const id of points.keys())try{element.releasePointerCapture?.(id);}catch{}points.clear();resetMotion();element.style.touchAction=previousTouchAction;}
+ on('pointerdown',down);on('pointermove',move);on('pointerup',release);on('pointercancel',cancel);on('lostpointercapture',e=>{if(points.has(e.pointerId))cancel(e);});on('wheel',wheel,{passive:false});on('keydown',key);on('contextmenu',e=>e.preventDefault());return api;
+}
+const api={create};if(typeof module==='object'&&module.exports)module.exports=api;else g.KwMapOrbit=api;
+})(globalThis);

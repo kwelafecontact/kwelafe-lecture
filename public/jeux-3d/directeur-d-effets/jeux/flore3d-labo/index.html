@@ -49,8 +49,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div></div>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-flore3d.js"></script>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from '../commun/three.module.js';
+import { GLTFLoader } from '../commun/addons/loaders/GLTFLoader.js';
 const cv = document.getElementById('c'), zone = document.getElementById('zone'), info = document.getElementById('info');
 const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfe3ee); scene.fog = new THREE.Fog(0xcfe3ee, 70, 260);
@@ -60,20 +62,50 @@ const cam = new THREE.PerspectiveCamera(50, 1, 0.3, 500);
 const fx = KwFX.init({ complement: true }), flore = fx.flore3d({ THREE, scene, qualite: 'auto' });
 const esp = document.getElementById('esp');
 flore.especes().forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom + (e.creole ? ' (' + e.creole + ')' : ''); esp.appendChild(o); });
+const MODELES = { 'bl:blanc': ['Frangipanier blanc (modèle Blender)', 'modeles/frangipanier-blanc.glb'], 'bl:rose': ['Frangipanier rose (modèle Blender)', 'modeles/frangipanier-rose.glb'], 'bl:pourpre': ['Frangipanier pourpre (modèle Blender)', 'modeles/frangipanier-pourpre.glb'], 'bl:rosedouard': ['Rose Édouard (modèle Blender)', 'modeles/rose-edouard.glb', 1.3], 'bl:hortensia': ['Hortensia (modèle Blender)', 'modeles/hortensia.glb', 1.0], 'bl:strelitzia': ['Oiseau de paradis (modèle Blender)', 'modeles/oiseau-de-paradis.glb', 1.0], 'bl:rosedouardjeu': ['Rose Édouard allégée pour les jeux (modèle Blender)', 'modeles/rose-edouard-jeu.glb', 1.3] };
+{ const g = document.createElement('optgroup'); g.label = 'Modèles Blender'; Object.keys(MODELES).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = MODELES[k][0]; g.appendChild(o); }); esp.appendChild(g); }
+const hauteurEsp = () => MODELES[esp.value] ? (MODELES[esp.value][2] || 3.6) : flore.especes().find(e => e.id === esp.value).hauteur;
 esp.value = 'letchi';
 let mode = 'plante', plante = null, pays = null, az = 0.6, el = 0.25, dist = 10, images = 0, marche = 0, last = performance.now();
+let chargement = 0;
+function enleverPlante() { if (plante) { plante.retirer ? plante.retirer() : flore.retirer(plante); plante = null; } }
 function plantePosee() {
-  if (plante) { plante.retirer ? plante.retirer() : flore.retirer(plante); plante = null; }
-  const id = esp.value, h = flore.especes().find(e => e.id === id).hauteur;
+  enleverPlante();
+  const id = esp.value, h = hauteurEsp(); dist = Math.max(3.4, h * 2.6);
+  if (MODELES[id]) {
+    const n = ++chargement; info.textContent = 'Chargement du modèle Blender…';
+    const poser = g => {
+      if (n !== chargement || mode !== 'plante') return;
+      const o = g.scene, b = new THREE.Box3().setFromObject(o), k = hauteurEsp() / Math.max(0.01, b.max.y - b.min.y), c = b.getCenter(new THREE.Vector3());
+      o.scale.setScalar(k); o.position.set(-c.x * k, -b.min.y * k, -c.z * k);
+      const gr = new THREE.Group(); gr.add(o); scene.add(gr);
+      /* les matières de Blender faites de nœuds de bruit ne passent pas dans le GLB : on remet leurs couleurs */
+      o.traverse(m => { if (m.isMesh && m.material) { const t = m.material, nm = (t.name || '') + ' ' + (m.name || ''); t.side = THREE.DoubleSide;
+        if (/Ecorce|Branches/i.test(nm)) { t.vertexColors = false; t.color.set(0x80705d); t.roughness = 0.92; t.metalness = 0; }
+        else if (/Feuille/i.test(nm)) { t.vertexColors = false; t.color.set(0x2c6b30); t.roughness = 0.45; t.metalness = 0; }
+        else if (/Fleur/.test(nm) && t.vertexColors) { t.metalness = 0; t.roughness = 0.5; t.emissive.set(0x5a1838); }   /* les rosettes de la rose : un peu de lumière propre, sinon le rose cerise tourne au rouge sombre */
+        else { t.metalness = 0; t.roughness = 0.5; } t.needsUpdate = true; } });
+      plante = { retirer() { scene.remove(gr); gr.traverse(m => { if (m.isMesh) { m.geometry.dispose(); } }); } };
+    };
+    const echec = () => { info.textContent = 'Modèle Blender introuvable.'; };
+    /* là où les .glb ne sont pas servis (artefact public), le même fichier existe en texte : <fichier>.glb.json = { glb: base64 } */
+    new GLTFLoader().load(MODELES[id][1], poser, undefined, () => {
+      fetch(MODELES[id][1] + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+        const bin = atob(j.glb), t = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) t[i] = bin.charCodeAt(i);
+        new GLTFLoader().parse(t.buffer, '', poser, echec);
+      }).catch(echec);
+    });
+    return;
+  }
   plante = flore.creer(id, { graine: +document.getElementById('gr').value || 1, fleurs: document.getElementById('fl').checked, fruits: document.getElementById('fr').checked });
-  dist = Math.max(6, h * 2.6);
 }
 function passer(m) {
   mode = m; document.getElementById('b1').classList.toggle('on', m === 'plante'); document.getElementById('b2').classList.toggle('on', m === 'paysage');
   if (m === 'plante') { if (pays) { pays.liberer(); flore.groupes = flore.groupes.filter(g => g !== pays); pays = null; } plantePosee(); }
-  else { if (plante) { flore.retirer(plante); plante = null; } pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5 }); marche = 0; cam.position.set(0, 3, 0); }
+  else { chargement++; enleverPlante(); pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5 }); marche = 0; cam.position.set(0, 3, 0); }
 }
 ['esp', 'gr', 'fl', 'fr'].forEach(i => document.getElementById(i).addEventListener('change', () => passer(mode)));
+esp.addEventListener('change', () => { const e = flore.especes().find(x => x.id === esp.value); if (e && e.fleuri) { document.getElementById('fl').checked = true; passer(mode); } });
 document.getElementById('vent').addEventListener('input', e => flore.vent(+e.target.value));
 document.getElementById('b1').onclick = () => passer('plante'); document.getElementById('b2').onclick = () => passer('paysage');
 let ptr = null; cv.addEventListener('pointerdown', e => { ptr = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
@@ -84,7 +116,7 @@ addEventListener('resize', taille); taille();
 function boucle(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; images++;
   flore.maj(dt);
-  if (mode === 'plante') { cam.position.set(Math.cos(az) * Math.cos(el) * dist, 1.2 + Math.sin(el) * dist, Math.sin(az) * Math.cos(el) * dist); cam.lookAt(0, flore.especes().find(e => e.id === esp.value).hauteur * 0.45, 0); }
+  if (mode === 'plante') { cam.position.set(Math.cos(az) * Math.cos(el) * dist, 1.2 + Math.sin(el) * dist, Math.sin(az) * Math.cos(el) * dist); cam.lookAt(0, hauteurEsp() * 0.45, 0); }
   else { marche += dt * 6; cam.position.set(Math.sin(az) * 0 + Math.sin(marche * 0.02) * 20, 3, -marche); cam.lookAt(cam.position.x + Math.sin(az) * 10, 3.2, cam.position.z - 30); pays.maj(cam); }
   r.render(scene, cam);
   if (images % 15 === 0) { const s = pays && pays.stats(); info.textContent = mode === 'plante' ? 'Glisse le doigt pour tourner autour. Plante générée par le code, même graine = même plante.' : (s && s.triangles != null ? `Paysage : ${s.plantes} plantes, ${s.triangles} triangles (plafond ${s.plafond}), niveaux de détail ${s.lod.join(' / ')}, ${s.appelsDeDessin} appels de dessin, ${s.secteurs} secteurs.` : 'Chargement des secteurs…'); }
@@ -145,5 +177,16 @@ document.getElementById('cCopier').onclick = async () => {
   if (!ok) { texte.focus(); texte.select(); }
 };
 document.getElementById('o1').onclick = () => onglet('voir'); document.getElementById('o2').onclick = () => onglet('copie');
-window.__flore = { onglet, texteCopie: () => texte.value, etat: () => ({ images, mode, stats: pays ? pays.stats() : null, plante: !!plante }), passer, flore };
-</script><script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>
+/* vérificateur : rendu de la plante sur fond uni (sans sol ni brouillard), pour la mesurer (flore3d-verif.js) */
+function capturer(azimut, elev) {
+  if (mode !== 'plante' || !plante) return null;
+  const T = 480, h = hauteurEsp(), fond = scene.background, brume = scene.fog, ancienne = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), ca = cam.aspect;
+  scene.background = new THREE.Color(0xff00ff); scene.fog = null; sol.visible = false; r.setPixelRatio(1); r.setSize(T, T, false); cam.aspect = 1; cam.updateProjectionMatrix();
+  const d = h * 1.75; cam.position.set(Math.cos(azimut) * Math.cos(elev) * d, h * 0.45 + Math.sin(elev) * d, Math.sin(azimut) * Math.cos(elev) * d); cam.lookAt(0, h * 0.45, 0);
+  r.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = T; c.height = T; c.getContext('2d').drawImage(cv, 0, 0, T, T);
+  scene.background = fond; scene.fog = brume; sol.visible = true; r.setPixelRatio(ratio); r.setSize(ancienne.x, ancienne.y, false); cam.aspect = ca; cam.updateProjectionMatrix();
+  return { canvas: c };
+}
+window.__flore = { capturer,  onglet, texteCopie: () => texte.value, etat: () => ({ images, mode, stats: pays ? pays.stats() : null, plante: !!plante }), passer, flore };
+</script><script src="flore3d-verif.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>

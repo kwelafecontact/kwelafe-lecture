@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1620;color:var(--in
 #titre small{display:block;font-weight:600;font-size:11px;opacity:.8}
 #panneau{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(760px,calc(100vw - 28px));padding:10px 12px;display:flex;flex-direction:column;gap:7px}
 .ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ligne[hidden]{display:none}.ligne label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}.ligne input[type=range]{width:96px;min-height:0}
 .ligne>span{flex:0 0 74px;font-size:12px;font-weight:700;opacity:.85}
 button{font:inherit;font-size:13px;font-weight:700;min-height:44px;padding:0 13px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);touch-action:manipulation}
 button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
@@ -24,8 +25,9 @@ button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
 <div id="titre">Labo KwFX Effets<small>Kwélafé Production</small></div>
 <div id="msg"></div>
 <div id="panneau" data-kw-menu>
-  <div class="ligne"><span>Effet</span><button data-s="volcan" class="on">Volcan</button><button data-s="cascade">Cascade</button><button data-s="explosion">Explosion</button><button data-s="laser">Laser</button></div>
+  <div class="ligne"><span>Effet</span><button data-s="volcan" class="on">Volcan</button><button data-s="cascade">Cascade</button><button data-s="explosion">Explosion</button><button data-s="laser">Laser</button><button data-s="riviere">Rivière</button></div>
   <div class="ligne"><span>Qualité</span><button data-q="1" class="on">Haute</button><button data-q=".6">Moyenne</button><button data-q=".3">Basse</button><button data-q="0">Coupé</button></div>
+  <div class="ligne" id="lgRiv" hidden><span>Rivière</span><label>Débit <input type="range" id="rDeb" min="0" max="200" value="100"></label><label>Méandres <input type="range" id="rSin" min="0" max="100" value="50"></label><label>Cailloux <input type="range" id="rCai" min="0" max="200" value="100"></label></div>
   <div class="ligne"><span>Action</span><button id="bAct">Éruption</button><button id="bCopie">Copier le rapport</button></div>
   <div id="pied">Glisse le doigt pour déplacer la lumière. Tout est fabriqué par code sur CET appareil, rien n'est envoyé. <a href="../../index.html">Studio</a> · kwelafeproduction.com</div>
 </div>
@@ -35,14 +37,16 @@ button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
   'use strict';
   var E = window.KwFX_EFFETS, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), hud = document.getElementById('hud'), msg = document.getElementById('msg'), pan = document.getElementById('panneau');
   var nom = 'volcan', qual = 1, S = null, joueur = { x: 0, y: 0, r: 8 }, W = 0, H = 0, haut = 0, fps = 60, dernier = 0, images = 0, evenements = 0, mesures = [];
-  var ACTIONS = { volcan: 'Éruption', cascade: 'Gerbe', explosion: 'Boum', laser: 'Tester le laser' };
+  var ACTIONS = { volcan: 'Éruption', cascade: 'Gerbe', explosion: 'Boum', laser: 'Tester le laser', riviere: 'Nouvelle rivière' };
+  var rGraine = 7;
   function taille() { var d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); haut = H - pan.getBoundingClientRect().height - 24; }
-  function tf() { return W < 640 ? .2 : .1; }   /* en portrait, le haut de la chute reste sous le compteur */
+  function tf() { return W < 640 ? .22 : .16; }   /* en portrait, le haut de la chute reste sous le compteur */
   function monter() {
     var cx = W / 2, sol = Math.max(120, haut);
     if (nom === 'volcan') { S = E.volcan({ x: cx, y: sol * .36, echelle: Math.max(2.2, Math.min(4, W / 260)), largeur: Math.min(W * .98, 700), hauteur: sol * .64 - 6 }); S.prechauffer(14); }
     else if (nom === 'cascade') S = E.cascade({ x: cx, y: haut * tf(), hauteur: haut * (.78 - tf()), echelle: 4 });
     else if (nom === 'explosion') { S = E.explosion({ x: cx, y: sol * .5, echelle: Math.max(2.5, Math.min(5, W / 240)) }); }
+    else if (nom === 'riviere') S = E.riviereProc({ x: 0, y: 0, largeur: W, hauteur: H, graine: rGraine, debit: +document.getElementById('rDeb').value / 100, sinuosite: +document.getElementById('rSin').value / 100, cailloux: +document.getElementById('rCai').value / 100 });
     else S = E.laser({ a: { x: W * .12, y: sol * .35 }, b: { x: W * .88, y: sol * .65 } });
     S.qualite(qual); joueur.x = cx; joueur.y = sol * .5; if (nom === 'explosion') S.declencher();
   }
@@ -51,11 +55,12 @@ button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
     evenements++;
     if (nom === 'explosion') S.declencher(x, y);
     else if (nom === 'volcan') { S.relancer(); S.braises.emettre(70, { x: S.coulee.a.x, y: S.coulee.a.y }); S.emetteurs.forEach(function (e) { if (e.nom === 'SplashFill') e.emettre(50, { x: S.coulee.a.x, y: S.coulee.a.y }); }); dire('Éruption : la lave repart du cratère'); }
+    else if (nom === 'riviere') { rGraine = 1 + Math.floor(Math.random() * 9999); monter(); dire('Nouvelle rivière · graine ' + rGraine + ' · ' + S.stats().eau + ' cailloux dans l\'eau, ' + S.stats().berge + ' sur les rives'); }
     else if (nom === 'cascade') { S.emetteurs.forEach(function (e) { if (e.nom === 'SplashDense') e.emettre(60, e.position); }); dire('Gerbe d\'eau'); }
     else { joueur.x = (S.faisceau.a.x + S.faisceau.b.x) / 2; joueur.y = (S.faisceau.a.y + S.faisceau.b.y) / 2; }
   }
   function fond() {
-    var g = ctx.createLinearGradient(0, 0, 0, H), n = { volcan: ['#1a0d12', '#3b1810', '#0b0807'], cascade: ['#2b4a5a', '#16313c', '#0b1a22'], explosion: ['#0d1220', '#141b30', '#080b14'], laser: ['#080b14', '#12102a', '#06060f'] }[nom];
+    var g = ctx.createLinearGradient(0, 0, 0, H), n = { volcan: ['#1a0d12', '#3b1810', '#0b0807'], cascade: ['#2b4a5a', '#16313c', '#0b1a22'], explosion: ['#0d1220', '#141b30', '#080b14'], laser: ['#080b14', '#12102a', '#06060f'], riviere: ['#6a8a45', '#58783a', '#4a6a30'] }[nom];
     g.addColorStop(0, n[0]); g.addColorStop(.6, n[1]); g.addColorStop(1, n[2]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (nom === 'cascade') {   /* falaise de roche couverte de verdure, bassin d'eau */
       var cx2 = W / 2, top = haut * tf(), pied = haut * .78, gw = Math.min(W * .2, 72);
@@ -79,8 +84,9 @@ button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
     hud.innerHTML = '<b>' + nom + '</b> · ' + fps.toFixed(0) + ' i/s<br>particules : <b>' + S.compte() + '</b> · qualité ' + qual;
     requestAnimationFrame(boucle);
   }
-  function choisir(n) { nom = n; document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('on', b.dataset.s === n); }); document.getElementById('bAct').textContent = ACTIONS[n]; monter(); }
+  function choisir(n) { nom = n; document.getElementById('lgRiv').hidden = n !== 'riviere'; taille(); document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('on', b.dataset.s === n); }); document.getElementById('bAct').textContent = ACTIONS[n]; monter(); }
   document.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function () { choisir(b.dataset.s); }); });
+  ['rDeb', 'rSin', 'rCai'].forEach(function (id) { document.getElementById(id).addEventListener('input', function () { if (nom !== 'riviere') return; S.regler({ debit: +document.getElementById('rDeb').value / 100, sinuosite: +document.getElementById('rSin').value / 100, cailloux: +document.getElementById('rCai').value / 100 }); }); });
   document.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { qual = parseFloat(b.dataset.q); document.querySelectorAll('[data-q]').forEach(function (c) { c.classList.toggle('on', c === b); }); S.qualite(qual); }); });
   document.getElementById('bAct').addEventListener('click', function () { action(W / 2, haut * .5); });
   function rapport() { var m = mesures.length ? mesures.reduce(function (a, b) { return a + b; }, 0) / mesures.length : fps; return 'KwFX Effets ' + E.version + ' · ' + nom + ' · qualité ' + qual + ' · ' + m.toFixed(0) + ' i/s moyennes · ' + S.compte() + ' particules · ' + (navigator.userAgent || '') + ' · mesure sur CET appareil seulement'; }

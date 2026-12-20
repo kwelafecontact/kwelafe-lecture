@@ -1,5 +1,5 @@
 /*!
- * KwFX Flore 3D  v1.1 « Plant péi » (fleurs et fruits bien visibles, couleurs plus vraies)
+ * KwFX Flore 3D  v1.2 « Plant péi » (fleurs et fruits bien visibles, couleurs plus vraies ; six fleurs de plus)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Module de KwFX : fabrique la flore de La Réunion en 3D, par le code (aucune image à charger).
@@ -1230,6 +1230,235 @@
     }
   });
 
+  /* ------------------------------------------------------------------ fleurs de La Réunion (v1.2) */
+  /* corolle : n pétales autour d'un axe, partant du point c ; relev = redressement du pétale (0 à plat, 1 dressé) */
+  function corolle(ctx, G, c, ax, n, L, W, col, col2, o) {
+    o = o || {}; var p0 = perp(ax), i;
+    for (i = 0; i < n; i++) {
+      var rad = tourne(p0, ax, i / n * TAU + (o.rot || 0));
+      lame(ctx, G, c, norm(add(rad, mul(ax, o.relev == null ? 0.35 : o.relev))), L, W, { col: col, col2: col2, segs: 1, courbe: o.courbe == null ? 0.25 : o.courbe, amp: o.amp == null ? ctx.H * 0.03 : o.amp, haut: ax, tourne: o.tourne || 0 });
+    }
+  }
+  function tigeFleur(ctx, G, a, b, r, coul) { tube(ctx, G, [a, melange(a, b, 0.5), b], [r, r * 0.9, r * 0.8], 4, function () { return coul; }, { k: ctx.H * 0.03 }); }
+
+  espece('bougainvillier', {
+    nom: 'Bougainvillier', latin: 'Bougainvillea glabra', famille: 'Nyctaginacées', type: 'fleur : arbuste grimpant', fleuri: true, H: 2, origine: 'Originaire d\'Amérique du Sud, cultivé dans les jardins', controle: 'general',
+    fiche: 'Arbuste grimpant aux longues tiges arquées. Ce qu\'on prend pour les pétales sont trois bractées de papier rose violacé qui entourent de minuscules vraies fleurs blanches.',
+    construire: function (ctx) {
+      var R = ctx.R, H = ctx.H, nb = 7 + ctx.q, i, k, G = ctx.geo('ecorce'), Gf = ctx.geo('feuille', 'limbeRonde');
+      ctx.centre = [0, H * 0.5, 0];
+      for (i = 0; i < nb; i++) {
+        var az = i / nb * TAU + R.a(-0.3, 0.3), s = R.a(0.55, 1), d = [Math.cos(az), 0, Math.sin(az)];
+        var pts = [[0, 0, 0], [d[0] * H * 0.1 * s, H * 0.45 * s, d[2] * H * 0.1 * s], [d[0] * H * 0.3 * s, H * 0.85 * s, d[2] * H * 0.3 * s], [d[0] * H * 0.6 * s, H * 0.95 * s, d[2] * H * 0.6 * s], [d[0] * H * 0.85 * s, H * 0.75 * s, d[2] * H * 0.85 * s]];
+        tube(ctx, G, pts, [H * 0.016, H * 0.013, H * 0.01, H * 0.007, H * 0.005], 5, function (t) { return melange(hex('#6a5a40'), hex('#7a9a4a'), t); }, { k: H * 0.04 });
+        for (k = 1; k < 5; k++) {
+          var p = pts[k], k2 = 0; for (; k2 < 5; k2++) { var an = R.a(0, TAU); lame(ctx, Gf, p, norm([Math.cos(an) * 0.8, 0.35, Math.sin(an) * 0.8]), H * R.a(0.12, 0.17), H * R.a(0.09, 0.13), { col: bruitCouleur(hex('#2e7a3a'), R, 0.1), col2: hex('#58a04a'), segs: 2, courbe: 0.4, centre: ctx.centre, melangeN: 0.3 }); }
+        }
+        ctx.ancres.push({ p: pts[3], d: [0, 1, 0], k: ctx.ancres.length }); ctx.ancres.push({ p: pts[4], d: [0, 1, 0], k: ctx.ancres.length });
+      }
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fleur', 'petale'), H = ctx.H;
+      ctx.pourAncres(function (a, i, r) {
+        var j, m; for (j = 0; j < 3; j++) {
+          var c = add(a.p, [r.a(-0.07, 0.07) * H, r.a(0.0, 0.07) * H, r.a(-0.07, 0.07) * H]), ax = norm([r.a(-0.4, 0.4), 1, r.a(-0.4, 0.4)]);
+          corolle(ctx, G, c, ax, 3, H * 0.08, H * 0.07, hex('#b3126b'), hex('#ee5aa6'), { relev: 0.55, courbe: 0.2, rot: r.a(0, TAU) });
+          tigeFleur(ctx, ctx.geo('ecorce'), c, add(c, mul(ax, H * 0.02)), H * 0.003, hex('#f4ecd0'));
+        }
+      });
+    }
+  });
+
+  espece('frangipanier', {
+    nom: 'Frangipanier', latin: 'Plumeria rubra', famille: 'Apocynacées', type: 'fleur : petit arbre', fleuri: true, H: 3, origine: 'Originaire d\'Amérique tropicale, planté pour son parfum', controle: 'general',
+    fiche: 'Petit arbre aux branches épaisses et charnues, qui se divisent en fourches. Les feuilles forment un bouquet au bout de chaque branche, avec des fleurs parfumées à cinq pétales qui se chevauchent.',
+    construire: function (ctx) {
+      /* d'après cinq photos : tronc court, très épais ; fourches charnues et sans feuilles qui se divisent
+         trois fois ; au bout de chaque rameau un bouquet dense de feuilles longues et lustrées (30 cm sur un arbre de 3 m) */
+      var R = ctx.R, H = ctx.H, G = ctx.geo('ecorce'), Gf = ctx.geo('feuille', 'limbeLarge'), nb = 3 + (ctx.q > 0 ? 1 : 0), i, s2, s3, k;
+      ctx.centre = [0, H * 0.72, 0];
+      var tb = [R.a(-0.04, 0.04) * H, H * 0.32, R.a(-0.04, 0.04) * H];
+      tube(ctx, G, [[0, 0, 0], [tb[0] * 0.5, H * 0.16, tb[2] * 0.5], tb], [H * 0.095, H * 0.07, H * 0.055], 8, function (t) { return melange(hex('#8c8678'), hex('#7d7a68'), t); }, { bruit: true, k: 0 });
+      function branche(p, az, niveau) {
+        var d = [Math.cos(az), 0, Math.sin(az)], L = H * (niveau === 0 ? 0.17 : niveau === 1 ? 0.15 : 0.13);
+        var q = add(p, [d[0] * L, H * R.a(0.08, 0.13), d[2] * L]), r0 = H * (niveau === 0 ? 0.042 : niveau === 1 ? 0.03 : 0.022);
+        tube(ctx, G, [p, melange(p, q, 0.5), q], [r0, r0 * 0.88, r0 * 0.78], 6, function (t) { return melange(hex('#7d7a68'), hex('#8fa275'), (niveau + t) / 3); }, { k: H * 0.03 });
+        if (niveau < 2) { branche(q, az - 0.6 + R.a(-0.15, 0.15), niveau + 1); branche(q, az + 0.6 + R.a(-0.15, 0.15), niveau + 1); return; }
+        var nl = Math.max(7, Math.round((16 + ctx.q * 5) * Math.min(1, ctx.qf * 1.6)));
+        for (k = 0; k < nl; k++) {
+          var an = k * 2.399 + az, haut = 0.5 + 0.35 * Math.sin(k * 1.7);
+          lame(ctx, Gf, q, norm([Math.cos(an) * 0.85, haut, Math.sin(an) * 0.85]), H * R.a(0.17, 0.23), H * 0.07, { col: bruitCouleur(hex('#2c7a3a'), R, 0.08), col2: hex('#52a456'), segs: 4, courbe: 0.5, haut: [0, 1, 0], centre: ctx.centre, melangeN: 0.3 });
+        }
+        ctx.ancres.push({ p: q, d: [0, 1, 0], k: ctx.ancres.length });
+      }
+      for (i = 0; i < nb; i++) branche(tb, i / nb * TAU + R.a(-0.3, 0.3), 0);
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fleur', 'petale'), H = ctx.H;
+      /* fleurs de 6 à 7 cm : cinq pétales larges, arrondis, qui se recouvrent en vrille ; blanc, gorge jaune ;
+         une grappe d'une douzaine dressée au-dessus du bouquet de feuilles */
+      ctx.pourAncres(function (a, i, r) {
+        var j, n = 11 + ctx.q * 3;
+        for (j = 0; j < n; j++) {
+          var rr = r.a(0.01, 0.075) * H, th = j * 2.399, c = add(a.p, [Math.cos(th) * rr, H * (0.1 + r.a(0, 0.05) + (0.075 - rr / H) * 0.8), Math.sin(th) * rr]), ax = norm([Math.cos(th) * 0.4, 1, Math.sin(th) * 0.4]);
+          corolle(ctx, G, c, ax, 5, H * 0.042, H * 0.034, hex(ctx.esp.gorge || '#f4c640'), hex(ctx.esp.bord || '#ffffff'), { relev: 0.22, courbe: 0.3, tourne: 0.7, rot: r.a(0, TAU) });
+        }
+      });
+    }
+  });
+
+  /* trois frangipaniers : même arbre, trois fleurs (le blanc à gorge jaune ci-dessus, le rose, le rouge) */
+  [['frangipanierrose', 'Frangipanier rose', '#f2b84a', '#f08aa8', 'Fleurs roses à gorge jaune'], ['frangipanierrouge', 'Frangipanier rouge', '#f5c542', '#c4283c', 'Fleurs rouge vif à gorge jaune']].forEach(function (v) {
+    var b = ESPECES.frangipanier, c = {}, k;
+    for (k in b) c[k] = b[k];
+    c.nom = v[1]; c.gorge = v[2]; c.bord = v[3]; c.fiche = b.fiche + ' ' + v[4] + '.';
+    espece(v[0], c);
+  });
+  ESPECES.frangipanier.gorge = '#f4c640'; ESPECES.frangipanier.bord = '#ffffff';
+
+  espece('roseedouard', {
+    nom: 'Rose Édouard', creole: 'rose bourbon', latin: 'Rosa × borboniana', famille: 'Rosacées', type: 'fleur : arbuste', fleuri: true, H: 1.3, origine: 'Rose née sur l\'île Bourbon, devenue La Réunion', controle: 'general',
+    fiche: 'Arbuste épineux aux tiges dressées puis arquées, planté en haie. Ses grosses fleurs doubles, rose cerise, en coupe serrée de pétales, sont parfumées : elles sont à l\'origine de la famille des roses de Bourbon, nées sur l\'île au début du XIXe siècle.',
+    construire: function (ctx) {
+      /* d'après les photos : buisson arrondi et dense, tiges dressées qui s'arquent, feuilles composées de 5 folioles
+         ovales, dentées, vert franc mat, et de petites épines rouge brun */
+      var R = ctx.R, H = ctx.H, nb = 7 + (ctx.q > 0 ? 3 : 0), i, k, G = ctx.geo('ecorce'), Gf = ctx.geo('feuille', 'limbeRonde');
+      var nl = Math.max(3, Math.round((14 + ctx.q * 2) * Math.min(1, ctx.qf * 1.6))), fol = ctx.q > 0 ? 5 : 3, sg = ctx.q > 0 ? 2 : 1;
+      ctx.centre = [0, H * 0.5, 0];
+      function sur(pts, t) { var u = t * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(u)); return melange(pts[j], pts[j + 1], u - j); }
+      function feuille(p, d, s, r) {
+        var Lr = H * 0.13 * s, Lf = H * 0.088 * s, Wf = H * 0.058 * s, side = perp(d), j, t, c1 = bruitCouleur(hex('#2f6c36'), r, 0.1), c2 = hex('#58924a');
+        function foliole(q, dir, L, W) { lame(ctx, Gf, q, norm(dir), L, W, { col: c1, col2: c2, segs: sg, courbe: 0.3, centre: ctx.centre, melangeN: 0.3 }); }
+        foliole(add(p, mul(d, Lr)), add(d, [0, 0.1, 0]), Lf * 1.15, Wf * 1.1);
+        for (j = 0; j < (fol - 1) / 2; j++) {
+          t = (j + 1) / ((fol - 1) / 2 + 1) * 0.8; var q = add(p, mul(d, Lr * t));
+          foliole(q, add(mul(d, 0.35), mul(side, 0.9)), Lf * (1 - j * 0.08), Wf * (1 - j * 0.08));
+          foliole(q, sub(mul(d, 0.35), mul(side, 0.9)), Lf * (1 - j * 0.08), Wf * (1 - j * 0.08));
+        }
+      }
+      for (i = 0; i < nb; i++) {
+        var az = i / nb * TAU + R.a(-0.25, 0.25), d = [Math.cos(az), 0, Math.sin(az)], s = R.a(0.62, 1), haut = i % 2 ? 1 : 0.78;
+        var pts = [[0, 0, 0], [d[0] * H * 0.07 * s, H * 0.28 * s * haut, d[2] * H * 0.07 * s], [d[0] * H * 0.25 * s, H * 0.55 * s * haut, d[2] * H * 0.25 * s], [d[0] * H * 0.4 * s, H * 0.7 * s * haut, d[2] * H * 0.4 * s]];
+        tube(ctx, G, pts, [H * 0.011, H * 0.009, H * 0.007, H * 0.005], 5, function (t) { return melange(hex('#6a4a3a'), hex('#5f8a3a'), t * 1.2); }, { k: H * 0.04 });
+        for (k = 0; k < nl; k++) {
+          var t0 = 0.1 + 0.9 * k / nl, an = az + k * 2.4 + R.a(-0.3, 0.3), dl = norm([Math.cos(an) * 0.8, 0.95 - t0 * 0.3, Math.sin(an) * 0.8]);
+          feuille(sur(pts, t0), dl, 1 - t0 * 0.25, R);
+        }
+        /* épines : petites pointes rouge brun le long de la tige */
+        if (ctx.q > 0) for (k = 0; k < 3; k++) { var pe = sur(pts, 0.15 + k * 0.28), ae = az + k * 2.1; lame(ctx, G, pe, norm([Math.cos(ae), 0.25, Math.sin(ae)]), H * 0.022, H * 0.012, { col: hex('#8a3a2c'), col2: hex('#5a2a22'), segs: 1, amp: 0 }); }
+        /* un rameau latéral qui porte une fleur, plus une fleur au bout de la tige */
+        var pl = sur(pts, 0.62), al = az + R.a(0.5, 1.3), dl2 = norm([Math.cos(al) * 0.6, 1, Math.sin(al) * 0.6]), tl = add(pl, mul(dl2, H * R.a(0.14, 0.22)));
+        tube(ctx, G, [pl, melange(pl, tl, 0.5), tl], [H * 0.007, H * 0.006, H * 0.005], 4, function () { return hex('#5f8a3a'); }, { k: H * 0.03 });
+        feuille(melange(pl, tl, 0.5), norm([Math.cos(al + 1.5), 0.5, Math.sin(al + 1.5)]), 0.7, R);
+        ctx.ancres.push({ p: add(pts[3], [0, H * 0.01, 0]), d: norm([d[0] * 0.5, 1, d[2] * 0.5]), k: ctx.ancres.length });
+        ctx.ancres.push({ p: tl, d: norm([Math.cos(al) * 0.5, 1, Math.sin(al) * 0.5]), k: ctx.ancres.length });
+      }
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      /* fleur double en coupe : rangs de pétales de plus en plus serrés et dressés, centre plus sombre ;
+         de temps en temps un bouton ovale rouge sombre, serré dans ses sépales verts */
+      var G = ctx.geo('fleur', 'petale'), Gs = ctx.geo('fleur', 'pointue'), Gb = ctx.geo('fruit'), H = ctx.H, Gt = ctx.geo('ecorce'), q = ctx.q;
+      var rangs = [[8, 0.07, 0.085, '#c42a72', '#e55a9c', 0.18, 0.4], [7, 0.056, 0.07, '#b82068', '#d64a8c', 0.5, 0.5], [6, 0.042, 0.055, '#a41a5c', '#c83e80', 0.95, 0.55], [5, 0.03, 0.04, '#9a1456', '#c23478', 1.5, 0.4], [4, 0.018, 0.025, '#8a0e4c', '#b02a68', 2.4, 0.3]];
+      ctx.pourAncres(function (a, i, r) {
+        var ax = norm(add(a.d, [r.a(-0.12, 0.12), 0, r.a(-0.12, 0.12)])), c = a.p, nr = q === 0 ? 3 : (q === 1 ? 4 : 5), j;
+        if (i % 4 === 3) {   /* bouton */
+          var cb = add(c, mul(ax, H * 0.022));
+          boule(ctx, Gb, cb, H * 0.022, H * 0.034, H * 0.022, hex('#8a1448'), {});
+          for (j = 0; j < 5; j++) lame(ctx, Gs, c, norm(add(tourne(perp(ax), ax, j / 5 * TAU), mul(ax, 1.8))), H * 0.04, H * 0.012, { col: hex('#4a7a3a'), col2: hex('#6a9a4a'), segs: 1, amp: H * 0.004, haut: ax });
+          return;
+        }
+        for (j = 0; j < nr; j++) {
+          var g = rangs[j];
+          corolle(ctx, G, add(c, mul(ax, H * 0.006 * j)), ax, g[0], H * g[1], H * g[2], hex(g[3]), hex(g[4]), { relev: g[5], courbe: g[6], rot: j * 0.55 + r.a(0, 0.5), amp: H * 0.012, tourne: 0.2 });
+        }
+        /* sépales verts sous la fleur */
+        if (q > 0) for (j = 0; j < 5; j++) lame(ctx, Gs, sub(c, mul(ax, H * 0.004)), norm(add(tourne(perp(ax), ax, j / 5 * TAU), mul(ax, -0.2))), H * 0.034, H * 0.01, { col: hex('#4a7a3a'), col2: hex('#6a9a4a'), segs: 1, amp: H * 0.004, haut: ax });
+      });
+    }
+  });
+
+  espece('hortensia', {
+    nom: 'Hortensia', latin: 'Hydrangea macrophylla', famille: 'Hydrangéacées', type: 'fleur : arbuste', fleuri: true, H: 1.3, origine: 'Originaire d\'Asie de l\'Est, cultivé dans les Hauts', controle: 'general',
+    fiche: 'Arbuste de climat frais aux grandes feuilles ovales. Chaque boule est faite de dizaines de petites fleurs à quatre sépales colorés, bleues, violettes ou roses.',
+    construire: function (ctx) {
+      var R = ctx.R, H = ctx.H, nb = 5 + (ctx.q > 0 ? 1 : 0), i, k, G = ctx.geo('ecorce'), Gf = ctx.geo('feuille', 'limbeLarge');
+      ctx.centre = [0, H * 0.5, 0];
+      for (i = 0; i < nb; i++) {
+        var az = i / nb * TAU + R.a(-0.3, 0.3), top = [Math.cos(az) * H * R.a(0.1, 0.32), H * R.a(0.7, 0.9), Math.sin(az) * H * R.a(0.1, 0.32)];
+        tube(ctx, G, [[0, 0, 0], melange([0, 0, 0], top, 0.5), top], [H * 0.016, H * 0.014, H * 0.012], 5, function (t) { return melange(hex('#7a6a48'), hex('#6a9a48'), t); }, { k: H * 0.04 });
+        for (k = 1; k <= 3; k++) { var p = melange([0, 0, 0], top, 0.3 + k * 0.22), an = az + k * 1.7; [0, PI].forEach(function (o2) { lame(ctx, Gf, p, norm([Math.cos(an + o2) * 0.85, 0.4, Math.sin(an + o2) * 0.85]), H * R.a(0.24, 0.3), H * 0.2, { col: bruitCouleur(hex('#2e7438'), R, 0.08), col2: hex('#52a04a'), segs: 3, courbe: 0.45, centre: ctx.centre, melangeN: 0.3 }); }); }
+        ctx.ancres.push({ p: top, d: [0, 1, 0], k: ctx.ancres.length });
+      }
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fleur', 'petale'), H = ctx.H, teintes = [[hex('#4a62c8'), hex('#9cb0f0')], [hex('#7a58c0'), hex('#c0a8f0')], [hex('#c4568c'), hex('#f4b0d0')]];
+      ctx.pourAncres(function (a, i, r) {
+        var t = teintes[r.i(0, 2)], n = 26 + ctx.q * 14, j, R0 = H * 0.11, cc = add(a.p, [0, R0 * 0.8, 0]);
+        for (j = 0; j < n; j++) {
+          var u = Math.acos(1 - r.u() * 0.9), v = r.a(0, TAU), nrm = norm([Math.sin(u) * Math.cos(v), Math.cos(u), Math.sin(u) * Math.sin(v)]), c = add(cc, mul(nrm, R0));
+          corolle(ctx, G, c, nrm, 4, H * 0.04, H * 0.035, t[0], t[1], { relev: 0.2, courbe: 0.2, rot: r.a(0, TAU) });
+        }
+      });
+    }
+  });
+
+  espece('oiseauparadis', {
+    nom: 'Oiseau de paradis', latin: 'Strelitzia reginae', famille: 'Strélitziacées', type: 'fleur cultivée', fleuri: true, H: 1.4, origine: 'Originaire d\'Afrique du Sud', controle: 'general',
+    fiche: 'Grandes feuilles en raquette sur de longues tiges. La fleur sort d\'une bractée en forme de bec : trois sépales orange se dressent comme une crête, avec deux pétales bleus.',
+    construire: function (ctx) {
+      var R = ctx.R, H = ctx.H, nb = 7 + ctx.q, i, G = ctx.geo('ecorce'), Gf = ctx.geo('feuille', 'limbeLarge');
+      ctx.centre = [0, H * 0.45, 0];
+      for (i = 0; i < nb; i++) {
+        var az = i * 2.399, el = 1.0 - (i % 3) * 0.12, d = [Math.cos(az) * Math.cos(el) * 0.5, Math.sin(el), Math.sin(az) * Math.cos(el) * 0.5], top = mul(norm(d), H * R.a(0.5, 0.7));
+        tube(ctx, G, [[0, 0, 0], melange([0, 0, 0], top, 0.5), top], [H * 0.014, H * 0.012, H * 0.01], 5, function () { return hex('#5b8a3e'); }, { k: H * 0.04 });
+        lame(ctx, Gf, top, norm([d[0], 0.8, d[2]]), H * R.a(0.4, 0.5), H * 0.22, { col: bruitCouleur(hex('#2a6e36'), R, 0.08), col2: hex('#4a964a'), segs: 3, courbe: 0.5, centre: ctx.centre, melangeN: 0.3 });
+        if (i < 3) ctx.ancres.push({ p: [Math.cos(az) * H * 0.18, H * R.a(0.95, 1.15), Math.sin(az) * H * 0.18], d: [Math.cos(az), 0.3, Math.sin(az)], k: ctx.ancres.length });
+      }
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fleur', 'pointue'), Gt = ctx.geo('ecorce'), H = ctx.H;
+      ctx.pourAncres(function (a, i, r) {
+        var b = [a.p[0] * 0.3, 0, a.p[2] * 0.3], out = norm([a.d[0], 0.15, a.d[2]]), side = perp(out), j;
+        tube(ctx, Gt, [b, melange(b, a.p, 0.5), a.p], [H * 0.012, H * 0.011, H * 0.01], 5, function () { return hex('#6a9a48'); }, { k: H * 0.03 });
+        lame(ctx, G, a.p, norm(add(out, [0, 0.2, 0])), H * 0.2, H * 0.06, { col: hex('#5a7a3a'), col2: hex('#8a4a58'), segs: 2, courbe: 0.1, amp: H * 0.02, haut: [0, 1, 0] });
+        for (j = -1; j <= 1; j++) lame(ctx, G, add(a.p, [0, H * 0.02, 0]), norm(add(add(out, [0, 1.1, 0]), mul(side, j * 0.35))), H * 0.17, H * 0.045, { col: hex('#e86a12'), col2: hex('#ffb82a'), segs: 2, courbe: 0.05, amp: H * 0.02, haut: side });
+        for (j = -1; j <= 1; j += 2) lame(ctx, G, add(a.p, [0, H * 0.02, 0]), norm(add(add(out, [0, 0.8, 0]), mul(side, j * 0.12))), H * 0.13, H * 0.04, { col: hex('#1a3ea8'), col2: hex('#4a74d8'), segs: 2, courbe: 0.1, amp: H * 0.02, haut: side });
+      });
+    }
+  });
+
+  espece('roseporcelaine', {
+    nom: 'Rose de porcelaine', latin: 'Etlingera elatior', famille: 'Zingibéracées', type: 'fleur : grande plante', fleuri: true, H: 3, origine: 'Originaire d\'Asie du Sud-Est (Indonésie, Malaisie)', controle: 'general',
+    fiche: 'Grande plante de la famille du gingembre, aux tiges garnies de longues feuilles. La « fleur » est une torche de bractées épaisses, rouge rose, portée par sa propre tige et ressemblant à une rose de cire.',
+    construire: function (ctx) {
+      var R = ctx.R, H = ctx.H, nb = 3, i, k, G = ctx.geo('ecorce'), Gf = ctx.geo('feuille', 'limbeLarge'), nf = 12 + ctx.q * 3;
+      ctx.centre = [0, H * 0.5, 0];
+      for (i = 0; i < nb; i++) {
+        var az = i / nb * TAU + R.a(-0.4, 0.4), d = [Math.cos(az), 0, Math.sin(az)], top = [d[0] * H * 0.18, H * R.a(0.75, 0.95), d[2] * H * 0.18], mid = [d[0] * H * 0.08, H * 0.45, d[2] * H * 0.08];
+        tube(ctx, G, [[d[0] * H * 0.03, 0, d[2] * H * 0.03], mid, top], [H * 0.017, H * 0.014, H * 0.011], 5, function (t) { return melange(hex('#6a8a3e'), hex('#7aa04a'), t); }, { k: H * 0.04 });
+        for (k = 0; k < nf; k++) { var u = 0.3 + 0.7 * k / nf, p = melange(mid, top, (u - 0.45) / 0.55 > 0 ? (u - 0.45) / 0.55 : 0), an = az + k * 2.5; if (u < 0.45) p = melange([d[0] * H * 0.03, 0, d[2] * H * 0.03], mid, u / 0.45); lame(ctx, Gf, p, norm([Math.cos(an) * 0.8, 0.5, Math.sin(an) * 0.8]), H * R.a(0.26, 0.34), H * 0.1, { col: bruitCouleur(hex('#2a6e36'), R, 0.08), col2: hex('#4a964a'), segs: 3, courbe: 0.45, centre: ctx.centre, melangeN: 0.3 }); }
+      }
+      ctx.ancres.push({ p: [H * 0.34, H * 0.4, H * 0.05], d: [0, 1, 0], k: ctx.ancres.length });
+    },
+    decor: function (ctx, e) {
+      if (!e.fleurs) return;
+      var G = ctx.geo('fleur', 'pointue'), Gt = ctx.geo('ecorce'), H = ctx.H;
+      ctx.pourAncres(function (a, i, r) {
+        var b = [a.p[0] * 0.5, 0, a.p[2] * 0.5], top = add(a.p, [0, H * 0.04, 0]), ring;
+        tube(ctx, Gt, [b, melange(b, top, 0.5), top], [H * 0.014, H * 0.012, H * 0.011], 5, function () { return hex('#a8503e'); }, { k: H * 0.03 });
+        for (ring = 0; ring < 7; ring++) {
+          var c = add(top, [0, ring * H * 0.028, 0]), n = Math.max(5, 12 - ring), L = H * 0.13 * (1 - ring * 0.09), cols = ring < 5 ? [hex('#9e1530'), hex('#e0405a')] : [hex('#e8a040'), hex('#f6d070')];
+          corolle(ctx, G, c, [0, 1, 0], n, L, H * 0.085 * (1 - ring * 0.05), cols[0], cols[1], { relev: 0.15 + ring * 0.2, courbe: 0.2, rot: ring * 0.5, amp: H * 0.01 });
+        }
+      });
+    }
+  });
+
   /* ------------------------------------------------------------------ le moteur de flore */
   var SHADER_VENT = {
     en: 'attribute vec2 aVent;\nuniform float uT;\nuniform float uF;\n',
@@ -1309,12 +1538,12 @@
   Flore.prototype.fabriquer = function (id, o) {
     var esp = ESPECES[id]; if (!esp) throw new Error('KwFX.flore3d : espèce inconnue « ' + id + ' »');
     var graine = o.graine == null ? 1 : o.graine, self = this;
-    var qq = o.q == null ? this.q : borne(o.q | 0, 0, 2), ctx = { R: alea(graine * 7919 + 13), q: qq, qf: o.qf != null ? o.qf : [0.55, 0.8, 1][qq], cotes: o.cotes != null ? o.cotes : [4, 5, 7][qq], ramMax: o.ramification, fin: o.finesse == null ? 1 : o.finesse, H: esp.H * (o.taille || 1), y0: 0, geos: {}, ancres: [], fruitsPos: [], manque: o.manque || {}, centre: [0, esp.H * 0.5, 0] };
+    var qq = o.q == null ? this.q : borne(o.q | 0, 0, 2), ctx = { esp: esp, R: alea(graine * 7919 + 13), q: qq, qf: o.qf != null ? o.qf : [0.55, 0.8, 1][qq], cotes: o.cotes != null ? o.cotes : [4, 5, 7][qq], ramMax: o.ramification, fin: o.finesse == null ? 1 : o.finesse, H: esp.H * (o.taille || 1), y0: 0, geos: {}, ancres: [], fruitsPos: [], manque: o.manque || {}, centre: [0, esp.H * 0.5, 0] };
     ctx.geo = function (mat, tex) { var k = mat + '|' + (tex || ''); if (!ctx.geos[k]) { ctx.geos[k] = new Geo(); ctx.geos[k].mat = mat; ctx.geos[k].tex = tex || null; } return ctx.geos[k]; };
     ctx.RA = function (i) { return alea(graine * 104729 + i * 31 + 7); };
     ctx.pourAncres = function (f) { ctx.ancres.forEach(function (a, i) { if (ctx.manque[i]) return; var n0 = ctx.fruitsPos.length; f(a, i, ctx.RA(i)); }); };
     esp.construire(ctx);
-    var etat = { fleurs: o.fleurs == null ? (id === 'anthurium') : !!o.fleurs, fruits: !!o.fruits };
+    var etat = { fleurs: o.fleurs == null ? (id === 'anthurium' || !!esp.fleuri) : !!o.fleurs, fruits: !!o.fruits };
     if (esp.decor) esp.decor.call(esp, ctx, etat);
     return ctx;
   };
@@ -1385,7 +1614,7 @@
   Flore.prototype.vent = function (force, duree) { this.ventCible = Math.max(0, force == null ? 0.12 : force); return this; };
 
   Flore.prototype.especes = function () {
-    return Object.keys(ESPECES).map(function (k) { var e = ESPECES[k]; return { id: k, nom: e.nom, creole: e.creole || null, latin: e.latin, famille: e.famille, type: e.type, hauteur: e.H, origine: e.origine, fiche: e.fiche, controle: e.controle }; });
+    return Object.keys(ESPECES).map(function (k) { var e = ESPECES[k]; return { id: k, nom: e.nom, creole: e.creole || null, latin: e.latin, famille: e.famille, type: e.type, fleuri: !!e.fleuri, hauteur: e.H, origine: e.origine, fiche: e.fiche, controle: e.controle }; });
   };
 
   /* forêt : beaucoup d'arbres en instances, avec quelques variantes par espèce */
@@ -1600,7 +1829,7 @@
   };
 
   global.KwFX_FLORE3D = {
-    version: '1.1',
+    version: '1.2',
     creer: function (fx, o) { return new Flore(fx, o || {}); },
     especes: function () { return Flore.prototype.especes.call(); },
     lodPourDistance: lodPourDistance, profils: PROFILS, budgetPlante: BUDGET_PLANTE,

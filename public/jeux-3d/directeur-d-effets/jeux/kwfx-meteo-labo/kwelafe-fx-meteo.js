@@ -28,7 +28,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.2', RAD = Math.PI / 180;
+  var VERSION = '1.3', RAD = Math.PI / 180;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mix(a, b, t) { return a + (b - a) * t; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -523,13 +523,58 @@
       'Laisser deux météos tourner (fx.meteo d\'un côté, paysage de l\'autre) : la pluie tombe sous un ciel bleu.',
       'Changer de temps d\'un coup : forcer() garde une transition ; stabiliser() sert seulement à l\'ouverture d\'un jeu.',
       'Empiler le calque de pluie et fx.averse sur la même zone : pluie double.',
+      'Arbre d\'états : KwFX_METEO.etats(M) a besoin de KwFX_UNREAL (kwelafe-fx-unreal.js v1.2 ou plus) ; appeler out.avancer(dt) à la place de M.avancer(dt), pas les deux.',
       'Lueur d\'éclair forte chez les petits : passer public: \'petit\'.',
       'Faire jouer la pluie de ambiance() et celle de fx.averse({ son: true }) ensemble : pluie double.',
       'Les réglages chiffrés sont des repères ; ce n\'est pas un modèle de prévision. Rien n\'est mesuré sur iPhone ni iPad.'
     ]
   };
 
-  var API = { version: VERSION, TEMPS: TEMPS, ALERTES: ALERTES, PROFILS: PROFILS, creer: creer, calque: calque, piloter: piloter, nomMoteur: nomMoteur, pour3d: pour3d, son: son, ambiance: ambiance, mixage: mixage, tonnerreReglage: tonnerreReglage, classePluie: classePluie, beaufort: beaufort, soleil: soleil, saison: saisonDe, conseiller: conseiller,
+
+  /* ============ 6. L'arbre d'états de la météo (KwFX Unreal, états) ============ */
+  /* Les types de temps rangés en familles. Un jeu accroche ses réactions aux familles (« pluvieux », « cyclone »)
+   * ou à un état précis, sans relire la météo à chaque image. Les alertes cycloniques ont leurs états propres. */
+  var FAMILLES = {
+    'ciel-clair': ['beau', 'alize', 'eclaircie'], couvert: ['nuageux', 'brume'], pluvieux: ['farine', 'pluie', 'averse', 'grain', 'avalasse'],
+    orageux: ['orage'], venteux: ['ventFort'], cyclone: ['alerte-jaune', 'alerte-orange', 'alerte-rouge', 'alerte-violette', 'oeil', 'alerte-sauvegarde']
+  };
+  function feuilleDe(e) { if (e.temps === 'oeil') return 'oeil'; if (e.alerte) return 'alerte-' + e.alerte; return e.temps; }
+  function etatsMeteo(M, o) {
+    o = o || {};
+    var U = o.unreal || global.KwFX_UNREAL;
+    if (!U || !U.etats || !U.etats.arbre) throw new Error('KwFX_UNREAL (états) est nécessaire : charger kwelafe-fx-unreal.js avant');
+    var crochets = o.crochets || {}, ctx = o.contexte || {}; ctx.meteo = M; ctx.voulu = null; ctx.courant = null;
+    function noeud(nom) {
+      var c = crochets[nom] || {}, n = { nom: nom };
+      n.entrer = function (cx, E) { if (!FAMILLES[nom] && nom !== 'ile') cx.courant = nom; if (c.entrer) c.entrer(cx, M.etat(), E); };
+      if (c.sortir) n.sortir = function (cx, E) { c.sortir(cx, M.etat(), E); };
+      if (c.tick) n.tick = function (cx, dt, E) { c.tick(cx, dt, M.etat(), E); };
+      return n;
+    }
+    var racine = noeud('ile'); racine.etats = []; racine.transitions = [];
+    Object.keys(FAMILLES).forEach(function (f) {
+      var fam = noeud(f); fam.initial = FAMILLES[f][0]; fam.etats = FAMILLES[f].map(function (l) { return noeud(l); });
+      racine.etats.push(fam);
+      FAMILLES[f].forEach(function (l) { racine.transitions.push({ quand: 'condition', vers: l, condition: function (cx) { return cx.voulu === l && cx.courant !== l; } }); });
+    });
+    racine.initial = 'beau';
+    var E = U.etats.arbre(racine, { contexte: ctx });
+    E.demarrer();
+    var out = {
+      arbre: E, meteo: M, contexte: ctx,
+      /* Un pas : avance la météo (dt en secondes réelles), choisit l'état voulu, laisse l'arbre transiter. */
+      avancer: function (dt) { M.avancer(dt); ctx.voulu = feuilleDe(M.etat()); E.tick(dt); return out; },
+      feuille: function () { var a = E.actif(); return a[a.length - 1]; },
+      famille: function () { var a = E.actif(); return a[1] || null; },
+      dans: function (nom) { return E.dans(nom); },
+      tempsDans: function (nom) { return E.tempsDans(nom); },
+      noms: function () { return Object.keys(FAMILLES).reduce(function (a, f) { return a.concat([f], FAMILLES[f]); }, ['ile']); }
+    };
+    ctx.voulu = feuilleDe(M.etat()); E.tick(0);
+    return out;
+  }
+
+  var API = { version: VERSION, TEMPS: TEMPS, ALERTES: ALERTES, PROFILS: PROFILS, creer: creer, etats: etatsMeteo, FAMILLES: FAMILLES, calque: calque, piloter: piloter, nomMoteur: nomMoteur, pour3d: pour3d, son: son, ambiance: ambiance, mixage: mixage, tonnerreReglage: tonnerreReglage, classePluie: classePluie, beaufort: beaufort, soleil: soleil, saison: saisonDe, conseiller: conseiller,
     temps: function () { return Object.keys(TEMPS).map(function (k) { return TEMPS[k]; }); }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_METEO = API;
   if (global.KwFX) global.KwFX.meteoDynamique = API;
