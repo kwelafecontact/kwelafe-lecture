@@ -12,6 +12,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #bd{grid-area:bd;position:relative;min-height:0;min-width:0}
 #bd canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #bot{grid-area:bot;display:flex;align-items:center;gap:10px;padding:6px calc(env(safe-area-inset-right) + 22px) calc(env(safe-area-inset-bottom) + 22px) calc(env(safe-area-inset-left) + 22px);z-index:5}
+@media (orientation:landscape) and (max-height:520px){
+#top{padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 14px) 2px calc(env(safe-area-inset-left) + 14px)}
+.ib{width:38px;height:38px}
+#bot{padding:3px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 14px)}
+#msg{font-size:12px!important;line-height:1.15;max-height:3.6em;overflow:hidden}
+#aide{min-height:36px;padding:4px 12px;font-size:14px}
+}
 #msg{flex:1;min-width:0;font-weight:700;font-size:clamp(13px,3.3vw,16px);line-height:1.25}
 #msg a{display:block;padding:15px 0;margin:-12px 0 -12px;min-height:44px;box-sizing:border-box;font-size:14px;line-height:15px;font-weight:600;opacity:.8;color:#ffd9a0;text-decoration:none}
 #aide{background:var(--jaune);color:#1b2a47;font-weight:800;font-size:16px;border-radius:14px;min-height:48px;padding:8px 16px;flex:0 0 auto}
@@ -344,19 +351,22 @@ function ajusterCamera() {
   const r = vue.w / vue.h; camera.aspect = r; camera.updateProjectionMatrix();
   const W = lv.w, H = lv.h, paysage = r > 1.15, v = new THREE.Vector3(), m = new THREE.Matrix4().makeRotationX(TILT), cible = new THREE.Vector3(0, .2, 0);
   const ptsPlateau = [[-(W / 2 + .35), 0, -(H / 2) - .15], [(W / 2 + .35), 0, -(H / 2) - .15], [-(W / 2 + .35), 0, H / 2 + .5], [(W / 2 + .35), 0, H / 2 + .5]];
-  const ptsTout = ptsPlateau.concat([[0, 2.6, -(H / 2) - 2.6], [-2.2, 0, -(H / 2) - 2.2], [2.2, 0, -(H / 2) - 2.2], [-(W / 2 + .5), 0, H / 2 + 1.5], [(W / 2 + .5), 0, H / 2 + 1.5]]);
+  const ptsTout = ptsPlateau.concat([[0, 3.3, -(H / 2) - 2.6], [-2.2, 0, -(H / 2) - 2.2], [2.2, 0, -(H / 2) - 2.2], [-(W / 2 + .5), 0, H / 2 + 1.5], [(W / 2 + .5), 0, H / 2 + 1.5]]);
   const ajuste = (pts, el) => {
     let dist = 5;
     for (let it = 0; it < 60; it++) {
       camera.position.set(0, cible.y + Math.sin(el) * dist, cible.z + Math.cos(el) * dist); camera.lookAt(cible); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-      let ok = true; for (const p of pts) { v.set(p[0], p[1], p[2]).applyMatrix4(m).project(camera); if (Math.abs(v.x) > .97 || v.y > .97 || v.y < -.97) { ok = false; break; } }
+      let ok = true; for (const p of pts) { v.set(p[0], p[1], p[2]).applyMatrix4(m).project(camera); if (Math.abs(v.x) > .97 || v.y > (pts === ptsTout ? .86 : .97) || v.y < -.97) { ok = false; break; } }
       if (ok) return dist; dist *= 1.04;
     }
     return dist;
   };
   const px = () => { const a = new THREE.Vector3(0, 0, 0).applyMatrix4(m).project(camera), b = new THREE.Vector3(1, 0, 0).applyMatrix4(m).project(camera); return Math.abs(b.x - a.x) * vue.w / 2; };
   ajuste(ptsTout, paysage ? .75 : .62);
-  if (paysage && px() < 44) ajuste(ptsPlateau, .95);   /* petit écran en paysage : on garde les tuiles assez grandes pour les doigts */
+  if (paysage && px() < 44) {   /* petit écran en paysage : on garde les tuiles assez grandes pour les doigts, le volcan reste visible derrière */
+    ajuste(ptsPlateau.concat([[0, 1.5, -(H / 2) - 2.6], [-2.2, 0, -(H / 2) - 2.2], [2.2, 0, -(H / 2) - 2.2]]), .5);
+    if (px() < 36) ajuste(ptsPlateau, .95);
+  }   /* petit écran en paysage : on garde les tuiles assez grandes pour les doigts */
 }
 function ecran(k) { // coordonnées écran (px) du centre d'une tuile
   const t = tuiles[k], v = new THREE.Vector3(); t.g.getWorldPosition(v); v.project(camera);
