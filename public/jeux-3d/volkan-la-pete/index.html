@@ -133,7 +133,7 @@ $('#msg').innerHTML = '<span></span><a href="https://kwelafeproduction.com" targ
 const say2 = t => { $('#msg').querySelector('span').textContent = t; };
 
 /* ---------- rendu : WebGPU si possible, sinon WebGL2 (même scène) ---------- */
-let THREE = null, renderer = null, rendu = 'WebGL2', canvas = null, scene, camera, plateauG, terrainG, mer = null, volcan = null, lumiereCratere = null, fumees = [], braises, nbBraises = 90;
+let THREE = null, renderer = null, rendu = 'WebGL2', canvas = null, scene, camera, plateauG, terrainG, mer = null, volcan = null, lumiereCratere = null, fumees = [], braises, nbBraises = 160;
 const ray = null;
 async function demarrerRendu() {
   const bd = $('#bd');
@@ -216,13 +216,13 @@ function construireDecor() {
   lumiereCratere = new THREE.PointLight(0xff6a1a, 6, 14, 1.6); scene.add(lumiereCratere);
   terrainG = new THREE.Group(); scene.add(terrainG); plateauG = new THREE.Group(); terrainG.add(plateauG);
   /* braises qui montent du cratère et des cases allumées (un seul InstancedMesh) */
-  const bg = new THREE.IcosahedronGeometry(.045, 0), bm = new THREE.MeshBasicMaterial({ color: 0xff8a2a });
+  const bg = new THREE.IcosahedronGeometry(.09, 0), bm = new THREE.MeshBasicMaterial({ color: 0xff5a08, fog: false, toneMapped: false });
   braises = new THREE.InstancedMesh(bg, bm, nbBraises); braises.frustumCulled = false; terrainG.add(braises);
   braises.userData = { p: Array.from({ length: nbBraises }, () => ({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, l: 0 })), i: 0 };
 }
 function braise(x, y, z, v) {
   const u = braises.userData, p = u.p[u.i]; u.i = (u.i + 1) % nbBraises;
-  p.x = x; p.y = y; p.z = z; p.vx = (Math.random() - .5) * .5; p.vy = .5 + Math.random() * (v || 1); p.vz = (Math.random() - .5) * .5; p.l = .8 + Math.random() * .9;
+  p.x = x; p.y = y; p.z = z; p.vx = (Math.random() - .5) * (v < .5 ? 1.6 : .5); p.vy = .3 + Math.random() * (v || 1); p.vz = (Math.random() - .5) * (v < .5 ? 1.6 : .5); p.l = .8 + Math.random() * .9;
 }
 const dummy = () => (dummy.o || (dummy.o = new THREE.Object3D()));
 function majBraises(dt) {
@@ -539,7 +539,7 @@ function majLogique(dt) {
     const kf = (lv.h - 1) * lv.w + lv.ex, s = tuiles[kf]; if (volcan) { const rm = volcan.userData.ruisseau, d0 = tuiles[lv.sx]; const so = volcan.userData.sortie;
       if (LAVE) { LAVE.temps(clock); if (rm && d0) rm.userData.lave(d0.aff, false); if (so && s) so.userData.lave(s.aff * (lv.cases[kf].lave > 0 ? 1 : 0), false); const cm = volcan.userData.cone; if (cm && d0) cm.material.userData.lave(d0.aff); }
       else { if (rm && d0) { rm.emissiveIntensity = d0.aff * 1.4; rm.color.setRGB(.2 + d0.aff * .5, .1, .06); } volcan.userData.lac.material.color.setRGB(1, .35 + .15 * Math.sin(clock * 3), .1); if (so && s) { so.emissiveIntensity = s.aff * (lv.cases[kf].lave > 0 ? 1.4 : 0); so.color.setRGB(.2 + s.aff * .5, .1, .06); } } lumiereCratere.intensity = 5.5 + Math.sin(clock * 5) * 1.2; }
-    if (Math.random() < dt * 6) braise((Math.random() - .5) * .6, volcan.userData.hv + .1, volcan.userData.zc + (Math.random() - .5) * .6, 1.6);
+    if (Math.random() < dt * 16) braise((Math.random() - .5) * .6, volcan.userData.hv + .1, volcan.userData.zc + (Math.random() - .5) * .6, .35);
     if (gagne && !arrive && s && s.aff > .9) { arrive = true; const p = ecran(kf); ev('victoire', p.x, p.y + 20); for (let i = 0; i < 40; i++) braise((lv.ex - (lv.w - 1) / 2) + (Math.random() - .5) * .6, .2, lv.h / 2 + .3, 2.4); fumeeMer(); toast('FIOUu ! La lave est arrivée à la mer !', 2200); }
     if ((gagne && arrive) || perdu) { finT += dt; if (finT > (gagne ? 2.2 : 1.1) * TF && mode === 'play') fin(); }
     for (const f of fumees) { f.t += dt; f.m.position.y += dt * .9; f.m.scale.setScalar(.3 + f.t * .7); f.m.material.opacity = Math.max(0, .55 - f.t * .28); }
@@ -575,7 +575,7 @@ window.addEventListener('resize', redim); window.addEventListener('orientationch
   /* KwFX Perf : pas de temps fixe (même jeu sur tous les appareils) et résolution dynamique (?perf=0 pour couper) */
   try { if (PF && !/[?&]perf=0/.test(location.search)) { pas = PF.pasFixe({ pas: 1 / 60, maj: majLogique }); res = PF.resolution({ min: .7, max: 1, cibleMs: 20, appliquer: function (e) { const n = Math.round(e * 20) / 20; if (Math.abs(n - SC) > .04) { SC = n; redim(); } } }); } } catch (e) { pas = null; res = null; }
   lv = L.niveau(prog(), false); construireNiveau(); redim(); chips(); title(); requestAnimationFrame(tour);
-  window.__volkan = { get etat() { return { mode, niv, tours, gagne, perdu, arrive, difficile, rendu, froid: froid.length, precieux: !!precieux, limite: lv && lv.limite, w: lv && lv.w, h: lv && lv.h, par: lv && lv.par, tempsJeu: tempsJeu }; },
+  window.__volkan = { get braises() { return braises ? braises.userData.p.filter(p => p.l > 0).length : -1; }, get etat() { return { mode, niv, tours, gagne, perdu, arrive, difficile, rendu, froid: froid.length, precieux: !!precieux, limite: lv && lv.limite, w: lv && lv.w, h: lv && lv.h, par: lv && lv.par, tempsJeu: tempsJeu }; },
     depart: depart, tourner: tourner, ecran: ecran, aide: () => L.prochaineAide(lv), lv: () => lv, resoudre: () => { lv.ordre.forEach(k => { while (lv.cases[k].r !== lv.cible[k]) { if (!tourner(k, 1)) break; } }); }, precieux: () => { tempsPrecieux = prochainPrecieux; }, pluie: lancerPluie, rendu: () => rendu, ecranPos: ecran, instantane: async () => { const w = canvas.width, h = canvas.height, rt = new THREE.RenderTarget(w, h); renderer.setRenderTarget(rt); await renderer.renderAsync(scene, camera); renderer.setRenderTarget(null); const buf = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), id = g.createImageData(w, h); const flip = !renderer.backend || renderer.backend.isWebGPUBackend ? false : true; for (let y = 0; y < h; y++) { const sy = flip ? h - 1 - y : y; id.data.set(buf.subarray(sy * w * 4, (sy + 1) * w * 4), y * w * 4); } g.putImageData(id, 0, 0); rt.dispose(); return c.toDataURL('image/jpeg', .85); } };
   if (/[?&]niveau=(\d+)/.test(location.search)) depart(+RegExp.$1, /[?&]diff=1/.test(location.search));
 })();
