@@ -16,7 +16,7 @@
     R.set(P, (RINGS + 1) * SEG);
     const pos = new Float32Array(NR * COL * 3), col = new Float32Array(NR * COL * 3), uv = new Float32Array(NR * COL * 2);
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], cl = (x, a, b) => Math.min(b, Math.max(a, x));
-    const VEG = [.1, .15, .08], BAS = [.46, .33, .27], SCO = [.8, .38, .22], LEV = [.22, .15, .13];
+    const VEG = [.08, .10, .06], BAS = [.46, .33, .27], SCO = [.8, .38, .22], LEV = [.22, .15, .13];
     for (let i = 0; i < NR; i++) for (let j = 0; j < COL; j++) {
       const jj = j % SEG, k = i * SEG + jj, th = 2 * Math.PI * jj / SEG, y = Y[k] / 100, rf = 1 + R[k] / 1000;
       const r = i <= RINGS ? (RB - (RB - RIM) * (i / RINGS)) * rf : PAROI[i - RINGS - 1] * rf, q = i * COL + j;
