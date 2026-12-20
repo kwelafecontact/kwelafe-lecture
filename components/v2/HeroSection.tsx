@@ -7,12 +7,12 @@ import IcoV2 from "./IcoV2";
 
 type Props = {
   photo: string; ton?: "braise" | "brume"; surtitre: string; titre: string; sous?: string;
-  retour?: string; avatar?: string; children?: React.ReactNode;
+  retour?: string; avatar?: string; droite?: React.ReactNode; children?: React.ReactNode;
 };
 
 const BRAISES = Array.from({ length: 16 }, (_, i) => ({ x: (i * 61 + 7) % 100, d: 5 + ((i * 7) % 6), r: ((i * 13) % 9) / 3, t: 2 + (i % 3) }));
 
-export default function HeroSection({ photo, ton = "brume", surtitre, titre, sous, retour = "/nouveau", avatar, children }: Props) {
+export default function HeroSection({ photo, ton = "brume", surtitre, titre, sous, retour = "/nouveau", avatar, droite, children }: Props) {
   const el = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -72,10 +72,12 @@ export default function HeroSection({ photo, ton = "brume", surtitre, titre, sou
       <div className="sec-voile" aria-hidden="true" />
       <div className="sec-haut">
         <Link href={retour} className="v2-rond" aria-label="Revenir"><IcoV2 n="retour" t={16} c="#18432d" /></Link>
-        <Link href="/nouveau/mon-espace" className="v2-imm-avatar" aria-label="Mon profil">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={avatar || "/pictos/avatars/avatar-paille-en-queue.webp"} alt="" width={40} height={40} />
-        </Link>
+        {droite ?? (
+          <Link href="/nouveau/mon-espace" className="v2-imm-avatar" aria-label="Mon profil">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={avatar || "/pictos/avatars/avatar-paille-en-queue.webp"} alt="" width={40} height={40} />
+          </Link>
+        )}
       </div>
       <div className="sec-texte">
         <span>{surtitre}</span>

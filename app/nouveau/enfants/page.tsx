@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contexte } from "@/lib/contexte";
 import { AVATARS, imageAvatar } from "@/lib/avatars";
 import { PORTES_ENFANTS, COULEURS } from "@/lib/v2/scenes";
-import Entete from "@/components/v2/Entete";
+import HeroSection from "@/components/v2/HeroSection";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
@@ -17,18 +17,12 @@ export default async function PortailEnfants() {
 
   return (
     <>
-      <Entete titre="Coin des enfants" droite={
-        <Link href="/parents" className="v2-rond" aria-label="Espace parents, protégé">
-          <IcoV2 n="cadenas" t={17} c="#18432d" />
-        </Link>
-      } />
-
-      <div className="v2-bandeau v2-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/kwelafe/bandeaux/bandeau-enfants.webp" alt="" width={820} height={150}
-          style={{ height: 150 }} />
-        <div className="v2-hero-texte"><span>LE COIN DES ENFANTS</span><strong>Lire, jouer, grandir ensemble.</strong></div>
-      </div>
+      <HeroSection photo="/kwelafe/lieux-photos/ouest.webp" ton="brume" surtitre="LE COIN DES ENFANTS"
+        titre="Lire, jouer, grandir ensemble" sous="Un lagon, des amis, des histoires." retour="/nouveau" droite={
+          <Link href="/parents" className="v2-rond" aria-label="Espace parents, protégé">
+            <IcoV2 n="cadenas" t={17} c="#18432d" />
+          </Link>
+        } />
 
       {/* Les mascottes existantes ; ce ne sont pas des profils sélectionnables. */}
       <div className="v2-qui" aria-label="Les mascottes de Kwélafé">
