@@ -3,10 +3,10 @@ import IcoV2 from "./IcoV2";
 
 const ENTREES: [string, string, string][] = [
   ["/nouveau", "Accueil", "maison"],
-  ["/nouveau/lecture", "Lire", "livre"],
-  ["/nouveau/jeux", "Jouer", "letchi"],
-  ["/nouveau/apprendre", "Apprendre", "son"],
-  ["/nouveau/enfants", "Enfants", "oiseau"],
+  ["/nouveau/lecture", "Lire", "lire"],
+  ["/nouveau/jeux", "Jouer", "manette"],
+  ["/nouveau/apprendre", "Apprendre", "pousse"],
+  ["/nouveau/enfants", "Enfants", "visage"],
 ];
 
 /** Les cinq entrées de la nouvelle navigation. Mon espace n'y est pas :
