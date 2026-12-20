@@ -21,6 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #toast.on{opacity:1}
 #screen{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);background:rgba(10,6,10,.45)}
 #screen.on{display:flex}
+#screen.lave{background:linear-gradient(rgba(10,6,10,.58),rgba(10,6,10,.58)),var(--lave) center/cover}
 .card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,rgba(34,16,22,.97),rgba(18,10,16,.97));border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:16px 18px;text-align:center;box-shadow:0 14px 50px rgba(0,0,0,.6)}
 .card h1{margin:2px 0 2px;font-size:clamp(26px,6.4vw,40px);line-height:1.05}
 .card h2{margin:0 0 6px;font-size:clamp(20px,4.6vw,26px);line-height:1.15}
@@ -158,7 +159,17 @@ async function demarrerRendu() {
 }
 /* Décor (decor.js) : ciel du soir, panache du cratère, rochers ; ?decor=0 coupe, ?ombres=0 coupe les ombres. */
 let DECOR = null, domeCiel = null, panacheV = null;
+const IMG = {};
+/* Images peintes (kaz, letchi) : chargées avant le premier niveau, le jeu garde ses modèles 3D si elles manquent */
+function chargerImages() {
+  const V = window.VOLKAN_IMAGES || {}, L = new THREE.TextureLoader();
+  return Promise.all(['kaz', 'letchi'].filter(n => V[n]).map(n => new Promise(ok => {
+    try { L.load(V[n], t => { t.colorSpace = THREE.SRGBColorSpace; IMG[n] = { t: t, r: t.image.height / t.image.width }; ok(); }, undefined, () => ok()); } catch (e) { ok(); }
+  })));
+}
+const spriteImage = (n, larg, ancre) => { const m = new THREE.SpriteMaterial({ map: IMG[n].t, transparent: true, fog: false }), sp = new THREE.Sprite(m); sp.center.set(.5, ancre); sp.scale.set(larg, larg * IMG[n].r, 1); return sp; };
 async function preparerDecor() {
+  try { await chargerImages(); } catch (e) {}
   if (/[?&]decor=0/.test(location.search)) return;
   try { const M = await import('./decor.js'); let T = null; if (renderer.isWebGPURenderer && THREE.MeshBasicNodeMaterial) { try { T = await import('../commun/three.tsl.js'); } catch (e) { T = null; } } DECOR = M.creer(THREE, T); $('#etat3d').textContent += ' + décor' + (T ? ' TSL' : ''); }
   catch (e) { DECOR = null; console.warn('décor indisponible', e); }
@@ -263,6 +274,7 @@ function creerTuile(c, k) {
     const toit = new THREE.Mesh(new THREE.ConeGeometry(.46, .38, 4), matToit(coul)); toit.rotation.y = Math.PI / 4; toit.scale.set(1.0, 1, .85); toit.position.y = .59; kz.add(toit);
     const porte = new THREE.Mesh(new THREE.BoxGeometry(.13, .2, .02), matTexN('bois-peint-blanc', 1, coul)); porte.position.set(0, .11, .26); kz.add(porte);
     const varangue = new THREE.Mesh(new THREE.BoxGeometry(.5, .04, .12), matTexN('bois-vieilli', 1, 0xffffff)); varangue.position.set(0, .04, .31); kz.add(varangue);
+    if (IMG.kaz) { kz.clear(); kz.add(spriteImage('kaz', 1.05, 0)); }
     g.add(kz); t.kaz = kz;
   }
   return t;
@@ -411,8 +423,10 @@ function froidTemps(dt) {
 function apparaitrePrecieux() {
   const libres = lv.cases.map((c, k) => k).filter(k => lv.cases[k].t !== 'V'); if (!libres.length || precieux) return;
   const k = libres[Math.floor(Math.random() * libres.length)], g = new THREE.Group();
+  if (IMG.letchi) { const sp = spriteImage('letchi', .5, .35); sp.position.y = .12; g.add(sp); } else {
   const fruit = new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 1), matTexN('peau-letchi', 1, 0xffffff, { emissive: new THREE.Color(0x601020), roughness: .55 })); g.add(fruit);
   const feuille = new THREE.Mesh(new THREE.ConeGeometry(.06, .16, 5), matTexN('feuilles', 1, 0xffffff)); feuille.position.y = .2; feuille.rotation.z = .5; g.add(feuille);
+  }
   const halo = new THREE.Mesh(new THREE.TorusGeometry(.27, .018, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffe38a })); halo.rotation.x = Math.PI / 2; g.add(halo);
   g.position.set(tuiles[k].g.position.x, .55, tuiles[k].g.position.z); plateauG.add(g); precieux = { k: k, g: g, t: 14, halo: halo };
   toast('Un letchi précieux est apparu sur le plateau ! Touche-le.', 3200); snd('base/clic', .2);
@@ -446,8 +460,8 @@ function brancherTouchers() {
 
 /* ---------- écrans ---------- */
 const scr = $('#screen');
-function showScreen(h) { scr.innerHTML = h; scr.classList.add('on'); if (window.KwFX_DRAPEAU) try { KwFX_DRAPEAU.placer(); } catch (e) {} }
-function hideScreen() { scr.classList.remove('on'); scr.innerHTML = ''; }
+function showScreen(h) { scr.innerHTML = h; scr.classList.add('on'); const lv = window.VOLKAN_IMAGES && window.VOLKAN_IMAGES.lave; scr.classList.toggle('lave', !!lv && /<h1>/.test(h)); if (lv) scr.style.setProperty('--lave', 'url(' + lv + ')'); if (window.KwFX_DRAPEAU) try { KwFX_DRAPEAU.placer(); } catch (e) {} }
+function hideScreen() { scr.classList.remove('on', 'lave'); scr.innerHTML = ''; }
 const FLAG = () => '';
 const prog = () => (P ? P.dernier() : 1);
 function title() {
