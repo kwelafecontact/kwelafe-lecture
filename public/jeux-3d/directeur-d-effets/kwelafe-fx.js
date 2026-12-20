@@ -5616,7 +5616,7 @@
     var guide = document.createElement('div'); guide.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:10px';
     var bulle = document.createElement('div'); bulle.setAttribute('role', 'status'); bulle.style.cssText = 'position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(92%,560px);font-size:13px;background:rgba(255,250,240,.95);border-radius:14px;padding:7px 14px;box-shadow:0 6px 20px rgba(60,30,10,.18);font-weight:800;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none';
     scene.appendChild(bulle); racine.appendChild(scene); racine.appendChild(barre); racine.appendChild(garde); racine.appendChild(guide); el.appendChild(_kwVie.root(racine));
-    var K = { ctx: cv.getContext('2d'), pieces: [], outil: 'couteau', t: 0, der: 0, raf: 0, seq: 0, traits: [], gouttes: [], miettes: [], guides: [], mortier: [], bolA: 0, bolV: 0, pilonY: 0, pilonV: 0, prevision: null, geste: null, qualite: 100, ecoute: {}, recette: null, fini: false, msgT: 0, coupes: 0, precision: [] };
+    var MATC = (o && o.matieres !== false && global.KwFX_MATIERES && global.KwFX_MATIERES.actif && global.KwFX_MATIERES.actif()) ? global.KwFX_MATIERES : null; var K = { ctx: cv.getContext('2d'), pieces: [], outil: 'couteau', t: 0, der: 0, raf: 0, seq: 0, traits: [], gouttes: [], miettes: [], guides: [], mortier: [], bolA: 0, bolV: 0, pilonY: 0, pilonV: 0, prevision: null, geste: null, qualite: 100, ecoute: {}, recette: null, fini: false, msgT: 0, coupes: 0, precision: [] };
     function dire(txt, ton, d) { bulle.textContent = txt; bulle.style.color = ton === 'doux' ? '#8a4b1a' : ton === 'bravo' ? '#1d6b3a' : '#2a1f17'; bulle.style.opacity = 1; _kwVie.clearTimeout(K.msgT); K.msgT = _kwVie.setTimeout(function () { bulle.style.opacity = 0; }, d || 4000); }
     function emettre(nom, d) { (K.ecoute[nom] || []).forEach(function (f) { try { f(d); } catch (e) { if (global.console) console.error(e); } }); }
     function evenementFx(type, x, y, extra) { var r = scene.getBoundingClientRect(), b = self.plein ? { left: 0, top: 0 } : self.conteneur.getBoundingClientRect(), d = { x: r.left - b.left + x, y: r.top - b.top + y }; for (var k in extra || {}) d[k] = extra[k]; return self.evenement(type, d); }
@@ -5640,7 +5640,7 @@
       x.save(); rr(x, 0, 0, P.w, P.h, 18); x.clip();
       for (var i = 0; i < 70; i++) { var yy = Math.random() * P.h, amp = 2 + Math.random() * 6, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6; x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '90,50,20' : '235,190,130') + ',' + (0.08 + Math.random() * 0.14) + ')'; x.lineWidth = 0.6 + Math.random() * 1.6; x.beginPath(); for (var xx = 0; xx <= P.w; xx += 8) { var y2 = yy + Math.sin(xx * f + ph) * amp + Math.sin(xx * f * 3.1 + ph) * amp * 0.3; if (xx) x.lineTo(xx, y2); else x.moveTo(xx, y2); } x.stroke(); }
       for (var k = 0; k < 2; k++) { var nx = Math.random() * P.w, ny = Math.random() * P.h; for (var r2 = 4; r2 < 26; r2 += 3) { x.strokeStyle = 'rgba(90,50,20,.12)'; x.beginPath(); x.ellipse(nx, ny, r2 * 1.8, r2 * 0.7, 0, 0, 6.283); x.stroke(); } }
-      x.restore(); x.strokeStyle = 'rgba(70,40,15,.6)'; x.lineWidth = 2; rr(x, 1, 1, P.w - 2, P.h - 2, 18); x.stroke();
+      x.restore(); if (MATC) { rr(x, 0, 0, P.w, P.h, 18); MATC.texturer(x, 'planches', { echelle: 0.9, force: 0.35, contraste: 1.5 }); MATC.volume(x, 0, 0, P.w, P.h, { force: 0.5 }); } x.strokeStyle = 'rgba(70,40,15,.6)'; x.lineWidth = 2; rr(x, 1, 1, P.w - 2, P.h - 2, 18); x.stroke();
       K.marques = document.createElement('canvas'); K.marques.width = c.width; K.marques.height = c.height; K.bois = c;
     }
     function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
@@ -5704,6 +5704,7 @@
       }
       else if (P.entier) {
         var g = x.createRadialGradient(cX - P.A.l * cm * 0.15, cY - P.A.h * cm * 0.2, 1, cX, cY, Math.max(A.l, A.h) * cm * 0.6); g.addColorStop(0, A.peau2); g.addColorStop(1, A.peau); x.fillStyle = g; x.fill();
+        if (MATC) { var mnom = P.al === 'oignon' ? 'chaume-vetiver' : (A.feuilles || A.nervures || P.al === 'cive') ? 'vegetal' : 'peau-letchi'; MATC.texturer(x, mnom, { echelle: 0.28, force: 0.55, contraste: 1.8 }); var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; P.pts.forEach(function (q) { bx0 = Math.min(bx0, ox + q[0] * k); bx1 = Math.max(bx1, ox + q[0] * k); by0 = Math.min(by0, oy + q[1] * k); by1 = Math.max(by1, oy + q[1] * k); }); if (bx1 > bx0 && by1 > by0) MATC.volume(x, bx0, by0, bx1 - bx0, by1 - by0, { force: 0.7 }); cheminP(x, P, ox, oy, k); }
         x.save(); x.clip();
         if (P.al === 'oignon') { x.strokeStyle = 'rgba(120,60,20,.35)'; x.lineWidth = 1; for (var i = -3; i <= 3; i++) { x.beginPath(); x.ellipse(Ox, Oy, Math.abs(i) * A.l * cm * 0.13 + 2, A.h * cm * 0.55, P.rot, 0, 6.283); x.stroke(); } }
         if (P.al === 'carotte' || P.al === 'safran') { x.strokeStyle = 'rgba(120,50,0,.25)'; x.lineWidth = 1; for (var j = -6; j <= 6; j++) { var px2 = Ox + Math.cos(P.rot) * j * A.l * cm / 14, py2 = Oy + Math.sin(P.rot) * j * A.l * cm / 14; x.beginPath(); x.moveTo(px2 - Math.sin(P.rot) * A.h * cm * 0.3, py2 + Math.cos(P.rot) * A.h * cm * 0.3); x.lineTo(px2 + Math.sin(P.rot) * A.h * cm * 0.25, py2 - Math.cos(P.rot) * A.h * cm * 0.25); x.stroke(); } }
@@ -5856,9 +5857,9 @@
       if (K.trait) { K.trait.t += dt; var T = K.trait, k2 = Math.min(1, T.t / 0.12), al = 1 - Math.max(0, (T.t - 0.12) / 0.25); if (al <= 0) K.trait = null; else { x.strokeStyle = 'rgba(255,255,255,' + al + ')'; x.lineWidth = 3; x.beginPath(); x.moveTo(vx(T.a[0]), vy(T.a[1])); x.lineTo(vx(T.a[0] + (T.b[0] - T.a[0]) * k2), vy(T.a[1] + (T.b[1] - T.a[1]) * k2)); x.stroke(); } }
       // zones : assiette, bol, pilon
       var Z = K.zones;
-      zoneFond(x, Z.cote, 'Mis de côté'); var zc = Z.cote; x.fillStyle = '#fbfbf7'; x.beginPath(); x.ellipse(zc.x + zc.w / 2, zc.y + zc.h * 0.58, zc.w * 0.44, zc.h * 0.36, 0, 0, 6.283); x.fill(); x.strokeStyle = '#d9d2c4'; x.lineWidth = 3; x.stroke();
+      zoneFond(x, Z.cote, 'Mis de côté'); var zc = Z.cote; x.fillStyle = '#fbfbf7'; x.beginPath(); x.ellipse(zc.x + zc.w / 2, zc.y + zc.h * 0.58, zc.w * 0.44, zc.h * 0.36, 0, 0, 6.283); x.fill(); if (MATC) { MATC.texturer(x, 'enduit-chaux', { echelle: 0.4, force: 0.4, contraste: 1.5 }); MATC.volume(x, zc.x + zc.w * 0.06, zc.y + zc.h * 0.22, zc.w * 0.88, zc.h * 0.72, { force: 0.6 }); } x.strokeStyle = '#d9d2c4'; x.lineWidth = 3; x.stroke();
       zoneFond(x, Z.bol, 'Bol : ' + Math.round(melange() * 100) + ' % mélangé'); var zb = Z.bol, bcx = zb.x + zb.w / 2, bcy = zb.y + zb.h * 0.52, bR = Math.min(zb.w, zb.h) * 0.42;
-      var gb = x.createRadialGradient(bcx, bcy - bR * 0.2, 2, bcx, bcy, bR); gb.addColorStop(0, '#f6efe4'); gb.addColorStop(1, '#c9b9a0'); x.fillStyle = gb; x.beginPath(); x.ellipse(bcx, bcy, bR, bR * 0.66, 0, 0, 6.283); x.fill(); x.strokeStyle = '#8a6a4a'; x.lineWidth = 4; x.stroke();
+      var gb = x.createRadialGradient(bcx, bcy - bR * 0.2, 2, bcx, bcy, bR); gb.addColorStop(0, '#f6efe4'); gb.addColorStop(1, '#c9b9a0'); x.fillStyle = gb; x.beginPath(); x.ellipse(bcx, bcy, bR, bR * 0.66, 0, 0, 6.283); x.fill(); if (MATC) { MATC.texturer(x, 'terre-cuite', { echelle: 0.4, force: 0.5, contraste: 1.6 }); MATC.volume(x, bcx - bR, bcy - bR * 0.66, bR * 2, bR * 1.32, { force: 0.6 }); } x.strokeStyle = '#8a6a4a'; x.lineWidth = 4; x.stroke();
       x.save(); x.beginPath(); x.ellipse(bcx, bcy, bR * 0.94, bR * 0.62, 0, 0, 6.283); x.clip();
       K.bolA += K.bolV * dt; K.bolV *= Math.pow(0.15, dt);
       K.pieces.forEach(function (P) {
@@ -5869,7 +5870,7 @@
       K.pieces.forEach(function (P) { if (P.zone === 'cote' && !(K.geste && K.geste.type === 'porte' && K.geste.P === P)) { var c = posZone(P); dessinePiece(x, P, c[0], c[1], c[2], true); } });
       var tx2 = textureMortier(); zoneFond(x, Z.mortier, K.mortier.length ? 'Pilon : ' + tx2.nom : 'Pilon (touche pour piler)');
       var zm = Z.mortier, mcx = zm.x + zm.w / 2, mcy = zm.y + zm.h * 0.6, mR = Math.min(zm.w * 0.42, zm.h * 0.5);
-      x.fillStyle = '#5e3d22'; x.beginPath(); x.ellipse(mcx, mcy, mR, mR * 0.62, 0, 0, 6.283); x.fill(); x.fillStyle = '#3e2714'; x.beginPath(); x.ellipse(mcx, mcy, mR * 0.82, mR * 0.48, 0, 0, 6.283); x.fill();
+      x.fillStyle = '#5e3d22'; x.beginPath(); x.ellipse(mcx, mcy, mR, mR * 0.62, 0, 0, 6.283); x.fill(); if (MATC) { MATC.texturer(x, 'bois-vieilli', { echelle: 0.9, force: 0.4, contraste: 1.5 }); MATC.volume(x, mcx - mR, mcy - mR * 0.62, mR * 2, mR * 1.24, { force: 0.7 }); } x.fillStyle = '#3e2714'; x.beginPath(); x.ellipse(mcx, mcy, mR * 0.82, mR * 0.48, 0, 0, 6.283); x.fill();
       if (K.mortier.length) {
         var cp = couleurPate(), e = tx2.ecrasement / 100; x.save(); x.beginPath(); x.ellipse(mcx, mcy, mR * 0.8, mR * 0.46, 0, 0, 6.283); x.clip();
         x.fillStyle = 'rgba(' + cp.map(Math.round).join(',') + ',' + (0.25 + 0.75 * e) + ')'; x.beginPath(); x.ellipse(mcx, mcy + mR * 0.1 * (1 - e), mR * (0.45 + 0.35 * e), mR * (0.25 + 0.2 * e), 0, 0, 6.283); x.fill();
