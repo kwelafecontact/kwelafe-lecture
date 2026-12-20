@@ -6,7 +6,6 @@ import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS, SCENE_DEFAUT } from "@/lib/v2/scenes";
 import { nouveautes } from "@/lib/jeux/espace";
 import { sansDoublon } from "@/lib/formats";
-import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
@@ -14,11 +13,11 @@ import IcoV2 from "@/components/v2/IcoV2";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kwélafé" };
 
-const PORTAILS = [
-  { href: "/nouveau/lecture", nom: "Lecture", image: "/kwelafe/portes/porte-lire.webp", couleur: COULEURS.vert },
-  { href: "/nouveau/jeux", nom: "Jeux", image: "/kwelafe/portes/porte-jouer.webp", couleur: COULEURS.ocre },
-  { href: "/nouveau/apprendre", nom: "Apprendre", image: "/kwelafe/portes/porte-apprendre.webp", couleur: COULEURS.prune },
-  { href: "/nouveau/enfants", nom: "Enfants", image: "/kwelafe/portes/porte-famille.webp", couleur: COULEURS.vegetal },
+const PORTES = [
+  { href: "/nouveau/lecture", nom: "Lire", texte: "Histoires et livres", image: "/kwelafe/portes/porte-lire.webp", classe: "lire" },
+  { href: "/nouveau/jeux", nom: "Jouer", texte: "Défis et jeux péi", image: "/kwelafe/portes/porte-jouer.webp", classe: "jouer" },
+  { href: "/nouveau/apprendre", nom: "Apprendre", texte: "Le créole, jour après jour", image: "/kwelafe/portes/porte-apprendre.webp", classe: "apprendre" },
+  { href: "/nouveau/enfants", nom: "Enfants", texte: "Un coin pour eux", image: "/kwelafe/portes/porte-famille.webp", classe: "enfants" },
 ];
 
 export default async function AccueilV2() {
@@ -28,41 +27,74 @@ export default async function AccueilV2() {
   const commences = progs.length;
   const finis = progs.filter((p) => p.termine).length;
   const zordi = zordiDuJour();
+  const dateJour = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Indian/Reunion" }).toUpperCase();
   // Le livre en cours : la dernière progression qui n'est pas finie
   const encours = progs.find((p) => !p.termine);
   const livre = encours ? livres.find((l) => l.id === encours.livre_id) : undefined;
 
   return (
     <>
-      <div className="v2-entete">
-        <Link href="/nouveau" className="v2-marque" aria-label="Kwélafé, accueil">
+      <section className="v2-imm-bloc">
+        <div className="v2-imm-hero">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-kw-rond.png" alt="Kwélafé" width={60} height={60} />
-        </Link>
-        <div style={{ display: "flex", gap: 9, alignItems: "center" }}>
-          <Link href="/nouveau/mon-espace" aria-label="Mon espace">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="v2-avatar" src="/pictos/avatars/avatar-paille-en-queue.webp" alt="" width={40} height={40} />
-          </Link>
-          <Link href="/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
-        </div>
-      </div>
-
-      <div className="v2-bandeau v2-hero v2-hero-accueil" style={{ marginTop: 12 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/visuels/accueil-reunion.webp" alt="" width={820} height={210} loading="eager" fetchPriority="high" decoding="async" style={{ height: 210 }} />
-        <div className="v2-hero-texte">
-          <span>LA RÉUNION, À PARTAGER</span>
-          <h1>Explore La Réunion : lis, joue, découvre.</h1>
-          <p>Une seule application pour découvrir nos histoires, nos jeux et notre culture.</p>
-          <div className="v2-hero-actions">
-            <Link href="/nouveau/lecture" className="v2-hero-bt v2-hero-bt-plein">Lire</Link>
-            <Link href="/nouveau/jeux" className="v2-hero-bt">Jouer</Link>
+          <img src="/visuels/accueil-reunion.webp" alt="" width={1280} height={720} loading="eager" fetchPriority="high" decoding="async" />
+          <div className="v2-imm-voile" aria-hidden="true" />
+          <div className="v2-imm-haut">
+            <Link href="/nouveau" className="v2-imm-marque" aria-label="Kwélafé, accueil">Kwélafé</Link>
+            <div className="v2-imm-actions">
+              <Link href="/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
+              <Link href="/nouveau/mon-espace" className="v2-imm-avatar" aria-label="Mon profil">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/pictos/avatars/avatar-paille-en-queue.webp" alt="" width={40} height={40} />
+              </Link>
+            </div>
+          </div>
+          <div className="v2-imm-texte">
+            <span>{dateJour}</span>
+            <h1>{session.prenom ? `Bonjour, ${session.prenom}` : "Bonjour !"}</h1>
           </div>
         </div>
-      </div>
 
-      <section className="v2-section" style={{ marginTop: 0 }}>
+        {livre ? (
+          <div className="v2-imm-reprise">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={urlCouverture(livre.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={56} height={76} />
+            <div className="v2-imm-reprise-corps">
+              <small>REPRENDRE MA LECTURE</small>
+              <b>{titreLivreAffiche(livre)}</b>
+              <div className="v2-imm-jauge"><i style={{ width: `${Math.max(3, Math.min(100, encours!.pourcentage))}%` }} /></div>
+            </div>
+            <Link href={`/lire/${livre.slug}`} className="v2-imm-lecture" aria-label={`Continuer : ${titreLivreAffiche(livre)}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#17331f" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </Link>
+          </div>
+        ) : (
+          <div className="v2-imm-reprise">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/kwelafe/portes/porte-lire.webp" alt="" width={56} height={56} style={{ objectFit: "contain" }} />
+            <div className="v2-imm-reprise-corps">
+              <small>POUR COMMENCER</small>
+              <b>Choisis une première histoire</b>
+            </div>
+            <Link href="/nouveau/lecture" className="v2-imm-lecture" aria-label="Voir les livres">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#17331f" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </Link>
+          </div>
+        )}
+
+        <div className="v2-imm-portes">
+          {PORTES.map((p) => (
+            <Link key={p.href} href={p.href} className={`v2-imm-porte v2-imm-${p.classe}`}>
+              <b>{p.nom}</b>
+              <span>{p.texte}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.image} alt="" width={96} height={96} loading="eager" />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="v2-section">
         <div className="v2-section-tete">
           <h2>Aujourd&apos;hui sur Kwélafé</h2><i />
         </div>
@@ -70,29 +102,6 @@ export default async function AccueilV2() {
 
       <Bande href="/gratuit" nom={zordi.titre} sous={zordi.eyebrow}
         image="/kwelafe/bandeaux/bandeau-decouvrir.webp" couleur={COULEURS.brun} chargement="eager" />
-
-      <div className="v2-scenes v2-anime" style={{ gap: 13 }}>
-        {PORTAILS.map((p) => (
-          <Scene key={p.href} href={p.href} nom={p.nom} image={p.image} couleur={p.couleur} picto haute chargement="eager" />
-        ))}
-      </div>
-
-      {livre && (
-        <div className="v2-reprise" style={{ marginTop: 16 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urlCouverture(livre.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={104} height={82}
-            style={{ objectFit: "cover" }} />
-          <div className="v2-reprise-corps">
-            <div style={{ display: "flex", gap: 9 }}>
-              <div><h2 style={{ fontSize: 18 }}>Reprendre ma lecture</h2><small>{titreLivreAffiche(livre)}</small></div>
-            </div>
-            <div className="v2-jauge"><i><b style={{ width: `${Math.max(2, Math.min(100, encours!.pourcentage))}%` }} /></i><span>{Math.round(encours!.pourcentage)} %</span></div>
-            <Link href={`/lire/${livre.slug}`} className="v2-bouton" style={{ marginTop: 10 }}>
-              Lire<IcoV2 n="fleche" t={13} c="#fff" />
-            </Link>
-          </div>
-        </div>
-      )}
 
       {neufs.length > 0 && (
         <section className="v2-section">
