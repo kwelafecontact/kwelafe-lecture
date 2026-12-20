@@ -58,6 +58,12 @@ export default async function PortailLecture() {
       <HeroSection photo="/kwelafe/lieux-photos/salazie.webp" ton="brume" surtitre="LA BIBLIOTHÈQUE PÉI"
         titre="Des histoires qui sentent l'île" sous="Dans la brume de Salazie, un livre t'attend." retour="/nouveau" />
       <main className="v2-lecture">
+        <nav className="lire-puces" aria-label="Aller à">
+          <a href="#v2-lire-offert" style={{ ["--c" as never]: "#d9921b" }}>Offert</a>
+          <a href="#v2-livres-interactifs" style={{ ["--c" as never]: "#1f8a5b" }}>Interactifs</a>
+          <a href="#v2-livres-recents" style={{ ["--c" as never]: "#b84a36" }}>Nouveautés</a>
+          <a href="#v2-rayons" style={{ ["--c" as never]: "#365a9a" }}>Par envie</a>
+        </nav>
 
         <section className="v2-lecture-decouverte" aria-labelledby="v2-lire-offert">
           <div className="v2-lecture-decouverte-texte">

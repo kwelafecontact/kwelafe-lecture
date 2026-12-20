@@ -557,3 +557,49 @@
 /* ===== Portail Île ===== */
 .v2 .v2-ile-portail { padding-bottom: 96px; }
 .v2 .v2-ile-portail .v2-scenes { margin-top: var(--e4); }
+
+/* ===== Lire : interface colorée et cohérente (φ) ===== */
+.v2 .v2-lecture { padding: var(--e4) var(--e3) 96px; display: flex; flex-direction: column; gap: var(--e5); }
+.v2 .v2-lecture > section, .v2 .v2-lecture > nav { margin-top: 0; }
+.v2 .lire-puces { display: flex; gap: var(--e2); overflow-x: auto; scrollbar-width: none; margin-top: calc(-1 * var(--e2)); }
+.v2 .lire-puces a { flex: 0 0 auto; padding: var(--e2) var(--e3); border-radius: 999px; background: var(--c); color: #fff; font: 800 var(--t-s) var(--v2-corps, sans-serif); letter-spacing: .02em; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+.v2 .lire-puces a:active { transform: scale(.96); }
+/* Bloc offert : doré */
+.v2 .v2-lecture-decouverte { background: linear-gradient(135deg, #fff1cf 0%, #ffe3a3 100%); border: 0; border-radius: var(--r3); padding: var(--e4); box-shadow: 0 10px 28px rgba(217,146,27,.25); }
+.v2 .v2-lecture-eyebrow { color: #9a5b00; }
+.v2 .v2-lecture-action { background: #b84a36; border-radius: 999px; }
+.v2 .v2-lecture-action:hover { background: #9c3b29; }
+.v2 .v2-lecture-lien { color: #9a5b00 !important; }
+.v2 .v2-lecture-decouverte-image { border-radius: var(--r1); box-shadow: 0 8px 20px rgba(0,0,0,.22); }
+/* Têtes de section : même motif, une couleur par bloc */
+.v2 .v2-lecture-section-tete { align-items: center; }
+.v2 .v2-lecture-section-tete h2, .v2 .v2-lecture-rayons h2 { position: relative; padding-left: var(--e3); font: 800 var(--t-l) var(--v2-titre, Georgia, serif); color: #18432d; letter-spacing: -.02em; }
+.v2 .v2-lecture-section-tete h2::before, .v2 .v2-lecture-rayons h2::before { content: ""; position: absolute; left: 0; top: 12%; bottom: 12%; width: 5px; border-radius: 5px; background: var(--b, #b84a36); }
+.v2 .v2-lecture-section-tete a { padding: var(--e1) var(--e2); border-radius: 999px; background: color-mix(in srgb, var(--b, #b84a36) 14%, #fff); color: var(--b, #b84a36); }
+/* Interactifs : vert profond, couvertures claires */
+.v2 .v2-lecture-interactifs { --b: #1f8a5b; background: linear-gradient(160deg, #1f6b4a 0%, #0f3b2a 100%); border-radius: var(--r3); padding: var(--e4); color: #fff; }
+.v2 .v2-lecture-interactifs h2, .v2 .v2-lecture-interactifs strong { color: #fff; }
+.v2 .v2-lecture-interactifs h2::before { background: #ffd98a; }
+.v2 .v2-lecture-interactifs-sur { color: #ffd98a; }
+.v2 .v2-lecture-interactifs > p { color: #d6ecdf; }
+.v2 .v2-lecture-interactifs .v2-lecture-section-tete a { background: rgba(255,255,255,.16); color: #fff; }
+.v2 .v2-lecture-interactifs .v2-lecture-livre small { color: #b8dcc8; }
+/* Nouveautés : brique */
+.v2 .v2-lecture-nouveautes { --b: #b84a36; }
+/* Couvertures : même cadre partout */
+.v2 .v2-lecture-livres { gap: var(--e3); margin-top: var(--e3); }
+.v2 .v2-lecture-livre img { height: auto; aspect-ratio: 1 / 1.45; object-fit: cover; border-radius: var(--r1); background: #fffefa; box-shadow: 0 8px 18px rgba(15,59,42,.22); transition: transform .2s ease; }
+.v2 .v2-lecture-livre:active img { transform: scale(.97); }
+.v2 .v2-lecture-livre strong { font-size: var(--t-s); }
+/* Par envie : bleu */
+.v2 .v2-lecture-rayons { --b: #365a9a; }
+.v2 .v2-lecture-rayons .v2-anime { display: grid; gap: var(--e2); margin-top: var(--e3); }
+.v2 .v2-lecture-liens a { border-radius: var(--r2); background: #fff7e6; border: 1px solid #f0d9a8; color: #18432d; font-weight: 700; }
+@media (max-width: 560px) { .v2 .v2-lecture-livres { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v2 .v2-lecture-decouverte { padding: var(--e3); } }
+@media (min-width: 700px) { .v2 .v2-lecture { padding-left: var(--e4); padding-right: var(--e4); } .v2 .v2-lecture-rayons .v2-anime { grid-template-columns: 1fr 1fr; } }
+.v2 .v2-lecture { gap: var(--e4); }
+.v2 .v2-lecture > * { min-width: 0; max-width: 100%; }
+.v2 .v2-lecture-section-tete a { white-space: nowrap; flex: 0 0 auto; }
+.v2 .v2-lecture-interactifs .v2-lecture-section-tete h2::before { left: 0; }
+.v2 .v2-lecture-interactifs .v2-lecture-section-tete > div { padding-left: 0; }
+.v2 .v2-lecture .v2-lecture-livres { gap: var(--e3) !important; column-gap: var(--e3) !important; }
