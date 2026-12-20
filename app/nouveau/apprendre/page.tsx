@@ -3,7 +3,7 @@ import { contexte } from "@/lib/contexte";
 import { unites } from "@/lib/apprendre";
 import { RAYONS_APPRENDRE } from "@/lib/v2/scenes";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
-import Entete from "@/components/v2/Entete";
+import HeroSection from "@/components/v2/HeroSection";
 import BarreBasse from "@/components/v2/BarreBasse";
 import JaugeApprendre from "@/components/v2/JaugeApprendre";
 import IcoV2 from "@/components/v2/IcoV2";
@@ -18,14 +18,9 @@ export default async function PortailApprendre() {
 
   return (
     <>
-      <Entete titre="Apprendre" />
+      <HeroSection photo="/kwelafe/lieux-photos/cilaos.webp" ton="brume" surtitre="APPRENDRE LE PÉI"
+        titre="Un peu de péi, chaque jour" sous="Écoute, joue et découvre à ton rythme." retour="/nouveau" />
       <main className="v2-apprendre">
-        <div className="v2-apprendre-intro">
-          <p>La Réunion à découvrir</p>
-          <h2>Un peu de péi, chaque jour.</h2>
-          <span>Écoute, joue et découvre à ton rythme.</span>
-        </div>
-
         <section className="v2-cours" aria-labelledby="titre-creole">
           <div className="v2-cours-tete">
             <div>
