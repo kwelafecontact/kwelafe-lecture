@@ -169,7 +169,8 @@ function chargerImages() {
 }
 const spriteImage = (n, larg, ancre) => { const m = new THREE.SpriteMaterial({ map: IMG[n].t, transparent: true, fog: false }), sp = new THREE.Sprite(m); sp.center.set(.5, ancre); sp.scale.set(larg, larg * IMG[n].r, 1); return sp; };
 async function preparerDecor() {
-  try { await chargerImages(); } catch (e) {}
+  /* les images ne doivent jamais bloquer le démarrage : au bout de 3 s, le jeu part sans elles */
+  try { await Promise.race([chargerImages(), new Promise(ok => setTimeout(ok, 3000))]); } catch (e) {}
   if (/[?&]decor=0/.test(location.search)) return;
   try { const M = await import('./decor.js'); let T = null; if (renderer.isWebGPURenderer && THREE.MeshBasicNodeMaterial) { try { T = await import('../commun/three.tsl.js'); } catch (e) { T = null; } } DECOR = M.creer(THREE, T); $('#etat3d').textContent += ' + décor' + (T ? ' TSL' : ''); }
   catch (e) { DECOR = null; console.warn('décor indisponible', e); }
