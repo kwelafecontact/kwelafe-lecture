@@ -553,3 +553,7 @@
 .v2 .v2-creole-livres h2 { margin: 0 0 var(--e3); font: 800 var(--t-l) var(--v2-titre, Georgia, serif); color: #18432d; }
 .v2 .v2-creole-rang { display: flex; gap: var(--e3); overflow-x: auto; padding-bottom: var(--e2); scroll-snap-type: x proximity; }
 .v2 .v2-creole-rang .v2-couv { flex: 0 0 110px; scroll-snap-align: start; }
+
+/* ===== Portail Île ===== */
+.v2 .v2-ile-portail { padding-bottom: 96px; }
+.v2 .v2-ile-portail .v2-scenes { margin-top: var(--e4); }
