@@ -3,6 +3,8 @@
 export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string; fond: string; image?: string };
 
 export const JEUX_3D: Jeu3D[] = [
+  // 20/12/2026 : « Une kaz lontan » (cuisine immersive : moulin à maïs, moulin à café, grègue). Source : kwelafe-game-studio / projet KW-Immersion V0.14. Absent de lib/jeux/publies.ts : visible du seul éditeur. Pour l'ouvrir au public : ajouter "3d:kaz-lontan" à JEUX_PUBLIES.
+  { id: "kaz-lontan", titre: "Une kaz lontan", image: "/jeux-3d/kaz-lontan/vignette.webp", accroche: "Entre dans une cuisine d'autrefois : moud le maïs, moud le café et prépare-le dans la grèg, comme nos gramoun.", emoji: "☕", fond: "linear-gradient(135deg,#7a4a22,#c9a24a)" },
   // 15/12/2026 : Kwélafé Éducation (cours pour les écoles, premier cours : Les abeilles de La Réunion). Outil, pas un jeu. Absent de lib/jeux/publies.ts : visible du seul éditeur.
   // Les deux dossiers viennent de kwelafe-game-studio (jeux/education, jeux/cours-abeilles et jeux/cours-volcan) ; non testé sur iPhone/iPad.
   { id: "education", titre: "Kwélafé Éducation", image: "/jeux-3d/education/vignette.webp", accroche: "Des cours interactifs sur La Réunion pour le cycle 3. Dix cours : Les abeilles, Histoire de l'île, Le volcan, Habiter La Réunion, Le peuplement, Les gestes qui protègent, La biodiversité, L'eau, Les cyclones et Le lagon et les récifs coralliens, avec schémas en 2D, fiches enseignant et évaluation avant/après. Outil pour les écoles, pas un jeu.", emoji: "🐝", fond: "linear-gradient(135deg,#2f6f4f,#1f2d3a 60%,#e8a317)" },
