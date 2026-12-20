@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:volkan-la-pete": { date: "2026-12-20T12:46:00+01:00", pr: null },
   "3d:memory-lontan-studio": { date: "2026-12-18T00:30:00+01:00", pr: null },
   "3d:tapis-mendiant-2": { date: "2026-12-18T00:07:00+01:00", pr: null },
   "3d:guirlandes-fleurs": { date: "2026-12-17T09:25:00+01:00", pr: null },
@@ -29,7 +30,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:volcan-alerte": { date: "2026-12-14T02:00:00+01:00", pr: null },
   "3d:frise-ile": { date: "2026-12-14T01:59:00+01:00", pr: null },
   "3d:labos-pei": { date: "2026-12-13T01:49:00+01:00", pr: null },
-  "3d:volkan-la-pete": { date: "2026-12-12T22:15:00+01:00", pr: null },
   "3d:pourquoi-enfants": { date: "2026-12-11T02:03:00+01:00", pr: null },
   "3d:defrichage-pei": { date: "2026-12-10T13:05:00+01:00", pr: null },
   "3d:ti-zan-pei": { date: "2026-12-07T10:59:00+01:00", pr: null },
