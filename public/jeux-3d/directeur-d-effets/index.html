@@ -1647,6 +1647,58 @@ recette.life = 0;                                                              /
   </script>
 </section>
 
+<section class="band" id="tsl">
+  <h2>Matériaux TSL : eau, lave, feu, pluie, brume, tôle et feuillage</h2>
+  <p class="sous">Le module <code>KwFX_TSL</code> range dans le cœur quatorze matériaux écrits en TSL, le langage de shaders de three.js : le même code tourne en WebGPU et en WebGL2. Sept scènes à essayer, avec un décor modelé dans Blender, le ciel de l’île selon l’heure, le vent et la pluie. Sans WebGPU (Safari avant iOS 26), le jeu garde ses matériaux habituels. Non testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-tsl="lagon">Lagon</button>
+    <button class="b" type="button" data-tsl="plage">Sable noir</button>
+    <button class="b" type="button" data-tsl="volcan">Coulée de lave</button>
+    <button class="b" type="button" data-tsl="cascade">Cascade</button>
+    <button class="b" type="button" data-tsl="kaz">Kaz sous la pluie</button>
+    <button class="b" type="button" data-tsl="hauts">Brume des Hauts</button>
+    <button class="b" type="button" data-tsl="veillee">Veillée</button>
+    <button class="b" type="button" data-tsl-h="12.5">Jour</button>
+    <button class="b" type="button" data-tsl-h="18.1">Coucher du soleil</button>
+    <button class="b" type="button" data-tsl-h="21">Nuit</button>
+    <button class="b" type="button" data-tsl-q="1">Qualité légère</button>
+    <button class="b" type="button" data-tsl-q="2">Qualité normale</button>
+    <button class="b" type="button" data-tsl-q="4">Qualité riche</button>
+    <span id="tslEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="tslCadre" src="jeux/kwfx-tsl-labo/index.html" title="Labo des matériaux TSL" loading="lazy" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#7ec4dc"></iframe>
+  <p class="sous"><a href="jeux/kwfx-tsl-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-TSL.md">Mode d’emploi et limites</a></p>
+  <pre id="tslCode">// le jeu a déjà son rendu par KwFX_WEBGPU.choisirRendu() ; kwelafe-fx-tsl.js chargé (option « tsl » du Cœur)
+const T = await import('../commun/three.tsl.js');
+const tsl = KwFX_TSL.creer({ THREE, T, renderer, qualite: 2 });       // null sans WebGPURenderer
+const mer = tsl ? tsl.eau({ vagues: 0.05 }) : null;                     // poser le fond de sable avant l'eau
+merMesh.material = mer ? mer.materiau : materiauDOrigine;               // toujours garder l'ancien
+const c = tsl && tsl.heure(18.1);                                       // soleil et ciel de l'île : c.direction, c.couleur, c.intensite
+// à chaque image : if (tsl) tsl.maj(tempsDuJeu);
+// la météo du jeu règle le vent et la pluie : palmes.regler({ vent }), toit.regler({ gouttes })</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('tslCadre'), et = document.getElementById('tslEtat');
+    function labo() { try { return fr.contentWindow && fr.contentWindow.KwTslLabo; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(); et.textContent = 'Rendu ' + e.mode + (e.tsl ? ' · TSL actif, qualité ' + e.qualite + ' (' + e.octaves + ' octave' + (e.octaves > 1 ? 's' : '') + ') · ' + e.materiaux.length + ' matériaux dans la scène' : ' · TSL indisponible : matériaux d’origine');
+    }
+    document.querySelectorAll('#tsl [data-tsl],#tsl [data-tsl-h],#tsl [data-tsl-q]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        var grp = b.dataset.tsl ? '[data-tsl]' : b.dataset.tslH ? '[data-tsl-h]' : '[data-tsl-q]';
+        if (b.dataset.tsl) { L.regler({ scene: b.dataset.tsl }); document.querySelectorAll('#tsl [data-tsl-h]').forEach(function (x) { x.classList.remove('ok'); }); }
+        else if (b.dataset.tslH) L.regler({ heure: +b.dataset.tslH }); else L.regler({ qualite: +b.dataset.tslQ });
+        document.querySelectorAll('#tsl ' + grp).forEach(function (x) { x.classList.toggle('ok', x === b); });
+        setTimeout(dire, 300);
+      });
+    });
+    window.KwDirecteurTsl = { labo: labo };
+  })();
+  </script>
+</section>
+
 <section class="band" id="textures">
   <h2>Textures : les matières de La Réunion</h2>
   <p class="sous">Le labo KwFX Textures (module <code>KwFX_TEXTURES</code>) fabrique sur l’appareil 67 matières sans couture (basalte, lave cordée, sable noir, eau du lagon, tôle de kaz, peau de letchi, canne…) en neuf familles, contrôle le raccord et la répétition, et compare la mosaïque simple au hex-tiling qui casse l’effet de damier. Choisis un biome et une matière, passe de la mosaïque simple au hex-tiling et regarde le sol défiler dans le cadre. Mesuré dans Chromium seulement, pas encore sur iPhone ni iPad.</p>
@@ -12662,7 +12714,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'effetsLaboCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'effetsLaboCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

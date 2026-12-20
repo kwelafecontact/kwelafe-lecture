@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Matériaux TSL · Labo KwFX TSL</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#7ec4dc;font-family:system-ui,-apple-system,sans-serif;color:#1d2b36;overflow:hidden}
+#bd{position:fixed;inset:0}#bd canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#pan{position:fixed;left:10px;top:10px;bottom:10px;width:292px;max-width:calc(100% - 20px);background:rgba(255,255,255,.93);border-radius:16px;padding:12px 14px;overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:5}
+#pan.min{bottom:auto;width:176px;height:56px;overflow:hidden}
+h1{font-size:17px;margin:0 0 2px;padding-right:88px}.sub{font-size:12px;color:#51606b;margin-bottom:6px}
+label{display:block;font-size:12px;font-weight:600;margin:7px 0 1px}
+select,input[type=range]{width:100%;min-height:40px}select{padding:7px;border-radius:8px;border:1px solid #b9c5cd;font-size:15px;background:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:0;min-height:40px}.chk input{width:22px;height:22px;flex:none}
+.rg{display:flex;gap:6px;margin:4px 0 0}.rg button{flex:1}
+button{font-size:13px;font-weight:600;border:0;border-radius:10px;padding:8px 6px;min-height:40px;background:#dfe9ef;color:#1d2b36;cursor:pointer}button.on{background:#1d6fb8;color:#fff}
+#min{position:absolute;right:8px;top:8px;background:#e8eef2;border-radius:8px;padding:4px 10px;font-size:12px;min-height:32px}
+#etat{font-size:12px;line-height:1.4;background:#f3f7f9;border-radius:10px;padding:8px;margin-top:8px;color:#34434d}
+#etat b{color:#0b5a8f}#quoi{font-size:12px;line-height:1.4;color:#34434d;margin:4px 0 0}
+#lien{position:fixed;right:10px;bottom:10px;z-index:4;font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:10px;padding:6px 10px;box-shadow:0 0 14px rgba(255,150,40,.75)}#lien a{color:#0b5a8f;text-decoration:none}
+@media(max-width:700px){#pan{width:calc(100% - 20px);bottom:auto;max-height:48%}}
+</style>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+</head><body>
+<div id="bd"></div>
+<div id="pan"><button id="min" type="button">Réduire</button>
+<h1>Matériaux TSL</h1><div class="sub">Le même code en WebGPU et en WebGL2</div>
+<label for="scene">Scène</label>
+<select id="scene">
+<option value="lagon">Lagon de l'Hermitage</option><option value="plage">Plage de sable noir</option><option value="volcan">Coulée de lave</option>
+<option value="cascade">Cascade</option><option value="kaz">Kaz sous la pluie</option><option value="hauts">Brume des Hauts</option><option value="veillee">Veillée au feu de bois</option>
+</select>
+<p id="quoi"></p>
+<div class="rg"><button type="button" data-h="12.5">Jour</button><button type="button" data-h="18.1">Coucher</button><button type="button" data-h="21">Nuit</button></div>
+<label for="heure">Heure : <span id="vHeure"></span></label><input type="range" id="heure" min="0" max="24" step=".1" value="12.5">
+<label for="vent">Vent : <span id="vVent"></span></label><input type="range" id="vent" min="0" max="1" step=".05" value=".4">
+<label for="pluie">Pluie : <span id="vPluie"></span></label><input type="range" id="pluie" min="0" max="1" step=".05" value="0">
+<label for="force"><span id="nForce">Réglage</span> : <span id="vForce"></span></label><input type="range" id="force" min="0" max="1" step=".05" value=".7">
+<label for="q">Qualité</label>
+<select id="q"><option value="0">0 : très léger</option><option value="1">1 : léger</option><option value="2" selected>2 : normal</option><option value="3">3 : riche</option><option value="4">4 : le plus riche</option></select>
+<div class="chk"><input type="checkbox" id="eclat" checked><label for="eclat" style="margin:0;font-weight:400">Éclat (lave, flamme et letchi rayonnent)</label></div>
+<div class="chk"><input type="checkbox" id="meteo"><label for="meteo" style="margin:0;font-weight:400">Météo vivante (elle règle l'heure, le vent, la pluie)</label></div>
+<div class="chk"><input type="checkbox" id="pause"><label for="pause" style="margin:0;font-weight:400">Pause</label></div>
+<div id="etat" aria-live="polite">Chargement…</div>
+</div>
+<div id="lien"><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-webgpu.js"></script>
+<script src="kwelafe-fx-tsl.js"></script>
+<script src="kwelafe-fx-meteo.js"></script>
+<script src="modeles/decor-data.js"></script>
+<script type="module">
+/* Labo KwFX TSL v1.1 : sept scènes, une à la fois. Outil, pas un jeu. Les animations ne tiennent pas compte de « Réduire les animations ». */
+const $ = s => document.querySelector(s), bd = $('#bd'), Q = location.search;
+$('#min').onclick = () => { $('#pan').classList.toggle('min'); $('#min').textContent = $('#pan').classList.contains('min') ? 'Ouvrir' : 'Réduire'; cadrer(); };
+
+/* ---------- rendu ---------- */
+let r;
+if (/[?&]forcegl=1/.test(Q)) {   /* essai : WebGPURenderer sur son backend WebGL2 (les nœuds TSL marchent aussi là) */
+  const T0 = await import('../commun/three.webgpu.js'), c = document.createElement('canvas'); bd.appendChild(c);
+  const rr = new T0.WebGPURenderer({ canvas: c, antialias: true, forceWebGL: true }); await rr.init();
+  r = { THREE: T0, renderer: rr, canvas: c, mode: 'WebGL2 (WebGPURenderer, forcé)' };
+} else r = await KwFX_WEBGPU.choisirRendu({ conteneur: bd, options: { antialias: true }, importerWebGPU: () => import('../commun/three.webgpu.js'), importerWebGL: () => import('../commun/three.module.js') });
+const THREE = r.THREE, renderer = r.renderer, GPU = !!renderer.isWebGPURenderer;
+let T = null; try { T = await import('../commun/three.tsl.js'); } catch (e) { T = null; }
+try { renderer.toneMapping = /[?&]ton=agx/.test(Q) ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;   /* ACES : couleurs franches des tropiques ; ?ton=agx pour comparer */ } catch (e) { /* étalonnage absent */ }
+try { renderer.shadowMap.enabled = !/[?&]ombres=0/.test(Q); renderer.shadowMap.type = THREE.PCFShadowMap; } catch (e) { /* ombres absentes */ }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+/* ---------- décor de Blender ---------- */
+let DECOR = null;
+try {
+  const { GLTFLoader } = await import('../commun/addons/loaders/GLTFLoader.js');
+  const bin = Uint8Array.from(atob(window.KW_TSL_DECOR), c => c.charCodeAt(0));
+  DECOR = (await new Promise((ok, non) => new GLTFLoader().parse(bin.buffer, '', ok, non))).scene;
+} catch (e) { console.warn('décor Blender indisponible', e); }
+function modele(nom) { const o = DECOR && DECOR.getObjectByName(nom); if (!o) return new THREE.Group(); const c = o.clone(true); c.position.set(0, 0, 0); return c; }
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.1, 220);
+scene.fog = new THREE.Fog(0x9fd0e6, 28, 120);
+const hemi = new THREE.HemisphereLight(0xdff3ff, 0x4a5a4a, 0.6); scene.add(hemi);
+const soleil = new THREE.DirectionalLight(0xfff0d0, 3); scene.add(soleil, soleil.target);
+soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); Object.assign(soleil.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 60 }); soleil.shadow.bias = -0.0015; soleil.shadow.normalBias = 0.04;
+
+/* le drapeau Lo Mahavéli (dessin vectoriel de KwFX_DRAPEAU) */
+const texDrapeau = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#0014b8'; x.fillRect(0, 0, 600, 400); return c; })());
+texDrapeau.colorSpace = THREE.SRGBColorSpace;
+try { const img = new Image(); img.onload = () => { texDrapeau.image.getContext('2d').drawImage(img, 0, 0, 600, 400); texDrapeau.needsUpdate = true; }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(KwFX_DRAPEAU.svg(600)); } catch (e) { /* le fond bleu reste */ }
+
+/* ---------- les scènes ---------- */
+const INFOS = {
+  lagon:   { quoi: 'Eau à profondeur réelle, écume au bord, palmes découpées, drapeau qui flotte, letchi précieux.', force: 'Clarté de l\'eau', h: 12.5, vent: .4, pluie: 0, f: .7, cam: [2.75, 0.16, 15, 0.3, 2.3, 0.5] },
+  plage:   { quoi: 'Sable noir à paillettes d\'olivine, bande mouillée par la vague, rochers de basalte.', force: 'Vagues', h: 16.5, vent: .5, pluie: 0, f: .5, cam: [3.5, 0.22, 12, 0, 1.0, 0.5] },
+  volcan:  { quoi: 'Croûte qui se craquelle, fissures qui respirent. La pluie refroidit la coulée peu à peu, avec de la vapeur.', force: 'Lave', h: 18.4, vent: .2, pluie: 0, f: .85, cam: [0.25, 0.42, 11.5, 0, 0.5, 2.2] },
+  cascade: { quoi: 'Eau qui tombe en filets, bouillons au pied, embruns, bassin, fanjan et bananier translucides.', force: 'Débit', h: 10.5, vent: .3, pluie: 0, f: .7, cam: [0.3, 0.2, 11.5, 0, 2.2, 0] },
+  kaz:     { quoi: 'Tôle ondulée rouillée, gouttes après la pluie, sol qui fonce et brille, ronds dans les flaques.', force: 'Rouille', h: 15, vent: .3, pluie: .7, f: .5, cam: [0.5, 0.36, 10, 0, 1.3, 0] },
+  hauts:   { quoi: 'Nappes de brume qui dérivent entre les fanjans, lumière à travers les frondes.', force: 'Brume', h: 8, vent: .3, pluie: 0, f: .6, cam: [-0.3, 0.16, 10.5, 0, 1.6, 0] },
+  veillee: { quoi: 'Feu de bois et braises, fanal au verre vrai, letchi précieux, sable noir.', force: 'Feu', h: 21, vent: .15, pluie: 0, f: .8, cam: [0.4, 0.2, 5.2, 0, 0.55, 0] }
+};
+let lib = null, G = null, S = {}, cielMesh = null, sceneCiel = null, pmrem = null, envRT = null, eclat = null, Bloom = null, heureEnv = -99, pluiePlans = [];
+const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o || {}));
+const m = (x, secours) => x ? x.materiau : secours;
+const BOIS = { kw_tronc: [0x6e553a, 0.95], kw_stipe: [0x6f8a3c, 0.8], kw_bois: [0x8a6240, 0.9], kw_coco: [0x5a4424, 0.8], kw_pierre: [0x4a4744, 0.95] }, cacheBois = {};
+function habiller(obj, table) { obj.traverse(o => { if (o.isMesh) { const n = o.material && o.material.name; if (table[n]) o.material = table[n]; else if (BOIS[n]) o.material = cacheBois[n] || (cacheBois[n] = Object.assign(std(BOIS[n][0], { roughness: BOIS[n][1] }), { name: n })); o.castShadow = true; o.receiveShadow = !/kw_(palme|bananier|fanjan)/.test(n); } }); return obj; }   /* les feuilles découpées ne reçoivent pas d'ombre : leur propre ombre, non découpée, les tacherait */
+function sol(mat, larg, prof, sx, sz) { const g = new THREE.PlaneGeometry(larg, prof, sx || 1, sz || 1); g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; return o; }
+function plan(mat, w, h, x, y, z, ry) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 1, 1), mat); o.position.set(x, y, z); if (ry) o.rotation.y = ry; return o; }
+function poser(o, x, y, z, e, ry) { o.position.set(x, y, z); if (e) o.scale.setScalar(e); if (ry) o.rotation.y = ry; G.add(o); return o; }
+function rideaux() {   /* trois rideaux de pluie devant la caméra, communs à toutes les scènes */
+  if (!lib) return;
+  S.rideau = lib.pluie({ pluie: 0 });
+  [[-2, 0], [1.5, -3], [0, 3]].forEach((p, i) => { const o = plan(S.rideau.materiau, 26, 14, p[0], 6, p[1], i * 0.4); o.renderOrder = 5; G.add(o); });
+}
+function drapeau(x, y, z, e) {
+  const mt = habiller(modele('mat'), {}); poser(mt, x, y, z, e);
+  S.tissu = lib ? lib.tissu({ map: texDrapeau, largeur: 1.5 }) : null;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1, 36, 18), m(S.tissu, new THREE.MeshStandardMaterial({ map: texDrapeau, side: THREE.DoubleSide }))); fl.castShadow = true;
+  fl.position.set(x + (0.75 + 0.03) * e, y + 2.72 * e, z); fl.scale.setScalar(e); G.add(fl);
+}
+function palmier(x, y, z, e, ry) { S.palme = S.palme || (lib ? lib.vent({ feuille: 'palme', axe: 'uv', force: 0.5, couleur: 0x2f7a2c }) : null); poser(habiller(modele('palmier'), { kw_palme: m(S.palme, std(0x2f7a2c, { side: THREE.DoubleSide })) }), x, y, z, e, ry); }
+function rocher(i, x, y, z, e, ry) { S.basalte = S.basalte || (lib ? lib.roche({ type: 'basalte' }) : null); poser(habiller(modele('rocher_' + i), { kw_basalte: m(S.basalte, std(0x2a2826)) }), x, y, z, e, ry); }
+
+const FAB = {
+  lagon() {
+    S.sable = lib ? lib.roche({ type: 'sable', couleur: 0xe9dcc0, echelle: 0.5, rivage: 0.2, largeur: 1.1 }) : null;
+    const fond = new THREE.PlaneGeometry(240, 200, 120, 100); fond.rotateX(-Math.PI / 2);
+    const P = fond.attributes.position; for (let i = 0; i < P.count; i++) { const z = P.getZ(i), x = P.getX(i); P.setY(i, z < 0 ? Math.min(1.6, -z * 0.11) + Math.sin(x * 0.6) * 0.05 : -Math.min(3.5, Math.pow(z, 1.25) * 0.1) - Math.sin(x * 0.5 + z) * 0.04); } fond.computeVertexNormals();
+    const f = new THREE.Mesh(fond, m(S.sable, std(0xe9dcc0))); f.receiveShadow = true; G.add(f);
+    S.eau = lib ? lib.eau({ vagues: 0.045, profondeurMax: 1.6 }) : null;
+    const e = sol(m(S.eau, std(0x1aa7b0, { roughness: 0.15, transparent: true, opacity: 0.8 })), 240, 110, 150, 90); e.position.set(0, -0.02, 54.4); e.receiveShadow = false; G.add(e);
+    palmier(3.3, 0.42, -3.2, 1, 0.6); palmier(-4.6, 0.6, -4.6, 0.86, 2.4);
+    drapeau(0.2, 0.2, -1.6, 1);
+    rocher(0, -2.2, 0.12, -0.9, 0.9, 1); rocher(1, -1.5, -0.05, 0.6, 0.8, 2);
+    S.letchi = lib ? lib.lueur() : null; S.fruit = poser(habiller(modele('letchi'), { kw_letchi: m(S.letchi, std(0xb3122b)) }), -2.15, 0.62, -0.85, 1.5);
+  },
+  plage() {
+    S.sable = lib ? lib.roche({ type: 'sable', rivage: 0.4, largeur: 1.6 }) : null;
+    const fond = new THREE.PlaneGeometry(240, 200, 100, 90); fond.rotateX(-Math.PI / 2);
+    const P = fond.attributes.position; for (let i = 0; i < P.count; i++) { const z = P.getZ(i); P.setY(i, z < 0 ? Math.min(2.2, -z * 0.09) : -Math.min(4, z * 0.12)); } fond.computeVertexNormals();
+    const f = new THREE.Mesh(fond, m(S.sable, std(0x2a2729))); f.receiveShadow = true; G.add(f);
+    S.eau = lib ? lib.eau({ vagues: 0.1, profondeurMax: 1.1, surface: 0x2f9db5, profond: 0x06365e, clarte: 0.4 }) : null;
+    const e = sol(m(S.eau, std(0x14708a, { roughness: 0.15, transparent: true, opacity: 0.85 })), 240, 110, 150, 90); e.position.set(0, -0.02, 54.6); e.receiveShadow = false; G.add(e);
+    rocher(2, -3.4, 0.05, 0.3, 1.3, 0.4); rocher(0, 2.6, 0.02, 0.9, 1.0, 2.2); rocher(1, 3.6, 0.1, -0.6, 1.1, 1); rocher(3, -1.6, 0.1, -1.4, 1.2, 0.5);
+    palmier(-5, 0.6, -5.4, 0.95, 1.2); drapeau(1.2, 0.25, -2.6, 1);
+  },
+  volcan() {
+    S.basalte = lib ? lib.roche({ type: 'basalte', echelle: 0.9 }) : null;
+    G.add(sol(m(S.basalte, std(0x2a2826)), 260, 260, 1, 1));
+    S.lave = lib ? lib.lave() : null;
+    const c = habiller(modele('coulee'), { kw_lave: m(S.lave, std(0x3a1a10, { emissive: 0xff3a00, emissiveIntensity: 0.4 })) }); c.traverse(o => { o.castShadow = false; }); poser(c, 0, 0, -3.4, 1);
+    [[0, -3.2, 0.9, 1.4], [1, 2.8, 1.8, 1.2], [2, 4.2, -2.4, 1.3], [3, -2.1, 3.9, 1.3], [1, -4.6, -1.6, 1.0], [0, 2.3, 4.6, 0.7]].forEach((a, i) => rocher(a[0], a[1], 0.05, a[2], a[3], i * 1.3));
+    S.feuLave = new THREE.PointLight(0xff5a1e, 0, 14, 1.6); S.feuLave.position.set(0.3, 1.3, 1.2); G.add(S.feuLave);
+    S.vapeur = lib ? lib.brume({ densite: 0, monte: true, echelle: 0.6 }) : null;
+    if (S.vapeur) [[-0.6, 0.5, 0.3], [0.8, 2.6, -0.3], [0, -1.2, 0.5]].forEach((p, i) => { const o = plan(S.vapeur.materiau, 5, 4.2, p[0], 2.1, p[1], p[2]); o.renderOrder = 3; G.add(o); });
+  },
+  cascade() {
+    S.basalte = lib ? lib.roche({ type: 'basalte', echelle: 0.7 }) : null;
+    const fa = habiller(modele('falaise'), { kw_basalte: m(S.basalte, std(0x2a2826)) }); poser(fa, 0, -0.3, -2.4, 1);
+    const fond = new THREE.PlaneGeometry(200, 160, 200, 160); fond.rotateX(-Math.PI / 2); const PF = fond.attributes.position;
+    for (let i = 0; i < PF.count; i++) { const x = PF.getX(i) / 4.4, z = (PF.getZ(i) - 0.6) / 2.9, d = Math.sqrt(x * x + z * z); PF.setY(i, d < 1.15 ? -1.5 * Math.cos(Math.min(1, d / 1.15) * Math.PI / 2) : Math.sin(PF.getX(i) * 0.9) * Math.cos(PF.getZ(i) * 0.7) * 0.06); } fond.computeVertexNormals();
+    S.sol = lib ? lib.roche({ type: 'basalte', echelle: 0.5, humide: 0.45, couleur: 0x4a463f }) : null; const s0 = new THREE.Mesh(fond, m(S.sol, std(0x3b3a34))); s0.position.y = -0.3; s0.receiveShadow = true; G.add(s0);
+    S.eau = lib ? lib.eau({ vagues: 0.025, profondeurMax: 1.1, surface: 0x4fc7b4, profond: 0x0b4a56, echelle: 2.2, clarte: 0.55 }) : null;
+    const bassin = new THREE.Mesh(new THREE.CircleGeometry(3.7, 64, 0, Math.PI * 2).rotateX(-Math.PI / 2), m(S.eau, std(0x2a9d8f, { transparent: true, opacity: 0.8, roughness: 0.15 }))); bassin.position.set(0, -0.42, 0.6); bassin.scale.set(1.3, 1, 0.86); G.add(bassin);
+    S.cascade = lib ? lib.cascade() : null;
+    const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 5.1, 8, 20), m(S.cascade, std(0xdff4f8, { transparent: true, opacity: 0.75 })));
+    const P = ch.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 5.1 + 0.5; P.setZ(i, (1 - y) * (1 - y) * 0.55 + Math.sin(P.getX(i) * 3) * 0.05); } ch.geometry.computeVertexNormals();
+    ch.position.set(0, 2.45, -1.75); ch.renderOrder = 2; G.add(ch);
+    S.embruns = lib ? lib.brume({ densite: 0.5, monte: true, echelle: 0.9 }) : null;
+    if (S.embruns) [[0, -0.6, 0], [-0.5, 0.2, 0.4], [0.6, 0.5, -0.3]].forEach(p => { const o = plan(S.embruns.materiau, 4.4, 2.8, p[0], 1.2, p[1], p[2]); o.renderOrder = 3; G.add(o); });
+    S.fanjan = lib ? lib.vent({ feuille: 'fanjan', axe: 'uv', force: 0.4, couleur: 0x2c6e26 }) : null; S.bananier = lib ? lib.feuillage() : null;
+    const tf = { kw_fanjan: m(S.fanjan, std(0x2c6e26, { side: THREE.DoubleSide })), kw_bananier: m(S.bananier, std(0x3f8f2e, { side: THREE.DoubleSide })) };
+    poser(habiller(modele('fanjan'), tf), -3.6, -0.3, 0.2, 1, 0.5); poser(habiller(modele('fanjan'), tf), 3.9, -0.3, -0.6, 0.85, 2); poser(habiller(modele('bananier'), tf), 3.0, -0.3, 1.5, 0.9, 1);
+    rocher(0, -2.6, -0.2, 1.6, 0.8, 1); rocher(1, 2.1, -0.25, 2.3, 0.9, 2); rocher(3, -1.2, -0.2, 2.6, 1, 0.3);
+  },
+  kaz() {
+    S.mouille = lib ? lib.mouille({ couleur: 0x6f6257 }) : null; G.add(sol(m(S.mouille, std(0x6f6257)), 260, 260, 1, 1));
+    S.tole = lib ? lib.tole({ ondes: 16 }) : null;
+    poser(habiller(modele('abri'), { kw_tole: m(S.tole, std(0xb9c2c8, { metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide })) }), 0, 0, -0.4, 1, 1.25);
+    S.bananier = lib ? lib.feuillage() : null; const tf = { kw_bananier: m(S.bananier, std(0x3f8f2e, { side: THREE.DoubleSide })) };
+    poser(habiller(modele('bananier'), tf), -3.1, 0, 0.4, 1.05, 0.4); poser(habiller(modele('bananier'), tf), 3.2, 0, -1.6, 0.9, 2.2);
+    S.verre = lib ? lib.verre({ simple: !GPU }) : null; S.flamme = lib ? lib.feu({ force: 0.6 }) : null;
+    const fa = habiller(modele('fanal'), { kw_verre: m(S.verre, std(0xffffff, { transparent: true, opacity: 0.25 })) }); fa.traverse(o => { if (o.material && o.material.name !== 'kw_fanal') o.castShadow = false; }); poser(fa, 1.6, 0, 1.5, 2.2);
+    if (S.flamme) { const f = plan(S.flamme.materiau, 0.12, 0.22, 1.6, 0.42, 1.5); f.renderOrder = 4; G.add(f); S.flammes = [f]; }
+    S.lampe = new THREE.PointLight(0xffb060, 1.2, 6, 1.8); S.lampe.position.set(1.6, 0.5, 1.5); G.add(S.lampe);
+    rocher(1, -1.9, 0, 1.9, 0.6, 1);
+  },
+  hauts() {
+    S.mouille = lib ? lib.mouille({ couleur: 0x3f5a2b, mouille: 0.35, pluie: 0, echelle: 0.6 }) : null;
+    const fond = new THREE.PlaneGeometry(260, 220, 120, 100); fond.rotateX(-Math.PI / 2); const P = fond.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, Math.max(0, -P.getZ(i) * 0.16) + Math.sin(P.getX(i) * 0.4) * 0.15 + Math.max(0, -P.getZ(i) - 14) * 0.35 * (0.6 + 0.4 * Math.sin(P.getX(i) * 0.13))); fond.computeVertexNormals();
+    const f = new THREE.Mesh(fond, m(S.mouille, std(0x3f5a2b))); f.receiveShadow = true; G.add(f);
+    S.fanjan = lib ? lib.vent({ feuille: 'fanjan', axe: 'uv', force: 0.4, couleur: 0x2c6e26 }) : null; S.bananier = lib ? lib.feuillage() : null;
+    const tf = { kw_fanjan: m(S.fanjan, std(0x2c6e26, { side: THREE.DoubleSide })), kw_bananier: m(S.bananier, std(0x3f8f2e, { side: THREE.DoubleSide })) };
+    [[-3.2, 0.3, 1.1, 0.3], [0.6, -1.6, 1.25, 1.7], [3.6, 0.8, 0.95, 2.6], [-5.6, -3.4, 1.3, 4], [5.8, -3.8, 1.2, 5]].forEach(a => poser(habiller(modele('fanjan'), tf), a[0], Math.max(0, -a[1] * 0.16), a[1], a[2], a[3]));
+    poser(habiller(modele('bananier'), tf), -1.2, 0, 2.2, 0.8, 0.8);
+    rocher(0, 1.9, 0, 2.4, 0.7, 1); rocher(2, -6.5, 0.4, -1.5, 1.2, 2);
+    S.brume = lib ? lib.brume({ densite: 0.6 }) : null;
+    if (S.brume) [[-2, 1.5, 3.2, 0.1], [2.5, 2.1, 1.0, -0.15], [-1, 2.6, -1.4, 0.2], [3, 3.0, -4.2, 0], [-4, 3.4, -6.5, 0.1]].forEach(p => { const o = plan(S.brume.materiau, 17, 4.6, p[0], p[1], p[2], p[3]); o.renderOrder = 3; G.add(o); });
+  },
+  veillee() {
+    S.sable = lib ? lib.roche({ type: 'sable' }) : null; G.add(sol(m(S.sable, std(0x2a2729)), 260, 260, 1, 1));
+    S.braise = lib ? lib.braise() : null;
+    const fe = habiller(modele('feu'), { kw_buche: m(S.braise, std(0x1a1210, { emissive: 0xff4a10, emissiveIntensity: 0.5 })) }); poser(fe, 0, 0, 0, 1);
+    S.flamme = lib ? lib.feu() : null; S.flammes = [];
+    if (S.flamme) for (let i = 0; i < 3; i++) { const f = plan(S.flamme.materiau, 0.95, 1.35, 0, 0.72, 0, i * Math.PI / 3); f.renderOrder = 4; G.add(f); S.flammes.push(f); }
+    S.lampe = new THREE.PointLight(0xff8a3a, 6, 12, 1.7); S.lampe.position.set(0, 0.7, 0); S.lampe.castShadow = false; G.add(S.lampe);
+    S.verre = lib ? lib.verre({ simple: !GPU }) : null; S.flamme2 = lib ? lib.feu({ force: 0.55, graine: 4 }) : null;
+    const fa = habiller(modele('fanal'), { kw_verre: m(S.verre, std(0xffffff, { transparent: true, opacity: 0.25 })) }); fa.traverse(o => { o.castShadow = false; }); poser(fa, 1.25, 0.34, 0.5, 2);
+    if (S.flamme2) { const f = plan(S.flamme2.materiau, 0.11, 0.2, 1.25, 0.34 + 0.31, 0.5); f.renderOrder = 4; G.add(f); S.flammes.push(f); }
+    S.lampe2 = new THREE.PointLight(0xffc070, 0.9, 4, 1.8); S.lampe2.position.set(1.25, 0.72, 0.5); G.add(S.lampe2);
+    rocher(1, 1.25, 0.05, 0.5, 0.75, 1); rocher(0, -1.5, 0.05, 0.6, 0.7, 2); rocher(3, -1.1, 0.05, -1.3, 1.0, 0.4);
+    S.letchi = lib ? lib.lueur() : null; S.fruit = poser(habiller(modele('letchi'), { kw_letchi: m(S.letchi, std(0xb3122b)) }), -1.5, 0.5, 0.6, 1.1);
+    palmier(-3.6, 0, -3.2, 0.9, 1);
+  }
+};
+
+let nomScene = 'lagon', froid = 0, az = 0.5, el = 0.33, dist = 12, cible = new THREE.Vector3(0, 1, 0);
+function monter(nom, garderReglages) {
+  nomScene = FAB[nom] ? nom : 'lagon'; const I = INFOS[nomScene];
+  if (G) { scene.remove(G); G.traverse(o => { if (o.geometry && !o.userData.partage) o.geometry.dispose(); }); }
+  Object.keys(S).forEach(k => { const x = S[k]; if (x && x.materiau) x.materiau.dispose(); }); S = {}; froid = 0;
+  if (eclat) { eclat.liberer(); eclat = null; }
+  if (cielMesh) { sceneCiel.remove(cielMesh); cielMesh.material.dispose(); cielMesh = null; }
+  lib = KwFX_TSL.creer({ THREE, T, renderer, qualite: +$('#q').value });
+  G = new THREE.Group(); scene.add(G);
+  if (lib) {   /* le ciel : fond de scène et éclairage d'environnement */
+    S.ciel = lib.ciel(); sceneCiel = sceneCiel || new THREE.Scene();
+    cielMesh = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), S.ciel.materiau); cielMesh.frustumCulled = false; sceneCiel.add(cielMesh);
+    const dome = new THREE.Mesh(cielMesh.geometry, S.ciel.materiau); dome.frustumCulled = false; dome.renderOrder = -10; dome.userData.partage = true; dome.geometry.userData = {}; G.add(dome); dome.traverse(o => { o.userData.partage = true; });
+    scene.background = null; heureEnv = -99;
+  } else { scene.background = new THREE.Color(0x7ec4dc); scene.environment = null; }
+  FAB[nomScene](); rideaux();
+  if (!garderReglages) { $('#heure').value = I.h; $('#vent').value = I.vent; $('#pluie').value = I.pluie; $('#force').value = I.f; az = I.cam[0]; el = I.cam[1]; dist = I.cam[2]; cible.set(I.cam[3], I.cam[4], I.cam[5]); }
+  $('#scene').value = nomScene; $('#nForce').textContent = I.force; $('#quoi').textContent = I.quoi;
+  if (lib && Bloom && $('#eclat').checked) eclat = lib.eclat({ scene, camera, renderer, Bloom, force: 0.35, rayon: 0.45, seuil: 1.9 });
+  appliquer(); dire();
+}
+function dire() {
+  const e = lib && lib.etat();
+  $('#etat').innerHTML = '<b>Rendu : ' + r.mode + '</b><br>' + (lib ? 'Matériaux TSL actifs (qualité ' + e.qualite + ', ' + e.octaves + ' octave' + (e.octaves > 1 ? 's' : '') + ')' + (eclat ? ', éclat.' : '.') + (e.note ? ' ' + e.note.charAt(0).toUpperCase() + e.note.slice(1) + '.' : '') + (DECOR ? '' : ' Décor Blender absent.') : 'TSL indisponible (' + KwFX_TSL.etat().raison + ') : matériaux d\'origine.');
+}
+const hm = h => { const a = Math.floor(h), b = Math.round((h - a) * 60); return a + ' h ' + String(b).padStart(2, '0'); };
+function appliquer() {
+  const h = +$('#heure').value, v = +$('#vent').value, p = +$('#pluie').value, f = +$('#force').value;
+  $('#vHeure').textContent = hm(h); $('#vVent').textContent = v.toFixed(2); $('#vPluie').textContent = p.toFixed(2); $('#vForce').textContent = f.toFixed(2);
+  document.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.h - h) < 0.06));
+  const c = lib ? lib.heure(h) : KwFX_TSL.cielDe(h), d = c.direction, couvert = 1 - p * 0.55;
+  soleil.position.set(cible.x + d[0] * 26, cible.y + d[1] * 26, cible.z + d[2] * 26); soleil.target.position.copy(cible);
+  soleil.color.setRGB(c.couleur[0], c.couleur[1], c.couleur[2]); soleil.intensity = c.intensite * couvert;
+  hemi.color.setRGB(c.zenith[0] * 0.6 + c.horizon[0] * 0.6 + 0.1, c.zenith[1] * 0.6 + c.horizon[1] * 0.6 + 0.1, c.zenith[2] * 0.6 + c.horizon[2] * 0.6 + 0.1); hemi.intensity = c.ambiance * 0.75;
+  scene.fog.color.setRGB(c.horizon[0] * (0.75 + 0.25 * couvert), c.horizon[1] * (0.75 + 0.25 * couvert), c.horizon[2] * (0.75 + 0.25 * couvert)); scene.fog.near = 28 - p * 14; scene.fog.far = 120 - p * 60;
+  if (!lib) { scene.background.setRGB(c.horizon[0], c.horizon[1], c.horizon[2]); return; }
+  S.ciel.regler({ nuages: 0.25 + p * 0.7 });
+  if (S.rideau) S.rideau.regler({ pluie: p, penche: v * 0.35 });
+  ['palme', 'fanjan', 'bananier'].forEach(k => S[k] && S[k].regler({ vent: v }));
+  if (S.tissu) S.tissu.regler({ vent: v });
+  if (S.flamme) S.flamme.regler({ vent: v * 0.6 }); if (S.flamme2) S.flamme2.regler({ vent: v * 0.15 });
+  if (S.mouille) S.mouille.regler({ pluie: p, mouille: nomScene === 'hauts' ? 0.3 + p * 0.6 : Math.min(1, 0.15 + p * 1.4) });
+  if (nomScene === 'lagon') S.eau.regler({ clarte: f });
+  if (nomScene === 'plage') S.eau.regler({ vagues: 0.03 + f * 0.16, ecume: 0.5 + f * 0.5 });
+  if (nomScene === 'cascade') { S.cascade.regler({ debit: f }); S.embruns.regler({ densite: 0.15 + f * 0.6 }); }
+  if (nomScene === 'kaz') S.tole.regler({ rouille: f, gouttes: Math.min(1, p * 1.6) });
+  if (nomScene === 'hauts') S.brume.regler({ densite: f, vitesse: 0.5 + v * 2.5 });
+  if (nomScene === 'volcan') S.lave.regler({ quantite: f });
+  if (nomScene === 'veillee') { S.flamme.regler({ force: f }); S.braise.regler({ force: 0.25 + f * 0.75 }); }
+}
+['#heure', '#vent', '#pluie', '#force'].forEach(s => $(s).addEventListener('input', appliquer));
+document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { $('#heure').value = b.dataset.h; appliquer(); });
+$('#q').addEventListener('change', () => monter(nomScene, true)); $('#scene').addEventListener('change', () => monter($('#scene').value));
+$('#eclat').addEventListener('change', () => monter(nomScene, true));
+
+/* éclairage d'environnement : le ciel, refait seulement quand l'heure a bougé */
+async function environnement() {
+  const h = +$('#heure').value + (+$('#pluie').value) * 100;
+  if (!lib || !GPU || Math.abs(h - heureEnv) < 0.15 || /[?&]env=0/.test(Q)) return;
+  heureEnv = h;
+  try {
+    pmrem = pmrem || new THREE.PMREMGenerator(renderer);
+    const rt = pmrem.fromScene(sceneCiel, 0.02, 0.1, 400);
+    scene.environment = rt.texture; scene.environmentIntensity = 0.5; if (envRT) envRT.dispose(); envRT = rt;
+  } catch (e) { console.warn('environnement indisponible', e); heureEnv = 1e9; }
+}
+
+/* la météo vivante : une seule météo (KwFX_METEO) règle l'heure, le vent et la pluie */
+let M = null;
+$('#meteo').addEventListener('change', () => { M = null; if ($('#meteo').checked && window.KwFX_METEO) { try { M = KwFX_METEO.creer({ graine: 974, heure: +$('#heure').value, jour: 354, altitude: nomScene === 'hauts' ? 1200 : 0, cote: 'ouest', echelle: 1200 });   /* une seconde = vingt minutes de l'île */ } catch (e) { M = null; } } });
+
+function cadrer() {
+  const w = bd.clientWidth || innerWidth, h = bd.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const pan = $('#pan').classList.contains('min') ? 0 : ($('#pan').offsetWidth + 10);   /* le panneau couvre la gauche (ou le haut) : on décale l'image */
+  if (w > 700 && pan) camera.setViewOffset(w, h, -pan / 2, 0, w, h); else if (w <= 700 && pan) camera.setViewOffset(w, h, 0, -$('#pan').offsetHeight / 2, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', cadrer);
+let glisse = null, dernier = 0, tJeu = 0;
+bd.addEventListener('pointerdown', e => { glisse = [e.clientX, e.clientY]; }); addEventListener('pointerup', () => { glisse = null; }); addEventListener('pointercancel', () => { glisse = null; });
+addEventListener('pointermove', e => { if (!glisse) return; az -= (e.clientX - glisse[0]) * 0.005; el = Math.max(0.04, Math.min(1.2, el + (e.clientY - glisse[1]) * 0.004)); glisse = [e.clientX, e.clientY]; });
+bd.addEventListener('wheel', e => { dist = Math.max(3, Math.min(22, dist * (1 + Math.sign(e.deltaY) * 0.08))); e.preventDefault(); }, { passive: false });
+function viser() {
+  const d = dist * (camera.aspect < 1 ? 1.35 : 1);
+  camera.position.set(cible.x + Math.sin(az) * d * Math.cos(el), Math.max(0.25, cible.y + Math.sin(el) * d), cible.z + Math.cos(az) * d * Math.cos(el)); camera.lookAt(cible);
+}
+function vivre(dt) {
+  const p = +$('#pluie').value, f = +$('#force').value;
+  if (M) { try { M.avancer(dt); const e = M.etat(); $('#heure').value = (e.heure % 24).toFixed(1); $('#vent').value = Math.min(1, (e.rafale || e.vent || 0) / 80).toFixed(2); $('#pluie').value = Math.min(1, (e.pluie || 0) / 25).toFixed(2); appliquer(); } catch (e) { M = null; } }
+  if (S.fruit) { S.fruit.position.y += Math.sin(tJeu * 1.4) * 0.0006; S.fruit.rotation.y += dt * 0.3; }
+  if (S.flammes) S.flammes.forEach((o, i) => { if (S.flammes.length < 3 || i === S.flammes.length - 1 && S.flamme2) o.rotation.y = Math.atan2(camera.position.x - o.position.x, camera.position.z - o.position.z); });
+  if (nomScene === 'volcan' && S.lave) {   /* la pluie refroidit la coulée peu à peu ; la vapeur est forte au milieu du refroidissement */
+    froid += (p - froid) * Math.min(1, dt * 0.35);
+    S.lave.regler({ quantite: f, froid }); S.feuLave.intensity = 9 * f * (1 - froid * 0.9) * (0.9 + 0.1 * Math.sin(tJeu * 0.7));
+    S.vapeur.regler({ densite: Math.min(0.9, p * f * (1 - froid * 0.6) * 1.6) });
+  }
+  if (nomScene === 'veillee' && S.lampe) S.lampe.intensity = (1.5 + 6 * f) * (0.92 + 0.08 * Math.sin(tJeu * 2.1) * Math.sin(tJeu * 1.3));
+}
+try { Bloom = GPU && T && !/[?&]bloom=0/.test(Q) ? (await import('../commun/three-bloom.js')).default : null; } catch (e) { Bloom = null; }
+const depart = (/[?&]scene=([a-z]+)/.exec(Q) || [])[1];
+monter(depart || 'lagon'); cadrer();
+renderer.setAnimationLoop(now => {
+  const dt = dernier ? Math.min(0.05, (now - dernier) / 1000) : 0; dernier = now;
+  if (!$('#pause').checked) { tJeu += dt; if (lib) lib.maj(tJeu); vivre(dt); }
+  viser(); environnement();
+  if (eclat) eclat.rendre(); else renderer.render(scene, camera);
+});
+
+/* pour le Directeur d'effets (même origine) : régler le labo depuis la page */
+window.KwTslLabo = {
+  scenes: () => Object.keys(INFOS),
+  etat: () => ({ pret: true, mode: r.mode, tsl: !!lib, raison: KwFX_TSL.etat().raison, qualite: lib ? lib.qualite() : null, octaves: lib ? lib.etat().octaves : null, scene: nomScene, decor: !!DECOR, eclat: !!eclat,
+    heure: +$('#heure').value, vent: +$('#vent').value, pluie: +$('#pluie').value, force: +$('#force').value, pause: $('#pause').checked, materiaux: Object.keys(S).filter(k => S[k] && S[k].materiau) }),
+  regler(o) {
+    o = o || {};
+    if (o.qualite != null) $('#q').value = String(o.qualite);
+    if (o.eclat != null) $('#eclat').checked = !!o.eclat;
+    if (o.scene && o.scene !== nomScene) monter(o.scene); else if (o.qualite != null || o.eclat != null) monter(nomScene, true);
+    ['heure', 'vent', 'pluie', 'force'].forEach(k => { if (o[k] != null) $('#' + k).value = o[k]; });
+    if (o.pause != null) $('#pause').checked = !!o.pause;
+    appliquer(); return this.etat();
+  },
+  reduire(oui) { if ($('#pan').classList.contains('min') !== !!oui) $('#min').click(); }
+};
+/* pour les tests : relire une image même quand le canvas est en WebGPU (une capture d'écran ne le voit pas) */
+window.__tslLabo = {
+  mode: r.mode, lib: () => lib, t: () => tJeu,
+  async lire(w, h) {
+    const rt = GPU ? new THREE.RenderTarget(w, h) : new THREE.WebGLRenderTarget(w, h); camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix(); viser();
+    renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    const buf = GPU ? await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h) : await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h, new Uint8Array(w * h * 4)); rt.dispose(); cadrer(); return { w, h, data: Array.from(buf) };
+  }
+};
+</script>
+</body></html>
