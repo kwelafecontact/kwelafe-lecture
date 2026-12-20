@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Labo KwFX Perf</title>
+<style>
+:root{--a:#0d2a34;--acc:#ffd35a;--ink:#fff8ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 12px);background:rgba(10,20,30,.62);border-radius:14px;padding:9px 13px;font:600 13px/1.45 ui-monospace,Menlo,monospace;backdrop-filter:blur(5px);pointer-events:none;z-index:3;max-width:70vw}
+#hud b{color:var(--acc)}
+#titre{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 12px);background:rgba(10,20,30,.62);border-radius:14px;padding:9px 13px;font-weight:700;font-size:14px;backdrop-filter:blur(5px);pointer-events:none;z-index:3;text-align:right}
+#titre small{display:block;font-weight:600;font-size:11px;opacity:.8}
+#panneau{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(760px,calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));background:rgba(10,20,30,.72);border-radius:18px;padding:10px 12px;display:grid;gap:8px;backdrop-filter:blur(6px);z-index:4;max-height:46vh;overflow:auto;touch-action:pan-y}
+.ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ligne>span{flex:0 0 74px;font-size:12px;font-weight:700;opacity:.85}
+button{font:inherit;font-size:13px;font-weight:700;min-height:44px;padding:0 13px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);touch-action:manipulation}
+button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
+button.act{background:#2f7a6a;border-color:#4db39d}
+#rapport{display:none;position:fixed;inset:calc(env(safe-area-inset-top) + 56px) calc(env(safe-area-inset-right) + 14px) auto calc(env(safe-area-inset-left) + 14px);max-height:50vh;overflow:auto;background:rgba(8,16,24,.92);border-radius:14px;padding:12px;font:600 12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;z-index:6;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+@media (max-width:640px){#titre,#pied{display:none}.ligne>span{flex:0 0 100%;font-size:11px;margin-bottom:-2px}button{min-height:40px;padding:0 10px;font-size:12px}#panneau{gap:5px;padding:8px 10px}#hud{max-width:calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right))}}
+#pied{font-size:11px;opacity:.75;text-align:center;padding-top:2px}
+#pied a{color:var(--acc)}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="hud">…</div>
+<div id="titre">Labo KwFX Perf<small>Kwélafé Production</small></div>
+<div id="rapport"></div>
+<div id="panneau">
+  <div class="ligne"><span>Arbres</span><button data-g="mode" data-v="meshes">Séparés</button><button data-g="mode" data-v="instance">Instancing</button><button data-g="mode" data-v="tuiles" class="on">Tuiles + LOD</button></div>
+  <div class="ligne"><span>Densité</span><button data-g="dens" data-v="leger">Léger</button><button data-g="dens" data-v="moyen" class="on">Moyen</button><button data-g="dens" data-v="dense">Dense</button></div>
+  <div class="ligne"><span>Définition</span><button data-g="res" data-v="auto" class="on">Auto</button><button data-g="res" data-v="1">100 %</button><button data-g="res" data-v="0.75">75 %</button><button data-g="res" data-v="0.5">50 %</button></div>
+  <div class="ligne"><span>Décor</span><button data-t="part" class="on">Lucioles GPU</button><button data-t="oiseaux" class="on">Oiseaux (boids)</button><button data-t="pause">Pause caméra</button></div>
+  <div class="ligne"><span>Mesure</span><button class="act" id="bTest">Test automatique</button><button class="act" id="bCopie">Copier le rapport</button><button id="bFerme" style="display:none">Fermer</button></div>
+  <div id="pied">Le test compare les trois façons de dessiner les arbres sur CET appareil. Rien n'est envoyé nulle part. <a href="../../index.html">Studio</a> · kwelafeproduction.com</div>
+</div>
+<script src="three.min.js"></script>
+<script src="kwelafe-fx-banc.js"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = THREE, P = KwFX_PERF, B = KwFX_BANC, $ = function (id) { return document.getElementById(id); };
+  var etat = { mode: 'tuiles', dens: 'moyen', res: 'auto', part: true, oiseaux: true, pause: false, test: false };
+  var RAYONS = { leger: 5.2, moyen: 4, dense: 3.2 };
+  var canvas = $('gl'), renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight, false);
+  var scene = new T.Scene(), CIEL = 0x9fd4e8; scene.background = new T.Color(CIEL); scene.fog = new T.Fog(CIEL, 90, 300);
+  scene.add(new T.HemisphereLight(0xffffff, 0x4a6a44, 1.05)); var soleil = new T.DirectionalLight(0xfff0d0, .75); soleil.position.set(60, 90, 40); scene.add(soleil);
+  var sol = new T.Mesh(new T.PlaneGeometry(900, 900), new T.MeshLambertMaterial({ color: 0x5f9a4c })); sol.rotation.x = -Math.PI / 2; scene.add(sol);
+  var LAC = 55, lac = new T.Mesh(new T.CircleGeometry(LAC - 3, 48), new T.MeshBasicMaterial({ color: 0x2f8fb0 })); lac.rotation.x = -Math.PI / 2; lac.position.y = .05; scene.add(lac);
+  var camera = new T.PerspectiveCamera(62, innerWidth / innerHeight, .5, 420);
+  var geo = new T.ConeGeometry(1.5, 6.5, 10); geo.translate(0, 3.25, 0); var geoLoin = new T.ConeGeometry(1.5, 6.5, 4); geoLoin.translate(0, 3.25, 0);
+  var matArbre = new T.MeshLambertMaterial({ color: 0x2f7a3a });
+  var arbres = null, groupeArbres = null, tuiles = null, nbArbres = 0, rechargeMs = 0;
+
+  function bati() {
+    if (groupeArbres) { scene.remove(groupeArbres); if (tuiles) tuiles.liberer(); groupeArbres = null; tuiles = null; }
+    var t0 = performance.now();
+    var pts = P.poisson({ largeur: 400, hauteur: 400, rayon: RAYONS[etat.dens], graine: 9, accepte: function (x, y) { return Math.hypot(x - 200, y - 200) > LAC; } });
+    var insts = pts.map(function (p, i) { return { x: p[0] - 200, z: p[1] - 200, y: 0, e: .8 + (i % 7) * .08, ry: i }; });
+    nbArbres = insts.length; groupeArbres = new T.Group();
+    if (etat.mode === 'meshes') { insts.forEach(function (a) { var m = new T.Mesh(geo, matArbre); m.position.set(a.x, 0, a.z); m.scale.setScalar(a.e); groupeArbres.add(m); }); }
+    else if (etat.mode === 'instance') { var im = new T.InstancedMesh(geo, matArbre, insts.length), d = new T.Object3D(); insts.forEach(function (a, i) { d.position.set(a.x, 0, a.z); d.scale.setScalar(a.e); d.rotation.y = a.ry; d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.frustumCulled = false; groupeArbres.add(im); }
+    else { tuiles = P.instancierParTuiles(T, { geometrie: geo, materiau: matArbre, instances: insts, tuile: 30, distanceMax: 280, geometrieLoin: geoLoin, distanceLoin: 95 }); groupeArbres.add(tuiles.groupe); }
+    scene.add(groupeArbres); rechargeMs = performance.now() - t0;
+  }
+
+  // oiseaux : boids avec grille spatiale, un seul appel de dessin
+  var NB = 600, vol = P.troupeau({ n: NB, largeur: 400, hauteur: 400, graine: 3, rayonVoisin: 26, vitesseMax: 22, attraction: { x: 200, y: 200, force: .3 } });
+  var geoOiseau = new T.ConeGeometry(.55, 2, 4); geoOiseau.rotateX(Math.PI / 2);
+  var oiseaux = new T.InstancedMesh(geoOiseau, new T.MeshBasicMaterial({ color: 0xfff6e0 }), NB); oiseaux.frustumCulled = false; scene.add(oiseaux);
+  var dummy = new T.Object3D(), pasOiseaux = P.pasFixe({ pas: 1 / 30, maj: function (dt) { vol.maj(dt); } }), tVol = 0;
+  function majOiseaux(dt, t) {
+    if (!etat.oiseaux) { oiseaux.visible = false; return; } oiseaux.visible = true; pasOiseaux.avancer(dt);
+    for (var i = 0; i < NB; i++) { dummy.position.set(vol.px[i] - 200, 16 + Math.sin(i * .7 + t * 1.3) * 2, vol.py[i] - 200); dummy.rotation.set(0, Math.atan2(vol.vx[i], vol.vy[i]), 0); dummy.updateMatrix(); oiseaux.setMatrixAt(i, dummy.matrix); }
+    oiseaux.instanceMatrix.needsUpdate = true;
+  }
+  // lucioles : particules GPU, curl noise
+  var lucioles = P.particulesGPU(T, { n: 20000, centre: [0, 5, 0], rayon: 110, hauteur: 4, taille: .22, vent: 1.6, monte: .18, couleur: 0xffe7a8, couleur2: 0xffb45a, vie: 9, graine: 4 });
+  scene.add(lucioles.points);
+
+  // définition adaptative
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  var R = P.resolution({ min: .5, cibleMs: 18 }); P.lierRenderer(R, renderer);
+  lucioles.surRedim(renderer);
+  function vue() { camera.aspect = innerWidth / innerHeight; camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * (innerWidth > innerHeight ? .16 : .1)), innerWidth, innerHeight); camera.updateProjectionMatrix(); }
+  vue();
+  function redim() { renderer.setSize(innerWidth, innerHeight, false); vue(); if (R.lier) R.lier(R.echelle()); lucioles.surRedim(renderer); }
+  addEventListener('resize', redim); addEventListener('orientationchange', function () { setTimeout(redim, 250); });
+
+  // mesure
+  var durees = [], tCam = 0, derniere = 0, tHud = 0, enregistre = null;
+  function stats() { var s = B.stats(durees.slice(-90)); return s; }
+  function camera_(t) { var a = t * .09; camera.position.set(Math.cos(a) * 150, 30, Math.sin(a) * 150); camera.lookAt(0, 2, 0); }
+  function boucle(ms) {
+    requestAnimationFrame(boucle);
+    if (!derniere) { derniere = ms; return; } var dt = Math.min((ms - derniere) / 1000, .1), dtMs = ms - derniere; derniere = ms;
+    durees.push(dtMs); if (durees.length > 400) durees.shift(); if (enregistre) enregistre.push(dtMs);
+    if (etat.res === 'auto' && !etat.test) R.image(dtMs);
+    if (!etat.pause) tCam += dt; camera_(tCam);
+    if (tuiles) tuiles.maj(camera);
+    majOiseaux(dt, tCam); lucioles.points.visible = etat.part; lucioles.maj(tCam);
+    renderer.render(scene, camera);
+    if (ms - tHud > 500) { tHud = ms; hud(); }
+  }
+  function hud() {
+    var s = stats(), i = renderer.info.render, e = R.echelle(), tv = tuiles ? tuiles.stats() : null;
+    $('hud').innerHTML = (innerWidth <= 640 ? '<b>Labo KwFX Perf</b><br>' : '') + '<b>' + Math.round(s.fps) + ' i/s</b> · p95 ' + s.p95.toFixed(1) + ' ms · ' + B.verdict(s) + '<br>' + nbArbres + ' arbres · ' + i.calls + ' appels · ' + Math.round(i.triangles / 1000) + ' k triangles' + (tv ? '<br>tuiles vues ' + tv.tuilesVisibles + '/' + tv.tuiles + ' · proches ' + (tv.tuilesVisibles - tv.tuilesLoin) + ', lointaines ' + tv.tuilesLoin : '') + '<br>définition ' + Math.round(e * 100) + ' % (' + canvas.width + '×' + canvas.height + ')' + (etat.test ? '<br><b>Test en cours…</b>' : '');
+  }
+
+  // boutons
+  function fixerRes(v) { if (v === 'auto') R.fixer(null); else R.fixer(parseFloat(v)); }
+  document.querySelectorAll('button[data-g]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (etat.test) return; var g = b.dataset.g, v = b.dataset.v; etat[g] = v;
+      document.querySelectorAll('button[data-g="' + g + '"]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      if (g === 'res') fixerRes(v); else bati();
+    });
+  });
+  document.querySelectorAll('button[data-t]').forEach(function (b) { b.addEventListener('click', function () { if (etat.test) return; var k = b.dataset.t; etat[k] = !etat[k]; b.classList.toggle('on', etat[k]); }); });
+
+  // test automatique : chaque façon de dessiner les arbres, définition et décor figés pour comparer à armes égales
+  function attendre(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  var dernierRapport = '';
+  async function testAuto() {
+    if (etat.test) return; etat.test = true; var avant = { mode: etat.mode, res: etat.res, part: etat.part, oiseaux: etat.oiseaux };
+    etat.part = false; etat.oiseaux = false; R.fixer(1); var res = [];
+    for (var k = 0; k < 3; k++) {
+      etat.mode = ['meshes', 'instance', 'tuiles'][k]; bati(); await attendre(1200); enregistre = []; await attendre(4000);
+      var s = B.stats(enregistre), i = renderer.info.render; enregistre = null;
+      res.push({ mode: etat.mode, s: s, appels: i.calls, tri: i.triangles, ms: rechargeMs });
+    }
+    // décor complet en mode tuiles : lucioles + oiseaux
+    etat.mode = 'tuiles'; etat.part = true; etat.oiseaux = true; bati(); await attendre(1200); enregistre = []; await attendre(4000);
+    var sc = B.stats(enregistre), ic = renderer.info.render; enregistre = null;
+    var nom = { meshes: 'Objets séparés', instance: 'Instancing simple', tuiles: 'Tuiles + LOD' }, L = [];
+    var inf = B.infosAppareil(renderer);
+    L.push('Labo KwFX Perf ' + P.version + ' · ' + new Date().toISOString().slice(0, 16).replace('T', ' '));
+    L.push('Appareil : ' + inf.ecran + ' (ratio ' + inf.ratio + '), fenêtre ' + inf.fenetre + ', coeurs ' + (inf.coeurs || '?') + ' · ' + (inf.gpu || '?'));
+    if (/swiftshader|llvmpipe|software/i.test(String(inf.gpu))) L.push('ATTENTION : rendu logiciel, ces chiffres ne disent rien de l\'iPhone ou de l\'iPad.');
+    L.push('Arbres : ' + nbArbres + ' (densité ' + etat.dens + '), définition 100 %, sans lucioles ni oiseaux');
+    res.forEach(function (r) { L.push('  ' + nom[r.mode] + ' : ' + r.s.fps.toFixed(1) + ' i/s, p95 ' + r.s.p95.toFixed(1) + ' ms, ' + r.appels + ' appels, ' + Math.round(r.tri / 1000) + ' k triangles, construction ' + Math.round(r.ms) + ' ms (' + B.verdict(r.s) + ')'); });
+    L.push('Décor complet (Tuiles + LOD + 20 000 lucioles GPU + 600 oiseaux) : ' + sc.fps.toFixed(1) + ' i/s, p95 ' + sc.p95.toFixed(1) + ' ms, ' + ic.calls + ' appels (' + B.verdict(sc) + ')');
+    L.push('Statut : non Stable, mesure ponctuelle de quelques secondes (la chauffe de l\'appareil n\'est pas mesurée).');
+    dernierRapport = L.join('\n'); $('rapport').textContent = dernierRapport; $('rapport').style.display = 'block'; $('bFerme').style.display = '';
+    etat.mode = avant.mode; etat.part = avant.part; etat.oiseaux = avant.oiseaux; etat.res = avant.res; fixerRes(avant.res); bati(); etat.test = false;
+  }
+  $('bTest').addEventListener('click', testAuto);
+  $('bFerme').addEventListener('click', function () { $('rapport').style.display = 'none'; $('bFerme').style.display = 'none'; });
+  $('bCopie').addEventListener('click', function () {
+    var texte = dernierRapport || $('hud').innerText; function ok() { $('bCopie').textContent = 'Copié'; setTimeout(function () { $('bCopie').textContent = 'Copier le rapport'; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texte).then(ok, function () { $('rapport').textContent = texte; $('rapport').style.display = 'block'; });
+    else { $('rapport').textContent = texte; $('rapport').style.display = 'block'; }
+  });
+
+  bati(); requestAnimationFrame(boucle);
+  window.__labo = { etat: etat, R: R, rendre: function () { return renderer.info.render; }, testAuto: testAuto, rapport: function () { return dernierRapport; }, tuiles: function () { return tuiles && tuiles.stats(); } };
+})();
+</script><script src="kwelafe-fx-drapeau.js"></script>
+</body></html>

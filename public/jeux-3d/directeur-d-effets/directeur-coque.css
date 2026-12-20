@@ -1,0 +1,169 @@
+/* Coque du Directeur d'effets Kwélafé (refonte du 20 déc. 2026).
+   Une barre toujours visible, un accueil en 7 familles, un seul labo ouvert à la fois.
+   Les matières (basalte, enduit, bardeau) sont fabriquées par KwFX_TEXTURES et posées en variables CSS par directeur-coque.js.
+   Règle de KWélafé : les animations ne tiennent pas compte de « Réduire les animations ». Aucun clignotement rapide. */
+:root{
+  --kw-bleu:#0B4BB3;--kw-jaune:#F0A30A;--kw-rouge:#D61F2B;--kw-vert:#0A8F47;--kw-nuit:#1C2B48;
+  --kw-creme:#F6EFDF;--kw-encre:#17233B;--kw-lave:#15181d;
+  --kw-tex-basalte:linear-gradient(#22262d,#191c22);
+  --kw-tex-enduit:linear-gradient(#f7f0e0,#efe6d2);
+  --kw-tex-bois:linear-gradient(#7b5a3c,#5d4129);
+  --kw-barre-h:60px;--kw-nav-h:64px;
+  --kw-bord:max(16px,env(safe-area-inset-left));--kw-bord-d:max(16px,env(safe-area-inset-right));
+}
+html.kw-coque{scroll-padding-top:calc(var(--kw-barre-h) + 12px)}
+html.kw-coque body{background:var(--kw-creme) var(--kw-tex-enduit);background-size:256px 256px;padding-bottom:calc(var(--kw-nav-h) + env(safe-area-inset-bottom));min-height:100vh}
+
+/* ---------- un seul labo à la fois ---------- */
+/* Une section fermée n'est ni mise en page ni dessinée (mesuré : c'est ce qui raccourcit le démarrage). Ses scènes reprennent leur taille
+   à l'ouverture : la coque envoie alors un « resize », et le gouverneur de la page relance la scène. */
+html.kw-coque section.band:not(.kw-ouvert){display:none!important}
+html.kw-coque section.band.kw-ouvert{animation:kw-entree .35s ease-out both}
+@keyframes kw-entree{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html.kw-coque section.band{padding-left:var(--kw-bord);padding-right:var(--kw-bord-d);padding-top:14px}
+html.kw-coque section.band>h2:first-child{display:none}            /* le titre est dans la barre d'outils du labo, toujours au même endroit */
+html.kw-coque section.band .b,html.kw-coque section.band button,html.kw-coque section.band select,html.kw-coque section.band summary{min-height:44px}
+html.kw-coque section.band input[type=range]{min-height:36px}
+html.kw-coque section.band iframe{max-width:100%}
+/* le bouton flottant des réglages et les anciens liens flottants disparaissent : tout est dans « Performance » */
+html.kw-coque #kw62-btn{display:none!important}
+html.kw-coque #kw62-pan{position:static!important;display:block!important;width:auto!important;max-height:none!important;box-shadow:0 6px 22px rgba(10,20,30,.25)!important;margin:6px 0 14px}
+html.kw-coque #kw62-pan button,html.kw-coque #kw62-pan select{min-height:44px!important}
+html.kw-coque #kw62-pan label{min-height:44px!important}
+html.kw-coque #kw62-pan input[type=checkbox]{width:26px;height:26px}
+
+/* ---------- barre toujours visible ---------- */
+#kwBarre{position:sticky;top:0;z-index:9000;display:flex;align-items:center;gap:10px;min-height:var(--kw-barre-h);
+  padding:8px var(--kw-bord-d) 8px var(--kw-bord);padding-top:max(8px,env(safe-area-inset-top));
+  background:var(--kw-lave) var(--kw-tex-basalte);background-size:192px 192px;color:#fff;
+  box-shadow:0 2px 0 var(--kw-jaune),0 8px 22px rgba(8,12,18,.38)}
+#kwLogo{flex:none;display:block;background:var(--kw-creme) var(--kw-tex-enduit);background-size:128px 128px;border-radius:12px;padding:5px 10px;line-height:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 2px 8px rgba(0,0,0,.4)}
+#kwLogo img{height:34px;width:auto;display:block}
+.kw-rech{flex:1 1 170px;min-width:0;position:relative;display:block}
+#kwRecherche{width:100%;min-height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;
+  font:600 16px/1.2 Nunito,system-ui,sans-serif;padding:0 16px;outline-offset:2px}
+#kwRecherche::placeholder{color:rgba(255,255,255,.72)}
+#kwRecherche:focus{background:rgba(255,255,255,.2);border-color:var(--kw-jaune)}
+#kwNav{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#kwNav::-webkit-scrollbar{display:none}
+.kw-ong{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 12px 4px 5px;border-radius:22px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.08);color:#fff;font:800 14px/1.1 Nunito,system-ui,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;
+  transition:background .2s,border-color .2s,transform .15s}
+.kw-ong i{flex:none;width:34px;height:34px;border-radius:50%;background-color:#2b3340;background-size:100% 700%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.kw-ong.kw-maison{padding-left:12px}
+.kw-ong:active{transform:scale(.96)}
+.kw-ong[aria-current=true]{background:var(--kw-creme);color:var(--kw-encre);border-color:var(--kw-jaune)}
+.kw-ong[aria-current=true] i{box-shadow:inset 0 0 0 2px var(--kw-jaune)}
+.kw-site{flex:none;color:#fff;font:800 13px/1 Nunito,system-ui,sans-serif;text-decoration:none;padding:0 12px;min-height:44px;display:flex;align-items:center;border-radius:22px;
+  border:1px solid var(--kw-jaune);box-shadow:0 0 12px rgba(240,163,10,.55),inset 0 0 10px rgba(240,163,10,.25);animation:kw-braise 3.2s ease-in-out infinite}
+@keyframes kw-braise{0%,100%{box-shadow:0 0 10px rgba(240,163,10,.45),inset 0 0 8px rgba(240,163,10,.2)}50%{box-shadow:0 0 18px rgba(214,31,43,.6),inset 0 0 12px rgba(240,163,10,.35)}}
+
+/* les familles sont en bas, sous le pouce, sur iPhone comme sur iPad ; sur un très grand écran elles montent dans la barre */
+#kwNav{position:fixed;left:0;right:0;bottom:0;z-index:9000;justify-content:safe center;padding:8px var(--kw-bord-d) calc(8px + env(safe-area-inset-bottom)) var(--kw-bord);
+  background:var(--kw-lave) var(--kw-tex-basalte);background-size:192px 192px;box-shadow:0 -2px 0 var(--kw-jaune),0 -8px 22px rgba(8,12,18,.35)}
+@media (min-width:1500px){
+  :root{--kw-nav-h:0px}
+  #kwNav{position:static;padding:0;background:none;box-shadow:none;justify-content:flex-start}
+  .kw-rech{flex:0 1 300px}
+}
+@media (max-width:700px){.kw-site{display:none}}
+@media (max-height:480px){   /* téléphone à l'horizontale : barres plus fines */
+  :root{--kw-nav-h:54px;--kw-barre-h:52px}
+  #kwNav{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  #kwLogo img{height:30px}#kwLogo{padding:7px 9px}
+}
+@media (max-width:420px){#kwLogo img{height:30px}#kwLogo{padding:7px 7px}}
+
+/* ---------- résultats de recherche ---------- */
+#kwResultats{position:fixed;z-index:8990;left:var(--kw-bord);right:var(--kw-bord-d);top:calc(var(--kw-barre-h) + 6px + env(safe-area-inset-top));
+  max-width:760px;margin:0 auto;max-height:min(70vh,calc(100vh - var(--kw-barre-h) - var(--kw-nav-h) - 30px));overflow:auto;
+  background:#fffdf7;color:var(--kw-encre);border-radius:18px;border:2px solid var(--kw-nuit);box-shadow:0 18px 44px rgba(8,12,18,.4);padding:8px}
+#kwResultats[hidden]{display:none}
+#kwResultats p{margin:8px 10px;color:#4b556b;font:600 14px Nunito,system-ui,sans-serif}
+.kw-res{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border:0;background:none;border-radius:12px;text-align:left;cursor:pointer;
+  font:700 15px/1.25 Nunito,system-ui,sans-serif;color:var(--kw-encre)}
+.kw-res:hover,.kw-res:focus-visible{background:#f1e7cf}
+.kw-res small{display:block;font-weight:600;color:#5b6476;font-size:12.5px}
+.kw-res em{flex:none;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--kw-nuit);color:#fff}
+.kw-res em.e{background:var(--kw-rouge)}.kw-res em.m{background:var(--kw-vert)}.kw-res em.c{background:var(--kw-bleu)}
+
+/* ---------- accueil ---------- */
+.kw-vue{max-width:1280px;margin:0 auto;padding:18px var(--kw-bord-d) 8px var(--kw-bord);color:var(--kw-encre)}
+.kw-vue[hidden]{display:none}
+.kw-vue h1{font:800 clamp(26px,4.4vw,42px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0 0 6px;color:var(--kw-nuit)}
+.kw-vue h2{font:800 clamp(20px,2.6vw,26px)/1.1 "Baloo 2",system-ui,sans-serif;margin:26px 0 10px;color:var(--kw-nuit)}
+.kw-vue .kw-chapo{margin:0 0 16px;max-width:64ch;font:600 17px/1.5 Nunito,system-ui,sans-serif;color:#3a4560}
+.kw-grille{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.kw-tuile{position:relative;display:block;aspect-ratio:16/10;border-radius:22px;overflow:hidden;border:0;padding:0;cursor:pointer;text-align:left;color:#fff;text-decoration:none;
+  background:#232a36;box-shadow:0 10px 26px rgba(20,30,50,.28),inset 0 0 0 3px var(--c,var(--kw-jaune));transition:transform .2s,box-shadow .2s}
+.kw-tuile .kw-img{position:absolute;inset:3px;border-radius:19px;background-color:#2b3340;background-size:100% 700%;background-repeat:no-repeat;transition:transform .5s}
+.kw-tuile::after{content:"";position:absolute;inset:3px;border-radius:19px;background:linear-gradient(180deg,rgba(12,16,24,0) 30%,rgba(12,16,24,.55) 58%,rgba(12,16,24,.92) 100%)}
+.kw-tuile .kw-txt{position:absolute;left:16px;right:16px;bottom:13px;z-index:1}
+.kw-tuile b{display:block;font:800 clamp(21px,2.5vw,26px)/1.05 "Baloo 2",system-ui,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.kw-tuile span{display:block;margin-top:3px;font:700 14.5px/1.3 Nunito,system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.kw-tuile .kw-nb{position:absolute;z-index:1;top:13px;left:14px;font:800 12px/1 Nunito,system-ui,sans-serif;padding:6px 10px;border-radius:99px;background:var(--c,var(--kw-jaune));color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.kw-tuile:hover{transform:translateY(-3px)}.kw-tuile:hover .kw-img{transform:scale(1.05)}.kw-tuile:active{transform:scale(.98)}
+.kw-tuile.kw-labo .kw-img{background-size:100% var(--n,2600%)}
+.kw-etoile{position:absolute;z-index:2;top:8px;right:8px;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;background:rgba(12,16,24,.55);color:#fff;font-size:23px;line-height:1}
+.kw-etoile[aria-pressed=true]{color:var(--kw-jaune);background:rgba(12,16,24,.78)}
+.kw-bande{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.kw-bande .kw-tuile{flex:none;width:min(62vw,230px);scroll-snap-align:start}
+.kw-bande .kw-tuile b{font-size:18px}.kw-bande .kw-tuile span{display:none}
+.kw-vide{margin:0;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.6);border:2px dashed #c9bda2;font:600 15px/1.4 Nunito,system-ui,sans-serif;color:#4b556b}
+
+/* ---------- barre d'outils du labo : toujours la même, toujours au même endroit ---------- */
+#kwOutils{max-width:1240px;margin:0 auto;padding:14px var(--kw-bord-d) 0 var(--kw-bord);color:var(--kw-encre)}
+#kwOutils[hidden]{display:none}
+.kw-fil{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+@media (max-width:640px){.kw-fil{grid-template-columns:1fr auto}#kwTitre{grid-column:1/-1;grid-row:2}.kw-retour{justify-self:start}}
+.kw-retour{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--kw-nuit);background:#fffdf7;color:var(--kw-nuit);font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
+#kwTitre{margin:0;font:800 clamp(22px,3.4vw,32px)/1.08 "Baloo 2",system-ui,sans-serif;color:var(--kw-nuit)}
+#kwFav{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid var(--kw-nuit);background:#fffdf7;color:var(--kw-nuit);font-size:23px;cursor:pointer;line-height:1}
+#kwFav[aria-pressed=true]{background:var(--kw-jaune);border-color:#a86e00;color:#fff}
+#kwPhrase{margin:6px 0 0;font:600 15.5px/1.45 Nunito,system-ui,sans-serif;color:#3a4560;max-width:74ch}
+#kwOnglets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+#kwOnglets:empty{display:none}
+.kw-tab{flex:0 1 auto;min-height:44px;padding:0 14px;border-radius:14px 14px 4px 4px;border:2px solid #cbbf9f;border-bottom-width:4px;background:rgba(255,255,255,.55);color:#3a4560;font:800 14.5px Nunito,system-ui,sans-serif;cursor:pointer}
+.kw-tab[aria-selected=true]{background:#fffdf7;color:var(--kw-nuit);border-color:var(--kw-nuit);border-bottom-color:var(--c,var(--kw-jaune))}
+#kwCmd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 0;padding:8px;border-radius:18px;background:var(--kw-lave) var(--kw-tex-basalte);background-size:192px 192px;box-shadow:0 6px 16px rgba(10,16,24,.25)}
+#kwCmd button,#kwCmd select{min-height:46px;border-radius:14px;font:800 14.5px Nunito,system-ui,sans-serif;cursor:pointer;padding:0 14px}
+#kwCmd label{display:flex;align-items:center;gap:8px;color:#fff;font:800 13.5px Nunito,system-ui,sans-serif;padding-left:6px}
+#kwProfil{border:1px solid rgba(255,255,255,.4);background:#2a303a;color:#fff;max-width:46vw}
+#kwRecommencer{border:0;background:var(--kw-vert);color:#fff}
+#kwCopier{border:0;background:var(--kw-jaune);color:#221a05}
+#kwCmd button:active{transform:scale(.97)}
+#kwDit{flex:1 1 180px;min-width:0;margin:0;color:#ffe9b0;font:700 13.5px/1.3 Nunito,system-ui,sans-serif}
+#kwCodeVu{margin:10px 0 0;padding:12px;border-radius:14px;background:#10141b;color:#e9f0ff;font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:40vh;overflow:auto;user-select:all;-webkit-user-select:all}
+#kwCodeVu[hidden]{display:none}
+.kw-flash{outline:4px solid var(--kw-jaune)!important;outline-offset:3px;border-radius:8px;transition:outline-color 1.4s}
+
+/* ---------- pied : lien du site dans son encadré lumineux ---------- */
+#kwPied{max-width:1240px;margin:26px auto 0;padding:0 var(--kw-bord-d) 22px var(--kw-bord);text-align:center;color:#4b556b;font:600 13px/1.5 Nunito,system-ui,sans-serif}
+#kwPied a.kw-lien{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;margin:0 0 10px;border-radius:26px;text-decoration:none;color:#fff;font:800 17px "Baloo 2",system-ui,sans-serif;
+  background:var(--kw-lave) var(--kw-tex-basalte);background-size:192px 192px;border:2px solid var(--kw-jaune);animation:kw-braise 3.2s ease-in-out infinite}
+#kwPied p{margin:4px auto;max-width:78ch}
+
+/* nouvelles sections de la coque */
+#performance .kw-cartes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:10px 0}
+#performance .kw-carte{background:#fffdf7;border:2px solid #d9cdb0;border-radius:16px;padding:12px 14px;color:var(--kw-encre)}
+#performance .kw-carte b{font:800 17px "Baloo 2",system-ui,sans-serif;color:var(--kw-nuit)}
+#performance .kw-carte p{margin:4px 0 0;font:600 14px/1.45 Nunito,system-ui,sans-serif}
+
+/* lisibilité : les petites notes grises de la page passent à une taille et un contraste lisibles au doigt */
+html.kw-coque section.band .note{font-size:14.5px;line-height:1.5;color:#3f4a63}
+html.kw-coque section.band .sous{color:#3a4560}
+html.kw-coque section.band pre{font-size:13px;line-height:1.5;max-width:100%;overflow:auto}
+/* le texte d'introduction d'un labo est replié : un toucher le déplie */
+.kw-replie{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;position:relative}
+.kw-intro{cursor:pointer}
+.kw-intro.kw-replie::after{content:"Lire la suite";position:absolute;right:0;bottom:0;padding:0 2px 0 28px;font-weight:800;color:var(--kw-bleu);background:linear-gradient(90deg,rgba(246,239,223,0),#f4ecda 26px)}
+/* téléphone à l'horizontale : la barre d'outils se tasse pour laisser la scène à l'écran */
+@media (max-height:480px){
+  #kwPhrase{display:none}
+  #kwOutils{padding-top:8px}
+  #kwTitre{font-size:22px}
+  #kwOnglets{margin-top:8px}
+  #kwCmd{margin-top:8px;padding:5px}
+  .kw-vue{padding-top:10px}.kw-vue .kw-chapo{margin-bottom:10px}
+}
