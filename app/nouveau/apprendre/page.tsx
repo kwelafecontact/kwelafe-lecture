@@ -73,6 +73,11 @@ export default async function PortailApprendre() {
           <IcoV2 n="fleche" t={18} c="#18432d" />
         </Link>
 
+        <Link href="/nouveau/ile" className="v2-enfants-passerelle">
+          <div><small>COMPRENDRE ET AIMER L’ÎLE</small><strong>Découvrir La Réunion</strong><span>La carte, l’histoire, les 24 communes.</span></div>
+          <IcoV2 n="fleche" t={18} c="#18432d" />
+        </Link>
+
         <Link href="/nouveau/enfants" className="v2-enfants-passerelle">
           <div><small>À PARTAGER EN FAMILLE</small><strong>Le Coin des enfants</strong><span>Des histoires et des premiers mots en douceur.</span></div>
           <IcoV2 n="fleche" t={18} c="#18432d" />
