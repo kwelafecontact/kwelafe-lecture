@@ -4,7 +4,7 @@
    `?lavetsl=0` coupe tout. Aucun fichier d'image, aucun moteur KwFX modifié.
    Documentation Three.js consultée par Context7 (MeshStandardNodeMaterial.emissiveNode, uniform, mx_fractal_noise_float). */
 export function creer(THREE, T) {
-  const { uniform, positionWorld, positionLocal, uv, mx_fractal_noise_float, vec3, float, mix, smoothstep, abs, clamp, sin } = T;
+  const { uniform, positionWorld, positionLocal, uv, mx_fractal_noise_float, vec3, vec2, float, mix, smoothstep, abs, clamp, sin, dot, pow, normalView, positionViewDirection } = T;
   const uT = uniform(0);                       /* temps du jeu, partagé par toutes les laves */
 
   /* rampe du corps noir : braise, orange, jaune, blanc chaud */
@@ -57,5 +57,36 @@ export function creer(THREE, T) {
     return m;
   }
 
-  return { surface: surface, cone: cone, lac: lac, temps: t => { uT.value = t; } };
+  /* sol volcanique : matière d'origine (texture de basalte) avec des fissures chaudes qui s'éteignent loin du volcan */
+  function sol(base, zv) {
+    const m = new THREE.MeshStandardNodeMaterial({ map: base.map || null, color: base.color ? base.color.clone() : 0xffffff, roughness: .95 });
+    const p = vec3(positionLocal.x.mul(.45), positionLocal.z.mul(.45), 0);
+    const n = mx_fractal_noise_float(p, 1, 2, .5).mul(.5).add(.5);
+    const d = vec2(positionLocal.x, positionLocal.z.sub(zv)).length();
+    const chaleur = smoothstep(0, .07, abs(n.sub(.5))).oneMinus().mul(smoothstep(10, 2.5, d)).mul(float(.7).add(sin(uT.mul(.8).add(n.mul(6))).mul(.3)));
+    m.emissiveNode = rampe(chaleur.mul(.85)).mul(smoothstep(.02, .3, chaleur)).mul(.28);
+    return m;
+  }
+
+  /* mer : turquoise qui s'éclaircit vers la falaise, crêtes claires, éclats de soleil couchant, reflet du ciel selon l'angle, écume au pied du rocher */
+  function mer() {
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: .16, metalness: 0 });
+    const x = positionLocal.x, z = positionLocal.z, t = uT;
+    const n1 = mx_fractal_noise_float(vec3(x.mul(.5).add(t.mul(.10)), z.mul(.5).sub(t.mul(.08)), t.mul(.12)), 2, 2, .5).mul(.5).add(.5);
+    const n2 = mx_fractal_noise_float(vec3(x.mul(1.6).sub(t.mul(.22)), z.mul(1.6).add(t.mul(.17)), t.mul(.3)), 2, 2, .5).mul(.5).add(.5);
+    const prof = smoothstep(0, 7, z.add(8));
+    const eau = mix(vec3(.06, .60, .66), vec3(.01, .20, .34), prof);
+    const crete = smoothstep(.60, .86, n1.mul(.6).add(n2.mul(.4)));
+    const mer0 = mix(eau, vec3(.30, .72, .76), crete.mul(.45));
+    const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3);
+    const ciel = vec3(.98, .58, .46);
+    const ecume = smoothstep(1.2, 0, z.add(8)).mul(smoothstep(.55, .85, n2.add(sin(x.mul(2.1).add(t.mul(1.6))).mul(.12))));
+    const col = mix(mix(mer0, ciel, fres.mul(.3)), vec3(.96, .98, .96), ecume.mul(.7));
+    m.colorNode = col;
+    const eclat = smoothstep(.80, .96, n2.mul(n1).mul(1.6)).mul(float(.35).add(fres));
+    m.emissiveNode = vec3(1, .78, .5).mul(eclat).mul(.35);
+    return m;
+  }
+
+  return { sol: sol, mer: mer, surface: surface, cone: cone, lac: lac, temps: t => { uT.value = t; } };
 }
