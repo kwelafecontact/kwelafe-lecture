@@ -55,6 +55,10 @@ export default async function AccueilV2() {
           <span>LA RÉUNION, À PARTAGER</span>
           <h1>Explore La Réunion : lis, joue, découvre.</h1>
           <p>Une seule application pour découvrir nos histoires, nos jeux et notre culture.</p>
+          <div className="v2-hero-actions">
+            <Link href="/nouveau/lecture" className="v2-hero-bt v2-hero-bt-plein">Lire</Link>
+            <Link href="/nouveau/jeux" className="v2-hero-bt">Jouer</Link>
+          </div>
         </div>
       </div>
 
