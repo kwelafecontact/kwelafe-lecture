@@ -27,3 +27,10 @@ Repli en chaîne : mer WebGPU, puis mer KwFX (`eauClaire`, WebGL), puis mer dess
 Le module sait aussi relire son image (`instantane()`), car une capture d'écran ne voit pas un canvas WebGPU.
 Test : `node tests/banc-coulee/construire.cjs && node tests/coulee-webgpu-browser.cjs [webgpu|coupe|perdu] [paysage|portrait]` (partie jouée par un robot jusqu'à la mer, couleurs de la mer relues dans le GPU, avant et après l'arrivée de la lave, et les deux replis).
 Limites : mesuré seulement dans Chromium avec WebGPU logiciel (Vulkan SwiftShader), donc aucun chiffre de fluidité réel ; non testé sur iPhone ni iPad (Safari 26 gère WebGPU, les appareils plus anciens passent par le repli). Les particules restent dans la bande de mer : le panache blanc au-dessus de la mer est toujours celui de KwFX.
+
+## Mer TSL (20 décembre 2026)
+Module `lib/jeux/commun/kwmer-tsl.ts` (`creerMerTSL`, `tslActif`) : la mer sous la grille est dessinée avec les matériaux du module `KwFX_TSL` (three.js, WebGPURenderer), copié du Studio dans `public/jeux-3d/commun/kwelafe-fx-tsl.js`. Eau à profondeur réelle (turquoise au rivage, bleu au large), écume, caustiques, reflet du ciel ; quand la lave arrive, une langue de lave craquelée entre dans l'eau, avec vapeur et lueur. Même interface que la mer WebGPU.
+Chaîne de repli : mer TSL, puis mer WebGPU brute, puis mer KwFX, puis mer dessinée. `?tsl=0` coupe la mer TSL (three.js n'est alors pas chargé), `?webgpu=0` coupe les deux. three.js (2 Mo) n'est chargé que si WebGPU est présent. Sur un pilote fragile (périphérique perdu, promesses rejetées par three.js, plus de 12 s de montage), le module rend la main et le jeu passe à la mer suivante.
+Ce que la mer TSL n'a pas : les 768 particules (bulles, braises) et les anneaux de la mer WebGPU brute.
+Test : `node tests/banc-coulee/construire.cjs && node tests/coulee-webgpu-browser.cjs [tsl|webgpu|coupe|perdu] [paysage|portrait]`.
+Limites : mesuré seulement dans Chromium avec WebGPU logiciel, aucun chiffre de fluidité réel ; non testé sur iPhone ni iPad. Rendu jugé sur l'image relue dans la carte graphique, pas sur une capture d'écran.
