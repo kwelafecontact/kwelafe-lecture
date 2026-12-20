@@ -7,6 +7,7 @@ import { jourReunion } from "../../jour";
 import { PlancheAnimee, LecteurPlanches } from "../commun/unreal";
 import { chargerKwPerf, kwPerfPret, type KwPerf } from "../commun/kwperf";
 import { creerMerWebGPU, webgpuActif } from "../commun/kwmer-webgpu";
+import { creerMerTSL, tslActif } from "../commun/kwmer-tsl";
 
 void chargerKwPerf();   // KwFX Perf : pas de temps fixe (le jeu se passe de lui s'il ne vient pas)
 
@@ -239,7 +240,7 @@ class Lave implements Jeu {
   private planches = new LecteurPlanches(); private jet: PlancheAnimee | null = null;
   // Mer KwFX (eauClaire) : un vrai plan d'eau (réfraction, reflets, écume) posé sous le dessin, qu'on perce à l'endroit de la mer.
   private essaisEau = 0; private eau: any = null; private eauDiv: HTMLDivElement | null = null;
-  private eauEnCours = false; private eauWebGPU = false; private webgpuEchec = false; private mort = false;
+  private eauEnCours = false; private eauWebGPU = false; private webgpuEchec = false; private mort = false; private tslEchec = false;
   private poserEau() {
     try {
       const K = (this.c.kw as any).d, cont: HTMLElement | undefined = (this.c.kw as any).conteneur;
@@ -251,6 +252,16 @@ class Lave implements Jeu {
         cont.insertBefore(div, cont.firstChild); this.eauDiv = div; this.placerEau();
       }
       const div = this.eauDiv;
+      if (voudraWebGPU && !this.tslEchec && tslActif()) {
+        // Mer TSL (matériaux KwFX_TSL sur three.js WebGPU) : eau à profondeur réelle, langue de lave, vapeur. Au moindre échec : mer WebGPU brute.
+        this.eauEnCours = true;
+        creerMerTSL(div, { onPerte: () => { this.eau = null; this.eauWebGPU = false; this.tslEchec = true; this.essaisEau = 0; } }).then((m) => {
+          this.eauEnCours = false;
+          if (this.mort || this.eauDiv !== div) { m?.arreter(); return; }
+          if (m) { this.eau = m; this.eauWebGPU = true; this.placerEau(); } else { this.tslEchec = true; this.poserEau(); }
+        }).catch(() => { this.eauEnCours = false; this.tslEchec = true; });
+        return;
+      }
       if (voudraWebGPU) {
         // Mer WebGPU (compute shader pour les particules) ; si elle échoue ou se perd, on retombe sur la mer KwFX puis sur le dessin.
         this.eauEnCours = true;
