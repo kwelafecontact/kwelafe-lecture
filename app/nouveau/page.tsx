@@ -9,6 +9,7 @@ import { sansDoublon } from "@/lib/formats";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Scene, Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
+import HeroIle from "@/components/v2/HeroIle";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kwélafé" };
@@ -36,8 +37,7 @@ export default async function AccueilV2() {
     <>
       <section className="v2-imm-bloc">
         <div className="v2-imm-hero">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/visuels/accueil-reunion.webp" alt="" width={1280} height={720} loading="eager" fetchPriority="high" decoding="async" />
+          <HeroIle />
           <div className="v2-imm-voile" aria-hidden="true" />
           <div className="v2-imm-haut">
             <Link href="/nouveau" className="v2-imm-marque" aria-label="Kwélafé, accueil">Kwélafé</Link>
@@ -122,7 +122,7 @@ export default async function AccueilV2() {
             {aLire.map((l) => (
               <Link key={l.id} href={`/nouveau/livre/${l.slug}`} aria-label={titreLivreAffiche(l)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={120} height={168} loading="lazy" />
+                <i className="v2-couv"><img src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={120} height={194} loading="lazy" /></i>
                 <span>{titreLivreAffiche(l)}</span>
               </Link>
             ))}
