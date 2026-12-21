@@ -9,6 +9,7 @@
  *        // Sky = import('three/addons/objects/Sky.js').Sky (le ciel calculé de three.js, modèle de Preetham, avec ses nuages).
  *        // Options : sol: { nom: 'herbe', taille: 2400, maille: 3, teinte: [r, v, b], objet: <le sol du jeu, alors caché> } ou sol: false
  *        //           rayon (mètres couverts par l'ombre, 14), ombres: true, carte (côté de la carte d'ombres, 2048 ; 1024 en profil bas),
+ *        //           biaisNormal (décalage de l'ombre le long de la normale, 0,03 : pour une scène de quelques centimètres, environ 4 * rayon / carte),
  *        //           brume: [près, loin] ou false, nuages (0 à 1), exposition, lumieres: [les lampes du jeu, alors éteintes], textures: KwFX_TEXTURES
  *   P.regler({ soleil: { direction: [x, y, z] } })   // v1.1 : le jeu impose son soleil (saison, éphéméride, KwFX_OMBRES) ; soleil: null rend la main à l'heure
  *   v1.2, ombres en cascade : creer({ ..., SunLight, cascades: true | { portee: 60 } })
@@ -96,7 +97,7 @@
     G.add(soleil, voute); if (soleil.target) G.add(soleil.target);
     if (ombres) {
       soleil.castShadow = true; soleil.shadow.mapSize.set(carte, carte);
-      soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.03; soleil.shadow.radius = bas ? 2 : 3.5;
+      soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = +o.biaisNormal > 0 ? +o.biaisNormal : 0.03;   /* petite scène (un fruit, un objet) : passer biaisNormal, environ deux texels de la carte (4 * rayon / carte) */ soleil.shadow.radius = bas ? 2 : 3.5;
     }
     function poserCascades() {   /* la portée est la distance couverte depuis la caméra ; le décalage le long de la normale suit la taille du texel de la carte lointaine */
       var c = soleil.shadow.camera; c.far = portee; c.near = Math.min(0.5, portee * 0.01); c.updateProjectionMatrix();
@@ -272,6 +273,7 @@
       'Mesuré dans Chromium (rendu logiciel) seulement : le coût sur iPhone et iPad n\'est pas mesuré. profil: \'bas\' prend une carte de 1024 et un ciel sans nuages.',
       'WebGLRenderer seulement : avec WebGPURenderer, creer() rend null (prendre KwFX_TSL).',
       'three.js r187 n\'a plus PCFSoftShadowMap : PCFShadowMap, adouci par shadow.radius.',
+      'Petite scène posée (un fruit, un objet de quelques centimètres) : le décalage de l\'ombre par défaut (0,03) vaut alors plusieurs texels et laisse un liseré de lumière sous l\'objet. Passer biaisNormal, environ deux texels (4 * rayon / carte).',
       'Changer l\'étalonnage ou activer les ombres recompile les matériaux : le faire une fois, pas en cours de jeu.',
       'Le ciel de Sky est très lumineux : l\'exposition utile est basse (0,3 à 0,5) et les lampes du jeu sont donc à renforcer ou à éteindre (option lumieres).',
       'La course du soleil est un repère (heure solaire simplifiée), pas une éphéméride : ne pas l\'enseigner comme une mesure.',

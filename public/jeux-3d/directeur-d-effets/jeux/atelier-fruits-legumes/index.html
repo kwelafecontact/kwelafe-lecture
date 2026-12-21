@@ -19,6 +19,8 @@ header .drap{width:30px;height:20px;border-radius:3px;flex:none;box-shadow:0 0 0
 #nom{z-index:4;position:absolute;left:22px;top:16px;right:22px;pointer-events:none}
 #nom b{display:block;font-size:26px;line-height:1.1;color:var(--vert)}
 #nom span{font-size:13px;opacity:.7}
+#vue.dehors #nom b{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.65)}
+#vue.dehors #nom span{color:#fff;opacity:.92;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 #barre{z-index:4;position:absolute;left:0;right:0;bottom:0;padding:0 22px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .b{border:0;border-radius:999px;padding:11px 18px;font:600 14px/1 inherit;background:var(--ivoire);color:var(--vert);box-shadow:0 2px 8px rgba(40,50,30,.18);cursor:pointer;min-height:42px}
 .b[aria-pressed=true]{background:var(--vert);color:#fff}
@@ -66,6 +68,8 @@ header .drap{width:30px;height:20px;border-radius:3px;flex:none;box-shadow:0 0 0
    <button class="b" id="bGouttes" aria-pressed="false">Gouttes</button>
    <button class="b" id="bTour" aria-pressed="true">Tourner</button>
    <button class="b" id="bPlante" aria-pressed="false" hidden>Sur la plante</button>
+   <button class="b" id="bRendu" hidden>Rendu : studio</button>
+   <button class="b" id="bHeure" hidden>Après-midi</button>
    <button class="b or" id="bHasard">Au hasard</button>
   </div>
  </div>
@@ -81,6 +85,11 @@ header .drap{width:30px;height:20px;border-radius:3px;flex:none;box-shadow:0 0 0
   <div id="note">Mode Photo : photos tirées du livre de KWélafé. Bouton Photo pour revenir aux modèles 3D fabriqués par le code. Textes et noms à relire avant publication ; noms créoles à ajouter après vérification dans la graphie de l'Académie. Molette ou deux doigts : zoom pour voir les détails.</div>
  </aside>
 </div>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from '../commun/three.module.js';
 
@@ -568,18 +577,56 @@ function construirePhoto(id, coupe) {
   const lot = []; for (let i = 0; i < N; i++) { const m = new THREE.MeshStandardMaterial({ transparent: true, alphaTest: .45, roughness: .5, metalness: 0, side: THREE.DoubleSide, color: new THREE.Color().setScalar(.55 + .45 * Math.abs(i - (N - 1) / 2) / ((N - 1) / 2) * 0 + (i === 0 || i === N - 1 ? 1 : .5)) }); const p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); p.position.z = (i - (N - 1) / 2) * ep / N; g.add(p); lot.push(p); }
   photo(nom, t => { const w = t.image.width, h = t.image.height, k = 2.3 / Math.max(w, h); lot.forEach(p => { p.material.map = t; p.material.needsUpdate = true; p.scale.set(w * k, h * k, 1); }); g.userData.h = h * k; });
   return g; }
-let cur = null, objet = null, etat = { coupe: false, gouttes: false, photo: true, tour: true, rotY: .6, tilt: .22, tiltCible: .22 };
+let cur = null, objet = null, etat = { coupe: false, gouttes: false, photo: true, tour: true, rotY: .6, tilt: .22, tiltCible: .22, rendu: 'studio', heure: 15.5 };
+/* le plan de coupe suit le fruit : il était fixe dans le monde, et la tranche se décollait de la peau dès que le fruit penchait */
+let planCoupe = null, groupeCoupe = null; const PLAN0 = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+
+/* ---------- rendu en plein air : KwFX Chaîne (21 déc. 2026) ----------
+   « Plein air » pose le fruit sur une table de bois, sous le ciel et le soleil de l'heure : ombre portée réelle, occlusion fine, anti-crénelage temporel.
+   « Macro » ajoute la profondeur de champ. Le fruit ne tourne plus sur lui-même : c'est la caméra qui tourne autour de lui, la lumière reste donc fixe
+   et l'image accumulée reste nette. Le mode Photo et le studio gardent l'ancien rendu. ?chaine=0 retire les deux boutons. */
+const chaineLa = !!(window.KwFX_CHAINE && KwFX_CHAINE.voulu());
+let RC = null, Sky = null, solY = 0;
+const RENDUS = [['studio', 'Studio'], ['pleinair', 'Plein air'], ['macro', 'Macro']], HEURES = [[8, 'Matin'], [12.5, 'Midi'], [15.5, 'Après-midi'], [17.6, 'Soir']];
+const dehors = () => etat.rendu !== 'studio' && !etat.estPhoto;
+function poserSurSol() {
+  if (!RC || !objet) return;
+  const r = pivot.rotation.clone(); pivot.rotation.set(0, 0, 0); pivot.position.y = 0; pivot.updateMatrixWorld(true); solY = new THREE.Box3().setFromObject(pivot).min.y; pivot.rotation.copy(r);
+  const P = RC.plateau; if (P.sol) P.sol.position.y = solY + .012;   /* la natte monte d'un rien : le fruit s'y appuie au lieu de la toucher en un point */ P.ombrer(objet, true); objet.traverse(o => { if (o.material && o.material.clippingPlanes) o.material.clipShadows = true; });
+  RC.cadrer([0, solY, 0], 4.4);
+}
+function monterRendu() {
+  if (RC) { RC.liberer(); RC = null; }
+  if (dehors() && chaineLa && Sky) {
+    RC = KwFX_CHAINE.creer({ THREE, renderer, scene, camera: cam, Sky, heure: etat.heure, profil: etat.rendu === 'macro' ? 'cine' : undefined, lumieres: [key, rim],
+      sol: { nom: 'vacoa-tresse', taille: 700, maille: 3 }, rayon: 4.4, biaisNormal: .009, brume: [26, 300], nuages: .3, image: { aoRayon: .3, rayons: .3, ouverture: 1.2, flouMax: 12, flou: 1 } });
+  }
+  cam.far = RC ? 400 : 60; cam.updateProjectionMatrix(); poserSurSol(); majRendu();
+}
+function majRendu() {
+  const bR = document.getElementById('bRendu'), bH = document.getElementById('bHeure'), ok = chaineLa && !!Sky && !etat.estPhoto;
+  bR.hidden = !ok; bH.hidden = !(ok && RC); vue.classList.toggle('dehors', !!RC);
+  bR.textContent = 'Rendu : ' + RENDUS.find(r => r[0] === etat.rendu)[1].toLowerCase(); bR.setAttribute('aria-pressed', !!RC);
+  bH.textContent = HEURES.find(h => h[0] === etat.heure)[1];
+}
+function rendu(m) { if (RENDUS.some(r => r[0] === m)) { etat.rendu = m; monterRendu(); if (!RC && cur && !etat.estPhoto) monter(cur); } return { mode: etat.rendu, heure: etat.heure, chaine: RC ? RC.etat() : null }; }
+function heure(h) { etat.heure = +h; if (RC) RC.regler({ heure: etat.heure }); majRendu(); }
+document.getElementById('bRendu').onclick = () => rendu(RENDUS[(RENDUS.findIndex(r => r[0] === etat.rendu) + 1) % RENDUS.length][0]);
+document.getElementById('bHeure').onclick = () => heure(HEURES[(HEURES.findIndex(h => h[0] === etat.heure) + 1) % HEURES.length][0]);
 function monter(id, cible) {
-  const sp = S[id]; if (objet) { pivot.remove(objet); objet.traverse(o => { if (o.geometry && !o.userData.p) o.geometry.dispose?.(); }); }
-  if (etat.photo && PHOTO[id]) { const g = construirePhoto(id, etat.coupe); const holder = new THREE.Group(); holder.add(g); objet = holder; pivot.add(holder); ombre.scale.set(3.4, 3.4, 1); ombre.position.y = -1.2; pivot.position.y = 0; cur = id; etat.tiltCible = 0; etat.estPhoto = true; return; }
-  etat.estPhoto = false;
-  const { group } = construire(sp, etat.coupe, etat.gouttes);
+  const sp = S[id]; planCoupe = groupeCoupe = null; if (objet) { pivot.remove(objet); objet.traverse(o => { if (o.geometry && !o.userData.p) o.geometry.dispose?.(); }); }
+  if (etat.photo && PHOTO[id]) { const g = construirePhoto(id, etat.coupe); const holder = new THREE.Group(); holder.add(g); objet = holder; pivot.add(holder); ombre.scale.set(3.4, 3.4, 1); ombre.position.y = -1.2; pivot.position.y = 0; cur = id; etat.tiltCible = 0; etat.estPhoto = true; if (RC) monterRendu(); else majRendu(); return; }
+  const etaitPhoto = etat.estPhoto; etat.estPhoto = false;
+  const { group, plan } = construire(sp, etat.coupe, etat.gouttes); if (etat.coupe) { planCoupe = plan; groupeCoupe = group;
+    /* la queue, la couronne et les feuilles du haut restaient en l'air au-dessus de la moitié coupée */
+    group.children.forEach(c => { if (c.isMesh && !(c.material.clippingPlanes && c.material.clippingPlanes.length) && new THREE.Box3().setFromObject(c).min.y > .01) c.visible = false; }); }
   const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const k = 2.3 / Math.max(size.x, size.y, size.z * .9);
   const holder = new THREE.Group(); group.position.sub(ctr); holder.add(group); holder.scale.setScalar(k); objet = holder; pivot.add(holder);
   ombre.scale.set(size.x * k * 1.6 + .6, size.x * k * 1.6 + .6, 1); ombre.position.y = -size.y * k / 2 - .02; if (etat.coupe) ombre.position.y = -size.y * k / 4 - .02;
   pivot.position.y = etat.coupe ? size.y * k / 4 : 0; if (etat.coupe) { ombre.position.y = -size.y * k / 4 + size.y * k / 4 - .0; ombre.position.y = -size.y * k / 4 - .02 + 0; ombre.position.y = pivot.position.y - size.y * k / 4 - .0; }
   cur = id; etat.tiltCible = etat.coupe ? .78 : .22;
+  if (etaitPhoto !== false && dehors() && !RC) monterRendu(); else { poserSurSol(); majRendu(); }
 }
 let zoom = 1; const ptrs = new Map(); let pince = 0;
 function cadrer() { const w = vue.clientWidth, h = vue.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; const portrait = w < h; const d0 = portrait ? 9.5 : 7.6; cam.position.set(0, 1.3 * zoom, d0 * zoom); cam.lookAt(0, .0, 0); cam.updateProjectionMatrix(); }
@@ -593,7 +640,15 @@ let tPrev = performance.now();
 function boucle(t) { requestAnimationFrame(boucle); const dt = Math.min(.05, (t - tPrev) / 1000); tPrev = t; if (!cur) return;
   if (etat.estPhoto) { if (etat.tour && !etat.main) etat.phase = (etat.phase || 0) + dt; const ry = Math.max(-.95, Math.min(.95, Math.sin((etat.phase || 0) * .9) * .5 + (etat.dragY || 0))); etat.tilt += (.08 - etat.tilt) * Math.min(1, dt * 6); pivot.rotation.set(etat.tilt, ry, 0, 'XYZ'); ombre.visible = true; renderer.render(scene, cam); return; }
   if (etat.tour && !etat.main) etat.rotY += dt * .5; etat.tilt += (etat.tiltCible - etat.tilt) * Math.min(1, dt * 6);
-  pivot.rotation.set(etat.tilt, etat.rotY, 0, 'XYZ'); ombre.visible = true; renderer.render(scene, cam); }
+  if (RC) {   /* plein air : le fruit reste posé, la caméra tourne autour de lui et monte quand on l'incline */
+    const d = (vue.clientWidth < vue.clientHeight ? 9.5 : 7.6) * zoom, el = Math.max(.05, Math.min(1.42, etat.tilt + (etat.coupe ? .17 : -.06))), yc = solY + (etat.coupe ? .55 : 1.15);
+    pivot.rotation.set(0, 0, 0); pivot.position.y = 0; ombre.visible = false;
+    cam.position.set(Math.sin(-etat.rotY) * Math.cos(el) * d, yc + Math.sin(el) * d, Math.cos(-etat.rotY) * Math.cos(el) * d); cam.lookAt(0, yc, 0);
+    pivot.updateMatrixWorld(true); if (planCoupe) planCoupe.copy(PLAN0).applyMatrix4(groupeCoupe.matrixWorld);
+    RC.maj(dt); RC.mise(d); RC.rendre(); return; }
+  pivot.rotation.set(etat.tilt, etat.rotY, 0, 'XYZ'); ombre.visible = true;
+  if (planCoupe) { pivot.updateMatrixWorld(true); planCoupe.copy(PLAN0).applyMatrix4(groupeCoupe.matrixWorld); }
+  renderer.render(scene, cam); }
 
 /* ---------- interface ---------- */
 const ids = Object.keys(S), grille = document.getElementById('grille'), compte = document.getElementById('compte'); let filtre = 'tout', mot = '';
@@ -632,8 +687,11 @@ async function miniatures() {
     const h = new THREE.Group(); group.position.sub(ctr); h.add(group); h.scale.setScalar(k); h.rotation.set(.22, .5, 0); scene.add(h); ombre.visible = false; renderer.setClearColor(0x000000, 0); renderer.render(scene, c2); o.clearRect(0, 0, 192, 192); o.drawImage(cv, 0, 0, 192, 192); thumbs[id] = oc.toDataURL('image/webp', .9); scene.remove(h); h.traverse(o => { if (o.material && o.material.map) { o.material.map.dispose(); o.material.bumpMap?.dispose(); } }); await new Promise(r => setTimeout(r, 0)); }
   cadrer();
 }
-(async () => { cadrer(); await miniatures(); liste(); choisir(ids[0]); document.getElementById('attente').remove(); requestAnimationFrame(boucle); })();
-window.__atelier = { photo: id => !!PHOTO[id], surPlante: () => surPlante, total: () => ids.length, courant: () => cur, choisir, etat, ids: () => ids.slice() };
+(async () => { cadrer(); await miniatures();
+  if (chaineLa) { try { Sky = (await import('../commun/addons/objects/Sky.js')).Sky; } catch (e) { Sky = null; } }
+  { const m = /[?&]rendu=(studio|pleinair|macro)/.exec(location.search); if (m) etat.rendu = m[1]; }
+  liste(); choisir(ids[0]); document.getElementById('attente').remove(); requestAnimationFrame(boucle); })();
+window.__atelier = { rendu, heure, sol: () => solY, photo: id => !!PHOTO[id], surPlante: () => surPlante, total: () => ids.length, courant: () => cur, choisir, etat, ids: () => ids.slice() };
 </script>
 </body>
 </html>

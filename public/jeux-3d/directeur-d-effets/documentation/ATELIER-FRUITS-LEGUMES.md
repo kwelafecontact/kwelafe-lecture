@@ -31,3 +31,6 @@ Les modèles fabriqués par le code ne convainquaient pas. Le bouton « Photo »
 
 ## Lot 7 : six espèces de plus en mode Photo (10 décembre 2026)
 Coco, corossol, bibasse, jujube, pêche et fraise (photos du livre de KWélafé, pages 117, 165, 167, 185, 206 et 214) rejoignent le mode Photo. Jujube, pêche et fraise utilisent la même photo pour l'entier et la coupe. Restent sans photo (modèle fabriqué par le code) : fruit de la passion, mandarine, carambole, jaque, radis, haricot vert. Aucun moteur modifié. Non Stable, mesuré dans Chromium seulement.
+
+## Rendu « Plein air » et « Macro » (21 décembre 2026)
+Bouton « Rendu » sur les modèles 3D : le fruit posé sur une natte de vacoa, sous le ciel et le soleil de l'heure (KwFX Chaîne). Le studio reste le rendu de départ et celui du mode Photo. Corrigé au passage : le plan de coupe suit le fruit, et la queue ne flotte plus au-dessus d'un fruit coupé. Détails et limites : `documentation/KWFX-CHAINE.md` (Atelier Fruits et légumes et Atelier d'objets 3D). `?chaine=0` rend l'atelier d'avant. Non Stable, non testé sur iPhone/iPad.

@@ -68,3 +68,6 @@ L'artefact public ne sait pas contrôler un fichier `.glb`. `node outils/directe
 - Le module est une **option** du Cœur KwFX (`objets`, jamais dans le socle) et s'inscrit lui-même dans la mémoire d'iakwfx. Aucun jeu ne s'en sert encore. Letchi Express, gelé, n'a pas reçu la nouvelle copie du Cœur.
 - Pas de textures peintes, pas d'objets animés ou articulés, pas de réduction automatique des textures.
 - Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+
+## Lumière « Plein air » (21 décembre 2026)
+Quatrième lumière de l'atelier : l'objet posé sur la terre rouge, sous le ciel et le soleil de l'heure (KwFX Chaîne), avec curseur d'heure et bouton « Profondeur de champ ». Les mesures de silhouette et les images pour les livres restent sur fond uni. `KwFX_OBJETS` non modifié, `?chaine=0` retire le bouton. Détails et limites : `documentation/KWFX-CHAINE.md`. Non Stable, non testé sur iPhone/iPad.

@@ -76,7 +76,8 @@ ul{margin:0 0 10px;padding-left:20px;color:#b9c8d3}li{margin-bottom:4px}
         <h2>Niveau</h2>
         <div class="ligne"><button type="button" data-niveau="detail" class="on">Détail (labos, livres)</button><button type="button" data-niveau="jeu">Jeu (mobile)</button></div>
         <h2>Lumière</h2>
-        <div class="ligne"><button type="button" data-lumiere="studio" class="on">Studio</button><button type="button" data-lumiere="soleil">Soleil péi</button><button type="button" data-lumiere="kaz">Dans la kaz</button></div>
+        <div class="ligne"><button type="button" data-lumiere="studio" class="on">Studio</button><button type="button" data-lumiere="soleil">Soleil péi</button><button type="button" data-lumiere="kaz">Dans la kaz</button><button type="button" data-lumiere="pleinair" id="bPleinAir" style="display:none">Plein air</button></div>
+        <div class="ligne" id="ligneHeure" style="display:none"><label>Heure <input type="range" id="heure" min="6.6" max="18.2" step="0.1" value="15.5" aria-label="Heure du soleil"><span id="vHeure" style="white-space:nowrap;min-width:54px">15 h 30</span></label><button type="button" id="bCine">Profondeur de champ</button></div>
         <div class="ligne"><button type="button" id="bTourner">Faire tourner</button><button type="button" id="bFil">Fil de fer</button><button type="button" id="bRecentrer">Recentrer</button></div>
         <h2>Fiche</h2>
         <dl id="fiche"></dl>
@@ -141,12 +142,17 @@ ul{margin:0 0 10px;padding-left:20px;color:#b9c8d3}li{margin-bottom:4px}
   <p class="pied"><a href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
 </main>
 
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script src="kwelafe-fx-objets.js"></script>
 <script src="objets/liste.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 
 const K = window.KwFX_OBJETS, $ = id => document.getElementById(id);
 const E = { id: null, niveau: 'detail', lumiere: 'studio', tourne: false, fil: false, charge: false, erreur: null, triangles: 0, taille: null, ecart: null,
@@ -168,20 +174,42 @@ const ombre = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicM
 const LUMIERES = {
   studio: { env: 1, cle: [0xffffff, 2.2, [-2.2, 3.2, 2.6]], appoint: 0.6, ciel: 0.3, lampe: 0, expo: 1.0, nom: 'Studio' },
   soleil: { env: 0.55, cle: [0xfff0d2, 3.4, [1.6, 4.2, 1.2]], appoint: 0.25, ciel: 0.8, lampe: 0, expo: 1.0, nom: 'Soleil péi' },
-  kaz: { env: 0.22, cle: [0xffd6a0, 0.5, [-1.5, 2.2, 2.4]], appoint: 0.1, ciel: 0.12, lampe: 5, expo: 1.15, nom: 'Dans la kaz' }
+  kaz: { env: 0.22, cle: [0xffd6a0, 0.5, [-1.5, 2.2, 2.4]], appoint: 0.1, ciel: 0.12, lampe: 5, expo: 1.15, nom: 'Dans la kaz' },
+  /* plein air : les lampes du studio servent de repli, la chaîne de rendu les éteint et pose le ciel, le soleil de l'heure et le sol */
+  pleinair: { env: 1, cle: [0xffffff, 2.2, [-2.2, 3.2, 2.6]], appoint: 0.6, ciel: 0.3, lampe: 0, expo: 1.0, nom: 'Plein air' }
 };
+/* ---------- Plein air : KwFX Chaîne (21 déc. 2026) ----------
+   L'objet est posé dans la cour, sous le ciel et le soleil de l'heure : ombre portée réelle, occlusion fine, anti-crénelage temporel (l'objet ne bouge pas,
+   c'est la caméra qui tourne). Toutes les distances suivent la taille de l'objet. Les mesures de silhouette et les images pour les livres se font
+   toujours sur fond uni : la chaîne s'efface le temps de la mesure. ?chaine=0 retire le bouton. KwFX_OBJETS n'est pas modifié. */
+const chaineLa = !!(window.KwFX_CHAINE && KwFX_CHAINE.voulu());
+let RC = null, heureVue = 15.5, cineVoulu = false, reste = 0, solY = 0;
+const hm = h => Math.floor(h) + ' h ' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2, '0');
+function monterRendu() {
+  if (RC) { RC.liberer(); RC = null; }
+  if (E.lumiere === 'pleinair' && chaineLa && objet) {
+    const r = E.rayon, ro = r * 3.2;
+    RC = KwFX_CHAINE.creer({ THREE, renderer, scene, camera, Sky, heure: heureVue, profil: cineVoulu ? 'cine' : undefined, lumieres: [cle, appoint, ciel, lampe],
+      sol: { nom: 'terre-rouge', taille: r * 900, maille: r * 3 }, rayon: ro, biaisNormal: 4 * ro / 2048, brume: [r * 30, r * 380], nuages: 0.3,
+      image: { aoRayon: r * 0.28, rayons: 0.3, ouverture: 1.2, flouMax: 12, flou: 1 } });
+    if (RC) { const P = RC.plateau; if (P.sol) P.sol.position.y = solY + r * 0.004; P.ombrer(objet, true); RC.cadrer([E.cible.x, solY, E.cible.z], ro); }
+  }
+  ombre.visible = !RC; $('ligneHeure').style.display = RC ? '' : 'none'; sale = true;
+}
+function heure(h) { heureVue = Math.max(6.6, Math.min(18.2, +h)); $('heure').value = heureVue; $('vHeure').textContent = hm(heureVue); if (RC) RC.regler({ heure: heureVue }); sale = true; }
+function cine(v) { cineVoulu = !!v; $('bCine').classList.toggle('on', cineVoulu); if (RC) monterRendu(); }
 function lumiere(nom) {
-  const L = LUMIERES[nom]; if (!L) return; E.lumiere = nom;
+  const L = LUMIERES[nom]; if (!L) return; if (RC) { RC.liberer(); RC = null; } E.lumiere = nom;
   scene.environmentIntensity = L.env; cle.color.setHex(L.cle[0]); cle.intensity = L.cle[1]; cle.position.set(...L.cle[2]).multiplyScalar(E.rayon * 2).add(E.cible);
   appoint.intensity = L.appoint; appoint.position.set(3, 1.2, -2).multiplyScalar(E.rayon * 2).add(E.cible); ciel.intensity = L.ciel;
   lampe.intensity = L.lampe * E.rayon * E.rayon; lampe.position.set(E.rayon * 1.6, E.rayon * 1.9, E.rayon * 1.7).add(E.cible); renderer.toneMappingExposure = L.expo;
-  document.querySelectorAll('[data-lumiere]').forEach(b => b.classList.toggle('on', b.dataset.lumiere === nom)); sale = true;
+  document.querySelectorAll('[data-lumiere]').forEach(b => b.classList.toggle('on', b.dataset.lumiere === nom)); monterRendu();
 }
 
 function placerCamera(cam, dist) {
   const d = dist || E.dist, ce = Math.cos(E.el);
   cam.position.set(E.cible.x + d * ce * Math.sin(E.az), E.cible.y + d * Math.sin(E.el), E.cible.z + d * ce * Math.cos(E.az)); cam.lookAt(E.cible);
-  cam.near = Math.max(0.005, d - E.rayon * 3); cam.far = d + E.rayon * 6; cam.updateProjectionMatrix();
+  cam.near = Math.max(0.005, d - E.rayon * 3); cam.far = d + E.rayon * (RC && cam === camera ? 500 : 6); cam.updateProjectionMatrix();
 }
 function distanceCadree(aspect) { const v = THREE.MathUtils.degToRad(camera.fov) / 2, h = Math.atan(Math.tan(v) * Math.min(1, aspect)); return E.rayon / Math.sin(h) * 1.08; }
 function recentrer() { E.az = 0.6; E.el = 0.28; E.dist = distanceCadree(camera.aspect); sale = true; }
@@ -197,7 +225,7 @@ function installer(res, f) {
   objet = res.objet; scene.add(objet); originaux = new Map();
   objet.traverse(o => { if (o.isMesh) { const m = o.material; if (!originaux.has(m)) originaux.set(m, { c: '#' + m.color.getHexString(), r: m.roughness, m: m.metalness, nom: m.name || 'Matière ' + (originaux.size + 1) }); } });
   const s = res.boite.getBoundingSphere(new THREE.Sphere()); E.cible.copy(s.center); E.rayon = s.radius || 1;
-  ombre.position.set(s.center.x, res.boite.min.y + E.rayon * 0.002, s.center.z); const t = res.boite.getSize(new THREE.Vector3()); ombre.scale.set(Math.max(t.x, t.z) * 1.5, Math.max(t.x, t.z) * 1.5, 1);
+  solY = res.boite.min.y; ombre.position.set(s.center.x, res.boite.min.y + E.rayon * 0.002, s.center.z); const t = res.boite.getSize(new THREE.Vector3()); ombre.scale.set(Math.max(t.x, t.z) * 1.5, Math.max(t.x, t.z) * 1.5, 1);
   E.triangles = res.triangles; E.taille = res.taille; E.ecart = res.ecart; E.charge = true; E.erreur = null; E.comparaison = null;
   $('attente').style.display = 'none'; appliquerRetouche(lireRetouche()); fil(E.fil); if (!E.gardeVue) recentrer(); E.gardeVue = false; lumiere(E.lumiere); afficherFiche(f); dessinerRetouche(); sale = true;
 }
@@ -259,9 +287,10 @@ function dessinerRetouche() {
 const blanc = new THREE.MeshBasicMaterial({ color: 0xffffff }), camSil = new THREE.PerspectiveCamera(30, 1, 0.01, 100), cibles = {};
 function masqueModele(n) {
   const rt = cibles[n] || (cibles[n] = new THREE.WebGLRenderTarget(n, n)), buf = new Uint8Array(n * n * 4);
+  if (RC) RC.pause(true);
   const vis = ombre.visible, fond = scene.background; ombre.visible = false; scene.background = null; scene.overrideMaterial = blanc; camSil.fov = camera.fov; camSil.aspect = 1; placerCamera(camSil, distanceCadree(1));
   renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camSil); renderer.readRenderTargetPixels(rt, 0, 0, n, n, buf); renderer.setRenderTarget(null);
-  scene.overrideMaterial = null; ombre.visible = vis; scene.background = fond; E.rendus++;
+  scene.overrideMaterial = null; ombre.visible = vis; scene.background = fond; E.rendus++; if (RC) { RC.pause(false); sale = true; }
   const m = new Uint8Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m[(n - 1 - y) * n + x] = buf[(y * n + x) * 4 + 3] > 127 ? 1 : 0;   /* la lecture est à l'envers de haut en bas */
   return { masque: m, l: n, h: n };
 }
@@ -305,10 +334,11 @@ function meilleureVue() {
 /* ---------- Image pour les livres ---------- */
 function image(px, fond) {
   const l = px || 2400, h = Math.round(l / camera.aspect), pr = renderer.getPixelRatio(), t = renderer.getSize(new THREE.Vector2());
-  const visOmbre = ombre.visible; renderer.setPixelRatio(1); renderer.setSize(l, h, false);
+  if (RC) RC.pause(true);
+  const visOmbre = ombre.visible; if (RC) ombre.visible = true; renderer.setPixelRatio(1); renderer.setSize(l, h, false);
   if (fond === 'blanc') { scene.background = new THREE.Color(0xffffff); } else { ombre.visible = false; }
   placerCamera(camera); renderer.render(scene, camera); const url = canvas.toDataURL('image/png');
-  scene.background = null; ombre.visible = visOmbre; renderer.setPixelRatio(pr); renderer.setSize(t.x, t.y, false); sale = true; E.images++;
+  scene.background = null; ombre.visible = visOmbre; renderer.setPixelRatio(pr); renderer.setSize(t.x, t.y, false); sale = true; E.images++; if (RC) RC.pause(false);
   return { url, largeur: l, hauteur: h };
 }
 function telecharger(url, nom) { const a = document.createElement('a'); a.href = url; a.download = nom; document.body.append(a); a.click(); a.remove(); }
@@ -333,6 +363,7 @@ function copier(texte, zone, message) { const fin = ok => { zone.textContent = o
 document.querySelectorAll('[data-onglet]').forEach(b => b.addEventListener('click', () => onglet(b.dataset.onglet)));
 document.querySelectorAll('[data-niveau]').forEach(b => b.addEventListener('click', () => { if (E.id && E.id !== 'fichier-local') choisir(E.id, b.dataset.niveau).catch(() => {}); }));
 document.querySelectorAll('[data-lumiere]').forEach(b => b.addEventListener('click', () => lumiere(b.dataset.lumiere)));
+$('bPleinAir').style.display = chaineLa ? '' : 'none'; $('heure').addEventListener('input', e => heure(e.target.value)); $('bCine').addEventListener('click', () => cine(!cineVoulu));
 $('bTourner').addEventListener('click', () => tourner(!E.tourne)); $('bFil').addEventListener('click', () => fil(!E.fil)); $('bRecentrer').addEventListener('click', recentrer);
 $('calqueOp').addEventListener('input', e => calque(e.target.value / 100));
 $('refChoix').addEventListener('change', e => { const f = ficheCourante(), r = f.references[+e.target.value]; chargerReference('objets/' + f.id + '/' + r.fichier, r).catch(() => {}); });
@@ -354,9 +385,12 @@ K.liste().forEach(f => { const b = document.createElement('button'); b.type = 'b
 
 /* ---------- Boucle : on ne redessine que si quelque chose a changé ---------- */
 let avant = 0;
-function boucle(t) { requestAnimationFrame(boucle); const dt = Math.min(0.05, (t - avant) / 1000 || 0); avant = t; if (E.tourne) { E.az += dt * 0.6; sale = true; } if (!sale) return; sale = false; placerCamera(camera); renderer.render(scene, camera); E.rendus++; }
+function boucle(t) { requestAnimationFrame(boucle); const dt = Math.min(0.05, (t - avant) / 1000 || 0); avant = t; if (E.tourne) { E.az += dt * 0.6; sale = true; }
+  /* avec l'anti-crénelage temporel, quelques images de plus après le dernier changement : l'image finit de s'affiner, puis on s'arrête */
+  if (sale) reste = RC ? RC.affinage() : 0; else if (reste > 0) reste--; else return;
+  sale = false; placerCamera(camera); if (RC) { RC.maj(dt); RC.mise(E.dist); RC.rendre(); } else renderer.render(scene, camera); E.rendus++; }
 function etat() { return { id: E.id, niveau: E.niveau, lumiere: E.lumiere, tourne: E.tourne, fil: E.fil, charge: E.charge, erreur: E.erreur, triangles: E.triangles, taille: E.taille, ecart: E.ecart, az: E.az, el: E.el, dist: E.dist, reference: E.ref ? (E.ref.url || true) : null, methode: E.refMasque ? E.refMasque.methode : null, comparaison: E.comparaison, images: E.images, rendus: E.rendus, objets: K.liste().length, retouche: retoucheCourante() }; }
-window.KwObjetsLabo = { etat, choisir, niveau: n => choisir(E.id, n), lumiere, tourner, fil, recentrer, onglet, calque: v => { $('calqueOp').value = Math.round(v * 100); calque(v); }, reference: (url, info) => chargerReference(url, info || {}), comparer, meilleureVue, image, masqueModele, vue: (az, el) => { E.az = az; E.el = el; sale = true; }, retoucher: r => { appliquerRetouche(r); ecrireRetouche(retoucheCourante()); dessinerRetouche(); } };
+window.KwObjetsLabo = { heure, cine, chaine: () => RC ? RC.etat() : null, etat, choisir, niveau: n => choisir(E.id, n), lumiere, tourner, fil, recentrer, onglet, calque: v => { $('calqueOp').value = Math.round(v * 100); calque(v); }, reference: (url, info) => chargerReference(url, info || {}), comparer, meilleureVue, image, masqueModele, vue: (az, el) => { E.az = az; E.el = el; sale = true; }, retoucher: r => { appliquerRetouche(r); ecrireRetouche(retoucheCourante()); dessinerRetouche(); } };
 taille(); requestAnimationFrame(boucle);
 const premier = new URLSearchParams(location.search).get('objet') || (K.liste()[0] && K.liste()[0].id);
 if (premier) choisir(premier).catch(() => {}); else $('attente').textContent = 'Aucun objet dans l\'atelier pour l\'instant.';

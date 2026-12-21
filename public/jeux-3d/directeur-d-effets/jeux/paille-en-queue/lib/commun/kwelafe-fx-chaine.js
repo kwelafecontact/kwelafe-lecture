@@ -8,7 +8,7 @@
  *
  *   var R = KwFX_CHAINE.creer({ THREE, renderer, scene, camera, Sky, heure: 15.5, profil: 'auto' })
  *        // Sky = le ciel calculé de three.js (addons/objects/Sky.js). Options passées au plateau : sol, rayon, carte, brume, nuages,
- *        // lumieres (les lampes du jeu, alors éteintes), ombres (false si KwFX_OMBRES règle déjà la carte d'ombres).
+ *        // lumieres (les lampes du jeu, alors éteintes), ombres (false si KwFX_OMBRES règle déjà la carte d'ombres), biaisNormal (petites scènes).
  *        // image: { bloom, ao, aoRayon, rayons, vignette, grain, flou } pour retoucher la chaîne d'image du profil.
  *        // cadence: 33.3 pour une boucle limitée à 30 images par seconde ; adaptatif: false pour figer le niveau du profil.
  *   R.rendre()                                 // à la place de renderer.render(scene, camera)
@@ -98,7 +98,7 @@
       var po = { THREE: THREE, scene: scene, renderer: renderer, Sky: o.Sky, heure: heure, profil: prof.plateau || undefined, carte: o.carte || prof.carte,
         sol: o.sol, rayon: o.rayon, ombres: o.ombres, brume: o.brume, nuages: o.nuages, exposition: o.exposition, lumieres: o.lumieres, textures: o.textures,
         soleilForce: o.soleilForce, vouteForce: o.vouteForce, environnement: o.environnement, environnementForce: o.environnementForce,
-        SunLight: o.SunLight, cascades: nom !== 'bas' ? o.cascades : false };
+        SunLight: o.SunLight, cascades: nom !== 'bas' ? o.cascades : false, biaisNormal: o.biaisNormal };
       P = PL.creer(po);
       if (!P) return false;
       if (o.soleil) P.regler({ soleil: o.soleil });
