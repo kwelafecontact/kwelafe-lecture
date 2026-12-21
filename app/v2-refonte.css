@@ -656,3 +656,22 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .ce-aussi a { flex: 1; padding: var(--e3); text-align: center; border-radius: var(--r2); background: color-mix(in srgb, var(--c) 14%, #fffefa); color: var(--c); font-weight: 700; text-decoration: none; }
 .v2 .ce-portail, .v2 .ce-portail i, .v2 .ce-portail b, .v2 .ce-portail small { color: #fff !important; }
 .v2 .ce-pin span { color: var(--c) !important; }
+
+/* Mon créole pas à pas */
+.cc-page { padding-bottom: var(--e6, 89px); position: relative; }
+.cc-mascotte { position: absolute; right: var(--e4); top: 96px; }
+.cc-chemin { list-style: none; margin: var(--e4) 0 0; padding: 0 var(--e5) 0; display: grid; gap: var(--e3); position: relative; }
+.cc-chemin::before { content: ""; position: absolute; left: 50%; top: 20px; bottom: 20px; border-left: 4px dotted #c9b98f; }
+.cc-etape { position: relative; display: flex; }
+.cc-etape.gauche { justify-content: flex-start; }
+.cc-etape.droite { justify-content: flex-end; }
+.cc-etape a { display: flex; align-items: center; gap: var(--e3); max-width: 72%; padding: var(--e2) var(--e3); border-radius: 99px; background: #fffefa; border: 3px solid var(--c); text-decoration: none; box-shadow: var(--v2-ombre); }
+.cc-etape.droite a { flex-direction: row-reverse; text-align: right; }
+.cc-rond { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--c); flex: none; }
+.cc-rond b { font-size: 28px; }
+.cc-rond i { position: absolute; top: -6px; left: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--c); font: 700 13px/1 var(--v2-corps); border: 2px solid var(--c); }
+.cc-texte { display: grid; gap: 1px; min-width: 0; }
+.cc-texte strong { color: var(--v2-encre); font-size: var(--t-m); }
+.cc-texte small { color: var(--v2-doux); font-size: var(--t-s); }
+.cc-etape.faite a { background: color-mix(in srgb, var(--c) 12%, #fffefa); }
+.cc-etape.ici a { animation: ce-pouls 2s ease-in-out infinite; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent), var(--v2-ombre); }
