@@ -71,6 +71,10 @@ footer a{color:var(--vert);font-weight:600}
   <div id="temps"></div>
   <h2>Comportement</h2>
   <div id="actions"></div>
+  <h2>Rendu</h2>
+  <div id="rendu"></div>
+  <div id="heures"></div>
+  <p id="renduNote" class="src"></p>
   <h2>Fiche</h2>
   <div id="fiche"></div>
   <h2>Références visuelles</h2>
@@ -78,6 +82,11 @@ footer a{color:var(--vert);font-weight:600}
   <footer>Chaque valeur est marquée <span class="badge source">source</span> (publiée) ou <span class="badge repere">repère</span> (estimation à valider). Pour les jeux : <code>import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js'</code>. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
  </aside>
 </div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script type="module">
 import * as THREE from '../commun/three.module.js';
 import { creer, ESPECES, GROUPES, parId, VERSION } from './kwelafe-bestiaire.js';
@@ -92,13 +101,45 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xe9e2cd);
 scene.fog = new THREE.Fog(0xe9e2cd, 400, 1400);
 const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 3000);
-scene.add(new THREE.HemisphereLight(0xfff6e0, 0x6f7a5a, 1.1));
+const hemi = new THREE.HemisphereLight(0xfff6e0, 0x6f7a5a, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(120, 260, 90); scene.add(sun);
 const sol = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0xcfc9ac, roughness: 1 }));
 sol.rotation.x = -Math.PI / 2; scene.add(sol);
 const grille = new THREE.GridHelper(2000, 20, 0x9a9374, 0xb9b293); grille.position.y = 0.05; scene.add(grille);
 
-const etat = { id: null, b: null, groupe: 'tous', recherche: '', ralenti: 'auto', mode: 'vol', cam: { az: 0.6, el: 0.3, d: 40 }, suivre: true, ref: 0 };
+const etat = { id: null, b: null, groupe: 'tous', recherche: '', ralenti: 'auto', mode: 'vol', cam: { az: 0.6, el: 0.3, d: 40 }, suivre: true, ref: 0, rendu: 'studio', heure: 15.5 };
+/* ---- chaîne de rendu (KwFX Chaîne) : ciel, soleil de l'heure, ombres en cascade qui suivent le zoom, anti-crénelage temporel, mise au point en macro.
+        « Studio » garde le rendu d'avant (fond uni, grille de 1 m). ?chaine=0 coupe tout. Unités du labo : le centimètre. ---- */
+let RC = null, Sky = null, SunLight = null, porteeVue = 0;
+const chaineLa = () => !!(window.KwFX_CHAINE && KwFX_CHAINE.voulu());
+function monterRendu() {
+  if (RC) { RC.liberer(); RC = null; }
+  if (etat.rendu !== 'studio' && chaineLa()) {
+    RC = KwFX_CHAINE.creer({ THREE, renderer, scene, camera: cam, Sky, SunLight, cascades: { portee: 200 }, heure: etat.heure, profil: etat.rendu === 'macro' ? 'cine' : undefined,
+      lumieres: [hemi, sun], sol: { objet: sol, nom: 'mousse', taille: 6000, maille: 30 }, brume: [700, 2800], nuages: 0.3, exposition: 0.3,
+      image: { aoRayon: 1.2, ouverture: 1.3, flouMax: 14, flou: 1, rayons: 0.35 } });
+  }
+  grille.visible = !RC; porteeVue = 0;
+  if (RC && etat.b) RC.plateau.ombrer(etat.b.objet, false);
+  majRendu();
+}
+function majRendu() {
+  const modes = [['studio', 'Studio'], ['pleinair', 'Plein air'], ['macro', 'Macro']], H = [[8, 'Matin'], [12.5, 'Midi'], [15.5, 'Après-midi'], [17.6, 'Soir']];
+  $('#rendu').innerHTML = modes.map(m => '<button class="chip' + (etat.rendu === m[0] ? ' on' : '') + '" data-rendu="' + m[0] + '"' + (m[0] !== 'studio' && !chaineLa() ? ' disabled' : '') + '>' + m[1] + '</button>').join('');
+  $('#heures').innerHTML = RC ? H.map(h => '<button class="chip' + (etat.heure === h[0] ? ' on' : '') + '" data-heure="' + h[0] + '">' + h[1] + '</button>').join('') : '';
+  $('#rendu').querySelectorAll('[data-rendu]').forEach(x => x.onclick = () => { etat.rendu = x.dataset.rendu; monterRendu(); });
+  $('#heures').querySelectorAll('[data-heure]').forEach(x => x.onclick = () => { etat.heure = parseFloat(x.dataset.heure); if (RC) RC.regler({ heure: etat.heure }); majRendu(); });
+  const e = RC && RC.etat();
+  $('#renduNote').textContent = !RC ? 'Studio : fond uni et grille de 1 m, pour mesurer.' : 'Profil ' + e.profil + (e.plateau.cascades ? ' · ombres en cascade' : '') + (e.image && e.image.taa ? ' · anti-crénelage temporel' : '') + (etat.rendu === 'macro' ? ' · mise au point sur l\'insecte' : '') + '. Mesuré dans Chromium seulement.';
+}
+/* à chaque image : la portée des cascades, le rayon des ombres de contact et la mise au point suivent la distance de la caméra à l'insecte */
+function suivreRendu(dt) {
+  if (!RC) return;
+  RC.maj(dt);
+  const d = cam.position.distanceTo(cible);
+  RC.mise(d);
+  if (!porteeVue || Math.abs(d - porteeVue) > porteeVue * 0.08) { porteeVue = d; RC.regler({ portee: Math.max(12, Math.min(1800, d * 5)), image: { aoRayon: Math.max(0.08, Math.min(6, d * 0.035)) } }); }
+}
 const duree = { vol: 'vol libre', pose: 'au repos', marche: 'marche' };
 function ouvrirFiche(sp) {
   const L = o => o.v + ' ' + '<span class="badge ' + (o.p === 'source' ? 'source' : 'repere') + '">' + o.p + '</span>';
@@ -148,7 +189,7 @@ function choisir(id) {
   b.zone = { cx: 0, cz: 0, r: Math.max(25, sp.L.v * 14), ymin: Math.max(6, sp.L.v * 2.5), ymax: Math.max(30, sp.L.v * 12) };
   b.objet.position.set(0, k === 'marche' ? 0 : Math.max(10, sp.L.v * 4), 0);
   b.regler({ ralenti: etat.ralenti, etat: k === 'marche' ? 'marche' : etat.mode === 'marche' ? 'vol' : etat.mode });
-  etat.b = b; scene.add(b.objet);
+  etat.b = b; scene.add(b.objet); if (RC) RC.plateau.ombrer(b.objet, false);
   etat.cam.d = Math.max(3.2, sp.L.v * (sp.L.v < 1.2 ? 9 : 6));
   $('#n1').textContent = sp.nom; $('#n2').textContent = sp.sci;
   document.querySelectorAll('#liste button').forEach(x => x.classList.toggle('on', x.dataset.id === id));
@@ -210,7 +251,8 @@ function boucle(t) {
     cam.lookAt(cible);
     if (++nImg % 6 === 0) $('#info').textContent = 'Ailes : ' + (etat.b.hzReel || 0) + ' battements/s réels, ' + (etat.b.affHz || 0).toFixed(1) + ' montrés' + (etat.b.blur > 0 ? ' avec flou de mouvement, trop rapides pour l\'œil' : '') + ' · vitesse ' + (etat.b.v / 100).toFixed(2) + ' m/s · ' + (duree[etat.b.etat] || '');
   }
-  renderer.render(scene, cam);
+  suivreRendu(dt);
+  if (RC) RC.rendre(); else renderer.render(scene, cam);
   requestAnimationFrame(boucle);
 }
 /* API pour les tests et pour le Directeur */
@@ -220,10 +262,23 @@ window.__bestiaire = {
   avancer: s => { for (let i = 0; i < Math.round(s * 60); i++) etat.b.maj(1 / 60); },
   regler: o => { Object.assign(etat, o); if (etat.b) etat.b.regler({ ralenti: etat.ralenti }); },
   vue: (az, el, d) => { etat.cam.az = az; etat.cam.el = el; if (d) etat.cam.d = d; },
-  rendre: () => { if (etat.b) { cam.position.set(etat.b.objet.position.x + Math.cos(etat.cam.az) * Math.cos(etat.cam.el) * etat.cam.d, Math.max(0.6, etat.b.objet.position.y + Math.sin(etat.cam.el) * etat.cam.d), etat.b.objet.position.z + Math.sin(etat.cam.az) * Math.cos(etat.cam.el) * etat.cam.d); cam.lookAt(etat.b.objet.position); } renderer.render(scene, cam); },
+  rendre: () => { if (etat.b) { cam.position.set(etat.b.objet.position.x + Math.cos(etat.cam.az) * Math.cos(etat.cam.el) * etat.cam.d, Math.max(0.6, etat.b.objet.position.y + Math.sin(etat.cam.el) * etat.cam.d), etat.b.objet.position.z + Math.sin(etat.cam.az) * Math.cos(etat.cam.el) * etat.cam.d); cam.lookAt(etat.b.objet.position); cible.copy(etat.b.objet.position); } suivreRendu(0.016); if (RC) RC.rendre(); else renderer.render(scene, cam); },
+  rendu: m => { if (m !== undefined) { etat.rendu = m; monterRendu(); } return { mode: etat.rendu, heure: etat.heure, chaine: RC ? RC.etat() : null, grille: grille.visible }; },
+  heure: h => { etat.heure = +h; if (RC) RC.regler({ heure: etat.heure }); majRendu(); },
+  pret: () => pretRendu,
   arreter: () => { stop = true; }, reprendre: () => { stop = false; t0 = performance.now(); requestAnimationFrame(boucle); }
 };
-grp(); liste(); choisir(ESPECES[0].id);
+let pretRendu = false;
+grp(); liste(); choisir(ESPECES[0].id); majRendu();
+(async () => {   /* le ciel calculé et la lampe à cascades de three.js se chargent à part : sans eux, le labo reste en Studio */
+  if (chaineLa()) {
+    try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) { Sky = null; }
+    try { SunLight = (await import('three/addons/lights/SunLight.js')).SunLight; } catch (e) { SunLight = null; }
+    const q = new URLSearchParams(location.search).get('rendu');
+    etat.rendu = q === 'studio' || q === 'macro' ? q : 'pleinair'; monterRendu();
+  }
+  pretRendu = true;
+})();
 $('#attente').remove();
 if (!/[?&]gele=1/.test(location.search)) requestAnimationFrame(boucle); else stop = true;
 </script>

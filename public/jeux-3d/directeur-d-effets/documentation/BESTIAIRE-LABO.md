@@ -73,3 +73,12 @@ Sept photos fournies par KWélafé (mâle noir à plages turquoise, femelle brun
 
 ## Lot 2e : danaïdes d'après les photos de KWélafé (12 décembre 2026)
 Cinq photos fournies (dessus, dessous et vue de profil), qui montrent le monarque américain Danaus plexippus, pas une espèce de La Réunion : elles ont servi pour la forme et la structure seulement. Arrière-aile plus large et presque ronde (monarque africain et danaïde de Goudot), aile avant un peu plus large, bords noirs plus épais à doubles rangées de points blancs, veines fines. La couleur et les taches du monarque africain (Danaus chrysippus) restent celles relevées sur la photo de Commons. Dessous des ailes (jaune à veines brunes sur les photos) non modélisé. Comparaison à l'œil sur captures Chromium, non testé sur iPhone/iPad.
+
+## Rendu : Studio, Plein air, Macro (21 décembre 2026)
+Le labo charge KwFX Chaîne (sixième lot « réalisme »). Section « Rendu » :
+
+- **Plein air** (par défaut quand la chaîne est là) : ciel calculé, soleil de l'heure choisie (matin, midi, après-midi, soir), sol en mousse, ombres en cascade dont la portée suit le zoom (cinq fois la distance de la caméra à l'insecte), ombres de contact dont le rayon suit aussi le zoom, anti-crénelage temporel en profil haut.
+- **Macro** : profil ciné, avec la mise au point sur l'insecte et l'arrière-plan adouci.
+- **Studio** : le rendu d'avant, fond uni et grille de 1 m, pour mesurer.
+
+`?chaine=0` garde le labo d'avant ; `?rendu=studio` ou `?rendu=macro` choisit le rendu à l'ouverture. Le module `kwelafe-bestiaire.js` et les données ne sont pas modifiés : la chaîne change la lumière et l'image, pas les modèles. L'insecte projette son ombre mais n'en reçoit pas sur lui-même. Test : `tests/kwfx-chaine-browser.cjs`. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.

@@ -1,5 +1,5 @@
 /*!
- * KwFX Plateau v1.1 : le plateau de prise de vue en plein air des scènes three.js (21 décembre 2026)
+ * KwFX Plateau v1.2 : le plateau de prise de vue en plein air des scènes three.js (21 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Une scène 3D paraît réelle quand tout vient de la même lumière : le ciel, le soleil, l'ombre, le sol et la brume. Ce module les pose
@@ -11,6 +11,11 @@
  *        //           rayon (mètres couverts par l'ombre, 14), ombres: true, carte (côté de la carte d'ombres, 2048 ; 1024 en profil bas),
  *        //           brume: [près, loin] ou false, nuages (0 à 1), exposition, lumieres: [les lampes du jeu, alors éteintes], textures: KwFX_TEXTURES
  *   P.regler({ soleil: { direction: [x, y, z] } })   // v1.1 : le jeu impose son soleil (saison, éphéméride, KwFX_OMBRES) ; soleil: null rend la main à l'heure
+ *   v1.2, ombres en cascade : creer({ ..., SunLight, cascades: true | { portee: 60 } })
+ *        // SunLight = import('three/addons/lights/SunLight.js').SunLight (three r187 : deux cartes d'ombres, l'une serrée devant la caméra,
+ *        // l'autre jusqu'à « portee », fondues l'une dans l'autre ; le moteur les cale seul sur la vue). Pour les grandes scènes et les
+ *        // gros plans : dans une petite scène posée vue de loin, une seule carte bien cadrée (rayon) fait aussi bien, three le dit lui-même.
+ *        // P.regler({ portee }) change la distance couverte. Le soleil n'a alors plus de cible (P.soleil.target absent) : KwFX_OMBRES ne s'y branche pas.
  *   P.regler({ heure, nuages, exposition })   // un nombre change, rien n'est refait sauf l'éclairage d'environnement (une fois, après 0,25 s de calme)
  *   P.cadrer([x, y, z], rayon)                 // l'ombre suit ce point (calé sur la grille de la carte : pas de tremblement)
  *   P.maj(dt)                                  // à chaque image : nuages qui dérivent, environnement refait si l'heure a bougé
@@ -32,7 +37,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_PLATEAU) return;
-  var VERSION = '1.1', derniere = null;
+  var VERSION = '1.2', derniere = null;
 
   function voulu() { try { return !/[?&]plateau=0(&|$)/.test((global.location && global.location.search) || ''); } catch (e) { return true; } }
   function borne(n, a, b) { return Math.max(a, Math.min(b, n)); }
@@ -59,6 +64,11 @@
       couleur: [1, melange(0.97, 0.62, bas), melange(0.92, 0.34, bas)], intensite: jour ? melange(1, 0.42, bas) * lisse(-1, 6, haut) : 0 };
   }
 
+  /* v1.2 : ?cascades=0 garde la carte d'ombres unique */
+  function cascadesVoulues() { try { return !/[?&]cascades=0(&|$)/.test((global.location && global.location.search) || ''); } catch (e) { return true; } }
+  /* Décalage le long de la normale pour les cascades (calcul pur) : la portée divisée par le côté de la carte, soit un peu moins d'un texel de la carte lointaine (son rayon vaut à peu près 0,6 fois la portée) et deux à trois de la carte proche : assez pour éviter les stries, pas assez pour décoller l'ombre du pied. */
+  function biaisCascade(portee, carte) { return Math.max(0, +portee || 0) / Math.max(256, +carte || 2048); }
+
   function creer(o) {
     o = o || {}; derniere = null;
     var THREE = o.THREE, scene = o.scene, renderer = o.renderer;
@@ -76,12 +86,21 @@
     var actif = true, tEnv = 0, envSale = true, temps = 0, source = 'table', dernier = null;
 
     /* soleil et ciel de voûte */
-    var soleil = new THREE.DirectionalLight(0xffffff, 1), voute = new THREE.HemisphereLight(0xbcd8ff, 0x6a7a4a, 0.35);
-    G.add(soleil, soleil.target, voute);
     var rayon = o.rayon || 14, centre = new THREE.Vector3(0, 0, 0), carte = o.carte || (bas ? 1024 : 2048), ombres = o.ombres !== false;
+    /* v1.2 : ombres en cascade, par la lampe SunLight de three r187 (deux cartes calées sur la vue). Sans la classe, ou sans ombres : la lampe d'avant. */
+    var casc = !!(o.cascades && o.SunLight && ombres && cascadesVoulues()), cascOpt = (o.cascades && typeof o.cascades === 'object') ? o.cascades : {};
+    var portee = +cascOpt.portee > 0 ? +cascOpt.portee : rayon * 6;
+    var soleil = null, voute = new THREE.HemisphereLight(0xbcd8ff, 0x6a7a4a, 0.35);
+    if (casc) { try { soleil = new o.SunLight(0xffffff, 1); } catch (e) { soleil = null; casc = false; } }
+    if (!soleil) soleil = new THREE.DirectionalLight(0xffffff, 1);
+    G.add(soleil, voute); if (soleil.target) G.add(soleil.target);
     if (ombres) {
       soleil.castShadow = true; soleil.shadow.mapSize.set(carte, carte);
       soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.03; soleil.shadow.radius = bas ? 2 : 3.5;
+    }
+    function poserCascades() {   /* la portée est la distance couverte depuis la caméra ; le décalage le long de la normale suit la taille du texel de la carte lointaine */
+      var c = soleil.shadow.camera; c.far = portee; c.near = Math.min(0.5, portee * 0.01); c.updateProjectionMatrix();
+      soleil.shadow.normalBias = +cascOpt.biaisNormal > 0 ? +cascOpt.biaisNormal : biaisCascade(portee, carte); soleil.shadow.bias = -0.0002;
     }
 
     /* ciel calculé */
@@ -151,6 +170,7 @@
     }
 
     function poserSoleil() {
+      if (casc) { var dc = dernier.direction; soleil.position.set(dc[0], dc[1], dc[2]); soleil.updateMatrixWorld(); poserCascades(); return; }   /* la lampe à cascades éclaire depuis sa position vers l'origine */
       var d = dernier.direction, pas = (2 * rayon) / carte * 8;   /* le centre est calé sur une grille : l'ombre ne tremble pas quand le point suivi glisse */
       var cx = Math.round(centre.x / pas) * pas, cz = Math.round(centre.z / pas) * pas;
       soleil.target.position.set(cx, centre.y, cz); soleil.position.set(cx + d[0] * rayon * 4, centre.y + d[1] * rayon * 4, cz + d[2] * rayon * 4);
@@ -202,6 +222,7 @@
         r = r || {}; var change = false;
         ['heure', 'nuages', 'exposition'].forEach(function (k) { if (r[k] != null && +r[k] !== u[k]) { u[k] = +r[k]; change = true; } });
         if ('soleil' in r) { var ds = r.soleil && (r.soleil.direction || r.soleil), ok = ds && ds.length === 3 && isFinite(ds[0] + ds[1] + ds[2]); var nv = ok ? [+ds[0], +ds[1], +ds[2]] : null; if (JSON.stringify(nv) !== JSON.stringify(u.soleil || null)) { u.soleil = nv; change = true; } }
+        if (r.portee != null && +r.portee > 0 && +r.portee !== portee) { portee = +r.portee; if (casc && !change) poserCascades(); }
         if (change) appliquer();
         return P.etat();
       },
@@ -219,12 +240,12 @@
       ombrer: function (objet, recoit) { if (objet && objet.traverse) objet.traverse(function (x) { if (x.isMesh && x !== sol && x !== ciel) { x.castShadow = true; if (recoit) x.receiveShadow = true; } }); },
       etat: function () {
         return { version: VERSION, actif: actif, heure: u.heure, elevation: Math.round(dernier.elevation * 10) / 10, nuages: u.nuages, exposition: u.exposition,
-          ciel: !!ciel, environnement: !!envRT, ombres: ombres ? carte : 0, rayon: rayon, sol: sol ? (solInfo ? (o.sol && o.sol.nom) || 'herbe' : 'couleur') : null,
+          ciel: !!ciel, environnement: !!envRT, ombres: ombres ? carte : 0, cascades: casc ? { nombre: 2, portee: portee, carte: carte } : 0, rayon: rayon, sol: sol ? (solInfo ? (o.sol && o.sol.nom) || 'herbe' : 'couleur') : null,
           brume: brume ? source : null, profil: bas ? 'bas' : 'normal' };
       },
       liberer: function () {
         brancher(false);
-        try { if (envRT) envRT.dispose(); if (pmrem) pmrem.dispose(); if (mire) mire.dispose(); if (ciel) { ciel.geometry.dispose(); ciel.material.dispose(); } if (sol) { sol.geometry.dispose(); sol.material.dispose(); } if (solInfo && solInfo.texture) solInfo.texture.dispose(); if (ombres && soleil.shadow.map) soleil.shadow.map.dispose(); } catch (e) { /* déjà libéré */ }
+        try { if (envRT) envRT.dispose(); if (pmrem) pmrem.dispose(); if (mire) mire.dispose(); if (ciel) { ciel.geometry.dispose(); ciel.material.dispose(); } if (sol) { sol.geometry.dispose(); sol.material.dispose(); } if (solInfo && solInfo.texture) solInfo.texture.dispose(); if (ombres && soleil.shadow.map) soleil.shadow.map.dispose(); if (casc && soleil.dispose) soleil.dispose(); } catch (e) { /* déjà libéré */ }
       }
     };
     return P;
@@ -232,8 +253,8 @@
 
   var SAVOIR = {
     sujet: 'plateau : ciel, soleil, ombre, sol et brume accordés', version: VERSION, date: '2026-12-21', moduleNom: 'kwelafe-fx-plateau.js',
-    resume: 'Le plateau de prise de vue en plein air d\'une scène three.js (WebGLRenderer) : étalonnage ACES, ciel calculé (Sky, modèle de Preetham, nuages), le même ciel en éclairage d\'environnement, brume à la couleur relevée à l\'horizon, soleil selon l\'heure de l\'île, ombre portée douce calée sur une grille, sol en matière sans répétition.',
-    sources: ['Documentation three.js consultée par Context7 le 21 décembre 2026 : Sky (modèle de Preetham, uniformes de nuages), exemples webgl_shaders_sky, webgl_shaders_ocean et webgl_lights_sunlight (ciel copié dans l\'environnement par PMREMGenerator, soleil réchauffé vers l\'horizon)', 'A. J. Preetham, P. Shirley, B. Smits, A Practical Analytic Model for Daylight (1999) : le modèle du ciel', 'Epic Games, Lumen (Unreal Engine 5) : principe seulement, l\'éclairage indirect doit venir du ciel de la scène', 'documentation/KWFX-PLATEAU.md'],
+    resume: 'Le plateau de prise de vue en plein air d\'une scène three.js (WebGLRenderer), avec ombres en cascade en option (v1.2) : étalonnage ACES, ciel calculé (Sky, modèle de Preetham, nuages), le même ciel en éclairage d\'environnement, brume à la couleur relevée à l\'horizon, soleil selon l\'heure de l\'île, ombre portée douce calée sur une grille, sol en matière sans répétition.',
+    sources: ['Documentation three.js consultée par Context7 le 21 décembre 2026 : Sky (modèle de Preetham, uniformes de nuages), exemples webgl_shaders_sky, webgl_shaders_ocean et webgl_lights_sunlight (ciel copié dans l\'environnement par PMREMGenerator, soleil réchauffé vers l\'horizon)', 'three.js r187, addons/lights/SunLight.js et SunLightShadow.js (consultés par Context7 le 21 décembre 2026) : deux cartes d\'ombres en cascade calées sur la vue, fondu entre les deux', 'A. J. Preetham, P. Shirley, B. Smits, A Practical Analytic Model for Daylight (1999) : le modèle du ciel', 'Epic Games, Lumen (Unreal Engine 5) : principe seulement, l\'éclairage indirect doit venir du ciel de la scène', 'documentation/KWFX-PLATEAU.md'],
     regles: [
       'Une scène paraît réelle quand tout vient de la même lumière : ciel, soleil, ombre, brume et reflets se règlent ensemble, par une seule heure.',
       'Étalonner d\'abord (ACES) : sans étalonnage, un ciel calculé et un soleil fort brûlent l\'image. Régler l\'exposition, pas les couleurs une à une.',
@@ -243,7 +264,9 @@
       'Caler le centre de la carte d\'ombres sur une grille : l\'ombre ne tremble pas quand la caméra avance.',
       'Un sol en matière (KwFX_TEXTURES, hex-tiling) à maille de quelques mètres : pas de damier visible, la brume fond le lointain.',
       'Toujours pouvoir tout rendre comme avant (pause, ?plateau=0) : une mesure sur fond uni ne doit pas voir le plateau.',
-      'Un seul module règle la carte d\'ombres : avec KwFX_OMBRES dans le jeu, créer le plateau avec ombres: false.'
+      'Un seul module règle la carte d\'ombres : avec KwFX_OMBRES dans le jeu, créer le plateau avec ombres: false.',
+      'Ombres en cascade (v1.2) : deux cartes, une serrée devant la caméra, une jusqu\'à la portée. Elles servent aux grandes scènes et aux gros plans ; pour une petite scène posée vue de loin, une seule carte bien cadrée fait aussi bien.',
+      'Régler la portée des cascades sur ce que la caméra regarde (quelques fois la distance au sujet) : plus elle est courte, plus l\'ombre est fine.'
     ],
     pieges: [
       'Mesuré dans Chromium (rendu logiciel) seulement : le coût sur iPhone et iPad n\'est pas mesuré. profil: \'bas\' prend une carte de 1024 et un ciel sans nuages.',
@@ -252,11 +275,12 @@
       'Changer l\'étalonnage ou activer les ombres recompile les matériaux : le faire une fois, pas en cours de jeu.',
       'Le ciel de Sky est très lumineux : l\'exposition utile est basse (0,3 à 0,5) et les lampes du jeu sont donc à renforcer ou à éteindre (option lumieres).',
       'La course du soleil est un repère (heure solaire simplifiée), pas une éphéméride : ne pas l\'enseigner comme une mesure.',
-      'Ne pas empiler avec KwFX Cinéma ou un autre étalonnage : un seul étalonnage par rendu.'
+      'Ne pas empiler avec KwFX Cinéma ou un autre étalonnage : un seul étalonnage par rendu.',
+      'Cascades : la lampe SunLight de three r187 a deux cascades, pas plus, et n\'a pas de cible ; chaque cascade se rend à chaque image (deux passes d\'ombre au lieu d\'une), coût non mesuré sur tablette.'
     ]
   };
 
-  var API = { version: VERSION, voulu: voulu, creer: creer, soleilDe: soleilDe, etat: function () { return { version: VERSION, voulu: voulu(), raison: derniere }; }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
+  var API = { version: VERSION, voulu: voulu, creer: creer, soleilDe: soleilDe, biaisCascade: biaisCascade, etat: function () { return { version: VERSION, voulu: voulu(), raison: derniere }; }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_PLATEAU = API;
   if (global.KwFX) global.KwFX.plateau = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
