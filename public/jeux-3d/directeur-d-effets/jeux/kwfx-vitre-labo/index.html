@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Vitre : l'écran est une vitre</title>
+<style>
+  :root { color-scheme: dark; --fond: #0e1620; --carte: #17222f; --trait: #2a3a4c; --texte: #eef4fa; --doux: #a9b9c9; --bleu: #58b6ff; --rouge: #ff7a4a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 330px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0a1118; touch-action: none; }
+  #scene > canvas.jeu { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; padding: 7px 14px; border-radius: 999px; background: rgba(8, 14, 20, .72); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 14px; background: var(--carte); border-left: 1px solid var(--trait); display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 17px; margin: 0; } p { margin: 0; color: var(--doux); font-size: 13.5px; }
+  .groupe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { font: inherit; color: var(--texte); background: #22303f; border: 1px solid var(--trait); border-radius: 10px; min-height: 42px; padding: 6px 10px; cursor: pointer; text-align: center; }
+  button[aria-pressed="true"] { background: #1c4566; border-color: var(--bleu); }
+  button.chaud { border-color: #7a4130; } button.chaud[aria-pressed="true"] { background: #5a2a18; border-color: var(--rouge); }
+  .ligne { display: grid; grid-template-columns: 76px 1fr 42px; align-items: center; gap: 8px; font-size: 14px; min-height: 34px; }
+  .ligne output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; min-height: 30px; margin: 0; }
+  select { font: inherit; color: var(--texte); background: #22303f; border: 1px solid var(--trait); border-radius: 10px; min-height: 42px; padding: 0 8px; width: 100%; }
+  #etat { font-size: 13px; color: var(--doux); font-variant-numeric: tabular-nums; min-height: 38px; }
+  pre { margin: 0; padding: 10px; background: #0c141c; border: 1px solid var(--trait); border-radius: 10px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; color: #cfe3f5; }
+  label.fichier { display: block; text-align: center; border: 1px dashed var(--trait); border-radius: 10px; padding: 10px; color: var(--doux); cursor: pointer; font-size: 14px; }
+  label.fichier input { display: none; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) minmax(0, 1fr); } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene">
+    <canvas id="c3" class="jeu"></canvas>
+    <canvas id="c2" class="jeu" hidden></canvas>
+    <div id="aide">Glisse le doigt sur la vitre pour l'essuyer</div>
+  </div>
+  <div id="panneau">
+    <h1>KwFX Vitre</h1>
+    <p>L'écran est une vitre entre le joueur et l'île. Ce qui la touche s'y dépose, y coule et déforme le jeu derrière elle.</p>
+    <div class="groupe" id="scenarios">
+      <button type="button" data-sc="grain">Grain passager</button>
+      <button type="button" data-sc="cyclone">Cyclone</button>
+      <button type="button" data-sc="hauts">Brouillard des Hauts</button>
+      <button type="button" data-sc="cendres" class="chaud">Pluie de cendres</button>
+      <button type="button" data-sc="lave" class="chaud">Fissure de lave</button>
+      <button type="button" data-sc="felure">Vitre fêlée</button>
+    </div>
+    <div>
+      <div class="ligne"><span>Pluie</span><input type="range" id="pluie" min="0" max="1" step="0.01" value="0"><output id="vPluie">0</output></div>
+      <div class="ligne"><span>Vent</span><input type="range" id="vent" min="-1" max="1" step="0.01" value="0"><output id="vVent">0</output></div>
+      <div class="ligne"><span>Buée</span><input type="range" id="buee" min="0" max="1" step="0.01" value="0"><output id="vBuee">0</output></div>
+      <div class="ligne"><span>Cendre</span><input type="range" id="cendre" min="0" max="1" step="0.01" value="0"><output id="vCendre">0</output></div>
+      <div class="ligne"><span>Fumée</span><input type="range" id="fumee" min="0" max="1" step="0.01" value="0"><output id="vFumee">0</output></div>
+      <div class="ligne"><span>Chaleur</span><input type="range" id="chaleur" min="0" max="1" step="0.01" value="0"><output id="vChaleur">0</output></div>
+    </div>
+    <div class="groupe">
+      <button type="button" id="bRefroidir">Refroidir la lave</button>
+      <button type="button" id="bReparer">Réparer la vitre</button>
+      <button type="button" id="bNettoyer">Vitre propre</button>
+      <button type="button" id="bCopier">Copier le code</button>
+    </div>
+    <div class="groupe">
+      <select id="decor" aria-label="Décor derrière la vitre"><option value="kaz">Décor : la kaz (3D)</option><option value="tableau">Décor : tableau peint</option></select>
+      <select id="profil" aria-label="Qualité"><option value="auto">Qualité : auto</option><option value="bas">Qualité : légère</option><option value="moyen">Qualité : moyenne</option><option value="haut">Qualité : belle</option></select>
+    </div>
+    <label class="fichier">Essayer sur une image de ton jeu<input type="file" id="fichier" accept="image/*"></label>
+    <div id="etat" aria-live="off"></div>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="kwelafe-fx-vitre.js"></script>
+<script type="module">
+/* Labo de KwFX Vitre : un décor vivant derrière la vitre, des scénarios, et le doigt pour essuyer.
+   Outil du Directeur d'effets, pas un jeu : aucune règle de jeu. Mesuré dans Chromium seulement, non testé sur iPhone ni iPad. */
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+const E = { decor: Q.get('decor') === 'tableau' ? 'tableau' : 'kaz', profil: 'auto', sc: null, heure: 13, mouille: 0, t: 0, pret: false, image: null };
+const SC = {
+  grain:   { pluie: .55, vent: .35, buee: .12, heure: 16.2, mouille: .7, nuages: .75, expo: .24, arroser: 70, avance: 5 },
+  cyclone: { pluie: 1, vent: .85, buee: .3, heure: 17.2, mouille: 1, nuages: 1, expo: .14, arroser: 180, avance: 5 },
+  hauts:   { pluie: .12, vent: .05, buee: .85, heure: 9.5, mouille: .4, nuages: .9, expo: .26, embuer: .85, avance: 4 },
+  cendres: { cendre: .9, fumee: .32, vent: .2, heure: 16.8, nuages: .55, expo: .26, depot: .35, avance: 3 },
+  lave:    { chaleur: .32, fumee: .18, cendre: .2, heure: 17.3, nuages: .45, expo: .3, fissure: { type: 'lave', force: .85, x: .56, y: .6, graine: 21 } },
+  felure:  { heure: 13, fissure: { type: 'verre', force: .78, x: .55, y: .45, graine: 8 } }
+};
+const CURSEURS = ['pluie', 'vent', 'buee', 'cendre', 'fumee', 'chaleur'];
+let T3 = null, r3 = null, sc = null, cam = null, R = null, kaz = null, anim = [], V = null, der = 0;
+
+/* ---- décor « tableau » : un paysage peint une fois sur un canvas 2D (repli quand la 3D manque, et preuve que la vitre marche sur un jeu 2D) ---- */
+function peindreTableau() {
+  const c = $('c2'), w = c.width = Math.max(2, Math.round($('scene').clientWidth * Math.min(devicePixelRatio || 1, 2))), h = c.height = Math.max(2, Math.round($('scene').clientHeight * Math.min(devicePixelRatio || 1, 2))), x = c.getContext('2d');
+  if (E.image) { const i = E.image, k = Math.max(w / i.width, h / i.height), iw = i.width * k, ih = i.height * k; x.drawImage(i, (w - iw) / 2, (h - ih) / 2, iw, ih); return; }
+  let g = x.createLinearGradient(0, 0, 0, h * .62); g.addColorStop(0, '#2f6fb3'); g.addColorStop(.6, '#8fc4ea'); g.addColorStop(1, '#f6e3b8'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  g = x.createRadialGradient(w * .72, h * .3, 0, w * .72, h * .3, h * .5); g.addColorStop(0, 'rgba(255,246,214,1)'); g.addColorStop(.08, 'rgba(255,240,190,.9)'); g.addColorStop(1, 'rgba(255,230,170,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 14; k++) { const cx = rnd() * w, cy = h * (.08 + rnd() * .3), r = h * (.05 + rnd() * .07); for (let j = 0; j < 9; j++) { const gx = cx + (rnd() - .5) * r * 3.4, gy = cy + (rnd() - .5) * r * .8, gr = r * (.5 + rnd() * .7), q = x.createRadialGradient(gx, gy - gr * .3, 0, gx, gy, gr); q.addColorStop(0, 'rgba(255,255,255,.75)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.beginPath(); x.arc(gx, gy, gr, 0, 7); x.fill(); } }
+  [['#6d86a8', .5, .16], ['#4f7068', .57, .12], ['#2f5a3e', .64, .09]].forEach(([col, y0, amp], n) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 80; i++) { const u = i / 80; x.lineTo(u * w, h * (y0 - amp * (Math.sin(u * 5 + n * 2) * .5 + Math.sin(u * 13 + n) * .25 + Math.sin(u * 31 + n * 3) * .1 + .5))); } x.lineTo(w, h); x.fill(); });
+  g = x.createLinearGradient(0, h * .66, 0, h); g.addColorStop(0, '#2a8fb0'); g.addColorStop(1, '#0d4a66'); x.fillStyle = g; x.fillRect(0, h * .66, w, h * .34);
+  for (let k = 0; k < 700; k++) { const yy = h * (.67 + rnd() * rnd() * .33), ww = w * (.004 + rnd() * .03) * (yy / h); x.fillStyle = 'rgba(255,255,255,' + (.08 + rnd() * .3) + ')'; x.fillRect(w * .72 + (rnd() - .5) * w * (.1 + (yy / h - .66) * 1.6), yy, ww, Math.max(1, h * .0016)); }
+  for (let k = 0; k < 26; k++) { const px = rnd() * w, py = h * (.6 + rnd() * .07), ph = h * (.05 + rnd() * .06); x.strokeStyle = '#1c2a1a'; x.lineWidth = Math.max(1.5, w * .003); x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + ph * .15, py - ph * .5, px + ph * .1, py - ph); x.stroke(); x.fillStyle = '#1f4a24'; for (let j = 0; j < 7; j++) { const a = -Math.PI / 2 + (j - 3) * .42; x.beginPath(); x.ellipse(px + ph * .1 + Math.cos(a) * ph * .32, py - ph + Math.sin(a) * ph * .18 + ph * .1, ph * .34, ph * .07, a, 0, 7); x.fill(); } }
+}
+
+/* ---- décor « kaz » : la kaz modelée dans Blender, éclairée par la chaîne de rendu ---- */
+async function monter3d() {
+  try {
+    T3 = await import('three'); const { Sky } = await import('three/addons/objects/Sky.js');
+    r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    sc = new T3.Scene(); sc.background = new T3.Color('#9cc7e6'); cam = new T3.PerspectiveCamera(42, 1.6, .1, 600); cam.position.set(17, 9.2, 22); cam.lookAt(-.5, 2.2, 0);
+    const hemi = new T3.HemisphereLight('#cfe6ff', '#8a7a55', 1.1), sun = new T3.DirectionalLight('#fff2d6', 2.4); sc.add(hemi, sun, sun.target); sun.position.set(-20, 30, 12);
+    if (window.KwFX_CHAINE && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: E.heure, lumieres: [hemi, sun], sol: { nom: 'herbe', taille: 600, maille: 1.7, y: -.07 }, rayon: 19, brume: [70, 190], nuages: .35, exposition: .3, image: { aoRayon: .4 } }); } catch (e) { console.warn('[labo vitre] chaîne de rendu absente', e); R = null; } }
+    if (!R) { const sol = new T3.Mesh(new T3.PlaneGeometry(400, 400), new T3.MeshStandardMaterial({ color: '#6f9a4a', roughness: 1 })); sol.rotation.x = -Math.PI / 2; sc.add(sol); }
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = '../kwfx-kaz-labo/blender/kaz-bois.glb';
+    const g = await new Promise((ok, ko) => ld.load(u, x => ok(x.scene), undefined, () => {
+      fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko); }));
+    g.traverse(o => { if (!o.isMesh) return; const fum = /fumee/.test(o.material && o.material.name || ''); o.castShadow = !fum; o.receiveShadow = !fum; if (o.material && o.material.name === 'kw_herbe') o.visible = !R; });
+    g.traverse(o => { let m; const r0 = o.rotation.clone();
+      if ((m = /^anim_palm_(\d+)$/.exec(o.name))) { const i = +m[1]; anim.push((t, v) => { o.rotation.z = r0.z + Math.sin(t * (1.1 + v) + i * 1.7) * (.03 + .09 * v); o.rotation.x = r0.x + Math.sin(t * .9 + i) * (.02 + .05 * v); }); }
+      else if ((m = /^anim_linge_(\d+)$/.exec(o.name))) { const i = +m[1]; anim.push((t, v) => { o.rotation.z = r0.z + Math.sin(t * (1.6 + 2 * v) + i * .9) * (.07 + .2 * v); }); } });
+    kaz = g; sc.add(g); taille3(); return true;
+  } catch (e) { console.warn('[labo vitre] décor 3D indisponible, le tableau peint le remplace', e); T3 = null; return false; }
+}
+function taille3() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function decor(n) {
+  if (n === 'kaz' && !T3) n = 'tableau';
+  E.decor = n; $('decor').value = n; $('c3').hidden = n !== 'kaz'; $('c2').hidden = n !== 'tableau';
+  if (n === 'tableau') peindreTableau();
+  if (V) V.source(n === 'kaz' ? $('c3') : $('c2'));
+}
+
+/* ---- la vitre ---- */
+function creerVitre() { if (V) V.liberer(); V = KwFX_VITRE.creer({ dans: $('scene'), source: E.decor === 'kaz' ? $('c3') : $('c2'), profil: E.profil === 'auto' ? undefined : E.profil, auto: false }); V.sur('essuie', () => $('aide').classList.add('vu')); }
+function lire(id) { return +$(id).value; }
+function ecrire() { CURSEURS.forEach(k => { $('v' + k[0].toUpperCase() + k.slice(1)).textContent = (k === 'vent' && lire(k) > 0 ? '+' : '') + Math.round(lire(k) * 100); }); }
+function regler(q) { if (q) CURSEURS.forEach(k => { if (q[k] != null) $(k).value = q[k]; }); V.pluie(lire('pluie'), { vent: lire('vent') }).buee(lire('buee')).cendre(lire('cendre')).fumee(lire('fumee')).chaleur(lire('chaleur')); ecrire(); code(); }
+function scenario(n) {
+  const s = SC[n]; if (!s) return; E.sc = n; V.nettoyer();
+  document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === n));
+  const q = {}; CURSEURS.forEach(k => { q[k] = s[k] || 0; }); regler(q);
+  E.heure = s.heure || 13; E.mouille = s.mouille || 0; if (R) { R.regler({ heure: E.heure, nuages: s.nuages == null ? .3 : s.nuages, exposition: s.expo == null ? .3 : s.expo }); R.mouiller(E.mouille, { solY: -.07 }); }
+  if (s.embuer) V.embuer(s.embuer); if (s.depot) V.depot(s.depot); if (s.arroser) V.arroser(s.arroser);
+  if (s.avance) V.avancer(s.avance);
+  if (s.fissure) V.fissurer(s.fissure);
+  $('aide').classList.toggle('vu', !(s.pluie || s.buee || s.cendre)); code();          /* l'aide « glisse le doigt » ne revient que s'il y a quelque chose à essuyer */
+}
+function code() {
+  const l = ['const V = KwFX_VITRE.creer({ dans: zoneDuJeu, source: canvasDuJeu });'], p = lire('pluie'), v = lire('vent');
+  if (p) l.push('V.pluie(' + p + (v ? ', { vent: ' + v + ' }' : '') + ');'); else if (v) l.push('V.vent(' + v + ');');
+  [['buee', 'buee'], ['cendre', 'cendre'], ['fumee', 'fumee'], ['chaleur', 'chaleur']].forEach(([k, f]) => { if (lire(k)) l.push('V.' + f + '(' + lire(k) + ');'); });
+  const s = SC[E.sc]; if (s && s.fissure) l.push('V.fissurer({ type: \'' + s.fissure.type + '\', force: ' + s.fissure.force + ', x: ' + s.fissure.x + ', y: ' + s.fissure.y + ' });' + (s.fissure.type === 'lave' ? '\n// quand la lave est arrêtée : V.refroidir(6);' : '\n// pour effacer la fêlure : V.reparer(1.2);'));
+  l.push('// dans la boucle du jeu, juste après le dessin :', 'V.rendre();'); $('code').textContent = l.join('\n');
+}
+function infos() {
+  if (!V) return; const e = V.etat(), m = V.mesurer(), pc = x => Math.round(x * 100) + ' %';
+  $('etat').textContent = e.actif ? 'Qualité ' + ({ bas: 'légère', moyen: 'moyenne', haut: 'belle' }[e.profil] || e.profil) + ' · ' + e.coureurs + ' coulées · ' + e.ms + ' ms par image' + (e.endormie ? ' · vitre propre, calque au repos' : '') + '\nEau ' + pc(m.eau) + ' · buée ' + pc(m.buee) + ' · cendre ' + pc(m.cendre) + (e.fissure ? ' · fissure ' + (e.fissure.type === 'lave' ? 'de lave, ' + Math.round(e.fissure.temperature * 100) + ' % de chaleur' : 'du verre') : '')
+    : 'La vitre ne peut pas tourner ici (' + (e.raison || 'WebGL2 absent') + '). Le jeu continuerait sans elle.';
+  $('etat').style.whiteSpace = 'pre-line';
+}
+let tInfos = 0;
+function boucle(t) {
+  requestAnimationFrame(boucle); const dt = der ? Math.min(.05, (t - der) / 1000) : .016; der = t; E.t += dt;
+  if (E.decor === 'kaz' && r3) { const v = Math.abs(lire('vent')); anim.forEach(f => f(E.t, v)); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); }
+  if (V) V.rendre(dt);          /* juste après le dessin du jeu, dans la même image : la vitre lit l'image qu'on vient de faire */
+  tInfos += dt; if (tInfos > .4) { tInfos = 0; infos(); }
+}
+
+/* ---- commandes ---- */
+CURSEURS.forEach(k => $(k).addEventListener('input', () => { E.sc = null; document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', 'false')); regler(); }));
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => scenario(b.dataset.sc)));
+$('bRefroidir').addEventListener('click', () => V.refroidir(6));
+$('bReparer').addEventListener('click', () => V.reparer(1.2));
+function nettoyer() { V.nettoyer(); E.sc = null; document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', 'false')); const q = {}; CURSEURS.forEach(k => { q[k] = 0; }); regler(q); if (R) { R.regler({ nuages: .3, exposition: .3 }); R.mouiller(0, { solY: -.07 }); } }
+$('bNettoyer').addEventListener('click', nettoyer);
+$('bCopier').addEventListener('click', () => { const t = $('code').textContent, b = $('bCopier'); const ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok(); });
+async function choisirDecor(n) { E.image = null; if (n === 'kaz' && !T3) await monter3d(); decor(n); return E.decor; }
+$('decor').addEventListener('change', e => choisirDecor(e.target.value));
+function choisirProfil(p) { E.profil = p; $('profil').value = p; const sn = E.sc; creerVitre(); if (sn) scenario(sn); else regler(); }
+$('profil').addEventListener('change', e => choisirProfil(e.target.value));
+$('fichier').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; const i = new Image(); i.onload = () => { E.image = i; decor('tableau'); }; i.src = URL.createObjectURL(f); });
+new ResizeObserver(() => { taille3(); if (E.decor === 'tableau') peindreTableau(); }).observe($('scene'));
+
+(async () => {
+  const ok3d = E.decor === 'kaz' ? await monter3d() : false;
+  decor(ok3d ? 'kaz' : 'tableau');
+  creerVitre(); regler(); infos();
+  const d = Q.get('sc') || 'grain'; if (SC[d]) scenario(d);          /* on arrive sur le grain passager : une vitre propre ne montre rien ; ?sc=0 pour arriver vitre propre */
+  E.pret = true; requestAnimationFrame(boucle);
+})();
+/* le Directeur d'effets et les tests pilotent le labo par ici */
+window.KwVitreLabo = { pret: () => E.pret, vitre: () => V, scenario, regler, decor: choisirDecor, profil: choisirProfil, nettoyer, refroidir: d => { V.refroidir(d == null ? 6 : d); }, reparer: d => { V.reparer(d == null ? 1.2 : d); }, etat: () => Object.assign({ decor: E.decor, scenario: E.sc, heure: E.heure, chaine: !!R }, V ? V.etat() : {}), scenarios: () => Object.keys(SC) };
+</script>
+</body>
+</html>
