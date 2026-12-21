@@ -1,5 +1,5 @@
 /*!
- * KwFX Cinéma v1.1 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
+ * KwFX Cinéma v1.2 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Ce que les grands studios appellent « la chaîne d'image ». La scène est rendue en lumière réelle (HDR, avec profondeur), puis :
@@ -20,6 +20,11 @@
  *   C.etat()    C.activer(false)  C.liberer()
  *   v1.1 : niveauMax (0..3, plafond que la qualité adaptative ne dépasse pas), cadence (durée d'image visée en ms, 16,7 par défaut ; 33,3 pour un
  *   labo limité à 30 images par seconde), trou (ms : au-delà, l'écart entre deux rendus est une pause, pas une image lente ; 0 = jamais),
+ *   v1.2 : aoFin (true : occlusion ambiante fine, 16 prises en spirale orientées par la normale, normale relue proprement dans la profondeur,
+ *   rebond de lumière approché) ; reflets (0..1,5 : reflets d'écran sur les surfaces à plat, le rayon marche dans l'image déjà rendue),
+ *   refletsF0 (réflexion de face, 0,06), refletsSol (pente minimale, 0,9 = presque à plat), refletsY ([bas, haut] en hauteur du monde),
+ *   flaques (0..1 : part du sol couverte de flaques après la pluie, seules les flaques reflètent), flaquesEchelle, refletsCiel ([r, v, b] :
+ *   la couleur rendue quand le rayon sort de l'image), refletsLoin (distance où les reflets s'éteignent, 90). Sans ces options, même image qu'avant.
  *   cielHDR (true quand le ciel est en lumière réelle, comme le ciel calculé de KwFX Plateau : il passe alors par la même tonalité que la scène)
  *   ?cine=0 coupe tout ; ?cine=2 fixe le niveau ; ?heure=18.5 force l'heure
  *
@@ -32,7 +37,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1';
+  var VERSION = '1.2';
 
   function borne(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
@@ -178,6 +183,7 @@
     'uniform float uBloom; uniform float uAO; uniform float uAORayon; uniform float uBrume; uniform vec3 uBrumeCoul; uniform vec3 uSoleilCoul;',
     'uniform float uRayons; uniform float uMise; uniform float uOuverture; uniform float uFlouMax;',
     'uniform float uMouv; uniform float uAberr; uniform mat4 uInvVP; uniform mat4 uVPPrec;',
+    'uniform mat4 uProj; uniform mat3 uCamMonde; uniform float uRefl; uniform float uReflF0; uniform float uReflSol; uniform vec2 uReflY; uniform float uFlaques; uniform float uFlaqEch; uniform vec3 uReflCiel; uniform float uReflLoin;',
     'uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uCielHdr; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
     'float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }',
     'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
@@ -187,6 +193,21 @@
     'vec3 aces(vec3 c){ c *= uExpo / 0.6; c = ACESIn * c; c = rrt(c); c = ACESOut * c; return clamp(c, 0.0, 1.0); }',
     'vec3 versSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }',
     'vec3 posVue(vec2 uv, float z){ return vec3((uv * 2.0 - 1.0) * uTanFov * z, -z); }',
+    '#if defined(AOFIN) || defined(SSR)',
+    'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }',
+    'vec3 posA(vec2 uv){ float d = texture2D(tProf, uv).r; return posVue(uv, d > 0.99999 ? uFar : lin(d)); }',
+    '// normale relue dans la profondeur : de chaque côté on garde le voisin le plus proche en profondeur, les arêtes ne bavent plus',
+    'vec3 normaleVue(vec2 uv, vec3 P){',
+    '  vec2 px = 1.0 / uRes;',
+    '  vec3 a = posA(uv + vec2(px.x, 0.0)) - P, b = P - posA(uv - vec2(px.x, 0.0));',
+    '  vec3 c = posA(uv + vec2(0.0, px.y)) - P, e = P - posA(uv - vec2(0.0, px.y));',
+    '  vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(e.z) ? c : e));',
+    '  return n.z < 0.0 ? -n : n;',
+    '}',
+    '#endif',
+    '#ifdef SSR',
+    'float bruitV(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }',
+    '#endif',
     'void main(){',
     '  vec2 uv = vUv;',
     '  float d0 = texture2D(tProf, uv).r;',
@@ -233,7 +254,30 @@
     '    }',
     '  }',
     '#endif',
-    '#ifdef AO',
+    '#ifdef AOFIN',
+    '  if (!ciel) {',
+    '    vec3 P = posVue(uv, z0);',
+    '    vec3 n = normaleVue(uv, P);',
+    '    float rpx = clamp(uAORayon / (z0 * uTanFov.y) * uRes.y * 0.5, 3.0, 64.0);',
+    '    float occ = 0.0;',
+    '    float rot = ign(uv * uRes) * 6.2831853;',
+    '    for (int i = 0; i < 16; i++) {',
+    '      float fi = float(i) + 0.5;',
+    '      float a = fi * 2.39996323 + rot;',
+    '      vec2 uvs = uv + vec2(cos(a), sin(a)) * sqrt(fi / 16.0) * rpx * px;',
+    '      float ds = texture2D(tProf, uvs).r;',
+    '      if (ds > 0.99999) continue;',
+    '      vec3 v = posVue(uvs, lin(ds)) - P;',
+    '      float dd = length(v) + 1e-5;',
+    '      occ += max(dot(n, v) / dd - 0.1, 0.0) * (1.0 - smoothstep(uAORayon * 0.8, uAORayon * 2.2, dd));',
+    '    }',
+    '    float ao = 1.0 - uAO * clamp(occ / 16.0 * 2.1, 0.0, 1.0);',
+    '    // rebond approché : une surface claire renvoie de la lumière dans son propre creux, l\'ombre y est moins dense',
+    '    float alb = clamp(dot(col, vec3(0.3, 0.59, 0.11)) * uExpo * 1.6, 0.04, 0.9);',
+    '    float mb = max(ao, ((ao * (2.0404 * alb - 0.3324) + (-4.7951 * alb + 0.6417)) * ao + (2.7552 * alb + 0.6903)) * ao);',
+    '    col *= mb;',
+    '  }',
+    '#elif defined(AO)',
     '  if (!ciel) {',
     '    vec3 P = posVue(uv, z0);',
     '    vec3 n = normalize(cross(dFdx(P), dFdy(P)));',
@@ -253,6 +297,51 @@
     '      occ += max(dot(n, v) / dd - 0.12, 0.0) * (1.0 - smoothstep(uAORayon, uAORayon * 2.5, dd));',
     '    }',
     '    col *= 1.0 - uAO * clamp(occ / 8.0 * 1.6, 0.0, 1.0);',
+    '  }',
+    '#endif',
+    '#ifdef SSR',
+    '  if (!ciel && uRefl > 0.0) {',
+    '    vec3 P = posVue(uv, z0);',
+    '    vec3 n = normaleVue(uv, P);',
+    '    vec4 wp = uInvVP * vec4(uv * 2.0 - 1.0, d0 * 2.0 - 1.0, 1.0); wp /= wp.w;',
+    '    float m = smoothstep(uReflSol, min(1.0, uReflSol + 0.06), (uCamMonde * n).y) * step(uReflY.x, wp.y) * step(wp.y, uReflY.y);',
+    '    float fl = 1.0;',
+    '    if (uFlaques > 0.0) {',
+    '      float b = bruitV(wp.xz * uFlaqEch) * 0.62 + bruitV(wp.xz * uFlaqEch * 2.7 + 13.1) * 0.38;',
+    '      fl = smoothstep(1.0 - uFlaques, 1.0 - uFlaques + 0.07, b);',
+    '    }',
+    '    m *= fl * (1.0 - smoothstep(uReflLoin * 0.45, uReflLoin, z0));   // au loin les reflets s\'éteignent : ils ne feraient que scintiller',
+    '    if (m > 0.01) {',
+    '      vec3 V = normalize(P);',
+    '      vec3 Rv = reflect(V, n);',
+    '      float F = uReflF0 + (1.0 - uReflF0) * pow(1.0 - max(dot(-V, n), 0.0), 5.0);',
+    '      float pas = max(z0 * 0.035, 0.04) * (0.75 + 0.5 * ign(uv * uRes + 17.0));',
+    '      vec3 p = P + n * (0.03 + z0 * 0.004), avant = p; vec2 huv = uv; float touche = 0.0; float dsF = 1.0;',
+    '      for (int i = 0; i < 26; i++) {',
+    '        avant = p; p += Rv * pas; pas *= 1.13;',
+    '        vec4 q = uProj * vec4(p, 1.0); if (q.w <= 0.0) break;',
+    '        vec2 su = q.xy / q.w * 0.5 + 0.5;',
+    '        if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) { huv = clamp(su, vec2(0.004), vec2(0.996)); dsF = texture2D(tProf, huv).r; break; }   // sorti de l\'image : on regarde ce qu\'il y avait au bord',
+    '        float ds = texture2D(tProf, su).r; huv = su; dsF = ds;',
+    '        float dz = -p.z - (ds > 0.99999 ? uFar : lin(ds));',
+    '        float biais = 0.03 + 0.004 * (-p.z);   // la profondeur relue n\'est pas exacte : sans marge, le sol se touche lui-même',
+    '        if (dz > biais) { if (dz < pas * 1.6 + 0.4) touche = 1.0; break; }',
+    '      }',
+    '      if (touche > 0.5) {',
+    '        for (int j = 0; j < 4; j++) {',
+    '          vec3 mi = (avant + p) * 0.5; vec4 q = uProj * vec4(mi, 1.0); vec2 su = q.xy / q.w * 0.5 + 0.5;',
+    '          float ds = texture2D(tProf, su).r;',
+    '          if (-mi.z - (ds > 0.99999 ? uFar : lin(ds)) > 0.0) p = mi; else avant = mi;',
+    '          huv = su;',
+    '        }',
+    '      }',
+    '      float bord = smoothstep(0.0, 0.07, huv.x) * smoothstep(1.0, 0.93, huv.x) * smoothstep(0.0, 0.07, huv.y) * smoothstep(1.0, 0.93, huv.y);',
+    '      vec3 vu = texture2D(tCouleur, huv).rgb;',
+    '      // un objet touché se fond près des bords ; le ciel, lui, est le même partout : on le prend tel quel, sinon le secours',
+    '      vec3 refl = touche > 0.5 ? mix(uReflCiel, vu, bord) : (dsF > 0.99999 ? vu : uReflCiel);',
+    '      if (uFlaques > 0.0) col *= mix(1.0, 0.62, m);   // le sol mouillé est plus sombre',
+    '      col = mix(col, refl, clamp(m * F * uRefl, 0.0, 0.95));',
+    '    }',
     '  }',
     '#endif',
     '#ifdef BLOOM',
@@ -320,7 +409,9 @@
       mise: num(o.mise, 6), vignette: num(o.vignette, 0.22), grain: num(o.grain, 0.012), seuil: num(o.seuil, 1.0),
       mouvement: num(o.mouvement, 0), aberration: num(o.aberration, 0),
       exposition: num(o.exposition, renderer.toneMappingExposure || 1), intensite: borne(num(o.intensite, 1), 0, 1.5),
-      tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune')
+      tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune'),
+      aoFin: !!o.aoFin, reflets: borne(num(o.reflets, 0), 0, 1.5), refletsF0: num(o.refletsF0, 0.06), refletsSol: num(o.refletsSol, 0.9),
+      refletsY: o.refletsY || null, flaques: borne(num(o.flaques, 0), 0, 1), flaquesEchelle: num(o.flaquesEchelle, 0.35), refletsCiel: o.refletsCiel || null, refletsLoin: num(o.refletsLoin, 90)
     };
     var heureMode = o.heure == null ? 'reelle' : o.heure;
     if (Q && Q.get('heure') != null && isFinite(Number(Q.get('heure')))) heureMode = Number(Q.get('heure'));
@@ -360,9 +451,10 @@
       rt = bA = bB = cA = cB = ldr = null;
     }
     function matFinal(n, fx) {
-      var cle = (fx ? 'X' : '') + (NIVEAUX[n].bloom ? 'B' : '') + (NIVEAUX[n].ao ? 'A' : '') + (NIVEAUX[n].rayons ? 'R' : '') + (NIVEAUX[n].flou ? 'F' : '');
+      var fin = !!S.aoFin && NIVEAUX[n].ao, ssr = S.reflets > 0 && NIVEAUX[n].ao;
+      var cle = (fx ? 'X' : '') + (NIVEAUX[n].bloom ? 'B' : '') + (NIVEAUX[n].ao ? 'A' : '') + (NIVEAUX[n].rayons ? 'R' : '') + (NIVEAUX[n].flou ? 'F' : '') + (fin ? 'N' : '') + (ssr ? 'S' : '');
       if (mats[cle]) return mats[cle];
-      var def = {}; if (fx) def.FXAA = 1; if (NIVEAUX[n].bloom) def.BLOOM = 1; if (NIVEAUX[n].ao) def.AO = 1; if (NIVEAUX[n].rayons) def.RAYONS = 1; if (NIVEAUX[n].flou) def.FLOU = 1;
+      var def = {}; if (fx) def.FXAA = 1; if (NIVEAUX[n].bloom) def.BLOOM = 1; if (NIVEAUX[n].ao) def.AO = 1; if (NIVEAUX[n].rayons) def.RAYONS = 1; if (NIVEAUX[n].flou) def.FLOU = 1; if (fin) def.AOFIN = 1; if (ssr) def.SSR = 1;
       var V = function (x, y, z) { return new T.Vector3(x, y, z); };
       mats[cle] = new T.ShaderMaterial({
         vertexShader: VERT, fragmentShader: FRAG_FINAL, defines: def, depthTest: false, depthWrite: false, toneMapped: false,
@@ -373,6 +465,7 @@
           uBloom: { value: 0 }, uAO: { value: 0 }, uAORayon: { value: 0.1 }, uBrume: { value: 0 }, uBrumeCoul: { value: V(0.6, 0.75, 0.9) }, uSoleilCoul: { value: V(1, 0.9, 0.7) },
           uRayons: { value: 1 }, uMise: { value: 6 }, uOuverture: { value: 0.3 }, uFlouMax: { value: 8 },
           uMouv: { value: 0 }, uAberr: { value: 0 }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() },
+          uProj: { value: new T.Matrix4() }, uCamMonde: { value: new T.Matrix3() }, uRefl: { value: 0 }, uReflF0: { value: 0.06 }, uReflSol: { value: 0.9 }, uReflY: { value: new T.Vector2(-1e6, 1e6) }, uFlaques: { value: 0 }, uFlaqEch: { value: 0.35 }, uReflCiel: { value: V(0.5, 0.6, 0.7) }, uReflLoin: { value: 90 },
           uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uCielHdr: { value: 0 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
         }
       });
@@ -455,6 +548,9 @@
         u.uChaud.value.set(G.chaud[0], G.chaud[1], G.chaud[2]); u.uFroid.value.set(G.froid[0], G.froid[1], G.froid[2]);
         vpAct.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         u.uInvVP.value.copy(vpAct).invert(); u.uVPPrec.value.copy(vpPrec);
+        if (u.uRefl) { u.uProj.value.copy(camera.projectionMatrix); u.uCamMonde.value.setFromMatrix4(camera.matrixWorld); u.uRefl.value = S.reflets * k; u.uReflF0.value = S.refletsF0; u.uReflSol.value = S.refletsSol;
+          var ry = S.refletsY; u.uReflY.value.set(ry ? +ry[0] : -1e6, ry ? +ry[1] : 1e6); u.uFlaques.value = S.flaques; u.uFlaqEch.value = S.flaquesEchelle; u.uReflLoin.value = S.refletsLoin;
+          var rc = S.refletsCiel || (fc ? [fc.r, fc.g, fc.b] : [0.5, 0.6, 0.7]); u.uReflCiel.value.set(rc[0], rc[1], rc[2]); }
         u.uMouv.value = (n >= 2 && vpValide && !reduit) ? S.mouvement : 0; u.uAberr.value = n >= 1 ? S.aberration : 0;
         vpPrec.copy(vpAct); vpValide = true;
         u.uVig.value = S.vignette * k; u.uGrain.value = S.grain * k; u.uTemps.value = reduit ? 0 : (now * 0.001) % 100;
@@ -478,7 +574,8 @@
       niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, GV.max); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
       heure: function (hh) { heureMode = hh == null ? 'reelle' : hh; majHeure(); return C; },
       regler: function (r) {
-        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'aberration'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'aberration', 'reflets', 'refletsF0', 'refletsSol', 'flaques', 'flaquesEchelle', 'refletsLoin'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        if (r.aoFin != null) S.aoFin = !!r.aoFin; if ('refletsY' in r) S.refletsY = r.refletsY || null; if ('refletsCiel' in r) S.refletsCiel = r.refletsCiel || null; S.reflets = borne(S.reflets, 0, 1.5); S.flaques = borne(S.flaques, 0, 1);
         S.intensite = borne(S.intensite, 0, 1.5); majHeure(); return C;
       },
       mise: function (d) { if (d == null) return S.mise; S.mise = Math.max(1e-6, num(d, S.mise)); return C; },

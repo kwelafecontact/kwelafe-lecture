@@ -41,6 +41,7 @@ button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 1
 <div class="chk"><input type="checkbox" id="vol"><span>Volets aux fenêtres</span></div>
 <label for="wo">État des fenêtres</label><select id="wo"><option value="0">Fermées</option><option value="1">Ouvertes</option><option value="2">Quelques-unes ouvertes</option></select>
 <div class="chk"><input type="checkbox" id="life"><span>Vie quotidienne (cuisine, linge, poules, hamac, oiseau…)</span></div>
+<div class="chk"><input type="checkbox" id="pluie"><span>Après la pluie (flaques qui reflètent)</span></div>
 <label for="tod">Moment de la journée</label><select id="tod"><option value="0">Jour</option><option value="1">Fin d'après-midi</option><option value="2">Nuit (fenêtres allumées)</option></select>
 <label for="gd">Jardin</label><select id="gd"><option value="0">Fleuri (arbustes)</option><option value="1">Potager</option><option value="2">Potager et arbres fruitiers</option></select>
 <div class="chk"><input type="checkbox" id="door"><span>Porte-fenêtre vitrée</span></div>
@@ -61,8 +62,9 @@ button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 1
 <div id="info"></div></div>
 <div id="ft">Glisser pour tourner · <b>kwelafeproduction.com</b></div>
 <script src="kwelafe-fx-ciel.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-textures.js"></script><script src="kwelafe-fx-kaz.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script type="module">
-import*as T from 'three';import{OrbitControls}from 'three/addons/controls/OrbitControls.js';import{GLTFExporter}from 'three/addons/exporters/GLTFExporter.js';import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';
+import*as T from 'three';import{OrbitControls}from 'three/addons/controls/OrbitControls.js';import{GLTFExporter}from 'three/addons/exporters/GLTFExporter.js';import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';import{Sky}from 'three/addons/objects/Sky.js';
 const $=id=>document.getElementById(id);
 const KZ=window.KwFX_KAZ,TYPES=KZ.TYPES,[PW,PR,PT,PS,PZ]=[KZ.palettes.murs,KZ.palettes.toit,KZ.palettes.decor,KZ.palettes.volets,KZ.palettes.croix];
 const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
@@ -83,12 +85,18 @@ function mark(){for(const[id,k]of[['cw','wc'],['cr','rc'],['ct','tc'],['cs','sc'
 function sync(){for(const k of['W','D','H']){$(k).value=P[k];$('v'+k).textContent=P[k]}$('lamb').value=P.lamb||0;$('sv').value=P.sv|0;$('wo').value=P.wo|0;$('tod').value=P.tod|0;$('life').checked=P.life!==0;$('gd').value=P.gd|0;$('door').checked=!!P.door;$('gf').checked=!!P.gf;$('terr').checked=!!P.terr;$('rm').value=P.rm;$('varangue').checked=!!P.varangue;$('vol').checked=!!P.vol;$('bonnet').checked=!!P.bonnet;$('vit').checked=!!P.vit;$('luc').checked=!!P.luc;$('gue').checked=!!P.gue;$('jar').checked=P.jar!==0;$('obr').checked=!!P.obr;$('oar').checked=!!P.oar;$('ope').checked=!!P.ope;$('ora').checked=!!P.ora;$('baro').checked=P.baro!==0;$('info').innerHTML='<b>'+TYPES[P.type].n+'</b><br>'+TYPES[P.type].I+'<br><br><i>Sources : collection « Cases créoles de La Réunion » (Habiter La Réunion), maisonscreoles.net, CAUE et architectes des Bâtiments de France. Les dimensions sont des repères, à faire valider.</i>';mark();blEtat()}
 const ATM=[{bg:0xbfe3f2,hs:0xdff2ff,hg:0x6a8a4a,hi:1.05,sc:0xfff3d6,si:2.6,sp:[12,16,10]},{bg:0xf3a46a,hs:0xffd9b0,hg:0x6a6a3a,hi:.7,sc:0xff9a4d,si:2.0,sp:[-14,5,8]},{bg:0x0f1a38,hs:0x5f7fc0,hg:0x1a2a18,hi:.38,sc:0x8aa6e8,si:.55,sp:[10,14,6]}];
 const HEURE=[11.5,18.3,22.5];let CI=null,CN=null;
+// KwFX Chaîne (21 déc. 2026) : ciel calculé, éclairage par le ciel, sol en matière, occlusion fine, reflets d'écran. ?chaine=0 rend l'ancien rendu (KwFX Ciel + Cinéma).
+const HEURE_CH=[11.5,17.6,22.5];let RC=null,PLUIE=new URLSearchParams(location.search).get('pluie')==='1',tImg=0;
 function fxInit(){const a=ATM[0];sc.background.set(a.bg);hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;sun.color.set(a.sc);sun.intensity=a.si;sun.position.set(...a.sp);
  const petit=Math.min(innerWidth,innerHeight)<700;const q=new URLSearchParams(location.search);
+ if(window.KwFX_CHAINE&&q.get('chaine')!=='0'){try{RC=KwFX_CHAINE.creer({THREE:T,renderer:ren,scene:sc,camera:cam,Sky,heure:HEURE_CH[P.tod|0],lumieres:[hemi,sun],sol:{nom:'herbe',taille:600,maille:1.7,y:-.07},rayon:19,brume:[70,190],nuages:.35,exposition:.3,image:{aoRayon:.4}})}catch(e){console.warn('KwFX Chaîne : repli',e);RC=null}}
+ if(RC){RC.mouiller(PLUIE?.7:0,{solY:-.07});return}
  if(window.KwFX_CIEL&&q.get('ciel')!=='0'){try{const c=KwFX_CIEL.installer({THREE:T,scene:sc,camera:cam,renderer:ren,soleil:sun,hemi,heure:HEURE[P.tod|0],nuages:.5,small:petit});if(c&&c.actif!==false)CI=c}catch(e){console.warn('KwFX Ciel: repli',e)}}
  if(window.KwFX_CINEMA&&q.get('cine')!=='0'){try{const c=KwFX_CINEMA.installer({THREE:T,renderer:ren,scene:sc,camera:cam,soleil:sun,heure:HEURE[P.tod|0],small:petit,bloom:.5,ao:.8,aoRayon:.35,brume:.003,rayons:.6,flou:0,vignette:.18,grain:.008});if(c&&c.actif!==false)CN=c}catch(e){console.warn('KwFX Cinéma: repli',e)}}}
-function fxRender(){if(CN)CN.rendre();else ren.render(sc,cam)}
-function atmo(){if(CI){CI.heure(HEURE[P.tod|0]);if(CN)CN.heure(HEURE[P.tod|0]);return}const a=ATM[P.tod|0];sc.background.set(a.bg);sc.fog.color.set(a.bg);hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;sun.color.set(a.sc);sun.intensity=a.si;sun.position.set(...a.sp)}
+function fxRender(){if(RC){const t=performance.now();RC.maj(tImg?Math.min(.1,(t-tImg)/1000):.016);tImg=t;RC.rendre();return}if(CN)CN.rendre();else ren.render(sc,cam)}
+function atmo(){if(RC){const nuit=(P.tod|0)===2;RC.pause(nuit);if(!nuit){RC.regler({heure:HEURE_CH[P.tod|0]});return}
+  /* la nuit, la chaîne se met en pause : le plateau n'a pas de clair de lune, l'ancien éclairage de nuit reprend */
+  const a=ATM[2];sc.background.set(a.bg);sc.fog.color.set(a.bg);hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;sun.color.set(a.sc);sun.intensity=a.si;sun.position.set(...a.sp);return}if(CI){CI.heure(HEURE[P.tod|0]);if(CN)CN.heure(HEURE[P.tod|0]);return}const a=ATM[P.tod|0];sc.background.set(a.bg);sc.fog.color.set(a.bg);hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;sun.color.set(a.sc);sun.intensity=a.si;sun.position.set(...a.sp)}
 
 // ── Modèles faits dans Blender (outils/kaz-blender/, GLB dans blender/) : couleurs par nom de matière, jour/nuit, cour animée par nom de nœud
 let BL=new URLSearchParams(location.search).get('blender')!=='0',blPret=false;const blCache={};
@@ -100,7 +108,8 @@ function blCharger(t){return blCache[t]||(blCache[t]=new Promise((ok,ko)=>{const
 function blAppliquer(root){const vu=new Set(),tod=P.tod|0;const col={kw_mur:P.wc,kw_toit:P.rc,kw_boiserie:P.tc,kw_volet:P.sc,kw_croix:P.zc};
  root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(vu.has(m))continue;vu.add(m);
   if(col[m.name]&&/^#/.test(col[m.name]))m.color.set(col[m.name]);
-  if(m.name==='kw_vitre'||m.name==='kw_vitre_ouvert'){m.emissive.set(0xffc866);m.emissiveIntensity=tod===2?1.5:0}}});
+  if(m.name==='kw_vitre'||m.name==='kw_vitre_ouvert'){m.emissive.set(0xffc866);m.emissiveIntensity=tod===2?1.5:0}}
+  if(o.material&&o.material.name==='kw_herbe')o.visible=!RC||tod===2});   // avec la chaîne (de jour), la pelouse est le sol en matière du plateau
  const j=root.getObjectByName('jardin'),v=root.getObjectByName('vie');if(j)j.visible=P.jar!==0;if(v)v.visible=P.life!==0;blObjets(root)}
 function blObjets(root){const vieux=root.getObjectByName('objets_bl');if(vieux)root.remove(vieux);const g=new T.Group();g.name='objets_bl';const W=P.W,D=P.D,vdp=P.varangue?(P.vd||0):0,gd=P.gd,gzo=gd?(vdp/2-.3+Math.min(6,D+vdp)+.9):(D/2+vdp+2.2);
  const put=(k,x,z,ry,sc)=>{if(!K.objets[k])return;const o=K.objets[k].clone(true);o.position.set(x,0,z);o.rotation.order='YXZ';o.rotation.y=ry;if(k==='rateau')o.rotation.x=.32;if(sc)o.scale.setScalar(sc);g.add(o)};
@@ -136,8 +145,8 @@ $('glb').onclick=()=>{if(BL){const a=document.createElement('a');a.href='blender
 $('jsn').onclick=()=>save('kaz-'+P.type+'.json',new Blob([JSON.stringify(P,null,1)],{type:'application/json'}));
 $('min').onclick=()=>{const m=$('pan').classList.toggle('min');$('min').textContent=m?'Ouvrir':'Réduire'};
 $('c').addEventListener('pointerdown',()=>{oc.autoRotate=false});
-P={jar:1};fxInit();$('bl').onchange=e=>{BL=e.target.checked;if(!BL)blRetirer();blEtat();rebuild()};const q0=new URLSearchParams(location.search);setType(q0.get('t')&&TYPES[q0.get('t')]?q0.get('t'):'lambrequins');$('type').value=P.type;blEtat();
+P={jar:1};fxInit();$('pluie').checked=PLUIE;$('pluie').disabled=!RC;$('pluie').onchange=e=>{PLUIE=e.target.checked;if(RC)RC.mouiller(PLUIE?.7:0,{solY:-.07})};$('bl').onchange=e=>{BL=e.target.checked;if(!BL)blRetirer();blEtat();rebuild()};const q0=new URLSearchParams(location.search);setType(q0.get('t')&&TYPES[q0.get('t')]?q0.get('t'):'lambrequins');$('type').value=P.type;blEtat();
 // pilotage pour le Directeur d'effets et pour les tests (même origine)
-window.KwKazLabo={etat:()=>({type:P.type,params:JSON.parse(JSON.stringify(P)),meshes:(()=>{let n=0;cur&&cur.traverse(o=>{if(o.isMesh)n++});return n})(),anime:!!(cur&&cur.userData.anim),objets:Object.keys(K.objets),pret:BL?blPret:!!cur,blender:BL}),type:t=>{if(!TYPES[t])return false;$('type').value=t;setType(t,true);return true},regler:(k,v)=>{P[k]=v;sync();rebuild();return true},hasard:()=>$('rnd').click(),blender:v=>{if(v===undefined)return BL;BL=!!v;if(!BL)blRetirer();blEtat();rebuild();return BL},recette:()=>JSON.parse(JSON.stringify(P)),controle:()=>KZ.controler(P)};
+window.KwKazLabo={pluie:b=>{$('pluie').checked=!!b;$('pluie').onchange({target:$('pluie')})},etat:()=>({chaine:RC?RC.etat():null,type:P.type,params:JSON.parse(JSON.stringify(P)),meshes:(()=>{let n=0;cur&&cur.traverse(o=>{if(o.isMesh)n++});return n})(),anime:!!(cur&&cur.userData.anim),objets:Object.keys(K.objets),pret:BL?blPret:!!cur,blender:BL}),type:t=>{if(!TYPES[t])return false;$('type').value=t;setType(t,true);return true},regler:(k,v)=>{P[k]=v;sync();rebuild();return true},hasard:()=>$('rnd').click(),blender:v=>{if(v===undefined)return BL;BL=!!v;if(!BL)blRetirer();blEtat();rebuild();return BL},recette:()=>JSON.parse(JSON.stringify(P)),controle:()=>KZ.controler(P)};
 (function loop(){requestAnimationFrame(loop);const tt=performance.now()/1000;if(cur&&cur.userData.anim)for(const f of cur.userData.anim)f(tt);oc.update();fxRender()})();
 </script></body></html>

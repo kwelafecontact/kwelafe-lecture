@@ -33,3 +33,6 @@ Règle de KWélafé : toute création 3D passe par Blender. Les 10 types de kaz 
 - Matières nommées recolorées par le labo sans reconstruire : `kw_mur`, `kw_toit`, `kw_boiserie`, `kw_volet`, `kw_croix` ; vitres `kw_vitre`, `kw_vitre_ouvert` (émission pilotée par le moment de la journée). Nœuds `jardin` et `vie` masquables ; nœuds animés par nom : `anim_palm_i`, `anim_chaise`, `anim_hamac`, `anim_oiseau` (+ `aile_g_*`, `aile_d_*`), `anim_poule_i` (+ `cou_i`), `anim_papillon_i`, `anim_fumee_i`, `anim_linge_i`.
 - Limites : en mode Blender les dimensions et options de forme (volets, varangue, lambrequins…) sont celles de la recette de départ de chaque type ; pour les changer, utiliser le modèle procédural ou refaire un GLB avec `--recette`. Dimensions = repères à valider. Rendu mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad. Le module `KwFX_KAZ` lui-même n'est pas modifié.
 - Tests : `tests/kaz-blender.test.cjs`, `tests/kwfx-kaz-labo-browser.py`.
+
+## Chaîne de rendu (21 décembre 2026)
+Le labo charge `KwFX_CHAINE` (ciel calculé, éclairage par le ciel, sol en matière, occlusion fine, case « Après la pluie ») de jour et en fin d'après-midi ; la nuit garde l'ancien éclairage. `?chaine=0` rend l'ancien rendu. `KwFX_KAZ` non modifié. Voir `documentation/KWFX-CHAINE.md`.
