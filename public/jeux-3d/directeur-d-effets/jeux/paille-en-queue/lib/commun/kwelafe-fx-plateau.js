@@ -1,5 +1,5 @@
 /*!
- * KwFX Plateau v1.0 : le plateau de prise de vue en plein air des scènes three.js (21 décembre 2026)
+ * KwFX Plateau v1.1 : le plateau de prise de vue en plein air des scènes three.js (21 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Une scène 3D paraît réelle quand tout vient de la même lumière : le ciel, le soleil, l'ombre, le sol et la brume. Ce module les pose
@@ -10,6 +10,7 @@
  *        // Options : sol: { nom: 'herbe', taille: 2400, maille: 3, teinte: [r, v, b], objet: <le sol du jeu, alors caché> } ou sol: false
  *        //           rayon (mètres couverts par l'ombre, 14), ombres: true, carte (côté de la carte d'ombres, 2048 ; 1024 en profil bas),
  *        //           brume: [près, loin] ou false, nuages (0 à 1), exposition, lumieres: [les lampes du jeu, alors éteintes], textures: KwFX_TEXTURES
+ *   P.regler({ soleil: { direction: [x, y, z] } })   // v1.1 : le jeu impose son soleil (saison, éphéméride, KwFX_OMBRES) ; soleil: null rend la main à l'heure
  *   P.regler({ heure, nuages, exposition })   // un nombre change, rien n'est refait sauf l'éclairage d'environnement (une fois, après 0,25 s de calme)
  *   P.cadrer([x, y, z], rayon)                 // l'ombre suit ce point (calé sur la grille de la carte : pas de tremblement)
  *   P.maj(dt)                                  // à chaque image : nuages qui dérivent, environnement refait si l'heure a bougé
@@ -31,7 +32,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_PLATEAU) return;
-  var VERSION = '1.0', derniere = null;
+  var VERSION = '1.1', derniere = null;
 
   function voulu() { try { return !/[?&]plateau=0(&|$)/.test((global.location && global.location.search) || ''); } catch (e) { return true; } }
   function borne(n, a, b) { return Math.max(a, Math.min(b, n)); }
@@ -48,6 +49,14 @@
     return { heure: h, direction: d, elevation: jour ? haut : -6, jour: jour,
       couleur: [1, melange(0.97, 0.62, bas), melange(0.92, 0.34, bas)],
       intensite: jour ? melange(1, 0.42, bas) * lisse(-1, 6, haut) : 0 };
+  }
+
+  /* v1.1 : le soleil imposé par le jeu. La couleur et la force se déduisent de la hauteur, comme pour l'heure : un seul soleil dans la scène. */
+  function soleilImpose(base, d) {
+    var n = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1, x = d[0] / n, y = d[1] / n, z = d[2] / n;
+    var haut = Math.asin(borne(y, -1, 1)) * 180 / Math.PI, jour = haut > 0, bas = 1 - lisse(2, 28, haut);
+    return { heure: base.heure, direction: [x, Math.max(y, Math.sin(-6 * Math.PI / 180)), z], elevation: jour ? haut : -6, jour: jour, impose: true,
+      couleur: [1, melange(0.97, 0.62, bas), melange(0.92, 0.34, bas)], intensite: jour ? melange(1, 0.42, bas) * lisse(-1, 6, haut) : 0 };
   }
 
   function creer(o) {
@@ -150,7 +159,7 @@
     }
 
     function appliquer() {
-      var s = dernier = soleilDe(u.heure), cu = ciel && ciel.material.uniforms;
+      var s = dernier = u.soleil ? soleilImpose(soleilDe(u.heure), u.soleil) : soleilDe(u.heure), cu = ciel && ciel.material.uniforms;
       soleil.color.setRGB(s.couleur[0], s.couleur[1], s.couleur[2]); soleil.intensity = (o.soleilForce == null ? 9 : o.soleilForce) * s.intensite * (1 - u.nuages * 0.35);
       poserSoleil();
       if (cu) { cu.sunPosition.value.set(s.direction[0], s.direction[1], s.direction[2]); if (cu.cloudCoverage) cu.cloudCoverage.value = bas ? 0 : u.nuages; }
@@ -192,6 +201,7 @@
       regler: function (r) {
         r = r || {}; var change = false;
         ['heure', 'nuages', 'exposition'].forEach(function (k) { if (r[k] != null && +r[k] !== u[k]) { u[k] = +r[k]; change = true; } });
+        if ('soleil' in r) { var ds = r.soleil && (r.soleil.direction || r.soleil), ok = ds && ds.length === 3 && isFinite(ds[0] + ds[1] + ds[2]); var nv = ok ? [+ds[0], +ds[1], +ds[2]] : null; if (JSON.stringify(nv) !== JSON.stringify(u.soleil || null)) { u.soleil = nv; change = true; } }
         if (change) appliquer();
         return P.etat();
       },
