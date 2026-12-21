@@ -14,8 +14,8 @@ export const metadata = { title: "Coin des enfants · Kwélafé" };
 
 const ETAPES = [
   { n: 1, nom: "Mes zistoir", consigne: "Écoute et lis des histoires", href: "/enfants/zistoir", image: "/kwelafe/portes/porte-zistoir.webp", couleur: "#295c48", x: 26, y: 40 },
-  { n: 2, nom: "Mes jeux", consigne: "Joue et gagne des étoiles", href: "/enfants/puzzle", image: "/kwelafe/portes/porte-puzzle.webp", couleur: "#0c7169", x: 40, y: 83 },
-  { n: 3, nom: "Découvre l'île", consigne: "Suis le chemin, île pas à pas", href: "/enfants/mon-ile", image: "/kwelafe/lieux-photos/volcan.webp", couleur: "#b84d2e", x: 77, y: 77 },
+  { n: 2, nom: "Mes jeux", consigne: "Joue et gagne des étoiles", href: "/nouveau/jeux", image: "/kwelafe/portes/porte-puzzle.webp", couleur: "#0c7169", x: 40, y: 83 },
+  { n: 3, nom: "Découvre l'île", consigne: "Suis le chemin, île pas à pas", href: "/nouveau/ile", image: "/kwelafe/lieux-photos/volcan.webp", couleur: "#b84d2e", x: 77, y: 77 },
   { n: 4, nom: "Livres jeunesse", consigne: "Choisis un livre pour toi", href: "/univers/jeunesse", image: "/kwelafe/portes/porte-lire.webp", couleur: "#6949a0", x: 64, y: 28 },
 ];
 
