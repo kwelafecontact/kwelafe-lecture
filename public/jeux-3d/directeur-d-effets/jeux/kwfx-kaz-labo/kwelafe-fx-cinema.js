@@ -1,5 +1,5 @@
 /*!
- * KwFX Cinéma v1.0 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
+ * KwFX Cinéma v1.1 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Ce que les grands studios appellent « la chaîne d'image ». La scène est rendue en lumière réelle (HDR, avec profondeur), puis :
@@ -18,6 +18,9 @@
  *   tonalite: 'aces' | 'aucune'  (par défaut celle du renderer : un jeu sans tonalité garde ses couleurs, sans ACES)
  *   C.niveau()  // 0..3 (3 = tout, 2 = sans flou, 1 = bloom + brume, 0 = rendu direct)     C.niveau(2) // le fixe
  *   C.etat()    C.activer(false)  C.liberer()
+ *   v1.1 : niveauMax (0..3, plafond que la qualité adaptative ne dépasse pas), cadence (durée d'image visée en ms, 16,7 par défaut ; 33,3 pour un
+ *   labo limité à 30 images par seconde), trou (ms : au-delà, l'écart entre deux rendus est une pause, pas une image lente ; 0 = jamais),
+ *   cielHDR (true quand le ciel est en lumière réelle, comme le ciel calculé de KwFX Plateau : il passe alors par la même tonalité que la scène)
  *   ?cine=0 coupe tout ; ?cine=2 fixe le niveau ; ?heure=18.5 force l'heure
  *
  * La qualité s'adapte toute seule : image trop lente pendant 2 s, on retire le flou, puis les rayons et l'ombre de contact, puis le
@@ -29,7 +32,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0';
+  var VERSION = '1.1';
 
   function borne(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
@@ -82,19 +85,21 @@
   }
 
   /* ---------- qualité adaptative (testable sans navigateur) ---------- */
-  function gouverneur(depart, fixe) {
-    var G = { niveau: borne(depart, 0, 3), ema: 16.7, lent: 0, calme: 0, baisses: [], verrou: false, fixe: fixe == null ? null : borne(fixe, 0, 3) };
+  function gouverneur(depart, fixe, max, cible, trou) {
+    max = max == null ? 3 : borne(max | 0, 0, 3); var kc = Math.max(0.5, num(cible, 16.7) / 16.7); trou = num(trou, 0);
+    var G = { max: max, niveau: borne(Math.min(depart, max), 0, 3), ema: 16.7, lent: 0, calme: 0, baisses: [], verrou: false, fixe: fixe == null ? null : borne(fixe, 0, 3) };
     if (G.fixe != null) G.niveau = G.fixe;
     G.image = function (dtMs, maintenantMs) {
       if (G.fixe != null) return G.niveau;
-      dtMs = borne(num(dtMs, 16.7), 1, 100);
+      if (trou > 0 && dtMs > trou) return G.niveau;   /* rendu à la demande : une pause n'est pas une image lente */
+      dtMs = borne(num(dtMs, 16.7), 1, 100) / kc;
       G.ema = G.ema * 0.9 + dtMs * 0.1;
       if (G.ema > 27) { G.lent += dtMs; G.calme = 0; } else if (G.ema < 19) { G.calme += dtMs; G.lent = Math.max(0, G.lent - dtMs); } else { G.lent = Math.max(0, G.lent - dtMs); }
       if (G.lent > 2000 && G.niveau > 0) {
         G.niveau--; G.lent = 0; G.calme = 0; G.ema = 18;
         G.baisses.push(maintenantMs); G.baisses = G.baisses.filter(function (t) { return maintenantMs - t < 60000; });
         if (G.baisses.length >= 3) G.verrou = true;
-      } else if (G.calme > 14000 && G.niveau < 3 && !G.verrou && !(G.baisses.length && maintenantMs - G.baisses[G.baisses.length - 1] < 20000)) {
+      } else if (G.calme > 14000 && G.niveau < G.max && !G.verrou && !(G.baisses.length && maintenantMs - G.baisses[G.baisses.length - 1] < 20000)) {
         G.niveau++; G.calme = 0;
       }
       return G.niveau;
@@ -173,7 +178,7 @@
     'uniform float uBloom; uniform float uAO; uniform float uAORayon; uniform float uBrume; uniform vec3 uBrumeCoul; uniform vec3 uSoleilCoul;',
     'uniform float uRayons; uniform float uMise; uniform float uOuverture; uniform float uFlouMax;',
     'uniform float uMouv; uniform float uAberr; uniform mat4 uInvVP; uniform mat4 uVPPrec;',
-    'uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
+    'uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uCielHdr; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
     'float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }',
     'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
     'const mat3 ACESIn = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));',
@@ -253,7 +258,7 @@
     '#ifdef BLOOM',
     '  col += (texture2D(tBloomA, uv).rgb * 0.7 + texture2D(tBloomB, uv).rgb * 0.9) * uBloom;',
     '#endif',
-    '  vec3 c = ciel ? clamp(col * uExpoCiel, 0.0, 1.0) : (uTonal > 0.5 ? aces(col) : clamp(col * uExpo, 0.0, 1.0));',
+    '  vec3 c = (ciel && uCielHdr < 0.5) ? clamp(col * uExpoCiel, 0.0, 1.0) : (uTonal > 0.5 ? aces(col) : clamp(col * uExpo, 0.0, 1.0));',
     '  float l = dot(c, vec3(0.299, 0.587, 0.114));',
     '  c *= mix(uFroid, uChaud, smoothstep(0.12, 0.85, l));',
     '  c = mix(vec3(l), c, uSat);',
@@ -323,7 +328,7 @@
     var avantTM = renderer.toneMapping;
     var depart = petit ? 2 : 3;
     var fixe = null; if (Q && Q.get('cine') != null && /^[0-3]$/.test(Q.get('cine'))) fixe = Number(Q.get('cine'));
-    var GV = gouverneur(depart, o.adaptatif === false ? depart : fixe);
+    var GV = gouverneur(depart, o.adaptatif === false ? Math.min(depart, o.niveauMax == null ? 3 : o.niveauMax) : fixe, o.niveauMax, o.cadence, o.trou);
     var actif = true, vivant = true, niveauApplique = -1, tAvant = 0, tHeure = 0;
 
     var rt = null, bA = null, bB = null, cA = null, cB = null, ldr = null, w = 0, h = 0;
@@ -368,7 +373,7 @@
           uBloom: { value: 0 }, uAO: { value: 0 }, uAORayon: { value: 0.1 }, uBrume: { value: 0 }, uBrumeCoul: { value: V(0.6, 0.75, 0.9) }, uSoleilCoul: { value: V(1, 0.9, 0.7) },
           uRayons: { value: 1 }, uMise: { value: 6 }, uOuverture: { value: 0.3 }, uFlouMax: { value: 8 },
           uMouv: { value: 0 }, uAberr: { value: 0 }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() },
-          uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
+          uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uCielHdr: { value: 0 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
         }
       });
       return mats[cle];
@@ -446,7 +451,7 @@
         else u.uBrumeCoul.value.set(G.brume[0], G.brume[1], G.brume[2]);
         u.uSoleilCoul.value.set(Math.min(1.2, G.chaud[0] * 1.0), 0.9 * G.chaud[1], 0.72 * G.chaud[2]);
         u.uRayons.value = S.rayons * k; u.uMise.value = S.mise; u.uOuverture.value = S.ouverture * S.flou; u.uFlouMax.value = S.flouMax * (rt.height / 900);
-        u.uExpo.value = S.exposition * G.exposition; u.uExpoCiel.value = G.exposition; u.uTonal.value = S.tonalite === 'aces' ? 1 : 0; u.uSat.value = G.saturation;
+        u.uExpo.value = S.exposition * G.exposition; u.uExpoCiel.value = G.exposition; u.uCielHdr.value = o.cielHDR ? 1 : 0; u.uTonal.value = S.tonalite === 'aces' ? 1 : 0; u.uSat.value = G.saturation;
         u.uChaud.value.set(G.chaud[0], G.chaud[1], G.chaud[2]); u.uFroid.value.set(G.froid[0], G.froid[1], G.froid[2]);
         vpAct.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         u.uInvVP.value.copy(vpAct).invert(); u.uVPPrec.value.copy(vpPrec);
@@ -470,7 +475,7 @@
     var C = {
       actif: true, version: VERSION,
       rendre: rendre,
-      niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, 3); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
+      niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, GV.max); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
       heure: function (hh) { heureMode = hh == null ? 'reelle' : hh; majHeure(); return C; },
       regler: function (r) {
         r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'aberration'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
@@ -478,7 +483,7 @@
       },
       mise: function (d) { if (d == null) return S.mise; S.mise = Math.max(1e-6, num(d, S.mise)); return C; },
       activer: function (b) { actif = b !== false; if (!actif) direct(); return C; },
-      etat: function () { return { actif: actif && !erreur, fxaa: !!fxaa, niveau: GV.niveau, adaptatif: GV.fixe == null, verrou: GV.verrou, erreur: erreur ? String(erreur.message || erreur) : null, reglages: JSON.parse(JSON.stringify(S)), heure: heureMode, taille: [w, h], echelle: NIVEAUX[GV.niveau].echelle }; },
+      etat: function () { return { actif: actif && !erreur, fxaa: !!fxaa, niveau: GV.niveau, adaptatif: GV.fixe == null, plafond: GV.max, verrou: GV.verrou, erreur: erreur ? String(erreur.message || erreur) : null, reglages: JSON.parse(JSON.stringify(S)), heure: heureMode, taille: [w, h], echelle: NIVEAUX[GV.niveau].echelle }; },
       liberer: function () { vivant = false; liberCibles(); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); if (matBrillant) matBrillant.dispose(); if (matFlou) matFlou.dispose(); if (matFxaa) matFxaa.dispose(); quad.geometry.dispose(); renderer.toneMapping = avantTM; }
     };
     return C;
