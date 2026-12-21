@@ -116,8 +116,8 @@ export default async function AccueilStudio() {
 
       <Bande href="/studio/avis" nom="Une idée, un avis ?" sous="Dis-nous quel jeu tu aimerais voir arriver"
         image="/visuels/jeux-famille.webp" couleur={COULEURS.prune} />
-      <Bande href={config.kwelafeUrl} externe nom="Retour à l'app Kwélafé" sous="Livres, Apprendre le créole, Coin des enfants"
-        image="/kwelafe/bandeaux/bandeau-creole.webp" couleur={COULEURS.vert} />
+      <div className="studio-retour-app"><Bande href={config.kwelafeUrl} externe nom="Retour à l'app Kwélafé" sous="Livres, Apprendre le créole, Coin des enfants"
+        image="/kwelafe/bandeaux/bandeau-creole.webp" couleur={COULEURS.vert} /></div>
 
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18, margin: "22px 16px 10px", fontSize: 13.5 }}>
         {session ? (

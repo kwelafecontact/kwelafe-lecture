@@ -1,5 +1,6 @@
 import AccueilProjet from "@/components/AccueilProjet";
 import AppliquerReglages from "@/components/AppliquerReglages";
+import EnCadre from "@/components/studio/EnCadre";
 import RetourGlobal from "@/components/RetourGlobal";
 import type { Metadata, Viewport } from "next";
 import "./tokens.css";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={config.studio ? "mode-studio" : undefined}>
         <AppliquerReglages />
         <RetourGlobal />
+        {config.studio && <EnCadre />}
         {children}
         <AccueilProjet studio={config.studio} kwelafeUrl={config.kwelafeUrl} />
         <EnregistrerSW />
