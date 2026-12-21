@@ -633,3 +633,45 @@
 .v2 .v2-studio-cadre { display: block; width: 100%; height: calc(100dvh - 72px); border: 0; background: #f6f1e4; }
 html.en-cadre .retour-global, html.en-cadre [class*="RetourGlobal"] { display: none !important; }
 html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cadre-accueil .studio-retour-app { display: none !important; }
+
+/* Coin des enfants : la carte et le chemin */
+.ce-consigne { margin: var(--e4) var(--e4) var(--e3); padding: var(--e3) var(--e4); border-radius: var(--r2); background: #fff3c9; color: #5b4300; font-size: var(--t-m); line-height: 1.4; }
+.ce-carte { position: relative; margin: 0 var(--e4); border-radius: var(--r3); overflow: hidden; background: linear-gradient(#1b88a8, #0d5f7c); aspect-ratio: 1000 / 862; box-shadow: var(--v2-ombre); }
+.ce-carte > img { position: absolute; inset: 5%; width: 90%; height: 90%; object-fit: contain; }
+.ce-carte > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ce-pin { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
+.ce-pin b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c); color: #fff; font-size: var(--t-l); border: 3px solid #fffdf3; box-shadow: 0 3px 10px rgba(0,0,0,.35); animation: ce-pouls 2.4s ease-in-out infinite; }
+.ce-pin span { padding: 2px 9px; border-radius: 99px; background: #fffdf3; color: var(--c); font-size: var(--t-s); font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.ce-depart { position: absolute; left: 10%; top: 8%; padding: 2px 10px; border-radius: 99px; background: rgba(255,253,243,.9); color: #0d5f7c; font-size: var(--t-s); font-weight: 700; }
+@keyframes ce-pouls { 50% { transform: scale(1.1); } }
+.ce-portails { display: grid; gap: var(--e3); margin: var(--e4); }
+.ce-portail { position: relative; display: flex; align-items: center; gap: var(--e3); padding: var(--e3); border-radius: var(--r2); background: var(--c); color: #fff; text-decoration: none; box-shadow: var(--v2-ombre); }
+.ce-portail img { width: 76px; height: 76px; border-radius: var(--r1); object-fit: cover; background: rgba(255,255,255,.2); flex: none; }
+.ce-portail-texte { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ce-portail-texte i { font-style: normal; font-size: var(--t-s); opacity: .85; letter-spacing: .06em; text-transform: uppercase; }
+.ce-portail-texte b { font-size: var(--t-l); }
+.ce-portail-texte small { font-size: var(--t-s); opacity: .92; }
+.ce-portail-fleche { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.25); flex: none; margin-right: var(--e2); }
+.ce-aussi { display: flex; gap: var(--e3); margin: var(--e3) var(--e4); }
+.ce-aussi a { flex: 1; padding: var(--e3); text-align: center; border-radius: var(--r2); background: color-mix(in srgb, var(--c) 14%, #fffefa); color: var(--c); font-weight: 700; text-decoration: none; }
+.v2 .ce-portail, .v2 .ce-portail i, .v2 .ce-portail b, .v2 .ce-portail small { color: #fff !important; }
+.v2 .ce-pin span { color: var(--c) !important; }
+
+/* Mon créole pas à pas */
+.cc-page { padding-bottom: var(--e6, 89px); position: relative; }
+.cc-mascotte { position: absolute; left: var(--e5); bottom: var(--e4); }
+.cc-chemin { list-style: none; margin: var(--e4) 0 0; padding: 0 var(--e5) 0; display: grid; gap: var(--e3); position: relative; }
+.cc-chemin::before { content: ""; position: absolute; left: 50%; top: 20px; bottom: 20px; border-left: 4px dotted #c9b98f; }
+.cc-etape { position: relative; display: flex; }
+.cc-etape.gauche { justify-content: flex-start; }
+.cc-etape.droite { justify-content: flex-end; }
+.cc-etape a { display: flex; align-items: center; gap: var(--e3); max-width: 72%; padding: var(--e2) var(--e3); border-radius: 99px; background: #fffefa; border: 3px solid var(--c); text-decoration: none; box-shadow: var(--v2-ombre); }
+.cc-etape.droite a { flex-direction: row-reverse; text-align: right; }
+.cc-rond { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--c); flex: none; }
+.cc-rond b { font-size: 28px; }
+.cc-rond i { position: absolute; top: -6px; left: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--c); font: 700 13px/1 var(--v2-corps); border: 2px solid var(--c); }
+.cc-texte { display: grid; gap: 1px; min-width: 0; }
+.cc-texte strong { color: var(--v2-encre); font-size: var(--t-m); }
+.cc-texte small { color: var(--v2-doux); font-size: var(--t-s); }
+.cc-etape.faite a { background: color-mix(in srgb, var(--c) 12%, #fffefa); }
+.cc-etape.ici a { animation: ce-pouls 2s ease-in-out infinite; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent), var(--v2-ombre); }

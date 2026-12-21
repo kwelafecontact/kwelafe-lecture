@@ -1,6 +1,7 @@
 "use client";
 // Créole pour les enfants : une grande carte avec un dessin et un mot, trois grosses réponses. Pas de cœurs, que des encouragements.
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useModeActivite } from "@/lib/mode-activite";
 import { lireReglages } from "@/lib/reglages";
 import { fx, preparerFx } from "@/lib/kwfx";
@@ -14,7 +15,20 @@ const BRAVO = ["Bravo !", "Super !", "Gayar !", "Trop fort !", "Bien joué !"];
 
 type P = { id: string; nom: string; avatar: string | null };
 
-export default function CreoleEnfant() {
+/** Parcours « pas à pas » : on arrive directement dans un thème, et on garde les étoiles gagnées. */
+const CLE_PAS = "kw-creole-pas-a-pas";
+function noter(theme: string, etoiles: number, total: number) {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLE_PAS) || "{}") as Record<string, number>;
+    const e = Math.max(1, Math.round((etoiles / Math.max(total, 1)) * 3));
+    d[theme] = Math.max(d[theme] || 0, e);
+    localStorage.setItem(CLE_PAS, JSON.stringify(d));
+  } catch {}
+}
+
+export default function CreoleEnfant({ themeDepart }: { themeDepart?: string } = {}) {
+  const router = useRouter();
+  const pas = !!themeDepart;
   const [profils, setProfils] = useState<P[] | null>(null);
   const [joueur, setJoueur] = useState<{ id: string; nom: string; avatar: string } | null>(null);
   const [pause, setPause] = useState(false);
@@ -32,7 +46,8 @@ export default function CreoleEnfant() {
     const min = lireReglages().limiteEnfants;
     if (min > 0) { const t = setTimeout(() => setPause(true), min * 60000); return () => clearTimeout(t); }
   }, []);
-  const [theme, setTheme] = useState<string | null>(null);
+  const [theme, setTheme] = useState<string | null>(themeDepart ?? null);
+  const versChemin = () => router.push("/nouveau/enfants/creole");
   const [i, setI] = useState(0);
   const [choisi, setChoisi] = useState<string | null>(null);
   const [etoiles, setEtoiles] = useState(0);
@@ -86,11 +101,19 @@ export default function CreoleEnfant() {
   if (!mot) return (
     <div className="ce-fin" style={{ ["--c" as any]: t.couleur }}>
       <FinFx />
+      {pas && <Noter theme={theme!} etoiles={etoiles} total={serie.length} />}
       <div className="ce-fin-etoiles">{"⭐".repeat(Math.max(1, Math.round((etoiles / serie.length) * 3)))}</div>
       <h2>Tu as trouvé {etoiles} mot{etoiles > 1 ? "s" : ""} sur {serie.length} !</h2>
       <p>Ti pa, ti pa, n'arivé. Reviens demain pour apprendre encore.</p>
       <button className="ce-gros" onClick={() => { setI(0); setEtoiles(0); setChoisi(null); }}>🔁 Rejouer</button>
-      <button className="ce-gros secondaire" onClick={() => setTheme(null)}>🏠 Autres thèmes</button>
+      {pas ? (
+        <>
+          {THEMES_ENFANTS[THEMES_ENFANTS.findIndex((x) => x.id === theme) + 1] && (
+            <button className="ce-gros" onClick={() => router.push(`/nouveau/enfants/creole/jouer?theme=${THEMES_ENFANTS[THEMES_ENFANTS.findIndex((x) => x.id === theme) + 1].id}`)}>Étape suivante ➜</button>
+          )}
+          <button className="ce-gros secondaire" onClick={versChemin}>🗺️ Retour au chemin</button>
+        </>
+      ) : <button className="ce-gros secondaire" onClick={() => setTheme(null)}>🏠 Autres thèmes</button>}
     </div>
   );
 
@@ -99,7 +122,7 @@ export default function CreoleEnfant() {
   return (
     <div className="ce-jeu" style={{ ["--c" as any]: t.couleur }}>
       <div className="ce-haut">
-        <button className="ce-retour" onClick={() => setTheme(null)}>← Thèmes</button>
+        <button className="ce-retour" onClick={() => (pas ? versChemin() : setTheme(null))}>{pas ? "← Le chemin" : "← Thèmes"}</button>
         <div className="ce-points">{serie.map((_, k) => <i key={k} className={k < i ? "fait" : k === i ? "ici" : ""} />)}</div>
         <span className="ce-score">⭐ {etoiles}</span>
       </div>
@@ -127,4 +150,5 @@ export default function CreoleEnfant() {
   );
 }
 
+function Noter({ theme, etoiles, total }: { theme: string; etoiles: number; total: number }) { useEffect(() => { noter(theme, etoiles, total); }, [theme, etoiles, total]); return null; }
 function FinFx() { useEffect(() => { fx("victoire"); }, []); return null; }
