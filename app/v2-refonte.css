@@ -654,3 +654,5 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .ce-portail-fleche { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.25); flex: none; margin-right: var(--e2); }
 .ce-aussi { display: flex; gap: var(--e3); margin: var(--e3) var(--e4); }
 .ce-aussi a { flex: 1; padding: var(--e3); text-align: center; border-radius: var(--r2); background: color-mix(in srgb, var(--c) 14%, #fffefa); color: var(--c); font-weight: 700; text-decoration: none; }
+.v2 .ce-portail, .v2 .ce-portail i, .v2 .ce-portail b, .v2 .ce-portail small { color: #fff !important; }
+.v2 .ce-pin span { color: var(--c) !important; }
