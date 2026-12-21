@@ -50,6 +50,9 @@
     "SHOPIFY_API_VERSION": "2026-10",
     "ABONNE_TAGS": "kwelafe-abonne,appstle_membership_active",
 
+    // Nouvel accueil (/nouveau) pour tous les visiteurs. Mettre "0" pour revenir à l'ancien accueil.
+    "KWELAFE_NOUVEL_ACCUEIL": "1",
+
     // Rappel du jour (notifications). Clé publique à coller ici après
     //   node outils/cles-vapid.mjs
     // La clé privée et le mot de passe d'appel sont des secrets :
