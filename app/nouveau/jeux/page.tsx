@@ -62,6 +62,8 @@ export default async function PortailJeux() {
         })}
       </div>
 
+      <Bande href="/nouveau/studio" nom="Kwélafé Studio" sous="Tous les jeux du Studio, sans quitter l'app"
+        image="/studio/jeux/mariaz-la-vanille-v2-2.webp" couleur={COULEURS.ocre} />
       <Bande href="/nouveau/apprendre" nom="Jeux éducatifs" sous="Les neuf jeux de l'École, offerts"
         image="/studio/jeux/mariaz-la-vanille-v2-2.webp" couleur={COULEURS.vert} />
       <Bande href="/nouveau/enfants" nom="Le Coin des enfants" sous="Plus simple, plus doux, sans prix"
