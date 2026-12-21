@@ -659,7 +659,7 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 
 /* Mon créole pas à pas */
 .cc-page { padding-bottom: var(--e6, 89px); position: relative; }
-.cc-mascotte { position: absolute; right: var(--e4); top: 96px; }
+.cc-mascotte { position: absolute; left: var(--e5); bottom: var(--e4); }
 .cc-chemin { list-style: none; margin: var(--e4) 0 0; padding: 0 var(--e5) 0; display: grid; gap: var(--e3); position: relative; }
 .cc-chemin::before { content: ""; position: absolute; left: 50%; top: 20px; bottom: 20px; border-left: 4px dotted #c9b98f; }
 .cc-etape { position: relative; display: flex; }
