@@ -1520,6 +1520,18 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
   })();
   </script>
 </section>
+<section class="band" id="ile3d">
+  <h2>L’île de La Réunion en 3D</h2>
+  <p class="sous">Toute l’île avec son vrai relief, ses routes, ses rivières, ses cascades, ses communes et ses infrastructures. Glisse pour tourner autour, pince pour zoomer. C’est la carte qui sert de base aux jeux sur l’île.</p>
+  <iframe id="ileCadre" data-src="jeux/carte-3d-reunion/index.html" title="Carte 3D de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
+  <p class="sous"><a href="jeux/carte-3d-reunion/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-REUNION.md">Sources et limites</a></p>
+</section>
+<section class="band" id="ileSimu">
+  <h2>Simulation de l’île</h2>
+  <p class="sous">La même carte, vivante : cyclone par phases d’alerte, coulée de lave qui suit la pente, bassins versants, crues, routes coupées, saisons de la faune. C’est un outil pour comprendre, pas un jeu. Le modèle est simplifié et ses réglages sont des repères.</p>
+  <iframe id="ileSimuCadre" data-src="jeux/simulation-ile/index.html" title="Simulation de l’île" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
+  <p class="sous"><a href="jeux/simulation-ile/index.html">Ouvrir la simulation en plein écran</a> · <a href="documentation/SIMULATION-ILE.md">Mode d’emploi et limites</a></p>
+</section>
 <section class="band" id="kolam">
   <h2>Kolam : poudre colorée, pétales, feuilles et lampes</h2>
   <p class="sous">Le module <code>KwFX_KOLAM</code> dessine au sol de la poudre colorée à la façon des kolams et des rangolis : pétales en couches, couronne arc-en-ciel, feuilles nervurées, pois blancs, fleur centrale et petites lampes. Tout est fait par le code (aucune image) et le dessin se pose du centre vers le bord. Les proportions suivent deux photos de rangoli : c’est un repère, pas un motif traditionnel précis.</p>
@@ -12715,7 +12727,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

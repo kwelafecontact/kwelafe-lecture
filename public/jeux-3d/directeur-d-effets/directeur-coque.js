@@ -14,7 +14,7 @@
     { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'studios', 'sonotheque'] },
     { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'eau'] },
     { id: 'matieres', nom: 'Matières et lumière', phrase: 'Basalte, tôle, eau, lave : les matières de La Réunion et leurs ombres.', c: C.terre, labos: ['matieres', 'ombres', 'pierre', 'kolam'] },
-    { id: 'creer3d', nom: 'Créer en 3D', phrase: 'Plantes, fruits, insectes, kaz et objets, modelés pour tes jeux.', c: C.vert, labos: ['creer3d'] },
+    { id: 'creer3d', nom: 'Créer en 3D', phrase: 'L’île de La Réunion en relief, et les plantes, fruits, insectes, kaz et objets modelés pour tes jeux.', c: C.vert, labos: ['creer3d', 'ile'] },
     { id: 'jeu', nom: 'Construire un jeu', phrase: 'Compose une scène, retouche un jeu, choisis ses mécaniques.', c: C.jaune, labos: ['construire', 'mekanik', 'conseillers', 'analyse'] },
     { id: 'ateliers', nom: 'Ateliers péi', phrase: 'Fabriquer, cuisiner, planter et faire vivre une illustration.', c: C.lagon, labos: ['fabrication', 'champ', 'illustration'] },
     { id: 'perf', nom: 'Performance et cœur', phrase: 'Mesure ton appareil, règle la qualité et vois tous les modules du Cœur.', c: C.nuit, labos: ['performance', 'coeur'] }
@@ -32,6 +32,7 @@
     pierre: { nom: 'Pierre', phrase: 'Fendre, piqueter, creuser et polir la pierre de lave.', onglets: [['pierre', 'Pierre']], option: 'pierre', mots: 'pilon lave tailler creuser polir' },
     kolam: { nom: 'Kolam', phrase: 'La poudre colorée : pétales, feuilles, pois blancs et petites lampes.', onglets: [['kolam', 'Kolam']], option: 'kolam', mots: 'rangoli poudre coloree lampes tamoul' },
     creer3d: { nom: 'Créer en 3D', phrase: 'Un seul espace pour tout ce qui se modèle. Les modèles passent par Blender, avec le nombre d’or.', onglets: [['plante3d', 'Plantes'], ['fruitsLegumes', 'Fruits et légumes'], ['bestiaire', 'Insectes'], ['kaz', 'Kaz créoles'], ['objets3d', 'Objets'], ['ia3d', 'ia3D']], mots: 'plante 3d flore3d fruits legumes bestiaire insectes kaz maisons objets 3d ia3d blender' },
+    ile: { nom: 'L’île de La Réunion', phrase: 'Toute l’île en 3D avec son vrai relief, ses routes, ses rivières et ses cascades. La simulation y ajoute cyclone, volcan, crues et vie de l’île.', onglets: [['ile3d', 'Carte 3D'], ['ileSimu', 'Simulation de l’île']], mots: 'ile reunion carte 3d relief routes rivieres cascades communes simulation cyclone volcan crues bassins versants' },
     construire: { nom: 'Labo moteur', phrase: 'Compose une scène, retouche un jeu du Studio, essaie les techniques Unreal, puis branche KwFX dans ton jeu.', onglets: [['moteurLabo', 'Scène et moteur'], ['retoucheLabo', 'Retoucher un jeu'], ['unrealLabo', 'Unreal'], ['integration', 'Intégration']], mots: 'labo moteur retouche unreal integration editeur de scene physique' },
     mekanik: { nom: 'Mékanik', phrase: 'Les mécaniques qui donnent envie de rejouer, à essayer et à garder.', onglets: [['mekanik', 'Mécaniques']], mots: 'mecaniques gameplay catalogue idee du jour' },
     conseillers: { nom: 'Agent et Profésèr Péi', phrase: 'L’agent du cœur dresse le plan du jeu, le professeur donne les faits sur l’île avec leurs sources.', onglets: [['agent', 'L’agent du cœur'], ['professeur', 'Profésèr Péi']], option: 'professeur', mots: 'agent professeur sources fiche plan garantir' },
@@ -44,7 +45,7 @@
   };
   var ORDRE = []; FAMILLES.forEach(function (f) { f.labos.forEach(function (l) { LABOS[l].id = l; LABOS[l].famille = f; ORDRE.push(l); }); });
   /* sections retirées de la page : leurs anciennes adresses mènent au labo qui les remplace */
-  var RETIRES = { next: 'galerie', effetsLabo: 'galerie', proDesk: 'accueil' };
+  var RETIRES = { next: 'galerie', effetsLabo: 'galerie', proDesk: 'accueil', carte: 'ile', ile: 'ile' };
   var SECTION = {}; ORDRE.forEach(function (l) { LABOS[l].onglets.forEach(function (o) { SECTION[o[0]] = l; }); });
   /* ce que fait « Recommencer » dans chaque section sans cadre : le bouton de la page qui remet la scène au début */
   var RECOMMENCER = { galerie: '#galRejouer', atelier: '#atRecom', cuisine: '#cuRecom', champ: '#chRecom' };
