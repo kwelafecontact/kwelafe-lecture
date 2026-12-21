@@ -1,5 +1,5 @@
 /*!
- * KwFX TSL v1.1 : les matériaux en TSL (Three Shading Language) du cœur de KwFX (20 décembre 2026)
+ * KwFX TSL v1.2 : les matériaux en TSL (Three Shading Language) du cœur de KwFX (20 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * TSL est le langage de shaders de three.js : on écrit l'effet en JavaScript, en assemblant des nœuds, et three.js le traduit en WGSL
@@ -26,7 +26,8 @@
  *   lib.tole(opts)       tôle ondulée de kaz : ondes en relief, rouille, gouttes après la pluie
  *   lib.verre(opts)      verre du fanal (transmission), un peu de suie en haut
  *   lib.roche(opts)      type 'sable' (sable noir à paillettes d'olivine, rides, bande mouillée) ou 'basalte' (vésicules en relief)
- *   lib.ciel(opts)       dôme du ciel : dégradé, soleil, nuages qui dérivent, étoiles la nuit
+ *   lib.ciel(opts)       dôme du ciel : dégradé, soleil, nuages qui dérivent et se font de l'ombre, voile de l'horizon, étoiles la nuit
+ *   lib.nuages(opts)     nuages volumétriques (v1.2) : cumulus traversés pas à pas, ombre propre, sur une boîte ; nappe de brume (plat: true) sous la qualité 2
  * La scène :
  *   lib.heure(h)         règle le soleil et le ciel de La Réunion pour l'heure h (0 à 24) ; rend { direction, couleur, intensite, ambiance, nuit... }
  *   lib.soleil(x, y, z)  direction du soleil pour les matériaux qui laissent passer la lumière
@@ -46,7 +47,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_TSL) return;
-  var VERSION = '1.1', OCTAVES = [1, 1, 2, 2, 3], derniere = null, crees = 0;
+  var VERSION = '1.2', OCTAVES = [1, 1, 2, 2, 3], derniere = null, crees = 0;
 
   function voulu() {
     try { return !/[?&]tsl=0(&|$)/.test((global.location && global.location.search) || ''); } catch (e) { return true; }
@@ -98,13 +99,16 @@
       note: 'Le sable noir brille de paillettes d\'olivine vertes ; le basalte est troué de vésicules.' },
     { id: 'ciel', nom: 'Ciel de l\'île', pour: 'Fond de toute scène en extérieur : jour, coucher du soleil, nuit.',
       reglages: ['réglé par lib.heure(h)', 'nuages (0 à 1)'],
-      note: 'Le même ciel sert de fond et d\'éclairage d\'environnement (PMREM) : les reflets suivent l\'heure.' }
+      note: 'Le même ciel sert de fond et d\'éclairage d\'environnement (PMREM) : les reflets suivent l\'heure.' },
+    { id: 'nuages', nom: 'Nuages volumétriques', pour: 'Cumulus au large, nuages accrochés aux remparts des cirques, ciel de cyclone.',
+      reglages: ['couverture (0 à 1)', 'densite', 'vitesse', 'pas (à la création : 10, 16 ou 26 selon la qualité)', 'proportions (l\'échelle de la boîte), echelle, opacite, devant (à la création)'],
+      note: 'Un vrai volume, donc coûteux : une ou deux boîtes, loin et haut, jamais autour de la caméra ni d\'un objet. Sous la qualité 2 : nappe de brume.' }
   ];
 
   var SAVOIR = {
-    sujet: 'tsl : matériaux en Three Shading Language', version: VERSION, date: '2026-12-20', moduleNom: 'kwelafe-fx-tsl.js',
-    resume: 'Matériaux en TSL (le langage de shaders de three.js, écrit en JavaScript) rangés dans le cœur : eau à profondeur lue à l\'écran, lave, letchi précieux, feuillage découpé et translucide, étoffe, cascade, pluie, surface mouillée, brume, feu et braises, tôle de kaz, verre du fanal, sable noir et basalte, ciel selon l\'heure, éclat (bloom). Marche avec WebGPURenderer (WebGPU ou repli WebGL2) ; sans lui, le jeu garde ses matériaux d\'origine.',
-    sources: ['Documentation three.js (TSL, NodeMaterial, bumpMap, RenderPipeline et bloom, MeshPhysicalNodeMaterial, MeshSSSNodeMaterial) consultée par Context7 le 20 décembre 2026', 'jeux/volkan-la-pete/lave-tsl.js et decor.js : la lave, la mer et le ciel en TSL déjà en jeu', 'Photos de référence : lagon de l\'Hermitage (turquoise clair au bord, bleu après la barrière), coulées du Piton de la Fournaise', 'documentation/KWFX-TSL.md'],
+    sujet: 'tsl : matériaux en Three Shading Language', version: VERSION, date: '2026-12-21', moduleNom: 'kwelafe-fx-tsl.js',
+    resume: 'Matériaux en TSL (le langage de shaders de three.js, écrit en JavaScript) rangés dans le cœur : eau à profondeur lue à l\'écran, lave, letchi précieux, feuillage découpé et translucide, étoffe, cascade, pluie, surface mouillée, brume, feu et braises, tôle de kaz, verre du fanal, sable noir et basalte, ciel selon l\'heure, nuages volumétriques, éclat (bloom) et vignette. Marche avec WebGPURenderer (WebGPU ou repli WebGL2) ; sans lui, le jeu garde ses matériaux d\'origine.',
+    sources: ['Documentation three.js (TSL, NodeMaterial, bumpMap, RenderPipeline et bloom, MeshPhysicalNodeMaterial, MeshSSSNodeMaterial) consultée par Context7 le 20 décembre 2026', 'Guide TSL de three.js (nuages volumétriques : RaymarchingBox, loi de Beer à deux lobes ; brouillard volumétrique avec départ décalé), Context7, 21 décembre 2026', 'Guerrilla Games, The Real-time Volumetric Cloudscapes of Horizon Zero Dawn (SIGGRAPH 2015) : principes seulement', 'web-ocean (océan WebGPU) : écume, lueur des crêtes à contre-jour, principes seulement', 'jeux/volkan-la-pete/lave-tsl.js et decor.js : la lave, la mer et le ciel en TSL déjà en jeu', 'Photos de référence : lagon de l\'Hermitage (turquoise clair au bord, bleu après la barrière), coulées du Piton de la Fournaise', 'documentation/KWFX-TSL.md'],
     types: CATALOGUE.map(function (e) { return { id: e.id, nom: e.nom, regle: e.note }; }),
     regles: [
       'Un module TSL est une fonction creer(THREE, T) qui reçoit three.webgpu.js et three.tsl.js : le jeu les importe, le module ne les charge pas.',
@@ -121,7 +125,10 @@
       'Le ciel sert deux fois : fond de scène et éclairage d\'environnement (PMREM), refait seulement quand l\'heure change.',
       'L\'éclat (bloom) se règle avec un seuil : seules les matières qui dépassent le blanc (lave, flamme, letchi) rayonnent. Étalonnage AgX ou ACES en sortie.',
       'Les couleurs sont des uniformes de couleur : les changer avec .value.set(), jamais en recréant le matériau.',
-      'Une scène à la fois : ne construire que les matériaux de la scène affichée.'
+      'Une scène à la fois : ne construire que les matériaux de la scène affichée.',
+      'Nuage volumétrique (v1.2) : le regard traverse une boîte pas à pas ; à chaque pas, un relevé décalé vers le soleil donne l\'ombre propre (loi de Beer à deux lobes). Décaler le départ d\'un pixel à l\'autre évite les bandes avec peu de pas.',
+      'La mer renvoie le ciel quand on la regarde de biais (Fresnel) et la crête d\'une vague à contre-jour laisse passer la lumière : deux touches bon marché qui font le réalisme de l\'eau des grands moteurs.',
+      'Un nuage peint sur le dôme paraît en relief dès qu\'on compare sa densité à celle d\'un point décalé vers le soleil : flanc éclairé, flanc à l\'ombre, cœur plus gris.'
     ],
     pieges: [
       'Testé dans Chromium (WebGPU logiciel SwiftShader puis WebGL2) seulement : le coût réel sur iPhone et iPad n\'est pas mesuré.',
@@ -132,6 +139,7 @@
       'Sur le backend WebGL2, la qualité 4 (3 octaves sur cinq matériaux) a fait perdre le contexte en rendu logiciel : creer() la ramène à 3 sur ce backend.',
       'Le verre à transmission et l\'eau à profondeur d\'écran redessinent la scène une fois de plus : un seul de chaque par scène, et simple: true sur appareil lent.',
       'Le relief par dérivées d\'écran se voit en petits pavés de 2 pixels de près : garder la force modérée.',
+      'Le nuage volumétrique ne lit pas la profondeur de la scène : un objet placé dans la boîte serait recouvert. Le poser loin et haut. Son coût sur iPhone et iPad n\'est pas mesuré : commencer par une seule boîte.',
       'Ne pas empiler avec KwFX Matières (peinture 2D sur canvas) : ce sont deux mondes, ne pas peindre deux fois la même chose.'
     ]
   };
@@ -258,14 +266,19 @@
       var crete = smoothstep(1.05, 1.7, h.add(n1.sub(0.5).mul(1.2)));
       var bord = ecran ? smoothstep(0.16, 0.0, prof.add(n1.sub(0.5).mul(0.12)).add(sin(t.mul(0.9).add(fx.mul(1.3))).mul(0.02))) : float(0);
       var mousse = sat(crete.mul(0.5).add(bord)).mul(u.ecume);
-      m.colorNode = mix(teinte, vec3(0.97, 0.99, 0.98), mousse);
+      /* v1.2 : à l'horizon la mer renvoie le ciel (Fresnel), même sans éclairage d'environnement */
+      var rasant = fres(5).mul(p.reflet == null ? 0.55 : p.reflet).mul(float(1).sub(mousse));
+      m.colorNode = mix(mix(teinte, mix(uCiel.horizon, uCiel.zenith, 0.35), rasant), vec3(0.97, 0.99, 0.98), mousse);
+      /* v1.2 : à contre-jour, la crête de la vague laisse passer la lumière (vert d'eau) */
+      var emis = !fin ? null : u.surface.mul(smoothstep(0.25, 1.4, h)).mul(contreJour(4)).mul(uCiel.lumiere).mul(p.traverse == null ? 0.45 : p.traverse);
       m.roughnessNode = mix(float(m.roughness), float(0.55), mousse);
       if (ecran) m.opacityNode = sat(mix(float(0.42), float(0.97), smoothstep(0, 0.7, prof)).add(mousse));
       if (fin) {   /* caustiques : un réseau de lignes claires dans l'eau peu profonde */
         var c1 = bruit1(vec3(fx.mul(2.2).add(t.mul(0.25)), fz.mul(2.2), t.mul(0.35))), c2 = bruit1(vec3(fx.mul(2.2).sub(t.mul(0.2)).add(5.1), fz.mul(2.2).add(t.mul(0.22)), t.mul(0.3)));
         var res = T.pow(float(1).sub(abs(c1.sub(c2)).mul(2.2)).max(0), 7);
-        m.emissiveNode = vec3(0.75, 1.0, 0.92).mul(res).mul(float(1).sub(prof)).mul(u.caustiques).mul(uCiel.lumiere).mul(0.35);
+        emis = emis.add(vec3(0.75, 1.0, 0.92).mul(res).mul(float(1).sub(prof)).mul(u.caustiques).mul(uCiel.lumiere).mul(0.35));
       }
+      if (emis) m.emissiveNode = emis;
       return fournir(m, u, reglage(u, ['clarte', 'ecume', 'vagues', 'profondeurMax', 'caustiques'], ['surface', 'profond']));
     }
 
@@ -551,8 +564,13 @@
       var col = fond.add(uCiel.disque.mul(halo.mul(mix(float(1), float(0.35), uCiel.nuit)).add(disque)));
       if (p.nuages !== false) {
         var qd = d.y.add(0.22), pc = vec3(d.x.div(qd).mul(1.6).add(t.mul(0.012)), d.z.div(qd).mul(1.6), t.mul(0.008));
-        var nu = smoothstep(float(0.78).sub(uCiel.nuages.mul(0.42)), 0.95, bruit(pc, Math.max(2, oct))).mul(smoothstep(0.0, 0.18, d.y));
+        var brut = bruit(pc, Math.max(2, oct)), nu = smoothstep(float(0.78).sub(uCiel.nuages.mul(0.42)), 0.95, brut).mul(smoothstep(0.0, 0.18, d.y));
         var eclaire = mix(uCiel.horizon.mul(1.15).add(0.08), vec3(1, 1, 1), sat(float(1).sub(uCiel.nuit).mul(0.55))).mul(mix(float(1), float(0.22), uCiel.nuit));
+        if (fin) {   /* v1.2 : le nuage se fait de l'ombre. Un second relevé, décalé vers le soleil, dit quel flanc est éclairé ; le cœur épais est plus gris */
+          var vers = bruit(pc.add(vec3(s.x, s.z, 0).mul(0.11)), Math.max(2, oct)), flanc = sat(brut.sub(vers).mul(3.2).add(0.62));
+          eclaire = eclaire.mul(mix(float(0.58), float(1.08), flanc)).mul(mix(float(1), float(0.8), smoothstep(0.55, 1, nu)));
+          eclaire = mix(eclaire, eclaire.mul(mix(uCiel.zenith, vec3(1, 1, 1), 0.72)), float(1).sub(flanc).mul(0.5));
+        }
         col = mix(col, eclaire.add(uCiel.disque.mul(T.pow(c, 6)).mul(0.5)), nu.mul(0.85));
       }
       if (fin && p.etoiles !== false) {
@@ -560,8 +578,51 @@
         var pt = smoothstep(0.4, 0.0, T.length(T.fract(e).sub(0.5)));
         col = col.add(vec3(0.9, 0.95, 1.0).mul(T.step(0.992, hz)).mul(pt).mul(uCiel.nuit).mul(smoothstep(0.02, 0.3, d.y)).mul(sin(t.mul(1.3).add(hz.mul(90))).mul(0.25).add(0.75)).mul(1.6));
       }
+      col = mix(col, uCiel.horizon.mul(1.04), T.pow(float(1).sub(haut), 9).mul(0.45));   /* v1.2 : voile de l'horizon (l'air épais au ras de la mer) */
       m.colorNode = col;
       return fournir(m, uCiel, function (r) { r = r || {}; if (r.nuages != null) uCiel.nuages.value = +r.nuages; });
+    }
+
+    /* ===== nuages volumétriques (v1.2) =====
+       Un vrai volume : le regard traverse une boîte pas à pas et additionne la vapeur (loi de Beer à deux lobes, comme dans le guide TSL de three.js) ;
+       à chaque pas, un second relevé vers le soleil donne l'ombre que le nuage se fait. Poser le matériau sur une BoxGeometry(1,1,1) mise à l'échelle.
+       En dessous de la qualité 2, pas de volume : une nappe de brume (plat: true), à poser sur un plan. */
+    function nuages(p) {
+      p = p || {};
+      var pas = p.pas || [0, 0, 10, 16, 26][q];
+      if (!pas || !T.Loop || !T.Fn || !T.modelWorldMatrixInverse) { var b = brume({ densite: p.couverture == null ? 0.5 : p.couverture }); b.plat = true; return b; }
+      var u = { couverture: T.uniform(p.couverture == null ? 0.5 : p.couverture), densite: T.uniform(p.densite == null ? 1 : p.densite), vitesse: T.uniform(p.vitesse == null ? 1 : p.vitesse) };
+      var ech = p.echelle || 3.6, opa = p.opacite || 16, pr = p.proportions || [1, 0.3, 0.6], gr = Math.max(pr[0], pr[1], pr[2]); pr = [pr[0] / gr, pr[1] / gr, pr[2] / gr];   /* proportions = l'échelle de la boîte (largeur, hauteur, profondeur) : le bruit garde des bourgeons ronds au lieu de s'étirer */
+      var m = new THREE.MeshBasicNodeMaterial({ side: p.devant ? THREE.FrontSide : THREE.BackSide, transparent: true, depthWrite: false, fog: false });   /* devant: true = faces avant : le nuage passe devant un relief pris dans la boîte (caméra toujours dehors) */
+      var dens = T.Fn(function (a) {
+        var pp = a[0], dr = t.mul(u.vitesse), sp = pp.mul(vec3(ech * pr[0], ech * pr[1], ech * pr[2])).add(vec3(dr.mul(0.02), 0, dr.mul(0.008)));
+        var n = bruit1(sp).mul(0.66).add(bruit1(sp.mul(2.6).add(vec3(3.1, dr.mul(0.01), 1.7))).mul(0.34));
+        var y = pp.y.add(0.5), profil = smoothstep(0.0, 0.1, y).mul(smoothstep(1.0, 0.3, y));   /* base plate, sommet bourgeonnant */
+        var bords = smoothstep(0.5, 0.3, abs(pp.x)).mul(smoothstep(0.5, 0.3, abs(pp.z)));
+        return sat(n.sub(mix(float(0.74), float(0.36), u.couverture)).mul(5)).mul(profil).mul(bords);
+      });
+      m.colorNode = T.Fn(function () {
+        var inv = T.modelWorldMatrixInverse, ro = inv.mul(T.vec4(T.cameraPosition, 1)).xyz, rd = T.normalize(T.positionGeometry.sub(ro));
+        var a0 = vec3(-0.5, -0.5, -0.5).sub(ro).div(rd), a1 = vec3(0.5, 0.5, 0.5).sub(ro).div(rd), mn = T.min(a0, a1), mx = T.max(a0, a1);
+        var pres = T.max(T.max(mn.x, mn.y), mn.z).max(0), loin = T.min(T.min(mx.x, mx.y), mx.z), lp = loin.sub(pres).max(0).div(pas);
+        var grain = T.interleavedGradientNoise ? T.interleavedGradientNoise(T.screenCoordinate.xy) : float(0.5);   /* départ décalé d'un pixel à l'autre : pas de bandes */
+        var pos = ro.add(rd.mul(pres.add(lp.mul(grain)))).toVar(), L = T.normalize(inv.mul(T.vec4(uSoleil, 0)).xyz);
+        var jour = float(1).sub(uCiel.nuit), cSoleil = mix(uCiel.disque, vec3(1, 1, 1), 0.45).mul(mix(float(0.3), float(1.25), jour)), cOmbre = mix(uCiel.zenith, uCiel.horizon, 0.55).mul(0.75).add(mix(float(0.03), float(0.16), jour));
+        var col = vec3(0, 0, 0).toVar(), al = float(0).toVar();
+        T.Loop(pas, function () {
+          var d = dens(pos).mul(u.densite);
+          T.If(d.greaterThan(0.01), function () {
+            var o = dens(pos.add(L.mul(0.09))).mul(6), passe = T.exp(o.negate()).mul(0.6).add(T.exp(o.mul(0.15).negate()).mul(0.4));
+            var lum = cSoleil.mul(passe).add(cOmbre.mul(pos.y.add(0.5).mul(0.6).add(0.3)));
+            var k = sat(d.mul(lp).mul(opa)), reste = float(1).sub(al);
+            col.addAssign(reste.mul(k).mul(lum)); al.addAssign(reste.mul(k));
+            T.If(al.greaterThanEqual(0.96), function () { T.Break(); });
+          });
+          pos.addAssign(rd.mul(lp));
+        });
+        return T.vec4(col.div(al.max(0.001)), al);
+      })();
+      var r = fournir(m, u, reglage(u, ['couverture', 'densite', 'vitesse'])); r.plat = false; r.pas = pas; return r;
     }
 
     function heure(h) {
@@ -579,14 +640,16 @@
       if (!Chaine || !T.pass || !e.Bloom || !e.scene || !e.camera || !e.renderer) return null;
       var passe = T.pass(e.scene, e.camera), couleur = passe.getTextureNode('output');
       var bl = new e.Bloom(couleur, e.force == null ? 0.55 : e.force, e.rayon == null ? 0.5 : e.rayon, e.seuil == null ? 0.9 : e.seuil);
-      var chaine = new Chaine(e.renderer); chaine.outputNode = couleur.add(bl);
-      return { rendre: function () { chaine.render(); }, regler: function (r) { r = r || {}; if (r.force != null && bl.strength) bl.strength.value = +r.force; if (r.seuil != null && bl.threshold) bl.threshold.value = +r.seuil; if (r.rayon != null && bl.radius) bl.radius.value = +r.rayon; },
+      var uVig = T.uniform(e.vignette == null ? 0 : e.vignette), sortie = couleur.add(bl);
+      if (T.screenUV) sortie = sortie.mul(float(1).sub(uVig.mul(smoothstep(0.42, 1.05, T.length(T.screenUV.sub(0.5)).mul(1.55)))));   /* v1.2 : vignette douce d'objectif (0 = aucune) */
+      var chaine = new Chaine(e.renderer); chaine.outputNode = sortie;
+      return { rendre: function () { chaine.render(); }, regler: function (r) { r = r || {}; if (r.vignette != null) uVig.value = +r.vignette; if (r.force != null && bl.strength) bl.strength.value = +r.force; if (r.seuil != null && bl.threshold) bl.threshold.value = +r.seuil; if (r.rayon != null && bl.radius) bl.radius.value = +r.rayon; },
         liberer: function () { try { chaine.dispose && chaine.dispose(); } catch (x) { /* déjà libérée */ } } };
     }
 
     var lib = {
       eau: eau, lave: lave, lueur: lueur, vent: vent, feuillage: feuillage, ventSur: ventSur, tissu: tissu,
-      cascade: cascade, pluie: pluie, mouille: mouille, brume: brume, feu: feu, braise: braise, tole: tole, verre: verre, roche: roche, ciel: ciel,
+      cascade: cascade, pluie: pluie, mouille: mouille, brume: brume, feu: feu, braise: braise, tole: tole, verre: verre, roche: roche, ciel: ciel, nuages: nuages,
       heure: heure, soleil: function (x, y, z) { uSoleil.value.set(x, y, z).normalize(); }, eclat: eclat,
       maj: function (s) { uT.value = s; },
       qualite: function () { return q; },   /* lecture seule : changer la qualité, c'est refaire la bibliothèque avec creer() */

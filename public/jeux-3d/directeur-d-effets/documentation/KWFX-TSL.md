@@ -1,6 +1,6 @@
 # KwFX TSL : les matériaux en TSL du cœur de KwFX
 
-Version 1.1, 20 décembre 2026. Statut : non Stable. Testé dans Chromium seulement (backend WebGL2 de WebGPURenderer, puis WebGPU logiciel SwiftShader). Non testé sur iPhone ni iPad.
+Version 1.2, 21 décembre 2026 (v1.1 du 20 décembre). Statut : non Stable. Testé dans Chromium seulement (backend WebGL2 de WebGPURenderer, puis WebGPU logiciel SwiftShader). Non testé sur iPhone ni iPad.
 
 ## Ce que c'est
 
@@ -26,6 +26,7 @@ TSL (*Three Shading Language*) est le langage de shaders de three.js. On écrit 
 | `verre` | Fanal, vitres | Transmission vraie, suie en haut ; `simple: true` sur appareil lent | `teinte`, `suie` |
 | `roche` | Plage, coulées anciennes | `type: 'sable'` : sable noir, rides, paillettes d'olivine, bande mouillée par la vague ; `type: 'basalte'` : vésicules en relief | `humide`, `rivage`, `largeur`, `couleur` |
 | `ciel` | Fond de scène | Dégradé, soleil, nuages, étoiles ; sert aussi d'éclairage d'environnement | `nuages` ; l'heure par `lib.heure(h)` |
+| `nuages` (v1.2) | Cumulus au large, nuage accroché au rempart | Vrai volume traversé pas à pas dans une boîte, ombre propre vers le soleil, base plate et sommet bourgeonnant ; nappe de brume sous la qualité 2 | `couverture`, `densite`, `vitesse` |
 
 Et pour la scène : `lib.heure(h)` (soleil et ciel de l'île pour une heure, rend direction, couleur, intensité), `lib.soleil(x, y, z)`, `lib.eclat({ scene, camera, renderer, Bloom })` (vrai éclat : la lave, la flamme et le letchi rayonnent), `KwFX_TSL.cielDe(h)` (le même calcul, sans three.js).
 
@@ -85,3 +86,37 @@ Aucun jeu branché pour l'instant. Volkan la pété garde sa propre lave TSL.
 - Les feuilles découpées ne reçoivent pas d'ombre dans le labo (leur ombre, non découpée, les tacherait) ; leur ombre portée au sol est celle de la bande entière.
 - Le relief par dérivées d'écran se voit en petits pavés de près.
 - Le rendu est jugé à l'œil sur captures. Aucun son dans le labo.
+
+## Version 1.2 : premier lot « réalisme » (21 décembre 2026)
+
+Demande de KWélafé : rapprocher les labos de la réalité, en regardant ce que font les grands moteurs. Ce lot touche le labo Matériaux TSL seulement. Les autres labos du Directeur restent à faire, un par un.
+
+Ce qui a été lu, et ce qui en est repris (principes seulement, aucun code ni ressource copiés) :
+
+| Source | Idée reprise | Où |
+|---|---|---|
+| Guide TSL de three.js, nuages volumétriques (Context7, 21 déc. 2026) | Traverser une boîte pas à pas, loi de Beer à deux lobes, second relevé vers le soleil pour l'ombre propre | `lib.nuages()` |
+| three.js, brouillard volumétrique | Départ du rayon décalé d'un pixel à l'autre pour éviter les bandes avec peu de pas | `lib.nuages()` |
+| Guerrilla Games, nuages de Horizon Zero Dawn (SIGGRAPH 2015) | Base plate, sommet bourgeonnant, couverture pilotée par la météo | `lib.nuages()`, branché sur la pluie et le vent du labo |
+| web-ocean (océan WebGPU) | Lueur des crêtes à contre-jour | `lib.eau()` |
+| Epic, Lumen (Unreal Engine 5) | Les reflets doivent montrer le ciel même hors écran | `lib.eau()` : reflet du ciel par Fresnel, sans dépendre de l'éclairage d'environnement |
+
+Changements :
+
+- `lib.nuages({ couverture, densite, vitesse, proportions, echelle, opacite, devant, pas })` : à poser sur une `BoxGeometry(1,1,1)` mise à l'échelle. `proportions` = l'échelle de la boîte, pour garder des bourgeons ronds. `devant: true` dessine les faces avant, pour un nuage qui passe devant un relief pris dans la boîte (caméra toujours dehors). Pas : 10, 16 ou 26 selon la qualité 2, 3 ou 4.
+- `lib.eau()` : la mer renvoie le ciel au ras de l'horizon (`reflet`, 0,55 par défaut) et la crête d'une vague à contre-jour laisse passer la lumière (`traverse`, 0,45 par défaut ; qualité 2 et plus).
+- `lib.ciel()` : les nuages du dôme se font de l'ombre (flanc éclairé, flanc à l'ombre, cœur plus gris ; qualité 2 et plus) et un voile clair marque l'horizon.
+- `lib.eclat({ vignette })` : vignette douce d'objectif, 0 par défaut ; le labo la met à 0,16.
+- Labo : un cumulus au large dans « lagon » et « plage », un nuage accroché au rempart dans « hauts ». `?nuages=0` les coupe.
+
+Ce qui est vérifié : 14 tests Node ; test navigateur `tests/kwfx-tsl-browser.cjs --vite` (backend WebGL2, rendu logiciel) ; captures regardées en paysage (lagon à midi et au coucher, plage, hauts).
+
+Limites, dites franchement :
+
+- Ce lot améliore l'image, il ne met pas KwFX au niveau d'Unreal Engine ni au-dessus. Lumen, Nanite et l'océan par transformée de Fourier demandent du matériel et des techniques que le web sur iPhone et iPad ne permet pas aujourd'hui.
+- Le nuage volumétrique ne lit pas la profondeur de la scène : un objet placé dans la boîte serait recouvert.
+- Son coût sur iPhone et iPad n'est pas mesuré. Commencer par une seule boîte et mesurer avec `jeux/banc-appareil/`.
+- Le cas WebGPU réel n'a pas été rejoué pour ce lot (seulement le backend WebGL2).
+- Aucun jeu n'utilise encore `lib.nuages()`.
+
+Suite proposée, un lot par labo : occlusion ambiante et reflets d'écran (nœuds `ao` et `ssr` de three.js, à rapatrier dans `jeux/commun/`), brouillard volumétrique dans les Hauts, puis Météo, Eau claire, Plante 3D et Ombres.
