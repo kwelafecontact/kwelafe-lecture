@@ -9169,7 +9169,7 @@
     'float lagon(vec2 p,out vec3 col,out float mat){',
     '  vec2 q=p*3.2;float r=sin(rid(q));float h=.012*r*r*sign(r)+.006*fbm(p*14.);',
     '  col=vec3(.97,.92,.8)*(.9+.1*vq(p*120.))*(.92+.14*fbm(p*6.+3.));mat=0.;',
-    '  float sp=step(.93,h1(floor(p*60.)+graine));col=mix(col,vec3(1.,.97,.92),sp*.6);',
+    '  vec2 cq=p*60.,cj=floor(cq);float hq=h1(cj+graine),aq=hq*6.2832;vec2 co=fract(cq)-.5-(vec2(h1(cj+3.1+graine),h1(cj+9.7+graine))-.5)*.5;co=vec2(co.x*cos(aq)-co.y*sin(aq),co.x*sin(aq)+co.y*cos(aq));float sp=step(.93,hq)*smoothstep(.2,.07,length(co*vec2(1.,1.6+hq)));col=mix(col,vec3(1.,.97,.92),sp*.6);',   // v6.3 : éclats de coquillage en grains allongés, plus en carrés de grille
     '  float hb=smoothstep(.62,.74,fbm(p*1.1+4.));float brin=vq(vec2(p.x*90.,p.y*14.)+fbm(p*3.)*4.);col=mix(col,mix(vec3(.28,.34,.14),vec3(.5,.52,.24),brin),hb*.9);h+=hb*.03*brin;',
     '  vec4 d=vor(p*9.);float db=step(.78,d.z)*smoothstep(.26,.12,d.x);col=mix(col,mix(vec3(.86,.82,.74),vec3(.74,.62,.56),d.w),db);h+=db*.025*(1.-d.x*3.);',
     '  vec4 v=vor(p*3.1);float k=step(.55,v.z)*step(.12,gprof);float ra=.2+.15*v.w;float vx=v.x+(fbm(p*9.)-.5)*.14;float c=smoothstep(ra,ra-.05,vx)*k;',
@@ -9266,7 +9266,7 @@
     'if(fa>0.){float Lf=df/max(-Tn.z,.2);vec3 Tf2=exp(-se*(Lf+df/cs));vec3 lf=sunc*max(sun.z,0.)*mix(vec3(1.),ci,.45)+amb*.6;sous=mix(sous,fc*lf*Tf2+diff*(amb*.8+sunc*max(sun.z,0.)*.35)*(1.-exp(-se*Lf*1.4)),fa*step(.15,dw));}}' +
     // plage : sec, mouillé, écume qui va et vient
     'float sw=.05+.06*sin(T*.7)+.03*sin(T*1.9+p.x*.6);float mouille=smoothstep(sw+.15,sw,d);vec3 sec=b1.rgb*(sunc*max(sun.z,0.)+amb*.55)*1.2;' +
-    'sous=d<0.?mix(sec,sec*.62,mouille):sous;' +
+    'vec3 Rp=reflect(I,vec3(0.,0.,1.));float Fp=.04+.96*pow(1.-max(-I.z,0.),5.);sous=d<0.?mix(sec,sec*.62,mouille)+ciel(Rp)*mouille*(Fp+.05)*.55:sous;' +   // v6.3 : le sable mouillé renvoie le ciel (luisant du bord de l\'eau)
     'float ec=ecume*smoothstep(.07,0.,abs(d-sw))*smoothstep(.3,.8,fbm(p*5.+vec2(T*.25,-T*.4)))*.8+ecume*smoothstep(.06,0.,abs(d-sw-.12))*.4*vq(p*9.+T);' +
     // reflet du ciel (Fresnel de Schlick) et du soleil
     'vec3 Rf=reflect(I,n);float F=.02+.98*pow(1.-max(dot(-I,n),0.),5.);vec3 sk=ciel(Rf);float sp=pow(max(dot(Rf,sun),0.),900.)*60.+pow(max(dot(Rf,sun),0.),70.)*.6;' +

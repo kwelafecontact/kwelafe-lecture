@@ -28,7 +28,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.3', RAD = Math.PI / 180;
+  var VERSION = '1.4', RAD = Math.PI / 180;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mix(a, b, t) { return a + (b - a) * t; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -507,6 +507,9 @@
     sources: ['Préfecture de La Réunion et Météo-France : dispositif ORSEC cyclones en cinq niveaux (pré-alerte jaune, orange, rouge, violette, phase de sauvegarde), vigilance.meteofrance.fr/fr/la-reunion', 'Techniques de l\'ingénieur, Mesures en météorologie : pluie faible sous 2,5 mm/h, forte au-dessus de 10 mm/h', 'Climat de La Réunion (ile/reunion-data.js, source « climat ») : températures du littoral, alizés d\'est-sud-est, côte au vent bien plus arrosée', 'Physique courante : son à 340 m/s (3 s par kilomètre), arc-en-ciel à 42° du point opposé au soleil, 0,6 °C perdu par 100 m', 'Réglages chiffrés des types de temps : repères d\'artiste, à faire valider'],
     types: Object.keys(TEMPS).map(function (k) { return { id: k, nom: TEMPS[k].nom, regle: TEMPS[k].kreol }; }),
     regles: [
+      'Ciel de nuages (v1.4) : fabriquer les nuages une fois (bruit en nappes, bourgeons éclairés d\'en haut, base plate et grise) puis seulement les recopier et les pousser avec le vent ; aucun bruit calculé par image.',
+      'C\'est la couverture, la base qui s\'assombrit et le rideau de pluie au loin qui annoncent l\'averse : un ciel uni, même gris, ne dit rien du temps.',
+      'Teinter tous les nuages d\'un seul aplat posé « sur ce qui existe » (source-atop) : le soir, la nuit et l\'éclair coûtent un dessin chacun.',
       'Une seule météo par jeu : tous les effets lisent le même état, aucun ne décide seul qu\'il pleut.',
       'Pas de pluie sans nuage : le ciel se charge d\'abord, la pluie vient ensuite, et elle s\'arrête avant que le ciel se dégage.',
       'L\'éclair demande de la convection (orage, cyclone) ; le tonnerre arrive après, 3 secondes par kilomètre.',
@@ -520,6 +523,8 @@
       'Le son ne démarre qu\'après un toucher (demarrer() dans un clic) et se coupe d\'un bouton toujours visible.'
     ],
     pieges: [
+      'Le ciel de nuages est une image 2D : pas de vrai volume ni d\'ombre portée au sol. En 3D, prendre lib.nuages de KwFX_TSL ou le ciel de KwFX_PLATEAU.',
+      'Une tuile de bruit étirée dans un seul sens donne des rayures : le bruit doit boucler sur la largeur de la tuile, pas être accéléré.',
       'Laisser deux météos tourner (fx.meteo d\'un côté, paysage de l\'autre) : la pluie tombe sous un ciel bleu.',
       'Changer de temps d\'un coup : forcer() garde une transition ; stabiliser() sert seulement à l\'ouverture d\'un jeu.',
       'Empiler le calque de pluie et fx.averse sur la même zone : pluie double.',
@@ -574,7 +579,105 @@
     return out;
   }
 
-  var API = { version: VERSION, TEMPS: TEMPS, ALERTES: ALERTES, PROFILS: PROFILS, creer: creer, etats: etatsMeteo, FAMILLES: FAMILLES, calque: calque, piloter: piloter, nomMoteur: nomMoteur, pour3d: pour3d, son: son, ambiance: ambiance, mixage: mixage, tonnerreReglage: tonnerreReglage, classePluie: classePluie, beaufort: beaufort, soleil: soleil, saison: saisonDe, conseiller: conseiller,
+
+  /* ============ 3 bis. Le ciel de nuages (v1.4) ============
+     Un ciel sans nuages ne dit rien du temps : c'est la couverture, la base sombre et le rideau de pluie au loin qui annoncent l'averse.
+     Les nuages sont fabriqués une fois (bruit en nappes, bourgeons éclairés d'en haut, base plate et grise), puis seulement recopiés et
+     déplacés par le vent : aucun calcul de bruit par image.
+       var C = KwFX_METEO.ciel(M, { profil: 'auto' | 'bas' | 'moyen' | 'haut', graine: 974 });
+       C.peindre(ctx, x, y, largeur, hauteur, dt, { flash: 0..1 })   // par-dessus le dégradé du ciel, avant le relief ; rend l'état
+       C.etat()                                                       // { nuages, nappe, sombre, rideaux, dessins, ms }
+     Le dégradé du ciel, le soleil et le décor restent au jeu. Limite : 30 peintures par seconde au plus (la couche est gardée entre deux). */
+  function ciel(M, o) {
+    o = o || {};
+    var doc = global.document; if (!doc || !M) return { peindre: function () { return null; }, etat: function () { return { actif: false }; }, liberer: function () {} };
+    var graine = o.graine || 974, profil = o.profil && o.profil !== 'auto' ? o.profil : ((global.innerWidth || 1000) < 700 ? 'moyen' : 'haut');
+    var NB = { bas: 9, moyen: 16, haut: 24 }[profil] || 16, TS = 128, tuile = null, sprites = null, nappe = null, couche = null, cc = null, lot = [], acc = 1, K = { dessins: 0, ms: 0, rideaux: 0, visibles: 0 }, dernier = null;
+    function h2(i, j) { var n = Math.sin(i * 127.1 + j * 311.7 + graine * 0.137) * 43758.5453; return n - Math.floor(n); }
+    function preparer() {
+      var i, j, x, y;
+      tuile = new Float32Array(TS * TS); for (j = 0; j < TS; j++) for (i = 0; i < TS; i++) tuile[j * TS + i] = h2(i, j);
+      function vn(x, y) { var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, a = ((xi % TS) + TS) % TS, b = ((yi % TS) + TS) % TS, a1 = (a + 1) % TS, b1 = (b + 1) % TS; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); return (tuile[b * TS + a] * (1 - fx) + tuile[b * TS + a1] * fx) * (1 - fy) + (tuile[b1 * TS + a] * (1 - fx) + tuile[b1 * TS + a1] * fx) * fy; }
+      function fbm(x, y) { return vn(x, y) * 0.5 + vn(x * 2.03 + 11, y * 2.03 + 7) * 0.26 + vn(x * 4.1 + 3, y * 4.1 + 29) * 0.15 + vn(x * 8.3 + 17, y * 8.3 + 5) * 0.09; }
+      /* cumulus : des bourgeons posés sur une base plate, rongés par le bruit, éclairés d'en haut à gauche */
+      sprites = [];
+      for (var k = 0; k < 7; k++) {
+        var W = 300, H = 150, cv = doc.createElement('canvas'), gr = doc.createElement('canvas'); cv.width = gr.width = W; cv.height = gr.height = H;
+        var c1 = cv.getContext('2d'), c2 = gr.getContext('2d'), d1 = c1.createImageData(W, H), d2 = c2.createImageData(W, H), base = H * 0.74, nb = 4 + (k % 4), B = [];
+        for (i = 0; i < nb; i++) { var t = nb === 1 ? 0.5 : i / (nb - 1), r = (0.2 + 0.16 * h2(k * 7 + i, 3)) * H * (1 - Math.abs(t - 0.5) * 0.7) * 1.55; B.push([W * (0.18 + 0.64 * t) + (h2(k, i + 9) - 0.5) * 22, base - r * (0.42 + 0.3 * h2(i, k + 5)), r]); }
+        var D = new Float32Array(W * H);
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          var d = 0; for (i = 0; i < nb; i++) { var dx = (x - B[i][0]) / (B[i][2] * 1.25), dy = (y - B[i][1]) / B[i][2], q = 1 - Math.sqrt(dx * dx + dy * dy); if (q > d) d = q; }
+          d += (fbm(x * 0.045 + k * 13, y * 0.06 + k * 5) - 0.5) * 0.62 + (fbm(x * 0.16 + k, y * 0.2) - 0.5) * 0.16;
+          D[y * W + x] = d * lisse(base + 5 + (fbm(x * 0.05, k * 3) - 0.5) * 9, base - 7, y) * lisse(0, 34, x) * lisse(W, W - 34, x) * lisse(0, 16, y);   /* jamais de bord droit : le nuage s'éteint avant le cadre */
+        }
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          var v = D[y * W + x], al = lisse(0.07, 0.3, v), p = (y * W + x) * 4;
+          if (al <= 0) continue;
+          var vl = D[Math.max(0, y - 9) * W + Math.max(0, x - 7)], lumi = borne(0.62 + (v - vl) * 2.6, 0, 1) * (1 - 0.5 * lisse(base - H * 0.34, base, y)) + 0.1 * lisse(0.3, 0.75, v);
+          lumi = borne(lumi, 0, 1);
+          d1.data[p] = 172 + 83 * lumi; d1.data[p + 1] = 184 + 71 * lumi; d1.data[p + 2] = 204 + 51 * lumi; d1.data[p + 3] = al * 255;      /* beau temps : sommet blanc, base bleutée */
+          d2.data[p] = 62 + 96 * lumi; d2.data[p + 1] = 68 + 96 * lumi; d2.data[p + 2] = 80 + 96 * lumi; d2.data[p + 3] = al * 255;         /* temps de pluie : sommet gris, base d'ardoise */
+        }
+        c1.putImageData(d1, 0, 0); c2.putImageData(d2, 0, 0); sprites.push({ clair: cv, gris: gr, w: W, h: H });
+      }
+      /* nappe de stratus : une tuile qui se raccorde de gauche à droite */
+      /* bruit qui se raccorde de gauche à droite : le treillis boucle tous les P pas */
+      function vnP(x, y, P) { var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, a = ((xi % P) + P) % P, a1 = (a + 1) % P, b = ((yi % TS) + TS) % TS, b1 = (b + 1) % TS; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); return (tuile[b * TS + a] * (1 - fx) + tuile[b * TS + a1] * fx) * (1 - fy) + (tuile[b1 * TS + a] * (1 - fx) + tuile[b1 * TS + a1] * fx) * fy; }
+      function fbmP(x, y, P) { return vnP(x, y, P) * 0.5 + vnP(x * 2, y * 2 + 31, P * 2) * 0.27 + vnP(x * 4, y * 4 + 57, P * 4) * 0.15 + vnP(x * 8, y * 8 + 83, P * 8) * 0.08; }
+      var NW = 512, NH = 192, nc = doc.createElement('canvas'); nc.width = NW; nc.height = NH; var n2 = nc.getContext('2d'), nd = n2.createImageData(NW, NH);
+      for (y = 0; y < NH; y++) for (x = 0; x < NW; x++) { var ux = x / NW * 7, uy = y / NH * 5.5, f = fbmP(ux, uy, 7), a2 = lisse(0.3, 0.56, f), pp = (y * NW + x) * 4, cl = lisse(0.3, 0.75, fbmP(ux + 0.35, uy - 0.5, 7)) * 0.6 + 0.4 * (1 - y / NH); nd.data[pp] = 132 + 96 * cl; nd.data[pp + 1] = 140 + 92 * cl; nd.data[pp + 2] = 154 + 84 * cl; nd.data[pp + 3] = a2 * 255 * lisse(0, 16, y) * lisse(NH, NH - 54, y); }
+      n2.putImageData(nd, 0, 0); nappe = nc;
+      /* le lot de nuages : trois rangs de profondeur, les lointains petits et serrés près de l'horizon */
+      for (i = 0; i < NB; i++) { var rang = i % 3, s = h2(i, 41); lot.push({ sp: i % 7, x: h2(i, 17), y: [0.16, 0.42, 0.66][rang] + (h2(i, 23) - 0.5) * 0.14, ech: [1, 0.62, 0.36][rang] * (0.8 + 0.5 * h2(i, 31)), v: [1, 0.55, 0.3][rang], seuil: 0.04 + 0.8 * s, miroir: h2(i, 53) > 0.5 }); }
+      lot.sort(function (a, b) { return a.ech - b.ech; });
+    }
+    function peindre(ctx, x0, y0, L, H, dt, q) {
+      if (!ctx || L < 4 || H < 4) return null; if (!sprites) preparer();
+      q = q || {}; var e = M.etat(), t0 = (global.performance && performance.now) ? performance.now() : 0;
+      var cw = Math.max(64, Math.round(L / 2)), ch = Math.max(32, Math.round(H / 2));
+      if (!couche) { couche = doc.createElement('canvas'); cc = couche.getContext('2d'); }
+      acc += dt || 0;
+      if (couche.width !== cw || couche.height !== ch || acc >= 0.033 || q.flash) {
+        var pas = Math.min(acc, 0.2); acc = 0; if (couche.width !== cw || couche.height !== ch) { couche.width = cw; couche.height = ch; }
+        var n = borne(e.nuages, 0, 1), sombre = borne(n * (0.3 + 0.7 * lisse(0.5, 18, e.pluie)), 0, 1), dir = Math.cos((e.ventDir - 90) * RAD) >= 0 ? 1 : -1, vit = (0.004 + e.vent / 2600) * dir, i, c;
+        cc.setTransform(1, 0, 0, 1, 0, 0); cc.globalCompositeOperation = 'source-over'; cc.globalAlpha = 1; cc.clearRect(0, 0, cw, ch); K.dessins = 0; K.visibles = 0;
+        /* nappe : elle arrive quand le ciel se couvre aux trois quarts et finit par tout fermer */
+        var an = lisse(0.5, 0.92, n);
+        if (an > 0.01) { for (var r = 0; r < 2; r++) { var nw = cw * (r ? 1.5 : 1), nh = ch * (r ? 0.62 : 0.9), ny = r ? ch * 0.34 : 0, dx = (((temps * (r ? 0.6 : 1)) % 1) + 1) % 1 * nw; cc.globalAlpha = an * (r ? 0.75 : 0.95); for (var m = -1; m < 2; m++) { cc.drawImage(nappe, m * nw + dx - nw * 0.5, ny, nw + 1, nh); K.dessins++; } } }
+        for (i = 0; i < lot.length; i++) {
+          c = lot[i]; c.x += vit * c.v * pas; if (c.x > 1.25) c.x -= 1.5; if (c.x < -0.25) c.x += 1.5;
+          var a = lisse(0, 0.16, n * 1.18 - c.seuil); if (a <= 0.01) continue;
+          var sp = sprites[c.sp], w = cw * 0.44 * c.ech, h = w * sp.h / sp.w, px = c.x * cw - w / 2, py = c.y * ch * 0.86 - h * 0.6;
+          cc.save(); if (c.miroir) { cc.translate(px + w, py); cc.scale(-1, 1); } else cc.translate(px, py);
+          if (sombre < 0.98) { cc.globalAlpha = a * (1 - sombre); cc.drawImage(sp.clair, 0, 0, w, h); K.dessins++; }
+          if (sombre > 0.02) { cc.globalAlpha = a * (sombre < 0.98 ? sombre : 1); cc.drawImage(sp.gris, 0, 0, w, h); K.dessins++; }
+          cc.restore(); K.visibles++;
+        }
+        temps += vit * pas * 0.55;
+        /* teinte d'ensemble : le soir chauffe le bas des nuages, la nuit les éteint, l'éclair les blanchit d'un coup */
+        cc.globalAlpha = 1; cc.globalCompositeOperation = 'source-atop';
+        var aube = lisse(-8, 4, e.soleil) * (1 - lisse(4, 22, e.soleil)) * (1 - sombre * 0.8);
+        if (aube > 0.02) { var g = cc.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, 'rgba(255,170,120,' + (aube * 0.18).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,132,72,' + (aube * 0.6).toFixed(3) + ')'); cc.fillStyle = g; cc.fillRect(0, 0, cw, ch); K.dessins++; }
+        if (e.n.nuit > 0.02) { cc.fillStyle = 'rgba(10,14,30,' + (e.n.nuit * 0.78).toFixed(3) + ')'; cc.fillRect(0, 0, cw, ch); K.dessins++; }
+        if (q.flash > 0.02) { cc.fillStyle = 'rgba(232,238,255,' + borne(q.flash * 0.7, 0, 0.8).toFixed(3) + ')'; cc.fillRect(0, 0, cw, ch); K.dessins++; }
+        /* rideaux de pluie au loin : de la base des nuages jusqu'à l'horizon, penchés par le vent */
+        cc.globalCompositeOperation = 'source-over'; K.rideaux = 0;
+        var fr = lisse(1.5, 14, e.pluie) * (1 - e.n.nuit * 0.6);
+        if (fr > 0.02 && profil !== 'bas') { var penche = dir * (0.03 + e.rafale / 900) * cw; for (i = 0; i < 4; i++) { var rx = (((h2(i, 77) + temps * (0.6 + i * 0.13)) % 1) + 1) % 1 * cw, rw = cw * (0.1 + 0.1 * h2(i, 81)), rt = ch * 0.5, gg = cc.createLinearGradient(0, rt, 0, ch); gg.addColorStop(0, 'rgba(86,98,116,0)'); gg.addColorStop(0.25, 'rgba(86,98,116,' + (fr * 0.34).toFixed(3) + ')'); gg.addColorStop(1, 'rgba(120,132,148,' + (fr * 0.12).toFixed(3) + ')'); cc.fillStyle = gg; cc.beginPath(); cc.moveTo(rx - rw / 2, rt); cc.lineTo(rx + rw / 2, rt); cc.lineTo(rx + rw * 0.7 + penche, ch); cc.lineTo(rx - rw * 0.7 + penche, ch); cc.closePath(); cc.fill(); K.dessins++; K.rideaux++; } }
+        dernier = { nuages: n, nappe: an, sombre: sombre };
+      }
+      ctx.drawImage(couche, x0, y0, L, H);
+      if (t0) K.ms = K.ms * 0.9 + (performance.now() - t0) * 0.1;
+      return dernier;
+    }
+    var temps = 0;
+    return { peindre: peindre, profil: profil,
+      etat: function () { return { actif: true, profil: profil, pret: !!sprites, nuages: K.visibles, sur: lot.length || NB, nappe: dernier ? +dernier.nappe.toFixed(2) : 0, sombre: dernier ? +dernier.sombre.toFixed(2) : 0, rideaux: K.rideaux, dessins: K.dessins, ms: +K.ms.toFixed(2) }; },
+      liberer: function () { sprites = nappe = couche = cc = null; lot = []; } };
+  }
+
+  var API = { version: VERSION, TEMPS: TEMPS, ALERTES: ALERTES, PROFILS: PROFILS, creer: creer, etats: etatsMeteo, FAMILLES: FAMILLES, calque: calque, ciel: ciel, piloter: piloter, nomMoteur: nomMoteur, pour3d: pour3d, son: son, ambiance: ambiance, mixage: mixage, tonnerreReglage: tonnerreReglage, classePluie: classePluie, beaufort: beaufort, soleil: soleil, saison: saisonDe, conseiller: conseiller,
     temps: function () { return Object.keys(TEMPS).map(function (k) { return TEMPS[k]; }); }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_METEO = API;
   if (global.KwFX) global.KwFX.meteoDynamique = API;
