@@ -1,5 +1,5 @@
 /*!
- * KwFX Chaîne v1.0 : la chaîne de rendu commune des scènes three.js (21 décembre 2026)
+ * KwFX Chaîne v1.2 : la chaîne de rendu commune des scènes three.js (21 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Jusqu'ici chaque labo et chaque jeu 3D réglait son image à sa façon : l'un avait le ciel et l'étalonnage (KwFX Plateau), l'autre le
@@ -8,12 +8,18 @@
  *
  *   var R = KwFX_CHAINE.creer({ THREE, renderer, scene, camera, Sky, heure: 15.5, profil: 'auto' })
  *        // Sky = le ciel calculé de three.js (addons/objects/Sky.js). Options passées au plateau : sol, rayon, carte, brume, nuages,
- *        // lumieres (les lampes du jeu, alors éteintes), ombres (false si KwFX_OMBRES règle déjà la carte d'ombres).
+ *        // lumieres (les lampes du jeu, alors éteintes), ombres (false si KwFX_OMBRES règle déjà la carte d'ombres), biaisNormal (petites scènes).
  *        // image: { bloom, ao, aoRayon, rayons, vignette, grain, flou } pour retoucher la chaîne d'image du profil.
  *        // cadence: 33.3 pour une boucle limitée à 30 images par seconde ; adaptatif: false pour figer le niveau du profil.
  *   R.rendre()                                 // à la place de renderer.render(scene, camera)
  *   R.maj(dt)                                  // à chaque image : nuages qui dérivent, éclairage d'environnement refait si l'heure a bougé
  *   R.regler({ heure, nuages, exposition, soleil: { direction }, image: { ... }, profil })
+ *   R.mouiller(0..1, { solY })                 // v1.1, après la pluie : des flaques sur le sol à plat, qui reflètent la scène et le ciel (profils haut et ciné)
+ *   v1.2 : anti-crénelage temporel (profils haut et ciné ; image: { taa: false } le coupe) et ombres en cascade, à la demande :
+ *        creer({ ..., SunLight, cascades: true | { portee } })   // SunLight = addons/lights/SunLight.js ; jamais en profil bas
+ *        R.regler({ portee })                       // distance couverte par les cascades
+ *        R.affinage()                               // images à rendre encore après un changement, pour une scène rendue à la demande (8 avec l'anti-crénelage temporel)
+ *        R.mise(distance)                           // distance mise au point (profondeur de champ du profil ciné)
  *   R.cadrer([x, y, z], rayon) ; R.pause(true) ; R.etat() ; R.liberer() ; R.soleil (la lampe du soleil) ; R.plateau ; R.cinema
  *   KwFX_CHAINE.profils() ; KwFX_CHAINE.choisir({ largeur, hauteur, ratio, coeurs }) ; KwFX_CHAINE.adaptation(hauteurDuSoleil)   // calculs purs
  *   exposition : celle du plein jour (0,22 par défaut). L'adaptation de l'œil la monte quand le soleil descend (adaptation: false pour la couper).
@@ -21,7 +27,7 @@
  * Les profils (du plus léger au plus beau) :
  *   bas   : ciel sans nuages, carte d'ombres de 1024, pas de chaîne d'image (tonalité ACES du moteur, rendu direct)
  *   moyen : ciel à nuages, carte de 2048, bloom et anti-crénelage, sans ombres de contact
- *   haut  : + ombres de contact, rayons de soleil, anti-crénelage
+ *   haut  : + occlusion ambiante fine (v1.1), rayons de soleil, anti-crénelage temporel (v1.2), reflets d'écran quand la scène les demande (v1.1)
  *   cine  : + profondeur de champ discrète (pour une capture, un écran titre, une scène posée)
  * La chaîne d'image garde sa qualité adaptative : si l'image ralentit, elle descend seule d'un cran, sans jamais dépasser le profil.
  *
@@ -34,20 +40,22 @@
  * WebGLRenderer seulement. Avec WebGPURenderer, prendre KwFX_TSL : creer() rend null. ?chaine=0 coupe tout (la scène garde son rendu),
  * ?chaine=bas|moyen|haut|cine force un profil. Ne pas empiler avec KwFX Perf (résolution dynamique), fx.rendu3d ni fx.superRes3d. À ne pas confondre avec l'extension v5.2 « Rendu » (fx.rendu2d, fx.rendu3d : kwelafe-fx-rendu.js).
  *
- * Honnêteté : ce module n'ajoute pas de technique nouvelle, il réunit et accorde celles du cœur. Il ne met pas KwFX au niveau des
- * moteurs natifs : pas de reflets d'écran, pas d'anti-crénelage temporel, pas d'ombres en cascade, pas d'éclairage global en temps
- * réel. Mesuré dans Chromium (rendu logiciel) seulement : aucune preuve de fluidité sur iPhone ou iPad. Aucune voix, aucun effet caché.
+ * Honnêteté : ce module réunit et accorde les techniques du cœur. La v1.1 y ajoute les reflets d'écran et l'occlusion fine de KwFX
+ * Cinéma 1.2, avec leurs limites : un reflet ne montre que ce qui est déjà à l'écran, seules les surfaces à plat reflètent (pas de
+ * réglage par matière), et l'occlusion reste un calcul d'écran. La v1.2 ajoute l'anti-crénelage temporel (sans vecteur de mouvement par
+ * objet : ce qui bouge vite garde une légère traîne) et les ombres en cascade (deux cartes, celles de three r187). Il ne met pas KwFX au
+ * niveau des moteurs natifs : pas d'éclairage global en temps réel, pas de reflets par matière, pas de géométrie illimitée. Mesuré dans Chromium (rendu logiciel) seulement : aucune preuve de fluidité sur iPhone ou iPad. Aucune voix, aucun effet caché.
  */
 (function (global) {
   'use strict';
   if (global.KwFX_CHAINE) return;
-  var VERSION = '1.0', derniere = null;
+  var VERSION = '1.2', derniere = null;
 
   var PROFILS = {
     bas:   { plateau: 'bas', carte: 1024, cinema: false, niveau: 0, fxaa: false, image: {} },
     moyen: { plateau: null,  carte: 2048, cinema: true,  niveau: 1, fxaa: true,  image: { bloom: 0.3, ao: 0, rayons: 0, flou: 0, vignette: 0.14, grain: 0.006 } },
-    haut:  { plateau: null,  carte: 2048, cinema: true,  niveau: 2, fxaa: true,  image: { bloom: 0.34, ao: 0.8, aoRayon: 0.55, rayons: 0.5, flou: 0, vignette: 0.16, grain: 0.008 } },
-    cine:  { plateau: null,  carte: 2048, cinema: true,  niveau: 3, fxaa: true,  image: { bloom: 0.38, ao: 0.9, aoRayon: 0.55, rayons: 0.6, flou: 0.6, vignette: 0.2, grain: 0.01 } }
+    haut:  { plateau: null,  carte: 2048, cinema: true,  niveau: 2, fxaa: true,  image: { taa: true, bloom: 0.34, ao: 0.8, aoFin: true, aoRayon: 0.55, rayons: 0.5, flou: 0, vignette: 0.16, grain: 0.008 } },
+    cine:  { plateau: null,  carte: 2048, cinema: true,  niveau: 3, fxaa: true,  image: { taa: true, bloom: 0.38, ao: 0.9, aoFin: true, aoRayon: 0.55, rayons: 0.6, flou: 0.6, vignette: 0.2, grain: 0.01 } }
   };
   var ORDRE = ['bas', 'moyen', 'haut', 'cine'];
 
@@ -89,7 +97,8 @@
       prof = PROFILS[nom]; image = Object.assign({}, prof.image, o.image || {});
       var po = { THREE: THREE, scene: scene, renderer: renderer, Sky: o.Sky, heure: heure, profil: prof.plateau || undefined, carte: o.carte || prof.carte,
         sol: o.sol, rayon: o.rayon, ombres: o.ombres, brume: o.brume, nuages: o.nuages, exposition: o.exposition, lumieres: o.lumieres, textures: o.textures,
-        soleilForce: o.soleilForce, vouteForce: o.vouteForce, environnement: o.environnement, environnementForce: o.environnementForce };
+        soleilForce: o.soleilForce, vouteForce: o.vouteForce, environnement: o.environnement, environnementForce: o.environnementForce,
+        SunLight: o.SunLight, cascades: nom !== 'bas' ? o.cascades : false, biaisNormal: o.biaisNormal };
       P = PL.creer(po);
       if (!P) return false;
       if (o.soleil) P.regler({ soleil: o.soleil });
@@ -99,7 +108,7 @@
         /* un seul étalonnage : le plateau a posé ACES et l'exposition sur le moteur, la chaîne d'image les reprend et les applique une fois, à la fin */
         var ci = Object.assign({ THREE: THREE, renderer: renderer, scene: scene, camera: camera, soleil: P.soleil, heure: heure, brume: 0, intensite: 0.5, cielHDR: !!P.ciel,
           adaptatif: o.adaptatif !== false, niveauMax: prof.niveau, cadence: o.cadence, trou: o.trou == null ? 250 : o.trou, fxaa: !!prof.fxaa,
-          exposition: expoVue, seuil: seuilDe(expoVue), tonalite: 'aces' }, image);
+          exposition: expoVue, seuil: seuilDe(expoVue), tonalite: 'aces', refletsCiel: cielReflet() }, image);
         C = CI.installer(ci);
         if (!C || !C.actif) C = null;
       }
@@ -112,6 +121,8 @@
       var e = P.etat(), f = o.adaptation === false ? 1 : adaptation(e.elevation, o.adaptationMax), v = Math.round(expoBase * f * 1000) / 1000;
       if (v !== expoVue || e.exposition !== v) { expoVue = v; P.regler({ exposition: v }); if (C) C.regler({ exposition: v, seuil: seuilDe(v) }); }
     }
+    /* ce que le rayon rend quand il sort de l'image : l'horizon du ciel (la brume du plateau en est une part) */
+    function cielReflet() { var f = scene.fog && scene.fog.color; return f ? [f.r / 0.35, f.g / 0.35, f.b / 0.35] : null; }
     function demonter() { if (C) { try { C.liberer(); } catch (e) {} C = null; } if (P) { try { P.liberer(); } catch (e2) {} P = null; } }
 
     if (!monter()) return non((PL.etat && PL.etat().raison) || 'le plateau n\'a pas pu être posé');
@@ -131,18 +142,29 @@
         var pr = {}; ['heure', 'nuages'].forEach(function (k) { if (r[k] != null) pr[k] = r[k]; }); if ('soleil' in r) { pr.soleil = r.soleil; o.soleil = r.soleil; }
         if (r.heure != null) heure = +r.heure;
         if (r.exposition != null) { expoBase = +r.exposition; o.exposition = expoBase; }
+        if (r.portee != null && +r.portee > 0) { pr.portee = +r.portee; o.cascades = Object.assign({}, typeof o.cascades === 'object' ? o.cascades : {}, { portee: +r.portee }); }
         if (P && Object.keys(pr).length) P.regler(pr);
         adapter();
         if (C) {
           if (r.heure != null) C.heure(heure);
+          if (r.heure != null || 'soleil' in r || r.nuages != null) C.regler({ refletsCiel: cielReflet() });
           if (r.image) { Object.assign(image, r.image); o.image = Object.assign({}, o.image || {}, r.image); C.regler(r.image); }
         }
         return R.etat();
       },
+      /* Après la pluie. k de 0 (sec) à 1 (très mouillé) : part du sol en flaques et force des reflets. solY = hauteur du sol dans le monde. */
+      mouiller: function (k, opt) {
+        k = Math.max(0, Math.min(1, +k || 0)); opt = opt || {};
+        var y = opt.solY == null ? 0 : +opt.solY, im = { reflets: k > 0 ? 1.25 : 0, flaques: k > 0 ? 0.14 + 0.2 * k : 0, flaquesEchelle: opt.echelle || 0.3, refletsLoin: opt.loin || 90, refletsSol: 0.9, refletsY: [y - 0.4, y + 0.2] };
+        return R.regler({ image: im });
+      },
+      /* v1.2 */
+      affinage: function () { return (C && !en_pause && C.affinage) ? C.affinage() : 0; },
+      mise: function (d) { if (C && C.mise) C.mise(d); return R; },
       pause: function (b) { en_pause = !!b; if (P) P.pause(en_pause); return R; },
       etat: function () {
         var e = { version: VERSION, actif: !!P && !en_pause, profil: nom, heure: heure, exposition: { jour: expoBase, vue: expoVue }, plateau: P ? P.etat() : null, image: null, reglages: copie(image) };
-        if (C) { var c = C.etat(); e.image = { actif: c.actif, niveau: c.niveau, plafond: c.plafond, fxaa: c.fxaa, adaptatif: c.adaptatif, erreur: c.erreur, taille: c.taille }; }
+        if (C) { var c = C.etat(); e.image = { actif: c.actif, niveau: c.niveau, plafond: c.plafond, taa: !!c.taa, fxaa: c.fxaa, adaptatif: c.adaptatif, erreur: c.erreur, taille: c.taille }; }
         return e;
       },
       liberer: function () { demonter(); }
@@ -157,7 +179,7 @@
     types: [
       { id: 'bas', nom: 'Profil bas', regle: 'Ciel sans nuages, carte d\'ombres de 1024, rendu direct avec tonalité ACES. Pour les appareils anciens.' },
       { id: 'moyen', nom: 'Profil moyen', regle: 'Ciel à nuages, carte de 2048, bloom et anti-crénelage, sans ombres de contact. Le choix prudent sur téléphone.' },
-      { id: 'haut', nom: 'Profil haut', regle: 'Tout le moyen, plus ombres de contact et rayons de soleil. Tablette récente et ordinateur.' },
+      { id: 'haut', nom: 'Profil haut', regle: 'Tout le moyen, plus ombres de contact, rayons de soleil et anti-crénelage temporel (v1.2). Tablette récente et ordinateur.' },
       { id: 'cine', nom: 'Profil ciné', regle: 'Tout le haut, plus une profondeur de champ discrète. Jamais choisi seul : capture, écran titre, scène posée.' }
     ],
     regles: [
@@ -167,6 +189,12 @@
       'Le seuil du bloom suit l\'exposition : en lumière réelle, un seuil fixe à 1 fait déborder tout le ciel. Seuls le soleil, ses reflets et les lumières vives doivent déborder.',
       'Le ciel calculé est en lumière réelle : il passe par la même tonalité que la scène (cielHDR), sinon il sort blanc.',
       'Adaptation de l\'œil : l\'exposition monte quand le soleil descend (jusqu\'à 1,9 fois au ras de l\'horizon), sinon le matin et le soir sortent noirs. Elle suit la hauteur du soleil, pas l\'image : rien n\'est relu à l\'écran.',
+      'Reflets d\'écran (v1.1) : le rayon marche dans l\'image déjà rendue. Il ne voit ni ce qui est hors cadre ni l\'arrière des objets : toujours prévoir la couleur du ciel en secours et fondre le reflet près des bords.',
+      'Sans réglage par matière, ne faire refléter que ce qui est à plat et dans une tranche de hauteur (le sol mouillé, l\'eau) ; les flaques en taches font plus vrai qu\'un sol entièrement miroir.',
+      'Occlusion fine (v1.1) : 16 prises en spirale tournée par pixel, normale relue de chaque côté dans la profondeur, rebond de lumière approché sur les surfaces claires.',
+      'Anti-crénelage temporel (v1.2, profils haut et ciné) : la caméra tremble d\'une fraction de pixel et les images s\'accumulent ; il remplace le MSAA et le FXAA. Sur une scène rendue à la demande, rendre encore R.affinage() images après le dernier changement.',
+      'Feuillage fin découpé (arbres, herbes à texture ajourée) : préférer l\'anti-crénelage du moteur, image: { taa: false, fxaa: false }. Mesuré dans le labo Plante 3D contre une image seize fois plus échantillonnée : sa netteté reste proche de la référence et les folioles se lisent, là où le temporel et le FXAA la divisent par trois et fondent le feuillage en masses lisses ; l\'écart moyen à la référence est du même ordre pour les trois. Scène immobile : le scintillement au vent n\'est pas mesuré. Le temporel reste le bon choix pour les arêtes franches (kaz, objets, insectes).',
+      'Ombres en cascade (v1.2, à la demande, jamais en profil bas) : deux cartes calées sur la vue. Pour les grandes scènes et les gros plans ; régler la portée avec R.regler({ portee }) sur quelques fois la distance au sujet.',
       'Une seule heure : regler({ heure }) règle à la fois le ciel, la couleur du soleil et l\'étalonnage chaud ou froid de l\'image.',
       'Le profil est un plafond : la qualité adaptative peut retirer des effets quand l\'image ralentit, elle ne dépasse jamais le profil.',
       'Remplacer renderer.render(scene, camera) par R.rendre(), et appeler R.maj(dt) à chaque image.',
@@ -178,12 +206,17 @@
       'Créer la chaîne d\'image avant le plateau : elle retient alors l\'ancienne tonalité du moteur et l\'image sort trop claire.',
       'Croire qu\'un profil haut tient sur tous les appareils : rien n\'est mesuré sur iPhone ou iPad, le banc d\'essai sur l\'appareil décide.',
       'Rendre une scène immobile à chaque image : sur une scène posée, ne rendre que quand quelque chose a changé.',
-      'Dire « au niveau des grands moteurs » : il manque les reflets d\'écran, l\'anti-crénelage temporel, les ombres en cascade et l\'éclairage global.'
+      'Dire « au niveau des grands moteurs » : il manque l\'éclairage global en temps réel, les reflets par matière, les vecteurs de mouvement par objet et la géométrie illimitée.',
+      'Attendre des cascades un miracle dans une petite scène : vue de loin, tout tombe dans la carte lointaine, et une seule carte bien cadrée fait aussi bien.',
+      'Brancher KwFX_OMBRES sur le soleil des cascades : cette lampe n\'a ni cible ni caméra d\'ombre unique.',
+      'Attendre d\'un reflet d\'écran ce qu\'il ne peut pas donner : un objet hors cadre ne se reflète pas, et le coût (26 pas par pixel de flaque) n\'est pas mesuré sur tablette.'
     ],
     sources: [
       'three.js : la tonalité du moteur ne s\'applique qu\'au rendu à l\'écran ; en post-traitement, elle se fait au dernier passage (guide de migration r155, OutputPass)',
       'Pratique courante des moteurs de jeu : rendu en lumière réelle (HDR), puis chaîne d\'image, puis tonalité filmique (ACES)',
-      'KwFX Plateau et KwFX Cinéma (cœur KwFX) : les deux modules réunis ici'
+      'KwFX Plateau et KwFX Cinéma (cœur KwFX) : les deux modules réunis ici',
+      'B. Karis, High Quality Temporal Supersampling (SIGGRAPH 2014) et M. Salvi (2016) : principe de l\'anti-crénelage temporel, écrit ici sans code de moteur',
+      'three.js r187, addons/lights/SunLight.js : la lampe à deux cascades (documentation consultée par Context7 le 21 décembre 2026)'
     ]
   };
 

@@ -37,6 +37,7 @@ a{color:#ffd27a}
   <label>Profil <select id="qual"><option value="auto">Automatique</option><option value="bas">Bas</option><option value="moyen">Moyen</option><option value="haut">Haut</option><option value="cine">Cinéma</option></select></label>
   <label><input id="bouge" type="checkbox" style="width:22px;height:22px"> Personnage qui saute, palmes et linge au vent</label>
   <label><input id="rendu" type="checkbox" checked style="width:22px;height:22px"> Chaîne de rendu (3D)</label>
+  <label><input id="pluie" type="checkbox" style="width:22px;height:22px"> Après la pluie (flaques qui reflètent)</label>
   <label>Décor 3D <select id="decor"><option value="kaz">Kaz créole (Blender)</option><option value="maquette">Maquette</option></select></label>
 </div>
 <div class="grille">
@@ -56,7 +57,7 @@ a{color:#ffd27a}
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script type="module">
 const O = window.KwFX_OMBRES, $ = id => document.getElementById(id);
-const E = { avec: true, heure: 16, jour: 349, qual: 'auto', bouge: false, t: 0, rendu: !/[?&]chaine=0(&|$)/.test(location.search), decor: /[?&]decor=maquette(&|$)/.test(location.search) ? 'maquette' : 'kaz' };
+const E = { avec: true, heure: 16, jour: 349, qual: 'auto', bouge: false, t: 0, rendu: !/[?&]chaine=0(&|$)/.test(location.search), decor: /[?&]decor=maquette(&|$)/.test(location.search) ? 'maquette' : 'kaz', pluie: /[?&]pluie=1(&|$)/.test(location.search) };
 const fmtH = h => Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0');
 
 /* ================= 2D ================= */
@@ -166,7 +167,7 @@ function regler3d() {
   if (R && (!veut || R.profil !== (pr || R.profil))) { R.liberer(); R = null; }
   if (veut && !R) R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: E.heure, profil: pr, ombres: false, lumieres: [hemi, sun],
     sol: { objet: solJeu, nom: 'herbe', taille: 1200, maille: 1.7, y: -.06 }, brume: [90, 520], nuages: .3, exposition: .3, cadence: 33.3 });
-  if (R) R.regler({ heure: E.heure, soleil: { direction: s.direction } });
+  if (R) { R.regler({ heure: E.heure, soleil: { direction: s.direction } }); R.mouiller(E.pluie ? .7 : 0, { solY: -.06 }); }
   if (kazBl) kazBl.traverse(o => { if (o.userData.pelouse) o.visible = !R; });   /* avec la chaîne de rendu, la pelouse est le sol en matière du plateau */
   if (E.avec) {
     gest = O.configurer3d(T3, r3, R ? R.soleil : sun, { qualite: E.qual, statique: true, boite: BOITE, intensite: R ? false : undefined });
@@ -223,12 +224,13 @@ $('saison').onchange = e => { E.jour = +e.target.value; maj(); regler3d(); };
 $('qual').onchange = e => { E.qual = e.target.value; silEch = null; maj(); regler3d(); };
 $('bouge').onchange = e => { E.bouge = e.target.checked; E.t = 0; maj(); sale3 = true; };
 $('rendu').checked = E.rendu; $('rendu').onchange = e => { E.rendu = e.target.checked; maj(); regler3d(); };
+$('pluie').checked = E.pluie; $('pluie').onchange = e => { E.pluie = e.target.checked; if (R) R.mouiller(E.pluie ? .7 : 0, { solY: -.06 }); sale3 = true; };
 $('decor').value = E.decor; $('decor').onchange = e => { E.decor = e.target.value; maj(); regler3d(); };
 window.KwOmbresLabo = {
   heure(h) { $('heure').value = h; $('heure').oninput({ target: $('heure') }); }, mode(avec) { (avec ? $('bAvec') : $('bSans')).onclick(); },
   qualite(q) { $('qual').value = q; $('qual').onchange({ target: $('qual') }); }, saison(j) { $('saison').value = j; $('saison').onchange({ target: $('saison') }); },
   saute(b) { $('bouge').checked = !!b; $('bouge').onchange({ target: $('bouge') }); },
-  rendu(b) { $('rendu').checked = !!b; $('rendu').onchange({ target: $('rendu') }); }, decor(d) { $('decor').value = d; $('decor').onchange({ target: $('decor') }); },
+  rendu(b) { $('rendu').checked = !!b; $('rendu').onchange({ target: $('rendu') }); }, decor(d) { $('decor').value = d; $('decor').onchange({ target: $('decor') }); }, pluie(b) { $('pluie').checked = !!b; $('pluie').onchange({ target: $('pluie') }); },
   etat() { const s = O.soleil({ heure: E.heure, jour: E.jour }); return { avec: E.avec, heure: E.heure, jour: E.jour, profil: O.profil(E.qual).id, elevation: s.elevation, force: s.teinte.force, troisD: !!T3, gestion: gest ? gest.etat() : null, rendusSans, decor: E.decor, kaz: !!kazBl, rendu: R ? R.etat() : null, raisonRendu: window.KwFX_CHAINE ? KwFX_CHAINE.etat().raison : 'module absent' }; }
 };
 maj(); requestAnimationFrame(boucle); init3d();

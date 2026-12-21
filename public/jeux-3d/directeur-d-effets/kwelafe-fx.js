@@ -9170,7 +9170,14 @@
     '  vec2 q=p*3.2;float r=sin(rid(q));float h=.012*r*r*sign(r)+.006*fbm(p*14.);',
     '  col=vec3(.97,.92,.8)*(.9+.1*vq(p*120.))*(.92+.14*fbm(p*6.+3.));mat=0.;',
     '  vec2 cq=p*60.,cj=floor(cq);float hq=h1(cj+graine),aq=hq*6.2832;vec2 co=fract(cq)-.5-(vec2(h1(cj+3.1+graine),h1(cj+9.7+graine))-.5)*.5;co=vec2(co.x*cos(aq)-co.y*sin(aq),co.x*sin(aq)+co.y*cos(aq));float sp=step(.93,hq)*smoothstep(.2,.07,length(co*vec2(1.,1.6+hq)));col=mix(col,vec3(1.,.97,.92),sp*.6);',   // v6.3 : éclats de coquillage en grains allongés, plus en carrés de grille
-    '  float hb=smoothstep(.62,.74,fbm(p*1.1+4.));float brin=vq(vec2(p.x*90.,p.y*14.)+fbm(p*3.)*4.);col=mix(col,mix(vec3(.28,.34,.14),vec3(.5,.52,.24),brin),hb*.9);h+=hb*.03*brin;',
+    // v6.4 : l'herbier ne pousse que sous l'eau (plus de tache verte sur la plage) et ses feuilles sont dessinées une à une, couchées par le courant
+    '  float hb=smoothstep(.56,.72,fbm(p*1.1+4.))*smoothstep(.3,.75,gprof);',
+    '  if(hb>0.){col=mix(col,col*vec3(.74,.78,.66),hb*.55);vec2 hq=p*34.,hi=floor(hq);float ba=0.,bt=0.,bh=0.;',
+    '    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 hc=hi+vec2(x,y);float k0=h1(hc*1.7+graine);if(k0>hb*1.5)continue;vec2 ce=(hc+vec2(h1(hc+2.3+graine),h1(hc+8.1+graine)))/34.;',
+    '      for(int b=0;b<3;b++){float fb=float(b);float an=2.2+(fbm(ce*2.)-.5)*1.6+(h1(hc+fb*3.7+graine)-.5)*1.5;float lg=.022+.026*h1(hc+fb*5.3+1.+graine);vec2 di=vec2(cos(an),sin(an));',
+    '        vec2 r=p-ce;float t=clamp(dot(r,di)/lg,0.,1.);vec2 no=vec2(-di.y,di.x);float cb=(h1(hc+fb+4.4+graine)-.5)*.014;float dd=abs(dot(r,no)-cb*t*t);float al=dot(r,di)/lg;',
+    '        float w=.0034*(1.-.72*t);float a=smoothstep(w,w*.35,dd)*step(-.04,al)*step(al,1.02);if(a>ba){ba=a;bt=t;bh=h1(hc+fb*9.1+graine);}}}',
+    '    vec3 bc=mix(vec3(.16,.27,.1),vec3(.52,.6,.24),bt*.85+.15*bh);bc=mix(bc,vec3(.5,.42,.2),step(.86,bh)*.6);col=mix(col,bc,ba);h+=ba*(.012+.014*bt);}',
     '  vec4 d=vor(p*9.);float db=step(.78,d.z)*smoothstep(.26,.12,d.x);col=mix(col,mix(vec3(.86,.82,.74),vec3(.74,.62,.56),d.w),db);h+=db*.025*(1.-d.x*3.);',
     '  vec4 v=vor(p*3.1);float k=step(.55,v.z)*step(.12,gprof);float ra=.2+.15*v.w;float vx=v.x+(fbm(p*9.)-.5)*.14;float c=smoothstep(ra,ra-.05,vx)*k;',
     '  if(c>0.){float dome=pow(clamp(1.-vx/ra,0.,1.),.55);vec3 cc;float hc;',
@@ -9243,6 +9250,11 @@
     // ondes simulées : pente sur 1 texel, courbure sur 2 texels (évite les marches de l\'interpolation)
     'vec2 tx=1./vec2(textureSize(S,0));vec2 tm=tx*vec2(asp,1.)*metres;float s0=hs(uv),sl=hs(uv-vec2(tx.x,0)),sr=hs(uv+vec2(tx.x,0)),sd=hs(uv-vec2(0,tx.y)),su=hs(uv+vec2(0,tx.y));' +
     'float sL=hs(uv-vec2(2.*tx.x,0)),sR=hs(uv+vec2(2.*tx.x,0)),sD=hs(uv-vec2(0,2.*tx.y)),sU=hs(uv+vec2(0,2.*tx.y));' +
+    // v6.4 : la courbure des trains d'ondes dessinait des stries droites ; elle pèse moins. Le réseau de mailles vient d'un clapot fin : sept petites ondes
+    // de longueurs voisines (26 à 56 cm), dans sept directions, chacune avec la même courbure ; leur pente et leur courbure se calculent sans différence finie
+    'vec2 pw=p+vec2(vq(p*.4+T*.05),vq(p*.4+5.1-T*.04))*.6;vec3 rq=vec3(0.);vec2 rg=vec2(0.);float dq=max(texture(B,uv).a*(mx+.3)-.3,0.);float fr=exp(-max(dq-1.2,0.)*.5)*smoothstep(.06,.03,metres/R.y);float ra=(.55+1.1*vent)*.82*fr;' +   // le clapot fin ne concentre la lumière que près de la surface : il s\'efface en eau profonde, et quand ses ondes deviennent plus petites que quelques points d'écran
+    'for(int i=0;i<7;i++){float fi=float(i);float l=.26+.3*fract(fi*.618+.21);float an=fi*2.39996+1.1;vec2 d=vec2(cos(an),sin(an));float k=6.2832/l;float ph=dot(d,pw)*k-sqrt(9.81*k)*T*.35+fi*2.7;rq-=sin(ph)*vec3(d.x*d.x,d.y*d.y,d.x*d.y);rg+=cos(ph)*d/k;}' +
+    'float tw=.75-.35*fr;hxx=hxx*tw+rq.x*ra;hyy=hyy*tw+rq.y*ra;hxy=hxy*tw+rq.z*ra;g+=rg*ra*.4;' +
     'g+=vec2(sr-sl,su-sd)/(2.*tm)*simk;hxx+=(sR-2.*s0+sL)/(4.*tm.x*tm.x)*simk;hyy+=(sU-2.*s0+sD)/(4.*tm.y*tm.y)*simk;' +
 'vec3 n=normalize(vec3(-g*refr,1.));' +
     // regard : vertical en bas de l\'écran, rasant en haut quand l\'eau est vue de loin
@@ -9254,7 +9266,7 @@
     'vec3 bed=vec3(textureLod(B,ob-off*.045*disp,lod).r,textureLod(B,ob,lod).g,textureLod(B,ob+off*.045*disp,lod).b);' +
     // caustiques : la surface agit comme une loupe (jacobien de la carte de réfraction), liseré coloré par dispersion
     'vec3 Ts=refract(-sun,vec3(0,0,1),.7502);float cs=max(-Ts.z,.3);float a=min(dw,3.5)*.25;float cf=caus*.65*exp(-dw*.12)*smoothstep(0.,.25,dw);' +
-    'vec3 ci;for(int k=0;k<3;k++){float ak=a*(1.+(float(k)-1.)*.06*disp);float J=(1.+ak*hxx)*(1.+ak*hyy)-ak*ak*hxy*hxy;ci[k]=min(1./max(abs(J),.12),4.5);}' +
+    'vec3 ci;for(int k=0;k<3;k++){float ak=a*(1.+(float(k)-1.)*.06*disp);float J=(1.+ak*hxx)*(1.+ak*hyy)-ak*ak*hxy*hxy;ci[k]=min(1./max(abs(J),.12+.1*dw),4.5);}' +
     'ci=mix(vec3(1.),ci,cf);' +
     'float sh=0.;for(int i=0;i<8;i++){if(float(i)>=nobj)break;vec4 q=obj[i];vec2 so=Ts.xy/cs*dw*sc;vec2 dd=(ob-q.xy-so)*vec2(asp,1.);sh=max(sh,q.w*smoothstep(q.z*(1.+dw*.08),q.z*.55,length(dd)));}' +
     // ombre des poissons sur le fond : décalée par le soleil selon leur hauteur, plus floue quand ils nagent haut

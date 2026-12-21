@@ -1,5 +1,5 @@
 /*!
- * KwFX Cinéma v1.1 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
+ * KwFX Cinéma v1.3 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Ce que les grands studios appellent « la chaîne d'image ». La scène est rendue en lumière réelle (HDR, avec profondeur), puis :
@@ -20,6 +20,18 @@
  *   C.etat()    C.activer(false)  C.liberer()
  *   v1.1 : niveauMax (0..3, plafond que la qualité adaptative ne dépasse pas), cadence (durée d'image visée en ms, 16,7 par défaut ; 33,3 pour un
  *   labo limité à 30 images par seconde), trou (ms : au-delà, l'écart entre deux rendus est une pause, pas une image lente ; 0 = jamais),
+ *   v1.2 : aoFin (true : occlusion ambiante fine, 16 prises en spirale orientées par la normale, normale relue proprement dans la profondeur,
+ *   rebond de lumière approché) ; reflets (0..1,5 : reflets d'écran sur les surfaces à plat, le rayon marche dans l'image déjà rendue),
+ *   refletsF0 (réflexion de face, 0,06), refletsSol (pente minimale, 0,9 = presque à plat), refletsY ([bas, haut] en hauteur du monde),
+ *   flaques (0..1 : part du sol couverte de flaques après la pluie, seules les flaques reflètent), flaquesEchelle, refletsCiel ([r, v, b] :
+ *   la couleur rendue quand le rayon sort de l'image), refletsLoin (distance où les reflets s'éteignent, 90). Sans ces options, même image qu'avant.
+ *   v1.3 : taa (true : anti-crénelage temporel. La caméra tremble d'une fraction de pixel à chaque image, suite de Halton sur 8 images, et
+ *   les images s'accumulent dans un historique relu là où le point se trouvait, d'après la profondeur ; l'historique est ramené dans la
+ *   boîte des 9 voisins. Il remplace alors l'anti-crénelage du moteur (MSAA) et le FXAA. Seul le mouvement de la caméra est compensé :
+ *   un objet qui bouge vite garde une légère traîne, que la boîte des voisins limite) ; net (0..1, 0 par défaut : netteté rendue après
+ *   l'accumulation ; mesurée, elle éloigne l'image de la référence, d'où le 0) ; taaBoite (1,25 : largeur de la boîte des voisins, en écarts types) ; taaPoids (0,93).
+ *   C.affinage() : nombre d'images à rendre encore après un changement pour que l'accumulation se pose (8 avec le taa, 0 sinon), pour les
+ *   scènes rendues à la demande. ?taa=0 / ?taa=1 force. Sans l'option, même image qu'avant.
  *   cielHDR (true quand le ciel est en lumière réelle, comme le ciel calculé de KwFX Plateau : il passe alors par la même tonalité que la scène)
  *   ?cine=0 coupe tout ; ?cine=2 fixe le niveau ; ?heure=18.5 force l'heure
  *
@@ -32,7 +44,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1';
+  var VERSION = '1.3';
 
   function borne(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
@@ -169,6 +181,60 @@
     '}'
   ].join('\n');
 
+  /* ---------- anti-crénelage temporel (v1.3). Principe publié (Karis 2014, Salvi 2016), écrit ici, aucun code de moteur. ---------- */
+  function halton(i, base) { var f = 1, r = 0; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; }
+  /* le décalage de l'image n, en fraction de pixel (de -0,5 à 0,5), sur une suite de `suite` images */
+  function tremblement(n, suite) { suite = suite || 8; var i = (((n | 0) % suite) + suite) % suite + 1; return [halton(i, 2) - 0.5, halton(i, 3) - 0.5]; }
+  /* part de l'historique dans l'image rendue : monte avec le nombre d'images accumulées (moyenne exacte au début), plafonnée */
+  function poidsHistorique(images, plafond) { images = Math.max(0, images | 0); return Math.min(plafond == null ? 0.93 : plafond, images / (images + 1)); }
+
+  var FRAG_TAA = [
+    'precision highp float;',
+    'varying vec2 vUv;',
+    'uniform sampler2D tCur; uniform sampler2D tHist; uniform sampler2D tProf;',
+    'uniform vec2 uPx; uniform mat4 uInvVP; uniform mat4 uVPPrec; uniform float uPoids; uniform float uBoite;',
+    '// compression réversible : un point très lumineux ne pèse pas plus qu\'un autre, il ne scintille plus',
+    'vec3 comp(vec3 c){ c = max(c, vec3(0.0)); return c / (1.0 + max(max(c.r, c.g), c.b)); }',
+    'vec3 decomp(vec3 c){ return c / max(1.0 - max(max(c.r, c.g), c.b), 1e-3); }',
+    '// historique relu en bicubique (Catmull-Rom, 5 prises bilinéaires) : relire en bilinéaire à chaque image finit par tout adoucir',
+    'vec3 histo(vec2 uv){',
+    '  vec2 p = uv / uPx - 0.5; vec2 f = fract(p); vec2 c = (floor(p) + 0.5) * uPx;',
+    '  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));',
+    '  vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);',
+    '  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));',
+    '  vec2 w3 = f * f * (-0.5 + 0.5 * f);',
+    '  vec2 w12 = w1 + w2; vec2 t12 = c + (w2 / w12) * uPx; vec2 t0 = c - uPx; vec2 t3 = c + 2.0 * uPx;',
+    '  vec4 s = vec4(texture2D(tHist, vec2(t12.x, t0.y)).rgb, 1.0) * (w12.x * w0.y)',
+    '         + vec4(texture2D(tHist, vec2(t0.x, t12.y)).rgb, 1.0) * (w0.x * w12.y)',
+    '         + vec4(texture2D(tHist, vec2(t12.x, t12.y)).rgb, 1.0) * (w12.x * w12.y)',
+    '         + vec4(texture2D(tHist, vec2(t3.x, t12.y)).rgb, 1.0) * (w3.x * w12.y)',
+    '         + vec4(texture2D(tHist, vec2(t12.x, t3.y)).rgb, 1.0) * (w12.x * w3.y);',
+    '  return max(s.rgb / max(s.a, 1e-4), vec3(0.0));',
+    '}',
+    'void main(){',
+    '  vec3 c = comp(texture2D(tCur, vUv).rgb);',
+    '  vec3 m1 = c, m2 = c * c, mn = c, mx = c; float dMin = texture2D(tProf, vUv).r; vec2 dOff = vec2(0.0);',
+    '  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {',
+    '    if (i == 0 && j == 0) continue;',
+    '    vec2 o = vec2(float(i), float(j)) * uPx; vec3 n = comp(texture2D(tCur, vUv + o).rgb);',
+    '    m1 += n; m2 += n * n; mn = min(mn, n); mx = max(mx, n);',
+    '    float d = texture2D(tProf, vUv + o).r; if (d < dMin) { dMin = d; dOff = o; }',
+    '  }',
+    '  m1 /= 9.0; vec3 sig = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0)));',
+    '  vec3 bmin = max(mn, m1 - uBoite * sig), bmax = min(mx, m1 + uBoite * sig);   // la boîte des voisins, resserrée par l\'écart type',
+    '  // le point le plus proche du voisinage donne le déplacement : les bords fins gardent leur historique',
+    '  vec2 uvp = vUv + dOff;',
+    '  vec4 w = uInvVP * vec4(uvp * 2.0 - 1.0, dMin * 2.0 - 1.0, 1.0); w /= w.w;',
+    '  vec4 q = uVPPrec * w; vec2 qv = q.xy / max(q.w, 1e-6) * 0.5 + 0.5;',
+    '  vec2 mv = uvp - qv; vec2 hv = vUv - mv;',
+    '  float ok = step(0.0, q.w) * step(0.0, hv.x) * step(hv.x, 1.0) * step(0.0, hv.y) * step(hv.y, 1.0);',
+    '  vec3 h = clamp(comp(histo(hv)), bmin, bmax);',
+    '  float px = length(mv / uPx);',
+    '  float poids = uPoids * ok * (1.0 - 0.35 * clamp(px / 12.0, 0.0, 1.0));   // plus ça bouge, plus on fait confiance à l\'image neuve',
+    '  gl_FragColor = vec4(decomp(mix(c, h, poids)), 1.0);',
+    '}'
+  ].join('\n');
+
   // passe finale : tout le reste, en une seule lecture de l'image
   var FRAG_FINAL = [
     'precision highp float;',
@@ -178,7 +244,8 @@
     'uniform float uBloom; uniform float uAO; uniform float uAORayon; uniform float uBrume; uniform vec3 uBrumeCoul; uniform vec3 uSoleilCoul;',
     'uniform float uRayons; uniform float uMise; uniform float uOuverture; uniform float uFlouMax;',
     'uniform float uMouv; uniform float uAberr; uniform mat4 uInvVP; uniform mat4 uVPPrec;',
-    'uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uCielHdr; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
+    'uniform mat4 uProj; uniform mat3 uCamMonde; uniform float uRefl; uniform float uReflF0; uniform float uReflSol; uniform vec2 uReflY; uniform float uFlaques; uniform float uFlaqEch; uniform vec3 uReflCiel; uniform float uReflLoin;',
+    'uniform float uNet; uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uCielHdr; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
     'float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }',
     'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
     'const mat3 ACESIn = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));',
@@ -187,6 +254,21 @@
     'vec3 aces(vec3 c){ c *= uExpo / 0.6; c = ACESIn * c; c = rrt(c); c = ACESOut * c; return clamp(c, 0.0, 1.0); }',
     'vec3 versSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }',
     'vec3 posVue(vec2 uv, float z){ return vec3((uv * 2.0 - 1.0) * uTanFov * z, -z); }',
+    '#if defined(AOFIN) || defined(SSR)',
+    'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }',
+    'vec3 posA(vec2 uv){ float d = texture2D(tProf, uv).r; return posVue(uv, d > 0.99999 ? uFar : lin(d)); }',
+    '// normale relue dans la profondeur : de chaque côté on garde le voisin le plus proche en profondeur, les arêtes ne bavent plus',
+    'vec3 normaleVue(vec2 uv, vec3 P){',
+    '  vec2 px = 1.0 / uRes;',
+    '  vec3 a = posA(uv + vec2(px.x, 0.0)) - P, b = P - posA(uv - vec2(px.x, 0.0));',
+    '  vec3 c = posA(uv + vec2(0.0, px.y)) - P, e = P - posA(uv - vec2(0.0, px.y));',
+    '  vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(e.z) ? c : e));',
+    '  return n.z < 0.0 ? -n : n;',
+    '}',
+    '#endif',
+    '#ifdef SSR',
+    'float bruitV(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }',
+    '#endif',
     'void main(){',
     '  vec2 uv = vUv;',
     '  float d0 = texture2D(tProf, uv).r;',
@@ -195,6 +277,14 @@
     '  vec3 col = texture2D(tCouleur, uv).rgb;',
     '  vec2 px = 1.0 / uRes;',
     '  vec2 asp = vec2(uRes.x / uRes.y, 1.0);',
+    '#ifdef NET',
+    '  {   // netteté rendue après l\'accumulation : l\'écart avec la moyenne des 4 voisins, mesuré en valeurs compressées (pas de halo sur les lumières vives)',
+    '    vec3 v4 = texture2D(tCouleur, uv + vec2(px.x, 0.0)).rgb + texture2D(tCouleur, uv - vec2(px.x, 0.0)).rgb + texture2D(tCouleur, uv + vec2(0.0, px.y)).rgb + texture2D(tCouleur, uv - vec2(0.0, px.y)).rgb;',
+    '    float lc = max(max(col.r, col.g), col.b), lv = max(max(v4.r, v4.g), v4.b) * 0.25;',
+    '    float e = lc / (1.0 + lc) - lv / (1.0 + lv);',
+    '    col *= clamp(1.0 + uNet * 2.0 * e / max(lc / (1.0 + lc), 0.02), 0.6, 1.6);',
+    '  }',
+    '#endif',
     '  if (uMouv > 0.0) {',
     '    vec4 w = uInvVP * vec4(uv * 2.0 - 1.0, min(d0, 0.999) * 2.0 - 1.0, 1.0); w /= w.w;',
     '    vec4 q = uVPPrec * w;',
@@ -233,7 +323,30 @@
     '    }',
     '  }',
     '#endif',
-    '#ifdef AO',
+    '#ifdef AOFIN',
+    '  if (!ciel) {',
+    '    vec3 P = posVue(uv, z0);',
+    '    vec3 n = normaleVue(uv, P);',
+    '    float rpx = clamp(uAORayon / (z0 * uTanFov.y) * uRes.y * 0.5, 3.0, 64.0);',
+    '    float occ = 0.0;',
+    '    float rot = ign(uv * uRes) * 6.2831853;',
+    '    for (int i = 0; i < 16; i++) {',
+    '      float fi = float(i) + 0.5;',
+    '      float a = fi * 2.39996323 + rot;',
+    '      vec2 uvs = uv + vec2(cos(a), sin(a)) * sqrt(fi / 16.0) * rpx * px;',
+    '      float ds = texture2D(tProf, uvs).r;',
+    '      if (ds > 0.99999) continue;',
+    '      vec3 v = posVue(uvs, lin(ds)) - P;',
+    '      float dd = length(v) + 1e-5;',
+    '      occ += max(dot(n, v) / dd - 0.1, 0.0) * (1.0 - smoothstep(uAORayon * 0.8, uAORayon * 2.2, dd));',
+    '    }',
+    '    float ao = 1.0 - uAO * clamp(occ / 16.0 * 2.1, 0.0, 1.0);',
+    '    // rebond approché : une surface claire renvoie de la lumière dans son propre creux, l\'ombre y est moins dense',
+    '    float alb = clamp(dot(col, vec3(0.3, 0.59, 0.11)) * uExpo * 1.6, 0.04, 0.9);',
+    '    float mb = max(ao, ((ao * (2.0404 * alb - 0.3324) + (-4.7951 * alb + 0.6417)) * ao + (2.7552 * alb + 0.6903)) * ao);',
+    '    col *= mb;',
+    '  }',
+    '#elif defined(AO)',
     '  if (!ciel) {',
     '    vec3 P = posVue(uv, z0);',
     '    vec3 n = normalize(cross(dFdx(P), dFdy(P)));',
@@ -253,6 +366,51 @@
     '      occ += max(dot(n, v) / dd - 0.12, 0.0) * (1.0 - smoothstep(uAORayon, uAORayon * 2.5, dd));',
     '    }',
     '    col *= 1.0 - uAO * clamp(occ / 8.0 * 1.6, 0.0, 1.0);',
+    '  }',
+    '#endif',
+    '#ifdef SSR',
+    '  if (!ciel && uRefl > 0.0) {',
+    '    vec3 P = posVue(uv, z0);',
+    '    vec3 n = normaleVue(uv, P);',
+    '    vec4 wp = uInvVP * vec4(uv * 2.0 - 1.0, d0 * 2.0 - 1.0, 1.0); wp /= wp.w;',
+    '    float m = smoothstep(uReflSol, min(1.0, uReflSol + 0.06), (uCamMonde * n).y) * step(uReflY.x, wp.y) * step(wp.y, uReflY.y);',
+    '    float fl = 1.0;',
+    '    if (uFlaques > 0.0) {',
+    '      float b = bruitV(wp.xz * uFlaqEch) * 0.62 + bruitV(wp.xz * uFlaqEch * 2.7 + 13.1) * 0.38;',
+    '      fl = smoothstep(1.0 - uFlaques, 1.0 - uFlaques + 0.07, b);',
+    '    }',
+    '    m *= fl * (1.0 - smoothstep(uReflLoin * 0.45, uReflLoin, z0));   // au loin les reflets s\'éteignent : ils ne feraient que scintiller',
+    '    if (m > 0.01) {',
+    '      vec3 V = normalize(P);',
+    '      vec3 Rv = reflect(V, n);',
+    '      float F = uReflF0 + (1.0 - uReflF0) * pow(1.0 - max(dot(-V, n), 0.0), 5.0);',
+    '      float pas = max(z0 * 0.035, 0.04) * (0.75 + 0.5 * ign(uv * uRes + 17.0));',
+    '      vec3 p = P + n * (0.03 + z0 * 0.004), avant = p; vec2 huv = uv; float touche = 0.0; float dsF = 1.0;',
+    '      for (int i = 0; i < 26; i++) {',
+    '        avant = p; p += Rv * pas; pas *= 1.13;',
+    '        vec4 q = uProj * vec4(p, 1.0); if (q.w <= 0.0) break;',
+    '        vec2 su = q.xy / q.w * 0.5 + 0.5;',
+    '        if (su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0) { huv = clamp(su, vec2(0.004), vec2(0.996)); dsF = texture2D(tProf, huv).r; break; }   // sorti de l\'image : on regarde ce qu\'il y avait au bord',
+    '        float ds = texture2D(tProf, su).r; huv = su; dsF = ds;',
+    '        float dz = -p.z - (ds > 0.99999 ? uFar : lin(ds));',
+    '        float biais = 0.03 + 0.004 * (-p.z);   // la profondeur relue n\'est pas exacte : sans marge, le sol se touche lui-même',
+    '        if (dz > biais) { if (dz < pas * 1.6 + 0.4) touche = 1.0; break; }',
+    '      }',
+    '      if (touche > 0.5) {',
+    '        for (int j = 0; j < 4; j++) {',
+    '          vec3 mi = (avant + p) * 0.5; vec4 q = uProj * vec4(mi, 1.0); vec2 su = q.xy / q.w * 0.5 + 0.5;',
+    '          float ds = texture2D(tProf, su).r;',
+    '          if (-mi.z - (ds > 0.99999 ? uFar : lin(ds)) > 0.0) p = mi; else avant = mi;',
+    '          huv = su;',
+    '        }',
+    '      }',
+    '      float bord = smoothstep(0.0, 0.07, huv.x) * smoothstep(1.0, 0.93, huv.x) * smoothstep(0.0, 0.07, huv.y) * smoothstep(1.0, 0.93, huv.y);',
+    '      vec3 vu = texture2D(tCouleur, huv).rgb;',
+    '      // un objet touché se fond près des bords ; le ciel, lui, est le même partout : on le prend tel quel, sinon le secours',
+    '      vec3 refl = touche > 0.5 ? mix(uReflCiel, vu, bord) : (dsF > 0.99999 ? vu : uReflCiel);',
+    '      if (uFlaques > 0.0) col *= mix(1.0, 0.62, m);   // le sol mouillé est plus sombre',
+    '      col = mix(col, refl, clamp(m * F * uRefl, 0.0, 0.95));',
+    '    }',
     '  }',
     '#endif',
     '#ifdef BLOOM',
@@ -305,7 +463,7 @@
   function installer(o) {
     o = o || {};
     var T = o.THREE, renderer = o.renderer, scene = o.scene, camera = o.camera;
-    var inerte = { rendre: function () { if (renderer && scene && camera) renderer.render(scene, camera); }, niveau: function () { return 0; }, mise: function () { return null; }, heure: function () {}, regler: function () {}, etat: function () { return { actif: false }; }, activer: function () {}, fxaa: function (b) { if (b === undefined) return fxaa; fxaa = !!b; return C; },
+    var inerte = { affinage: function () { return 0; }, rendre: function () { if (renderer && scene && camera) renderer.render(scene, camera); }, niveau: function () { return 0; }, mise: function () { return null; }, heure: function () {}, regler: function () {}, etat: function () { return { actif: false }; }, activer: function () {}, fxaa: function (b) { if (b === undefined) return fxaa; fxaa = !!b; return C; },
       liberer: function () {}, actif: false };
     if (!T || !renderer || !scene || !camera) return inerte;
     var Q = null; try { Q = new URLSearchParams(global.location ? global.location.search : ''); } catch (e) { Q = null; }
@@ -320,8 +478,12 @@
       mise: num(o.mise, 6), vignette: num(o.vignette, 0.22), grain: num(o.grain, 0.012), seuil: num(o.seuil, 1.0),
       mouvement: num(o.mouvement, 0), aberration: num(o.aberration, 0),
       exposition: num(o.exposition, renderer.toneMappingExposure || 1), intensite: borne(num(o.intensite, 1), 0, 1.5),
-      tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune')
+      tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune'),
+      aoFin: !!o.aoFin, reflets: borne(num(o.reflets, 0), 0, 1.5), refletsF0: num(o.refletsF0, 0.06), refletsSol: num(o.refletsSol, 0.9),
+      taa: !!o.taa, net: borne(num(o.net, 0), 0, 1), taaBoite: num(o.taaBoite, 1.25), taaPoids: num(o.taaPoids, 0.93),
+      refletsY: o.refletsY || null, flaques: borne(num(o.flaques, 0), 0, 1), flaquesEchelle: num(o.flaquesEchelle, 0.35), refletsCiel: o.refletsCiel || null, refletsLoin: num(o.refletsLoin, 90)
     };
+    if (Q && Q.get('taa') === '0') S.taa = false; else if (Q && Q.get('taa') === '1') S.taa = true;
     var heureMode = o.heure == null ? 'reelle' : o.heure;
     if (Q && Q.get('heure') != null && isFinite(Number(Q.get('heure')))) heureMode = Number(Q.get('heure'));
     var G = grade(heureMode === 'reelle' ? heureReelle() : heureMode, S.intensite);
@@ -332,6 +494,7 @@
     var actif = true, vivant = true, niveauApplique = -1, tAvant = 0, tHeure = 0;
 
     var rt = null, bA = null, bB = null, cA = null, cB = null, ldr = null, w = 0, h = 0;
+    var hA = null, hB = null, hCur = 0, taaImages = 0, taaN = 0, taaFait = false, matTaa = null, pmSauve = new T.Matrix4(), invTaa = new T.Matrix4();
     var vec = new T.Vector2();
     var quad = new T.Mesh(new T.PlaneGeometry(2, 2), null); quad.frustumCulled = false;
     var qScene = new T.Scene(); qScene.add(quad);
@@ -348,7 +511,8 @@
       var rw = Math.max(2, Math.round(W * sc)), rh = Math.max(2, Math.round(H * sc));
       var type = T.HalfFloatType;
       var dt = new T.DepthTexture(rw, rh); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat;
-      rt = new T.WebGLRenderTarget(rw, rh, { type: type, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: false, depthTexture: dt, generateMipmaps: false, samples: petit ? 0 : 4 });
+      rt = new T.WebGLRenderTarget(rw, rh, { type: type, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: false, depthTexture: dt, generateMipmaps: false, samples: (petit || S.taa) ? 0 : 4 });   /* avec l'anti-crénelage temporel, celui du moteur ne sert plus */
+      if (S.taa) { hA = cible(rw, rh, type, T.LinearFilter); hB = cible(rw, rh, type, T.LinearFilter); } taaImages = 0; taaFait = S.taa;
       var qw = Math.max(2, Math.round(W / 4)), qh = Math.max(2, Math.round(H / 4)), ow = Math.max(2, Math.round(W / 8)), oh = Math.max(2, Math.round(H / 8));
       bA = cible(qw, qh, type, T.LinearFilter); bB = cible(qw, qh, type, T.LinearFilter);
       cA = cible(ow, oh, type, T.LinearFilter); cB = cible(ow, oh, type, T.LinearFilter);
@@ -356,13 +520,14 @@
       w = W; h = H;
     }
     function liberCibles() {
-      [rt, bA, bB, cA, cB, ldr].forEach(function (r) { if (r) { if (r.depthTexture) r.depthTexture.dispose(); r.dispose(); } });
-      rt = bA = bB = cA = cB = ldr = null;
+      [rt, bA, bB, cA, cB, ldr, hA, hB].forEach(function (r) { if (r) { if (r.depthTexture) r.depthTexture.dispose(); r.dispose(); } });
+      rt = bA = bB = cA = cB = ldr = hA = hB = null;
     }
     function matFinal(n, fx) {
-      var cle = (fx ? 'X' : '') + (NIVEAUX[n].bloom ? 'B' : '') + (NIVEAUX[n].ao ? 'A' : '') + (NIVEAUX[n].rayons ? 'R' : '') + (NIVEAUX[n].flou ? 'F' : '');
+      var fin = !!S.aoFin && NIVEAUX[n].ao, ssr = S.reflets > 0 && NIVEAUX[n].ao, net = !!S.taa && S.net > 0;
+      var cle = (net ? 'T' : '') + (fx ? 'X' : '') + (NIVEAUX[n].bloom ? 'B' : '') + (NIVEAUX[n].ao ? 'A' : '') + (NIVEAUX[n].rayons ? 'R' : '') + (NIVEAUX[n].flou ? 'F' : '') + (fin ? 'N' : '') + (ssr ? 'S' : '');
       if (mats[cle]) return mats[cle];
-      var def = {}; if (fx) def.FXAA = 1; if (NIVEAUX[n].bloom) def.BLOOM = 1; if (NIVEAUX[n].ao) def.AO = 1; if (NIVEAUX[n].rayons) def.RAYONS = 1; if (NIVEAUX[n].flou) def.FLOU = 1;
+      var def = {}; if (fx) def.FXAA = 1; if (NIVEAUX[n].bloom) def.BLOOM = 1; if (NIVEAUX[n].ao) def.AO = 1; if (NIVEAUX[n].rayons) def.RAYONS = 1; if (NIVEAUX[n].flou) def.FLOU = 1; if (fin) def.AOFIN = 1; if (ssr) def.SSR = 1; if (net) def.NET = 1;
       var V = function (x, y, z) { return new T.Vector3(x, y, z); };
       mats[cle] = new T.ShaderMaterial({
         vertexShader: VERT, fragmentShader: FRAG_FINAL, defines: def, depthTest: false, depthWrite: false, toneMapped: false,
@@ -373,7 +538,8 @@
           uBloom: { value: 0 }, uAO: { value: 0 }, uAORayon: { value: 0.1 }, uBrume: { value: 0 }, uBrumeCoul: { value: V(0.6, 0.75, 0.9) }, uSoleilCoul: { value: V(1, 0.9, 0.7) },
           uRayons: { value: 1 }, uMise: { value: 6 }, uOuverture: { value: 0.3 }, uFlouMax: { value: 8 },
           uMouv: { value: 0 }, uAberr: { value: 0 }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() },
-          uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uCielHdr: { value: 0 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
+          uProj: { value: new T.Matrix4() }, uCamMonde: { value: new T.Matrix3() }, uRefl: { value: 0 }, uReflF0: { value: 0.06 }, uReflSol: { value: 0.9 }, uReflY: { value: new T.Vector2(-1e6, 1e6) }, uFlaques: { value: 0 }, uFlaqEch: { value: 0.35 }, uReflCiel: { value: V(0.5, 0.6, 0.7) }, uReflLoin: { value: 90 },
+          uNet: { value: 0 }, uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uCielHdr: { value: 0 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
         }
       });
       return mats[cle];
@@ -403,7 +569,12 @@
     function initFxaa() {
       matFxaa = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG_FXAA, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tTexture: { value: null }, uPas: { value: new T.Vector2(1, 1) }, uRes: { value: new T.Vector2(1, 1) }, uGrain: { value: 0 }, uTemps: { value: 0 } } });
     }
+    function initTaa() {
+      matTaa = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG_TAA, depthTest: false, depthWrite: false, toneMapped: false,
+        uniforms: { tCur: { value: null }, tHist: { value: null }, tProf: { value: null }, uPx: { value: new T.Vector2(1, 1) }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() }, uPoids: { value: 0 }, uBoite: { value: 1.25 } } });
+    }
     try { initMateriaux(); } catch (e) { erreur = e; }
+    try { initTaa(); } catch (e) { matTaa = null; }
     try { initFxaa(); } catch (e) { fxaa = false; }
 
     function direct() { renderer.setRenderTarget(null); renderer.toneMapping = avantTM; renderer.render(scene, camera); }
@@ -418,15 +589,29 @@
         renderer.getDrawingBufferSize(vec);
         var W = Math.max(2, Math.round(vec.x)), H = Math.max(2, Math.round(vec.y));
         var n = GV.niveau;
-        if (!rt || W !== w || H !== h || NIVEAUX[n].echelle !== NIVEAUX[niveauApplique >= 0 ? niveauApplique : n].echelle) creerCibles(W, H);
+        if (!rt || W !== w || H !== h || taaFait !== !!S.taa || NIVEAUX[n].echelle !== NIVEAUX[niveauApplique >= 0 ? niveauApplique : n].echelle) creerCibles(W, H);
         niveauApplique = n;
         if (now - tHeure > 30000) { tHeure = now; majHeure(); }
         var L = NIVEAUX[n];
         var tm = renderer.toneMapping, cible0 = renderer.getRenderTarget();
         renderer.toneMapping = T.NoToneMapping;
-        renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+        var taa = !!S.taa && !!matTaa && !!hA, src = rt.texture;
+        if (taa) {   /* la caméra tremble d'une fraction de pixel : seule la matrice de projection bouge, elle est remise juste après */
+          var jt = tremblement(taaN++, 8), pe = camera.projectionMatrix.elements; pmSauve.copy(camera.projectionMatrix);
+          if (camera.isOrthographicCamera) { pe[12] += jt[0] * 2 / rt.width; pe[13] += jt[1] * 2 / rt.height; } else { pe[8] -= jt[0] * 2 / rt.width; pe[9] -= jt[1] * 2 / rt.height; }
+        }
+        renderer.setRenderTarget(rt); renderer.clear();
+        try { renderer.render(scene, camera); } finally { if (taa) camera.projectionMatrix.copy(pmSauve); }
+        camera.updateMatrixWorld();
+        vpAct.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        if (taa) {
+          var ut = matTaa.uniforms, hist = hCur ? hA : hB, sortie = hCur ? hB : hA;
+          ut.tCur.value = rt.texture; ut.tHist.value = hist.texture; ut.tProf.value = rt.depthTexture; ut.uPx.value.set(1 / rt.width, 1 / rt.height);
+          ut.uInvVP.value.copy(invTaa.copy(vpAct).invert()); ut.uVPPrec.value.copy(vpValide ? vpPrec : vpAct); ut.uPoids.value = poidsHistorique(taaImages, S.taaPoids); ut.uBoite.value = S.taaBoite;
+          passe(matTaa, sortie); src = sortie.texture; hCur = 1 - hCur; taaImages++;
+        }
         if (L.bloom) {
-          matBrillant.uniforms.tTexture.value = rt.texture; matBrillant.uniforms.uPas.value.set(0.5 / rt.width, 0.5 / rt.height); matBrillant.uniforms.uSeuil.value = S.seuil;
+          matBrillant.uniforms.tTexture.value = src; matBrillant.uniforms.uPas.value.set(0.5 / rt.width, 0.5 / rt.height); matBrillant.uniforms.uSeuil.value = S.seuil;
           passe(matBrillant, bA);
           matFlou.uniforms.tTexture.value = bA.texture; matFlou.uniforms.uPas.value.set(1 / bA.width, 1 / bA.height); matFlou.uniforms.uDir.value.set(1, 0); passe(matFlou, bB);
           matFlou.uniforms.tTexture.value = bB.texture; matFlou.uniforms.uDir.value.set(0, 1); passe(matFlou, bA);
@@ -434,12 +619,11 @@
           matFlou.uniforms.tTexture.value = cA.texture; matFlou.uniforms.uDir.value.set(0, 1); passe(matFlou, cB);
           matFlou.uniforms.uPas.value.set(1 / cB.width, 1 / cB.height); matFlou.uniforms.uDir.value.set(1, 0); matFlou.uniforms.tTexture.value = cB.texture; passe(matFlou, cA);
         }
-        var avecFxaa = fxaa && matFxaa && ldr, m = matFinal(n, avecFxaa), u = m.uniforms;
-        camera.updateMatrixWorld();
+        var avecFxaa = fxaa && matFxaa && ldr && !taa, m = matFinal(n, avecFxaa), u = m.uniforms;
         var tanY = Math.tan((camera.fov || 55) * Math.PI / 360);
         sunView.copy(dirSoleil()).transformDirection(camera.matrixWorldInverse);
         var vis = lissage(0.0, 0.35, -sunView.z);
-        u.tCouleur.value = rt.texture; u.tProf.value = rt.depthTexture; u.tBloomA.value = bA.texture; u.tBloomB.value = cA.texture;
+        u.tCouleur.value = src; u.uNet.value = taa ? S.net : 0; u.tProf.value = rt.depthTexture; u.tBloomA.value = bA.texture; u.tBloomB.value = cA.texture;
         u.uRes.value.set(rt.width, rt.height); u.uNear.value = camera.near; u.uFar.value = camera.far; u.uTanFov.value.set(tanY * (camera.aspect || W / H), tanY);
         u.uSoleilVue.value.copy(sunView);
         u.uSoleilEcran.value.set(0.5 + 0.5 * sunView.x / Math.max(1e-3, -sunView.z) / (tanY * (camera.aspect || 1)), 0.5 + 0.5 * sunView.y / Math.max(1e-3, -sunView.z) / tanY);
@@ -453,8 +637,10 @@
         u.uRayons.value = S.rayons * k; u.uMise.value = S.mise; u.uOuverture.value = S.ouverture * S.flou; u.uFlouMax.value = S.flouMax * (rt.height / 900);
         u.uExpo.value = S.exposition * G.exposition; u.uExpoCiel.value = G.exposition; u.uCielHdr.value = o.cielHDR ? 1 : 0; u.uTonal.value = S.tonalite === 'aces' ? 1 : 0; u.uSat.value = G.saturation;
         u.uChaud.value.set(G.chaud[0], G.chaud[1], G.chaud[2]); u.uFroid.value.set(G.froid[0], G.froid[1], G.froid[2]);
-        vpAct.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         u.uInvVP.value.copy(vpAct).invert(); u.uVPPrec.value.copy(vpPrec);
+        if (u.uRefl) { u.uProj.value.copy(camera.projectionMatrix); u.uCamMonde.value.setFromMatrix4(camera.matrixWorld); u.uRefl.value = S.reflets * k; u.uReflF0.value = S.refletsF0; u.uReflSol.value = S.refletsSol;
+          var ry = S.refletsY; u.uReflY.value.set(ry ? +ry[0] : -1e6, ry ? +ry[1] : 1e6); u.uFlaques.value = S.flaques; u.uFlaqEch.value = S.flaquesEchelle; u.uReflLoin.value = S.refletsLoin;
+          var rc = S.refletsCiel || (fc ? [fc.r, fc.g, fc.b] : [0.5, 0.6, 0.7]); u.uReflCiel.value.set(rc[0], rc[1], rc[2]); }
         u.uMouv.value = (n >= 2 && vpValide && !reduit) ? S.mouvement : 0; u.uAberr.value = n >= 1 ? S.aberration : 0;
         vpPrec.copy(vpAct); vpValide = true;
         u.uVig.value = S.vignette * k; u.uGrain.value = S.grain * k; u.uTemps.value = reduit ? 0 : (now * 0.001) % 100;
@@ -478,13 +664,16 @@
       niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, GV.max); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
       heure: function (hh) { heureMode = hh == null ? 'reelle' : hh; majHeure(); return C; },
       regler: function (r) {
-        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'aberration'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'aberration', 'reflets', 'refletsF0', 'refletsSol', 'flaques', 'flaquesEchelle', 'refletsLoin', 'net', 'taaBoite', 'taaPoids'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        if (r.aoFin != null) S.aoFin = !!r.aoFin; if (r.taa != null) S.taa = !!r.taa; S.net = borne(S.net, 0, 1); if ('refletsY' in r) S.refletsY = r.refletsY || null; if ('refletsCiel' in r) S.refletsCiel = r.refletsCiel || null; S.reflets = borne(S.reflets, 0, 1.5); S.flaques = borne(S.flaques, 0, 1);
         S.intensite = borne(S.intensite, 0, 1.5); majHeure(); return C;
       },
       mise: function (d) { if (d == null) return S.mise; S.mise = Math.max(1e-6, num(d, S.mise)); return C; },
       activer: function (b) { actif = b !== false; if (!actif) direct(); return C; },
-      etat: function () { return { actif: actif && !erreur, fxaa: !!fxaa, niveau: GV.niveau, adaptatif: GV.fixe == null, plafond: GV.max, verrou: GV.verrou, erreur: erreur ? String(erreur.message || erreur) : null, reglages: JSON.parse(JSON.stringify(S)), heure: heureMode, taille: [w, h], echelle: NIVEAUX[GV.niveau].echelle }; },
-      liberer: function () { vivant = false; liberCibles(); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); if (matBrillant) matBrillant.dispose(); if (matFlou) matFlou.dispose(); if (matFxaa) matFxaa.dispose(); quad.geometry.dispose(); renderer.toneMapping = avantTM; }
+      /* v1.3 : images à rendre encore après un changement pour que l'accumulation se pose (scènes rendues à la demande) */
+      affinage: function () { return (S.taa && matTaa && actif && !erreur && GV.niveau > 0) ? 8 : 0; },
+      etat: function () { return { actif: actif && !erreur, taa: !!(S.taa && matTaa && hA), taaImages: taaImages, fxaa: !!fxaa && !(S.taa && matTaa), niveau: GV.niveau, adaptatif: GV.fixe == null, plafond: GV.max, verrou: GV.verrou, erreur: erreur ? String(erreur.message || erreur) : null, reglages: JSON.parse(JSON.stringify(S)), heure: heureMode, taille: [w, h], echelle: NIVEAUX[GV.niveau].echelle }; },
+      liberer: function () { vivant = false; liberCibles(); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); if (matBrillant) matBrillant.dispose(); if (matFlou) matFlou.dispose(); if (matFxaa) matFxaa.dispose(); if (matTaa) matTaa.dispose(); quad.geometry.dispose(); renderer.toneMapping = avantTM; }
     };
     return C;
   }
@@ -500,21 +689,24 @@
       { id: 'brume', nom: 'Brume par la profondeur', regle: 'Le lointain bleuit et se dore face au soleil ; la couleur suit l\'heure.' },
       { id: 'rayons', nom: 'Rayons de soleil', regle: 'Flou radial du ciel vers le soleil : la lumière se coupe aux crêtes. Invisible si le soleil est derrière la caméra.' },
       { id: 'champ', nom: 'Profondeur de champ', regle: 'Discrète, façon maquette : douze prises, rayon limité, retirée en premier si l\'image ralentit.' },
+      { id: 'taa', nom: 'Anti-crénelage temporel (v1.3)', regle: 'La caméra tremble d\'une fraction de pixel (suite de Halton, 8 images), les images s\'accumulent dans un historique relu là où le point se trouvait (profondeur et caméra précédente), ramené dans la boîte des 9 voisins. Il remplace le MSAA et le FXAA. Seul le mouvement de la caméra est compensé.' },
       { id: 'qualite', nom: 'Qualité adaptative', regle: 'Niveau 3 (tout), 2 (sans flou), 1 (bloom et brume), 0 (rendu direct d\'origine) ; on baisse après 2 s lentes, on remonte après 14 s calmes.' }
     ],
     regles: [
       'Toujours garder le rendu d\'origine comme repli : sans WebGL2, sans profondeur ou en cas d\'erreur, le jeu s\'affiche comme avant.',
       'Ne pas empiler avec fx.rendu3d ou fx.superRes3d : un seul compositeur par jeu.',
-      'Rien ne clignote : le grain est fixe si « Réduire les animations » est demandé.'
+      'Rien ne clignote : le grain est fixe si « Réduire les animations » est demandé.',
+      'Anti-crénelage temporel : accumuler en valeurs compressées (c / (1 + max)), relire l\'historique en bicubique, sans netteté ajoutée (mesuré : elle éloigne l\'image d\'une référence suréchantillonnée) ; sur une scène rendue à la demande, rendre encore affinage() images après le dernier changement.'
     ],
     pieges: [
       'Mesuré en rendu logiciel seulement : aucune preuve de fluidité sur iPhone ou iPad.',
       'Une caméra avec near très petit (0,0004) et far lointain réduit la précision de profondeur : régler le rayon des ombres de contact en conséquence.',
-      'Le plafond du ciel étant une couleur unie, le soleil et ses rayons sont dessinés par le module, pas lus dans l\'image.'
+      'Le plafond du ciel étant une couleur unie, le soleil et ses rayons sont dessinés par le module, pas lus dans l\'image.',
+      'Anti-crénelage temporel sans vecteur de mouvement par objet : une aile, une roue ou une feuille qui bouge vite garde une légère traîne. Les surfaces transparentes n\'écrivent pas la profondeur : elles prennent le déplacement du fond.'
     ]
   };
 
-  var API = { version: VERSION, installer: installer, grade: grade, coc: coc, lineariser: lineariser, gouverneur: gouverneur, GRADES: GRADES, NIVEAUX: NIVEAUX, heureReelle: heureReelle, savoir: SAVOIR, SHADERS: { final: FRAG_FINAL, brillant: FRAG_BRILLANT, flou: FRAG_FLOU, vertex: VERT } };
+  var API = { version: VERSION, installer: installer, grade: grade, coc: coc, lineariser: lineariser, gouverneur: gouverneur, GRADES: GRADES, NIVEAUX: NIVEAUX, heureReelle: heureReelle, halton: halton, tremblement: tremblement, poidsHistorique: poidsHistorique, savoir: SAVOIR, SHADERS: { taa: FRAG_TAA, final: FRAG_FINAL, brillant: FRAG_BRILLANT, flou: FRAG_FLOU, vertex: VERT } };
   global.KwFX_CINEMA = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) {} }
