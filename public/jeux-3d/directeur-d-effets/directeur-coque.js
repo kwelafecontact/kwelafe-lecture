@@ -11,7 +11,7 @@
 
   /* ---- les 7 familles ---- */
   var FAMILLES = [
-    { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'studios', 'sonotheque'] },
+    { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'vitre', 'studios', 'sonotheque'] },
     { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'eau'] },
     { id: 'matieres', nom: 'Matières et lumière', phrase: 'Basalte, tôle, eau, lave : les matières de La Réunion et leurs ombres.', c: C.terre, labos: ['matieres', 'ombres', 'pierre', 'kolam'] },
     { id: 'creer3d', nom: 'Créer en 3D', phrase: 'L’île de La Réunion en relief, et les plantes, fruits, insectes, kaz et objets modelés pour tes jeux.', c: C.vert, labos: ['creer3d', 'ile'] },
@@ -23,6 +23,7 @@
   var LABOS = {
     galerie: { nom: 'Galerie des effets', phrase: 'Tous les effets au même endroit, classés par famille : touche, règle, copie. Volcan, cascade, laser et les effets KwFX Next y sont aussi.', onglets: [['galerie', 'Galerie']], mots: 'effets 2d kwfx next volcan cascade laser explosion particules feu eau fete fumee ecran transitions' },
     essai: { nom: 'Terrain d’essai', phrase: 'Le jeu dit ce qui se passe, le Directeur choisit l’effet. Le conseiller propose ensuite les effets de ton jeu.', onglets: [['essai', 'Terrain d’essai'], ['conseil', 'Le conseiller']], mots: 'conseiller evenements reglages lumyer' },
+    vitre: { nom: 'Vitre de l’écran', phrase: 'L’écran devient une vitre où se posent la pluie, la buée, la cendre et la lave. Gouttes qui font loupe, buée à essuyer du doigt, vitre fêlée, fissure de lave qui rougeoie puis fige.', onglets: [['vitre', 'Vitre']], option: 'vitre', mots: 'vitre ecran gouttes pluie buee cendre fumee fissure lave felure verre essuyer immersion cyclone' },
     studios: { nom: 'Techniques de studios', phrase: 'Cent techniques de grands studios, à voir « sans » puis « avec ».', onglets: [['studios', 'Techniques']], option: 'studios', mots: 'studios impact animation recompense' },
     sonotheque: { nom: 'Sonothèque', phrase: 'Les bruitages et ambiances des jeux Kwélafé. Aucune voix.', onglets: [['sonotheque', 'Sons']], mots: 'sons bruitages elevenlabs ambiance musique' },
     meteo: { nom: 'Météo', phrase: 'Une seule simulation fait le temps de La Réunion. Paysage et orage sont deux vues de cette même météo.', onglets: [['meteo', 'Simulation'], ['paysage', 'Paysage vivant'], ['orage', 'Orage sur l’eau']], option: 'meteo', mots: 'pluie averse cyclone alerte orage eclairs vent brume paysage vivant' },
