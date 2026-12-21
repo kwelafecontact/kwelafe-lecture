@@ -34,22 +34,25 @@ export default async function PortailLecture() {
   const dejaPresentes = new Set([offert, ...interactifs].filter((l) => l !== undefined).map((l) => groupeLivre.get(l.id)));
   const nouveautes = recents.filter((l) => !dejaPresentes.has(groupeLivre.get(l.id))).slice(0, 4);
 
-  const Rayon = ({ nom, univers, couleur, href }: (typeof RAYONS)[number]) => {
-    const liste = visibles.filter((l) => l.univers && univers.includes(l.univers)).slice(0, 5);
+  const Etagere = ({ nom, univers, couleur, href }: (typeof RAYONS)[number]) => {
+    const liste = visibles.filter((l) => l.univers && univers.includes(l.univers)).slice(0, 10);
     if (!liste.length) return null;
     return (
-      <Link href={href} className="v2-rayon" aria-label={nom}>
-        <span className="v2-rayon-nom" style={{ ["--c" as never]: couleur }}>
-          <b>{nom}</b>
-        </span>
-        <span className="v2-rayon-livres">
+      <section className="lire-etagere" style={{ ["--c" as never]: couleur }} aria-label={nom}>
+        <div className="lire-etagere-tete">
+          <h2>{nom}</h2>
+          <Link href={href}>Tout voir <span aria-hidden="true">→</span></Link>
+        </div>
+        <div className="lire-rang">
           {liste.map((l) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={l.id} src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={110} height={96} loading="lazy" />
+            <Link key={l.id} href={`/nouveau/livre/${l.slug}`} className="lire-couv" aria-label={titreLivreAffiche(l)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={140} height={210} loading="lazy" />
+              <span>{titreLivreAffiche(l)}</span>
+            </Link>
           ))}
-        </span>
-        <span className="v2-rayon-fleche" aria-hidden="true"><IcoV2 n="fleche" t={13} c="#18432d" /></span>
-      </Link>
+        </div>
+      </section>
     );
   };
 
@@ -58,11 +61,23 @@ export default async function PortailLecture() {
       <HeroSection photo="/kwelafe/lieux-photos/salazie.webp" ton="brume" surtitre="LA BIBLIOTHÈQUE PÉI"
         titre="Des histoires qui sentent l'île" sous="Dans la brume de Salazie, un livre t'attend." retour="/nouveau" />
       <main className="v2-lecture">
+        {livre && encours && (
+          <section className="lire-reprise" aria-label="Reprendre ma lecture">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={urlCouverture(livre.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={96} height={144} />
+            <div className="lire-reprise-corps">
+              <span>REPRENDRE MA LECTURE</span>
+              <h2>{titreLivreAffiche(livre)}</h2>
+              <div className="v2-jauge"><i><b style={{ width: `${Math.max(2, Math.min(100, encours.pourcentage))}%` }} /></i><span>{Math.round(encours.pourcentage)} %</span></div>
+              <Link href={`/lire/${livre.slug}`} className="lire-reprise-bouton">Continuer<IcoV2 n="fleche" t={14} c="currentColor" /></Link>
+            </div>
+          </section>
+        )}
         <nav className="lire-puces" aria-label="Aller à">
           <a href="#v2-lire-offert" style={{ ["--c" as never]: "#d9921b" }}>Offert</a>
           <a href="#v2-livres-interactifs" style={{ ["--c" as never]: "#1f8a5b" }}>Interactifs</a>
           <a href="#v2-livres-recents" style={{ ["--c" as never]: "#b84a36" }}>Nouveautés</a>
-          <a href="#v2-rayons" style={{ ["--c" as never]: "#365a9a" }}>Par envie</a>
+          <a href="#v2-rayons" style={{ ["--c" as never]: "#365a9a" }}>Catégories</a>
         </nav>
 
         <section className="v2-lecture-decouverte" aria-labelledby="v2-lire-offert">
@@ -83,22 +98,6 @@ export default async function PortailLecture() {
             alt={offert ? `Couverture : ${titreLivreAffiche(offert)}` : "Illustration d’un livre ouvert"}
             width={220} height={300} loading="eager" />
         </section>
-
-      {livre && encours && (
-        <section className="v2-lecture-reprise" aria-label="Reprendre ma lecture">
-        <div className="v2-reprise">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urlCouverture(livre.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={104} height={82} />
-          <div className="v2-reprise-corps">
-            <div style={{ display: "flex", gap: 9 }}>
-              <div><h2 style={{ fontSize: 18 }}>Reprendre ma lecture</h2><small>{titreLivreAffiche(livre)}</small></div>
-            </div>
-            <div className="v2-jauge"><i><b style={{ width: `${Math.max(2, Math.min(100, encours.pourcentage))}%` }} /></i><span>{Math.round(encours.pourcentage)} %</span></div>
-            <Link href={`/lire/${livre.slug}`} className="v2-bouton" style={{ marginTop: 10 }}>Lire<IcoV2 n="fleche" t={13} c="#fff" /></Link>
-          </div>
-        </div>
-        </section>
-      )}
 
       {interactifs.length > 0 && (
         <section className="v2-lecture-interactifs" aria-labelledby="v2-livres-interactifs">
@@ -142,10 +141,7 @@ export default async function PortailLecture() {
         </section>
       )}
 
-      {recents.length > 0 && <section className="v2-lecture-rayons" aria-labelledby="v2-rayons">
-        <h2 id="v2-rayons">Explorer par envie</h2>
-        <div className="v2-anime">{RAYONS.map((r) => <Rayon key={r.nom} {...r} />)}</div>
-      </section>}
+      <div id="v2-rayons" className="lire-etageres">{RAYONS.map((r) => <Etagere key={r.nom} {...r} />)}</div>
 
       <nav className="v2-lecture-liens" aria-label="Accès rapides Lecture">
         <Link href="/gratuit">Tous les contenus offerts <span aria-hidden="true">→</span></Link>
