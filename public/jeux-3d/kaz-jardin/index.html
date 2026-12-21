@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La kaz et son jardin · Kwélafé</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0e6;font:16px/1.45 system-ui,sans-serif;color:#2f3a2c;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#titre{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#faf6ece8;border-radius:30px;padding:8px 20px;font-weight:700;font-size:15px;box-shadow:0 2px 12px #0003;white-space:nowrap;pointer-events:none}
+#fiche{position:fixed;left:50%;bottom:max(86px,calc(env(safe-area-inset-bottom) + 76px));transform:translate(-50%,16px);width:min(440px,calc(100vw - 48px));background:#faf6ecf5;border-radius:18px;padding:14px 18px;box-shadow:0 6px 28px #0004;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#fiche.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#fiche h2{margin:0 0 2px;font-size:19px;color:#503477}#fiche .kr{font-style:italic;color:#6b5a2a;margin:0 0 6px;font-size:14px}#fiche p{margin:0;font-size:15px}
+#fiche button{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;min-width:44px;min-height:44px;cursor:pointer;color:#503477}
+#barre{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;background:#242a23d0;padding:7px;border-radius:14px;backdrop-filter:blur(8px)}
+#barre button{min-height:44px;min-width:44px;padding:6px 14px;border-radius:9px;border:1px solid #fff5;background:#3a4437;color:#fff;font-size:14px;cursor:pointer}
+#barre button[aria-pressed=true]{background:#efe9d8;color:#27382d}
+#aide{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);background:#242a23b8;color:#fff;border-radius:20px;padding:5px 14px;font-size:13px;pointer-events:none;transition:opacity .6s}
+#chargement{position:fixed;inset:0;display:grid;place-items:center;background:#20261f;color:#fff;font-size:16px;z-index:5;transition:opacity .5s}
+#chargement.fin{opacity:0;pointer-events:none}
+#lien{position:fixed;right:12px;bottom:max(86px,calc(env(safe-area-inset-bottom) + 76px));font-size:12px;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
+</style></head><body>
+<div id="chargement">Je prépare la kaz et son jardin…</div>
+<div id="titre">La kaz et son jardin</div>
+<div id="aide">Touche un objet, une fleur ou l'oiseau. Glisse pour tourner.</div>
+<div id="fiche" role="dialog" aria-live="polite"><button id="fermer" aria-label="Fermer">×</button><h2 id="fh"></h2><p class="kr" id="fk"></p><p id="fp"></p></div>
+<div id="barre"><button id="bJour" aria-pressed="true">Jour</button><button id="bSoir" aria-pressed="false">Soir</button><button id="bVue" aria-pressed="false">Vue du dessus</button></div>
+<div id="lien">kwelafeproduction.com</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const PHI = 1.6180339887, ANGLE_OR = 137.5 * Math.PI / 180;
+const params = new URLSearchParams(location.search);
+
+// Fiches : textes courts, sans chiffre non vérifié. Créole dans la graphie de l'Académie de La Réunion.
+const FICHES = {
+  kaz:   { t: 'La kaz créole', k: 'La kaz lontan', p: "Une case en bois avec une varangue devant et des lambrequins découpés sous le toit. On y vivait dehors autant que dedans." },
+  brouette: { t: 'La brouette', k: 'La brouèt', p: "Pour porter la terre, le fumier, les cannes ou les fruits du jardin. Une seule roue : il faut garder l'équilibre." },
+  arrosoir: { t: "L'arrosoir", k: "L'arozoir", p: "En zinc, avec une pomme percée. On arrosait tôt le matin ou le soir, quand le soleil est moins fort." },
+  pelle: { t: 'La pelle', k: 'La pèl', p: "Pour creuser les trous de plantation et retourner la terre du zardin." },
+  rateau: { t: 'Le râteau', k: 'Le rato', p: "Pour égaliser la terre, ramasser les feuilles mortes et préparer les rangs." },
+  rose: { t: 'La rose Édouard', k: 'Larose Édouar', p: "Cette rose est née à La Réunion, qui s'appelait alors l'île Bourbon. Elle a donné naissance à toute une famille de roses anciennes, les roses Bourbon." },
+  hortensia: { t: "L'hortensia", k: "L'ortansya", p: "Dans les Hauts, il se plaît dans la fraîcheur et l'humidité. Ses grosses boules de fleurs bordent les chemins." },
+  paradis: { t: "L'oiseau de paradis", k: "Zoizo parad", p: "Cette plante a des fleurs qui ressemblent à une tête d'oiseau. On la voit dans beaucoup de jardins." },
+  merle: { t: 'Le merle péi', k: 'Le mèrl péi', p: "Petit oiseau de nos forêts, le bulbul de Bourbon. Il vient parfois dans les jardins." },
+  poule: { t: 'Les poules', k: 'Bann poul', p: "Dans la cour, elles grattent la terre et mangent les graines tombées." },
+  fumee: { t: 'La cuisine à bois', k: 'Kari dann kaz kuizin', p: "La fumée monte de la cuisine : on cuisinait souvent sur le feu de bois, dans une petite cuisine à part." },
+  linge: { t: 'Le linge au soleil', k: 'Lo lenz o solèy', p: "On l'étendait sur un fil dans la cour pour qu'il sèche au grand air." },
+  hamac: { t: 'Le hamac', k: "L'amak", p: "Dans la varangue, on se repose à l'ombre quand il fait chaud." }
+};
+
+const rend = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+rend.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+rend.shadowMap.enabled = true; rend.shadowMap.type = THREE.PCFShadowMap;
+rend.toneMapping = THREE.ACESFilmicToneMapping; rend.toneMappingExposure = 1.0;
+document.body.prepend(rend.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
+
+// Ciel et lumières (deux ambiances : jour, soir)
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x7a6a45, 1.0); scene.add(hemi);
+const soleil = new THREE.DirectionalLight(0xfff1d6, 2.6);
+soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048);
+Object.assign(soleil.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
+soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.04;
+scene.add(soleil, soleil.target);
+const AMB = {
+  jour: { ciel: 0x9fd0e6, brume: 0xbfdcea, soleil: 0xfff1d6, i: 2.6, h: 1.0, pos: [14, 24, 12] },
+  soir: { ciel: 0xe9a66b, brume: 0xdb9a6a, soleil: 0xffa05a, i: 2.2, h: 1.0, pos: [-26, 7, 10] }
+};
+function ambiance(nom) {
+  const a = AMB[nom];
+  scene.background = new THREE.Color(a.ciel);
+  scene.fog = new THREE.Fog(a.brume, 55, 170);
+  soleil.color.setHex(a.soleil); soleil.intensity = a.i; hemi.intensity = a.h;
+  soleil.position.set(...a.pos);
+  document.body.style.background = '#' + a.ciel.toString(16).padStart(6, '0');
+  document.getElementById('bJour').setAttribute('aria-pressed', nom === 'jour');
+  document.getElementById('bSoir').setAttribute('aria-pressed', nom === 'soir');
+}
+ambiance(params.get('soir') ? 'soir' : 'jour');
+
+// Sol de secours très grand, pour que l'horizon ne montre pas le vide
+const sol = new THREE.Mesh(new THREE.CircleGeometry(160, 48), new THREE.MeshStandardMaterial({ color: 0x5f8a3e, roughness: 1 }));
+sol.rotation.x = -Math.PI / 2; sol.position.y = -0.02; sol.receiveShadow = true; scene.add(sol);
+
+const cliquables = [];     // groupes qui répondent au toucher
+const anims = {};          // nœuds animés par le code
+function marquer(obj, id) {
+  obj.userData.id = id; obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.userData.groupe = obj; } });
+  cliquables.push(obj);
+}
+
+const gltf = new GLTFLoader();
+const charger = u => new Promise((ok, ko) => gltf.load(u, g => ok(g.scene), undefined, ko));
+
+const placer = (o, x, z, ry = 0, s = 1) => { o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
+
+async function monter() {
+  const [kaz, brouette, arrosoir, pelle, rateau, rose, hort, parad, merle] = await Promise.all(
+    ['kaz', 'brouette', 'arrosoir', 'pelle', 'rateau', 'rose', 'hortensia', 'oiseau-de-paradis', 'merle-pei'].map(n => charger(`modeles/${n}.glb`)));
+
+  // La kaz : le modèle contient déjà le décor (palmiers, poulailler, linge, hamac, fumée, papillons, poules)
+  kaz.traverse(n => { if (n.name && n.name.startsWith('anim_')) anims[n.name] = n; });
+  scene.add(kaz);
+  kaz.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  // Zones touchables dans la kaz
+  const zone = (nom, id) => { const n = [];
+    kaz.traverse(c => { if (c.name && c.name.startsWith(nom)) n.push(c); });
+    n.forEach(c => { c.userData.id = id; c.traverse(m => { if (m.isMesh) m.userData.groupe = c; }); cliquables.push(c); }); };
+  zone('anim_poule', 'poule'); zone('anim_fumee', 'fumee'); zone('anim_linge', 'linge'); zone('anim_hamac', 'hamac'); zone('anim_chaise', 'hamac');
+  kaz.userData.id = 'kaz';
+
+  // Jardin devant la kaz, disposé selon l'angle d'or (137,5°) autour d'un point, rayon en racine pour un étalement régulier
+  const cx = 9.5, cz = 8.5;   // massif sur la pelouse à droite de l'allée (le disque de la kaz fait 16 de rayon)
+  const fleurs = [[rose, 'rose', 1.5], [hort, 'hortensia', 1.5], [parad, 'paradis', 1.0]];
+  for (let i = 0; i < 9; i++) {
+    const [src, id, s] = fleurs[i % 3];
+    const r = 1.25 * Math.sqrt(i + 1), a = i * ANGLE_OR;
+    const o = src.clone(true); o.userData.base = s;
+    placer(o, cx + r * Math.cos(a), cz + r * Math.sin(a), a, s * (0.85 + 0.15 * ((i * PHI) % 1)));
+    marquer(o, id);
+  }
+  // Outils : proportions réelles du modèle (en mètres), mises à l'échelle de la kaz (×1,6)
+  const T = 2.3, ox = -8, oz = 10.5;   // coin outils sur la pelouse à gauche
+  const b = placer(brouette.clone(true), ox, oz, 0.7, T); marquer(b, 'brouette');
+  const ar = placer(arrosoir.clone(true), ox + 3.4, oz + 1.2, -0.4, T); marquer(ar, 'arrosoir');
+  // Pelle et râteau plantés dans la terre, penchés
+  const p = placer(pelle.clone(true), ox - 2.2, oz + 0.9, 0.3, T); p.rotation.z = 0.12; marquer(p, 'pelle');
+  const ra = placer(rateau.clone(true), ox - 1.4, oz + 1.4, 2.2, T); ra.rotation.z = -0.1; marquer(ra, 'rateau');
+  // Un petit carré de terre pour le jardin
+  const terre = new THREE.Mesh(new THREE.CircleGeometry(4.6, 40), new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 1 }));
+  terre.rotation.x = -Math.PI / 2; terre.position.set(cx, 0.015, cz); terre.receiveShadow = true; scene.add(terre);
+  // Merle péi : perché sur le toit de la brouette, bouge doucement
+  merle.userData.id = 'merle';
+  const m = merle.clone(true); m.scale.setScalar(6); m.position.set(ox, 1.9, oz); scene.add(m); marquer(m, 'merle'); anims.merle = m;
+
+  document.getElementById('chargement').classList.add('fin');
+}
+
+// Caméra : orbite lente autour de la kaz, au doigt
+let theta = 0.35, phi = 1.12, dist = 44, cible = new THREE.Vector3(0, 3.5, 6);
+let vueHaut = false;
+function majCam() {
+  const p = vueHaut ? 1.38 : phi;
+  cam.position.set(cible.x + dist * Math.sin(p) * Math.sin(theta), cible.y + dist * Math.cos(p), cible.z + dist * Math.sin(p) * Math.cos(theta));
+  cam.lookAt(cible);
+}
+let drag = null, bouge = 0;
+const el = rend.domElement;
+el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; bouge = 0; el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointermove', e => { if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; bouge += Math.abs(dx) + Math.abs(dy);
+  theta -= dx * 0.006; phi = Math.min(1.45, Math.max(0.55, phi - dy * 0.004)); drag = { x: e.clientX, y: e.clientY }; majCam(); });
+el.addEventListener('pointerup', e => { const clic = bouge < 8; drag = null; if (clic) toucher(e); });
+el.addEventListener('wheel', e => { dist = Math.min(70, Math.max(18, dist + e.deltaY * 0.03)); majCam(); e.preventDefault(); }, { passive: false });
+let pinch = null;
+el.addEventListener('touchmove', e => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  if (pinch) { dist = Math.min(70, Math.max(18, dist * pinch / d)); majCam(); } pinch = d; e.preventDefault(); } }, { passive: false });
+el.addEventListener('touchend', () => { pinch = null; });
+
+// Toucher : lancer un rayon, trouver le groupe, ouvrir la fiche
+const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
+let choisi = null;
+function toucher(e) {
+  const r = el.getBoundingClientRect();
+  pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(pt, cam);
+  const hits = ray.intersectObjects(scene.children, true);
+  for (const h of hits) { const g = h.object.userData.groupe; if (g && g.userData.id) { ouvrir(g.userData.id, g); return; } }
+  // un clic sur le décor de la kaz
+  for (const h of hits) { let n = h.object; while (n) { if (n.userData && n.userData.id === 'kaz') { ouvrir('kaz', null); return; } n = n.parent; } }
+  fermer();
+}
+const fiche = document.getElementById('fiche');
+function ouvrir(id, obj) {
+  const f = FICHES[id]; if (!f) return;
+  document.getElementById('fh').textContent = f.t; document.getElementById('fk').textContent = f.k; document.getElementById('fp').textContent = f.p;
+  fiche.classList.add('on'); choisi = { id, obj, t0: performance.now() };
+  document.getElementById('aide').style.opacity = 0;
+}
+function fermer() { fiche.classList.remove('on'); choisi = null; }
+document.getElementById('fermer').onclick = fermer;
+document.getElementById('bJour').onclick = () => ambiance('jour');
+document.getElementById('bSoir').onclick = () => ambiance('soir');
+document.getElementById('bVue').onclick = e => { vueHaut = !vueHaut; e.target.setAttribute('aria-pressed', vueHaut); majCam(); };
+
+function taille() { const w = innerWidth, h = innerHeight; rend.setSize(w, h, false); cam.aspect = w / h;
+  // en portrait, on recule pour garder la kaz entière
+  cam.fov = w / h < 1 ? 62 : 42; cam.updateProjectionMatrix(); majCam(); }
+addEventListener('resize', taille); taille();
+
+// Animations : palmes, fumée, linge, poules, hamac, papillons, merle (les mouvements sont discrets, sans minuteur)
+const t0 = performance.now();
+function boucle() {
+  const t = (performance.now() - t0) / 1000;
+  for (const k in anims) { const n = anims[k]; if (!n.userData.r) n.userData.r = { p: n.position.clone(), q: n.rotation.clone(), s: n.scale.clone() }; const r = n.userData.r;
+    if (k.startsWith('anim_palm')) n.rotation.z = r.q.z + Math.sin(t * 0.8 + k.length) * 0.015;
+    else if (k.startsWith('anim_fumee')) { const i = +k.split('_')[2], ph = ((t * 0.18 + i / 6) % 1); n.position.y = r.p.y + ph * 3.2; n.scale.setScalar(r.s.x * (0.5 + ph)); n.visible = ph < 0.95; }
+    else if (k.startsWith('anim_linge')) n.rotation.z = r.q.z + Math.sin(t * 1.6 + +k.split('_')[2]) * 0.06;
+    else if (k.startsWith('anim_hamac')) n.rotation.z = r.q.z + Math.sin(t * 0.7) * 0.04;
+    else if (k.startsWith('anim_poule')) n.rotation.y = r.q.y + Math.sin(t * 0.5 + k.length) * 0.5;
+    else if (k.startsWith('anim_papillon')) { const i = +k.split('_')[2]; n.position.set(r.p.x + Math.sin(t * 0.6 + i) * 2.2, r.p.y + Math.sin(t * 1.3 + i * 2) * 0.4, r.p.z + Math.cos(t * 0.5 + i) * 1.6); }
+    else if (k.startsWith('anim_oiseau')) { n.position.set(Math.sin(t * 0.18) * 14, r.p.y + Math.sin(t * 0.5) * 0.6, 8 + Math.cos(t * 0.18) * 6); n.rotation.y = -t * 0.18 + Math.PI; }
+    else if (k === 'merle') { n.rotation.y = Math.sin(t * 0.4) * 0.5; n.position.y = r.p.y + Math.abs(Math.sin(t * 1.4)) * 0.04; } }
+  // l'objet choisi gonfle doucement
+  if (choisi && choisi.obj) { const u = 1 + Math.sin((performance.now() - choisi.t0) / 250) * 0.03; const b = choisi.obj.userData.s0 || (choisi.obj.userData.s0 = choisi.obj.scale.clone()); choisi.obj.scale.copy(b).multiplyScalar(u); }
+  rend.render(scene, cam);
+  if (!window.__stop) requestAnimationFrame(boucle);
+}
+monter().then(() => { window.__pret = true; boucle(); setTimeout(() => { document.getElementById('aide').style.opacity = 0; }, 6000); })
+  .catch(e => { document.getElementById('chargement').textContent = 'Le chargement a échoué : ' + e; console.error(e); });
+window.__scene = { THREE, scene, cam, cliquables, ouvrir, majCam };
+</script>
+</body></html>
