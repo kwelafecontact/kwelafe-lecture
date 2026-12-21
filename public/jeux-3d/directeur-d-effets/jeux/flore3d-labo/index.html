@@ -69,7 +69,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x6b7a4a, 1.5); scene.add(hemi)
 const sol = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7a9a4a })); scene.add(sol);
 const cam = new THREE.PerspectiveCamera(50, 1, 0.3, 500);
 /* KwFX Chaîne (21 déc. 2026) : la chaîne de rendu commune (KwFX Plateau pour la lumière : ciel calculé, soleil selon l'heure, ombre portée, sol en herbe ;
-   KwFX Cinéma pour l'image : bloom, occlusion fine, rayons, anti-crénelage temporel). En mode Paysage, ombres en cascade. ?chaine=0 rend le plateau seul
+   KwFX Cinéma pour l'image : bloom, occlusion fine, rayons ; l'anti-crénelage reste celui du moteur, qui garde les folioles). En mode Paysage, ombres en cascade. ?chaine=0 rend le plateau seul
    (le labo d'avant), ?plateau=0 rend l'ancien décor. kwelafe-fx-flore3d.js n'est pas modifié. */
 const chaineLa = !!(window.KwFX_CHAINE && KwFX_CHAINE.voulu());
 let R = null, P0 = null, heureVue = 15.5, profilVoulu = 'auto', pluie = false, cascPosees = null;
@@ -80,12 +80,13 @@ function monterRendu(cascades) {
   if (chaineLa) R = KwFX_CHAINE.creer(Object.assign({ camera: cam, SunLight, cascades: cascades ? { portee: 110 } : false, profil: profilVoulu === 'auto' ? undefined : profilVoulu, image: { taa: false, fxaa: false, ouverture: 1.1, flouMax: 10 } }, base));   /* feuillage fin : l'anti-crénelage du moteur (4 prises, en lumière réelle) garde les folioles ; le temporel et le FXAA les fondent (mesuré, voir KWFX-CHAINE.md) */
   if (!R && window.KwFX_PLATEAU) P0 = KwFX_PLATEAU.creer(Object.assign({ profil: /[?&]plateau=bas/.test(location.search) ? 'bas' : null }, base));
   cascPosees = !!cascades;
+  if (R && profilVoulu === 'auto') { const f = /[?&]chaine=(bas|moyen|haut|cine)/.exec(location.search); if (f) document.getElementById('rendu').value = R.profil; }   /* profil forcé dans l'adresse : le sélecteur le montre */
   if (R && pluie) R.mouiller(0.7, { solY: 0 });
   document.getElementById('lHeure').style.display = pl() ? '' : 'none'; document.getElementById('lRendu').style.display = R ? '' : 'none'; document.getElementById('lPluie').style.display = R ? '' : 'none';
 }
 const hm = h => Math.floor(h) + ' h ' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2, '0');
 function reglerHeure(h) { heureVue = +h; document.getElementById('heure').value = heureVue; document.getElementById('vHeure').textContent = hm(heureVue); if (R) R.regler({ heure: heureVue }); else if (P0) P0.regler({ heure: heureVue }); }
-function reglerProfil(p) { profilVoulu = p; document.getElementById('rendu').value = p; if (R) { if (p === 'auto') monterRendu(cascPosees); else R.regler({ profil: p }); if (plante && plante.groupe) pl().ombrer(plante.groupe, true); poserHerbe(); } }
+function reglerProfil(p) { profilVoulu = p; document.getElementById('rendu').value = p; if (R) { if (p === 'auto') monterRendu(cascPosees); else R.regler({ profil: p }); if (plante && plante.groupe) pl().ombrer(plante.groupe, true); poserHerbe(); viderDalles(); } }
 function reglerPluie(b) { pluie = !!b; document.getElementById('pluie').checked = pluie; if (R) R.mouiller(pluie ? 0.7 : 0, { solY: 0 }); }
 document.getElementById('heure').addEventListener('input', e => reglerHeure(e.target.value));
 document.getElementById('rendu').addEventListener('change', e => reglerProfil(e.target.value));
@@ -107,6 +108,21 @@ function enleverPlante() { if (plante) { plante.retirer ? plante.retirer() : flo
 let herbes = [];
 const herbeVoulue = !/[?&]herbe=0/.test(location.search);
 function enleverHerbe() { herbes.forEach(h => { h.liberer(); flore.groupes = flore.groupes.filter(g => g !== h); }); herbes = []; }
+/* herbe du mode Paysage : des dalles de 24 m ancrées dans le monde (même dalle = mêmes touffes), en trois couches qui s'ajoutent quand la caméra approche.
+   Rien ne saute : une touffe posée reste où elle est tant que sa dalle est en vue ; les dalles derrière la caméra sont rendues. */
+const DALLE = 24, COUCHES = [[54, .28, .5], [36, .8, .46], [21, 3.2, .4]], dalles = new Map();   /* [portée en m, touffes au m², hauteur] : l'herbe haute se lit de loin, la serrée reste près de la caméra */
+function viderDalles() { dalles.forEach(h => { h.liberer(); flore.groupes = flore.groupes.filter(g => g !== h); }); dalles.clear(); }
+function majHerbePaysage() {
+  if (!pays || !pl() || !herbeVoulue) { if (dalles.size) viderDalles(); return; }
+  const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : 1, cx = cam.position.x, cz = cam.position.z - 16, garde = new Set();
+  const i0 = Math.floor((cx - 62) / DALLE), i1 = Math.floor((cx + 62) / DALLE), j0 = Math.floor((cz - 62) / DALLE), j1 = Math.floor((cz + 62) / DALLE);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const x = (i + .5) * DALLE, z = (j + .5) * DALLE, d = Math.hypot(x - cx, z - cz);
+    COUCHES.forEach((c, n) => { const cle = i + ',' + j + ',' + n, la = dalles.has(cle); if (d > c[0] + (la ? 7 : 0)) return; garde.add(cle);
+      if (!la) { const h = flore.herbe({ zone: { x, z, l: DALLE, p: DALLE }, densite: c[1] * k, hauteur: c[2], graine: ((i * 73856093) ^ (j * 19349663) ^ (n * 83492791)) >>> 0, couleur: '#76a646' }); h.objet.receiveShadow = true; h.objet.material.roughness = 1; dalles.set(cle, h); } });
+  }
+  dalles.forEach((h, cle) => { if (!garde.has(cle)) { h.liberer(); flore.groupes = flore.groupes.filter(g => g !== h); dalles.delete(cle); } });
+}
 function poserHerbe() {
   enleverHerbe(); if (!pl() || !herbeVoulue || mode !== 'plante') return;
   const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : 1;   /* moins de touffes sur les profils légers */
@@ -147,7 +163,7 @@ function plantePosee() {
 function passer(m) {
   mode = m; if (cascPosees !== (m === 'paysage')) monterRendu(m === 'paysage');   /* les ombres en cascade servent la grande scène, pas la plante posée */
   document.getElementById('b1').classList.toggle('on', m === 'plante'); document.getElementById('b2').classList.toggle('on', m === 'paysage');
-  if (m === 'plante') { if (pays) { pays.liberer(); flore.groupes = flore.groupes.filter(g => g !== pays); pays = null; } plantePosee(); }
+  if (m === 'plante') { viderDalles(); if (pays) { pays.liberer(); flore.groupes = flore.groupes.filter(g => g !== pays); pays = null; } plantePosee(); }
   else { chargement++; enleverPlante(); enleverHerbe(); pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5 }); marche = 0; cam.position.set(0, 3, 0); }
 }
 ['esp', 'gr', 'fl', 'fr'].forEach(i => document.getElementById(i).addEventListener('change', () => passer(mode)));
@@ -164,7 +180,7 @@ function boucle(t) {
   const p = pl(); flore.maj(dt); if (p) { (R || p).maj(dt); if (mode === 'plante') p.cadrer([0, 0, 0], Math.max(7, hauteurEsp() * 1.25)); else if (!cascPosees || !p.etat().cascades) p.cadrer([cam.position.x, 0, cam.position.z - 24], 40); }
   if (R) { R.mise(mode === 'plante' ? dist : 26); if (mode === 'plante' && Math.abs(dist - aoVu) > 0.5) { aoVu = dist; R.regler({ image: { aoRayon: Math.max(0.18, Math.min(0.8, dist * 0.05)) } }); } }
   if (mode === 'plante') { cam.position.set(Math.cos(az) * Math.cos(el) * dist, 1.2 + Math.sin(el) * dist, Math.sin(az) * Math.cos(el) * dist); cam.lookAt(0, hauteurEsp() * 0.45, 0); }
-  else { marche += dt * 6; cam.position.set(Math.sin(az) * 0 + Math.sin(marche * 0.02) * 20, 3, -marche); cam.lookAt(cam.position.x + Math.sin(az) * 10, 3.2, cam.position.z - 30); pays.maj(cam); }
+  else { marche += dt * 6; cam.position.set(Math.sin(az) * 0 + Math.sin(marche * 0.02) * 20, 3, -marche); cam.lookAt(cam.position.x + Math.sin(az) * 10, 3.2, cam.position.z - 30); pays.maj(cam); if (images % 12 === 0) majHerbePaysage(); }
   /* en Paysage, avec les ombres en cascade et un profil haut ou ciné, tous les niveaux de détail portent leur ombre (flore3d ne le fait que pour le plus proche) */
   if (pays && R && cascPosees && R.etat().plateau.cascades && R.profil !== 'moyen') { const en = pays.objet.children; for (let i = 0; i < en.length; i++) if (!en[i].castShadow) en[i].castShadow = true; }
   if (R) R.rendre(); else r.render(scene, cam);
@@ -239,5 +255,5 @@ function capturer(azimut, elev) {
   if (R) R.pause(false); else if (P0) P0.pause(false);
   return { canvas: c };
 }
-window.__flore = { capturer,  onglet, texteCopie: () => texte.value, etat: () => ({ images, mode, stats: pays ? pays.stats() : null, plante: !!plante, chaine: R ? R.etat() : null, herbe: herbes.reduce((n, h) => n + h.objet.count, 0), ombresPaysage: pays ? [pays.objet.children.filter(c => c.castShadow).length, pays.objet.children.length] : null }), passer, flore };
+window.__flore = { capturer,  onglet, texteCopie: () => texte.value, etat: () => ({ images, mode, stats: pays ? pays.stats() : null, plante: !!plante, chaine: R ? R.etat() : null, herbe: herbes.reduce((n, h) => n + h.objet.count, 0), herbePaysage: [dalles.size, [...dalles.values()].reduce((n, h) => n + h.objet.count, 0)], ombresPaysage: pays ? [pays.objet.children.filter(c => c.castShadow).length, pays.objet.children.length] : null }), passer, flore };
 </script><script src="flore3d-verif.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>

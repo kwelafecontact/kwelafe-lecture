@@ -34,3 +34,5 @@ Coco, corossol, bibasse, jujube, pêche et fraise (photos du livre de KWélafé,
 
 ## Rendu « Plein air » et « Macro » (21 décembre 2026)
 Bouton « Rendu » sur les modèles 3D : le fruit posé sur une natte de vacoa, sous le ciel et le soleil de l'heure (KwFX Chaîne). Le studio reste le rendu de départ et celui du mode Photo. Corrigé au passage : le plan de coupe suit le fruit, et la queue ne flotte plus au-dessus d'un fruit coupé. Détails et limites : `documentation/KWFX-CHAINE.md` (Atelier Fruits et légumes et Atelier d'objets 3D). `?chaine=0` rend l'atelier d'avant. Non Stable, non testé sur iPhone/iPad.
+
+Depuis le Directeur d'effets (finitions du 21 décembre 2026) : la section « Fruits et légumes » a un bouton « Plein air ». Il quitte la photo si elle est affichée, montre le modèle 3D sous le ciel, et un second appui ramène au studio. Contrôlé par `tests/atelier-fruits-legumes-browser.py`.

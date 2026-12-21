@@ -71,3 +71,5 @@ L'artefact public ne sait pas contrôler un fichier `.glb`. `node outils/directe
 
 ## Lumière « Plein air » (21 décembre 2026)
 Quatrième lumière de l'atelier : l'objet posé sur la terre rouge, sous le ciel et le soleil de l'heure (KwFX Chaîne), avec curseur d'heure et bouton « Profondeur de champ ». Les mesures de silhouette et les images pour les livres restent sur fond uni. `KwFX_OBJETS` non modifié, `?chaine=0` retire le bouton. Détails et limites : `documentation/KWFX-CHAINE.md`. Non Stable, non testé sur iPhone/iPad.
+
+Depuis le Directeur d'effets (finitions du 21 décembre 2026) : la section « Objets 3D » a un quatrième bouton de lumière, « Plein air », à côté de « Lumière de studio », « Soleil péi » et « Dans la kaz ». Contrôlé par `tests/directeur-objets3d-browser.py`.

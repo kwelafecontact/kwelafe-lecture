@@ -1417,6 +1417,7 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-fl="letchi">Letchi</button><button class="b" type="button" data-fl="mangue">Mangue</button><button class="b" type="button" data-fl="ananas">Ananas</button><button class="b" type="button" data-fl="banane">Banane</button><button class="b" type="button" data-fl="tomate">Tomate</button><button class="b" type="button" data-fl="carotte">Carotte</button>
     <button class="b or" id="flHasard" type="button">Au hasard</button>
+    <button class="b bl" id="flPleinAir" type="button" aria-pressed="false">Plein air</button>
   </div>
   <iframe id="fruitsCadre" data-src="jeux/atelier-fruits-legumes/index.html" title="Atelier fruits et légumes" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#efe8d5"></iframe>
   <p class="sous"><a href="jeux/atelier-fruits-legumes/index.html">Ouvrir en plein écran</a> · <a href="documentation/ATELIER-FRUITS-LEGUMES.md">Mode d’emploi et limites</a></p>
@@ -1578,6 +1579,7 @@ f.demarrer();                                         // il se pose du centre ve
     <button class="b" type="button" data-o3-l="studio">Lumière de studio</button>
     <button class="b" type="button" data-o3-l="soleil">Soleil péi</button>
     <button class="b" type="button" data-o3-l="kaz">Dans la kaz</button>
+    <button class="b" type="button" data-o3-l="pleinair">Plein air</button>
     <button class="b" type="button" data-o3-o="fidelite">Fidélité</button>
     <button class="b" type="button" data-o3-o="demande">Demander un objet</button>
     <span id="o3Etat" class="note" aria-live="polite"></span>
@@ -14016,6 +14018,11 @@ $('#copier').addEventListener('click', async () => {
   const api=()=>{try{return cadre.contentWindow.__atelier}catch(e){return null}};
   document.querySelectorAll('[data-fl]').forEach(b=>b.addEventListener('click',()=>{const a=api(); if(a) a.choisir(b.dataset.fl);}));
   const h=document.getElementById('flHasard'); if(h) h.addEventListener('click',()=>{const a=api(); if(!a) return; const l=a.ids(); a.choisir(l[Math.floor(Math.random()*l.length)]);});
+  /* « Plein air » : le fruit en 3D posé sur sa natte, sous le ciel (rendu de l'atelier). Un second appui ramène au studio. */
+  const pa=document.getElementById('flPleinAir'); if(pa) pa.addEventListener('click',()=>{const a=api(); if(!a||!a.rendu) return; const d=cadre.contentDocument;
+    const dehors=a.rendu().mode==='studio';   /* vers le plein air : on quitte d'abord la photo, le plein air ne montre que le modèle 3D */
+    if(dehors&&a.etat.photo){const bp=d&&d.getElementById('bPhoto'); if(bp) bp.click();}
+    const r=a.rendu(dehors?'pleinair':'studio'); pa.setAttribute('aria-pressed', r.mode!=='studio'); pa.classList.toggle('ok', r.mode!=='studio');});
 })();
 </script>
 <script>
