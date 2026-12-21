@@ -79,7 +79,7 @@ export default async function PortailEnfants() {
 
       <div className="ce-aussi">
         <Link href="/enfants/coloriage" style={{ ["--c" as never]: COULEURS.prune }}>Mes coloriages</Link>
-        <Link href="/enfants/creole" style={{ ["--c" as never]: COULEURS.ocre }}>Mes mots créoles</Link>
+        <Link href="/nouveau/enfants/creole" style={{ ["--c" as never]: COULEURS.ocre }}>Mes mots créoles</Link>
       </div>
 
       <Bande href="/enfants" nom="Le rendez-vous du mercredi" sous="Un livre, un jeu, une activité, qui changent chaque semaine"
