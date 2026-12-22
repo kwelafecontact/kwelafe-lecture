@@ -9,6 +9,7 @@ import { publicsDe } from "@/lib/organisation";
 import { extraitLivre } from "@/lib/decouverte";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS } from "@/lib/v2/scenes";
+import { retourSur } from "@/lib/v2/retour";
 import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import IcoV2 from "@/components/v2/IcoV2";
@@ -25,8 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: `${livre ? titreLivreAffiche(livre) : "Lecture"} · Kwélafé` };
 }
 
-export default async function FicheLivreV2({ params }: { params: Promise<{ slug: string }> }) {
+export default async function FicheLivreV2({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ retour?: string }> }) {
   const { slug } = await params;
+  const retour = retourSur((await searchParams).retour, "/nouveau/lecture");
   const { livres, acces, prog, favoris } = await contexte();
   const livre = livres.find((l) => l.slug === slug);
   if (!livre) notFound();
@@ -47,7 +49,7 @@ export default async function FicheLivreV2({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      <Entete titre="" retour="/nouveau/lecture" droite={
+      <Entete titre="" retour={retour} droite={
         <Link href={`/livre/${livre.slug}`} className="v2-rond" aria-label="Voir la fiche complète et gérer les favoris">
           <IcoV2 n="marque" t={17} c={favori ? "#187c9b" : "#18432d"} />
         </Link>

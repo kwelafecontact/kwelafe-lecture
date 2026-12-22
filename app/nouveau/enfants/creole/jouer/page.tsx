@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { contexte } from "@/lib/contexte";
 import { THEMES_ENFANTS } from "@/lib/creole-enfants";
+import Link from "next/link";
 import NavBas from "@/components/NavBas";
 import CreoleEnfant from "@/components/CreoleEnfant";
 
@@ -15,6 +16,7 @@ export default async function JouerEtape({ searchParams }: { searchParams: Promi
   return (
     <>
       <main className="page page-creole-enfant">
+        <Link href="/nouveau/enfants/creole" className="retour"><span aria-hidden="true">←</span> Le chemin</Link>
         <CreoleEnfant themeDepart={theme} />
       </main>
       <NavBas />

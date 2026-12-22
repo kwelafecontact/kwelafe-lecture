@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contexte } from "@/lib/contexte";
+import { retourSur } from "@/lib/v2/retour";
 import { CATEGORIES_ESPACE, cartesDe, nouveautes, encoreDesJeux } from "@/lib/jeux/espace";
 import { SCENE_JEUX, SCENE_DEFAUT, COULEURS, dernierJeu } from "@/lib/v2/scenes";
 import { fiche } from "@/lib/jeux/catalogue";
@@ -12,8 +13,9 @@ import IcoV2 from "@/components/v2/IcoV2";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jeux · Kwélafé" };
 
-export default async function PortailJeux() {
+export default async function PortailJeux({ searchParams }: { searchParams: Promise<{ retour?: string }> }) {
   const { session } = await contexte();
+  const retour = retourSur((await searchParams).retour, "/nouveau");
   const admin = !!session.admin;
   const neufs = nouveautes(admin, 4);
   const encore = encoreDesJeux(admin);
@@ -32,10 +34,10 @@ export default async function PortailJeux() {
   return (
     <>
       <HeroSection photo="/kwelafe/lieux-photos/volcan.webp" ton="braise" surtitre="LE PLAISIR DE JOUER"
-        titre="Kwélafé Studio" sous="Touche l'écran : le volcan s'éveille." retour="/nouveau"
+        titre="Kwélafé Studio" sous="Touche l'écran : le volcan s'éveille." retour={retour}
         avatar={undefined} />
       <iframe className="v2-studio-cadre" src={url} title="Kwélafé Studio" allow="fullscreen; autoplay; accelerometer; gyroscope" />
-      <BarreBasse ici="/nouveau/jeux" />
+      <BarreBasse ici={retour === "/nouveau/enfants" ? "/nouveau/enfants" : "/nouveau/jeux"} />
     </>
   );
 }
