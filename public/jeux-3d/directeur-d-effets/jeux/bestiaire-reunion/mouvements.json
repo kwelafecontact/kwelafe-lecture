@@ -94,5 +94,287 @@
    "source": "Al Kindi et al. 2003",
    "modele": "nageoires arrière l'une après l'autre"
   }
+ ],
+ "tectec": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "13,2 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "13,2 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "6,5 m/s"
+  },
+  {
+   "geste": "sauts au sol",
+   "valeur": "saute les deux pattes ensemble",
+   "espece": "repère",
+   "methode": "longueur de saut réglée à l'œil",
+   "source": "aucune mesure",
+   "modele": "7,5 cm par saut"
+  }
+ ],
+ "vierge": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "10,9 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "10,9 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "6 m/s"
+  }
+ ],
+ "tuit-tuit": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "9,7 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "9,7 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "7 m/s"
+  }
+ ],
+ "merle": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "9,7 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "9,7 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "8,5 m/s"
+  }
+ ],
+ "oiseau-blanc": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "14,8 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "14,8 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "5,5 m/s"
+  },
+  {
+   "geste": "sauts au sol",
+   "valeur": "saute les deux pattes ensemble",
+   "espece": "repère",
+   "methode": "longueur de saut réglée à l'œil",
+   "source": "aucune mesure",
+   "modele": "5,5 cm par saut"
+  }
+ ],
+ "oiseau-vert": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "14,4 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "14,4 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "6 m/s"
+  }
+ ],
+ "hirondelle": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "9,1 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "9,1 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "9 m/s"
+  }
+ ],
+ "salangane": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "9 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "9 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "10 m/s"
+  }
+ ],
+ "paille-en-queue": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "5,1 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "5,1 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "10,5 m/s"
+  },
+  {
+   "geste": "plongeon",
+   "valeur": "15 à 20 m et plus",
+   "espece": "paille-en-queue",
+   "methode": "publication",
+   "source": "Faune-Réunion, août 2025 ; SEOR",
+   "modele": "18 m"
+  }
+ ],
+ "petrel-barau": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "4,5 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "4,5 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "12,5 m/s"
+  }
+ ],
+ "timize": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "4,6 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "4,6 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "11 m/s"
+  }
+ ],
+ "butor": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "6 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "6 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "8,5 m/s"
+  },
+  {
+   "geste": "marche au sol",
+   "valeur": "calcul",
+   "espece": "calcul pour la hauteur de sa patte",
+   "methode": "similitude dynamique, comme le papangue",
+   "source": "Alexander 1976",
+   "modele": "0,3 m/s"
+  }
+ ],
+ "poule-d-eau": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "9,7 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile de la fiche ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "9,7 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "8 m/s"
+  },
+  {
+   "geste": "marche au sol",
+   "valeur": "calcul",
+   "espece": "calcul pour la hauteur de sa patte",
+   "methode": "similitude dynamique, comme le papangue",
+   "source": "Alexander 1976",
+   "modele": "0,38 m/s"
+  },
+  {
+   "geste": "nage",
+   "valeur": "la tête hoche à chaque coup de patte",
+   "espece": "même espèce",
+   "methode": "description, vitesse en repère",
+   "source": "Cahiers d'habitats Oiseaux, MNHN",
+   "modele": "0,32 m/s"
+  }
  ]
 }

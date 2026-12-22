@@ -33,7 +33,7 @@ h2{font-size:15px;margin:20px 0 8px;font-weight:700;color:var(--foret)}h2:first-
 .c:disabled{opacity:.45;cursor:default}
 .gestes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .gestes .c{min-height:48px}.gestes .c.propre::after{content:"lui seul";display:block;font-size:11px;color:var(--letchi);margin-top:2px}.gestes .c.on.propre::after{color:#ffd9a0}
-.espece{flex:1 1 104px;min-height:58px}.espece small{display:block;font-size:11.5px;opacity:.75;margin-top:2px}
+.lieu{width:100%}h3{font-size:12.5px;font-weight:600;color:var(--doux);margin:4px 0 5px}.lieu .c{min-height:44px}
 label.curseur{display:block;font-size:13.5px;margin:10px 0 2px}label.curseur output{float:right;font-variant-numeric:tabular-nums;color:var(--doux)}
 input[type=range]{width:100%;accent-color:var(--foret);height:30px;margin:0}
 p{margin:6px 0;font-size:14px;line-height:1.45}.petit{font-size:12.5px;color:var(--doux)}
@@ -80,7 +80,7 @@ footer{margin-top:16px;font-size:12.5px;color:var(--doux);line-height:1.5}a{colo
   <details><summary>Les sons</summary><ul id="sons"></ul></details>
   <details><summary>Sources</summary><ul id="sources"></ul></details>
   <details><summary>Photos observées, auteurs et licences</summary><ul id="photos"></ul></details>
-  <footer>Chaque valeur est une <span class="p" style="margin-left:0">source</span> publiée, un <span class="p repere">repère</span> encore incertain ou un <span class="p calcul">calcul</span>. Labo du Directeur d'effets KwFX, version 1.1 non stable, non testé sur iPhone ni iPad. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
+  <footer>Chaque valeur est une <span class="p" style="margin-left:0">source</span> publiée, un <span class="p repere">repère</span> encore incertain ou un <span class="p calcul">calcul</span>. Labo du Directeur d'effets KwFX, version 1.2 non stable, non testé sur iPhone ni iPad. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
  </aside>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -91,7 +91,9 @@ footer{margin-top:16px;font-size:12.5px;color:var(--doux);line-height:1.5}a{colo
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-meteo.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-bestiaire.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-bestiaire-oiseaux.js"></script>
 <script src="fiches.js"></script>
+<script src="fiches-oiseaux.js"></script>
 <script type="module" src="labo.js"></script>
 </body>
 </html>
