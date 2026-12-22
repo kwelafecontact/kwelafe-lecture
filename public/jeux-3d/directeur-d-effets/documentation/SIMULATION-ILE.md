@@ -1,6 +1,73 @@
-# Simulation de l'île (16 décembre 2026)
+# Simulation de l'île
 
-Outil `jeux/simulation-ile/index.html` (pas un jeu : aucune règle, ni score, ni niveaux). C'est la carte 3D de La Réunion (`jeux/carte-3d-reunion/`, dont elle relit les données par `../carte-3d-reunion/`) avec un panneau « Simulation » : on coche Cyclone et/ou Éruption, on démarre, on règle la vitesse (1, 6 ou 24 h par seconde) et la date de l'année. Aucun moteur modifié.
+La Simulation a deux pages :
+- **Un vrai jour de La Réunion** (`jeux/simulation-ile/index.html`, 22 décembre 2026) : neuf jours rejoués heure par heure et comparés aux mesures ;
+- **Se promener sur l'île** (`jeux/simulation-ile/promenade.html`) : l'ancienne page, vue de près (kaz, habitants, marche, faune, secours). Sa notice est plus bas.
+
+Ce sont des outils pour comprendre, pas des jeux : ni score, ni récompense, ni voix. Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+
+## Un vrai jour de La Réunion
+
+Demande de KWélafé : la qualité des labos « Mer et houle » et « Volcan et lave » dans la Simulation, en branchant la météo, la lave, la houle et les ombres de l'île déjà faites, et en suivant le guide des paysages.
+
+### Ce qu'on peut rejouer
+
+| Jour | Ce qui est donné | Ce qui est calculé |
+|---|---|---|
+| Cyclones Garance (2025), Belal (2024), Gamède (2007), Dina (2002) | trajectoire, vent et pression officiels | vent et pluie sur le relief, rivières, radiers et éboulis, communes isolées, courant, vagues |
+| Éruption d'avril 2007 | lieu, altitude et heure de la fissure, volume | la coulée, la route, la mer |
+| Éruption de février 2026 | lieu, dates, débits (fourchette) | la coulée et la route |
+| Houle australe de mai 2007 | hauteur, période et direction au large | ce qui arrive sur chaque côte |
+| Un jour d'alizé, un après-midi d'été | le type de temps | vent, nuages, pluie, brise, ombre des remparts |
+
+### Comment
+
+- `KwFX_SIMULATION` 1.0 (`kwelafe-fx-simulation.js`, option `simulation` du Cœur) : tout le calcul, testé sous Node. Une seule horloge, on peut reculer.
+- Nuages, pluie et relief : `KwFX_METEO_ILE` 1.1. Lave : `KwFX_LAVE` 1.1 (`posee: true`). Soleil et ombre des remparts : `KwFX_OMBRES_ILE`. Lumière : `KwFX_CHAINE`.
+- Les couleurs du sol suivent `KwFX_PAYSAGES` : remparts gris plissés et verts, îlets clairs au fond des cirques, cimes serrées, pâturages puis fourrés olive, gravier et rouille de la Plaine des Sables, galets plus larges que l'eau (`outils/kwfx-meteo-ile/fabriquer-sol.py`, image partagée avec le labo Météo).
+- La lave est calculée à l'avance (`outils/kwfx-simulation/laves.cjs`, une minute) et rangée dans `laves.js` : la page n'attend pas et l'histoire se parcourt dans les deux sens.
+- `outils/kwfx-simulation/caler.cjs` montre l'écart aux mesures et cherche un meilleur réglage. `outils/kwfx-simulation/trajectoires.py` relit les trajectoires officielles.
+
+### Le calcul face aux mesures
+
+| Contrôle | Mesuré | Calculé |
+|---|---|---|
+| Garance, pluie totale (7 lieux) | | 19 % d'écart moyen |
+| Belal, pluie totale (14 lieux) | | 24 % d'écart moyen |
+| Garance et Belal, rafales | | 11 % et 7 % d'écart moyen |
+| Dina, rafale au Maïdo (à l'aveugle) | 277 km/h | 276 km/h |
+| Dina, pluie à la Plaine des Chicots (à l'aveugle) | 2 036 mm | 790 mm, bien trop peu |
+| Gamède, rivière Saint-Étienne | pont tombé le 25 février | première pointe de crue le 25 février au matin |
+| Belal, vagues au large | 7,3 m | 7,7 m |
+| Garance, vagues au large | plus de 9 m | 6,9 m, trop peu |
+| Avril 2007, route coupée | 15 h 30 | 15 h 24 |
+| Avril 2007, mer atteinte | 21 h 25 | 19 h 48 |
+| Avril 2007, largeur au bord de la mer | 1,8 km | 3,6 km, deux fois trop |
+| Février 2026, route coupée (à l'aveugle) | 13 mars | 17 mars |
+| Février 2026, mer atteinte (à l'aveugle) | 16 mars | jamais : la coulée s'arrête après la route |
+
+Garance et Belal ont servi au réglage du vent et de la pluie, avril 2007 au réglage de la lave. Gamède : la quantité totale de pluie est multipliée pour tomber sur les mesures (sans cela, trois fois trop peu d'eau), seule la répartition sur l'île est calculée.
+
+### Limites
+
+- Modèle simple, pas une prévision. En cas de danger, seules comptent la vigilance de Météo-France, l'Observatoire volcanologique et la préfecture ; la page le rappelle.
+- Repères : seuils des radiers et des éboulis, débit de la lave heure par heure, réparation du courant, heures du début des alertes marquées « à confirmer », hauteurs de la houle de 2007 entre les heures mesurées. Pour Gamède, le calcul isole sans doute trop de communes.
+- Pas de carte du fond de la mer : la houle ne tourne pas autour des caps et ne se lève pas sur les hauts-fonds. Le relief des vagues est renforcé cinq fois pour se voir d'avion ; leur longueur et leur direction sont vraies.
+- Pas de tunnels de lave. L'éruption de 2026 en montre le besoin.
+- Le jour d'alizé et l'après-midi d'été sont des jours types, pas des jours réels.
+- Aucun chiffre de fluidité ; le son n'a pas été écouté ; réalisme jugé à l'œil sur captures.
+
+### Sources
+
+Trajectoires : Météo-France La Réunion, data.gouv.fr (Licence Ouverte 2.0). Pluies, rafales, vagues et courant : Météo-France, DEAL Réunion, préfecture, EDF (détail dans la page, jour par jour). Pluie d'un cyclone : Tuleya et al. 2007 ; pluie de relief : Smith et Barstad 2004 ; vagues : Hsu et al. (NOAA). Avril 2007 : Fournaise.info, fiche de L. Michon (Université de La Réunion, HAL), Bachèlery et al. 2010, Rhéty et al. 2017. Février 2026 : bulletins de l'OVPF-IPGP, Imaz Press Réunion. Houle de mai 2007 : fiche de la DEAL Réunion, Agence spatiale européenne, rapport publié sur vie-publique.fr. Relief Terrarium, routes OpenStreetMap, rivières TCO.
+
+### Essais
+
+`node --test tests/kwfx-simulation.test.cjs` ; `node tests/kwfx-simulation-browser.cjs` (neuf jours, trois formats, contrôle d'interface de l'iPhone et de l'iPad) ; `python3 tests/directeur-ile-browser.py <paquet>`. Réglages d'adresse : `?episode=belal&t=60&vue=ile&lumiere=nuit&qualite=0|1|2&chaine=0&pause=1`.
+
+## Se promener sur l'île (ancienne page)
+
+Outil `jeux/simulation-ile/promenade.html` (pas un jeu : aucune règle, ni score, ni niveaux). C'est la carte 3D de La Réunion (`jeux/carte-3d-reunion/`, dont elle relit les données par `../carte-3d-reunion/`) avec un panneau « Simulation » : on coche Cyclone et/ou Éruption, on démarre, on règle la vitesse (1, 6 ou 24 h par seconde) et la date de l'année. Aucun moteur modifié.
 
 ## Ce qui est simulé
 - **Météo et cyclone** : cinq scénarios au choix (passage proche par l'ouest, frappe directe, frôlement par le sud, passage lointain au nord, tempête lente à frappe directe), chacun avec sa trajectoire, sa durée, son vent maximal et sa pluie. Phases : aucune alerte, pré-alerte cyclonique, alerte orange, rouge, violette, puis sauvegarde. Vent, pluie sur 24 h, rivières qui gonflent, spirale de nuages.
@@ -60,7 +127,7 @@ Mesure par `__vieAudit(S)` et `__fauneAudit()` : bateaux (3 points de coque, 60 
 - Limites : avions et oiseaux volent sans contrôle de collision avec les arbres ; les bateaux ne s'évitent pas entre eux ; la taille des animaux grandit avec le zoom, contrôlée seulement à l'échelle 1 (avions aussi à 3). Non Stable, non testé sur iPhone/iPad.
 
 ## Mer et lagon vivants (17 décembre 2026)
-Case « Mer et lagon » dans `jeux/simulation-ile/index.html`. La mer n'est plus un plan presque transparent : une carte de distance à la côte (calculée au chargement depuis le relief, pas de bathymétrie réelle) donne la teinte (turquoise près du rivage, bleu profond au large), la houle qui avance vers la côte, l'écume du rivage et, sur la côte ouest (Saint-Gilles à Saint-Leu, plus un petit secteur à l'Étang-Salé), un récif frangeant : lagon clair avec reflets de lumière au fond, crête où la houle déferle. La mer se creuse avec la pluie et le cyclone (`rough`). Près du sol (caméra à moins de 5 unités), des coraux (dômes et branches) et des bancs de poissons sont posés autour du point regardé, dans le lagon seulement. `__mer()` donne l'état. Aucun moteur modifié.
+Case « Mer et lagon » dans `jeux/simulation-ile/promenade.html`. La mer n'est plus un plan presque transparent : une carte de distance à la côte (calculée au chargement depuis le relief, pas de bathymétrie réelle) donne la teinte (turquoise près du rivage, bleu profond au large), la houle qui avance vers la côte, l'écume du rivage et, sur la côte ouest (Saint-Gilles à Saint-Leu, plus un petit secteur à l'Étang-Salé), un récif frangeant : lagon clair avec reflets de lumière au fond, crête où la houle déferle. La mer se creuse avec la pluie et le cyclone (`rough`). Près du sol (caméra à moins de 5 unités), des coraux (dômes et branches) et des bancs de poissons sont posés autour du point regardé, dans le lagon seulement. `__mer()` donne l'état. Aucun moteur modifié.
 Limites : les emprises du récif et la largeur du lagon sont des repères posés à la main, pas des données mesurées ; coraux et poissons sont des formes simples sans espèce identifiée ; mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad. Non Stable.
 
 ## Causes et effets entre les systèmes (17 décembre 2026)
@@ -162,7 +229,7 @@ Module `jeux/simulation-ile/humain.js` (pur, testable sous Node) branché dans l
 
 **Kaz** (module `jeux/simulation-ile/kaz.js`, pur, testable sous Node). Contrôle fait sur 1 667 kaz dans les fenêtres de 9 communes : 43 paires qui se chevauchent, 985 qui empiétaient sur une route (la varangue tombait sur la chaussée) et 145 dans une rivière. Le placement refuse maintenant une kaz qui touche une route, une rivière ou une autre kaz (disque de rayon 0,7 × l'échelle, plus 2 m de marge), l'écarte jusqu'à 2,1 fois le décalage habituel ou la pose de l'autre côté, et la supprime sinon (environ 10 % de kaz en moins). Résultat : 0 chevauchement, 0 sur une route, 0 dans une rivière, 0 en mer. Les kaz comptées pour les foyers menacés (`KP`) ne changent pas.
 
-**Rivières** (script `outils/recaler-rivieres.mjs`, `jeux/carte-3d-reunion/rivers.json` refait). Mesure sur le relief réel (`h.png`, écoulement D8 de `hydro.js`) : seuls 44 % des points d'ancienne rivière étaient sur un fond de vallée (canal drainant au moins 5 hectares), 8,2 % des pas remontaient de plus de 3 m, et 10 % des points étaient à plus de 61 m au-dessus du point bas voisin (rivières sur un flanc ou par-dessus un sommet). Chaque tronçon est retracé par un chemin de moindre coût dans un couloir de 10 cellules (≈ 355 m) autour du tracé d'origine : les canaux sont préférés, les montées sont pénalisées (logique de la gravité : l'eau descend), puis lissage et simplification à 5 m. Résultat : 709 tronçons sur 743 retracés (34 gardent leur tracé d'origine), 89,7 % des points sur un canal, 3,7 % de pas qui remontent (2,4 % pour les canaux D8 eux-mêmes), 10 % des points au plus à 33 m au-dessus du point bas voisin (43,7 m pour les canaux D8). Les 141 cascades de `M.falls` (dans `jeux/simulation-ile/index.html` et `jeux/carte-3d-reunion/index.html`) sont ramenées sur le tracé le plus proche : 139 déplacées, médiane 48 m, maximum 317 m. Les radiers (481 maintenant, 610 avant) et les bassins sont recalculés au chargement.
+**Rivières** (script `outils/recaler-rivieres.mjs`, `jeux/carte-3d-reunion/rivers.json` refait). Mesure sur le relief réel (`h.png`, écoulement D8 de `hydro.js`) : seuls 44 % des points d'ancienne rivière étaient sur un fond de vallée (canal drainant au moins 5 hectares), 8,2 % des pas remontaient de plus de 3 m, et 10 % des points étaient à plus de 61 m au-dessus du point bas voisin (rivières sur un flanc ou par-dessus un sommet). Chaque tronçon est retracé par un chemin de moindre coût dans un couloir de 10 cellules (≈ 355 m) autour du tracé d'origine : les canaux sont préférés, les montées sont pénalisées (logique de la gravité : l'eau descend), puis lissage et simplification à 5 m. Résultat : 709 tronçons sur 743 retracés (34 gardent leur tracé d'origine), 89,7 % des points sur un canal, 3,7 % de pas qui remontent (2,4 % pour les canaux D8 eux-mêmes), 10 % des points au plus à 33 m au-dessus du point bas voisin (43,7 m pour les canaux D8). Les 141 cascades de `M.falls` (dans `jeux/simulation-ile/promenade.html` et `jeux/carte-3d-reunion/index.html`) sont ramenées sur le tracé le plus proche : 139 déplacées, médiane 48 m, maximum 317 m. Les radiers (481 maintenant, 610 avant) et les bassins sont recalculés au chargement.
 
 **Limites** : le relief de `h.png` a une cellule de 36 m, donc un fond de vallée plus étroit n'est pas résolu ; le retraçage suit le relief, pas un géoréférencement officiel (le calage d'origine avait déjà un écart médian de 110 m) ; 34 tronçons (ravines trop petites ou trop éloignées d'un canal) gardent leur tracé d'origine ; les cascades suivent le tracé le plus proche, pas la hauteur réelle de la chute ; `jeux/papang-news/carte-sim-data.js` (autre jeu, données générées par `outils/papang-carte-sim/build.py`) n'est pas régénéré. L'épaisseur des rubans d'eau n'a pas changé.
 

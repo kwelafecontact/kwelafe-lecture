@@ -1774,9 +1774,49 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
 </section>
 <section class="band" id="ileSimu">
   <h2>Simulation de l’île</h2>
-  <p class="sous">La même carte, vivante : cyclone par phases d’alerte, coulée de lave qui suit la pente, bassins versants, crues, routes coupées, saisons de la faune. C’est un outil pour comprendre, pas un jeu. Le modèle est simplifié et ses réglages sont des repères.</p>
+  <p class="sous">Des jours qui ont vraiment eu lieu, rejoués heure par heure sur le vrai relief : le cyclone suit sa trajectoire officielle, la lave descend jusqu’à la route, la grande houle frappe la côte. Vent, pluie, rivières, routes, courant et vagues sont calculés, puis mis à côté des mesures, y compris quand le calcul se trompe. C’est un outil pour comprendre, pas un jeu ni une prévision.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-si="garance">Garance, 2025</button>
+    <button class="b" type="button" data-si="belal">Belal, 2024</button>
+    <button class="b" type="button" data-si="gamede">Gamède, 2007</button>
+    <button class="b" type="button" data-si="dina">Dina, 2002</button>
+    <button class="b" type="button" data-si="avril2007">Éruption, avril 2007</button>
+    <button class="b" type="button" data-si="fevrier2026">Éruption, février 2026</button>
+    <button class="b" type="button" data-si="houle2007">Houle australe, mai 2007</button>
+    <button class="b" type="button" data-si="alize">Un jour d’alizé</button>
+    <button class="b" type="button" data-si="ete">L’orage d’été</button>
+    <button class="b" type="button" data-si-v="espace">Vue : depuis l’espace</button>
+    <button class="b" type="button" data-si-v="ile">Vue : toute l’île</button>
+    <button class="b" type="button" data-si-v="tremblet">Vue : Grand Brûlé</button>
+    <button class="b" type="button" data-si-v="ouest">Vue : côte ouest et sud</button>
+    <button class="b" type="button" id="simuJouer">Lecture</button>
+    <span id="simuEtat" class="note" aria-live="polite"></span>
+  </div>
   <iframe id="ileSimuCadre" data-src="jeux/simulation-ile/index.html" title="Simulation de l’île" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
-  <p class="sous"><a href="jeux/simulation-ile/index.html">Ouvrir la simulation en plein écran</a> · <a href="documentation/SIMULATION-ILE.md">Mode d’emploi et limites</a></p>
+  <p class="sous"><a href="jeux/simulation-ile/index.html">Ouvrir la simulation en plein écran</a> · <a href="jeux/simulation-ile/promenade.html">Se promener sur l’île</a> · <a href="documentation/SIMULATION-ILE.md">Mode d’emploi et limites</a></p>
+  <pre id="simuCode">// kwelafe-fx-simulation.js chargé (option « simulation » du Cœur), avec le relief, les routes, les rivières et les communes
+const ile = KwFX_SIMULATION.ile({ relief, hydro, crues, routes, rivieres, communes });
+const S = KwFX_SIMULATION.simulation({ ile, hydro, crues });
+await S.preparer('garance');          // toute l’histoire, en une seconde environ
+S.aller(33.5); S.etat();              // avancer ou reculer : alerte, œil, pluie, crues, routes, communes isolées, courant
+S.lieu(0.43, 0.52);                   // un endroit de l’île
+S.controle();                         // le calcul à côté des mesures</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('ileSimuCadre'), et = document.getElementById('simuEtat'), bj = document.getElementById('simuJouer');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwSimulationLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); if (!L) { et.textContent = 'La simulation se charge : fais défiler jusqu’au cadre.'; return; } et.textContent = L.resume(); bj.textContent = L.etat().joue ? 'Pause' : 'Lecture'; }
+    document.querySelectorAll('#ileSimu [data-si],#ileSimu [data-si-v]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.si) { document.querySelectorAll('#ileSimu [data-si]').forEach(function (x) { x.classList.toggle('ok', x === b); }); et.textContent = 'Je rejoue ce jour…'; L.choisir(b.dataset.si).then(dire); }
+        else { L.vue(b.dataset.siV); setTimeout(dire, 300); }
+      });
+    });
+    bj.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.jouer(); dire(); });
+    window.KwDirecteurSimulation = { labo: labo, dire: dire };
+  })();
+  </script>
 </section>
 <section class="band" id="kolam">
   <h2>Kolam : poudre colorée, pétales, feuilles et lampes</h2>
