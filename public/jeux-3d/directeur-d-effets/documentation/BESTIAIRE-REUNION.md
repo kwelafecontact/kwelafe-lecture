@@ -86,6 +86,10 @@ Module `kwelafe-fx-bestiaire-mer.js` (`KwFX_BESTIAIRE_MER`, option `bestiaire-me
 - La baleine ne mange pas à La Réunion : le labo ne la montre jamais en train de se nourrir. Aucun lieu précis pour les espèces protégées. Le fond est plus proche que dans la réalité, et les groupes sont plus petits : quelques dauphins au lieu d'une soixantaine.
 - Dix-huit sons fabriqués avec ElevenLabs, mesurés et **pas écoutés**. Le chant de la baleine et les sifflements sont inventés : ne pas s'en servir pour apprendre un chant ou reconnaître une espèce.
 
+## Le merle Maurice (22 décembre 2026)
+
+Quatorzième oiseau, ajouté pour le labo Plantes : *Pycnonotus jocosus*, bulbul orphée. Modelé dans Blender (`outils/bestiaire-blender/avifaune.py`, `merle_maurice`) d'après neuf photos prises à La Réunion, créditées dans `references.json`. Sa fiche dit qu'il a été introduit depuis l'île Maurice en 1972, qu'il est envahissant et qu'il menace le merle péi. Trois gestes de plus : manger des fruits sur l'arbre, manger les fruits tombés, emporter une graine plus loin (`monde.semer`). Il prend des oisillons, d'après la SEOR : la fiche le dit, le labo ne le montre pas. Il n'a pas de voix : aucun son n'a été fabriqué pour lui. Aile, queue et attitude de la huppe sont des repères à valider.
+
 ## Le corps
 
 - Tout est modelé dans Blender 5.3 (`outils/bestiaire-blender/`, un script par espèce, `.blend` gardés dans `blend/`), le GLB est tiré du `.blend`, puis allégé (`alleger.cjs` : quantification et textures en webp). Reconstruire : `bash outils/bestiaire-blender/tout.sh <sortie> <blend>`, `python3 decor.py <sortie> <blend>`, `node alleger.cjs <dossier>`.

@@ -5348,5 +5348,70 @@
    "licence": "CC BY-NC, observée seulement",
    "lieu": ""
   }
+ ],
+ "merle-maurice": [
+  {
+   "vue": "Merle Maurice, photo 1",
+   "page": "https://www.gbif.org/occurrence/5205999767",
+   "auteur": "Justin Philbois",
+   "licence": "CC0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 2",
+   "page": "https://www.gbif.org/occurrence/5205999767",
+   "auteur": "Justin Philbois",
+   "licence": "CC0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 3",
+   "page": "https://www.gbif.org/occurrence/5230811036",
+   "auteur": "Denis",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 4",
+   "page": "https://www.gbif.org/occurrence/5292158899",
+   "auteur": "Jenni Ly",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 5",
+   "page": "https://www.gbif.org/occurrence/5292158899",
+   "auteur": "Jenni Ly",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 6, letchis au sol",
+   "page": "https://www.gbif.org/occurrence/6412999360",
+   "auteur": "Clémenceau Lauret",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 7, letchis au sol",
+   "page": "https://www.gbif.org/occurrence/6412999360",
+   "auteur": "Clémenceau Lauret",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 8, letchis au sol",
+   "page": "https://www.gbif.org/occurrence/6412999360",
+   "auteur": "Clémenceau Lauret",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Merle Maurice, photo 9",
+   "page": "https://www.gbif.org/occurrence/4935654399",
+   "auteur": "Jenni Ly",
+   "licence": "CC BY 4.0, observée seulement",
+   "lieu": "La Réunion"
+  }
  ]
 }

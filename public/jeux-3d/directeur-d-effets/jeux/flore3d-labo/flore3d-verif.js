@@ -67,6 +67,7 @@
   EXIGENCES['bl:rosedouard'] = JSON.parse(JSON.stringify(EXIGENCES.roseedouard));
   EXIGENCES['bl:rosedouardjeu'] = JSON.parse(JSON.stringify(EXIGENCES.roseedouard));
   if (EXIGENCES.hortensia) EXIGENCES['bl:hortensia'] = JSON.parse(JSON.stringify(EXIGENCES.hortensia));
+  /* (les trois frangipaniers Blender d'avant sont remplacés par les plantes vivantes) */
   ['bl:blanc','bl:rose','bl:pourpre'].forEach(function (k) { EXIGENCES[k] = JSON.parse(JSON.stringify(EXIGENCES.frangipanier)); EXIGENCES[k].fleurs = { classes: k === 'bl:blanc' ? ['blanc', 'jaune'] : ['rose', 'rouge'], min: 0.01, nom: k === 'bl:blanc' ? 'blanches et jaunes' : 'roses ou rouges' }; EXIGENCES[k].ratio = [0.5, 2.6]; });
   function pct(x) { return Math.round(x * 100) + ' %'; }
   function controles(id, espece, m, vues, flAllumees, audit) {
@@ -99,6 +100,7 @@
     var on = document.getElementById('onglets'); if (!on || document.getElementById('verif')) return;
     var b3 = el('button', { id: 'o3', type: 'button' }, 'Vérifier'); on.appendChild(b3);
     var css = el('style', null, '#verif{display:none;flex:1;min-height:0;overflow:auto;padding:10px;background:#fff;gap:10px;flex-direction:column;font-size:13px}#verif.on{display:flex}#verif .rang{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#verif button{font-size:15px;padding:10px 16px;border-radius:10px;border:0;background:#2f6b3a;color:#fff;min-height:44px}#verif button.sec{background:#6b6a5a}#verif .vignettes{display:flex;flex-wrap:wrap;gap:8px}#verif .vignettes figure{margin:0;font-size:11px;text-align:center}#verif .vignettes canvas,#verif .vignettes img{width:150px;height:110px;object-fit:contain;background:#dfe9e0;border-radius:8px;border:1px solid #c9c4b0}#verif ul{list-style:none;margin:0;padding:0}#verif li{padding:6px 8px;border-radius:8px;margin:3px 0;background:#eef5ee}#verif li.non{background:#fbe8d8}#verif li.grave.non{background:#f8d4d0}#verif li b{display:inline-block;min-width:1.4em}#verif table{border-collapse:collapse;font-size:12px}#verif td,#verif th{border:1px solid #d6d2bf;padding:3px 7px;text-align:right}#verif th:first-child,#verif td:first-child{text-align:left}#verif .note{color:#6b6a5a;font-size:12px}#verif .bilan{font-size:15px;font-weight:700}');
+    css.innerHTML += '#vVif{font-size:15px;line-height:1.5;max-width:860px}#vVif h2{font-size:19px;margin:4px 0}#vVif h3{font-size:16px;margin:18px 0 6px}#vVif p{margin:6px 0}#vVif table{border-collapse:collapse;width:100%;font-size:14px}#vVif th,#vVif td{text-align:left;vertical-align:top;padding:7px 6px;border-bottom:1px solid #d9d4be}#vVif .src{font-size:12.5px;color:#4a5548}#vVif .src a{color:#1c5b7a}#vVif .bon{color:#1a4a22;font-weight:700}#vVif .faux{color:#8f2a12;font-weight:700}#vVif .petit{font-size:13px;color:#4a5548}#vVif .contour{width:230px;height:310px;background:#f4f1e8;border-radius:10px;display:block}#vVif .pastille{width:110px;height:56px;border-radius:10px}#vVif .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#vVif figure{margin:0}#vVif figure div{aspect-ratio:4/3;border-radius:10px}#vVif figcaption{font-size:13px;margin-top:4px}';
     document.head.appendChild(css);
     var p = el('div', { id: 'verif' }, '<div class="note">Vérificateur automatique : il mesure la plante affichée et la compare à ce qu\'on attend (forme, feuillage, tronc, fleurs, budget de triangles). Ce sont des règles écrites et une mesure d\'image, pas un modèle de langage. Les photos restent dans la page.</div>' +
       '<div class="rang"><button id="vGo" type="button">Vérifier cette plante</button><label class="sec" style="display:flex;gap:6px;align-items:center">Photos de référence <input id="vPhotos" type="file" accept="image/*" multiple></label><button class="sec" id="vCopier" type="button">Copier le rapport</button><span id="vEtat" aria-live="polite"></span></div>' +
@@ -107,6 +109,10 @@
     var cop = document.getElementById('copie');
     function montrer(v) {
       p.classList.toggle('on', v);
+      /* plante vivante : tableau vrai / modèle / écart (labo-vivant.js) à la place des intervalles larges */
+      var L = window.KwPlantesLabo, vif = !!(v && L && L.actif), z = document.getElementById('vVif'); if (!z) { z = el('div', { id: 'vVif' }); p.appendChild(z); }
+      [].forEach.call(p.children, function (c) { if (c !== z) c.style.display = vif ? 'none' : ''; }); z.style.display = vif ? '' : 'none'; if (vif) L.verifier(z);
+      var co = document.getElementById('corps'); if (co) co.style.display = v ? 'none' : ''; if (!v) { document.getElementById('zone').style.display = ''; document.getElementById('bar').style.display = ''; }
       if (v) { document.getElementById('bar').style.display = 'none'; document.getElementById('zone').style.display = 'none'; if (cop) cop.classList.remove('on'); document.getElementById('o1').classList.remove('on'); document.getElementById('o2').classList.remove('on'); }
       b3.classList.toggle('on', v);
     }

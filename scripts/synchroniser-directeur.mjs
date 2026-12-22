@@ -4,6 +4,7 @@
 // et tout fichier de plus de 20 Mo (limite des fichiers du site). Garde vignette.webp et ce qui n'existe que sur le site.
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const studio = process.argv[2] || "../kwelafe-game-studio";
 const src = path.join(studio, "directeur-v1"), dst = path.join("public", "jeux-3d", "directeur-d-effets");
@@ -26,7 +27,13 @@ const marcher = (rel) => {
   }
 };
 marcher("");
-// Un labo du Directeur se sert d'un fichier des Labos péi (dossier écarté plus haut) : la flamme et la vapeur de la cuisine.
-for (const r of ["jeux/labos-pei/etabli-feu.js"]) { const x = path.join(src, r), y = path.join(dst, r); if (fs.existsSync(x) && !(fs.existsSync(y) && fs.readFileSync(y).equals(fs.readFileSync(x)))) { fs.mkdirSync(path.dirname(y), { recursive: true }); fs.copyFileSync(x, y); copies++; } }
+// Des labos du Directeur se servent de fichiers des Labos péi (dossier écarté plus haut, il est publié à part) : la flamme de la cuisine, l'alambic du feu de bois,
+// l'établi, les fiches et les modèles du géranium et du sucre de Bourbon. L'outil du Studio sait lesquels : on ne copie que ceux-là.
+const { liste } = createRequire(import.meta.url)(path.resolve(studio, "outils/directeur-paquet.cjs"));
+for (const [r, de] of liste().fichiers.filter(([a]) => a.startsWith("jeux/labos-pei/"))) {
+  const x = path.join(studio, de), y = path.join(dst, r);
+  if (fs.existsSync(y) && fs.readFileSync(y).equals(fs.readFileSync(x))) { inchanges++; continue; }
+  fs.mkdirSync(path.dirname(y), { recursive: true }); fs.copyFileSync(x, y); copies++;
+}
 console.log(`Directeur : ${copies} fichier(s) mis à jour, ${inchanges} déjà identiques.`);
 if (trop.length) console.log("Laissés de côté (trop gros) :\n  " + trop.join("\n  "));
