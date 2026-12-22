@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Lave : volcan et coulée de lave</title>
+<style>
+  :root { color-scheme: dark; --fond: #100d0c; --carte: #1c1614; --trait: #3a2c26; --texte: #f6efe9; --doux: #c2b1a6; --feu: #ff7a3a; --braise: #ffb347; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0a0807; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(16, 12, 10, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 7px 13px; border-radius: 999px; background: rgba(16, 12, 10, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #2a201c; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 42px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #5a2a12; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 78px minmax(0, 1fr) 66px; align-items: center; gap: 8px; margin: 7px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 30px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; min-height: 30px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #15100e; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #a8958a; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0d0a09; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="bandeau" aria-live="polite"></div><div id="aide">Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.</div></div>
+  <div id="panneau">
+    <h1>Volcan et lave</h1>
+    <p class="intro">Le vrai relief du Piton de la Fournaise, de l'Enclos jusqu'à la mer. La lave suit la pente, se couvre d'une croûte, fige et devient du sol.</p>
+    <div class="grille" id="scenarios">
+      <button type="button" data-sc="fissure">Fissure dans l'Enclos</button>
+      <button type="button" data-sc="fontaine">Fontaine de lave</button>
+      <button type="button" data-sc="mer">Jusqu'à la mer</button>
+      <button type="button" data-sc="nuit">Nuit rouge</button>
+      <button type="button" data-sc="pluie">Sous la pluie</button>
+      <button type="button" data-sc="fige">Après l'éruption</button>
+    </div>
+    <div class="reg"><label for="debit">Débit</label><input id="debit" type="range" min="0" max="150" step="5" value="45"><output id="vDebit"></output></div>
+    <div class="reg"><label for="fluidite">Fluidité</label><input id="fluidite" type="range" min="0.3" max="1" step="0.05" value="0.7"><output id="vFluidite"></output></div>
+    <div class="reg"><label for="pluie">Pluie</label><input id="pluie" type="range" min="0" max="1" step="0.05" value="0"><output id="vPluie"></output></div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5" max="22" step="0.25" value="15"><output id="vHeure"></output></div>
+    <div class="reg"><label for="temps">Temps</label><input id="temps" type="range" min="0" max="300" step="10" value="90"><output id="vTemps"></output></div>
+    <div class="grille" style="margin-top:10px">
+      <button type="button" data-vue="ensemble">Vue d'ensemble</button>
+      <button type="button" data-vue="bouche">Près de la bouche</button>
+      <button type="button" data-vue="front">Au front de la coulée</button>
+      <button type="button" id="bArreter">Arrêter l'éruption</button>
+      <button type="button" id="bRecommencer">Recommencer</button>
+      <button type="button" id="bCopier">Copier le code</button>
+    </div>
+    <label class="coche"><input type="checkbox" id="panache" checked> Panache de gaz et de cendres</label>
+    <label class="coche"><input type="checkbox" id="vitre"> Vitre de l'écran : cendre, chaleur, pluie</label>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">Chargement du relief…</div>
+    <p id="repere">Repères seulement : débits, vitesses et refroidissement ne sont calés sur aucune éruption réelle. Ce n'est pas un outil de prévision. En cas d'éruption, seules les consignes de la préfecture et de l'Observatoire volcanologique comptent.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../kwfx-vitre-labo/kwelafe-fx-vitre.js"></script>
+<script src="relief-fournaise.js"></script>
+<script src="kwelafe-fx-lave.js"></script>
+<script type="module">
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const REG = ['debit', 'fluidite', 'pluie', 'heure', 'temps'];
+const E = { sc: null, t: 0, pret: false, acc: 0, vue: 'ensemble', qualite: Q.get('qualite') || 'auto', images: 0, erreur: null };
+/* x et y en points du relief (440 x 300, le sommet est en 110, 150 ; la mer est à l'est). Les emplacements sont des exemples, pas des éruptions passées. */
+const SC = {
+  fissure:  { x: 176, y: 152, fissure: { dx: 0.5, dy: 1, n: 6 }, debit: 45, fluidite: 0.7, pluie: 0, heure: 15, temps: 90, vue: 'ensemble', avance: 10 },
+  fontaine: { x: 168, y: 140, debit: 75, fluidite: 0.8, pluie: 0, heure: 18.1, temps: 40, vue: 'bouche', avance: 4 },
+  mer:      { x: 292, y: 158, fissure: { dx: 0.3, dy: 1, n: 4 }, debit: 110, fluidite: 0.85, pluie: 0, heure: 17.3, temps: 120, vue: 'ensemble', avance: 22 },
+  nuit:     { x: 196, y: 132, fissure: { dx: 0.6, dy: 1, n: 5 }, debit: 70, fluidite: 0.75, pluie: 0, heure: 20.5, temps: 90, vue: 'ensemble', avance: 16 },
+  pluie:    { x: 182, y: 164, fissure: { dx: 0.5, dy: 1, n: 5 }, debit: 50, fluidite: 0.7, pluie: 0.8, heure: 14.5, temps: 90, vue: 'ensemble', avance: 12, vitre: true },
+  fige:     { x: 180, y: 146, fissure: { dx: 0.5, dy: 1, n: 6 }, debit: 60, fluidite: 0.75, pluie: 0, heure: 9.5, temps: 120, vue: 'front', recul: 2.1, avance: 18, arret: 30 }
+};
+let T3, r3, sc, cam, ctrl, R = null, LV = null, V = null, der = 0, lampeCiel = null, lampeSoleil = null;
+const RL = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE), S = KwFX_LAVE.simulation({ relief: RL });
+const lire = id => +$(id).value;
+function dire(t) { if (E.muet) return; const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 5200); }
+S.sur('route', e => dire('La coulée coupe la route nationale après ' + Math.round(e.heures) + ' heures.'));
+S.sur('mer', e => dire('La lave arrive à la mer après ' + Math.round(e.heures) + ' heures : un panache de vapeur monte.'));
+S.sur('fin', () => dire('L\'éruption est finie. La lave est figée : c\'est de la roche neuve.'));
+
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function ecrire() {
+  $('vDebit').textContent = lire('debit') + ' m³/s'; $('vFluidite').textContent = Math.round(lire('fluidite') * 100) + ' %'; $('vPluie').textContent = Math.round(lire('pluie') * 100) + ' %';
+  const h = lire('heure'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0'); const t = lire('temps'); $('vTemps').textContent = t ? '1 s = ' + (t >= 60 ? (t / 60).toFixed(1).replace('.', ',') + ' h' : t + ' min') : 'en pause';
+}
+/* la lumière du labo : le soleil de l'île selon l'heure, un clair de lune la nuit (repère), et la lueur de la lave qui prend le dessus */
+function lumiere() {
+  const h = lire('heure'), s = window.KwFX_PLATEAU ? KwFX_PLATEAU.soleilDe(h) : { direction: [0.4, 0.7, 0.5], couleur: [1, 0.95, 0.9], intensite: 1, elevation: 50, jour: true };
+  const jour = Math.max(0, Math.min(1, (s.elevation + 2) / 14)), pl = lire('pluie'), couvert = 1 - 0.55 * pl;
+  if (LV) { if (jour > 0.02) LV.soleil(s.direction, s.couleur, 2.9 * s.intensite * couvert); else LV.soleil([-0.45, 0.62, 0.5], [0.55, 0.66, 0.95], 0.16);   /* clair de lune : repère */
+  const c = [0.3 * jour + 0.02, 0.4 * jour + 0.028, 0.56 * jour + 0.05].map(v => v * (0.75 + 0.25 * couvert));
+  LV.ambiance(c, [0.1 * jour + 0.004, 0.085 * jour + 0.004, 0.07 * jour + 0.004]);
+  LV.regler({ gain: (R ? 2.6 : 1) * (1 + 2.2 * (1 - jour)), nuit: 1 - jour, lueur: 0.55 + 0.75 * (1 - jour), mouille: pl, panache: $('panache').checked ? 1 : 0, fumee: [0.5 * jour + 0.05, 0.48 * jour + 0.05, 0.46 * jour + 0.055] }); }
+  if (R) R.regler({ heure: h, nuages: 0.25 + 0.7 * pl });
+  else { sc.background.setRGB(0.32 * jour + 0.01, 0.5 * jour + 0.014, 0.74 * jour + 0.03); if (sc.fog) sc.fog.color.copy(sc.background); lampeSoleil.intensity = 2.6 * s.intensite; lampeSoleil.position.set(s.direction[0] * 300, s.direction[1] * 300, s.direction[2] * 300); lampeCiel.intensity = 0.2 + 1.1 * jour; }
+}
+function regler(q) {
+  if (q) REG.forEach(k => { if (q[k] != null) $(k).value = q[k]; });
+  S.debit(lire('debit')); S.regler({ fluidite: lire('fluidite'), pluie: lire('pluie') }); if (LV) lumiere(); ecrire(); code(); vitre();
+}
+function front() { const C = S.champs, b = S.etat().boite, b0 = S.bouches()[0] || E.bouche; if (b[1] < 0 || !b0) return null; let m = -1, fx = b0.x, fy = b0.y; for (let y = b[2]; y <= b[3]; y++) for (let x = b[0]; x <= b[1]; x++) { const i = y * RL.l + x; if (C.ep[i] > 0.4) { const d = Math.hypot(x - b0.x, y - b0.y); if (d > m) { m = d; fx = x; fy = y; } } } return { x: fx, y: fy }; }
+function vue(n, recul) {
+  E.vue = n; recul = recul || 1; document.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === n));
+  if (!LV) return;                                   /* rendu coupé (?lave=0) : la simulation tourne sans image */
+  const b = S.bouches()[0] || E.bouche || { x: 176, y: 152 }; let cible, oeil;
+  if (n === 'bouche') { cible = LV.monde(b.x, b.y, 40); oeil = LV.monde(b.x + 26, b.y + 15, 0); oeil.y = cible.y + 4.2; }
+  else if (n === 'front') { const f = front() || b; cible = LV.monde(f.x - 4 * recul, f.y, 10); oeil = LV.monde(f.x + 30 * recul, f.y + 14 * recul, 0); oeil.y = cible.y + 5.5 * recul; }
+  else { cible = LV.monde(244, 150, 0); cible.y = 6; oeil = LV.monde(540, 262, 0); oeil.y = 40; }
+  ctrl.target.copy(cible); cam.position.copy(oeil); ctrl.update();
+}
+function scenario(n) {
+  const s = SC[n]; if (!s) return; E.sc = n; E.muet = true; S.recommencer(); E.acc = 0;      /* muet : l'avance rapide du scénario ne pose pas de bandeau */
+  document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === n));
+  regler({ debit: s.debit, fluidite: s.fluidite, pluie: s.pluie, heure: s.heure, temps: s.temps });
+  E.bouche = S.ouvrir({ x: s.x, y: s.y, debit: s.debit, fissure: s.fissure }); if (s.avance) S.avancer(s.avance);
+  if (s.arret) { S.fermer(); S.avancer(s.arret); $('debit').value = 0; ecrire(); }
+  if (s.vitre) $('vitre').checked = true;      /* sous la pluie, les gouttes viennent sur la vitre de l'écran */
+  E.muet = false; clearTimeout(dire.t); $('bandeau').classList.remove('vu');
+  vue(s.vue, s.recul); code(); vitre(); infos();
+}
+function code() {
+  const s = SC[E.sc] || {}, l = ['const R = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE);              // le vrai relief ; KwFX_LAVE.cone() pour un volcan inventé', 'const S = KwFX_LAVE.simulation({ relief: R, fluidite: ' + lire('fluidite') + (lire('pluie') ? ', pluie: ' + lire('pluie') : '') + ' });'];
+  l.push('S.ouvrir({ x: ' + (s.x || 176) + ', y: ' + (s.y || 152) + ', debit: ' + lire('debit') + (s.fissure ? ', fissure: { dx: ' + s.fissure.dx + ', dy: ' + s.fissure.dy + ', n: ' + s.fissure.n + ' }' : '') + ' });');
+  l.push('S.sur(\'route\', e => { /* la coulée coupe la route */ });', 'S.sur(\'mer\', e => { /* la lave arrive à la mer */ });');
+  l.push('const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });', '// dans la boucle du jeu, avant le rendu :', 'S.pas(2);            // 2 minutes d\'éruption', 'V.maj(dt);');
+  $('code').textContent = l.join('\n');
+}
+function infos() {
+  const e = S.etat(), ha = e.surface / 1e4, t = [];
+  t.push(e.pas ? (e.heures < 48 ? Math.round(e.heures) + ' heures' : (e.heures / 24).toFixed(1).replace('.', ',') + ' jours') + ' d\'éruption' : 'Touche la pente pour ouvrir une bouche.');
+  if (e.pas) t.push('Coulée : ' + (e.longueur / 1000).toFixed(1).replace('.', ',') + ' km de long, ' + Math.round(ha) + ' hectares, ' + (e.emis / 1e6).toFixed(1).replace('.', ',') + ' millions de m³ sortis');
+  if (e.pas) t.push((e.bouches ? e.bouches + (e.bouches > 1 ? ' bouches actives' : ' bouche active') : 'Bouches fermées') + (e.route ? ' · route nationale coupée' : '') + (e.mer ? ' · lave à la mer' : ''));
+  if (!LV) t.push('Rendu de la lave coupé (?lave=0) : la simulation tourne, sans image.');
+  const r = LV && LV.etat(); if (r) t.push('Qualité ' + ['légère', 'moyenne', 'belle'][r.qualite] + (R ? ' · chaîne de rendu' : '') + (V && V.actif ? ' · vitre' : ''));
+  $('etat').textContent = t.join('\n');
+}
+/* la vitre de l'écran suit l'éruption : cendre et chaleur près d'une bouche active, gouttes sous la pluie */
+function vitre() {
+  const veut = $('vitre').checked && window.KwFX_VITRE;
+  if (veut && !V) V = KwFX_VITRE.creer({ dans: $('scene'), source: $('c3'), essuyer: false, auto: false });
+  if (!V) return; if (!veut) { V.liberer(); V = null; return; }
+  const actif = S.bouches().length ? Math.min(1, lire('debit') / 80) : 0, pres = E.vue === 'ensemble' ? 0.35 : 1;
+  V.cendre(0.55 * actif * pres).fumee(0.14 * actif * pres).chaleur(0.22 * actif * (E.vue === 'ensemble' ? 0 : 1)).pluie(lire('pluie') * 0.8, { vent: 0.25 }).buee(lire('pluie') * 0.2);
+}
+
+async function monter() {
+  T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5));
+  sc = new T3.Scene(); sc.background = new T3.Color('#6aa0d0'); cam = new T3.PerspectiveCamera(38, 1.6, 0.05, 2400);
+  lampeCiel = new T3.HemisphereLight('#bcd6ff', '#3a2e26', 1.1); lampeSoleil = new T3.DirectionalLight('#fff0d8', 2.4); sc.add(lampeCiel, lampeSoleil);
+  const img = await new Promise(ok => new T3.TextureLoader().load('sol-fournaise.jpg', ok, undefined, () => ok(null)));
+  if (img) { img.colorSpace = T3.SRGBColorSpace; img.flipY = false; img.anisotropy = 4; img.needsUpdate = true; }
+  if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: lire('heure'), lumieres: [lampeCiel, lampeSoleil], sol: false, ombres: false, brume: [70, 640], nuages: 0.25, exposition: 0.3, adaptation: false, profil: ['bas', 'moyen', 'haut'][qualite()], image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false } }); } catch (e) { console.warn('[labo lave] chaîne de rendu indisponible', e); R = null; } }
+  if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 0.76; sc.fog = new T3.Fog(sc.background.getHex(), 70, 640); }
+  LV = KwFX_LAVE.creer({ THREE: T3, scene: sc, relief: RL, simulation: S, sol: img, qualite: qualite() });
+  ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = 0.08; ctrl.maxPolarAngle = Math.PI * 0.487; ctrl.minDistance = 2.5; ctrl.maxDistance = 420; ctrl.zoomSpeed = 0.9;
+  taille();
+}
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (LV) LV.regler({ hauteurEcran: h * r3.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)) }); }
+/* toucher la pente (sans glisser) ouvre une bouche à cet endroit ; quatre bouches au plus, la plus ancienne se ferme */
+let appui = null;
+$('scene').addEventListener('pointerdown', e => { appui = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+$('scene').addEventListener('pointerup', e => {
+  if (!appui || !LV) return; const d = Math.hypot(e.clientX - appui.x, e.clientY - appui.y), dt = performance.now() - appui.t; appui = null; if (d > 7 || dt > 450) return;
+  const r = $('scene').getBoundingClientRect(), ndc = new T3.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)), ray = new T3.Raycaster(); ray.setFromCamera(ndc, cam);
+  const p = LV.pointer(ray.ray.origin, ray.ray.direction); if (p) ouvrir(p.x, p.y, p.mer);
+});
+function ouvrir(x, y, enMer) {
+  if (enMer) { dire('Ici, c\'est la mer. Touche la pente du volcan.'); return null; }
+  const bs = S.bouches(); if (bs.length >= 4) bs[0].actif = false;
+  if (!lire('debit')) { $('debit').value = 45; ecrire(); S.debit(45); }
+  const b = S.ouvrir({ x, y, debit: lire('debit') }); if (b) { E.bouche = b; $('aide').classList.add('vu'); E.sc = null; document.querySelectorAll('[data-sc]').forEach(q => q.setAttribute('aria-pressed', 'false')); code(); vitre(); } return b;
+}
+let tInfos = 0;
+function dessiner(dt) { dt = dt || 0; ctrl.update(); if (LV) LV.maj(dt); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); if (V) V.rendre(dt); E.images++; }
+function boucle(t) {
+  requestAnimationFrame(boucle); if (E.pause) { der = 0; return; }      /* ?pause=1 : la boucle attend, un test ou une capture appelle dessiner() */
+  const dt = der ? Math.min(0.05, (t - der) / 1000) : 0.016; der = t; E.t += dt;
+  E.acc += dt * lire('temps'); let n = Math.min(14, Math.floor(E.acc)); if (n > 0) { E.acc -= n; S.pas(n); } if (E.acc > 20) E.acc = 0;
+  dessiner(dt);
+  tInfos += dt; if (tInfos > 0.5) { tInfos = 0; infos(); }
+}
+REG.forEach(k => $(k).addEventListener('input', () => regler()));
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => scenario(b.dataset.sc)));
+document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => { vue(b.dataset.vue); vitre(); }));
+$('bArreter').addEventListener('click', () => { S.fermer(); $('debit').value = 0; ecrire(); vitre(); dire('Les bouches se ferment. La lave continue un peu, puis fige.'); });
+$('bRecommencer').addEventListener('click', () => { if (E.sc) scenario(E.sc); else { S.recommencer(); E.bouche = null; infos(); } });
+$('bCopier').addEventListener('click', () => { const t = $('code').textContent, b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok(); });
+$('panache').addEventListener('change', () => lumiere()); $('vitre').addEventListener('change', () => vitre());
+$('qualite').value = E.qualite; $('qualite').addEventListener('change', e => { const u = new URL(location.href); u.searchParams.set('qualite', e.target.value); if (E.sc) u.searchParams.set('sc', E.sc); location.href = u.toString(); });
+new ResizeObserver(taille).observe($('scene'));
+(async () => {
+  try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwLaveLabo = { pret: () => false, erreur: () => E.erreur }; return; }
+  ecrire(); const d = Q.get('sc') || 'fissure'; if (SC[d]) scenario(d); else { regler(); vue('ensemble'); }
+  if (Q.get('vitre') === '1') { $('vitre').checked = true; vitre(); }
+  infos(); E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+})();
+/* le Directeur d'effets et les tests pilotent le labo par ici */
+window.KwLaveLabo = { pret: () => E.pret, sim: () => S, rendu: () => LV, vitre: () => V, scenario, regler, vue, ouvrir, front, dessiner, pause: v => { E.pause = !!v; },
+  arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { S.avancer(h); infos(); },
+  etat: () => Object.assign({ scenario: E.sc, vue: E.vue, heure: lire('heure'), temps: lire('temps'), chaine: !!R, images: E.images, rendu: LV && LV.etat(), vitre: !!(V && V.actif) }, S.etat()), scenarios: () => Object.keys(SC) };
+</script>
+</body>
+</html>
