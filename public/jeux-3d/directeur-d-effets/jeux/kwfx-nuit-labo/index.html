@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Nuit : la nuit de La Réunion</title>
+<style>
+  :root { color-scheme: dark; --fond: #05070d; --carte: #0c111c; --trait: #222c40; --texte: #eef2fa; --doux: #a7b3c9; --feu: #5b8fe6; --braise: #a9c6ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #02030a; touch-action: none; cursor: grab; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #noms { pointer-events: none; }
+  #bandeau { margin: 0 0 12px; padding: 9px 12px; border-radius: 11px; background: #101a30; border: 1px solid #2b4372; font-weight: 600; font-size: 14px; min-height: 40px; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 7px 13px; border-radius: 999px; background: rgba(5, 8, 16, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .grille.cinq { grid-template-columns: repeat(5, 1fr); }
+  button, select { font: inherit; color: var(--texte); background: #151d2e; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 6px; min-height: 42px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #1d3a6e; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 78px minmax(0, 1fr) 84px; align-items: center; gap: 8px; margin: 7px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 30px; }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #080c15; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8793a9; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #060910; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 50vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><canvas id="noms"></canvas><div id="aide">Glisse pour regarder le ciel. Pince ou roule pour zoomer.</div></div>
+  <div id="panneau">
+    <h1>Nuit péi</h1>
+    <p class="intro">Le vrai ciel de La Réunion, à la date et à l'heure que tu choisis : les étoiles du Sud, la Lune et ses phases, la Voie lactée. Et la lumière des villes, qui les efface.</p>
+    <p id="bandeau" aria-live="polite"></p>
+    <div class="grille" id="scenarios">
+      <button type="button" data-sc="soir">Ce soir</button>
+      <button type="button" data-sc="croix">La Croix du Sud</button>
+      <button type="button" data-sc="voie">La Voie lactée</button>
+      <button type="button" data-sc="lune">Pleine lune</button>
+      <button type="button" data-sc="ville">Ville allumée</button>
+      <button type="button" data-sc="sanslumiere">Nuits sans lumière</button>
+    </div>
+    <div class="reg"><label for="jour">Jour</label><input id="jour" type="range" min="1" max="365" step="1" value="135"><output id="vJour"></output></div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="17.5" max="30.5" step="0.25" value="21"><output id="vHeure"></output></div>
+    <div class="reg"><label for="pollution">Lumières</label><input id="pollution" type="range" min="1" max="9" step="0.5" value="2"><output id="vPollution"></output></div>
+    <div class="grille cinq" style="margin-top:10px">
+      <button type="button" data-vue="sud">Sud</button>
+      <button type="button" data-vue="est">Est</button>
+      <button type="button" data-vue="nord">Nord</button>
+      <button type="button" data-vue="ouest">Ouest</button>
+      <button type="button" data-vue="zenith">Haut</button>
+    </div>
+    <div class="grille">
+      <button type="button" id="bFigures" aria-pressed="true">Figures</button>
+      <button type="button" id="bNoms" aria-pressed="true">Noms</button>
+      <button type="button" id="bTourne" aria-pressed="false">La nuit tourne</button>
+      <button type="button" id="bLampes" aria-pressed="false">Éteindre les lumières</button>
+      <button type="button" id="bCopier" style="grid-column: 1 / 3">Copier le code</button>
+    </div>
+    <div id="etat">Chargement du ciel…</div>
+    <p id="repere">Les 5 080 étoiles sont à leur vraie place (Bright Star Catalogue). Le Soleil et la Lune sont calculés à moins d'un demi-degré, les mers de la Lune sont à leur vraie place. La Voie lactée, le nombre d'étoiles visibles et l'éclairage sont des repères ; les planètes ne sont pas dessinées. La Lune est grossie trois fois et demie. Le paysage est inventé : les Hauts, la ville sur la côte, la mer à l'ouest, les remparts à l'est.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="kwelafe-fx-nuit.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), N = window.KwFX_NUIT;
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+/* « maintenant » : la date de l'appareil, ou ?date=2027-04-15T20:30 (heure de La Réunion) pour un essai qui se répète */
+function maintenant() { const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(Q.get('date') || ''); return m ? N.date(+m[1], +m[2], +m[3], +(m[4] || 20), +(m[5] || 30)) : new Date(); }
+const AN = N.heureLocale(maintenant()).an, DPR = Math.min(window.devicePixelRatio || 1, 2);
+const E = { sc: null, t: 0, pollution: 2, lampes: 1, cibleP: null, cibleL: null, vitesse: 0, yaw: 180, pitch: 28, fov: 62, figures: true, noms: true, pret: false, pause: false, images: 0, erreur: null, eteint: false, kaz: 'attente' };
+let T3, r3, sc, cam, V = null, S = null, der = 0, tCiel = -1, tInfos = 0, sol, mer, lampes, jardin, fanal, lampeLune, ambiance, UL = null, UM = null, UH = null, cn, x2; const fenetres = [];
+const lire = id => +$(id).value, lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function dire(t) { $('bandeau').textContent = t; }
+/* le jour de l'année et l'heure du curseur (de 17 h 30 à 6 h 30 le lendemain) -> une date */
+function dateDe(jour, heure) { return new Date(N.date(AN, 1, 1, 0, 0).getTime() + (jour - 1) * 86400000 + heure * 3600000); }
+function versCurseurs(d) { const l = N.heureLocale(d); let h = l.heure, j = Math.round((N.date(l.an, l.mois, l.jour, 0, 0) - N.date(AN, 1, 1, 0, 0)) / 86400000) + 1; if (h < 12) { h += 24; j -= 1; } $('jour').value = ((j - 1 + 365) % 365) + 1; $('heure').value = Math.max(17.5, Math.min(30.5, Math.round(h * 4) / 4)); }
+function heureTexte(h) { const m = Math.round(h * 60); return Math.floor(m / 60) % 24 + ' h ' + String(m % 60).padStart(2, '0'); }
+function ecrire() {
+  const l = N.heureLocale(new Date(E.t));
+  $('vJour').textContent = l.jour + ' ' + MOIS_C[l.mois - 1]; $('vHeure').textContent = heureTexte(l.heure);
+  $('vPollution').textContent = 'niveau ' + String(Math.round(E.pollution * 2) / 2).replace('.', ',');
+}
+function infos() {
+  if (!S) return; const l = N.heureLocale(S.date), t = [], L = S.lune, cx = S.figure('Croix du Sud'), co = S.coeurGalaxie, n = S.compter();
+  t.push(l.jour + ' ' + MOIS[l.mois - 1] + ' ' + l.an + ', ' + heureTexte(l.heure) + ' (heure de La Réunion) : ' + S.moment);
+  t.push('Lune : ' + L.phase + ', ' + Math.round(L.fraction * 100) + ' % éclairée, ' + (L.levee ? 'à ' + Math.round(L.hauteur) + '° de haut' : 'sous l\'horizon'));
+  t.push('Lumières : niveau ' + String(Math.round(S.pollution * 2) / 2).replace('.', ',') + ' sur 9 (' + S.bortle + ')');
+  t.push(S.moment === 'jour' ? 'Il fait jour : les étoiles ne se voient pas.' : 'À l\'œil nu : environ ' + (n < 100 ? n : Math.round(n / 10) * 10) + ' étoiles' + (S.magLimite > 6 ? ' et plus (le catalogue s\'arrête à la magnitude 6)' : ''));
+  t.push('Croix du Sud : ' + (cx.levee ? 'levée, à ' + Math.round(cx.hauteur) + '° de haut' + (cx.visible ? '' : ', mais noyée dans la lumière') : cx.part > 0 ? 'elle se lève ou se couche' : 'sous l\'horizon'));
+  t.push('Cœur de la Voie lactée : ' + (co.visible ? 'visible, à ' + Math.round(co.hauteur) + '° de haut' : !co.levee ? 'sous l\'horizon' : co.hauteur <= 10 ? 'il se lève, encore trop bas (' + Math.round(co.hauteur) + '°)' : 'levé, mais le ciel est trop clair'));
+  if (!V) t.push('Rendu du ciel coupé (?nuit=0) : les calculs tournent, sans image.');
+  $('etat').textContent = t.join('\n');
+}
+function code() {
+  const l = N.heureLocale(new Date(E.t)), h = l.heure;
+  $('code').textContent = ['const S = KwFX_NUIT.ciel({ date: KwFX_NUIT.date(' + l.an + ', ' + l.mois + ', ' + l.jour + ', ' + Math.floor(h) + ', ' + Math.round((h % 1) * 60) + '), pollution: ' + Math.round(E.pollution * 2) / 2 + ' });',
+    'S.lune.phase; S.figure(\'Croix du Sud\').visible; S.compter();   // ce que le jeu peut dire du ciel',
+    'const V = KwFX_NUIT.creer({ THREE, scene, ciel: S });', '// dans la boucle du jeu, avant le dessin :', 'V.maj(dt, camera, renderer.domElement.height, renderer.getPixelRatio());',
+    'const L = S.eclairage();                              // la Lune comme une lampe, le ciel comme une ambiance',
+    'lampe.position.fromArray(L.lune.direction); lampe.intensity = L.lune.intensite * 9;', 'scene.fog.color.fromArray(V.horizon(270, true));     // le décor se fond dans le ciel'].join('\n');
+}
+/* ---- le ciel de l'instant ---- */
+function refaire(force) {
+  if (!force && Math.abs(E.t - tCiel) < 20000) return; tCiel = E.t;
+  S = N.ciel({ date: new Date(E.t), pollution: E.pollution }); if (V) V.changer(S); eclairer();
+}
+/* ---- le paysage du labo : on est dans les Hauts, devant une kaz. La pente descend vers la ville et la mer, à l'ouest ; les remparts montent à l'est. Inventé. ---- */
+const MER = -160;                                                /* le niveau de la mer sous nos pieds, en mètres */
+function h2(i, j) { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+function b2(x, z) { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; }
+function alt(x, z) {
+  const d = Math.hypot(x, z), f = lis(42, 200, d), w = -x, az = Math.atan2(x, -z) * 180 / Math.PI;
+  let y = w > 0 ? 0 : 0.1 * -w;                                                                                        /* vers l'intérieur, le terrain monte doucement */
+  y += (b2(z / 600, 3.3) - 0.5) * 40 * lis(1100, 1900, w);                                                              /* une côte qui n'est pas droite */
+  y += (b2(x / 430, z / 430) - 0.5) * 56 * lis(160, 700, d) + (b2(x / 120 + 7, z / 120) - 0.5) * 11;
+  y -= 42 * Math.exp(-Math.pow((z + 620 - 90 * Math.sin(x / 400)) / 75, 2)) + 34 * Math.exp(-Math.pow((z - 790 - 120 * Math.sin(x / 520 + 1)) / 90, 2));        /* deux ravines qui descendent vers la mer */
+  const est = Math.pow(Math.max(0, Math.cos((az - 96) * Math.PI / 180)), 1.25);
+  y += (150 + 560 * (0.42 + 0.7 * b2(az / 9, 1.7)) + 70 * b2(az / 2.3, 4.1)) * est * lis(520, 2100, d) * (0.55 + 0.45 * lis(1500, 2900, d));       /* les remparts */
+  y *= f;
+  if (w > 0) y -= 62 * lis(4, 160, w) + 0.0545 * Math.max(0, w - 150);                                                 /* on est au bord du replat : à l'ouest la pente tombe à nos pieds, puis descend doucement jusqu'à la mer */
+  return y;
+}
+function paysage() {
+  /* le relief : des anneaux autour de l'œil, de plus en plus larges */
+  const NR = 76, NS = 256, R0 = 0.5, R1 = 3400, pos = new Float32Array((NR + 1) * NS * 3), col = new Float32Array((NR + 1) * NS * 3), idx = [];
+  for (let i = 0; i <= NR; i++) { const r = R0 * Math.pow(R1 / R0, i / NR); for (let j = 0; j < NS; j++) { const a = j / NS * Math.PI * 2, x = Math.sin(a) * r, z = -Math.cos(a) * r, y = alt(x, z), k = (i * NS + j) * 3;
+    pos[k] = x; pos[k + 1] = y - 0.05; pos[k + 2] = z;
+    const champ = b2(x / 260 + 9, z / 260), bois = b2(x / 70, z / 70 + 4), roche = lis(190, 420, y), sable = 1 - lis(MER + 1, MER + 9, y);       /* champs de canne, bois, roche des remparts, rivage de basalte */
+    let c = champ > 0.56 ? [0.24, 0.34, 0.15] : [0.11 + 0.12 * bois, 0.17 + 0.12 * bois, 0.1 + 0.05 * bois];
+    c = c.map((v, q) => v * (1 - roche) + [0.26, 0.245, 0.235][q] * roche); c = c.map((v, q) => v * (1 - sable) + [0.12, 0.12, 0.13][q] * sable);
+    col[k] = c[0]; col[k + 1] = c[1]; col[k + 2] = c[2]; } }
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, d = b + NS; idx.push(a, b, c, b, d, c); }
+  const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(pos, 3)); g.setAttribute('color', new T3.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  sol = new T3.Mesh(g, new T3.MeshLambertMaterial({ vertexColors: true })); sc.add(sol);
+  /* la mer : elle renvoie le ciel de l'horizon, et la Lune quand elle descend vers l'ouest */
+  UM = { uLune: { value: new T3.Vector3(0, 1, 0) }, uCiel: { value: new T3.Vector3(0.02, 0.03, 0.05) }, uEclat: { value: 0 }, uTemps: { value: 0 } };
+  mer = new T3.Mesh(new T3.CircleGeometry(26000, 96).rotateX(-Math.PI / 2), new T3.ShaderMaterial({ uniforms: UM, fog: false,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: ['uniform vec3 uLune, uCiel; uniform float uEclat, uTemps; varying vec3 vW;',
+      'float kh(vec2 p){ p = fract(p*vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.y); }',
+      'float kn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(kh(i), kh(i + vec2(1., 0.)), f.x), mix(kh(i + vec2(0., 1.)), kh(i + vec2(1., 1.)), f.x), f.y); }',
+      'void main(){ vec3 v = normalize(vW - cameraPosition); float dist = length(vW.xz - cameraPosition.xz), t = uTemps*.3; vec2 q = vW.xz*.03;',
+      '  vec2 g = vec2(kn(q + vec2(.8, t)) - kn(q - vec2(.8, -t)), kn(q + vec2(t*.7, .8)) - kn(q - vec2(-t*.7, .8))) + .55*vec2(kn(q*3.3 + t) - .5, kn(q*3.3 + 9. - t) - .5);',
+      '  vec3 n = normalize(vec3(g.x*.2, 1., g.y*.2)), r = reflect(v, n); r.y = abs(r.y); float s = max(dot(r, uLune), 0.);',
+      '  float eclat = (pow(s, 900.)*7. + pow(s, 90.)*.5 + pow(s, 12.)*.05) * uEclat * smoothstep(-.02, .05, uLune.y);                 /* le chemin de lumière sous la Lune */',
+      '  float rasant = pow(1. - max(-v.y, 0.), 6.); vec3 c = uCiel * (.3 + .7*rasant) + vec3(.92, .95, 1.) * eclat;',
+      '  c = mix(c, uCiel, (1. - exp(-pow(dist*.00013, 2.))) * .9); gl_FragColor = vec4(c, 1.); }'].join('\n') }));
+  mer.position.y = MER; sc.add(mer);
+  /* les lampes : la ville sur la côte, un bourg, la route du littoral, des kaz isolées sur la pente ; et le fanal de la kaz */
+  const P = [], rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(), gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 0.58;
+  const poser = (x, z, h) => { const y = alt(x, z); if (y > MER + 2.5) P.push([x, y + (h || 6), z]); };
+  for (let i = 0; i < 640; i++) { let x = -1180 + gauss() * 250, z = -700 + gauss() * 380; if (i % 2) x = Math.round(x / 34) * 34 + (rnd() - 0.5) * 5; else z = Math.round(z / 30) * 30 + (rnd() - 0.5) * 5; poser(x, z); }       /* des rues */
+  for (let i = 0; i < 170; i++) poser(-1330 + gauss() * 140, 380 + gauss() * 200);
+  for (let z = -3000; z <= 3000; z += 42 + rnd() * 40) { let w = 900; while (w < 2600 && alt(-w, z) > MER + 5) w += 12; poser(-w + 22, z, 8); }       /* la route du littoral suit le rivage */
+  for (let i = 0; i < 90; i++) { const a = (200 + rnd() * 170) * Math.PI / 180, r = 180 + rnd() * rnd() * 1500; poser(Math.sin(a) * r, -Math.cos(a) * r, 4); }
+  const L = P.length + 1, lp = new Float32Array(L * 3), la = new Float32Array(L);
+  P.forEach((p, i) => { lp.set(p, i * 3); la[i] = 0.07 + 0.93 * rnd(); }); la[L - 1] = 0.5;
+  for (let i = 0; i < P.length; i += 14) la[i] = rnd() * 0.06;                                                          /* quelques lampes restent allumées */
+  const gl = new T3.BufferGeometry(); gl.setAttribute('position', new T3.BufferAttribute(lp, 3)); gl.setAttribute('aHasard', new T3.BufferAttribute(la, 1));
+  UL = { uAllume: { value: 1 }, uTemps: { value: 0 }, uPx: { value: 1 } };
+  lampes = new T3.Points(gl, new T3.ShaderMaterial({ uniforms: UL, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, fog: false,
+    vertexShader: 'attribute float aHasard; uniform float uAllume, uTemps, uPx; varying vec3 vC; void main(){ float on = smoothstep(aHasard - .03, aHasard + .03, uAllume); float cl = .88 + .12*sin(uTemps*(2. + 5.*aHasard) + aHasard*50.); float t = fract(aHasard*7.3); vC = (t < .7 ? vec3(1., .6, .26) : t < .93 ? vec3(1., .86, .62) : vec3(.8, .9, 1.)) * on * cl; vec4 p = modelViewMatrix * vec4(position, 1.); gl_PointSize = uPx * clamp(2100. / -p.z, 2.8, 10.); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'varying vec3 vC; void main(){ vec2 p = gl_PointCoord*2. - 1.; float d = dot(p, p), a = exp(-d*7.) + .22*exp(-d*1.8); if (a*max(vC.r, vC.g) < .012) discard; gl_FragColor = vec4(vC * a, 1.); }' }));
+  lampes.frustumCulled = false; sc.add(lampes);
+  /* la lueur des lampes sur le sol : une nappe posée sur le relief, sous la ville et sous le bourg */
+  UH = { uForce: { value: 1 } };
+  const mh = new T3.ShaderMaterial({ uniforms: UH, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, fog: false,
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv*2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform float uForce; varying vec2 vU; void main(){ float a = exp(-dot(vU, vU)*3.2) * (1. - smoothstep(.8, 1., length(vU))); gl_FragColor = vec4(vec3(.5, .27, .09) * a * .34 * uForce * uForce, 1.); }' });
+  [[-1180, -700, 620, 900], [-1330, 380, 380, 520]].forEach(q => { const gq = new T3.PlaneGeometry(q[2] * 2, q[3] * 2, 10, 10).rotateX(-Math.PI / 2), pp = gq.attributes.position;
+    for (let i = 0; i < pp.count; i++) { const x = pp.getX(i) + q[0], z = pp.getZ(i) + q[1]; pp.setXYZ(i, x, Math.max(alt(x, z), MER) + 4, z); } sc.add(new T3.Mesh(gq, mh)); });
+  /* la lumière de la nuit : la Lune comme une lampe, le ciel comme une ambiance (S.eclairage()) */
+  lampeLune = new T3.DirectionalLight(0x9fb8ff, 0); ambiance = new T3.AmbientLight(0xffffff, 0); sc.add(lampeLune, lampeLune.target, ambiance);
+  sc.fog = new T3.FogExp2(0x05070c, 0.00016);
+}
+/* la kaz et son jardin : le modèle fait dans Blender du labo des kaz (kaz, jardin, palmiers, linge). S'il manque, le paysage reste sans kaz. */
+const JARDIN = { x: Math.sin(163 * Math.PI / 180) * 27, z: -Math.cos(163 * Math.PI / 180) * 27 };          /* au sud, sur le replat */
+function sansFanal() { const lp = lampes.geometry.attributes.position; lp.setXYZ(lp.count - 1, 0, -9000, 0); lp.needsUpdate = true; }
+async function chargerKaz() {
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = '../kwfx-kaz-labo/blender/kaz-bois.glb';
+    const g = await new Promise((ok, ko) => ld.load(u, x => ok(x.scene), undefined, () => {
+      fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko); }));
+    /* la nuit : ni fumée, ni oiseau, ni papillons, ni poules dehors ; le sol du labo remplace la pelouse ; derrière les rideaux, la lampe de la kaz */
+    g.traverse(o => { if (/^anim_(oiseau|papillon|poule|fumee)/.test(o.name)) o.visible = false; if (!o.isMesh) return; const n = o.material && o.material.name || '';
+      if (/herbe/.test(n)) o.visible = false; if (/rideau|vitre/.test(n) && o.material.emissive && !fenetres.includes(o.material)) { o.material.emissive.setRGB(1, 0.6, 0.26); o.material.emissiveIntensity = 0; fenetres.push(o.material); } });
+    /* le devant de la kaz (sa varangue) regarde vers nous */
+    g.position.set(JARDIN.x, 0.04, JARDIN.z); g.rotation.y = Math.atan2(-JARDIN.x, -JARDIN.z); g.name = 'kaz-blender'; jardin = g; sc.add(g);
+    fanal = new T3.PointLight(0xffa64d, 0, 22, 1.8); fanal.position.set(0.3, 2.35, 3.5); g.add(fanal);                    /* le fanal sous la varangue */
+    g.updateMatrixWorld(true); const w = fanal.getWorldPosition(new T3.Vector3()), lp = lampes.geometry.attributes.position; lp.setXYZ(lp.count - 1, w.x, w.y, w.z); lp.needsUpdate = true;
+    E.kaz = 'blender'; eclairer();
+  } catch (e) { E.kaz = 'absente'; console.warn('[labo nuit] kaz Blender indisponible, le paysage reste sans kaz', e); sansFanal(); }
+}
+/* la lumière de la nuit sur le paysage */
+function eclairer() {
+  if (!S || !sol) return; const L = S.eclairage();
+  lampeLune.position.fromArray(L.lune.direction).multiplyScalar(1000); lampeLune.color.setRGB(L.lune.couleur[0], L.lune.couleur[1], L.lune.couleur[2]); lampeLune.intensity = L.lune.intensite * 9;
+  ambiance.color.setRGB(L.ambiant.couleur[0], L.ambiant.couleur[1], L.ambiant.couleur[2]); ambiance.intensity = L.ambiant.intensite * 3.5;
+  const kazOn = lis(0.12, 0.26, E.lampes); if (UL) UL.uAllume.value = E.lampes; if (UH) UH.uForce.value = E.lampes; if (fanal) fanal.intensity = 7 * kazOn; fenetres.forEach(m => { m.emissiveIntensity = 0.75 * kazOn; });
+  if (V) { sc.fog.color.fromArray(V.horizon(250, true)); const c = V.horizon(275); UM.uCiel.value.set(c[0], c[1], c[2]); } UM.uLune.value.fromArray(N.versScene(S.lune.hauteur, S.lune.azimut)); UM.uEclat.value = S.lune.eclat;
+}
+/* ---- les noms : écrits par-dessus, là où se projettent les astres ---- */
+function nommer() {
+  const s = $('scene'), w = s.clientWidth, h = s.clientHeight; if (cn.width !== Math.round(w * DPR) || cn.height !== Math.round(h * DPR)) { cn.width = Math.round(w * DPR); cn.height = Math.round(h * DPR); }
+  x2.setTransform(DPR, 0, 0, DPR, 0, 0); x2.clearRect(0, 0, w, h); if (!E.noms || !S || !V) return;
+  const v = new T3.Vector3(), pris = [], poser = (dir, texte, couleur, dy, gras) => { v.set(dir[0], dir[1], dir[2]).multiplyScalar(1000).add(cam.position).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return; const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h + dy;
+    x2.font = (gras ? '600 ' : '') + '12.5px system-ui, sans-serif'; const l = x2.measureText(texte).width / 2 + 2, r = [X - l, Y - 11, X + l, Y + 3]; if (pris.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return; pris.push(r);       /* un nom ne recouvre pas un autre */
+    x2.textAlign = 'center'; x2.lineWidth = 3; x2.strokeStyle = 'rgba(2,4,10,.85)'; x2.strokeText(texte, X, Y); x2.fillStyle = couleur; x2.fillText(texte, X, Y); };
+  [['N', 0], ['E', 90], ['S', 180], ['O', 270]].forEach(c => poser(N.versScene(c[1] === 90 ? 17 : 2.2, c[1]), c[0], '#8fa3c7', -4, true));
+  if (S.moment === 'jour') return;
+  N.figures().forEach(n => { const f = S.figure(n); if (f.part > 0.6 && f.hauteur > 4 && (f.visible || S.magLimite > 3.6)) poser(N.versScene(f.hauteur, f.azimut), n, '#9fc0ff', -16, true); });
+  if (S.lune.levee) poser(N.versScene(S.lune.hauteur, S.lune.azimut), 'Lune', '#fff3d6', 24 + 520 / E.fov, true);
+  if (S.magLimite > 3) { const p = N.versScene(S.poleSud.hauteur, S.poleSud.azimut); v.set(p[0], p[1], p[2]).multiplyScalar(1000).add(cam.position).project(cam);       /* le pôle Sud céleste : une petite croix, il n'y a pas d'étoile à cet endroit */
+    if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) { const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h; x2.strokeStyle = '#7f95bd'; x2.lineWidth = 1.2; x2.beginPath(); x2.moveTo(X - 5, Y); x2.lineTo(X + 5, Y); x2.moveTo(X, Y - 5); x2.lineTo(X, Y + 5); x2.stroke(); } poser(p, 'pôle Sud céleste', '#7f95bd', 20, false); }
+  N.noms().forEach(n => { const e = S.etoile(n); if (e.visible && e.mag < 1.7 && e.hauteur > 3) poser(e.direction, n, '#d9e2f5', 19, false); });
+  N.objets().forEach(n => { const q = S.objet(n); if (q.visible) poser(N.versScene(q.hauteur, q.azimut), n, '#b9c9a8', 22, false); });
+}
+/* ---- la vue ---- */
+function viser() { const y = E.yaw * Math.PI / 180, p = E.pitch * Math.PI / 180; cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(p) * Math.sin(y), cam.position.y + Math.sin(p), cam.position.z - Math.cos(p) * Math.cos(y)); if (cam.fov !== E.fov) { cam.fov = E.fov; cam.updateProjectionMatrix(); } }
+const VUES = { sud: [180, 26], est: [90, 26], nord: [0, 24], ouest: [270, 18], zenith: [180, 78] };
+function vue(n, yaw, pitch, fov) { if (VUES[n]) { E.yaw = VUES[n][0]; E.pitch = VUES[n][1]; } else if (yaw != null) { E.yaw = yaw; E.pitch = pitch; } E.vue = n; E.fov = fov || 62; document.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === n)); if (cam) viser(); }
+function versAstre(q, haut, fov) { vue('astre', q.azimut, Math.max(6, Math.min(80, q.hauteur - (haut || 0))), fov); }
+/* ---- les scénarios ---- */
+function soirDe(d, h, m) { const l = N.heureLocale(d); return N.date(l.an, l.mois, l.jour, h, m || 0); }
+function scenario(n) {
+  let d, t = null; E.vitesse = 0; E.cibleP = null; E.cibleL = null; E.eteint = false; $('bTourne').setAttribute('aria-pressed', 'false');
+  if (n === 'soir') { d = Q.get('date') ? maintenant() : soirDe(maintenant(), 20, 30); E.pollution = 3; E.lampes = 0.55; t = 'Le ciel de ce soir au-dessus de l\'île, vu des Hauts. Change le jour et l\'heure pour le faire tourner.'; }
+  else if (n === 'croix') { d = soirDe(N.prochaine('nouvelle', N.date(AN, 5, 1)), 21, 0); E.pollution = 2; E.lampes = 0.3; t = 'La Croix du Sud : son grand axe, prolongé quatre fois et demie, montre le pôle Sud céleste.'; }
+  else if (n === 'voie') { d = soirDe(N.prochaine('nouvelle', N.date(AN, 7, 1)), 21, 30); E.pollution = 1; E.lampes = 0.1; t = 'Nuit sans Lune, loin des lampes : le cœur de la Voie lactée passe presque au-dessus de l\'île.'; }
+  else if (n === 'lune') { d = soirDe(N.prochaine('pleine', N.date(AN, 8, 1)), 20, 15); E.pollution = 2; E.lampes = 0.3; t = 'Pleine lune : on y voit sans lampe, mais elle éteint les étoiles faibles.'; }
+  else if (n === 'ville') { d = soirDe(N.prochaine('nouvelle', N.date(AN, 5, 1)), 21, 0); E.pollution = 8; E.lampes = 1; t = 'En ville, la lumière des lampes monte dans le ciel : sur plus de deux mille étoiles, il n\'en reste que quelques centaines.'; }
+  else if (n === 'sanslumiere') { d = soirDe(N.prochaine('nouvelle', N.date(AN, 4, 1)), 20, 30); E.pollution = 7.5; E.lampes = 1; t = 'En avril, les jeunes pétrels de Barau s\'envolent vers la mer et les lampes les égarent. Éteins les lumières.'; }
+  else return;
+  E.sc = n; E.t = d.getTime(); $('pollution').value = E.pollution; versCurseurs(d); ecrire(); refaire(true);
+  document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === n)); majLampes();
+  if (n === 'voie') versAstre(S.coeurGalaxie, 16); else if (n === 'lune') versAstre(S.lune, 3, 30); else if (n === 'ville' || n === 'sanslumiere') vue('astre', 284, 12); else if (n === 'croix') vue('astre', 180, 30); else vue('sud');
+  infos(); code(); dire(t);
+}
+function majLampes() { const b = $('bLampes'); b.textContent = E.eteint ? 'Rallumer les lumières' : 'Éteindre les lumières'; b.setAttribute('aria-pressed', E.eteint); }
+/* éteindre : les lampes s'éteignent une à une, le ciel s'assombrit, les étoiles reviennent */
+function eteindre(v) { E.eteint = v == null ? !E.eteint : !!v; E.cibleL = E.eteint ? 0.06 : 1; E.cibleP = E.eteint ? 2.5 : 7.5; majLampes(); dire(E.eteint ? 'Lumières éteintes : les étoiles reviennent, et les jeunes pétrels retrouvent le chemin de la mer.' : 'Les lampes se rallument : le ciel s\'éclaircit et les étoiles faibles s\'effacent.'); }
+function regler(o) {
+  o = o || {}; if (o.pollution != null) { E.pollution = Math.max(1, Math.min(9, +o.pollution)); $('pollution').value = E.pollution; E.cibleP = null; }
+  if (o.lampes != null) { E.lampes = Math.max(0, Math.min(1, +o.lampes)); E.cibleL = null; }
+  if (o.jour != null) $('jour').value = o.jour; if (o.heure != null) $('heure').value = o.heure; if (o.jour != null || o.heure != null) E.t = dateDe(lire('jour'), lire('heure')).getTime();
+  if (o.date instanceof Date) { E.t = o.date.getTime(); versCurseurs(o.date); }
+  ecrire(); refaire(true); infos(); code();
+}
+async function monter() {
+  T3 = await import('three');
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(DPR); r3.setClearColor(0x02030a, 1);
+  sc = new T3.Scene(); cam = new T3.PerspectiveCamera(E.fov, 1.6, 0.3, 40000); cam.position.set(0, 1.7, 0);
+  cn = $('noms'); x2 = cn.getContext('2d'); paysage(); taille();
+}
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function dessiner(dt) {
+  dt = dt || 0;
+  if (E.vitesse) { E.t += dt * 1000 * E.vitesse; const l = N.heureLocale(new Date(E.t)); if (l.heure > 6.5 && l.heure < 17.5) E.t += 11 * 3600000; versCurseurs(new Date(E.t)); ecrire(); }       /* la nuit tourne ; au matin, on passe au soir suivant */
+  if (E.cibleP != null) { const k = Math.min(1, dt * 0.8); E.pollution += (E.cibleP - E.pollution) * k; E.lampes += (E.cibleL - E.lampes) * k; $('pollution').value = E.pollution; ecrire(); refaire(true);
+    if (Math.abs(E.cibleP - E.pollution) < 0.03) { E.pollution = E.cibleP; E.lampes = E.cibleL; E.cibleP = null; E.cibleL = null; refaire(true); infos(); code(); } }
+  refaire(false); viser(); if (UL) { UL.uTemps.value += dt; UL.uPx.value = DPR * Math.max(0.8, Math.sqrt(($('scene').clientHeight || 600) / 800)); UM.uTemps.value += dt; }
+  if (V) V.maj(dt, cam, r3.domElement.height, DPR);
+  r3.render(sc, cam); nommer(); E.images++;
+}
+function boucle(t) {
+  requestAnimationFrame(boucle); if (E.pause) { der = 0; return; }           /* ?pause=1 : la boucle attend, un test ou une capture appelle dessiner() */
+  const dt = der ? Math.min(0.05, (t - der) / 1000) : 0.016; der = t; dessiner(dt);
+  tInfos += dt; if (tInfos > 1) { tInfos = 0; if (E.vitesse || E.cibleP != null) infos(); }
+}
+/* glisser pour regarder, pincer ou rouler pour zoomer */
+(function () {
+  const s = $('scene'), doigts = new Map(); let ecart0 = 0, fov0 = 62;
+  s.addEventListener('pointerdown', e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); try { s.setPointerCapture(e.pointerId); } catch (x) {} if (doigts.size === 2) { const p = [...doigts.values()]; ecart0 = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); fov0 = E.fov; } });
+  s.addEventListener('pointermove', e => { const a = doigts.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (doigts.size === 1) { const k = E.fov / (s.clientHeight || 600); E.yaw = ((E.yaw - dx * k) % 360 + 360) % 360; E.pitch = Math.max(-12, Math.min(89, E.pitch + dy * k)); E.vue = 'libre'; document.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+    else if (doigts.size === 2 && ecart0 > 10) { const p = [...doigts.values()]; E.fov = Math.max(18, Math.min(95, fov0 * ecart0 / Math.max(20, Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])))); } });
+  const fin = e => doigts.delete(e.pointerId); s.addEventListener('pointerup', fin); s.addEventListener('pointercancel', fin);
+  s.addEventListener('wheel', e => { e.preventDefault(); E.fov = Math.max(18, Math.min(95, E.fov * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
+})();
+['jour', 'heure'].forEach(k => $(k).addEventListener('input', () => { E.sc = null; E.vitesse = 0; $('bTourne').setAttribute('aria-pressed', 'false'); document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', 'false')); regler({ jour: lire('jour'), heure: lire('heure') }); }));
+$('pollution').addEventListener('input', () => regler({ pollution: lire('pollution'), lampes: Math.max(0.06, (lire('pollution') - 1) / 6.5) }));
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => scenario(b.dataset.sc)));
+document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue)));
+function figures(v) { E.figures = v == null ? !E.figures : !!v; $('bFigures').setAttribute('aria-pressed', E.figures); if (V) V.regler({ figures: E.figures }); }
+function noms(v) { E.noms = v == null ? !E.noms : !!v; $('bNoms').setAttribute('aria-pressed', E.noms); }
+function tourner(v) { E.vitesse = (v == null ? !E.vitesse : !!v) ? 900 : 0; $('bTourne').setAttribute('aria-pressed', !!E.vitesse); infos(); code(); }
+$('bFigures').addEventListener('click', () => figures()); $('bNoms').addEventListener('click', () => noms()); $('bTourne').addEventListener('click', () => tourner()); $('bLampes').addEventListener('click', () => eteindre());
+$('bCopier').addEventListener('click', () => { const t = $('code').textContent, b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok(); });
+new ResizeObserver(taille).observe($('scene')); setTimeout(() => $('aide').classList.add('vu'), 7000); $('scene').addEventListener('pointerdown', () => $('aide').classList.add('vu'), { once: true });
+(async () => {
+  try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwNuitLabo = { pret: () => false, erreur: () => E.erreur }; return; }
+  S = N.ciel({ date: maintenant(), pollution: 2 }); V = N.creer({ THREE: T3, scene: sc, ciel: S, figures: E.figures, rayon: 9000 }); if (V) V.regler({ ville: N.versScene(0, 300) });
+  const d = Q.get('sc') || 'soir'; scenario(['soir', 'croix', 'voie', 'lune', 'ville', 'sanslumiere'].includes(d) ? d : 'soir');
+  E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+  if (Q.get('kaz') !== '0') chargerKaz(); else { E.kaz = 'coupée'; sansFanal(); }
+})();
+/* le Directeur d'effets et les tests pilotent le labo par ici */
+window.KwNuitLabo = { pret: () => E.pret, ciel: () => S, rendu: () => V, scenario, regler, vue, figures, noms, tourner, eteindre, dessiner, pause: v => { E.pause = !!v; }, kaz: () => E.kaz, objets: () => ({ scene: sc, camera: cam, sol, mer, lampes, jardin, fanal, lampeLune, ambiance, alt, MER }),
+  etat: () => Object.assign({ scenario: E.sc, vue: E.vue, yaw: E.yaw, pitch: E.pitch, fov: E.fov, images: E.images, pollution: E.pollution, lampes: E.lampes, eteint: E.eteint, vitesse: E.vitesse, figures: E.figures, noms: E.noms, kaz: E.kaz, rendu: V && V.etat(),
+      fanal: fanal ? fanal.intensity : 0, lampesAllumees: UL ? UL.uAllume.value : 0 },
+    S ? { date: S.date.toISOString(), moment: S.moment, magLimite: S.magLimite, etoiles: S.compter(), lune: S.lune.phase, luneHauteur: S.lune.hauteur, fraction: S.lune.fraction, croix: S.figure('Croix du Sud'), coeur: S.coeurGalaxie } : {}),
+  scenarios: () => ['soir', 'croix', 'voie', 'lune', 'ville', 'sanslumiere'] };
+</script>
+</body>
+</html>
