@@ -2,7 +2,7 @@
 
 Demande de KWélafé, 22 décembre 2026 : chaque oiseau sait faire son nid, a son habitat et son lieu de sommeil ; l'araignée tisse sa toile ; les animaux mangent, chassent et ont des prédateurs ; les oiseaux pondent et nourrissent leurs petits, pour que tout ce monde vive un jour seul sur l'île.
 
-Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.0, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
+Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.1, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
 
 ## Ce qu'on voit
 
@@ -16,7 +16,7 @@ Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni s
 ```js
 const E = KwFX_ECOSYSTEME;
 E.proies('papangue'); E.mangeurs('tuit-tuit'); E.siDisparait('chenilles'); E.sommeil('merle'); E.nid('tectec');
-E.brancherOiseaux(KwFX_BESTIAIRE);                       // ajoute bâtir, couver, nourrir aux six oiseaux de la forêt
+E.brancherOiseaux(KwFX_BESTIAIRE);                       // ajoute bâtir, couver, nourrir aux treize oiseaux qui ont un nid
 const F = E.foyer({ espece: 'tectec', morceaux: 26, bord, dedans, materiaux: perches, relais: true });
 pere.foyer = mere.foyer = F; pere.bord = bordA; mere.bord = bordB;   // un bord chacun, sinon ils s'attendent
 F.maj(dt);                                               // F.etape, F.poses, F.oeufs, F.petits[i].faim / .age
@@ -41,16 +41,33 @@ Sans `foyer`, les oiseaux du Bestiaire vivent comme avant. Aucun jeu n'est branc
 
 Les oiseaux tenaient leur proie sur le dessus de la tête au lieu de la pointe du bec (mauvais axe dans `kwelafe-fx-bestiaire.js`, mesuré sur les douze oiseaux). La chenille se tient maintenant en travers du bec.
 
+## Lot 2 (22 décembre 2026, soir)
+
+- **Treize nids dans leur vrai décor.** Papangue (clairière), hirondelle (corniche), salangane (grotte), paille-en-queue (creux nu de falaise), pétrel de Barau (terrier), poule d'eau (roseaux) et butor (arbre au bord de l'étang) s'ajoutent aux six oiseaux de la forêt. `FACONS` dit ce qui change d'une espèce à l'autre : chez le papangue, le mâle chasse et la femelle donne aux petits ; l'hirondelle et la salangane prennent les insectes en vol ; le paille-en-queue et le pétrel plongent ; le butor harponne ; la poule d'eau fait tout à la nage et ses poussins la suivent. L'oiseau porte son rôle (`s.role`) et sa place au bord (`s.bord`).
+- **Les gîtes** : lézards verts, chauves-souris, tangue, endormi (`FAMILLES`, chaque ligne avec sa preuve), avec les œufs collés, le petit accroché à sa mère, les petits rayés qui suivent.
+- **La chasse** : `rencontre()` compare le temps du chasseur et celui de la proie ; `brancherChasse(B)` fait poursuivre un animal vivant par un autre (papangue et poule d'eau). Sept autres chasses reprennent les gestes du Bestiaire.
+- **La Simulation de l'île** (`jeux/simulation-ile/vie.js`, calcul pur, et `faune-vivante.js`) : case « Vie sauvage ». L'île est découpée en cases de 1,6 km ; 62 vivants y ont un milieu, des saisons, une nourriture et des ennemis. Le cyclone et la lave de la Simulation les touchent. « Aller le voir de près » ouvre le vrai décor et le vrai modèle, à l'heure et sous la pluie de la Simulation, avec l'île au fond. Rien ne se charge avant de cocher la case.
+- **Lieux sensibles** : tuit-tuit, pétrels, lézard de Manapany et roussette n'ont ni carte ni lieu ; le décor où on les voit est dit « pas son vrai lieu ».
+
+### Ce que valent ces chiffres
+
+« Place occupée » est un repère calculé, pas un comptage. Les milieux par altitude, les naissances par an et la force des ennemis sont réglés par nous. Un seul effectif réel est affiché : la salangane (Wijnhorst et al. 2024). La durée de couvaison de l'hirondelle n'a jamais été publiée : c'est un repère. La distance de fuite et la vitesse de la poule d'eau sont des repères. Le « un seul petit » des chauves-souris vient des espèces voisines. La poule d'eau, le tangue et la salangane s'appuient en partie sur des sources écrites hors de l'île.
+
+### Corrigé au passage
+
+La falaise du Bestiaire ne se rechargeait pas une deuxième fois (la paroi sortait du modèle gardé en mémoire). Les quinze décors ont été chargés deux fois et comparés.
+
 ## Pas encore fait
 
-- Papangue, hirondelle, salangane, paille-en-queue, pétrel, butor et poule d'eau ne bâtissent pas encore dans leur vrai décor (falaise, étang, clairière).
-- Les petits des lézards, des chauves-souris, du tangue et des insectes.
-- La chasse entre animaux 3D (papangue et rat, chat et oiseau) : elle existe dans le calcul et dans le réseau, pas encore en 3D.
-- L'arrivée de tout ce monde sur la Simulation de l'île.
+- Rat, chat, souris, cardinal, agame et grenouille n'ont pas de modèle 3D : ils comptent dans le calcul, on ne les voit pas.
+- Les insectes ne nichent pas en 3D, sauf la bibe et sa toile.
+- Sur la Simulation, les animaux vus de près vivent dans leur décor, pas sur le sol exact de la carte ; un nid n'y est pas encore posé.
+- Une seule poursuite entre deux animaux vivants.
+- Vitesse sur iPhone et iPad non mesurée, surtout pendant la visite de près : deux images sont calculées à chaque fois.
 
 ## Tests
 
-`node tests/kwfx-ecosysteme.test.cjs` et `python3 tests/ecosysteme-labo-browser.py` (captures dans `tests/captures-ecosysteme/`).
+`node tests/kwfx-ecosysteme.test.cjs`, `node tests/vie-ile.test.cjs`, `python3 tests/simulation-vie-browser.py` et `python3 tests/ecosysteme-labo-browser.py` (captures dans `tests/captures-ecosysteme/`).
 
 ## Sources
 
@@ -72,3 +89,9 @@ Les oiseaux tenaient leur proie sur le dessus de la tête au lieu de la pointe d
 - Trichonephila, travaux sur le genre (spirale non collante gardée dans la toile)
 - Nature Océan Indien et Les Trésors de La Réunion, endormi
 - Madagasikara et La Grande Marche, araignées de La Réunion
+- Belombrepedia, Mascarene Swallow ; Wikipedia, Mascarene martin
+- Animal Diversity Web, Gallinula chloropus et Tenrec ecaudatus ; BTO, Moorhen
+- Breeding Biology of the Atiu Swiftlet, Emu 90 (1990) ; Wijnhorst et al. 2024, Ardea 112
+- Nature Océan Indien, procédure Phelsuma borbonica (2019) ; Choeur et al. 2022, Salamandra 58 (2)
+- Guide pour la prise en compte des chauves-souris de La Réunion (DEAL)
+- Michigan State University, Tail-less Tenrec ; Handbook of the Mammals of the World, vol. 8 (2018)

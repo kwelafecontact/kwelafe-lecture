@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .kw-feuilles{position:absolute;inset:auto 0 0;height:24%;background:radial-gradient(ellipse at 8% 100%,#102b23 0 20%,transparent 21%),radial-gradient(ellipse at 90% 100%,#0d281f 0 22%,transparent 23%);opacity:.9}
 .kw-plaque{position:absolute;left:18px;bottom:18px;max-width:280px;padding:8px 12px;border:1px solid #e8c26a99;border-radius:12px;background:#0b1513c9;color:#f4efe2;backdrop-filter:blur(4px);pointer-events:none}
 .kw-plaque b{display:block;color:#e8c26a;font-size:13px}.kw-plaque small{display:block;font-size:11px;color:#d7e5dc}
-.kw-decor-info{position:absolute;z-index:3;right:18px;top:18px;width:34px;height:34px;border-radius:50%;border:1px solid #e8c26a;background:#0b1513dd;color:#e8c26a;font-weight:800;cursor:pointer}
+.kw-decor-info{position:absolute;z-index:3;right:26px;top:18px;width:46px;height:46px;border-radius:50%;border:1px solid #e8c26a;background:#0b1513dd;color:#e8c26a;font-weight:800;cursor:pointer}
 .kw-littoral{background:linear-gradient(180deg,#75c8dc 0 40%,#1d91ad 41% 58%,#0c4961 59%)}.kw-littoral .kw-montagnes{bottom:42%;opacity:.45}.kw-littoral .kw-feuilles{background:linear-gradient(180deg,transparent,#0b3346aa)}
 .kw-case{background:linear-gradient(180deg,#f2bf75 0,#e68b5c 44%,#355b42 45%,#102c24 100%)}.kw-case .kw-montagnes{opacity:.35}.kw-case .kw-horizon:after{content:'';position:absolute;left:22%;bottom:18%;width:38%;height:25%;background:#a95d43;border:6px solid #f1d49a;box-shadow:0 12px #442b22}
 .kw-plantation{background:linear-gradient(180deg,#b9dbe0 0,#d9e8ba 40%,#719b4e 41%,#244b35 100%)}.kw-plantation .kw-montagnes{bottom:28%}
