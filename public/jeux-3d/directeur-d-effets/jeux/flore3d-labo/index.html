@@ -154,18 +154,20 @@ const fx = KwFX.init({ complement: true }), flore = fx.flore3d({ THREE, scene, q
 const esp = document.getElementById('esp');
 /* noms corrigés (TAXREF par GBIF, 22 déc. 2026), sans toucher au module flore3d ni à ses copies dans les jeux : « bois de couleurs des Hauts » est une forêt */
 const JUSTES = { 'Bois de couleurs des Hauts': { nom: 'Tan rouge', latin: 'Weinmannia tinctoria Sm.' }, 'Faham': { latin: 'Jumellea fragrans (Thouars) Schltr. ; Jumellea rossii est l\'autre faham de l\'île' }, 'Fanjan': { latin: 'Alsophila glaucifolia R.M.Tryon (synonyme : Cyathea glauca)' } }, nomJuste = e => Object.assign({}, e, JUSTES[e.nom] || {});
+/* chaque plante du module flore3d (à gauche) et la plante vivante qui la remplace dans le labo ; les adresses des modèles Blender d'avant (bl:) mènent aussi aux vivantes */
+const VERS = { letchi: 'letchi', vacoa: 'vacoa', vanille: 'vanille', frangipanier: 'frangipanier-blanc', frangipanierrose: 'frangipanier-rose', frangipanierrouge: 'frangipanier-rouge', hortensia: 'hortensia', oiseauparadis: 'oiseau-de-paradis', roseedouard: 'rose-edouard', bougainvillier: 'bougainvillier', roseporcelaine: 'rose-de-porcelaine', anthurium: 'anthurium', geranium: 'geranium-rosat' };
+const ANCIENS = Object.assign({ 'bl:blanc': 'frangipanier-blanc', 'bl:rose': 'frangipanier-rose', 'bl:pourpre': 'frangipanier-rouge', 'bl:rosedouard': 'rose-edouard', 'bl:rosedouardjeu': 'rose-edouard', 'bl:hortensia': 'hortensia', 'bl:strelitzia': 'oiseau-de-paradis' }, VERS);
 /* les plantes vivantes (KwFX_PLANTES, 22 déc. 2026) passent devant ; les autres attendent leur lot et restent en flore3d */
 const budgetVif = () => !R ? 40000 : { bas: 22000, moyen: 42000, haut: 60000, cine: 60000 }[R.profil] || 42000;
 const W = creerVivant({ THREE, GLTFLoader, scene, cam, renderer: r, zone, rendu: () => R, plateau: pl, budget: budgetVif, choisir: id => { esp.value = id; }, herbe: b => { herbes.forEach(h => { h.objet.visible = b; }); }, soleil: () => { const p = pl(), l = p && p.soleil; if (!l) return [.4, .8, .3]; const d = l.position.clone(); if (l.target) d.sub(l.target.position); return d.normalize().toArray(); } });
-{ const g = document.createElement('optgroup'), a = document.createElement('optgroup'); g.label = 'Plantes vivantes'; a.label = 'Modèles d\'avant, à reprendre'; W.especes().forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom; g.appendChild(o); }); flore.especes().filter(e => !W.est(e.id)).map(nomJuste).forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom + (e.creole ? ' (' + e.creole + ')' : ''); a.appendChild(o); }); esp.append(g, a); }
-const MODELES = { 'bl:rosedouard': ['Rose Édouard (modèle Blender)', 'modeles/rose-edouard.glb', 1.3], 'bl:hortensia': ['Hortensia (modèle Blender)', 'modeles/hortensia.glb', 1.0], 'bl:strelitzia': ['Oiseau de paradis (modèle Blender)', 'modeles/oiseau-de-paradis.glb', 1.0], 'bl:rosedouardjeu': ['Rose Édouard allégée pour les jeux (modèle Blender)', 'modeles/rose-edouard-jeu.glb', 1.3] };
-{ const g = document.createElement('optgroup'); g.label = 'Modèles Blender d\'avant, à reprendre'; Object.keys(MODELES).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = MODELES[k][0]; g.appendChild(o); }); esp.appendChild(g); }
-/* les frangipaniers d'avant (jusqu'à 13 Mo et 471 716 triangles) sont remplacés par les vivants ; leurs anciennes adresses mènent aux nouveaux */
-const ANCIENS = { 'bl:blanc': 'frangipanier-blanc', 'bl:rose': 'frangipanier-rose', 'bl:pourpre': 'frangipanier-rouge' };
+{ const g = document.createElement('optgroup'), a = document.createElement('optgroup'); g.label = 'Plantes vivantes'; a.label = 'Modèles d\'avant, à reprendre'; /* le dernier lot videra ce groupe */ W.especes().forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom; g.appendChild(o); }); flore.especes().filter(e => !VERS[e.id]).map(nomJuste).forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom + (e.creole ? ' (' + e.creole + ')' : ''); a.appendChild(o); }); esp.append(g); if (a.children.length) esp.append(a);
+  /* ?flore3d=1 : voir aussi les modèles du module flore3d, ceux que les jeux utilisent encore (f3:<espèce>) */
+  if (/[?&]flore3d=1/.test(location.search)) { const m = document.createElement('optgroup'); m.label = 'Module flore3d (modèles des jeux)'; flore.especes().map(nomJuste).forEach(e => { const o = document.createElement('option'); o.value = 'f3:' + e.id; o.textContent = e.nom; m.appendChild(o); }); esp.append(m); } }
+const f3 = id => id.replace(/^f3:/, '');
 /* fleurs péi (KwFX_FLEURS, fleurs-pei.js) : des plantes calculées, avec des organes faits dans Blender ; ?fleurs=0 les retire */
 const FP = window.KwFleursLabo && !/[?&]fleurs=0/.test(location.search) ? window.KwFleursLabo : null, fp = () => !!(FP && FP.est(esp.value));
 if (FP) FP.monter({ THREE, scene, GLTFLoader, esp, zone, canvas: cv, info, angles: () => [az, el] });
-const hauteurEsp = () => fp() ? FP.hauteur(esp.value) : W.est(esp.value) ? W.hauteur() : MODELES[esp.value] ? (MODELES[esp.value][2] || 3.6) : flore.especes().find(e => e.id === esp.value).hauteur;
+const hauteurEsp = () => fp() ? FP.hauteur(esp.value) : W.est(esp.value) ? W.hauteur() : flore.especes().find(e => e.id === f3(esp.value)).hauteur;
 esp.value = 'letchi';
 let mode = 'plante', plante = null, pays = null, az = 0.6, el = 0.25, dist = 10, images = 0, marche = 0, last = performance.now();
 let chargement = 0, aoVu = 0;
@@ -203,35 +205,8 @@ function plantePosee() {
   if (W.est(id)) { const avant = vif(); dist = 7; W.montrer(id).then(() => { poserHerbe(); W.herbe(); }); if (!avant) monterRendu(false); taille(); poserHerbe(); return; }
   if (vif()) { W.quitter(); monterRendu(false); } taille();
   const h = hauteurEsp(); dist = Math.max(3.4, h * 2.6); poserHerbe();
-  if (fp()) { chargement++; plante = { groupe: null, retirer() { FP.retirer(); } }; FP.poser(id, +document.getElementById('gr').value || 1); return; }
-  if (MODELES[id]) {
-    const n = ++chargement; info.textContent = 'Chargement du modèle Blender…';
-    const poser = g => {
-      if (n !== chargement || mode !== 'plante') return;
-      const o = g.scene, b = new THREE.Box3().setFromObject(o), k = hauteurEsp() / Math.max(0.01, b.max.y - b.min.y), c = b.getCenter(new THREE.Vector3());
-      o.scale.setScalar(k); o.position.set(-c.x * k, -b.min.y * k, -c.z * k);
-      const gr = new THREE.Group(); gr.add(o); scene.add(gr); if (pl()) pl().ombrer(gr, true);   /* le modèle Blender porte et reçoit l'ombre, comme les plantes du code */
-      /* les matières de Blender faites de nœuds de bruit ne passent pas dans le GLB : on remet leurs couleurs */
-      o.traverse(m => { if (m.isMesh && m.material) { const t = m.material, nm = (t.name || '') + ' ' + (m.name || ''); t.side = THREE.DoubleSide;
-        if (/Ecorce|Branches/i.test(nm)) { t.vertexColors = false; t.color.set(0x80705d); t.roughness = 0.92; t.metalness = 0; }
-        else if (/Feuille/i.test(nm)) { t.vertexColors = false; t.color.set(0x2c6b30); t.roughness = 0.45; t.metalness = 0; }
-        else if (/Fleur/.test(nm) && t.vertexColors) { t.metalness = 0; t.roughness = 0.5; t.emissive.set(0x5a1838); }   /* les rosettes de la rose : un peu de lumière propre, sinon le rose cerise tourne au rouge sombre */
-        else { t.metalness = 0; t.roughness = 0.5; } t.needsUpdate = true; } });
-      plante = { groupe: gr, retirer() { scene.remove(gr); gr.traverse(m => { if (m.isMesh) { m.geometry.dispose(); } }); } };
-    };
-    const echec = () => { info.textContent = 'Modèle Blender introuvable.'; };
-    /* là où les .glb ne sont pas servis (artefact public), les modèles d'avant partent tous dans modeles/avant.json = { nom: base64 compressé en gzip } */
-    const f = MODELES[id][1];
-    new GLTFLoader().load(f, poser, undefined, () => {
-      fetch('modeles/avant.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-        const bin = atob(j[f.slice(8, -4)]), t = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) t[i] = bin.charCodeAt(i);
-        return new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      }).then(b => { new GLTFLoader().parse(b, '', poser, echec);
-      }).catch(echec);
-    });
-    return;
-  }
-  plante = flore.creer(id, { graine: +document.getElementById('gr').value || 1, fleurs: document.getElementById('fl').checked, fruits: document.getElementById('fr').checked });
+  if (fp()) { plante = { groupe: null, retirer() { FP.retirer(); } }; FP.poser(id, +document.getElementById('gr').value || 1); return; }
+  plante = flore.creer(f3(id), { graine: +document.getElementById('gr').value || 1, fleurs: document.getElementById('fl').checked, fruits: document.getElementById('fr').checked });
 }
 function passer(m) {
   mode = m; if (m === 'paysage') { W.quitter(); document.body.classList.add('ancienne'); taille(); } if (cascPosees !== (m === 'paysage')) monterRendu(m === 'paysage');   /* les ombres en cascade servent la grande scène, pas la plante posée */
@@ -240,7 +215,7 @@ function passer(m) {
   else { chargement++; enleverPlante(); if (FP) FP.retirer(); enleverHerbe(); pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5 }); marche = 0; cam.position.set(0, 3, 0); }
 }
 ['esp', 'gr', 'fl', 'fr'].forEach(i => document.getElementById(i).addEventListener('change', () => passer(i === 'esp' && W.est(esp.value) ? 'plante' : mode)));
-esp.addEventListener('change', () => { const e = flore.especes().find(x => x.id === esp.value); if (e && e.fleuri) { document.getElementById('fl').checked = true; passer(mode); } });
+esp.addEventListener('change', () => { const e = flore.especes().find(x => !W.est(esp.value) && x.id === f3(esp.value)); if (e && e.fleuri) { document.getElementById('fl').checked = true; passer(mode); } });
 document.getElementById('vent').addEventListener('input', e => { flore.vent(+e.target.value); if (FP) FP.vent(+e.target.value); const v = +e.target.value * 10; document.getElementById('vVent').textContent = v.toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' m/s, soit ' + (v * 3.6).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' km/h'; W.reglages(); });
 document.getElementById('b1').onclick = () => passer('plante'); document.getElementById('b2').onclick = () => passer('paysage');
 let ptr = null, ecart = 0; const doigts = new Map(); cv.addEventListener('pointerdown', e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; ptr = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
@@ -265,20 +240,19 @@ function boucle(t) {
   if (images % 15 === 0 && !vif() && !(mode === 'plante' && fp())) { const s = pays && pays.stats(); info.textContent = mode === 'plante' ? 'Glisse le doigt pour tourner autour. Plante générée par le code, même graine = même plante.' : (s && s.triangles != null ? `Paysage : ${s.plantes} plantes, ${s.triangles} triangles (plafond ${s.plafond}), niveaux de détail ${s.lod.join(' / ')}, ${s.appelsDeDessin} appels de dessin, ${s.secteurs} secteurs.` : 'Chargement des secteurs…'); }
   requestAnimationFrame(boucle);
 }
-{ const q = new URLSearchParams(location.search).get('plante'); if (q && [...esp.options].some(o => o.value === q)) esp.value = q; }
+{ let q = new URLSearchParams(location.search).get('plante'); q = ANCIENS[q] || q; if (q && [...esp.options].some(o => o.value === q)) esp.value = q; }
 passer('plante'); requestAnimationFrame(boucle);
 
 /* ---- onglet « Copier pour Claude » : fabrique un texte à coller dans Claude pour insérer la flore dans un jeu ---- */
 const cEsp = document.getElementById('cEsp'), texte = document.getElementById('texte'), etat = document.getElementById('etat');
 flore.especes().map(nomJuste).forEach(e => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = e.id; c.addEventListener('change', fabriquerTexte); l.append(c, ' ' + e.nom + (e.creole ? ' (' + e.creole + ')' : '')); cEsp.appendChild(l); });
-const VERS = { letchi: 'letchi', vacoa: 'vacoa', vanille: 'vanille', frangipanier: 'frangipanier-blanc', frangipanierrose: 'frangipanier-rose', frangipanierrouge: 'frangipanier-rouge' };
 function texteVivant(choisies, gr, jeu) {
-  const oui = choisies.filter(e => VERS[e.id]), non = choisies.filter(e => !VERS[e.id]), ids = oui.map(e => VERS[e.id]);
-  if (!oui.length) return 'Aucune de ces plantes n\'est encore vivante. Le sont : letchi, vacoa, vanille et les trois frangipaniers.';
+  const oui = choisies.filter(e => VERS[e.id]), non = choisies.filter(e => !VERS[e.id]), ids = oui.map(e => VERS[e.id]), lots = [...new Set(ids.map(i => KwFX_PLANTES.especes[i].lot || 1))].sort();
+  if (!oui.length) return 'Aucune de ces plantes n\'est encore vivante. Le sont : ' + W.especes().map(f => f.nom.toLowerCase()).join(', ') + '.';
   return ["Claude, insère " + (ids.length > 1 ? 'ces plantes vivantes' : 'cette plante vivante') + " de La Réunion dans " + (jeu ? 'le jeu « ' + jeu + ' »' : 'le jeu que je te nomme') + ".", "",
-    "Dépôt : kwelafe-game-studio. Modules : jeux/paille-en-queue/lib/commun/kwelafe-fx-plantes.js (la vie, version " + KwFX_PLANTES.version + ") et kwelafe-fx-plantes-rendu.js (l'image), fiches jeux/flore3d-labo/plantes-fiches.js, organes jeux/flore3d-labo/modeles/lot1.glb. Mode d'emploi et limites : documentation/KWFX-PLANTES.md.", "",
+    "Dépôt : kwelafe-game-studio. Modules : jeux/paille-en-queue/lib/commun/kwelafe-fx-plantes.js (la vie, version " + KwFX_PLANTES.version + ") et kwelafe-fx-plantes-rendu.js (l'image), fiches jeux/flore3d-labo/plantes-fiches.js, organes jeux/flore3d-labo/modeles/ (" + lots.map(n => 'lot' + n + '.glb').join(', ') + "). Mode d'emploi et limites : documentation/KWFX-PLANTES.md.", "",
     "Plantes (même graine = même vie) :", oui.map(e => '- ' + VERS[e.id] + ' : ' + KwFX_PLANTES.especes[VERS[e.id]].nom + ', ' + KwFX_PLANTES.especes[VERS[e.id]].latin).join('\n'), non.length ? "Pas encore vivantes, laissées de côté : " + non.map(e => e.nom).join(', ') + '.' : '', "", "Code (à adapter au jeu) :",
-    "const organes = await KwFX_PLANTES_RENDU.charger({ THREE, GLTFLoader, url: 'modeles/lot1.glb' });\nconst vues = " + JSON.stringify(ids) + ".map((id, i) => {" + (ids.includes('vanille') ? "\n  // la vanille est une liane : il lui faut un tuteur, voir « support » dans le mode d'emploi" : '') + "\n  const plante = KwFX_PLANTES.naitre(KwFX_PLANTES.especes[id], { graine: " + gr + " + i, position: [i * 6, hauteurSol(i * 6, 0), 0] });\n  plante.avancer(24 * 365 * 8);   // huit ans de vie, à calculer pendant le chargement\n  return KwFX_PLANTES_RENDU.creer({ THREE, scene, plante, organes, budget: 9000 });\n});\n// dans la boucle de rendu : vues.forEach(v => v.maj(dt, camera));", "",
+    "const organes = {}; for (const n of " + JSON.stringify(lots) + ") organes[n] = await KwFX_PLANTES_RENDU.charger({ THREE, GLTFLoader, url: 'modeles/lot' + n + '.glb' });\nconst vues = " + JSON.stringify(ids) + ".map((id, i) => {" + (ids.includes('vanille') ? "\n  // la vanille est une liane : il lui faut un tuteur, voir « support » dans le mode d'emploi" : '') + "\n  const plante = KwFX_PLANTES.naitre(KwFX_PLANTES.especes[id], { graine: " + gr + " + i, position: [i * 6, hauteurSol(i * 6, 0), 0] });\n  plante.avancer(24 * 365 * 8);   // huit ans de vie, à calculer pendant le chargement\n  return KwFX_PLANTES_RENDU.creer({ THREE, scene, plante, organes: organes[KwFX_PLANTES.especes[id].lot || 1], budget: 9000 });\n});\n// dans la boucle de rendu : vues.forEach(v => v.maj(dt, camera));", "",
     "Consignes :", "- Aucun jeu n'est encore branché sur ces modules : essaie d'abord sur une seule plante et mesure la fluidité.", "- Ne modifie aucun moteur. Copie les modules dans le dossier lib du jeu si les autres y sont copiés.", "- Vérifie par captures, en paysage et en portrait, qu'aucun élément ne se chevauche.", "- Donne la date et l'heure de mise en ligne, puis fais un point : fait, reste à faire, prochaine étape."].join('\n');
 }
 function onglet(n) {
@@ -286,7 +260,7 @@ function onglet(n) {
   document.getElementById('o1').classList.toggle('on', !copie); document.getElementById('o2').classList.toggle('on', copie);
   document.getElementById('bar').style.display = copie ? 'none' : ''; document.getElementById('corps').style.display = copie ? 'none' : '';
   document.getElementById('copie').classList.toggle('on', copie);
-  if (copie) { const ici = Object.keys(VERS).find(k => VERS[k] === esp.value) || esp.value; if (!cEsp.querySelector('input:checked')) document.getElementById('cMode').value = vif() ? 'vivante' : 'plantes'; const cible = cEsp.querySelector('input[value="' + ici + '"]'); if (cible && !cEsp.querySelector('input:checked')) cible.checked = true; document.getElementById('cGr').value = document.getElementById('gr').value; document.getElementById('cFl').checked = document.getElementById('fl').checked; document.getElementById('cFr').checked = document.getElementById('fr').checked; fabriquerTexte(); }
+  if (copie) { const ici = Object.keys(VERS).find(k => VERS[k] === esp.value) || f3(esp.value); if (!cEsp.querySelector('input:checked')) document.getElementById('cMode').value = vif() ? 'vivante' : 'plantes'; const cible = cEsp.querySelector('input[value="' + ici + '"]'); if (cible && !cEsp.querySelector('input:checked')) cible.checked = true; document.getElementById('cGr').value = document.getElementById('gr').value; document.getElementById('cFl').checked = document.getElementById('fl').checked; document.getElementById('cFr').checked = document.getElementById('fr').checked; fabriquerTexte(); }
   else taille();
 }
 function fabriquerTexte() {

@@ -64,9 +64,6 @@
   };
 
   /* ---- les contrôles ---- */
-  EXIGENCES['bl:rosedouard'] = JSON.parse(JSON.stringify(EXIGENCES.roseedouard));
-  EXIGENCES['bl:rosedouardjeu'] = JSON.parse(JSON.stringify(EXIGENCES.roseedouard));
-  if (EXIGENCES.hortensia) EXIGENCES['bl:hortensia'] = JSON.parse(JSON.stringify(EXIGENCES.hortensia));
   /* (les trois frangipaniers Blender d'avant sont remplacés par les plantes vivantes) */
   ['bl:blanc','bl:rose','bl:pourpre'].forEach(function (k) { EXIGENCES[k] = JSON.parse(JSON.stringify(EXIGENCES.frangipanier)); EXIGENCES[k].fleurs = { classes: k === 'bl:blanc' ? ['blanc', 'jaune'] : ['rose', 'rouge'], min: 0.01, nom: k === 'bl:blanc' ? 'blanches et jaunes' : 'roses ou rouges' }; EXIGENCES[k].ratio = [0.5, 2.6]; });
   function pct(x) { return Math.round(x * 100) + ' %'; }
@@ -144,7 +141,7 @@
     var cible = document.getElementById('vEtat'), liste = document.getElementById('vListe'), vign = document.getElementById('vVign'), bilan = document.getElementById('vBilan'), tab = document.getElementById('vTable');
     var L = F(); if (!L || !L.capturer) { cible.textContent = 'Le labo n\'est pas prêt.'; return; }
     var e = L.etat(); if (e.mode !== 'plante') { cible.textContent = 'Passe en mode « Une plante » pour vérifier.'; return; }
-    var id = document.getElementById('esp').value, espece = L.flore.especes().find(function (x) { return x.id === id; });
+    var id = document.getElementById('esp').value.replace(/^f3:/, ''), espece = L.flore.especes().find(function (x) { return x.id === id; });
     var face = L.capturer(0.6, 0.1), cote = L.capturer(2.2, 0.1);
     if (!face) { cible.textContent = 'Aucune plante à mesurer.'; return; }
     var m = mesurer(face.canvas, true), mc = cote ? mesurer(cote.canvas, true) : null, audit = null;
