@@ -100,7 +100,7 @@
     var L = LABOS[l], w = el('div', 'kw-tuile kw-labo'); w.style.setProperty('--c', L.famille.c); w.style.setProperty('--n', (ORDRE.length * 100) + '%');
     var a = el('a', ''); a.href = '#' + l; a.style.cssText = 'position:absolute;inset:0;z-index:1;border-radius:22px'; a.setAttribute('aria-label', 'Ouvrir : ' + L.nom); a.dataset.labo = l;
     w.appendChild(vignette(ORDRE.indexOf(l), 'labo', ORDRE.length));
-    var t = el('span', 'kw-txt'); t.appendChild(el('b', '', L.nom)); t.appendChild(el('span', '', L.phrase.split(/[.:]/)[0] + '.')); w.appendChild(t); w.appendChild(a);
+    var t = el('span', 'kw-txt'); t.appendChild(el('b', '', L.nom)); t.appendChild(el('span', '', L.phrase.split(/[.:]/)[0].trim() + '.')); w.appendChild(t); w.appendChild(a);
     if (etoile) { var b = el('button', 'kw-etoile'); b.type = 'button'; majEtoile(b, l); b.addEventListener('click', function () { basculeFavori(l); majEtoile(b, l); }); w.appendChild(b); }
     return w;
   }

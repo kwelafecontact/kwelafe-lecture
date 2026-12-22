@@ -2629,7 +2629,9 @@ function index(){return idx||(idx=F("kwfx-sons/pak/index.json").then(function(r)
 function part(n){return parts[n]||(parts[n]=F("kwfx-sons/pak/"+n+".mp3").then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).catch(function(){delete parts[n];return null;}));}
 function cle(u){u=String(u);var k=u.indexOf(B);if(k<0||!/\.mp3(\?|#|$)/.test(u))return null;try{return decodeURIComponent(u.slice(k+B.length).split(/[?#]/)[0]);}catch(e){return null;}}
 function tranche(c){return index().then(function(i){var e=i&&i.sons[c];if(!e)return null;return part(i.groupes[e[0]]).then(function(ab){return ab?ab.slice(e[1],e[1]+e[2]):null;});});}
-window.fetch=function(u,o){var c=typeof u==="string"?cle(u):null;if(!c)return F(u,o);return tranche(c).then(function(ab){return ab?new Response(ab,{status:200,headers:{"Content-Type":"audio/mpeg"}}):F(u,o);});};
+/* les 22 bruitages de base sont écrits dans la page (data:) : l'artefact refuse de les lire par fetch, on les décode ici */
+function dansLaPage(u){var t=u.indexOf(";base64,"),b=atob(u.slice(t+8)),n=b.length,a=new Uint8Array(n);while(n--)a[n]=b.charCodeAt(n);return new Response(a.buffer,{status:200,headers:{"Content-Type":u.slice(5,t)}});}
+window.fetch=function(u,o){if(typeof u==="string"&&/^data:audio\/[\w.+-]+;base64,/.test(u))return new Promise(function(ok){ok(dansLaPage(u));});var c=typeof u==="string"?cle(u):null;if(!c)return F(u,o);return tranche(c).then(function(ab){return ab?new Response(ab,{status:200,headers:{"Content-Type":"audio/mpeg"}}):F(u,o);});};
 var A=window.Audio;function KwAudio(src){var a=new A(),c=src?cle(src):null;if(!c){if(src)a.src=src;return a;}var p=tranche(c).then(function(ab){a.src=ab?URL.createObjectURL(new Blob([ab],{type:"audio/mpeg"})):src;}),jouer=a.play.bind(a);a.play=function(){return p.then(function(){return jouer();});};return a;}
 KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cle:cle,tranche:tranche,index:index};})();</script>
 <script src="kwelafe-fx-sonotheque.js"></script>
