@@ -1886,6 +1886,8 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
     <button class="b" type="button" data-si-v="tremblet">Vue : Grand Brûlé</button>
     <button class="b" type="button" data-si-v="ouest">Vue : côte ouest et sud</button>
     <button class="b" type="button" id="simuJouer">Lecture</button>
+    <button class="b" type="button" data-si-p="jeux/simulation-ile/promenade.html?vie=1">Vie sauvage sur l’île</button>
+    <button class="b" type="button" data-si-p="jeux/simulation-ile/promenade.html?vie=1&amp;oiseau=merle&amp;nids=1">Les nids sur l’île</button>
     <span id="simuEtat" class="note" aria-live="polite"></span>
   </div>
   <iframe id="ileSimuCadre" data-src="jeux/simulation-ile/index.html" title="Simulation de l’île" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
@@ -1902,8 +1904,14 @@ S.controle();                         // le calcul à côté des mesures</pre>
     var fr = document.getElementById('ileSimuCadre'), et = document.getElementById('simuEtat'), bj = document.getElementById('simuJouer');
     function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwSimulationLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
     function dire() { var L = labo(); if (!L) { et.textContent = 'La simulation se charge : fais défiler jusqu’au cadre.'; return; } et.textContent = L.resume(); bj.textContent = L.etat().joue ? 'Pause' : 'Lecture'; }
+    /* la promenade (vie sauvage, nids) s'ouvre dans le même cadre ; un jour ou une vue y remet la simulation */
+    var simu = fr.dataset.src, attend = null;
+    fr.addEventListener('load', function () { if (!attend) return; var b = attend, n = 0, t = setInterval(function () { if (labo()) { clearInterval(t); attend = null; b.click(); } else if (++n > 120) { clearInterval(t); attend = null; } }, 500); });
+    document.querySelectorAll('#ileSimu [data-si-p]').forEach(function (b) { b.addEventListener('click', function () { attend = null; fr.src = b.dataset.siP; et.textContent = 'L’île se charge : la case « Vie sauvage » est déjà ouverte.'; fr.scrollIntoView({ block: 'center' }); }); });
+    function enPromenade() { try { return /promenade\.html/.test(fr.contentWindow.location.pathname); } catch (e) { return false; } }
     document.querySelectorAll('#ileSimu [data-si],#ileSimu [data-si-v]').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (enPromenade()) { attend = b; fr.src = simu; et.textContent = 'La simulation revient…'; return; }
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
         if (b.dataset.si) { document.querySelectorAll('#ileSimu [data-si]').forEach(function (x) { x.classList.toggle('ok', x === b); }); et.textContent = 'Je rejoue ce jour…'; L.choisir(b.dataset.si).then(dire); }
         else { L.vue(b.dataset.siV); setTimeout(dire, 300); }

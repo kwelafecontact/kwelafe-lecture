@@ -63,11 +63,17 @@ La falaise du Bestiaire ne se rechargeait pas une deuxième fois (la paroi sorta
 - Deux chasses de plus : chat haret et souris, chat haret et rat. Le chat approche, se tapit, bondit. `E.AFFUT` donne la part de chasses réussies : 70 % sur un sol dégagé, 17 % dans un couvert épais (McGregor et al. 2015, chats harets filmés en Australie, pas à La Réunion). À chaque essai, le tirage recommence. Une prise se voit par quelques feuilles qui retombent.
 - Simulation de l'île : les trois se rejoignent de près dans la case « Vie sauvage » (32 animaux).
 
+## Les nids sur la Simulation de l'île (22 décembre 2026, 23 h)
+
+- `KwFX_ECOSYSTEME` 1.2 : `statut(id)` (catégorie de la Liste rouge UICN France et MNHN, faune de La Réunion ; `menace` vaut vrai pour CR, EN et VU), `etapeNid(id, jours, oeufs)` et `dureeNid(id)`.
+- `jeux/ecosysteme-labo/nids3d.js` : la fabrication des nids en 3D (place dans le décor, brins, œufs, petits, places du couple, foyer), sortie du labo pour servir aussi à la Simulation. Un nid corrigé là l'est partout.
+- Sur l'île : huit espèces, jamais celles qui sont menacées. Détails : `SIMULATION-ILE.md`, « Les nids sur l'île ».
+
 ## Pas encore fait
 
 - Cardinal, agame et grenouille n'ont pas de modèle 3D : ils comptent dans le calcul, on ne les voit pas.
 - Les insectes ne nichent pas en 3D, sauf la bibe et sa toile.
-- Sur la Simulation, les animaux vus de près vivent dans leur décor, pas sur le sol exact de la carte ; un nid n'y est pas encore posé.
+- Sur la Simulation, les animaux et les nids vus de près vivent dans leur décor, pas sur le sol exact de la carte.
 - Trois chasses seulement montrent deux animaux vivants (papangue et poule d'eau, chat et souris, chat et rat).
 - Vitesse sur iPhone et iPad non mesurée, surtout pendant la visite de près : deux images sont calculées à chaque fois.
 

@@ -1,5 +1,5 @@
 /*!
- * KwFX Écosystème v1.0 : la chaîne de la vie à La Réunion (22 décembre 2026)
+ * KwFX Écosystème v1.2 : la chaîne de la vie à La Réunion (22 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Qui mange qui, où chacun dort, comment chaque oiseau fait son nid, pond, couve et nourrit ses petits, comment la bibe tisse sa toile.
@@ -20,7 +20,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_ECOSYSTEME) return;
-  var VERSION = '1.1', PI = Math.PI;
+  var VERSION = '1.2', PI = Math.PI;
   function hasard(g) { var a = g | 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -114,6 +114,12 @@
     chat: { gite: ['À couvert, sous un arbre tombé ou dans les fougères', 'repere', NOTRE], nombre: ['Souvent 3 à 5 chatons', 'repere', 'source générale, pas mesuré ici'], attente: ['60 à 67 jours', 'source', SRC.adc], saison: ['Non dite par les sources lues', 'repere', NOTRE], petits: ['Sevrés vers 7 ou 8 semaines, seuls vers 12 semaines', 'source', SRC.adc], soins: ['La mère leur apprend à chasser, d\'abord des souris, puis des rats', 'source', SRC.adc], fait: 'Chaque chat haret descend d\'un chat de maison. Stériliser son chat, c\'est éviter des chatons perdus dans la forêt.' },
     endormi: { gite: ['Au bout d\'une branche, pâle, la queue en spirale', 'source', SRC.animaux], nombre: ['Plusieurs œufs, enterrés', 'repere', NOTRE], attente: ['Plusieurs mois sous la terre', 'repere', NOTRE], saison: ['Non dite par les sources lues', 'repere', NOTRE], petits: ['Seuls dès la naissance, ils grimpent dans les branches fines', 'repere', NOTRE], soins: ['Aucun', 'repere', NOTRE], fait: 'Il vient de Madagascar et il est protégé à La Réunion.' }
   };
+  /* Liste rouge des espèces menacées en France, faune de La Réunion (UICN France, MNHN et al.). CR, EN et VU : espèce menacée. On ne montre jamais où elle niche. */
+  var LISTE_ROUGE = { tectec: 'LC', vierge: 'LC', merle: 'LC', 'oiseau-blanc': 'LC', 'oiseau-vert': 'LC', 'paille-en-queue': 'LC', butor: 'NT', 'poule-d-eau': 'NT', papangue: 'EN', 'petrel-barau': 'EN', hirondelle: 'VU', salangane: 'VU', 'tuit-tuit': 'CR', timize: 'CR' }, CATEGORIES = { LC: 'préoccupation mineure', NT: 'quasi menacé', VU: 'vulnérable', EN: 'en danger', CR: 'en danger critique' };
+  function statut(id) { var c = LISTE_ROUGE[id]; return c ? { code: c, nom: CATEGORIES[c], menace: c === 'VU' || c === 'EN' || c === 'CR', p: 'source', src: 'Liste rouge des espèces menacées en France, Faune de La Réunion (UICN France, MNHN)' } : null; }
+  /* Où en est un nid « jours » après le premier brin : bâtir, pondre (un œuf par jour, repère), couver, nourrir ; null avant et après. part : de 0 à 1 dans l'étape. */
+  function etapeNid(id, jours, oeufs) { var N = NIDS[id]; if (!N || jours < 0) return null; var n = oeufs || Math.round(moyenne(N.oeufs)), l = [['batir', moyenne(N.construit)], ['pondre', n], ['couver', moyenne(N.couve)], ['nourrir', moyenne(N.nid)]], t = jours; for (var i = 0; i < 4; i++) { if (t < l[i][1]) return { etape: l[i][0], part: t / l[i][1], jour: Math.floor(t) + 1, sur: Math.round(l[i][1]), oeufs: n }; t -= l[i][1]; } return null; }
+  function dureeNid(id) { var N = NIDS[id]; return N ? moyenne(N.construit) + Math.round(moyenne(N.oeufs)) + moyenne(N.couve) + moyenne(N.nid) : 0; }
   function famille(id) { return FAMILLES[id] || null; }
   function nid(id) { return NIDS[id] || null; }
   function sommeil(id) { var s = SOMMEIL[id]; return s ? { ou: s[0], p: s[1] } : null; }
@@ -316,11 +322,11 @@
   var SAVOIR = {
     sujet: 'chaîne de la vie, nids et toile à La Réunion', version: VERSION, date: '2026-12-22', moduleNom: 'kwelafe-fx-ecosysteme.js',
     resume: 'Qui mange qui sur l\'île, où chacun dort, comment chaque oiseau bâtit, pond, couve et nourrit, comment la bibe tisse sa toile, et un coin de forêt qui vit seul jour après jour. Chaque lien et chaque durée porte sa preuve.',
-    regles: ['Descendre voir un animal sur une grande carte : deux images avec la même caméra, l\'île en kilomètres au fond, le décor en mètres devant, et la profondeur effacée entre les deux.', 'Une chasse se joue au temps : distance du chasseur contre distance de la cachette (rencontre). La proie s\'en sort souvent, et la capture ne montre que quelques plumes.', 'Un animal n\'entre dans un monde qu\'avec ce qu\'il mange, ce qui le mange, son gîte et sa façon d\'avoir des petits.', 'Un nid se bâtit brin par brin : chaque voyage pose un morceau, avec les vrais matériaux de l\'espèce.', 'Les petits réclament ; le parent donne au plus affamé.', 'Montrer la prédation sans cruauté : on voit la chasse et le nid vide, jamais de sang.', 'Le rat et le chat ont été amenés par l\'homme : les endémiques ne savent pas s\'en défendre. Dire ce que font la SEOR et le Parc.', 'Une toile se tisse dans l\'ordre vrai : pont, cadre, rayons, spirale sèche, spirale collante.', 'Jamais de lieu précis pour le nid d\'une espèce menacée.'],
+    regles: ['Descendre voir un animal sur une grande carte : deux images avec la même caméra, l\'île en kilomètres au fond, le décor en mètres devant, et la profondeur effacée entre les deux.', 'Une chasse se joue au temps : distance du chasseur contre distance de la cachette (rencontre). La proie s\'en sort souvent, et la capture ne montre que quelques plumes.', 'Un animal n\'entre dans un monde qu\'avec ce qu\'il mange, ce qui le mange, son gîte et sa façon d\'avoir des petits.', 'Un nid se bâtit brin par brin : chaque voyage pose un morceau, avec les vrais matériaux de l\'espèce.', 'Les petits réclament ; le parent donne au plus affamé.', 'Montrer la prédation sans cruauté : on voit la chasse et le nid vide, jamais de sang.', 'Le rat et le chat ont été amenés par l\'homme : les endémiques ne savent pas s\'en défendre. Dire ce que font la SEOR et le Parc.', 'Une toile se tisse dans l\'ordre vrai : pont, cadre, rayons, spirale sèche, spirale collante.', 'Jamais de lieu pour le nid d\'une espèce menacée (statut(id).menace : CR, EN ou VU sur la Liste rouge) : ni point, ni zone, ni nombre.', 'Un nid posé sur une grande carte est un lieu calculé d\'après le milieu : le dire à l\'écran.'],
     pieges: ['Déplacer un objet sorti d\'un modèle gardé en mémoire : le décor ne se recharge plus. Le cloner.', 'Prendre les effectifs de vivre() pour des chiffres réels : ce sont des repères réglés pour tenir.', 'Donner à deux oiseaux le même perchoir au bord du nid : ils s\'attendent sans fin. Un bord chacun (oiseau.bord).', 'Copier une fiche sur une autre : l\'ONF décrit le même nid pour plusieurs oiseaux, il faut croiser.'],
     sources: Object.keys(SRC).map(function (k) { return SRC[k]; })
   };
-  var API = { version: VERSION, SRC: SRC, MILIEUX: MILIEUX, VIVANTS: VIVANTS, LIENS: LIENS, SERVICES: SERVICES, NIDS: NIDS, ETAPES: ETAPES, RATS: RATS, vivant: function (id) { return PAR[id] || null; }, proies: proies, mangeurs: mangeurs, services: services, etage: etage, siDisparait: siDisparait, nid: nid, sommeil: sommeil, toile: toile, vivre: vivre, foyer: foyer, FACONS: FACONS, brancherOiseaux: brancherOiseaux, FAMILLES: FAMILLES, famille: famille, rencontre: rencontre, AFFUT: AFFUT, brancherChasse: brancherChasse, verifier: verifier, savoir: SAVOIR };
+  var API = { version: VERSION, SRC: SRC, MILIEUX: MILIEUX, VIVANTS: VIVANTS, LIENS: LIENS, SERVICES: SERVICES, NIDS: NIDS, ETAPES: ETAPES, RATS: RATS, vivant: function (id) { return PAR[id] || null; }, proies: proies, mangeurs: mangeurs, services: services, etage: etage, siDisparait: siDisparait, nid: nid, sommeil: sommeil, toile: toile, vivre: vivre, foyer: foyer, FACONS: FACONS, brancherOiseaux: brancherOiseaux, FAMILLES: FAMILLES, famille: famille, LISTE_ROUGE: LISTE_ROUGE, statut: statut, etapeNid: etapeNid, dureeNid: dureeNid, rencontre: rencontre, AFFUT: AFFUT, brancherChasse: brancherChasse, verifier: verifier, savoir: SAVOIR };
   global.KwFX_ECOSYSTEME = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }

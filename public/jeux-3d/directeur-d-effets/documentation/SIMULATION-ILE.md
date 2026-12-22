@@ -237,3 +237,12 @@ Tests : `tests/kaz.test.cjs` (10 : audit, placement, trois communes réelles, an
 
 ### Vie sauvage (22 décembre 2026)
 Case « Vie sauvage » du panneau Simulation (`vie.js`, `faune-vivante.js`) : 62 vivants par milieu et par saison, chaîne alimentaire de `KwFX_ECOSYSTEME`, effets du cyclone et de la coulée, points « Où il vit » (jamais pour une espèce au lieu sensible), visite de près de 32 animaux du Bestiaire. La réglette « Date » commande la saison. Pourcentages = repères, pas des comptages. Les étangs sont posés près de Saint-Paul, Saint-Louis et Saint-André (repère). Notice : `KWFX-ECOSYSTEME.md` (lot 2). Tests : `tests/vie-ile.test.cjs`, `tests/simulation-vie-browser.py`. Non testé sur iPhone/iPad.
+
+### Les nids sur l'île (22 décembre 2026, 23 h)
+Dans la case « Vie sauvage », huit oiseaux montrent leurs nids : tec-tec, zoizo la vierge, merle péi, zoizo blanc, zoizo vert, paille-en-queue, butor et poule d'eau. « Voir les nids » pose un médaillon par nid (l'image est le vrai modèle, à l'étape où il en est : orange pour la construction, bleu pour les œufs, corail pour les petits) ; toucher un médaillon, ou « Aller voir un nid », descend sur place, où le couple reprend là où il en est et va jusqu'à l'envol. Hors saison, « Attendre la saison des nids » avance le temps.
+- **Jamais montrés** : papangue, tuit-tuit, pétrel de Barau, timize, hirondelle de Bourbon, salangane. Ils sont vulnérables, en danger ou en danger critique sur la Liste rouge (UICN France, MNHN, faune de La Réunion) : ni point, ni zone, ni nombre, et la page dit pourquoi.
+- **Calculé** : `V.nids(id)` (`vie.js`) tire 150 emplacements dans le milieu favorable, choisit l'endroit dans la case (altitude, pente, étang), ne garde que ceux que la population occupe, puis suit les durées de `KwFX_ECOSYSTEME` (`etapeNid`). Un cyclone ou une coulée en fait disparaître. Ce ne sont pas de vrais nids relevés et leur nombre est un repère : c'est écrit à l'écran.
+- **Repères** : un œuf par jour pendant la ponte ; une seule nichée par emplacement et par saison ; les étangs sont posés à la main.
+- Lien direct : `promenade.html?vie=1&oiseau=merle&nids=1` (boutons « Vie sauvage sur l'île » et « Les nids sur l'île » du Directeur, onglet Simulation de l'île).
+- Au passage : le panneau du haut se replie, la carte de texte de la loupe passe en bas de l'écran, et la nuit n'est plus assombrie deux fois.
+- Le nid du butor peut être masqué en partie par un roseau : tourner autour avec le doigt. Vitesse non mesurée, non testé sur iPhone/iPad.
