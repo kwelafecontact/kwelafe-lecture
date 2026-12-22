@@ -8,6 +8,8 @@ Labo3D.atelier('cari',{mur:0xf6e0b0,bande:0xd8a01a,n:6,build:function(K){
   var b4=K.bol(K.sx(5),0,1.5),v4=K.morceaux({x:K.sx(5),z:0,y:.35,rx:.9,rz:.9,n:20,geo:'cube',s:.2,col:0x9a5a30,seed:12,pile:.2}),e4=K.etiq('Cari péi',K.sx(5),3.2,.6,3.0,.5);
   /* 4 riz, grains, rougail */
   var sx4=K.sx(4);K.planche(sx4,0,3.8,2.2);var br=K.bol(sx4-1.2,0,1.0),rz=K.morceaux({x:sx4-1.2,z:0,y:.4,rx:.45,rz:.45,n:24,geo:'sphere',s:.07,col:0xfffaf0,seed:21,pile:.3}),bg=K.bol(sx4,0,1.0),gr=K.morceaux({x:sx4,z:0,y:.4,rx:.45,rz:.45,n:24,geo:'sphere',s:.07,col:0x8a3a20,seed:22,pile:.3}),bro=K.bol(sx4+1.2,0,.8),rg=K.morceaux({x:sx4+1.2,z:0,y:.35,rx:.3,rz:.3,n:14,geo:'sphere',s:.07,col:0xc8281e,seed:23,pile:.3}),e5=K.etiq('',sx4,3.0,.6,4.2,.5);
+  K.geste(mo.pil,1,'Ag',5,'Piler l’ail et le gingembre');K.geste(m3.g,4,'Mi',5,'Laisser mijoter');
+  var spoon=new K.T.Group();spoon.position.set(K.sx(3)+.8,1.45,.1);K.sc.add(spoon);spoon.add(K.L3.tube([[0,0,0],[.45,.1,.1],[1.0,.22,.15]],.05,K.M(0x8c6339,{r:.9}),16));var bowl=new K.T.Mesh(new K.T.SphereGeometry(1,16,10),K.M(0x936b42,{r:.85}));bowl.scale.set(.23,.055,.14);spoon.add(bowl);K.geste(spoon,4,'Mi',5,'Remuer le cari et poursuivre le mijotage');
   return{maj:function(v){
     rz.set(Math.round(v.Ri/200*24),null,1);gr.set(Math.round(v.Gr/150*24),null,1);rg.set(Math.round(v.Rg/100*14),null,1);e5.set('riz '+v.Ri+' g · grains '+v.Gr+' g · rougail '+v.Rg+' g');
     var mi=c01(v.Mi/90),sau=K.mix([230,170,40],[170,70,20],mi*.7+c01(v.Cu/10)*.3);

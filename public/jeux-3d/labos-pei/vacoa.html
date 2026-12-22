@@ -81,7 +81,7 @@ L.pourquoi($('pq'),[{"q": "Quelle plante donne la fibre ?", "r": "Le vacoa, de s
 L.init({jeu:'vacoa',onMode:function(){maj()}});
 L.liens([{"de": "Épines et nervure", "ca": "Tri", "vers": "Propreté des lanières", "ve": "Propreté", "s": 1, "pq": "Épines retirées : lanières plus propres."}, {"de": "Heures de tressage", "ca": "Heures", "vers": "Savoir transmis", "ve": "Savoir", "s": 1, "pq": "Plus d'heures : plus de savoir transmis."}]);
 L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:'vacoa',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Br:Br.get(),Rf:Rf.get(),Hp:Hp.get(),Gm:Gm.get(),Fe:Fe.get(),Lo:Lo.get(),Js:Js.get(),Ep:Ep.get(),La:La.get(),Se:Se.get()}}}});
+if(window.Labo3D)Labo3D.monter({labo:'vacoa',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Br:Br.get(),Rf:Rf.get(),Hp:Hp.get(),Gm:Gm.get(),Fe:Fe.get(),Lo:Lo.get(),Js:Js.get(),Ep:Ep.get(),La:La.get(),Se:Se.get()}}},surTouche:function(i){var input;if(i===0&&wz.cur()===1){input=Fe;input.set(Math.min(100,input.get()+5));L.toast('Une feuille de plus est récoltée.',1200)}else if(i===1&&wz.cur()===3){input=Se;input.set(Math.min(100,input.get()+5));L.toast('Les lanières sont resserrées.',1200)}else return;input.inp.dispatchEvent(new Event('input',{bubbles:true}))}});
 window.__va={wz:wz,go:wz.go,etoiles:etoiles,note:note};
 
 })();

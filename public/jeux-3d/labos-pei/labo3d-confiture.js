@@ -9,6 +9,7 @@ Labo3D.atelier('confiture',{mur:0xf8e4d0,bande:0xb8283a,n:7,build:function(K){
   var q6a=K.sx(4),q6b=K.sx(5);K.planche(q6a,0,3.8,2.2);K.planche(q6b,0,3.8,2.2);
   var q6g=K.morceaux({x:q6a,z:0,y:.4,rx:1.1,rz:.6,n:22,geo:'sphere',s:.12,col:0xd04030,seed:301,pile:.3}),q6e=K.etiq('',q6a,3.0,.6,4.2,.5);
   var q6h=K.morceaux({x:q6b,z:0,y:.4,rx:1.1,rz:.6,n:14,geo:'cube',s:.14,col:0xe8a040,seed:302,plat:true,eps:.02}),q6f=K.etiq('',q6b,3.0,.6,4.2,.5);
+  K.geste(b0.g,1,'Sa',25,'Ajouter du sucre de canne');K.geste(m2.g,3,'Cu',1,'Poursuivre la cuisson');K.etiq('Letchi',K.sx(6),.85,.74,1.05,.32);
   return{maj:function(v){
     q6g.set(Math.round(c((v.Za+v.Zb)/200)*20)+4,null,1);q6e.set('fruits '+v.Za+' % · citron '+v.Zb+' %');q6h.set(Math.round(c((v.Zc+v.Zd)/200)*20)+4,null,1);q6f.set('assiette '+v.Zc+' % · écume '+v.Zd+' %');
     var cu=c(v.Cu/60),jam=K.mix([220,80,90],[130,30,40],cu);

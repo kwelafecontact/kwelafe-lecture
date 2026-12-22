@@ -76,6 +76,10 @@ function maj(S2,dt,t){
     for(var w2=0;w2<2;w2++){e.set(bat*(w2?1:-1),0,d.a+Math.PI/2);q.setFromEuler(e);vp.set(bx+Math.cos(d.a)*.05,by+Math.sin(d.a)*.05,bz+.08);vs.set(.28*s,.14*s,1);mx.compose(vp,q,vs);ailes.setMatrixAt(a*2+w2,mx)}}
   corps.instanceMatrix.needsUpdate=thor.instanceMatrix.needsUpdate=ailes.instanceMatrix.needsUpdate=true;
 }
+// Abdomen annelé et nervures des ailes, avec rayon inspectable.
+var ag=new T.SphereGeometry(1,20,14),pa=ag.attributes.position,colors=[];for(var i=0;i<pa.count;i++){var x=pa.getX(i),band=Math.floor((x+1)*5);var col=new T.Color(band%2?0x463321:0xe9b33b);colors.push(col.r,col.g,col.b)}ag.setAttribute('color',new T.Float32BufferAttribute(colors,3));corps.geometry=ag;corps.material.color.setHex(0xffffff);corps.material.vertexColors=true;
+var wingTex=L3.canevas(96,48,function(g,w,h){g.clearRect(0,0,w,h);g.fillStyle='rgba(247,249,241,.76)';g.beginPath();g.ellipse(w*.5,h*.5,w*.46,h*.36,-.14,0,Math.PI*2);g.fill();g.strokeStyle='rgba(130,123,98,.5)';g.lineWidth=1;for(var i=0;i<5;i++){g.beginPath();g.moveTo(6,h*.5);g.quadraticCurveTo(w*.5,h*(.12+i*.16),w-6,h*.5);g.stroke()}});ailes.material.map=wingTex;ailes.material.color.setHex(0xffffff);
+var ventBtn=L3.boite(.52,.3,.2,M(0x715335),-W/2-.65,-H/2+.5,.4);sc.add(ventBtn);ventBtn.userData.kwGesture={stage:null,id:'fan',delta:1,texte:'Observer une abeille ventileuse de plus'};ctn.push(ventBtn);
 return{maj:maj,nuages:[bulles],cibles:ctn,
   vue:{fond:'linear-gradient(#2a1c0c 0%,#1d140a 100%)',az:0,el:.04,larg:W+2.4,haut:H+3.2,cible:[0,.5,0],azMin:-.7,azMax:.7}};
 };

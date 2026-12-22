@@ -9,6 +9,10 @@ Labo3D.atelier('arrange',{mur:0xf6e8c4,bande:0xa83a2a,n:7,build:function(K){
   var q6a=K.sx(4),q6b=K.sx(5);K.planche(q6a,0,3.8,2.2);K.planche(q6b,0,3.8,2.2);
   var q6g=K.morceaux({x:q6a,z:0,y:.4,rx:1.1,rz:.6,n:22,geo:'sphere',s:.12,col:0xe8b040,seed:301,pile:.3}),q6e=K.etiq('',q6a,3.0,.6,4.2,.5);
   var q6h=K.morceaux({x:q6b,z:0,y:.4,rx:1.1,rz:.6,n:14,geo:'cube',s:.14,col:0xc88a30,seed:302,plat:true,eps:.02}),q6f=K.etiq('',q6b,3.0,.6,4.2,.5);
+  var c=c01;var T=K.T,L=K.L3,M=K.M;
+  // Fruits et épices dans un atelier familial, lecture du bocal.
+  var spice=new T.Group();spice.position.set(K.sx(1)+1.25,.2,.6);K.sc.add(spice);for(var j=0;j<4;j++){var a=j*.3;spice.add(L.tube([[-.25,0,a*.12],[0,.03,a*.12],[.35,.01,a*.12]],.035,M(0x4d3021,{r:.9}),12))}
+  K.inspect(spice,2,'Gousses et épices font partie du patrimoine culinaire réunionnais.');K.inspect(b2.g,3,'Le bocal permet d’observer les changements de couleur au fil du temps.');
   return{maj:function(v,k){
     q6g.set(Math.round(c((v.Zf+v.Zg)/200)*20)+4,null,1);q6e.set('épices '+v.Zf+' % · vanille '+v.Zg+' %');q6h.set(Math.round(c((v.Zh+v.Zi)/200)*20)+4,null,1);q6f.set('temps '+v.Zh+' % · goût '+v.Zi+' %');
     var nb=Math.round(v.Fr/800*36),mo=c01(v.Mo/8),col=K.mix([240,226,170],[170,90,20],mo*.9+c01(v.Tp/35)*.1);

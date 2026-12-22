@@ -15,8 +15,10 @@ Labo3D.atelier('chaux',{mur:0xefe8da,bande:0x6a6f76,n:6,build:function(K){
   var z3=K.sx(3),z4=K.sx(4);K.planche(z3,0,3.8,2.2);K.planche(z4,0,3.8,2.2);
   var zg=K.morceaux({x:z3,z:0,y:.4,rx:1.1,rz:.6,n:18,geo:'sphere',s:.12,col:0xe8e0d0,seed:241,pile:.3}),ze4=K.etiq('',z3,3.0,.6,4.2,.5);
   var zh=K.morceaux({x:z4,z:0,y:.4,rx:1.1,rz:.6,n:16,geo:'cube',s:.14,col:0xf0f0ea,seed:242,plat:true,eps:.02}),ze5=K.etiq('',z4,3.0,.6,4.2,.5);
+  for(var xx of [x0,x1]){var gg=K.group(xx,0,0);for(var row=0;row<8;row++){var yy=.25+row*.30,rad=1.36-yy*.13;for(var j=0;j<15;j++){var a=j*Math.PI*2/15+row*.19;if(row<3&&Math.abs(Math.cos(a))<.32&&Math.sin(a)>0)continue;var rock=new T.Mesh(new T.DodecahedronGeometry(.22,0),M([0x55534d,0x403f3c,0x67625a][(j+row)%3]));rock.scale.set(1.05,.72,.75);rock.rotation.y=a;rock.position.set(Math.cos(a)*rad,yy,Math.sin(a)*rad);gg.add(rock)}}K.inspect(gg,xx===x0?1:2,'Four historique en maçonnerie. Les coraux vivants sont à préserver ; cette scène est exclusivement patrimoniale.');}
+  K.inspect(mu,6,'Maçonnerie : mortier de chaux historique, présenté sous forme de maquette.');K.inspect(bol.g,3,'Bassin de démonstration ; ne pas reproduire cette transformation chimique.');
   return{maj:function(v){
-    zg.set(Math.round(c((Zm+Zj)/100)*20)+4,null,1);ze4.set('mortier '+v.Zm+' % · jus '+v.Zj+' %');zh.set(Math.round(c((Zv+Zp)/100)*20)+4,null,1);ze5.set('visite '+v.Zv+' % · lagon '+v.Zp+' %');
+    zg.set(Math.round(c((v.Zm+v.Zj)/100)*20)+4,null,1);ze4.set('mortier '+v.Zm+' % · jus '+v.Zj+' %');zh.set(Math.round(c((v.Zv+v.Zp)/100)*20)+4,null,1);ze5.set('visite '+v.Zv+' % · lagon '+v.Zp+' %');
     var cn=Math.round(v.Co*1.7);co.set(cn,null,.7+v.Tb*.09);bo.set(Math.round(v.Bo*1.0),null,1);e0.set(v.Co+' paniers de corail · '+v.Bo+' fagots');
     var ch=c(v.Fe/100*(.4+.7*v.Ai/100));fe.f=ch;va.on=c(ch*1.2);glow.material.emissiveIntensity=ch*2.4;e1.set('chaleur '+Math.round(ch*100)+' % · '+v.Du+' h');
     bol.set(.2+c(v.Ea/100)*.5,K.mix([240,238,228],[170,200,215],c(v.Ea/100)));vap2.on=c(1-v.Re/20)*c(v.Ea/60);mot.set(Math.round(c(v.Re/15)*20),null,1);g1.visible=g2.visible=v.Pr>50;e2.set('eau '+v.Ea+' % · repos '+v.Re+(v.Re>1?' jours':' jour'));

@@ -21,6 +21,8 @@ Labo3D.atelier('liqueur',{mur:0xf0e4cc,bande:0x3a2a1a,n:6,build:function(K){
   var e5=K.etiq('',K.sx(4),3.0,.6,4.2,.5);
   /* 6 bilan : bouteille finie */
   var b6=K.bocal(K.sx(5),0,.9,2.2),e6=K.etiq('Liqueur de vanille',K.sx(5),3.4,.6,3.8,.5);b6.couvercle(true);
+  var wood=M(0x93704c,{r:.9}),shelf=new T.Group();shelf.position.set(K.sx(4),.1,-.55);K.sc.add(shelf);shelf.add(L3.boite(3.6,.12,1.1,wood,0,.1,0));shelf.add(L3.boite(3.6,2.0,.07,wood,0,1,-.55));[-1,1].forEach(function(s){shelf.add(L3.boite(.12,2.0,1.1,wood,s*1.75,1,0))});
+  K.inspect(go.mesh,1,'Une gousse de vanille séchée est brune, allongée et légèrement ridée.');K.inspect(b2.g,3,'Les gousses et le liquide restent visibles à travers le verre.');
   return{maj:function(v){
     var mo=c(v.Mo/8),col=K.mix([240,226,180],[110,60,20],c(v.Go/12)*.5+mo*.5);
     go.set(Math.round(v.Go/12*12),null,1);e0.set(v.Go+' gousses pour 1 litre'+(v.fen==='f'?', fendues':v.fen==='e'?', entières':''));

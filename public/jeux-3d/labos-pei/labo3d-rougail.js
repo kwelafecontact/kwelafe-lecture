@@ -9,6 +9,7 @@ Labo3D.atelier('rougail',{mur:0xf8e4c0,bande:0xc8281a,n:7,build:function(K){
   var q6a=K.sx(4),q6b=K.sx(5);K.planche(q6a,0,3.8,2.2);K.planche(q6b,0,3.8,2.2);
   var q6g=K.morceaux({x:q6a,z:0,y:.4,rx:1.1,rz:.6,n:22,geo:'sphere',s:.12,col:0xc8281a,seed:301,pile:.3}),q6e=K.etiq('',q6a,3.0,.6,4.2,.5);
   var q6h=K.morceaux({x:q6b,z:0,y:.4,rx:1.1,rz:.6,n:14,geo:'cube',s:.14,col:0xe85030,seed:302,plat:true,eps:.02}),q6f=K.etiq('',q6b,3.0,.6,4.2,.5);
+  var c=c01;K.geste(to.mesh,1,'To',50,'Ajouter une tomate');K.geste(mo.pil,2,'Pi',1,'Piler un piment supplémentaire');K.geste(ma.g,4,'Cu',5,'Prolonger le mijotage');
   return{maj:function(v){
     q6g.set(Math.round(c((v.Yu+v.Yv)/200)*20)+4,null,1);q6e.set('épices '+v.Yu+' % · ail '+v.Yv+' %');q6h.set(Math.round(c((v.Yw+v.Yx)/200)*20)+4,null,1);q6f.set('riz '+v.Yw+' % · piment '+v.Yx+' %');
     var cu=c01(v.Cu/60),sau=K.mix([214,50,30],[170,70,30],cu*.7+c01(v.Cc/6)*.3);

@@ -20,19 +20,38 @@ var sh2=new T.Shape();sh2.moveTo(-11,-1.2);for(var xi=-11;xi<=11.01;xi+=.2)sh2.l
 var mas=new T.Mesh(new T.ExtrudeGeometry(sh2,{depth:6,bevelEnabled:false}),new T.MeshStandardMaterial({color:0x6a5238,roughness:1}));mas.position.z=-3;mas.castShadow=true;sc.add(mas);
 var mer=new T.Mesh(new T.BoxGeometry(60,1.2,12),new T.MeshStandardMaterial({color:0x2f86b8,roughness:.25,transparent:true,opacity:.85}));mer.position.set(0,-.62,0);sc.add(mer);
 var fond=new T.Mesh(new T.PlaneGeometry(60,16),new T.MeshStandardMaterial({color:0xcfe8f5,roughness:1}));fond.position.set(0,5,-5);sc.add(fond);
-/* arbres par étage */
-var rg=L3.graine(21),NA=260,cone=new T.ConeGeometry(.22,.8,7),tr=new T.InstancedMesh(cone,new T.MeshStandardMaterial({roughness:.9}),NA),mx=new T.Matrix4(),q=new T.Quaternion(),vp=new T.Vector3(),vs=new T.Vector3(),cc=new T.Color(),n=0;
-tr.castShadow=true;
-while(n<NA){var x=(rg()-.5)*17,h=haut(x),a=altDe(h);if(a<30||a>2500)continue;var z=(rg()-.5)*4.6,k=.55+.9*(1-a/2600);
-  vp.set(x,h+.35*k,z);vs.set(k,k*(a>1900?.6:1),k);q.identity();mx.compose(vp,q,vs);tr.setMatrixAt(n,mx);
-  var cl=a<80?[70,150,60]:a<1100?[34,120,50]:a<1900?[30,90,64]:[120,110,60];cc.setRGB(cl[0]/255*(.85+rg()*.3),cl[1]/255*(.85+rg()*.3),cl[2]/255*(.85+rg()*.3),T.SRGBColorSpace);tr.setColorAt(n,cc);n++}
-tr.instanceMatrix.needsUpdate=true;tr.instanceColor.needsUpdate=true;sc.add(tr);
+/* Silhouettes végétales différenciées : troncs, canopées, fougères et lande. */
+var rg=L3.graine(21),mx=new T.Matrix4(),q=new T.Quaternion(),vp=new T.Vector3(),vs=new T.Vector3(),cc=new T.Color(),e=new T.Euler();
+var buckets={tronc:[],couronne:[],fronde:[],tamarin:[],lande:[]},cibles=[];
+function put(n,x,y,z,sx,sy,sz,col,rx,ry,rz){buckets[n].push([x,y,z,sx,sy,sz,col,rx||0,ry||0,rz||0])}
+for(var i=0;i<320;i++){
+ var x=(rg()-.5)*18,z=(rg()-.5)*5.5,h=haut(x),a=altDe(h),k=.65+rg()*.6;if(a<15||a>2850)continue;
+ if(a>2250){put('lande',x,h+.10,z,.35*k,.16*k,.25*k,0x77734e);continue;}
+ if(a>1050&&a<1700&&i%3===0){
+   put('tronc',x,h+.27*k,z,.06*k,.56*k,.06*k,0x493c2b);
+   for(var j=0;j<7;j++){var an=j*Math.PI*2/7;put('fronde',x+Math.cos(an)*.2*k,h+.62*k,z+Math.sin(an)*.2*k,.10*k,.055*k,.48*k,0x577e3a,.35,Math.PI/2-an,0)}continue;
+ }
+ var th= (a>1650?.50:.72)*k,col=a>1650?0x687d4d:a>850?0x3d6748:0x56864b;
+ put('tronc',x,h+th*.39,z,.065*k,th*.78,.065*k,0x6a5540,0,0,a>1650?.18:0);
+ if(a>1650){for(var j=0;j<4;j++)put('tamarin',x+Math.cos(j*2.1)*.23*k,h+th*.88+Math.sin(j)*.11*k,z+Math.sin(j*2.1)*.23*k,.32*k,.13*k,.26*k,col)}
+ else{for(var j=0;j<3;j++)put('couronne',x+Math.cos(j*2.1)*.18*k,h+th*.83+Math.sin(j)*.12*k,z+Math.sin(j*2.1)*.18*k,.25*k,.25*k,.25*k,col);}
+}
+var forms={tronc:new T.CylinderGeometry(.70,1,1,8),couronne:new T.SphereGeometry(1,10,7),fronde:new T.SphereGeometry(1,12,8),tamarin:new T.SphereGeometry(1,12,8),lande:new T.IcosahedronGeometry(1,1)};
+var captions={tronc:'Forêt réunionnaise : troncs et strates de végétation.',couronne:'Bois de couleurs : canopée de la forêt humide.',fronde:'Fougères arborescentes des forêts humides des Hauts.',tamarin:'Tamarin des Hauts : silhouette étalée et feuillage léger.',lande:'Au-dessus de la forêt, la végétation d’altitude devient basse.'};
+Object.keys(buckets).forEach(function(n){var data=buckets[n];if(!data.length)return;var m=new T.InstancedMesh(forms[n],new T.MeshStandardMaterial({roughness:.91}),data.length);
+ data.forEach(function(a,i){vp.set(a[0],a[1],a[2]);vs.set(a[3],a[4],a[5]);q.setFromEuler(e.set(a[7],a[8],a[9]));mx.compose(vp,q,vs);m.setMatrixAt(i,mx);cc.setHex(a[6]);cc.multiplyScalar(.87+rg()*.25);m.setColorAt(i,cc)});
+ m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.castShadow=true;m.userData.kwGesture={stage:null,texte:captions[n]};sc.add(m);cibles.push(m);
+});
+/* Mer de nuages fragmentée sous les sommets : transparence et déplacement lent. */
+var mist=new T.Group();sc.add(mist);
+for(var j=0;j<12;j++){var cl=new T.Mesh(new T.SphereGeometry(1,16,10),new T.MeshBasicMaterial({color:0xe9f3f2,transparent:true,opacity:.08,depthWrite:false}));cl.position.set(-5+j*.84,3.0+Math.sin(j)*.12,-2.8);cl.scale.set(1.2,.22,.52);mist.add(cl)}
 /* balise à l'altitude */
 var bal=new T.Group();sc.add(bal);
 bal.add(L3.cyl(.05,.05,1.6,M(0x3a2a1a),0,.8,0,8));
 var fl=new T.Mesh(new T.PlaneGeometry(.9,.5),new T.MeshStandardMaterial({color:0xd82a1a,side:T.DoubleSide,roughness:.6}));fl.position.set(.45,1.35,0);bal.add(fl);
 var bo=new T.Mesh(new T.SphereGeometry(.16,16,12),new T.MeshStandardMaterial({color:0xffd23a,emissive:0xffa000,emissiveIntensity:.7}));bo.position.y=0;bal.add(bo);
 var cur=-1,sol=0;
-function maj(S,dt,t){if(!S)return;var a=S.alt==null?0:S.alt,x=xDe(a),h=haut(x);bal.position.set(Math.min(x,8.2),h,1.6);fl.rotation.y=Math.sin(t*3)*.25;bo.scale.setScalar(1+.15*Math.sin(t*5))}
-return{maj:maj,nuages:[],cibles:[],vue:{fond:'linear-gradient(#bfe0f5 0%,#eaf4fb 100%)',az:.12,el:.24,larg:15,haut:7.5,cible:[0,2.1,0],azMin:-.6,azMax:.6}};
+function maj(S,dt,t){if(!S)return;var a=S.alt==null?0:S.alt,x=xDe(a),h=haut(x);bal.position.set(Math.min(x,8.2),h,1.6);fl.rotation.y=Math.sin(t*3)*.25;bo.scale.setScalar(1+.15*Math.sin(t*5));mist.position.x=Math.sin(t*.12)*.35}
+bal.userData.kwGesture={stage:null,id:'Alt',delta:100,texte:'Monter de 100 mètres'};cibles.push(bal);
+return{maj:maj,nuages:[],cibles:cibles,vue:{fond:'linear-gradient(#bfe0f5 0%,#eaf4fb 100%)',az:.12,el:.24,larg:15,haut:7.5,cible:[0,2.1,0],azMin:-.6,azMax:.6}};
 };

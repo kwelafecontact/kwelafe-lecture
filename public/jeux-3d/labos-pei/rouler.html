@@ -1,90 +1,13 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Le roulèr · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
-<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
-<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le roulèr<small>Le grand tambour du maloya : fût, cercles et peau</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
-<main class="lab">
-<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
-<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
-<div class="volet on" id="v1">
-<div class="etapes" id="etapes"><button data-e="1">1 Le fût</button><button data-e="2">2 La peau</button><button data-e="3">3 Jouer</button><button data-e="4">4 Position</button><button data-e="5">5 Ensemble</button><button data-e="6">6 Bilan</button></div>
-<div id="e1"><h2>Choisir et cercler le fût</h2><p>Le corps du roulèr est un fût de chêne dont on a enlevé les deux fonds. Des cercles de métal le serrent et lui donnent sa solidité.</p><div id="e1c"></div><div id="e1j"></div></div>
-<div id="e2"><h2>Poser la peau</h2><p>La peau de bœuf est clouée sur une des ouvertures du fût. Il faut la tendre et clouer régulièrement, sans la déchirer.</p><div id="e2c"></div><div id="e2j"></div></div>
-<div id="e3"><h2>Jouer</h2><p>On frappe la peau à la main ou avec une baguette. Frappe au centre pour un son plein, vers le bord pour un son plus clair.</p><div id="e3c"></div><div id="e3j"></div></div>
-<div id="e4"><h2>Se placer sur le roulèr</h2><p>Le roulèr se joue assis à cheval sur le fût. Cette position permet de changer la tension de la peau en jouant. Les mains font rouler le rythme sur la peau.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Jouer avec les autres</h2><p>Le roulèr porte le rythme du maloya avec le kayamb, le pikèr et le sati. Il reste le cœur battant de l'ensemble.</p><div id="e5c"></div><div id="e5j"></div></div>
-<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
-<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
-</div>
-<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Ma source décrit les matières (fût de chêne ouvert aux deux bouts, cercles de métal, peau de bœuf clouée) mais ne parle ni de chauffe ni d’accordage du roulèr : ces gestes viennent du tambour malbar et sont des repères. Sources : portail de l’esclavage et du maloya (musée de Villèle, roulèr de Stéphane Grondin), Académie de La Réunion.</p></div>
-<div class="volet" id="v3"><h2>Le défi</h2><p>Monte un roulèr solide, à la peau bien tendue, qui sonne grave et rond.</p><div id="defi"></div></div>
-</aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-rouler.js"></script>
-<script>
-(function(){
-var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
-var cv=L.fit($('cv'));
-function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
-function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
-function sat(x){return clamp(x,0,1)}
-
-var Fu=L.curseur($('e1c'),{id:'Fu',label:"Fût en bon état (sans fuite ni fente)",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Un fût abîmé sonne mal et se fend."});
-var Ce=L.curseur($('e1c'),{id:'Ce',label:"Cercles de métal serrés",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Les cercles tiennent les douelles ensemble."});
-var Ha=L.curseur($('e1c'),{id:'Ha',label:"Hauteur du fût",min:40,max:110,step:5,val:100,fmt:function(v){return v+' cm'},aide:"Une hauteur de tambour qu’on joue assis, à cheval ou posé."});
-var bFu=L.barre($('e1j'),{label:"Fût solide",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bHa=L.barre($('e1j'),{label:"Hauteur adaptée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Tn=L.curseur($('e2c'),{id:'Tn',label:"Tension de la peau",min:0,max:100,step:1,val:90,fmt:function(v){return v+' %'},aide:"Une peau trop lâche sonne mou, trop tendue elle se déchire."});
-var Cl=L.curseur($('e2c'),{id:'Cl',label:"Clous bien répartis",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Des clous réguliers tout autour."});
-var Ch=L.curseur($('e2c'),{id:'Ch',label:"Chauffe pour tendre (repère)",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"Repère : la chaleur tend la peau, comme sur le tambour malbar."});
-var bTn=L.barre($('e2j'),{label:"Bonne tension",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bCl=L.barre($('e2j'),{label:"Peau bien fixée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Fr=L.curseur($('e3c'),{id:'Fr',label:"Force de la frappe",min:0,max:100,step:1,val:95,fmt:function(v){return v+' %'},aide:"Une frappe franche mais pas brutale."});
-var Ce2=L.curseur($('e3c'),{id:'Ce2',label:"Frappe au centre (et non au bord)",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Le centre donne le son le plus plein."});
-var Ry=L.curseur($('e3c'),{id:'Ry',label:"Régularité du rythme",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Le roulèr porte le rythme du maloya."});
-var bFr=L.barre($('e3j'),{label:"Frappe juste",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bRy=L.barre($('e3j'),{label:"Rythme tenu",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function solide(){return (.3+.7*Fu.get()/100)*(.3+.7*Ce.get()/100)}
-function ton(){return plat(Tn.get()+Ch.get()*.3,55,75,20)*(.3+.7*Cl.get()/100)}
-function son(){return solide()*ton()*(.4+.6*plat(Fr.get(),45,75,20))}
-var Ac=L.curseur($('e4c'),{id:'Ac',label:'Assis à cheval sur le fût',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Cette position permet de modifier la tension en jouant.'});
-var Mn=L.curseur($('e4c'),{id:'Mn',label:'Mains qui font rouler la peau',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le nom roulèr vient peut-être du roulement des mains.'});
-var bPo=L.barre($('e4j'),{label:'Bonne position',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Kb=L.curseur($('e5c'),{id:'Kb',label:'Kayamb en fond sonore',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le kayamb dessine un fond continu sous le roulèr.'});
-var Pk=L.curseur($('e5c'),{id:'Pk',label:'Pikèr et sati ajoutés',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le pikèr et le sati complètent le rythme.'});
-var bEs=L.barre($('e5j'),{label:'Bel ensemble',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function pos(){return clamp((.3+.7*Ac.get()/100)*(.3+.7*Mn.get()/100),0,1)}
-function ens(){return clamp((.3+.7*Kb.get()/100)*(.3+.7*Pk.get()/100),0,1)}
-function note(){var b0=(.1*Fu.get()/100+.08*Ce.get()/100+.06*plat(Ha.get(),60,85,15)+.14*plat(Tn.get()+Ch.get()*.3,55,75,20)+.1*Cl.get()/100+.12*plat(Fr.get(),45,75,20)+.08*Ce2.get()/100+.12*Ry.get()/100+.2*son());return clamp(b0*0.8+(pos()*.5+ens()*.5)*0.2,0,1)}
-function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
-function reset(){Fu.set(30);Ce.set(20);Ha.set(100);Tn.set(90);Cl.set(20);Ch.set(0);Fr.set(95);Ce2.set(10);Ry.set(20);Ac.set(10);Mn.set(10);Kb.set(10);Pk.set(10);}
-function maj(){bPo.set(pos()*100);bEs.set(ens()*100);bFu.set(Fu.get()*(.5+.5*Ce.get()/100));bHa.set(plat(Ha.get(),60,85,15)*100);bTn.set(plat(Tn.get()+Ch.get()*.3,55,75,20)*100);bCl.set(Cl.get());bFr.set(plat(Fr.get(),45,75,20)*100);bRy.set(Ry.get());
- $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Son <b>'+Math.round(son()*100)+' %</b></span>';var et=etoiles();
- $('defi').innerHTML=lg(et>=1,"Un roulèr qui sonne")+lg(et>=2,"Un fût solide et une peau bien tendue")+lg(et>=3,"Un roulèr grave et rond, joué en rythme")+'<p class="src">Astuce : fût à 90 %, cercles à 90 %, 75 cm, tension à 65 %, clous à 90 %, chauffe à 20 %, frappe à 60 %, centre à 90 %, rythme à 90 %.</p>'}
-function bilan(){var et=etoiles();
- var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Fût",Math.round(solide()*100)+' %')+row("Peau",Math.round(ton()*100)+' %')+row("Son",Math.round(son()*100)+' %')+row("Rythme",Ry.get()+' %')+'</table>';
- h+='<p>'+(et>=3?"Superbe : un roulèr au son grave et rond, qui porte le maloya.":et>=1?"Bon travail. Regarde la tension de la peau et la frappe.":"Le roulèr sonne mou ou se fend : reprends le fût, la peau et la frappe.")+'</p><p class="src">'+'Modèle pédagogique. La chauffe et l’accordage sont des repères venus du tambour malbar.'+'</p>';
- $('e6t').innerHTML=h;if(et>0)L.gagner("rouler",et,"le roulèr")}
-function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
-function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
- L.fond(c,w,h,"#f1e4cc","#a8703a");L.schemaEtapes(c,w,h);
- L.etiq(c,"roulèr",w/2,h*.86,'#fff')}
-
-var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
-$('bRej').onclick=function(){reset();wz.go(1);maj()};
-[Fu,Ce,Ha,Tn,Cl,Ch,Fr,Ce2,Ry,Ac,Mn,Kb,Pk].forEach(function(c){c.inp.addEventListener('input',maj)});
-function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-wz.go(1);maj();
-L.pourquoi($('pq'),[{"q": "De quoi est fait un roulèr ?", "r": "Celui du musée de Villèle est un fût de chêne dont on a coupé les deux fonds, entouré de cercles de métal, avec une peau de bœuf clouée sur une ouverture. Il a été fabriqué par Stéphane Grondin.", "src": "Portail de l’esclavage et du maloya de La Réunion (musée de Villèle, acquisitions du 20 décembre 2018)."}, {"q": "À quoi sert-il ?", "r": "Le roulèr est le grand tambour du maloya, avec le kayamb et le bob. Il porte le rythme de la musique.", "src": "Académie de La Réunion, fiche « Le maloya traditionnel »."}, {"q": "Chauffe-t-on la peau ?", "r": "Ma source sur le roulèr ne le dit pas. Pour le tambour malbar, les musiciens chauffent la peau pour la tendre. Le labo reprend cette idée comme un repère, sans l’affirmer pour le roulèr.", "src": "Folio-Paravéman, article sur le tambour malbar ; limite de ma source."}, {"q": "Pourquoi des cercles de métal ?", "r": "Ils serrent les douelles du fût. Le labo en fait un critère de solidité : sans eux, le fût s’ouvre.", "src": "Description du musée de Villèle ; simplification du labo."}, {"q": "Les mesures sont-elles exactes ?", "r": "Non. Mes sources ne donnent ni hauteur, ni tension. Les valeurs servent à comprendre le rôle de chaque geste. Un facteur de roulèr pourra les corriger.", "src": "Limite de mes sources."},
- {q:'Comment joue-t-on le roulèr ?',r:'Le musicien est assis à cheval sur le fût, ce qui lui permet de modifier la tension de la peau. Ses mains font rouler le rythme, et le nom pourrait venir de là.',src:'Dossier pédagogique « Maloya et créolité » (cdn.netboard.me)'},
- {q:'Était-il autorisé ?',r:'Pendant très longtemps, jouer du roulèr pouvait valoir une amende. Le maloya n\'a été autorisé qu\'en 1981. Il se jouait donc en cachette, souvent dans les champs de canne.',src:'INA, Danses sans visa (maloya) ; dossier « Maloya et créolité »'},
- {q:'Quels instruments jouent avec lui ?',r:'Le roulèr est un tambour de fût de chêne accordé bas, joué avec les mains. Il joue avec le kayamb, le pikèr et le sati, ces deux derniers étant frappés avec des baguettes.',src:'Wikipédia (Maloya) ; World Music Central (maloya)'}
-]);
-L.init({jeu:"rouler",onMode:function(){maj()}});
-L.liens([{"de": "Fût en bon état", "ca": "Fût", "vers": "Fût solide", "ve": "Solide", "s": 1, "pq": "Fût sans fente : plus solide."}, {"de": "Cercles de métal", "ca": "Cercles", "vers": "Fût solide", "ve": "Solide", "s": 1, "pq": "Cercles serrés : fût plus solide."}, {"de": "Clous bien répartis", "ca": "Clous", "vers": "Peau bien fixée", "ve": "Fixée", "s": 1, "pq": "Clous réguliers : peau mieux fixée."}, {"de": "Frappe au centre", "ca": "Centre", "vers": "Frappe juste", "ve": "Frappe", "s": 1, "pq": "Frappe au centre : son plus plein."}, {"de": "Régularité du rythme", "ca": "Rythme", "vers": "Rythme tenu", "ve": "Tenu", "s": 1, "pq": "Plus régulier : le rythme tient."}]);
-L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:"rouler",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ac:Ac.get(),Mn:Mn.get(),Kb:Kb.get(),Pk:Pk.get(),Fu:Fu.get(),Ce:Ce.get(),Ha:Ha.get(),Tn:Tn.get(),Cl:Cl.get(),Ch:Ch.get(),Fr:Fr.get(),Ce2:Ce2.get(),Ry:Ry.get()}}}});
-window.__rl={Ac:Ac,Mn:Mn,Kb:Kb,Pk:Pk,wz:wz,go:wz.go,etoiles:etoiles,note:note};
-
-})();
-</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>Le roulèr · Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css"></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le roulèr<small>Le grand tambour du maloya, couché sur son santyé</small></h1><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’objet arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script>
+<script src="kwelafe-fx-plateau.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-chaine.js"></script>
+<script type="module">import{ouvrir}from'./etabli.js';import fiche from'./fiches/rouler.js';ouvrir(fiche);</script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
 </body></html>

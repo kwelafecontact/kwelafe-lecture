@@ -1,13 +1,29 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css">
-<style>html,body{height:auto;min-height:100%;overflow:auto}.intro{padding:14px 16px 0;max-width:900px;margin:auto}.intro h2{margin:6px 0}.pied{padding:10px 16px 28px;text-align:center;font-size:12.5px;color:var(--doux)}.pied a{color:var(--or)}.tuile .etat{display:block;margin-top:6px;font-size:13px;color:var(--or)}</style></head>
+<style>
+:root{--surface:#fffdf7;--ink:#294439;--muted:#627268;--line:#dbe0d5;--accent:#507864}
+html,body{height:auto;min-height:100%;overflow:auto;background:#f5f2e9;color:var(--ink)}
+.top{background:#28483c;border:0;color:#f9f6ec;position:sticky;top:0;z-index:5}.top h1 small{color:#d8e6d9}.top .retour{color:#f9f6ec}
+.intro{max-width:1280px;margin:0 auto;padding:22px 24px 12px}.hero{position:relative;overflow:hidden;padding:32px clamp(22px,5vw,68px);border-radius:24px;min-height:215px;color:#f9f6ec;background:linear-gradient(112deg,#244b3e,#487660 55%,#a7b49b);display:flex;flex-direction:column;justify-content:center;isolation:isolate}
+.hero:after{content:'';position:absolute;inset:18% 0 -12% 42%;z-index:-1;background:linear-gradient(145deg,#8da38b,#3e6754);clip-path:polygon(0 100%,0 76%,12% 60%,23% 64%,34% 22%,43% 35%,53% 0,62% 25%,72% 45%,83% 30%,100% 70%,100% 100%);opacity:.85}
+.hero h2{font-size:clamp(28px,5vw,46px);margin:0 0 12px;line-height:1.04;letter-spacing:-.03em;color:#fffdf4}.hero p{max-width:510px;margin:0;line-height:1.55;color:#eef3e9}.hero .progress{display:flex;align-items:center;gap:12px;margin:20px 0 0;font-size:14px}.progress progress{width:128px;height:7px;accent-color:#e3e7d6}
+.tools{max-width:1280px;margin:0 auto;padding:4px 24px 14px;display:grid;gap:10px}.tools label{font-size:14px;font-weight:650;color:var(--ink)}
+#recherche{width:100%;max-width:460px;padding:12px 16px;font:inherit;border:1px solid #becbbd;border-radius:12px;background:var(--surface);color:var(--ink);outline-offset:3px}
+#filtres{display:flex;gap:8px;flex-wrap:wrap}#filtres button{border:1px solid #c9d3c7;color:var(--ink);background:#fffdf7;padding:9px 14px;border-radius:100px;font:inherit;font-size:14px;cursor:pointer}#filtres button[aria-pressed=true]{background:#365b4b;color:#fff;border-color:#365b4b}
+#resultat{color:var(--muted);font-size:14px;margin:0}
+.grille{max-width:1280px;margin:auto;padding:0 24px 25px;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
+.tuile{background:var(--surface);border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 3px 12px #203b2e09;transition:transform .18s,box-shadow .18s;overflow:hidden}.tuile:hover,.tuile:focus-visible{transform:translateY(-3px);box-shadow:0 8px 20px #203b2e19;outline-color:var(--accent)}
+.tuile canvas,.tuile img{height:auto;aspect-ratio:2/1;object-fit:cover;object-position:50% 60%;background:#c5d5bf;display:block;width:100%}.tuile div{padding:14px 16px 16px}.tuile b{font-size:17px;color:var(--ink);line-height:1.2;margin-bottom:6px}.tuile span{color:var(--muted);font-size:14px;line-height:1.4;display:block}.tuile .etat{margin:8px 0 0;font-size:12px;color:#42654a}
+.pied{max-width:1280px;margin:auto;padding:10px 24px 28px;color:var(--muted);font-size:12px;text-align:center}.pied a{color:var(--ink)}
+@media(max-width:540px){.intro,.tools,.grille{padding-left:12px;padding-right:12px}.hero{min-height:180px;padding:26px 20px}.grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tuile div{padding:11px}.tuile b{font-size:15px}.tuile span{font-size:12px}#filtres button{padding:7px 10px;font-size:12px}.hero:after{left:34%}}
+</style></head>
 <body><div id="fx"></div>
 <header class="top"><a class="retour" href="../../index.html">‹ Studio</a><h1>Labos péi<small>Comprendre comment c'est fait</small></h1><span class="pastille le" id="le"></span></header>
-<div class="intro"><h2>Entre dans le labo</h2><p class="doux">Choisis un procédé de La Réunion. Tu règles la chaleur, la pression ou le temps, tu regardes ce qui se passe, et tu découvres pourquoi. Quand tu réussis un labo, tu gagnes des letchis.</p>
-</div>
+<div class="intro"><section class="hero"><h2>Explore les savoir-faire péi</h2><p>53 expériences interactives pour comprendre les objets, les traditions et les productions de La Réunion.</p><div class="progress"><progress id="progression" max="53" value="0"></progress><span id="avancement">0 / 53 labos explorés</span></div></section></div>
+<section class="tools" aria-label="Rechercher un labo"><label for="recherche">Trouver un labo</label><input id="recherche" type="search" placeholder="Vanille, maloya, café…" autocomplete="off"><div id="filtres" aria-label="Thématiques"></div><p id="resultat" aria-live="polite"></p></section>
 <main class="grille" id="g"></main>
-<p class="pied">Modèles pédagogiques simplifiés, calibrés sur des sources citées dans chaque labo. Non Stable, pas encore testé sur iPhone ni iPad. Sons créés par l'appareil, sans voix. <a href="../../index.html">Retour au Studio</a></p>
+<p class="pied">Modèles pédagogiques simplifiés. La vue 3D nécessite WebGL ; une vue technique est disponible sur les appareils incompatibles. Références dans les labos.</p>
 <script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="labo.js"></script>
 <script>
 (function(){
@@ -51,20 +67,33 @@ var L=Labo,$=L.$,T=[
  {f:'goyavier.html',k:'goyavier',n:'Liqueur de goyavier',d:'Macérer, puis comprendre la distillation.',ic:'goyavier'},
  {f:'jouets.html',k:'jouets',n:'Jouets lontan',d:'Toupie, cerf-volant et kotchiok kotchiok.',ic:'jouets'},
  {f:'saline.html',k:'saline',n:'Le sel à la main',d:'Préparer, cristalliser et récolter à la Pointe au Sel.',ic:'saline'},
- {f:'kayamb.html',k:'kayamb',n:'Le kayamb',d:'Récolter, monter et remplir l’instrument du maloya.',ic:'kayamb'},
+ {f:'kayamb.html',k:'kayamb',n:'Le kayamb',d:'Fleurs de canne, choca, graines de conflore et cuir de cabri, monté pièce par pièce.',ic:'kayamb'},
  {f:'bichique.html',k:'bichique',n:'La pêche aux bichiques',d:'Pêcher à la vouve en respectant la saison et les règles.',ic:'bichique'},
  {f:'bardeaux.html',k:'bardeaux',n:'Les bardeaux de tamarin',d:'Choisir, fendre et poser le bois des Hauts.',ic:'bardeaux'},
  {f:'chouchou.html',k:'chouchou',n:'La paille de chouchou',d:'Cueillir, préparer et tresser les fibres de Salazie.',ic:'chouchou'},
  {f:'ananas.html',k:'ananas',n:'L’ananas Victoria',d:'Du rejet à la récolte : floraison et délais.',ic:'ananas'},
  {f:'letchi.html',k:'letchi',n:'Le verger de letchis',d:'Faire fleurir et récolter le letchi.',ic:'letchi'},
- {f:'../pilon-de-lave/index.html',k:'pilon',n:'Le pilon de lave',d:'Fendre, tailler et creuser la pierre, puis tailler le pilon en 3D.',ic:'pierre'},
- {f:'rouler.html',k:'rouler',n:'Le roulèr',d:'Fût, cercles et peau du grand tambour du maloya.',ic:'rouler'},
- {f:'bob.html',k:'bob',n:'Le bob',d:'Calebasse, arc et kaskavel de l’arc musical.',ic:'bob'},
- {f:'malbar.html',k:'malbar',n:'Le tambour malbar',d:'Cadre de fer, peau de chèvre et chaleur.',ic:'malbar'},
+ {f:'../directeur-d-effets/jeux/kwfx-pierre-labo/index.html',k:'pilon',n:'Le pilon de lave',d:'Fendre, tailler et creuser la pierre, puis tailler le pilon en 3D.',ic:'pierre'},
+ {f:'rouler.html',k:'rouler',n:'Le roulèr',d:'Une barrique, une peau de bœuf cloutée : le grand tambour du maloya.',ic:'rouler'},
+ {f:'bob.html',k:'bob',n:'Le bob',d:'L’arc musical : bois jaune, corde de choca, calebasse, tikouti et kaskavel.',ic:'bob'},
+ {f:'malbar.html',k:'malbar',n:'Le tambour malbar',d:'Cercle de fer, peau de cabri, valéon et le feu qui l’accorde.',ic:'malbar'},
  {f:'zourit.html',k:'zourit',n:'Le cari de zourit',d:'Nettoyer, mijoter et réduire le poulpe.',ic:'zourit'},
  {f:'patate.html',k:'patate',n:'Le gâteau patate',d:'Cuire, mélanger et enfourner le goûter de l’île.',ic:'patate'},
- {f:'manioc.html',k:'manioc',n:'Le gâteau de manioc',d:'Râper, presser, laver puis cuire en sécurité.',ic:'manioc'}];
-function ico(c,w,h,t){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#16302b');g.addColorStop(1,'#0b1513');c.fillStyle=g;c.fillRect(0,0,w,h);
+ {f:'manioc.html',k:'manioc',n:'Le gâteau de manioc',d:'Râper, presser, laver puis cuire en sécurité.',ic:'manioc'},
+ {f:'objets-lontan.html',k:'objets-lontan',n:'Les objets lontan en 3D',d:'Lampe à pétrole, fer à braises, moulin à café, gramophone, horloge : tourne-les et écarte leurs pièces.',ic:'objets'}];
+var cat={
+ nature:'geranium cafe canne miel vanille vetiver curcuma the flore ylang lentille ananas letchi tisane',
+ cuisine:'coco confiture achards jus rougail bouchons cari chocolat bonbonspiments samoussas boucane bibasse zourit patate manioc',
+ patrimoine:'bois savon broderie vacoa ferblantier chaux jouets bardeaux chouchou pilon objets-lontan',
+ musique:'kayamb rouler bob malbar', littoral:'sel saline bichique',
+ boissons:'rhum vin biere arrange liqueur goyavier'};
+var cats={all:'Tous',nature:'Nature et cultures',cuisine:'Cuisine péi',patrimoine:'Artisanat et patrimoine',musique:'Musique',littoral:'Littoral',boissons:'Boissons',done:'Déjà explorés'};
+T.forEach(function(m){m.cat=Object.keys(cat).find(function(k){return cat[k].split(' ').includes(m.k)})||'patrimoine'});
+function ico(c,w,h,t,category){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,0,h);var colors={nature:['#a4c4a4','#36634b'],cuisine:['#d9c6a6','#91724c'],patrimoine:['#d2ba92','#6e5842'],musique:['#cbb6a0','#72534c'],littoral:['#b8d7dc','#306c79'],boissons:['#aebeb2','#536d5b']}[category];g.addColorStop(0,colors[0]);g.addColorStop(1,colors[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
+ if(category==='nature'||category==='littoral'){for(var j=0;j<3;j++){c.beginPath();c.moveTo(0,h);for(var i=0;i<20;i++)c.lineTo(i*w/19,42+j*18+Math.sin(i*.65+j)*12+Math.sin(i*1.35+j)*8);c.lineTo(w,h);c.fillStyle=j%2?'rgba(75,109,91,.38)':'rgba(51,85,71,.35)';c.fill()}}
+ else{c.strokeStyle='rgba(255,244,218,.44)';c.lineWidth=3;c.strokeRect(12,9,65,84);c.beginPath();c.moveTo(13,20);c.lineTo(76,20);c.lineTo(13,81);c.lineTo(76,81);c.stroke();}
+ c.fillStyle='rgba(250,245,222,.22)';c.fillRect(0,h*.79,w,h*.21);
+ c.shadowColor='rgba(18,30,22,.3)';c.shadowBlur=6;c.shadowOffsetY=3;
  var x=w/2,y=h/2;
  if(t==='alambic'){c.fillStyle='#b9772e';c.beginPath();c.ellipse(x-30,y+22,34,28,0,0,7);c.fill();c.fillRect(x-48,y-18,36,26);c.beginPath();c.moveTo(x-48,y-18);c.quadraticCurveTo(x-30,y-52,x-12,y-18);c.fill();c.strokeStyle='#d99a50';c.lineWidth=7;c.beginPath();c.moveTo(x-14,y-20);c.lineTo(x+40,y+10);c.stroke();c.fillStyle='#a8d8e8';c.fillRect(x+36,y+8,22,30);c.fillStyle='#8fc46a';for(var i=0;i<3;i++){c.beginPath();c.arc(x+68+i*4,y-28+i*12,5,0,7);c.fill()}}
  else if(t==='cafe'){c.fillStyle='#5a3a22';for(var i=0;i<9;i++){var a=i*1.4,rx=x+Math.cos(a)*(18+i*4)-10,ry=y+Math.sin(a)*(10+i*3);c.save();c.translate(rx,ry);c.rotate(a);c.beginPath();c.ellipse(0,0,14,9,0,0,7);c.fill();c.strokeStyle='#2b1810';c.lineWidth=2;c.beginPath();c.moveTo(-10,0);c.quadraticCurveTo(0,4,10,0);c.stroke();c.restore()}c.fillStyle='#d42a35';c.beginPath();c.arc(x+60,y-24,7,0,7);c.fill()}
@@ -96,6 +125,7 @@ function ico(c,w,h,t){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,0,h)
  else if(t==='bibasse'){c.fillStyle='#f0a030';for(var q=0;q<3;q++){c.beginPath();c.ellipse(x-24+q*24,y+(q%2?8:-6),15,19,0,0,7);c.fill()}c.fillStyle='#3a7a30';c.beginPath();c.ellipse(x,y-34,22,8,-.3,0,7);c.fill()}
  else if(t==='goyavier'){c.fillStyle='#c03048';for(var q=0;q<3;q++){c.beginPath();c.arc(x-26+q*20,y+14,13,0,7);c.fill()}c.fillStyle='#d8e6ea';c.fillRect(x+14,y-30,22,46);c.fillStyle='#b83a52';c.fillRect(x+14,y-6,22,22)}
  else if(t==='jouets'){c.fillStyle='#c03030';c.beginPath();c.moveTo(x-34,y-8);c.lineTo(x-4,y-8);c.lineTo(x-19,y+30);c.closePath();c.fill();c.fillStyle='#e8c030';c.fillRect(x-36,y-14,34,7);c.fillStyle='#2a8ac8';c.beginPath();c.moveTo(x+24,y-34);c.lineTo(x+42,y-8);c.lineTo(x+24,y+14);c.lineTo(x+6,y-8);c.closePath();c.fill()}
+ else if(t==='objets'){c.fillStyle='#c4963e';c.beginPath();c.ellipse(x,y+34,26,7,0,0,7);c.fill();c.fillRect(x-20,y+8,40,26);c.fillStyle='rgba(170,215,230,.5)';c.fillRect(x-12,y-34,24,42);c.fillStyle='#ff9628';c.beginPath();c.ellipse(x,y+2,5,10,0,0,7);c.fill();c.fillStyle='#ffecaa';c.beginPath();c.ellipse(x,y+5,2.5,5,0,0,7);c.fill()}
  else if(t==='kayamb'){c.fillStyle='#d8c06a';c.fillRect(x-30,y-22,60,40);c.fillStyle='#8a6a2a';c.fillRect(x-30,y-4,60,4)}
  else if(t==='bichique'){c.fillStyle='#5aa0b0';c.fillRect(x-48,y+4,96,24);c.fillStyle='#f4f0e0';c.beginPath();c.ellipse(x,y-4,22,7,0,0,6.3);c.fill()}
  else if(t==='bardeaux'){c.fillStyle='#b88a52';for(var i=0;i<3;i++)c.fillRect(x-36+i*8,y-20+i*12,72-i*16,10)}
@@ -116,10 +146,17 @@ function ico(c,w,h,t){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,0,h)
  else if(t==='achards'){c.fillStyle='#e8d8b0';c.beginPath();c.ellipse(x,y+14,40,18,0,0,3.15);c.fill();var ac=['#e87a1a','#f0d020','#3a8a2a','#e8e0a0'];for(var q=0;q<12;q++){c.fillStyle=ac[q%4];c.fillRect(x-34+q*6,y+6-(q%3)*4,5,10)}}
  else if(t==='liqueur'){c.fillStyle='#8a4a1a';c.beginPath();c.moveTo(x-10,y-34);c.lineTo(x+10,y-34);c.lineTo(x+22,y+30);c.lineTo(x-22,y+30);c.closePath();c.fill();c.fillStyle='#2a1608';c.fillRect(x-4,y-12,4,36);c.fillRect(x+4,y-8,4,32)}
  else if(t==='savon'){c.fillStyle='#faf2dc';c.beginPath();c.moveTo(x-50,y+14);c.lineTo(x-14,y-26);c.lineTo(x+22,y-8);c.lineTo(x-14,y+30);c.closePath();c.fill();c.strokeStyle='#8a7a5a';c.lineWidth=2;c.stroke();c.fillStyle='rgba(180,220,255,.8)';for(var b=0;b<5;b++){c.beginPath();c.arc(x+30+b*10,y-20+b*9-(b%2)*10,6+b%2*3,0,7);c.fill()}}
- else{c.fillStyle='#e8b830';for(var r=0;r<3;r++)for(var q=0;q<4;q++){c.beginPath();var cx=x-42+q*28+(r%2)*14,cy=y-28+r*24;for(var s=0;s<6;s++){var a=Math.PI/6+s*Math.PI/3;c.lineTo(cx+Math.cos(a)*13,cy+Math.sin(a)*13)}c.closePath();c.fill();c.strokeStyle='#8a6a2a';c.lineWidth=2;c.stroke()}c.fillStyle='#f2c230';c.beginPath();c.ellipse(x+58,y-34+Math.sin(t*0)*0,8,5,0,0,7);c.fill()}
+ else{c.fillStyle='#e8b830';for(var r=0;r<3;r++)for(var q=0;q<4;q++){c.beginPath();var cx=x-42+q*28+(r%2)*14,cy=y-28+r*24;for(var s=0;s<6;s++){var a=Math.PI/6+s*Math.PI/3;c.lineTo(cx+Math.cos(a)*13,cy+Math.sin(a)*13)}c.closePath();c.fill();c.strokeStyle='#8a6a2a';c.lineWidth=2;c.stroke()}c.fillStyle='#f2c230';c.beginPath();c.ellipse(x+58,y-34+0,8,5,0,0,7);c.fill()}
 }
-function rendu(){var g=$('g');g.innerHTML='';T.forEach(function(m){var a=document.createElement('a');a.className='tuile';a.href=m.f;var cv=document.createElement('canvas');cv.width=300;cv.height=150;a.appendChild(cv);ico(cv.getContext('2d'),300,150,m.ic);
- var st=(L.S.fait||{})[m.k]||0,d=document.createElement('div');d.innerHTML='<b>'+m.n+'</b><span>'+m.d+'</span><span class="etat">'+(st?'fait':'')+'</span>';a.appendChild(d);g.appendChild(a)})}
+var visited={};try{visited=JSON.parse(localStorage.getItem('kwlabos-visites')||'{}')}catch(e){};
+var filtre='all',input=$('recherche'),buttons=$('filtres');function normalize(v){return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+Object.keys(cats).forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=cats[k];b.setAttribute('aria-pressed',k==='all');b.dataset.cat=k;b.addEventListener('click',function(){filtre=k;Array.from(buttons.children).forEach(function(bb){bb.setAttribute('aria-pressed',bb===b?'true':'false')});rendu()});buttons.appendChild(b)});
+input.addEventListener('input',rendu);function rendu(){var g=$('g'),q=normalize(input.value.trim()),done=(L.S.fait||{});g.innerHTML='';
+ var n=T.filter(function(m){return !!(done[m.k]||visited[m.k])}).length;$('progression').value=n;$('avancement').textContent=n+' / '+T.length+' labos explorés';
+ var result=T.filter(function(m){return(filtre==='all'||filtre===m.cat||filtre==='done'&&(done[m.k]||visited[m.k]))&&(!q||normalize(m.n+' '+m.d+' '+cats[m.cat]).includes(q))});$('resultat').textContent=result.length+' labo'+(result.length>1?'s':'')+(result.length===0?' : modifie ta recherche':'');
+ result.forEach(function(m){var a=document.createElement('a');a.className='tuile';a.href=m.f;a.addEventListener('click',function(){visited[m.k]=true;try{localStorage.setItem('kwlabos-visites',JSON.stringify(visited))}catch(e){}});var cv=document.createElement('canvas');cv.width=300;cv.height=150;cv.setAttribute('aria-hidden','true');a.appendChild(cv);ico(cv.getContext('2d'),300,150,m.ic,m.cat);var img=document.createElement('img');img.alt='';img.loading='eager';img.decoding='async';img.onload=function(){if(cv.parentNode)cv.replaceWith(img)};img.src=window.KW_THUMBS&&window.KW_THUMBS[m.k]||'vignettes/'+m.k+'.jpg';
+ var d=document.createElement('div'),b=document.createElement('b'),desc=document.createElement('span');b.textContent=m.n;desc.textContent=m.d;d.append(b,desc);if(done[m.k]||visited[m.k]){var st=document.createElement('span');st.className='etat';st.textContent=done[m.k]?'✓ Terminé':'✓ Exploré';d.appendChild(st)}a.appendChild(d);g.appendChild(a)})
+}
 rendu();L.init({jeu:'labos-pei'});
 })();
 </script><script src="kwelafe-fx-drapeau.js"></script>
