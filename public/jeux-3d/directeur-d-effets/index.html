@@ -1703,11 +1703,70 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   <p class="sous"><a href="jeux/bestiaire-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/BESTIAIRE-LABO.md">Mode d’emploi et limites</a></p>
 </section>
 
+<section class="band" id="moteurKour">
+  <h2>Labo moteur : la kour aux expériences</h2>
+  <p class="sous">Des objets de La Réunion avec leur vrai poids, dans une kour de terre battue devant une kaz. Couche une pile de mok avec une boule goni, verse cinq kilos de letchis, fais rouler un galet, un billot et une vieille roue, tire aux kanèt, mets les pierres du volcan et les bois de l’île à l’eau, fais monter le vent d’un cyclone. À chaque fois, le labo montre ce que le moteur calcule à côté de ce que dit la règle. Le module <code>KwFX_CORPS</code> donne tout cela à un jeu. La kour est inventée ; les vitesses de vent sont des ordres de grandeur. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-mk="mok">La mok</button>
+    <button class="b" type="button" data-mk="kes">Kès de letchis</button>
+    <button class="b" type="button" data-mk="pente">La pente</button>
+    <button class="b" type="button" data-mk="kanet">Kanèt</button>
+    <button class="b" type="button" data-mk="flotte">Coule ou flotte</button>
+    <button class="b" type="button" data-mk="vent">Vent du cyclone</button>
+    <button class="b" type="button" data-mk="haut">De haut</button>
+    <button class="b" type="button" data-mk="libre">À toi</button>
+    <button class="b or" type="button" id="mkAgir">Lancer</button>
+    <button class="b" type="button" id="mkRalenti">Ralenti</button>
+    <button class="b" type="button" id="mkForces">Forces</button>
+    <button class="b" type="button" id="mkSon" aria-pressed="false">Son</button>
+    <span id="mkEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="moteurKourCadre" data-src="jeux/moteur-labo/index.html" title="Labo moteur : la kour aux expériences" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#120c08"></iframe>
+  <p class="sous"><a href="jeux/moteur-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-CORPS.md">Mode d’emploi et limites</a></p>
+  <pre id="moteurKourCode">// kwelafe-fx-corps.js chargé (option « corps » du Cœur), jeu three.js
+const RAPIER = (await import('../commun/vendor/rapier.mjs')).default; await RAPIER.init();
+const M = KwFX_CORPS.monde({ RAPIER, altitude: 30 }); M.sol('terre');
+const V = KwFX_CORPS.creer({ THREE, scene, camera, renderer, monde: M, modeles: gltf });   // objets.glb
+const c = M.poser('coco', [0, 5, 0], { vite: true });          // son vrai poids, sa vraie forme
+M.vent(120, [1, 0, 0]);                                         // rafale en km/h, à dix mètres du sol
+const h = M.toucher(oeil, direction); if (h &amp;&amp; h.c) M.prendre(h.c, h.p);   // puis M.tirer(point), M.lacher()
+// dans la boucle :
+M.maj(dt); V.maj(dt, M.chocs());                                // maj(dt * 0.1) : un ralenti lisse</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('moteurKourCadre'), et = document.getElementById('mkEtat'), ag = document.getElementById('mkAgir'), ra = document.getElementById('mkRalenti'), fo = document.getElementById('mkForces'), bs = document.getElementById('mkSon'), fx = null, son = false, vent = null, dernier = {};
+    var NOMS = { mok: 'Lancer la boule', kes: 'Verser', pente: 'Lâcher', kanet: 'Tirer', flotte: 'Tout à l’eau', vent: 'Faire monter le vent', haut: 'Tout lâcher', libre: 'Poser un objet' };
+    /* les bruits viennent de la sonothèque : un par matière */
+    var SONS = { fer: 'miel-pei/couvercle', pierre: 'match3-pei/caillou', bois: 'cyclone/volet', fruit: 'fusion-pei/plop', coco: 'koup-koup/sourd', goni: 'cascade-pei/goni', verre: 'base/tink-cristal', eau: 'peche-riviere/plouf' }, FORT = { fer: 1, pierre: .5, bois: .8, fruit: .25, coco: .6, goni: .7, verre: .5, eau: .6 };
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwMoteurLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), m = L.mesures(); document.querySelectorAll('#moteurKour [data-mk]').forEach(function (b) { b.classList.toggle('ok', b.dataset.mk === e.scenario); }); ag.textContent = NOMS[e.scenario]; ra.classList.toggle('ok', e.vitesse < 1); fo.classList.toggle('ok', e.forces);
+      et.textContent = !e.actif ? 'Rendu coupé sur cet appareil' : e.scenario === 'vent' ? 'Rafale ' + Math.round(e.rafale) + ' km/h' : (m.lignes[0] ? m.lignes[0][0] + ' : ' + m.lignes[0][1] + ' (règle : ' + m.lignes[0][2] + ')' : e.objets + ' objets');
+    }
+    document.querySelectorAll('#moteurKour [data-mk]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.mk); dire(); }); });
+    ag.addEventListener('click', function () { var L = labo(); if (L) L.agir(); dire(); });
+    ra.addEventListener('click', function () { var L = labo(); if (L) L.vitesse(L.etat().vitesse < 1 ? 1 : .1); dire(); });
+    fo.addEventListener('click', function () { var L = labo(); if (L) L.forces(!L.etat().forces); dire(); });
+    bs.addEventListener('click', function () { son = !son; bs.setAttribute('aria-pressed', son); bs.classList.toggle('ok', son); if (son && !fx && window.KwFX) { fx = KwFX.init({ conteneur: document.getElementById('moteurKour'), theme: 'reunion', public: 'enfant', sons: true, bloquerPropagation: false }); if (fx.prechargerSons) fx.prechargerSons(Object.keys(SONS).map(function (k) { return SONS[k]; }).concat('meteo/vent-cyclone')); } if (!son) taire(); });
+    function taire() { if (vent) { try { vent.arreter(.6); } catch (x) {} vent = null; } }
+    function jouer() {
+      var L = labo(); if (!L) return; var t = performance.now(), B = L.bruits(); if (!son || !fx) return;
+      B.forEach(function (b) { if (!SONS[b.nom] || b.volume < .12 || t - (dernier[b.nom] || 0) < 90) return; dernier[b.nom] = t; try { fx.sonBiblio(SONS[b.nom], { vol: Math.min(1, b.volume * FORT[b.nom]) }); } catch (e) {} });
+      var e = L.etat(), v = e.scenario === 'vent' && e.vitesse > 0 ? e.rafale : 0; if (v > 40 && !vent) { try { vent = fx.sonBiblio('meteo/vent-cyclone', { boucle: true, vol: .35, fondu: 1.5 }); } catch (x) {} } if (v < 25) taire();
+    }
+    setInterval(function () { if (fr.getAttribute('src') && fr.offsetParent !== null) jouer(); else taire(); }, 60);
+    setInterval(function () { if (fr.getAttribute('src') && fr.offsetParent !== null) dire(); }, 700);
+    window.KwDirecteurMoteur = { labo: labo, dire: dire, son: function () { return son; }, sons: SONS };
+  })();
+  </script>
+</section>
+
 <section class="band" id="moteurLabo">
-  <h2>Labo moteur : scène, rendu, systèmes, mesure</h2>
+  <h2>Éditeur de scène : rendu, systèmes, mesure</h2>
   <p class="sous">Compose une scène à la main (objets, lumières, matières), règle le ciel, le soleil, les reflets et les ombres douces, fais tomber des objets avec la physique, guide un personnage autour des blocs, puis mesure la fluidité sur ton iPhone ou ton iPad.</p>
-  <iframe id="moteurCadre" data-src="jeux/moteur-labo/index.html" title="Labo moteur KwFX" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#e9efe4"></iframe>
-  <p class="sous"><a href="jeux/moteur-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/MOTEUR-LABO.md">Mode d’emploi et limites</a> · <a href="documentation/EXPORT-IOS.md">Export en application iOS</a></p>
+  <iframe id="moteurCadre" data-src="jeux/moteur-labo/editeur.html" title="Labo moteur KwFX" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#e9efe4"></iframe>
+  <p class="sous"><a href="jeux/moteur-labo/editeur.html">Ouvrir en plein écran</a> · <a href="documentation/MOTEUR-LABO.md">Mode d’emploi et limites</a> · <a href="documentation/EXPORT-IOS.md">Export en application iOS</a></p>
 </section>
 
 <section class="band" id="retoucheLabo">
@@ -13472,7 +13531,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
