@@ -1473,12 +1473,10 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
 
 <section class="band" id="plante3d">
   <h2>Plante 3D : la flore de La Réunion</h2>
-  <p class="sous">Module <code>flore3d</code> de KwFX : plantes fabriquées par le code, avec vent, fleurs et fruits, et un paysage par secteurs (trois niveaux de détail, plafond de triangles, instances regroupées). Choisis une plante, change la graine, ou passe en mode paysage pour voir les chiffres. Mesuré dans Chromium seulement, pas encore sur iPhone ni iPad.</p>
+  <p class="sous">Six plantes sont maintenant vivantes : letchi, vacoa, vanille et les trois frangipaniers. Leur vie est calculée (eau, sucre, lumière, bourgeons, feuilles, fleurs, fruits) et l'image ne fait que la montrer : plante-les, change le mois, fais pleuvoir, invite un oiseau. Les autres plantes (module <code>flore3d</code>) attendent leur tour. Mesuré dans Chromium seulement, pas encore sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" data-p3="letchi">Letchi</button><button class="b" data-p3="flamboyant">Flamboyant</button><button class="b" data-p3="bananier">Bananier</button><button class="b" data-p3="filao">Filao</button><button class="b" data-p3="cocotier">Cocotier</button><button class="b" data-p3="vacoa">Vacoa</button><button class="b" data-p3="manguier">Manguier</button><button class="b" data-p3="bougainvillier">Bougainvillier</button><button class="b" data-p3="bl:blanc">Frangipanier blanc</button>
-<button class="b" data-p3="bl:rose">Frangipanier rose</button>
-<button class="b" data-p3="bl:pourpre">Frangipanier pourpre</button>
-<button class="b" data-p3="bl:rosedouard">Rose Édouard</button><button class="b" data-p3="bl:hortensia">Hortensia</button><button class="b" data-p3="oiseauparadis">Oiseau de paradis</button><button class="b" data-p3="roseporcelaine">Rose de porcelaine</button>
+    <button class="b ok" data-p3="letchi">Letchi</button><button class="b ok" data-p3="vacoa">Vacoa</button><button class="b ok" data-p3="vanille">Vanille</button><button class="b ok" data-p3="frangipanier-blanc">Frangipanier blanc</button><button class="b ok" data-p3="frangipanier-rose">Frangipanier rose</button><button class="b ok" data-p3="frangipanier-rouge">Frangipanier rouge</button>
+    <button class="b" data-p3="flamboyant">Flamboyant</button><button class="b" data-p3="bananier">Bananier</button><button class="b" data-p3="filao">Filao</button><button class="b" data-p3="cocotier">Cocotier</button><button class="b" data-p3="manguier">Manguier</button><button class="b" data-p3="bougainvillier">Bougainvillier</button><button class="b" data-p3="bl:rosedouard">Rose Édouard</button><button class="b" data-p3="bl:hortensia">Hortensia</button><button class="b" data-p3="oiseauparadis">Oiseau de paradis</button><button class="b" data-p3="roseporcelaine">Rose de porcelaine</button>
     <button class="b or" id="p3Hasard" type="button">Au hasard</button>
     <button class="b bl" id="p3Fleurs" type="button" aria-pressed="false">Fleurs</button>
     <button class="b bl" id="p3Paysage" type="button">Paysage</button>
@@ -1486,7 +1484,7 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   </div>
   <p id="p3Etat" class="note" style="margin:0 0 8px" aria-live="polite"></p>
   <iframe id="plante3dCadre" data-src="jeux/flore3d-labo/index.html" title="Plante 3D KwFX" allow="clipboard-write" style="display:block;width:100%;height:calc(100vh - 120px);min-height:520px;border:0;border-radius:14px;background:#dfe9e0;scroll-margin-top:10px"></iframe>
-  <p class="sous"><a href="jeux/flore3d-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-FLORE3D-BANANIER.md">Mode d’emploi et limites</a></p>
+  <p class="sous"><a href="jeux/flore3d-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-PLANTES.md">Les plantes vivantes</a> · <a href="documentation/KWFX-FLORE3D-BANANIER.md">Les autres plantes</a></p>
 </section>
 
 <section class="band" id="fruitsLegumes">
@@ -1509,6 +1507,15 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   </div>
   <iframe id="animauxCadre" data-src="jeux/bestiaire-reunion/index.html" title="Bestiaire de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12302f"></iframe>
   <p class="sous"><a href="jeux/bestiaire-reunion/index.html">Ouvrir en plein écran</a> · <a href="documentation/BESTIAIRE-REUNION.md">Mode d’emploi, sources et limites</a></p>
+</section>
+<section class="band" id="vie">
+  <h2>La chaîne de la vie</h2>
+  <p class="sous">Un couple bâtit son nid brin par brin, pond, se relaie pour couver, nourrit ses petits et les voit partir. La bibe tisse sa toile. Touche un vivant : tu vois ce qu’il mange et ce qui le mange. Et un coin de forêt vit seul pendant dix ans.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-vi="nid">Le nid et les petits</button><button class="b" type="button" data-vi="toile">La toile de la bibe</button><button class="b" type="button" data-vi="qui">Qui mange qui</button><button class="b" type="button" data-vi="vivre">La forêt vit seule</button>
+  </div>
+  <iframe id="vieCadre" data-src="jeux/ecosysteme-labo/index.html" title="La chaîne de la vie" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12302f"></iframe>
+  <p class="sous"><a href="jeux/ecosysteme-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-ECOSYSTEME.md">Mode d’emploi, sources et limites</a></p>
 </section>
 <section class="band" id="bestiaire">
   <h2>Bestiaire des insectes de La Réunion</h2>
@@ -13242,7 +13249,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
@@ -13624,9 +13631,10 @@ if (window.IntersectionObserver) {
     e.value = id; decl(e, 'change'); const o = e.options[e.selectedIndex]; etat.textContent = o.textContent + ' : tourne autour avec le doigt, change la graine pour une autre forme.'; }
   document.querySelectorAll('[data-p3]').forEach(b => b.addEventListener('click', () => espece(b.dataset.p3)));
   document.getElementById('p3Hasard').addEventListener('click', () => { const g = ctl('gr'); if (!g) return; g.value = 1 + Math.floor(Math.random() * 9998); decl(g, 'change'); etat.textContent = 'Nouvelle graine ' + g.value + ' : même plante, autre forme.'; });
-  document.getElementById('p3Fleurs').addEventListener('click', e => { const f = ctl('fl'); if (!f) return; f.checked = !f.checked; decl(f, 'change'); e.currentTarget.setAttribute('aria-pressed', String(f.checked)); e.currentTarget.classList.toggle('on', f.checked); });
+  const vivante = () => { const d = doc(); return !!(d && d.defaultView.KwPlantesLabo && d.defaultView.KwPlantesLabo.actif); };
+  document.getElementById('p3Fleurs').addEventListener('click', e => { if (vivante()) { ctl('bFruit').click(); etat.textContent = 'Gros plan sur une fleur ou un fruit, s\'il y en a ce mois-ci.'; return; } const f = ctl('fl'); if (!f) return; f.checked = !f.checked; decl(f, 'change'); e.currentTarget.setAttribute('aria-pressed', String(f.checked)); e.currentTarget.classList.toggle('on', f.checked); });
   document.getElementById('p3Paysage').addEventListener('click', () => { const b = ctl('b2'); if (b) { b.click(); etat.textContent = 'Paysage par secteurs : marche dedans et regarde les niveaux de détail.'; } });
-  document.getElementById('p3Vent').addEventListener('click', () => { const v = ctl('vent'); if (!v) return; const avant = v.value; v.value = 1.8; decl(v, 'input'); etat.textContent = 'Le vent se lève…'; setTimeout(() => { v.value = avant; decl(v, 'input'); etat.textContent = 'Le vent retombe.'; }, 3500); });
+  document.getElementById('p3Vent').addEventListener('click', () => { if (vivante()) { ctl('bVent').click(); etat.textContent = 'Coup de vent : les feuilles arrachées sont comptées dans le labo.'; return; } const v = ctl('vent'); if (!v) return; const avant = v.value; v.value = 1.8; decl(v, 'input'); etat.textContent = 'Le vent se lève…'; setTimeout(() => { v.value = avant; decl(v, 'input'); etat.textContent = 'Le vent retombe.'; }, 3500); });
 })();
 
 
@@ -14642,6 +14650,10 @@ $('#copier').addEventListener('click', async () => {
   const cadre=document.getElementById('animauxCadre'); if(!cadre) return; const api=()=>{try{return cadre.contentWindow.KwBestiaireLabo}catch(e){return null}}, L=[...document.querySelectorAll('[data-an]')];
   L.forEach(b=>b.addEventListener('click',()=>{const a=api(); if(!a) return; a.choisir(b.dataset.an); L.forEach(x=>x.classList.toggle('ok',x===b));}));
   const s=document.getElementById('anSilhouette'); if(s) s.addEventListener('click',()=>{const a=api(); if(a&&a.etat.prets) a.regarder('silhouette');});
+})();
+(function(){
+  const cadre=document.getElementById('vieCadre'); if(!cadre) return; const api=()=>{try{return cadre.contentWindow.KwEcosystemeLabo}catch(e){return null}}, L=[...document.querySelectorAll('[data-vi]')];
+  L.forEach(b=>b.addEventListener('click',()=>{const a=api(); if(!a||!a.etat.decor) return; a.montrer(b.dataset.vi); L.forEach(x=>x.classList.toggle('ok',x===b));}));
 })();
 (function(){
   const cadre=document.getElementById('bestiaireCadre'); if(!cadre) return;
