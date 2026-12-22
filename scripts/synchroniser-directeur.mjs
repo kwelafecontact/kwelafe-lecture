@@ -26,5 +26,7 @@ const marcher = (rel) => {
   }
 };
 marcher("");
+// Un labo du Directeur se sert d'un fichier des Labos péi (dossier écarté plus haut) : la flamme et la vapeur de la cuisine.
+for (const r of ["jeux/labos-pei/etabli-feu.js"]) { const x = path.join(src, r), y = path.join(dst, r); if (fs.existsSync(x) && !(fs.existsSync(y) && fs.readFileSync(y).equals(fs.readFileSync(x)))) { fs.mkdirSync(path.dirname(y), { recursive: true }); fs.copyFileSync(x, y); copies++; } }
 console.log(`Directeur : ${copies} fichier(s) mis à jour, ${inchanges} déjà identiques.`);
 if (trop.length) console.log("Laissés de côté (trop gros) :\n  " + trop.join("\n  "));

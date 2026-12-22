@@ -149,11 +149,12 @@ function plantePosee() {
       plante = { groupe: gr, retirer() { scene.remove(gr); gr.traverse(m => { if (m.isMesh) { m.geometry.dispose(); } }); } };
     };
     const echec = () => { info.textContent = 'Modèle Blender introuvable.'; };
-    /* là où les .glb ne sont pas servis (artefact public), le même fichier existe en texte : <fichier>.glb.json = { glb: base64 } */
+    /* là où les .glb ne sont pas servis (artefact public), le même fichier existe en texte : <fichier>.glb.json = { glb: base64 } ou { gz: base64 compressé en gzip } */
     new GLTFLoader().load(MODELES[id][1], poser, undefined, () => {
       fetch(MODELES[id][1] + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-        const bin = atob(j.glb), t = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) t[i] = bin.charCodeAt(i);
-        new GLTFLoader().parse(t.buffer, '', poser, echec);
+        const bin = atob(j.gz || j.glb), t = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) t[i] = bin.charCodeAt(i);
+        return j.gz ? new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : t.buffer;
+      }).then(b => { new GLTFLoader().parse(b, '', poser, echec);
       }).catch(echec);
     });
     return;
