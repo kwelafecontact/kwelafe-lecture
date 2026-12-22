@@ -5413,5 +5413,102 @@
    "licence": "CC BY 4.0, observée seulement",
    "lieu": "La Réunion"
   }
+ ],
+ "rat": [
+  {
+   "vue": "Rat, photo 1",
+   "page": "https://www.inaturalist.org/observations/357685016",
+   "auteur": "Jakob Voerkelius",
+   "licence": "CC BY, observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Rat, photo 2",
+   "page": "https://www.inaturalist.org/observations/412773010",
+   "auteur": "louistinner",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Rat, photo 3",
+   "page": "https://www.inaturalist.org/observations/418572808",
+   "auteur": "jboreal",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Rat, photo 4",
+   "page": "https://www.inaturalist.org/observations/414146460",
+   "auteur": "Mathieu Guichard",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Rat, photo 5",
+   "page": "https://www.inaturalist.org/observations/412187642",
+   "auteur": "louistinner",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Rat, photo 6",
+   "page": "https://www.inaturalist.org/observations/335815096",
+   "auteur": "neottia",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  }
+ ],
+ "souris": [
+  {
+   "vue": "Souris, photo 1",
+   "page": "https://www.inaturalist.org/observations/394066415",
+   "auteur": "Nicolas Huet",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Souris, photo 2",
+   "page": "https://www.inaturalist.org/observations/304907270",
+   "auteur": "James Lefebvre",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Souris, photo 3",
+   "page": "https://www.inaturalist.org/observations/169756146",
+   "auteur": "Wolfgang Bittermann",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Souris, photo 4",
+   "page": "https://www.inaturalist.org/observations/259174503",
+   "auteur": "Emmanuel Toussaint",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  }
+ ],
+ "chat": [
+  {
+   "vue": "Chat haret, photo 1",
+   "page": "https://www.inaturalist.org/observations/400164854",
+   "auteur": "Alina Tunin",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Chat haret, photo 2",
+   "page": "https://www.inaturalist.org/observations/347205913",
+   "auteur": "Mathieu Auneau",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  },
+  {
+   "vue": "Chat haret, photo 3",
+   "page": "https://www.inaturalist.org/observations/348710971",
+   "auteur": "Mathieu Auneau",
+   "licence": "observée seulement",
+   "lieu": "La Réunion"
+  }
  ]
 }

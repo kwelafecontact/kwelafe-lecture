@@ -57,12 +57,18 @@ Les oiseaux tenaient leur proie sur le dessus de la tête au lieu de la pointe d
 
 La falaise du Bestiaire ne se rechargeait pas une deuxième fois (la paroi sortait du modèle gardé en mémoire). Les quinze décors ont été chargés deux fois et comparés.
 
+## Rat, souris et chat en 3D (22 décembre 2026, soir)
+
+- Trois familles de plus dans « Les gîtes » (`FAMILLES` : dix en tout) : gîte, petits, sortie. La naissance n'est pas montrée, le nouveau-né nu n'est pas modelé.
+- Deux chasses de plus : chat haret et souris, chat haret et rat. Le chat approche, se tapit, bondit. `E.AFFUT` donne la part de chasses réussies : 70 % sur un sol dégagé, 17 % dans un couvert épais (McGregor et al. 2015, chats harets filmés en Australie, pas à La Réunion). À chaque essai, le tirage recommence. Une prise se voit par quelques feuilles qui retombent.
+- Simulation de l'île : les trois se rejoignent de près dans la case « Vie sauvage » (32 animaux).
+
 ## Pas encore fait
 
-- Rat, chat, souris, cardinal, agame et grenouille n'ont pas de modèle 3D : ils comptent dans le calcul, on ne les voit pas.
+- Cardinal, agame et grenouille n'ont pas de modèle 3D : ils comptent dans le calcul, on ne les voit pas.
 - Les insectes ne nichent pas en 3D, sauf la bibe et sa toile.
 - Sur la Simulation, les animaux vus de près vivent dans leur décor, pas sur le sol exact de la carte ; un nid n'y est pas encore posé.
-- Une seule poursuite entre deux animaux vivants.
+- Trois chasses seulement montrent deux animaux vivants (papangue et poule d'eau, chat et souris, chat et rat).
 - Vitesse sur iPhone et iPad non mesurée, surtout pendant la visite de près : deux images sont calculées à chaque fois.
 
 ## Tests
