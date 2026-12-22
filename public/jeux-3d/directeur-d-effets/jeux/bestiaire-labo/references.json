@@ -1,0 +1,2503 @@
+{
+ "photos": {
+  "papillon-pature-m": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Cyril Voss",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Cyril Voss",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "pantxo zuazu",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "pantxo zuazu",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "A. Moore",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   }
+  ],
+  "papillon-pature-f": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Cyril Voss",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Cyril Voss",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "pantxo zuazu",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "pantxo zuazu",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "A. Moore",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Papilio%20phorbanta"
+   }
+  ],
+  "vanesse-bourbon": [
+   {
+    "vue": "Photo 1",
+    "auteur": "lisaspenle",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "lisaspenle",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "lisaspenle",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Cyril Voss",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "quentin_fort",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Sébastien Lhoumeau",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "totochelapelle",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "totochelapelle",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   },
+   {
+    "vue": "Photo 16, larve",
+    "auteur": "Thibault Ramage",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Antanartia%20borbonica"
+   }
+  ],
+  "salamide": [],
+  "danaide-goudot": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Brice DEREPAS",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/524917155"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/210536736"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/155137525"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Christophe Savon",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/241814848"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Pierre DE GANCK",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.gbif.org/occurrence/4891268251"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "fkfhof",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/454218856"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Jean-Jacques Argoud",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/328130776"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "© President and Fellows of Harvard College",
+    "licence": "CC BY-NC-SA",
+    "pays": "RE",
+    "page": "http://mczbase.mcz.harvard.edu/guid/MCZ:Ent:159727"
+   }
+  ],
+  "monarque-africain": [
+   {
+    "vue": "Photo 1, femelle",
+    "auteur": "Morgane Barraud",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/611231439"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Ronja Vesa",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/622089321"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Ronja Vesa",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/622089354"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Ronja Vesa",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/622089395"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Joël Daniel-Roux",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/628420409"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Louis Beney",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/652207445"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Ronja Vesa",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/655396318"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "mahina hittinger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/670136208"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "mahina hittinger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/670136295"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "mahina hittinger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/670136368"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680960950"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680961383"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680960322"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680960400"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680959123"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680959182"
+   }
+  ],
+  "eurema": [
+   {
+    "vue": "Photo 1",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/644097340"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/644097369"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Joël Daniel-Roux",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/623544050"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Joël Daniel-Roux",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/623544072"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Ombeline Sculfort",
+    "licence": "CC BY-NC-ND",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680993938"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/678884063"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/682238871"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/676485891"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Gwendoline Honig",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/700090710"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/518120443"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Cressent PH",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/533064963"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/528475494"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/528475492"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/528475493"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/528475525"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Cressent PH",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/541159436"
+   }
+  ],
+  "lampide": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/676189979"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/681412203"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/678417629"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/677346158"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/680969728"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/681411769"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Paulo Caseirito",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/747140645"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/772590137"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/772590330"
+   },
+   {
+    "vue": "Photo 10, mâle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/461398931"
+   },
+   {
+    "vue": "Photo 11, mâle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/461398932"
+   },
+   {
+    "vue": "Photo 12, mâle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/461398933"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/460887935"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/460887943"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/460887947"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/460887956"
+   }
+  ],
+  "anax-imperator": [
+   {
+    "vue": "Photo 1",
+    "auteur": "sebft",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/720581660"
+   },
+   {
+    "vue": "Photo 2, mâle",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/478930446"
+   },
+   {
+    "vue": "Photo 3, femelle",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/478930423"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/481020134"
+   },
+   {
+    "vue": "Photo 5, femelle",
+    "auteur": "Marceau Coppée",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/726580537"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/542444979"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/542445003"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/565429285"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/565429283"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/573836222"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/573836218"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/573836220"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/590779174"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Andy Goerdel - Texas Master Naturalist, Good Water Chapter",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/587431313"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Andy Goerdel - Texas Master Naturalist, Good Water Chapter",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/587431316"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Michelle Goerdel",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/596492258"
+   }
+  ],
+  "pantale": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Ash",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/665453039"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/478928830"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/478928840"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "estelle_garrouste",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/609545310"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/209771671"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/209771683"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/227050988"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/227050986"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/227050992"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/227051013"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "mylenevitry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/423772973"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/279320547"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Richard Johnstone",
+    "licence": "CC BY-NC",
+    "pays": "ZA",
+    "page": "https://www.inaturalist.org/photos/605316790"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Bikash Kumar Sahoo",
+    "licence": "CC BY-NC",
+    "pays": "IN",
+    "page": "https://www.inaturalist.org/photos/605655881"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Pieter la Grange",
+    "licence": "CC BY-NC",
+    "pays": "ZA",
+    "page": "https://www.inaturalist.org/photos/605623862"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "jolett",
+    "licence": "CC BY-NC",
+    "pays": "ZA",
+    "page": "https://www.inaturalist.org/photos/605608695"
+   }
+  ],
+  "hemicordulie": [
+   {
+    "vue": "Photo 1",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/590779167"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/590779148"
+   },
+   {
+    "vue": "Photo 3, mâle",
+    "auteur": "Naturalis Biodiversity Center",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.gbif.org/occurrence/2432741279"
+   },
+   {
+    "vue": "Photo 4, mâle",
+    "auteur": "Naturalis Biodiversity Center",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.gbif.org/occurrence/2432741279"
+   },
+   {
+    "vue": "Photo 5, mâle",
+    "auteur": "Naturalis Biodiversity Center",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.gbif.org/occurrence/2432741279"
+   },
+   {
+    "vue": "Photo 6, mâle",
+    "auteur": "Naturalis Biodiversity Center",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.gbif.org/occurrence/2432741279"
+   }
+  ],
+  "pseudagrion": [
+   {
+    "vue": "Photo 1, mâle",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/484443558"
+   },
+   {
+    "vue": "Photo 2, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/529281319"
+   },
+   {
+    "vue": "Photo 3, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/529281318"
+   },
+   {
+    "vue": "Photo 4, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/529281370"
+   },
+   {
+    "vue": "Photo 5, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/529281483"
+   },
+   {
+    "vue": "Photo 6, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/529281518"
+   },
+   {
+    "vue": "Photo 7, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/529281533"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/590779101"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/590779149"
+   },
+   {
+    "vue": "Photo 10, mâle",
+    "auteur": "Joël Daniel-Roux",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/610288347"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/235047316"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/235047353"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/235047830"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/235047866"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/235047874"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/235047900"
+   }
+  ],
+  "coenagriocnemis": [
+   {
+    "vue": "Photo 1",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "lozzo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Léa Mariton",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Léa Mariton",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Christophe Savon",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Pierre-Louis Stenger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.gbif.org/species/search?q=Coenagriocnemis%20reuniensis"
+   }
+  ],
+  "guepe-jaune": [
+   {
+    "vue": "Photo 1",
+    "auteur": "dieloo",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/616534669"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "redturtle77",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/612892472"
+   },
+   {
+    "vue": "Photo 3, femelle",
+    "auteur": "Ronja Vesa",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/622084559"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Louis Beney",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/652207395"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Louis Beney",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/652207397"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/678880754"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "sebft",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/718916866"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Paulo Caseirito",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/729445644"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/750406269"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/773780682"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/773780860"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "louistinner",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/761041354"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "jboreal",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/771213989"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "jboreal",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/771214000"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "jboreal",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/771214004"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/461125787"
+   }
+  ],
+  "abeille": [
+   {
+    "vue": "Photo 1",
+    "auteur": "piaruel",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/625414513"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Louis Beney",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/652207574"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Louis Beney",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/652944097"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Louis Beney",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/652944153"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "mmous",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/665674220"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "mmous",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/665674278"
+   },
+   {
+    "vue": "Photo 7, femelle",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/676484309"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "apreslapluie",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/739734260"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "apreslapluie",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/739734281"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/757197984"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/768213229"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "anja-rombach",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/759927696"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "anja-rombach",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/759927699"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "jboreal",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/771214111"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "jboreal",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/771214102"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/524439944"
+   }
+  ],
+  "moustique-tigre": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/488634306"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/488634388"
+   },
+   {
+    "vue": "Photo 3, femelle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/556955261"
+   },
+   {
+    "vue": "Photo 4, femelle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/556955244"
+   },
+   {
+    "vue": "Photo 5, femelle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/556954985"
+   },
+   {
+    "vue": "Photo 6, femelle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/556954883"
+   },
+   {
+    "vue": "Photo 7, femelle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/556954910"
+   },
+   {
+    "vue": "Photo 8, femelle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/556955485"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "patrick chamand",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/558387856"
+   },
+   {
+    "vue": "Photo 10, femelle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/426864086"
+   },
+   {
+    "vue": "Photo 11, femelle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/426882080"
+   },
+   {
+    "vue": "Photo 12, femelle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/432574669"
+   },
+   {
+    "vue": "Photo 13, femelle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/432579997"
+   },
+   {
+    "vue": "Photo 14, femelle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/436214543"
+   },
+   {
+    "vue": "Photo 15, femelle",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/436214570"
+   },
+   {
+    "vue": "Photo 16, femelle",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/457182505"
+   }
+  ],
+  "moustique-culex": [
+   {
+    "vue": "Photo 1, femelle",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/466528664"
+   },
+   {
+    "vue": "Photo 2, femelle",
+    "auteur": "Stephen Fricker",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/607556986"
+   },
+   {
+    "vue": "Photo 3, femelle",
+    "auteur": "afivewave",
+    "licence": "CC BY",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/607887554"
+   },
+   {
+    "vue": "Photo 4, femelle",
+    "auteur": "afivewave",
+    "licence": "CC BY",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/607887569"
+   },
+   {
+    "vue": "Photo 5, femelle",
+    "auteur": "Joseph",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/612063984"
+   },
+   {
+    "vue": "Photo 6, femelle",
+    "auteur": "coastdawg",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/612783307"
+   },
+   {
+    "vue": "Photo 7, femelle",
+    "auteur": "coastdawg",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/612783308"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "wresy",
+    "licence": "CC BY-NC",
+    "pays": "CN",
+    "page": "https://www.inaturalist.org/photos/611186881"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "wresy",
+    "licence": "CC BY-NC",
+    "pays": "CN",
+    "page": "https://www.inaturalist.org/photos/611186889"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Reuben Everitt",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/606618040"
+   },
+   {
+    "vue": "Photo 11, femelle",
+    "auteur": "Stephen Fricker",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/638481054"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "mmorrison211",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/606686944"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "mmorrison211",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/606686950"
+   },
+   {
+    "vue": "Photo 14, femelle",
+    "auteur": "Thomas Simpson",
+    "licence": "CC BY-NC",
+    "pays": "NZ",
+    "page": "https://www.inaturalist.org/photos/617121457"
+   },
+   {
+    "vue": "Photo 15, mâle",
+    "auteur": "eyeo",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/619521776"
+   },
+   {
+    "vue": "Photo 16, mâle",
+    "auteur": "eyeo",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/619521780"
+   }
+  ],
+  "mouche-domestique": [
+   {
+    "vue": "Photo 1, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/549400909"
+   },
+   {
+    "vue": "Photo 2, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/549400922"
+   },
+   {
+    "vue": "Photo 3, mâle",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/549401271"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Ella",
+    "licence": "CC BY-NC",
+    "pays": "NZ",
+    "page": "https://www.inaturalist.org/photos/605240636"
+   },
+   {
+    "vue": "Photo 5, mâle",
+    "auteur": "creek",
+    "licence": "CC BY-NC",
+    "pays": "NZ",
+    "page": "https://www.inaturalist.org/photos/604367508"
+   },
+   {
+    "vue": "Photo 6, mâle",
+    "auteur": "Jordan H",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/608045058"
+   },
+   {
+    "vue": "Photo 7, mâle",
+    "auteur": "Jordan H",
+    "licence": "CC BY-NC",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/608045081"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "craigam813",
+    "licence": "CC BY-NC",
+    "pays": "KE",
+    "page": "https://www.inaturalist.org/photos/609434959"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "themrnonameguy",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/607606639"
+   },
+   {
+    "vue": "Photo 10, femelle",
+    "auteur": "Andrea Talone Rìo",
+    "licence": "CC BY-NC",
+    "pays": "AR",
+    "page": "https://www.inaturalist.org/photos/607555370"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Ujjal Kishor De",
+    "licence": "CC BY-NC",
+    "pays": "IN",
+    "page": "https://www.inaturalist.org/photos/605663242"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Julia J",
+    "licence": "CC BY-NC",
+    "pays": "IQ",
+    "page": "https://www.inaturalist.org/photos/606140520"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Julia J",
+    "licence": "CC BY-NC",
+    "pays": "IQ",
+    "page": "https://www.inaturalist.org/photos/606140531"
+   },
+   {
+    "vue": "Photo 14, mâle",
+    "auteur": "Aaron David",
+    "licence": "CC BY-NC",
+    "pays": "CL",
+    "page": "https://www.inaturalist.org/photos/609994500"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Sterling Herron",
+    "licence": "CC0",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/607729332"
+   },
+   {
+    "vue": "Photo 16, mâle",
+    "auteur": "ZooFlugel",
+    "licence": "CC BY-NC",
+    "pays": "CL",
+    "page": "https://www.inaturalist.org/photos/608755180"
+   }
+  ],
+  "mouche-fruits": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Guillaume Dupuy",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/252624570"
+   },
+   {
+    "vue": "Photo 2, femelle",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/164776873"
+   },
+   {
+    "vue": "Photo 3, femelle",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/164776896"
+   },
+   {
+    "vue": "Photo 4, femelle",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/164776921"
+   },
+   {
+    "vue": "Photo 5, femelle",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/164776949"
+   },
+   {
+    "vue": "Photo 6, femelle",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/164776972"
+   },
+   {
+    "vue": "Photo 7, femelle",
+    "auteur": "François Rousseu",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/164776996"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Maite Etchevarne",
+    "licence": "CC BY-NC",
+    "pays": "AR",
+    "page": "https://www.inaturalist.org/photos/605662431"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Pierpaolo Giordano",
+    "licence": "CC BY-NC",
+    "pays": "IT",
+    "page": "https://www.inaturalist.org/photos/605369380"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Pierpaolo Giordano",
+    "licence": "CC BY-NC",
+    "pays": "IT",
+    "page": "https://www.inaturalist.org/photos/605369402"
+   },
+   {
+    "vue": "Photo 11, femelle",
+    "auteur": "seibei",
+    "licence": "CC BY-NC",
+    "pays": "CY",
+    "page": "https://www.inaturalist.org/photos/605326124"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "kimkastberg",
+    "licence": "CC BY",
+    "pays": "DK",
+    "page": "https://www.gbif.org/occurrence/5995452094"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "kimkastberg",
+    "licence": "CC BY",
+    "pays": "DK",
+    "page": "https://www.gbif.org/occurrence/5995452094"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Paulo C Alves",
+    "licence": "CC BY-NC",
+    "pays": "PT",
+    "page": "https://www.inaturalist.org/photos/608897315"
+   },
+   {
+    "vue": "Photo 15, mâle",
+    "auteur": "Eric Cleveland",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/607954812"
+   },
+   {
+    "vue": "Photo 16, mâle",
+    "auteur": "Eric Cleveland",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/607954805"
+   }
+  ],
+  "hanneton": [
+   {
+    "vue": "Photo 1",
+    "auteur": "mmous",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/762419508"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "mmous",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/762419574"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "mmous",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/762419941"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "mmous",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/762420045"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/453270470"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/453270471"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "olivgnr",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/448849173"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "axwb",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/452426317"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "mattnewnham",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/456130644"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/456995124"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/456996754"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/456996792"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/458802592"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/458802602"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/458802610"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "underthesea",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/458802796"
+   }
+  ],
+  "coccinelle": [
+   {
+    "vue": "Photo 1",
+    "auteur": "mahina hittinger",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/695926126"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "okalm",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/770964412"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/518638909"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/518638940"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/542343350"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/542343413"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "James Lefebvre",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/544969845"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/551739989"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/551740029"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/551740324"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/551740174"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "totochelapelle",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/551396456"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Claudine AH-PENG",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/591559459"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "Claudine AH-PENG",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/591559491"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Claudine AH-PENG",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/591559520"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Jean-Philippe BASUYAUX",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/454122031"
+   }
+  ],
+  "cafard": [
+   {
+    "vue": "Photo 1",
+    "auteur": "Ronja Vesa",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/625060437"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/676168203"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/678230133"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/750539497"
+   },
+   {
+    "vue": "Photo 5",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/746466230"
+   },
+   {
+    "vue": "Photo 6",
+    "auteur": "r_rombach",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/758717111"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "r_rombach",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/758717182"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "cam_and_wild",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/471222115"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "Francois Libert",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/474285268"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/553798353"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "Jenni Ly",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/551963014"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "viveleschampignons",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/558076578"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Antoine Guilbaud",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/603259144"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "neottia",
+    "licence": "CC BY-NC",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/407124847"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/425530722"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/425529156"
+   }
+  ],
+  "fourmi": [
+   {
+    "vue": "Photo 1",
+    "auteur": "California Academy of Sciences, 2000-2026",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.antweb.org/specimenImages.do?name=casent4045175"
+   },
+   {
+    "vue": "Photo 2",
+    "auteur": "California Academy of Sciences, 2000-2026",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.antweb.org/specimenImages.do?name=casent4045175"
+   },
+   {
+    "vue": "Photo 3",
+    "auteur": "California Academy of Sciences, 2000-2026",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.antweb.org/specimenImages.do?name=casent4045175"
+   },
+   {
+    "vue": "Photo 4",
+    "auteur": "California Academy of Sciences, 2000-2026",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.antweb.org/specimenImages.do?name=casent4045175"
+   },
+   {
+    "vue": "Photo 5, mâle",
+    "auteur": "California Academy of Sciences, 2000-2026",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.antweb.org/specimenImages.do?name=casent4044072"
+   },
+   {
+    "vue": "Photo 6, mâle",
+    "auteur": "California Academy of Sciences, 2000-2026",
+    "licence": "CC BY",
+    "pays": "RE",
+    "page": "https://www.antweb.org/specimenImages.do?name=casent4044072"
+   },
+   {
+    "vue": "Photo 7",
+    "auteur": "mattnewnham",
+    "licence": "CC0",
+    "pays": "RE",
+    "page": "https://www.inaturalist.org/photos/455079238"
+   },
+   {
+    "vue": "Photo 8",
+    "auteur": "Emily Langdon-Lassagne",
+    "licence": "CC0",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/605150751"
+   },
+   {
+    "vue": "Photo 9",
+    "auteur": "arnel",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/604970376"
+   },
+   {
+    "vue": "Photo 10",
+    "auteur": "unmotivated_frog",
+    "licence": "CC BY",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/605226712"
+   },
+   {
+    "vue": "Photo 11",
+    "auteur": "unmotivated_frog",
+    "licence": "CC BY",
+    "pays": "AU",
+    "page": "https://www.inaturalist.org/photos/605226775"
+   },
+   {
+    "vue": "Photo 12",
+    "auteur": "Gavin Kingsley",
+    "licence": "CC BY-NC",
+    "pays": "NZ",
+    "page": "https://www.inaturalist.org/photos/604845188"
+   },
+   {
+    "vue": "Photo 13",
+    "auteur": "Gavin Kingsley",
+    "licence": "CC BY-NC",
+    "pays": "NZ",
+    "page": "https://www.inaturalist.org/photos/604845195"
+   },
+   {
+    "vue": "Photo 14",
+    "auteur": "arnel",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/604970601"
+   },
+   {
+    "vue": "Photo 15",
+    "auteur": "Silverado Jim",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/605735789"
+   },
+   {
+    "vue": "Photo 16",
+    "auteur": "Silverado Jim",
+    "licence": "CC BY-NC",
+    "pays": "US",
+    "page": "https://www.inaturalist.org/photos/605735819"
+   }
+  ]
+ },
+ "videos": [
+  {
+   "vue": "Ladybird take-off fail (Slow motion) HD",
+   "auteur": "NatureClip: Free Stock Footage",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/youtube-jdiNjyjYMy0"
+  },
+  {
+   "vue": "Honey Bee in Slow Motion collecting pollen from a crepe myrtle tree in North Georgia",
+   "auteur": "Kevin Ekmark",
+   "licence": "CC BY 2.0",
+   "page": "https://archive.org/details/Flickr-35548031330"
+  },
+  {
+   "vue": "2019 08 24 Polistes",
+   "auteur": "Thomas Bresson",
+   "licence": "CC BY 4.0",
+   "page": "https://archive.org/details/20190824polistes"
+  },
+  {
+   "vue": "20210713玉斑鳳蝶（ Papilio Helenus）",
+   "auteur": "Emanon",
+   "licence": "CC BY-ND 4.0",
+   "page": "https://archive.org/details/20210713-papilio-helenus"
+  },
+  {
+   "vue": "ROYALTY FREE video: Butterfly feeding in Slow Motion CC-BY NatureClip, 2013",
+   "auteur": "NatureClip: Free Stock Footage",
+   "licence": "CC BY 3.0",
+   "page": "https://archive.org/details/youtube-tN3R8hVFs-c"
+  },
+  {
+   "vue": "Free stock footage: Butterflies CC-BY NatureClip, 2013",
+   "auteur": "NatureClip: Free Stock Footage",
+   "licence": "CC BY selon l'auteur",
+   "page": "https://archive.org/details/youtube-ehzy5Gb0OvU"
+  },
+  {
+   "vue": "Common Housefly (à l'image, c'est un syrphe et non une mouche domestique)",
+   "auteur": "BluCox",
+   "licence": "CC BY 4.0",
+   "page": "https://archive.org/details/CommonHousefly"
+  },
+  {
+   "vue": "Mosquito Larvae",
+   "auteur": "auteur indiqué sur la page",
+   "licence": "CC BY 2.0",
+   "page": "https://archive.org/details/Flickr-6062039355"
+  },
+  {
+   "vue": "The Asian Tiger Mosquito in the United States ",
+   "auteur": "auteur indiqué sur la page",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/Agci-TheAsianTigerMosquitoInTheUnitedStates892"
+  },
+  {
+   "vue": "Praying Mantis moves on window pane",
+   "auteur": "G P Witteveen",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/prayingmantis2024climbing"
+  },
+  {
+   "vue": "4K Free Stock Footage: Stick Insect (7 videos)",
+   "auteur": "Mário J.R. Matos",
+   "licence": "CC BY 4.0",
+   "page": "https://archive.org/details/4kstockfootagestickinsect"
+  },
+  {
+   "vue": "/ecosystem/video(Dragonfly)",
+   "auteur": "satish nikam",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/Flickr-5064221724"
+  },
+  {
+   "vue": "16april 2023 hummingbird hawk moth sighting",
+   "auteur": "SMcC2000",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/16april-23hummingbirdmotheasthampshireuk"
+  },
+  {
+   "vue": "Butterfly set free.  Dramatic flight.  \"How to Control the Dream\".  Slow-Motion",
+   "auteur": "KENNETH UDUT",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/youtube-Q9tqsMUQvZY"
+  },
+  {
+   "vue": "some kind of swallowtail caterpillar",
+   "auteur": "auteur indiqué sur la page",
+   "licence": "observée seulement",
+   "page": "https://archive.org/details/Flickr-35240409403"
+  },
+  {
+   "vue": "Envols de mouches et de moustiques (Takeoff diversity in Diptera)",
+   "auteur": "",
+   "licence": "CC BY 4.0",
+   "page": "https://ndownloader.figshare.com/files/25763978"
+  },
+  {
+   "vue": "Course de cafard (Transition by head-on collision)",
+   "auteur": "",
+   "licence": "CC BY",
+   "page": "https://ndownloader.figshare.com/files/10452100"
+  },
+  {
+   "vue": "Moro sphinx en vol sur place, trompe en action",
+   "auteur": "",
+   "licence": "CC BY",
+   "page": "https://ndownloader.figshare.com/files/335057"
+  },
+  {
+   "vue": "Vidéo de sphinx tête de mort (PlutoF, par GBIF)",
+   "auteur": "",
+   "licence": "observée seulement",
+   "page": "https://s3.hpc.ut.ee/plutof-public/original/1df314ac-39c3-4bfb-8388-69751758cf16.mp4"
+  }
+ ]
+}

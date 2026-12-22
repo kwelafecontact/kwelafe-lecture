@@ -1,60 +1,188 @@
-<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,"><title>Labo KwFX Pierre : casser, tailler, creuser, polir</title>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Pierre : tailler un pilon péi</title>
 <style>
-:root{--acc:#ffd35a;--ink:#fff8ec;--bg:#0b1620;--car:rgba(255,255,255,.07)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px)}
-h1{font-size:clamp(20px,3.2vw,28px);margin:0 0 4px}.sous{margin:0 0 12px;opacity:.82;font-size:14px;line-height:1.45}
-button{font:inherit;color:var(--ink);min-height:44px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);font-weight:700;font-size:13px;cursor:pointer}
-button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
-.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-.ligne label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;min-height:44px;padding:0 6px}
-.vue{background:var(--car);border-radius:14px;padding:8px}
-canvas{display:block;width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:10px;background:linear-gradient(#c9dde6,#9fb7b0 60%,#8a7a5c 60%);touch-action:none}
-#mesures{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;font-size:13px}
-#mesures div{background:var(--car);border-radius:10px;padding:8px;text-align:center}#mesures b{display:block;font-size:18px;color:var(--acc)}
-#etat{min-height:22px;font-size:14px;margin:8px 0}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
-@media (max-width:520px){#mesures{grid-template-columns:repeat(2,1fr)}}
-</style></head><body><main>
-<h1>Labo KwFX Pierre</h1>
-<p class="sous">Casser une roche au coin, puis la tailler : piqueter, creuser à la pointe ou au ciseau (il s’use), polir à l’eau. Glisse le doigt sur la pierre. Module <code>KwFX_PIERRE</code>.</p>
-<div class="ligne" id="outils">
-<button data-o="piqueter" class="on" type="button">Piqueter</button><button data-o="pointe" type="button">Pointe</button><button data-o="ciseau" type="button">Ciseau</button><button data-o="polir" type="button">Polir</button>
-<label><input type="checkbox" id="eau"> Eau</label><button id="aff" type="button">Retourner l’outil</button><button id="neuf" type="button">Nouvelle roche</button><button id="fendre" type="button">Fendre un bloc (démo)</button>
+  :root { color-scheme: dark; --fond: #0f1112; --carte: #191c1e; --trait: #33393c; --texte: #f3f1ec; --doux: #b9b8b1; --pierre: #d8c9a4; --actif: #4a4230; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 348px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0c0e0f; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .bulle { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(15, 17, 18, .84); border: 1px solid var(--trait); z-index: 5; pointer-events: none; text-align: center; transition: opacity .5s; }
+  #bandeau { top: 14px; font-weight: 600; opacity: 0; } #bandeau.vu { opacity: 1; }
+  #aide { bottom: 16px; color: var(--doux); font-size: 14px; } #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 14px; margin: 16px 0 8px; color: var(--pierre); } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .trois { grid-template-columns: 1fr 1fr 1fr; }
+  button, select { font: inherit; color: var(--texte); background: #262b2d; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--actif); border-color: var(--pierre); } button:active { transform: translateY(1px); }
+  #bVoir { width: 100%; margin: 10px 0 0; background: #d8c9a4; color: #1b1a16; border-color: #d8c9a4; font-weight: 700; }
+  .reg { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; } input[type=range] { width: 100%; accent-color: var(--pierre); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 22px; height: 22px; accent-color: var(--pierre); flex: none; }
+  #texte { margin: 8px 0 0; font-size: 14px; color: var(--doux); }
+  #etat { margin: 14px 0 6px; padding: 10px 12px; border-radius: 11px; background: #111415; border: 1px solid var(--trait); font-size: 14px; white-space: pre-line; color: var(--doux); }
+  .petit { font-size: 14px; color: #a9a8a0; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0b0d0e; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  a { color: var(--pierre); } .site { display: block; text-align: center; margin-top: 14px; padding: 12px; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 52vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="bandeau" class="bulle" aria-live="polite"></div><div id="aide" class="bulle">Glisse sur la pierre pour la tailler, à côté pour tourner autour.</div></div>
+  <div id="panneau">
+    <h1>Pierre : tailler un pilon péi</h1>
+    <p class="intro">D'un galet de rivière au pilon de cuisine. La pierre est pleine : chaque coup enlève un éclat, et découvre ce qu'il y avait dessous.</p>
+    <div class="grille" id="etapes">
+      <button type="button" data-et="galet">Le galet</button>
+      <button type="button" data-et="degrossi">Dégrossi</button>
+      <button type="button" data-et="zorey">Les zorèy</button>
+      <button type="button" data-et="creux">Le creux</button>
+      <button type="button" data-et="lisse">Lissé</button>
+      <button type="button" data-et="huile">Noirci à l'huile</button>
+    </div>
+    <button type="button" id="bVoir">Regarder tailler</button>
+    <h2>La roche</h2>
+    <div class="grille trois" id="roches"><button type="button" data-ro="bleue">Bleue</button><button type="button" data-ro="pintade">Pintade</button><button type="button" data-ro="piquee">Piquée</button></div>
+    <p id="texte"></p>
+    <h2>Ton outil</h2>
+    <div class="grille" id="outils">
+      <button type="button" data-ou="degrossir">Dégrossir</button><button type="button" data-ou="tailler">Tailler</button>
+      <button type="button" data-ou="creuser">Creuser</button><button type="button" data-ou="lisser">Lisser</button>
+      <button type="button" data-ou="huiler">Huiler</button><button type="button" id="bRecommencer">Autre galet</button>
+    </div>
+    <label class="coche"><input type="checkbox" id="protege" checked> Garder la forme : l'outil s'arrête au bon endroit</label>
+    <label class="coche"><input type="checkbox" id="kalou"> Poser le kalou dans le creux</label>
+    <div class="reg"><label for="force">Force</label><input id="force" type="range" min="0.3" max="1.4" step="0.05" value="1"><output id="vForce"></output></div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="6.5" max="18" step="0.25" value="9.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="eau">Eau</label><input id="eau" type="range" min="0" max="1" step="0.05" value="0"><output id="vEau"></output></div>
+    <h2>Le pilon</h2>
+    <div class="grille" id="formes"><button type="button" data-fo="zorey">Quatre zorèy</button><button type="button" data-fo="villele">Grand pilon</button></div>
+    <h2>La vue</h2>
+    <div class="grille" id="vues"><button type="button" data-vue="ensemble">Ensemble</button><button type="button" data-vue="dessus">Dessus</button><button type="button" data-vue="grain">Le grain</button><button type="button" data-vue="pied">Au pied</button></div>
+    <div class="reg" style="margin-top:12px"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">La pierre arrive…</div>
+    <p class="petit" id="repere">À La Réunion, le pilon est le bol, et le kalou est ce qui écrase. Le kalou ne se taille pas : c'est un galet qu'on choisit au bord de l'eau.</p>
+    <p class="petit">Sources : musée de Villèle (pilon de basalte, inventaire 1989.104.1), e-974 (le tailleur de pilon), les tailleurs Julien et Emmanuel Banor à Saint-André, Josian Robert à la Plaine-des-Cafres (Réunion La 1ère), Réunion Saveurs, BRGM, lithothèque de l'ENS de Lyon. Le poids, la force des coups et la profondeur du creux sont des repères, à faire relire par un tailleur de l'île.</p>
+    <button type="button" id="bCopier" style="width:100%">Copier le code</button>
+    <pre id="code"></pre>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
 </div>
-<div id="etat" aria-live="polite">Choisis un outil et glisse sur la pierre.</div>
-<div class="vue"><canvas id="cv" width="520" height="520"></canvas></div>
-<div id="mesures"><div>Reste à enlever<b id="mR">100 %</b></div><div>Profondeur<b id="mP">0 %</b></div><div>Lustre<b id="mL">0 %</b></div><div>Usure du ciseau<b id="mU">0 %</b></div></div>
-<p class="sous">Sources : Squitieri et Eitam 2016 (J. of Lithic Studies 3(3)), expérience sur un mortier de basalte : piquetage fin puis creusement, poussière et son « métallique » au ciseau, polissage à l’eau. Aucune source réunionnaise n’a été trouvée : à faire relire par un tailleur de pierre.</p>
-<pre id="code">const P = KwFX_PIERRE.piece({ graine: 7 });
-P.piqueter(x, y, 0.13, 0.09);      // dégrossir (jamais sous la forme visée)
-P.creuser(x, y, 'ciseau');         // { retire, hors } ; P.affuter() retourne l'outil
-P.polir(x, y, true);               // à l'eau : le lustre monte
-P.dessiner(ctx, cx, cy, R, { eau: 1 });</pre>
-</main>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-pierre.js"></script>
-<script>
-(function(){
-var cv=document.getElementById('cv'),c=cv.getContext('2d'),W=cv.width,cx=W/2,cy=W*.5,R=W*.3,K=window.KwFX_PIERRE,P=K.piece({graine:7,taille:1}),E=K.eclats(),outil='piqueter',drag=false,graine=7,bloc=null,t0=0;
-function txt(s){document.getElementById('etat').textContent=s}
-function pos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*W}}
-function geste(x,y){var X=(x-cx)/R,Y=(y-cy)/R,eau=document.getElementById('eau').checked;
- if(outil==='piqueter'){var r=P.piqueter(X,Y,.13,.09);if(r>.002)E.jaillir(x,y,2,'#9a9ea8')}
- else if(outil==='polir'){if(Math.hypot(X,Y)<P.cuvette.rc*1.08){P.polir(X,Y,eau);if(!eau)E.poussiere(x,y,1)}}
- else{var q=P.creuser(X,Y,outil);if(q.retire>.0002){E.jaillir(x,y,outil==='ciseau'?3:1,'#8d919b');if(outil==='ciseau')E.poussiere(x,y,1)}if(q.hors>0)txt('Attention : la paroi de la cuvette ne doit pas être entamée.')}
+<script type="module">
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), K = KwFX_PIERRE;
+const E = { roche: K.roches[Q.get('roche')] ? Q.get('roche') : 'pintade', forme: K.formes[Q.get('forme')] ? Q.get('forme') : 'zorey', outil: 'degrossir', vue: 'ensemble', graine: +(Q.get('graine') || 974), qualite: Q.get('qualite') || 'auto', regarde: false, images: 0, pret: false, erreur: null, acc: 0 };
+let T3, r3, sc, cam, ctrl, R = null, V = null, OU = null, S = null, der = 0;
+const lire = id => +$(id).value, marque = (sel, k, v) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v));
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function dire(t) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 4200); }
+const PHRASES = { degrossi: 'Le galet est dégrossi : un corps qui se resserre vers le pied.', zorey: 'Les zorèy sont sortis de la pierre.', creux: 'Le creux est fait : c\'était le moment le plus délicat.', lisse: 'Le bord et le fond sont lissés.', huile: 'L\'huile a noirci le pilon. Il est prêt à être rincé, puis pilé avec du riz et du gros sel.' };
+const PHRASES_V = Object.assign({}, PHRASES, { zorey: 'Le pied et les deux zorèy sont sortis de la pierre.' });
+
+function neuve(etape) {
+  S = K.taille({ roche: E.roche, forme: E.forme, graine: E.graine, maille: E.forme === 'zorey' ? [.04, .032, .027][qualite()] : [.038, .032, .028][qualite()], protege: $('protege').checked });
+  S.graine = E.graine; if (etape) S.aller(etape); if (V) V.changer(S);
+  S.sur('etape', e => { if (E.regarde) { const p = (E.forme === 'zorey' ? PHRASES : PHRASES_V)[e.id]; if (p) dire(p); marque('[data-et]', 'et', e.id); if (e.id === 'zorey' || e.id === 'creux') outil(e.id === 'zorey' ? 'creuser' : 'lisser', true); } }).sur('fin', () => { E.regarde = false; bouton(); });
 }
-cv.addEventListener('pointerdown',function(e){drag=true;cv.setPointerCapture(e.pointerId);var p=pos(e);geste(p.x,p.y)});
-cv.addEventListener('pointermove',function(e){if(!drag)return;var p=pos(e);geste(p.x,p.y)});
-cv.addEventListener('pointerup',function(){drag=false});
-document.querySelectorAll('#outils [data-o]').forEach(function(b){b.onclick=function(){outil=b.dataset.o;document.querySelectorAll('#outils [data-o]').forEach(function(x){x.classList.toggle('on',x===b)});txt({piqueter:'Piquetage : enlève la pierre qui dépasse du cercle.',pointe:'Pointe : trace le bord de la cuvette.',ciseau:'Ciseau : creuse vite, mais il s’use.',polir:'Polir : ajoute de l’eau, puis frotte la cuvette.'}[outil])}});
-document.getElementById('aff').onclick=function(){P.affuter();txt('Outil retourné : l’autre bout est neuf.')};
-document.getElementById('neuf').onclick=function(){graine=graine*3+1;P=K.piece({graine:graine,taille:1});txt('Nouvelle roche.')};
-document.getElementById('fendre').onclick=function(){bloc=K.bloc({graine:graine,durete:.5});var n=0;while(n<30&&!bloc.frapper(.9,1).casse)n++;txt('Bloc fendu en '+(n+1)+' coups avec un coin bien posé (prévus : '+bloc.coupsPrevus()+').')};
-function mes(){document.getElementById('mR').textContent=Math.round(P.reste()*100)+' %';document.getElementById('mP').textContent=Math.round(P.profondeur()*100)+' %';document.getElementById('mL').textContent=Math.round(P.lustre()*100)+' %';document.getElementById('mU').textContent=Math.round(P.usure*100)+' %'}
-function boucle(t){var dt=Math.min(.05,(t-t0)/1000||.016);t0=t;c.clearRect(0,0,W,W);E.maj(dt,cy+R*1.05);P.dessiner(c,cx,cy,R,{eau:document.getElementById('eau').checked?1:0});E.dessiner(c);mes();requestAnimationFrame(boucle)}
-requestAnimationFrame(boucle);window.__pierreLabo={piece:function(){return P},eclats:E};
+function etape(id) { E.regarde = false; bouton(); S.aller(id); if (V) V.actualiser(); marque('[data-et]', 'et', id); outil({ galet: 'degrossir', degrossi: 'tailler', zorey: 'creuser', creux: 'lisser', lisse: 'huiler', huile: 'huiler' }[id], true); if (['galet', 'degrossi', 'zorey'].includes(id)) { $('kalou').checked = false; } kalou(); infos(); code(); }
+function kalou() { if (V) V.poserKalou($('kalou').checked && ['creux', 'lisse', 'huile'].includes(S.etat().etape)); }
+function roche(id) { const et = S.etat().etape; E.roche = id; marque('[data-ro]', 'ro', id); $('texte').textContent = K.roches[id].texte; neuve(et); kalou(); infos(); code(); }
+function forme(id) { const et = S.etat().etape; E.forme = id; marque('[data-fo]', 'fo', id); neuve(et); kalou(); vue('ensemble'); infos(); code(); }
+function outil(id) { E.outil = id; marque('[data-ou]', 'ou', id); }
+function bouton() { $('bVoir').textContent = E.regarde ? 'Arrêter' : 'Regarder tailler'; }
+function regarder(v) { E.regarde = v == null ? !E.regarde : !!v; if (E.regarde && S.etat().rang >= 5) { S.recommencer(); $('kalou').checked = false; kalou(); if (V) V.actualiser(); marque('[data-et]', 'et', 'galet'); } if (E.regarde) $('aide').classList.add('vu'); bouton(); }
+
+function vue(n) {
+  E.vue = n; marque('[data-vue]', 'vue', n); if (!cam) return; const h = K.formes[E.forme].h, g = E.forme === 'villele', al = cam.aspect < 1 ? 1.32 : 1, P = { ensemble: [[4.3, h + 2.5, 5.3], [0, h * .47, 0], 1], dessus: [[1.5, h + 5.2, 2.6], [0, h * .8, 0], .93], grain: [[1.75, h + 1.05, 2.15], [.35, h * .88, .35], .82], pied: [[3.7, .75, 5.6], [0, h * .5, 0], .95] }[n];
+  if (g && n === 'ensemble') P[0] = [1.7, h + 1.5, 6.6]; if (g && n === 'grain') P[0] = [1.2, h + 1.3, 2.4];
+  const k = P[2] * al * (g ? 1.12 : 1); ctrl.target.fromArray(P[1]); cam.position.set(P[1][0] + (P[0][0] - P[1][0]) * k, P[1][1] + (P[0][1] - P[1][1]) * k, P[1][2] + (P[0][2] - P[1][2]) * k); ctrl.update();
+}
+function ecrire() { $('vForce').textContent = Math.round(lire('force') * 100) + ' %'; const h = lire('heure'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0'); $('vEau').textContent = Math.round(lire('eau') * 100) + ' %'; }
+function regler(q) { q = q || {}; ['force', 'heure', 'eau'].forEach(k => { if (q[k] != null) $(k).value = q[k]; }); ecrire(); if (R) R.regler({ heure: lire('heure') }); if (V) { const s = window.KwFX_PLATEAU ? KwFX_PLATEAU.soleilDe(lire('heure')) : { intensite: 1, couleur: [1, 1, 1] }, i = s.intensite; V.regler({ mouille: lire('eau'), rebond: (R ? [.62, .3, .19] : [.13, .11, .08]).map((v, k) => v * i * s.couleur[k]), poussiere: [1.15, 1.02, .88].map((v, k) => v * (.12 + (R ? 1.5 : .8) * i) * s.couleur[k]) }); } }
+const nb = (x, d) => x.toFixed(d).replace('.', ',');
+function infos() {
+  const e = S.etat(), F = K.formes[E.forme], t = [], ml = S.etat().rang >= 3 ? S.contenance() : 0;
+  t.push(K.roches[E.roche].nom + ' · ' + (E.regarde && e.vers ? 'vers : ' + e.vers.toLowerCase() : e.nomEtape) + (e.coups ? ' · ' + e.coups + ' gestes' : ''));
+  t.push('Galet de départ : ' + nb(e.masseDepart, 1) + ' kg. Il reste ' + nb(e.masse, 1) + ' kg de pierre.');
+  if (ml > 5) t.push('Le creux tient ' + (ml > 1000 ? nb(ml / 1000, 1) + ' litres' : Math.round(ml) + ' ml') + ' à ras bord.');
+  t.push(F.texte); if (!V) t.push('Image coupée : la taille se calcule sans dessin.');
+  $('etat').textContent = t.join('\n');
+}
+function code() {
+  $('code').textContent = ['// kwelafe-fx-pierre.js chargé (option « pierre » du Cœur)', 'const S = KwFX_PIERRE.taille({ roche: \'' + E.roche + '\', forme: \'' + E.forme + '\' });   // la pierre pleine, sans image', 'S.aller(\'' + S.etat().etape + '\');                 // galet, degrossi, zorey, creux, lisse, huile', 'const V = KwFX_PIERRE.creer({ THREE, scene, taille: S, outils });', '// le doigt : un rayon qui part de la caméra', 'const t = S.toucher(origine, direction);', 'if (t) V.frapper([S.geste(\'' + E.outil + '\', t.p, t.n)]);', '// ou bien le tailleur travaille seul :', 'V.frapper(S.tailler(3));', 'V.maj(dt, camera);                 // avant le dessin', 'S.etat();                          // étape, masse, pierre enlevée'].join('\n');
+}
+
+async function outilsBlender() {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = 'blender/pierre-outils.glb';
+  const s = await new Promise((ok, ko) => ld.load(u, g => ok(g.scene), undefined, () => { fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko); }));
+  const g = n => s.getObjectByName(n), m = new T3.Group(); m.add(g('marteau-tete'), g('marteau-manche')); const gal = [];
+  /* les galets de la rivière : trois modèles, posés au hasard mais toujours pareil */
+  let x = 7; const h = () => (x = (x * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { if (Math.cos(i * Math.PI * 2 / (((1 + Math.sqrt(5)) / 2) ** 2) + .4 - .89) > .72) continue; const a = i * Math.PI * 2 / (((1 + Math.sqrt(5)) / 2) ** 2) + .4, d = 6.4 + h() * 12, t = .6 + h() * 2.1, o = g('galet-' + (1 + i % 3)).clone(); o.scale.setScalar(t); o.position.set(Math.cos(a) * d, t * .16, Math.sin(a) * d); o.rotation.set((h() - .5) * .3, h() * 6.28, (h() - .5) * .3); gal.push(o); }
+  return { sizo: g('sizo'), marteau: m, kalou: g('kalou'), galets: gal };
+}
+async function monter() {
+  T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5));
+  sc = new T3.Scene(); sc.background = new T3.Color('#a9c3d3'); cam = new T3.PerspectiveCamera(30, 1.6, .05, 900);
+  const ciel = new T3.HemisphereLight('#cfe0f2', '#5a5044', 1.2), soleil = new T3.DirectionalLight('#fff1dc', 2.6); soleil.position.set(4, 7, 3); sc.add(ciel, soleil);
+  if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: lire('heure'), lumieres: [ciel, soleil], sol: { nom: 'terre-rouge', taille: 900, maille: 2.6, teinte: [.62, 1.3, 1.45] }, soleilForce: 15, vouteForce: .5, environnementForce: .13, rayon: 6.5, biaisNormal: .012, brume: [30, 210], nuages: .3, exposition: .3, profil: ['bas', 'moyen', 'haut'][qualite()], cadence: 33.3, image: { aoRayon: .3, rayons: 0, reflets: false } }); } catch (e) { console.warn('[labo pierre] chaîne de rendu indisponible', e); R = null; } }
+  if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = .9; const sol = new T3.Mesh(new T3.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new T3.MeshStandardMaterial({ color: 0x5d564b, roughness: 1 })); sol.receiveShadow = true; sc.add(sol); sc.fog = new T3.Fog('#a9c3d3', 20, 120); r3.shadowMap.enabled = true; soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); Object.assign(soleil.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); soleil.shadow.normalBias = .02; }
+  try { OU = await outilsBlender(); } catch (e) { console.warn('[labo pierre] outils absents', e); OU = {}; }
+  V = K.creer({ THREE: T3, scene: sc, taille: S, qualite: qualite(), outils: OU });
+  ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = .09; ctrl.maxPolarAngle = Math.PI * .485; ctrl.minDistance = 1.7; ctrl.maxDistance = 16; ctrl.enablePan = false;
+  taille();
+}
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400, av = cam.aspect; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (V) V.regler({ hauteurEcran: h * r3.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)) }); if (ctrl && (av < 1) !== (cam.aspect < 1)) vue(E.vue); }
+
+/* le doigt : sur la pierre il taille, à côté il tourne autour ; à deux doigts, toujours la vue */
+let actif = null; const doigts = new Set();
+function rayon(e) { const r = $('scene').getBoundingClientRect(), ray = new T3.Raycaster(); ray.setFromCamera(new T3.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)), cam); return S.toucher(ray.ray.origin.toArray(), ray.ray.direction.toArray()); }
+function frapper(t) { if (!t) return null; const g = S.geste(E.outil, t.p, t.n, { force: lire('force') }); if (V) V.frapper([g]); $('aide').classList.add('vu'); document.querySelectorAll('[data-et]').forEach(b => b.setAttribute('aria-pressed', 'false')); return g; }
+$('scene').addEventListener('pointerdown', e => { doigts.add(e.pointerId); if (!V || doigts.size > 1) { actif = null; if (ctrl) ctrl.enabled = true; return; } const t = rayon(e); if (!t) return; ctrl.enabled = false; E.regarde = false; bouton(); actif = { id: e.pointerId, t, dernier: 0 }; }, true);
+$('scene').addEventListener('pointermove', e => { if (actif && e.pointerId === actif.id) actif.t = rayon(e); });
+const lache = e => { doigts.delete(e.pointerId); if (actif && e.pointerId === actif.id) { actif = null; infos(); } if (!doigts.size && ctrl) ctrl.enabled = true; };
+addEventListener('pointerup', lache); addEventListener('pointercancel', lache);
+
+let tI = 0;
+function dessiner(dt) { dt = dt || 0; ctrl.update(); if (V) V.maj(dt, cam); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); E.images++; }
+function avancer(dt) {
+  if (actif && actif.t) { actif.dernier -= dt; if (actif.dernier <= 0) { frapper(actif.t); actif.dernier = E.outil === 'lisser' || E.outil === 'huiler' ? .05 : E.outil === 'degrossir' ? .17 : .11; } }
+  if (E.regarde) { E.acc += dt * (S.etat().rang < 1 ? 26 : 52); const n = Math.min(9, Math.floor(E.acc)); if (n > 0) { E.acc -= n; if (V) V.frapper(S.tailler(n)); else S.tailler(n); } }
+}
+function boucle(t) { requestAnimationFrame(boucle); if (E.pause) { der = 0; return; } const dt = der ? Math.min(.05, (t - der) / 1000) : .016; der = t; avancer(dt); dessiner(dt); tI += dt; if (tI > .5) { tI = 0; infos(); } }
+
+document.querySelectorAll('[data-et]').forEach(b => b.addEventListener('click', () => etape(b.dataset.et)));
+document.querySelectorAll('[data-ro]').forEach(b => b.addEventListener('click', () => roche(b.dataset.ro)));
+document.querySelectorAll('[data-fo]').forEach(b => b.addEventListener('click', () => forme(b.dataset.fo)));
+document.querySelectorAll('[data-ou]').forEach(b => b.addEventListener('click', () => { outil(b.dataset.ou); dire(K.outils[b.dataset.ou].texte); code(); }));
+document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue)));
+['force', 'heure', 'eau'].forEach(k => $(k).addEventListener('input', () => regler()));
+$('bVoir').addEventListener('click', () => regarder());
+$('bRecommencer').addEventListener('click', () => { E.graine = (E.graine * 31 + 7) % 99991; E.regarde = false; bouton(); $('kalou').checked = false; neuve(); kalou(); marque('[data-et]', 'et', 'galet'); outil('degrossir'); infos(); code(); });
+$('protege').addEventListener('change', () => { S.proteger($('protege').checked); dire($('protege').checked ? 'L\'outil s\'arrête à la forme du pilon.' : 'Main libre : la pierre se perce si tu insistes.'); });
+$('kalou').addEventListener('change', () => { if ($('kalou').checked && S.etat().rang < 3) etape('creux'), $('kalou').checked = true; if ($('kalou').checked && E.forme === 'villele') dire('Le grand pilon demande un kalou plus grand : le sien n\'est pas décrit par le musée.'); kalou(); infos(); });
+$('bCopier').addEventListener('click', () => { const b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($('code').textContent).then(ok, ok); else ok(); });
+$('qualite').value = E.qualite; $('qualite').addEventListener('change', e => { const u = new URL(location.href); u.searchParams.set('qualite', e.target.value); u.searchParams.set('roche', E.roche); u.searchParams.set('forme', E.forme); u.searchParams.set('et', S.etat().etape); location.href = u.toString(); });
+new ResizeObserver(taille).observe($('scene'));
+(async () => {
+  const et = Q.get('et') || 'huile'; neuve(); marque('[data-ro]', 'ro', E.roche); marque('[data-fo]', 'fo', E.forme); $('texte').textContent = K.roches[E.roche].texte; if (Q.get('heure')) $('heure').value = Q.get('heure');
+  try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwPierreLabo = { pret: () => false, erreur: () => E.erreur }; return; }
+  E.pause = Q.get('pause') === '1'; regler(); etape(K.etapes.some(e => e.id === et) ? et : 'huile'); if (Q.get('kalou') === '1' || !Q.get('et')) { $('kalou').checked = true; kalou(); } vue(Q.get('vue') || 'ensemble'); infos(); if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
 })();
-</script></body></html>
+/* le Directeur d'effets et les tests pilotent le labo par ici */
+window.KwPierreLabo = { pret: () => E.pret, taille: () => S, rendu: () => V, camera: () => cam, etape, roche, forme, outil, vue, regler, regarder, avancer, dessiner, pause: v => { E.pause = !!v; }, kalou: v => { $('kalou').checked = !!v; $('kalou').dispatchEvent(new Event('change')); },
+  frapperA: (x, y) => frapper(rayon({ clientX: x, clientY: y })), etat: () => Object.assign({ vue: E.vue, outil: E.outil, regarde: E.regarde, images: E.images, chaine: !!R, rendu: V && V.etat() }, S.etat()) };
+</script>
+</body>
+</html>

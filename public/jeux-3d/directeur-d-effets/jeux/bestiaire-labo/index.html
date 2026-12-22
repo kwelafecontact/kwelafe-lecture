@@ -5,282 +5,106 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bestiaire des insectes de La Réunion</title>
 <style>
-:root{--vert:#3f5b3c;--sauge:#9db08f;--beige:#f3efe4;--ivoire:#fbf8f0;--encre:#2b3a2c;--or:#c98a1c;--rouge:#c8342b}
+:root{--nuit:#12302f;--foret:#1f4a3f;--papier:#f7f3e6;--sable:#e8dfc6;--encre:#1e2b28;--doux:#55655c;--letchi:#c2333a;--or:#d99a24;--ligne:#d6ccaf}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--beige);color:var(--encre);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
-header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--vert);color:#fff}
-header h1{font-size:18px;margin:0;font-weight:700}
-header small{opacity:.8;font-size:12px}
-#vue{position:relative;min-height:0;background:linear-gradient(#f9f6ea,#e6dfc8 70%,#cfc7ac);overflow:hidden;touch-action:none}
+html,body{margin:0;height:100%;background:var(--nuit);color:var(--encre);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 392px}
+#vue{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none;background:#cfd8c6}
 #vue canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-#nom{position:absolute;left:18px;top:12px;right:18px;pointer-events:none;z-index:3}
-#nom b{display:block;font-size:24px;line-height:1.1;color:var(--vert);text-shadow:0 1px 0 #fff8}
-#nom i{font-size:14px;color:#5a6a58}
-#info{position:absolute;left:18px;bottom:12px;z-index:3;background:#fffdf6dd;border-radius:10px;padding:6px 10px;font-size:12.5px;max-width:calc(100% - 36px);box-shadow:0 1px 6px #0002}
-#attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--beige);z-index:9;font-size:16px;color:var(--vert)}
-aside{background:var(--ivoire);border-left:1px solid #d9d0b8;overflow:auto;padding:12px 14px;min-height:0}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;margin:14px 0 6px;color:var(--vert)}
-h2:first-child{margin-top:0}
-.b,.chip{font:inherit;border:1px solid #c9c0a6;background:#fff;color:var(--encre);border-radius:999px;padding:6px 11px;margin:0 4px 5px 0;cursor:pointer;min-height:34px}
-.b.on,.chip.on{background:var(--vert);color:#fff;border-color:var(--vert)}
-.b.on{background:var(--or);border-color:var(--or)}
-#recherche{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #c9c0a6;margin-bottom:6px}
-#liste{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#liste button{font:inherit;text-align:left;border:1px solid #d9d0b8;background:#fff;border-radius:8px;padding:6px 8px;cursor:pointer;display:flex;gap:6px;align-items:center;min-height:38px;font-size:12.5px;line-height:1.15}
-#liste button.on{outline:2px solid var(--or);background:#fff7e0}
+#nom{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));right:20px;z-index:3;pointer-events:none;color:#fff;text-shadow:0 1px 10px #000b,0 0 2px #0008}
+#nom b{display:block;font-size:32px;line-height:1.05;letter-spacing:-.4px;font-weight:700}
+#nom i{font-size:14.5px}
+.etq{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:2px 8px;background:#fff;color:var(--foret);text-shadow:none;margin:4px 6px 0 0}
+.etq.introduit{background:#ffe3b0;color:#6b4300}.etq.garde{background:#ffd9d2;color:#7d1a1a}
+#fait{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;color:#fff;max-width:min(430px,calc(100% - 40px));background:#0d2322d9;border-radius:12px;padding:10px 14px;pointer-events:none}
+#fait>b{font-size:15.5px}#fait p{margin:3px 0 6px;font-size:14px;line-height:1.38;color:#e4ede8}
+#info{font-size:12.5px;color:#cfdcd5;margin-bottom:7px;font-variant-numeric:tabular-nums}
+.jauges{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:11.5px;color:#cfdcd5}
+.jauges div div{height:4px;border-radius:3px;background:#ffffff2e;margin-top:3px;overflow:hidden}.jauges u{display:block;height:100%;width:0;background:#f0c35a;text-decoration:none}
+#duo{position:absolute;left:0;right:0;bottom:22%;z-index:3;display:none;justify-content:center;gap:12px;pointer-events:none;padding:0 14px;text-align:center}
+#duo span{background:#0d2322d9;color:#fff;border-radius:9px;padding:6px 12px;font-size:13.5px}
+#vue.duo #info,#vue.duo .jauges{display:none}
+#attente{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));background:#0d2322d9;color:#e9f0e6;z-index:4;font-size:13px;border-radius:9px;padding:6px 11px}
+#attente[hidden]{display:none}
+aside{background:var(--papier);overflow:auto;padding:16px 18px calc(22px + env(safe-area-inset-bottom));min-height:0;overscroll-behavior:contain}
+h2{font-size:15px;margin:20px 0 8px;font-weight:700;color:var(--foret)}h2:first-child{margin-top:0}
+.rang{display:flex;flex-wrap:wrap;gap:8px}.rang+.rang{margin-top:8px}
+.b,.chip{border:1px solid var(--ligne);background:#fff;border-radius:9px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px;line-height:1.15;text-align:left}
+.b.on,.chip.on{background:var(--foret);border-color:var(--foret);color:#fff}
+.b:focus-visible,.chip:focus-visible,#liste button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+.b:disabled,.chip:disabled{opacity:.45;cursor:default}
+#recherche{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--ligne);background:#fff;margin-bottom:8px;min-height:44px;font-size:15px}
+#liste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;max-height:318px;overflow:auto;padding:2px}
+#liste button{text-align:left;border:1px solid var(--ligne);background:#fff;border-radius:9px;padding:7px 9px;cursor:pointer;display:flex;gap:7px;align-items:center;min-height:46px;font-size:13.5px;line-height:1.15}
+#liste button.on{outline:2px solid var(--or);background:#fff4d8}
 #liste .pt{width:10px;height:10px;border-radius:50%;flex:none}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-td{padding:3px 0;vertical-align:top;border-bottom:1px dotted #d9d0b8}
-td:first-child{color:#5a6a58;width:38%}
-.badge{display:inline-block;font-size:10.5px;border-radius:5px;padding:0 5px;margin-left:5px;vertical-align:1px}
-.badge.source{background:#dfeedd;color:#2c5a2c}
-.badge.repere{background:#fbe9c9;color:#8a5a00}
-p{margin:6px 0;font-size:13px;line-height:1.4}
-.val{font-size:12px;color:#7a4a00;background:#fdf1d8;border-radius:8px;padding:6px 9px;margin:6px 0}
-.val li{margin-left:14px}
+.gestes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gestes .b{min-height:50px}.gestes .b.propre::after{content:"à lui seul ici";display:block;font-size:12px;color:var(--letchi);margin-top:3px}.gestes .b.on.propre::after{color:#ffd9a0}
+label.curseur{display:block;font-size:14px;margin:12px 0 2px}label.curseur output{float:right;font-variant-numeric:tabular-nums;color:var(--doux)}
+input[type=range]{width:100%;accent-color:var(--foret);height:44px;margin:0 0 5px}
+p{margin:6px 0;font-size:14px;line-height:1.45}.petit{font-size:14px;color:var(--doux)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 0;vertical-align:top;border-bottom:1px solid var(--ligne)}td:first-child{width:36%;color:var(--doux);padding-right:8px}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;margin-left:4px;background:#dcebd6;color:#22502a}.badge.repere{background:#fbe5bd;color:#6d4300}.badge.calcul{background:#d9e6f2;color:#1d4568}
+td small{display:block;color:var(--doux);font-size:14px;line-height:1.35;margin-top:2px}
+.ecole{background:var(--sable);border-radius:10px;padding:4px 13px 8px}.ecole td{border-bottom-color:#d0c29a}.ecole tr:last-child td{border-bottom:0}
+aside .garde{background:#fde4de;color:#5f1616;border-radius:9px;padding:9px 12px;font-size:14px;line-height:1.4;margin:8px 0}
+details{border-top:1px solid var(--ligne);padding:9px 0}summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--foret);min-height:44px;display:flex;align-items:center}
+ul{margin:6px 0;padding-left:18px;font-size:14px;line-height:1.45}
 #refs img{width:100%;border-radius:8px;display:block;margin:4px 0}
-#refs .cr{font-size:11.5px;color:#5a6a58;margin-bottom:6px}
-.sw{display:inline-block;width:18px;height:18px;border-radius:4px;margin-right:3px;border:1px solid #0002}
-.src{font-size:11.5px;color:#5a6a58}
-footer{font-size:11.5px;color:#5a6a58;margin-top:12px}
-footer a{color:var(--vert);font-weight:600}
-@media (max-width:820px){
- .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,48%) minmax(0,1fr)}
- header{grid-column:1}
- aside{border-left:0;border-top:1px solid #d9d0b8}
- #nom b{font-size:19px}
- #info{font-size:11.5px}
-}
+footer{margin-top:16px;font-size:14px;color:var(--doux);line-height:1.5}a{color:var(--foret);font-weight:600}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:52% minmax(0,1fr)}#nom b{font-size:23px}#nom i{font-size:13px}#nom{left:14px;top:max(10px,env(safe-area-inset-top));right:14px}#fait{padding:8px 11px;right:14px;left:14px;bottom:10px;max-width:none}#fait p{display:none}aside{padding:14px 14px 24px}#attente{top:auto;bottom:112px;right:14px}}
+@media (max-height:480px) and (min-width:600px){.app{grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:none}#nom b{font-size:22px}#fait p{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
- <header><h1>Bestiaire des insectes de La Réunion</h1><small>Directeur d'effets KwFX · vol et marche d'après le vrai mouvement · version 1.0 non stable</small></header>
  <div id="vue">
-  <div id="attente">Les insectes se réveillent…</div>
-  <div id="nom"><b id="n1"></b><i id="n2"></i></div>
-  <div id="info"></div>
+  <div id="attente">L'insecte arrive…</div>
+  <div id="nom"><b id="n1"></b><i id="n2"></i><div id="n3"></div></div>
+  <div id="duo"></div>
+  <div id="fait"><b id="f1"></b><p id="f2"></p><div id="info"></div><div class="jauges"><div>Faim<div><u id="j-faim"></u></div></div><div>Fatigue<div><u id="j-fatigue"></u></div></div><div>Peur<div><u id="j-peur"></u></div></div><div>Curiosité<div><u id="j-curiosite"></u></div></div></div></div>
  </div>
  <aside>
-  <h2>Espèces</h2>
+  <h2>Choisis un insecte</h2>
   <input id="recherche" type="search" placeholder="Chercher un insecte" aria-label="Chercher un insecte">
-  <div id="groupes"></div>
+  <div class="rang" id="groupes"></div>
   <div id="liste"></div>
-  <h2>Temps</h2>
-  <div id="temps"></div>
-  <h2>Comportement</h2>
-  <div id="actions"></div>
+  <div class="rang" id="variantes" style="margin-top:10px"></div>
+  <p class="petit" id="stadeTexte"></p>
+  <h2>Demande-lui</h2>
+  <div class="rang" id="actions"></div>
+  <h2>Ce qu'il fait dans la nature</h2>
+  <div class="gestes" id="gestes"></div>
+  <h2>Il réagit</h2>
+  <div class="rang" id="visite"></div>
+  <label class="curseur" for="heure">Heure <output id="heure-v"></output></label><input type="range" id="heure" min="0" max="24" step="0.25">
+  <label class="curseur" for="temp">Température <output id="temp-v"></output></label><input type="range" id="temp" min="12" max="32" step="1">
+  <div class="rang" id="meteo"></div>
+  <h2>Regarder</h2>
+  <div class="rang" id="regard"></div>
+  <div class="rang" id="temps"></div>
+  <label class="curseur" for="compare">Comparer à la même échelle</label>
+  <div class="rang"><select id="compare" class="b" style="flex:1;min-width:0"></select><button class="b" id="comparer" type="button">Comparer</button></div>
   <h2>Rendu</h2>
-  <div id="rendu"></div>
-  <div id="heures"></div>
-  <p id="renduNote" class="src"></p>
-  <h2>Fiche</h2>
+  <div class="rang" id="rendu"></div>
+  <div class="rang" id="heures"></div>
+  <p id="renduNote" class="petit"></p>
+  <h2>Sa fiche pour l'école</h2>
   <div id="fiche"></div>
-  <h2>Références visuelles</h2>
-  <div id="refs"></div>
-  <footer>Chaque valeur est marquée <span class="badge source">source</span> (publiée) ou <span class="badge repere">repère</span> (estimation à valider). Pour les jeux : <code>import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js'</code>. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
+  <details><summary>À faire valider</summary><ul id="valider"></ul></details>
+  <details><summary>Sources</summary><ul id="sources"></ul></details>
+  <details id="dRefs"><summary>Photos observées, auteurs et licences</summary><div id="refs"></div></details>
+  <footer>Chaque valeur est une <span class="badge" style="margin-left:0">source</span> publiée, un <span class="badge repere">repère</span> à valider ou un <span class="badge calcul">calcul</span>. Atelier du Directeur d'effets KwFX, version 2.0 non stable, non testé sur iPhone ni iPad. Pour les jeux : <code>import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js'</code>. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
  </aside>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-unreal.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-perf.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
-<script type="module">
-import * as THREE from '../commun/three.module.js';
-import { creer, ESPECES, GROUPES, parId, VERSION } from './kwelafe-bestiaire.js';
-const $ = s => document.querySelector(s);
-const vue = $('#vue');
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' }); }
-catch (e) { $('#attente').textContent = 'WebGL indisponible sur cet appareil.'; throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-vue.insertBefore(renderer.domElement, vue.firstChild);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe9e2cd);
-scene.fog = new THREE.Fog(0xe9e2cd, 400, 1400);
-const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 3000);
-const hemi = new THREE.HemisphereLight(0xfff6e0, 0x6f7a5a, 1.1); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(120, 260, 90); scene.add(sun);
-const sol = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0xcfc9ac, roughness: 1 }));
-sol.rotation.x = -Math.PI / 2; scene.add(sol);
-const grille = new THREE.GridHelper(2000, 20, 0x9a9374, 0xb9b293); grille.position.y = 0.05; scene.add(grille);
-
-const etat = { id: null, b: null, groupe: 'tous', recherche: '', ralenti: 'auto', mode: 'vol', cam: { az: 0.6, el: 0.3, d: 40 }, suivre: true, ref: 0, rendu: 'studio', heure: 15.5 };
-/* ---- chaîne de rendu (KwFX Chaîne) : ciel, soleil de l'heure, ombres en cascade qui suivent le zoom, anti-crénelage temporel, mise au point en macro.
-        « Studio » garde le rendu d'avant (fond uni, grille de 1 m). ?chaine=0 coupe tout. Unités du labo : le centimètre. ---- */
-let RC = null, Sky = null, SunLight = null, porteeVue = 0;
-const chaineLa = () => !!(window.KwFX_CHAINE && KwFX_CHAINE.voulu());
-function monterRendu() {
-  if (RC) { RC.liberer(); RC = null; }
-  if (etat.rendu !== 'studio' && chaineLa()) {
-    RC = KwFX_CHAINE.creer({ THREE, renderer, scene, camera: cam, Sky, SunLight, cascades: { portee: 200 }, heure: etat.heure, profil: etat.rendu === 'macro' ? 'cine' : undefined,
-      lumieres: [hemi, sun], sol: { objet: sol, nom: 'mousse', taille: 6000, maille: 30 }, brume: [700, 2800], nuages: 0.3, exposition: 0.3,
-      image: { aoRayon: 1.2, ouverture: 1.3, flouMax: 14, flou: 1, rayons: 0.35 } });
-  }
-  grille.visible = !RC; porteeVue = 0;
-  if (RC && etat.b) RC.plateau.ombrer(etat.b.objet, false);
-  majRendu();
-}
-function majRendu() {
-  const modes = [['studio', 'Studio'], ['pleinair', 'Plein air'], ['macro', 'Macro']], H = [[8, 'Matin'], [12.5, 'Midi'], [15.5, 'Après-midi'], [17.6, 'Soir']];
-  $('#rendu').innerHTML = modes.map(m => '<button class="chip' + (etat.rendu === m[0] ? ' on' : '') + '" data-rendu="' + m[0] + '"' + (m[0] !== 'studio' && !chaineLa() ? ' disabled' : '') + '>' + m[1] + '</button>').join('');
-  $('#heures').innerHTML = RC ? H.map(h => '<button class="chip' + (etat.heure === h[0] ? ' on' : '') + '" data-heure="' + h[0] + '">' + h[1] + '</button>').join('') : '';
-  $('#rendu').querySelectorAll('[data-rendu]').forEach(x => x.onclick = () => { etat.rendu = x.dataset.rendu; monterRendu(); });
-  $('#heures').querySelectorAll('[data-heure]').forEach(x => x.onclick = () => { etat.heure = parseFloat(x.dataset.heure); if (RC) RC.regler({ heure: etat.heure }); majRendu(); });
-  const e = RC && RC.etat();
-  $('#renduNote').textContent = !RC ? 'Studio : fond uni et grille de 1 m, pour mesurer.' : 'Profil ' + e.profil + (e.plateau.cascades ? ' · ombres en cascade' : '') + (e.image && e.image.taa ? ' · anti-crénelage temporel' : '') + (etat.rendu === 'macro' ? ' · mise au point sur l\'insecte' : '') + '. Mesuré dans Chromium seulement.';
-}
-/* à chaque image : la portée des cascades, le rayon des ombres de contact et la mise au point suivent la distance de la caméra à l'insecte */
-function suivreRendu(dt) {
-  if (!RC) return;
-  RC.maj(dt);
-  const d = cam.position.distanceTo(cible);
-  RC.mise(d);
-  if (!porteeVue || Math.abs(d - porteeVue) > porteeVue * 0.08) { porteeVue = d; RC.regler({ portee: Math.max(12, Math.min(1800, d * 5)), image: { aoRayon: Math.max(0.08, Math.min(6, d * 0.035)) } }); }
-}
-const duree = { vol: 'vol libre', pose: 'au repos', marche: 'marche' };
-function ouvrirFiche(sp) {
-  const L = o => o.v + ' ' + '<span class="badge ' + (o.p === 'source' ? 'source' : 'repere') + '">' + o.p + '</span>';
-  const f = $('#fiche');
-  let h = '<p>' + sp.fiche + '</p><p><b>Vol et mouvement.</b> ' + sp.vol + '</p><table>';
-  h += '<tr><td>Statut</td><td>' + sp.statut + '</td></tr>';
-  h += '<tr><td>Longueur du corps</td><td>' + L(sp.L) + ' cm</td></tr>';
-  if (sp.env) h += '<tr><td>Envergure</td><td>' + L(sp.env) + ' cm</td></tr>';
-  if (sp.hz && sp.hz.v) h += '<tr><td>Battements d\'ailes</td><td>' + L(sp.hz) + ' par seconde</td></tr>';
-  h += '<tr><td>Vitesse de vol</td><td>' + L(sp.vitesse) + ' m/s</td></tr></table>';
-  if (sp.valider && sp.valider.length) h += '<div class="val"><b>À valider</b><ul>' + sp.valider.map(x => '<li>' + x + '</li>').join('') + '</ul></div>';
-  h += '<p class="src"><b>Sources :</b> ' + sp.src.join(' ; ') + '</p>';
-  f.innerHTML = h;
-}
-/* ---- références : illustrations locales + photos libres via iakwfx (dans le navigateur de la personne) ---- */
-async function ouvrirRefs(sp) {
-  const r = $('#refs'); const mon = ++etat.ref;
-  let h = '';
-  if (sp.refLocale) h += '<img src="' + sp.refLocale + '" alt="Illustration de KWélafé : ' + sp.nom + '" loading="lazy"><div class="cr">Illustration de KWélafé (usage libre dans ses jeux).</div>';
-  h += '<div id="refsNet" class="cr">Recherche de photos libres de droits (Wikimedia Commons, iNaturalist)…</div>';
-  r.innerHTML = h;
-  try {
-    const mod = await import('../../iakwfx/references.js');
-    const api = (mod.default || mod.KwFX_REFERENCES || (window.KwFX && window.KwFX.iakwfx && window.KwFX.iakwfx.references) || mod);
-    const cr = api.creer ? api.creer({ fetch: (...a) => fetch(...a) }) : null;
-    if (!cr) throw new Error('module de références non disponible');
-    const res = await cr.chercher(sp.ref || sp.sci, { nom: sp.nom, nomScientifique: sp.sci });
-    if (mon !== etat.ref) return;
-    const liste = (res && (res.images || res.resultats || res)) || [];
-    let t = '';
-    for (const im of liste.slice(0, 3)) {
-      const url = im.miniature || im.url || im.thumb; if (!url) continue;
-      const dec = im.decision || (im.copie ? 'copie' : 'relevé seul');
-      t += '<img src="' + url + '" alt="Photo de référence" loading="lazy"><div class="cr">' + (im.auteur || im.credit || 'auteur inconnu') + ' · ' + (im.licence || 'licence ?') + ' · ' + dec + '</div>';
-    }
-    $('#refsNet').outerHTML = t || '<div class="cr">Aucune photo libre trouvée pour l\'instant. Les modèles restent fabriqués d\'après les descriptions publiées.</div>';
-  } catch (e) {
-    const n = $('#refsNet'); if (n && mon === etat.ref) n.textContent = 'Photos de référence indisponibles hors ligne. Les modèles sont fabriqués d\'après les descriptions publiées, valeurs à valider ci-dessus.';
-  }
-}
-/* ---- choix d'une espèce ---- */
-function choisir(id) {
-  const sp = parId(id); if (!sp) return false;
-  if (etat.b) { scene.remove(etat.b.objet); etat.b.dispose(); }
-  etat.id = id; const b = creer(id, { graine: 7 });
-  const k = sp.mv.kind === 'marche' ? 'marche' : 'vol';
-  b.zone = { cx: 0, cz: 0, r: Math.max(25, sp.L.v * 14), ymin: Math.max(6, sp.L.v * 2.5), ymax: Math.max(30, sp.L.v * 12) };
-  b.objet.position.set(0, k === 'marche' ? 0 : Math.max(10, sp.L.v * 4), 0);
-  b.regler({ ralenti: etat.ralenti, etat: k === 'marche' ? 'marche' : etat.mode === 'marche' ? 'vol' : etat.mode });
-  etat.b = b; scene.add(b.objet); if (RC) RC.plateau.ombrer(b.objet, false);
-  etat.cam.d = Math.max(3.2, sp.L.v * (sp.L.v < 1.2 ? 9 : 6));
-  $('#n1').textContent = sp.nom; $('#n2').textContent = sp.sci;
-  document.querySelectorAll('#liste button').forEach(x => x.classList.toggle('on', x.dataset.id === id));
-  ouvrirFiche(sp); ouvrirRefs(sp); majActions();
-  return true;
-}
-function majActions() {
-  const sp = parId(etat.id); const marche = sp && sp.mv.kind === 'marche';
-  const modes = marche ? [['marche', 'Marche']] : [['vol', 'Vol libre'], ['pose', 'Au repos']];
-  $('#actions').innerHTML = modes.map(m => '<button class="b' + (etat.b && etat.b.etat === m[0] ? ' on' : '') + '" data-mode="' + m[0] + '">' + m[1] + '</button>').join('') +
-    '<button class="b' + (etat.suivre ? ' on' : '') + '" data-suivre="1">Caméra qui suit</button>';
-  $('#actions').querySelectorAll('[data-mode]').forEach(x => x.onclick = () => { etat.mode = x.dataset.mode; if (etat.b) etat.b.regler({ etat: etat.mode }); majActions(); });
-  $('#actions').querySelector('[data-suivre]').onclick = () => { etat.suivre = !etat.suivre; majActions(); };
-}
-const T = [['auto', 'Auto'], [1, 'Réel'], [0.25, '1/4'], [0.1, '1/10'], [0.03, '1/30'], [0.01, '1/100']];
-$('#temps').innerHTML = T.map(t => '<button class="chip' + (t[0] === etat.ralenti ? ' on' : '') + '" data-r="' + t[0] + '">' + t[1] + '</button>').join('');
-$('#temps').querySelectorAll('.chip').forEach(x => x.onclick = () => {
-  etat.ralenti = x.dataset.r === 'auto' ? 'auto' : parseFloat(x.dataset.r);
-  if (etat.b) etat.b.regler({ ralenti: etat.ralenti });
-  $('#temps').querySelectorAll('.chip').forEach(y => y.classList.toggle('on', y === x));
-});
-function grp() {
-  const g = [['tous', 'Tous']].concat(GROUPES.map(x => [x.id, x.nom]));
-  $('#groupes').innerHTML = g.map(x => '<button class="chip' + (etat.groupe === x[0] ? ' on' : '') + '" data-g="' + x[0] + '">' + x[1] + '</button>').join('');
-  $('#groupes').querySelectorAll('.chip').forEach(c => c.onclick = () => { etat.groupe = c.dataset.g; grp(); liste(); });
-}
-function liste() {
-  const q = etat.recherche.trim().toLowerCase();
-  const arr = ESPECES.filter(e => (etat.groupe === 'tous' || e.groupe === etat.groupe) && (!q || (e.nom + ' ' + e.sci).toLowerCase().includes(q)));
-  $('#liste').innerHTML = arr.map(e => { const g = GROUPES.find(x => x.id === e.groupe); return '<button data-id="' + e.id + '" class="' + (e.id === etat.id ? 'on' : '') + '"><span class="pt" style="background:' + g.pastille + '"></span><span>' + e.nom + '</span></button>'; }).join('') || '<p>Aucun insecte trouvé.</p>';
-  $('#liste').querySelectorAll('button[data-id]').forEach(x => x.onclick = () => choisir(x.dataset.id));
-}
-$('#recherche').oninput = e => { etat.recherche = e.target.value; liste(); };
-/* ---- caméra : glisser pour tourner, deux doigts ou molette pour zoomer ---- */
-const cv = renderer.domElement, ptr = new Map(); let dist0 = 0;
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { const a = [...ptr.values()]; dist0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); } });
-cv.addEventListener('pointermove', e => {
-  if (!ptr.has(e.pointerId)) return; const p = ptr.get(e.pointerId);
-  if (ptr.size === 1) { etat.cam.az -= (e.clientX - p[0]) * 0.008; etat.cam.el = Math.max(-0.2, Math.min(1.4, etat.cam.el + (e.clientY - p[1]) * 0.006)); }
-  ptr.set(e.pointerId, [e.clientX, e.clientY]);
-  if (ptr.size === 2) { const a = [...ptr.values()]; const d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (dist0) etat.cam.d = Math.max(1.2, Math.min(400, etat.cam.d * dist0 / d)); dist0 = d; }
-});
-const fin = e => { ptr.delete(e.pointerId); dist0 = 0; };
-cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
-cv.addEventListener('wheel', e => { e.preventDefault(); etat.cam.d = Math.max(1.2, Math.min(400, etat.cam.d * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
-function taille() { const w = vue.clientWidth, h = vue.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
-addEventListener('resize', taille); taille();
-let t0 = performance.now(), stop = false, nImg = 0;
-const cible = new THREE.Vector3();
-function boucle(t) {
-  if (stop) return;
-  const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
-  if (etat.b) {
-    etat.b.maj(dt);
-    const o = etat.b.objet.position;
-    if (etat.suivre) cible.copy(o); else cible.lerp(new THREE.Vector3(0, etat.b.spec.mv.kind === 'marche' ? 0 : etat.b.zone.ymin, 0), Math.min(1, dt * 3));
-    const c = etat.cam, d = c.d;
-    cam.position.set(cible.x + Math.cos(c.az) * Math.cos(c.el) * d, Math.max(0.6, cible.y + Math.sin(c.el) * d), cible.z + Math.sin(c.az) * Math.cos(c.el) * d);
-    cam.lookAt(cible);
-    if (++nImg % 6 === 0) $('#info').textContent = 'Ailes : ' + (etat.b.hzReel || 0) + ' battements/s réels, ' + (etat.b.affHz || 0).toFixed(1) + ' montrés' + (etat.b.blur > 0 ? ' avec flou de mouvement, trop rapides pour l\'œil' : '') + ' · vitesse ' + (etat.b.v / 100).toFixed(2) + ' m/s · ' + (duree[etat.b.etat] || '');
-  }
-  suivreRendu(dt);
-  if (RC) RC.rendre(); else renderer.render(scene, cam);
-  requestAnimationFrame(boucle);
-}
-/* API pour les tests et pour le Directeur */
-window.__bestiaire = {
-  version: VERSION, total: () => ESPECES.length, ids: () => ESPECES.map(e => e.id), courant: () => etat.id,
-  choisir, etat: () => etat.b ? { v: etat.b.v, etat: etat.b.etat, y: etat.b.objet.position.y, x: etat.b.objet.position.x, z: etat.b.objet.position.z, battements: etat.b.statsVol.battements, visHz: etat.b.visHz, blur: etat.b.blur, pattes: etat.b.pattes.length, ailes: etat.b.ailes.length } : null,
-  avancer: s => { for (let i = 0; i < Math.round(s * 60); i++) etat.b.maj(1 / 60); },
-  regler: o => { Object.assign(etat, o); if (etat.b) etat.b.regler({ ralenti: etat.ralenti }); },
-  vue: (az, el, d) => { etat.cam.az = az; etat.cam.el = el; if (d) etat.cam.d = d; },
-  rendre: () => { if (etat.b) { cam.position.set(etat.b.objet.position.x + Math.cos(etat.cam.az) * Math.cos(etat.cam.el) * etat.cam.d, Math.max(0.6, etat.b.objet.position.y + Math.sin(etat.cam.el) * etat.cam.d), etat.b.objet.position.z + Math.sin(etat.cam.az) * Math.cos(etat.cam.el) * etat.cam.d); cam.lookAt(etat.b.objet.position); cible.copy(etat.b.objet.position); } suivreRendu(0.016); if (RC) RC.rendre(); else renderer.render(scene, cam); },
-  rendu: m => { if (m !== undefined) { etat.rendu = m; monterRendu(); } return { mode: etat.rendu, heure: etat.heure, chaine: RC ? RC.etat() : null, grille: grille.visible }; },
-  heure: h => { etat.heure = +h; if (RC) RC.regler({ heure: etat.heure }); majRendu(); },
-  pret: () => pretRendu,
-  arreter: () => { stop = true; }, reprendre: () => { stop = false; t0 = performance.now(); requestAnimationFrame(boucle); }
-};
-let pretRendu = false;
-grp(); liste(); choisir(ESPECES[0].id); majRendu();
-(async () => {   /* le ciel calculé et la lampe à cascades de three.js se chargent à part : sans eux, le labo reste en Studio */
-  if (chaineLa()) {
-    try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) { Sky = null; }
-    try { SunLight = (await import('three/addons/lights/SunLight.js')).SunLight; } catch (e) { SunLight = null; }
-    const q = new URLSearchParams(location.search).get('rendu');
-    etat.rendu = q === 'studio' || q === 'macro' ? q : 'pleinair'; monterRendu();
-  }
-  pretRendu = true;
-})();
-$('#attente').remove();
-if (!/[?&]gele=1/.test(location.search)) requestAnimationFrame(boucle); else stop = true;
-</script>
+<script type="module" src="labo.js"></script>
 </body>
 </html>

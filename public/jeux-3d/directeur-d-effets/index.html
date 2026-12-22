@@ -1450,7 +1450,7 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
 </section>
 <section class="band" id="bestiaire">
   <h2>Bestiaire des insectes de La Réunion</h2>
-  <p class="sous">24 insectes fabriqués par le code (papillons, libellules, guêpe et abeille, moustiques et mouches, hanneton, coccinelle, marcheurs), avec un vol et une marche d'après les vrais battements d'ailes. Choisis un insecte, ralentis le temps pour voir chaque battement, glisse pour tourner autour. Les valeurs de la fiche sont marquées « source » ou « repère » (à valider).</p>
+  <p class="sous">23 insectes de La Réunion modelés dans Blender. Chacun se pose vraiment sur sa plante, marche, se nettoie, décolle, et vit sa vie selon l’heure, le temps et ta présence. Demande-lui un geste, regarde-le par-dessous, ralentis ses ailes, compare deux insectes à la même échelle. Chaque valeur est une « source », un « calcul » ou un « repère » à valider.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-be="papillon-pature-m">Papillon la pâture</button><button class="b" type="button" data-be="anax-imperator">Libellule</button><button class="b" type="button" data-be="guepe-jaune">Guêpe jaune</button><button class="b" type="button" data-be="moustique-tigre">Moustique tigre</button><button class="b" type="button" data-be="mouche-domestique">Mouche</button>
     <button class="b or" id="beHasard" type="button">Au hasard</button>
@@ -1494,15 +1494,55 @@ S.maths.tremblement(age, 0.18, 0.3);                // petites fonctions à réu
 </section>
 
 <section class="band" id="pierre">
-  <h2>Pierre : casser, tailler, creuser, polir</h2>
-  <p class="sous">Le labo KwFX Pierre (module <code>KwFX_PIERRE</code>) fait fendre un bloc au coin, piqueter, creuser à la pointe ou au ciseau (il s’use, on le retourne) et polir à l’eau. Né du jeu « Le pilon de lave ». Glisse le doigt sur la pierre dans le cadre.</p>
-  <iframe id="pierreCadre" data-src="jeux/kwfx-pierre-labo/index.html" title="Labo KwFX Pierre" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b1118"></iframe>
-  <p class="sous"><a href="jeux/kwfx-pierre-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-PIERRE.md">Mode d’emploi</a></p>
-  <pre id="pierreCode">const P = KwFX_PIERRE.piece({ graine: 7 });
-P.piqueter(x, y, 0.13, 0.09);   // dégrossir
-P.creuser(x, y, 'ciseau');      // creuser (le ciseau s'use : P.affuter())
-P.polir(x, y, true);            // polir à l'eau
-const B = KwFX_PIERRE.bloc({ graine: 3 }); B.frapper(0.9, B.alignement(x, y, 0.2));</pre>
+  <h2>Pierre : tailler un pilon péi</h2>
+  <p class="sous">Le module <code>KwFX_PIERRE</code> taille dans la masse. La pierre est pleine : chaque coup enlève un éclat et découvre ce qu’il y avait dessous. On part d’un galet de rivière, on le dégrossit, on sort les zorèy, on creuse, on lisse, puis l’huile noircit le pilon. Trois roches de l’île (bleue, pintade, piquée) et deux pilons, dont le grand pilon du musée de Villèle. Le kalou ne se taille pas : c’est un galet qu’on choisit. Dans le cadre, glisse le doigt sur la pierre pour la tailler, à côté pour tourner autour. Le poids, la force des coups et la profondeur du creux sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-pi="galet">Le galet</button>
+    <button class="b" type="button" data-pi="degrossi">Dégrossi</button>
+    <button class="b" type="button" data-pi="zorey">Les zorèy</button>
+    <button class="b" type="button" data-pi="creux">Le creux</button>
+    <button class="b" type="button" data-pi="lisse">Lissé</button>
+    <button class="b ok" type="button" data-pi="huile">Noirci à l’huile</button>
+    <button class="b" type="button" data-pi-r="bleue">Roche bleue</button>
+    <button class="b" type="button" data-pi-r="pintade">Roche pintade</button>
+    <button class="b" type="button" data-pi-r="piquee">Roche piquée</button>
+    <button class="b" type="button" data-pi-f="villele">Grand pilon</button>
+    <button class="b" type="button" id="pierreVoir">Regarder tailler</button>
+    <span id="pierreEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="pierreCadre" data-src="jeux/kwfx-pierre-labo/index.html" title="Labo de la taille du pilon" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0f1112"></iframe>
+  <p class="sous"><a href="jeux/kwfx-pierre-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-PIERRE.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="pierreCode">// kwelafe-fx-pierre.js chargé (option « pierre » du Cœur), jeu three.js
+const S = KwFX_PIERRE.taille({ roche: 'pintade', forme: 'zorey' });   // la pierre pleine : du calcul, sans image
+S.aller('creux');                                                      // galet, degrossi, zorey, creux, lisse, huile
+const V = KwFX_PIERRE.creer({ THREE, scene, taille: S, outils });     // null si ?pierre=0
+const t = S.toucher(origine, direction);                               // le doigt : un rayon qui part de la caméra
+if (t) V.frapper([S.geste('creuser', t.p, t.n)]);                      // un coup : l’éclat part, la pierre garde la marque
+V.frapper(S.tailler(3));                                               // ou bien le tailleur travaille seul
+V.maj(dt, camera);                                                     // dans la boucle du jeu, avant le dessin</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('pierreCadre'), et = document.getElementById('pierreEtat'), bv = document.getElementById('pierreVoir');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwPierreLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), v = function (x) { return x.toFixed(1).replace('.', ','); };
+      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + ({ bleue: 'Roche bleue', pintade: 'Roche pintade', piquee: 'Roche piquée' })[e.roche] + ' · ' + e.nomEtape + ' · ' + v(e.masseDepart) + ' kg au départ, ' + v(e.masse) + ' kg restent (repères)';
+      document.querySelectorAll('#pierre [data-pi]').forEach(function (x) { x.classList.toggle('ok', x.dataset.pi === e.etape); });
+      document.querySelectorAll('#pierre [data-pi-r]').forEach(function (x) { x.classList.toggle('ok', x.dataset.piR === e.roche); });
+      document.querySelectorAll('#pierre [data-pi-f]').forEach(function (x) { x.classList.toggle('ok', x.dataset.piF === e.forme); });
+      bv.textContent = e.regarde ? 'Arrêter' : 'Regarder tailler'; bv.classList.toggle('ok', e.regarde);
+    }
+    document.querySelectorAll('#pierre .pad button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.pi) L.etape(b.dataset.pi); else if (b.dataset.piR) L.roche(b.dataset.piR); else if (b.dataset.piF) L.forme(L.etat().forme === b.dataset.piF ? 'zorey' : b.dataset.piF); else L.regarder();
+        setTimeout(dire, 60);
+      });
+    });
+    window.KwDirecteurPierre = { labo: labo, dire: dire };
+  })();
+  </script>
 </section>
 
 <section class="band" id="ombres">

@@ -11,11 +11,16 @@
  * Les battements d'ailes suivent la fréquence réelle de la fiche (hz) multipliée par `ralenti`.
  * Au-dessus d'environ 14 battements par seconde affichés, l'œil et l'écran ne les suivent plus : le modèle montre
  * alors un flou de mouvement (ailes fantômes) au lieu de faire semblant. Aucun moteur modifié.
+ *
+ * Version 2 (22 décembre 2026) : creer() répond tout de suite avec le modèle fabriqué par le code, puis le modèle de Blender
+ * (kwelafe-insectes.js, modeles/) prend sa place dès qu'il est chargé. `?blender=0` ou l'option { blender: false } garde l'ancien.
+ * Options : sexe ('m', 'f'), stade ('chenille', 'larve', 'nymphe'), niveau ('haut', 'moyen', 'loin'). b.pret est une promesse.
+ * Pour les supports, les atterrissages et l'arbre de comportement : insectes-vie.js (le labo s'en sert).
  */
 import * as THREE from '../commun/three.module.js';
 import { ESPECES, GROUPES, parId } from './bestiaire-donnees.js';
 export { ESPECES, GROUPES, parId };
-export const VERSION = '1.0';
+export const VERSION = '2.0';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -230,9 +235,14 @@ class Bestiole {
     this.sol = !!(['marche', 'coccinelle', 'hanneton'].indexOf(spec.mv.kind) > -1 && spec.mv.kind === 'marche');
     if (this.sol) { this.etat = 'marche'; this.fVol = 0; }
     this.fixerAilesRepos();
+    this.hSol = 0; for (const p of this.pattes) this.hSol = Math.max(this.hSol, -p.rest.y);          /* de combien le corps est au-dessus de ses pieds */
+    this.modele = null; this.vie = null; this.auSol = this.sol; this.omega = 0; this.niveauVoulu = o.niveau || 'moyen'; this.options = o; this.fini = false;
+    this.pret = o.blender === false ? Promise.resolve(null) : this.habiller(o);
   }
+  /* le modèle de Blender remplace l'ancien quand il est prêt ; s'il manque un fichier ou la bibliothèque de lecture, l'ancien reste */
+  async habiller(o) { try { const K = await import('./kwelafe-insectes.js'); return await K.habiller(this, o); } catch (e) { return null; } }
   tailleCm() { return this.spec.L.v; }
-  regler(o) { for (const k in o) this[k] = o[k]; if (o.etat === 'pose' && this.spec.mv.kind !== 'marche') this.ia.perch = null; return this; }
+  regler(o) { for (const k in o) this[k] = o[k]; if (o.etat === 'pose' && this.spec.mv.kind !== 'marche') this.ia.perch = null; if (o.etat) { this.veutPose = o.etat === 'pose'; if (this.veutPose && !this.vie && this.objet.position.y <= 0.5) { this.auSol = true; this.fVol = 0; } if (o.etat === 'vol' && this.elytres) this.ia.phase = 'vol'; } return this; }
   /* ralenti effectif : 'auto' choisit pour que les battements restent lisibles */
   facteurTemps() {
     if (typeof this.ralenti === 'number') return this.ralenti;
@@ -279,16 +289,22 @@ class Bestiole {
     dt = Math.min(dt, 0.05);
     const ft = this.facteurTemps(), d = dt * ft;
     this.t += d;
+    if (this.vie) { this.vie.maj(d, dt); if (this.modele) this.modele.maj(dt); return; }
+    const cap0 = this.cap;
     if (this.etat !== 'marche') this.fVol += (((this.etat === 'vol') ? 1 : 0) - this.fVol) * clamp(dt * 8, 0, 1);
     else this.fVol = 0;
     this.comportement(d);
+    if (this.modele) {
+      this.omega = d > 0 ? angdiff(cap0, this.cap) / d : 0; this.auSol = this.etat === 'marche' || (this.etat === 'pose' && this.objet.position.y <= ((this.zone && this.zone.sol) || 0) + 0.02);
+      this.vMarche = this.spec.mv.v ? this.spec.mv.v[1] : 10; this.objet.rotation.set(0, -this.cap, 0); this.modele.maj(dt); return;
+    }
     this.majAiles(dt, 0);
     this.majPattes(d);
     for (const a of this.antennes) { a.g.rotation.z = a.rz + Math.sin(this.t * a.f) * 0.12; a.g.rotation.y = a.ry + Math.sin(this.t * a.f * 0.7 + 1) * 0.15; }
     const o = this.objet;
     o.rotation.set(0, -this.cap, 0);
     this.corps.rotation.set(this.roll, 0, this.pitch);
-    this.corps.position.y = (this.baseY || 0) + this.bob;
+    this.corps.position.y = (this.baseY || (this.etat === 'pose' ? this.hSol * (1 - this.fVol) : 0)) + this.bob;
   }
   /* ---- pattes ---- */
   majPattes(d) {
@@ -308,14 +324,14 @@ class Bestiole {
         const mov = v > 0.5 ? 1 : 0;
         tx = p.rest.x + along * this.stride * mov; ty = p.rest.y + haut * mov; tz = p.rest.z;
       } else {
-        const sw = Math.sin(this.t * 3 + p.dec);
-        tx = p.pend.x + sw * 0.05 * this.spec.L.v; ty = p.pend.y + Math.cos(this.t * 2.3 + p.dec) * 0.04 * this.spec.L.v; tz = p.pend.z;
+        const sw = Math.sin(this.t * 3 + p.dec), pose = this.etat === 'pose' ? 1 - this.fVol : 0;       /* posé : les pieds vont au sol au lieu de pendre */
+        tx = lerp(p.pend.x + sw * 0.05 * this.spec.L.v, p.rest.x, pose); ty = lerp(p.pend.y + Math.cos(this.t * 2.3 + p.dec) * 0.04 * this.spec.L.v, p.rest.y, pose); tz = lerp(p.pend.z, p.rest.z, pose);
       }
       ik(p, tx, ty, tz);
     }
   }
   comportement(d) { comportement(this, d); }
-  dispose() { this.objet.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } }); }
+  dispose() { this.fini = true; if (this.modele) { this.modele.liberer(); this.modele = null; } this.objet.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } }); }
 }
 
 /* ---------- pattes : chaîne à deux segments résolue par cinématique inverse ---------- */
@@ -554,7 +570,8 @@ function comportement(b, d) {
   const vmin = (mv.v[0]) * 1, vmax = mv.v[1];
   /* marche au sol */
   if (kind === 'marche') {
-    if (ia.pause > 0) { ia.pause -= d; b.v += (0 - b.v) * clamp(d * 10, 0, 1); }
+    if (b.veutPose) { b.v += (0 - b.v) * clamp(d * 10, 0, 1); }   /* « au repos » : il s'arrête */
+    else if (ia.pause > 0) { ia.pause -= d; b.v += (0 - b.v) * clamp(d * 10, 0, 1); }
     else {
       if (ia.t > ia.pivotT) {
         ia.pivotT = ia.t + 0.4 + b.r() * 1.2; ia.capCible = b.cap + (b.r() - 0.5) * (sp.id === 'fourmi' ? 0.8 : 1.2);
@@ -571,6 +588,12 @@ function comportement(b, d) {
     b.roll = Math.sin(ia.wp) * 0.05 * mar; b.bob = Math.abs(Math.sin(ia.wp)) * 0.015 * sp.L.v * mar; return;
   }
   /* poses : coccinelle et hanneton marchent d'abord, puis s'envolent */
+  if ((kind === 'coccinelle' || kind === 'hanneton') && b.veutPose) {        /* « au repos » : il descend, se pose, referme ses élytres et ne repart pas */
+    const bas = Z.sol || 0;
+    if (px.y > bas + 0.02) { b.etat = 'vol'; poserElytres(b, 1); const y0 = px.y; volLibre(b, d, 0.2, 10, 25); px.y = Math.max(bas, Math.min(y0, px.y) - Math.max(8, (y0 - bas) * 2.2) * d); }
+    else { px.y = bas; b.etat = 'pose'; b.v = 0; b.pitch = b.roll = b.bob = 0; poserElytres(b, clamp(b.fVol, 0, 1)); }
+    return;
+  }
   if (kind === 'coccinelle' || kind === 'hanneton') {
     ia.cycleT = (ia.cycleT || 0) + d;
     const marcheD = kind === 'coccinelle' ? 6 : 4;
@@ -598,7 +621,8 @@ function comportement(b, d) {
   /* vol */
   b.etat = b.etat === 'marche' ? 'vol' : b.etat;
   if (b.etat === 'pose' && (kind === 'papillon' || kind === 'demoiselle' || kind === 'guepe' || kind === 'abeille' || kind === 'mouche' || kind === 'libellule' || kind === 'moustique')) {
-    b.v += (0 - b.v) * clamp(d * 8, 0, 1); px.y = Math.max(px.y - Math.max(10, (px.y - 12) * 2.2) * d, 12); b.pitch += (0 - b.pitch) * 0.1; return;
+    const bas = Z.sol || 0;                                                       /* il se pose vraiment (avant : suspendu à 12 cm) */
+    b.v += (0 - b.v) * clamp(d * 8, 0, 1); px.y = Math.max(px.y - Math.max(10, (px.y - bas) * 2.2) * d, bas); b.pitch += (0 - b.pitch) * 0.1; b.roll *= 0.9; b.bob *= 0.9; return;
   }
   if (b.etat === 'pose') return;
   volLibre(b, d, 0, vmin, vmax);
