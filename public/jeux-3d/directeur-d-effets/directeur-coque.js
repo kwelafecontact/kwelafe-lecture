@@ -11,7 +11,7 @@
 
   /* ---- les 7 familles ---- */
   var FAMILLES = [
-    { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'vitre', 'lave', 'studios', 'sonotheque'] },
+    { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'vitre', 'lave', 'studios', 'sonotheque', 'ambiance'] },
     { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'eau', 'houle', 'nuit'] },
     { id: 'matieres', nom: 'Matières et lumière', phrase: 'Basalte, tôle, eau, lave : les matières de La Réunion et leurs ombres.', c: C.terre, labos: ['matieres', 'ombres', 'pierre', 'kolam'] },
     { id: 'creer3d', nom: 'Créer en 3D', phrase: 'Les animaux de l’île qui vivent tout seuls, l’île en relief, les plantes, fruits, kaz et objets modelés pour tes jeux.', c: C.vert, labos: ['creer3d', 'animauxPei', 'ile'] },
@@ -27,6 +27,7 @@
     lave: { nom: 'Volcan et lave', phrase: 'La lave coule sur le vrai relief du Piton de la Fournaise. Fissure, fontaine, croûte qui se fend, route coupée, arrivée en mer, nuit rouge et coulée qui fige.', onglets: [['lave', 'Volcan']], option: 'lave', mots: 'volcan lave coulee eruption fournaise fissure fontaine croute basalte gratons mer vapeur panache nuit enclos route relief simulation' },
     studios: { nom: 'Techniques de studios', phrase: 'Cent techniques de grands studios, à voir « sans » puis « avec ».', onglets: [['studios', 'Techniques']], option: 'studios', mots: 'studios impact animation recompense' },
     sonotheque: { nom: 'Sonothèque', phrase: 'Les bruitages et ambiances des jeux Kwélafé. Aucune voix.', onglets: [['sonotheque', 'Sons']], mots: 'sons bruitages elevenlabs ambiance musique' },
+    ambiance: { nom: 'Table de mixage', phrase: 'Compose l’ambiance d’un lieu avec plusieurs pistes de la sonothèque. L’heure, la pluie et le vent montent et baissent chaque piste. Aucune voix.', onglets: [['ambiance', 'Mixage']], option: 'ambiance', mots: 'ambiance mixage table sons pistes fader lagon foret riviere veillee marche pluie tole cyclone vent oiseaux insectes nuit jour heure boucle fond sonore' },
     meteo: { nom: 'Météo', phrase: 'Une seule simulation fait le temps de La Réunion. Paysage et orage sont deux vues de cette même météo.', onglets: [['meteo', 'Simulation'], ['paysage', 'Paysage vivant'], ['orage', 'Orage sur l’eau']], option: 'meteo', mots: 'pluie averse cyclone alerte orage eclairs vent brume paysage vivant' },
     eau: { nom: 'Eau claire', phrase: 'Lagon, rivière, ravine en crue : vraie transparence, et les alevins qui y vivent.', onglets: [['eauclaire', 'Eau claire'], ['alevins', 'Alevins']], mots: 'lagon riviere refraction poissons alevins caustiques' },
     houle: { nom: 'Mer et houle', phrase: 'La houle arrive du large, gonfle sur les petits fonds et déferle sur la barrière de corail. Lagon calme, houle australe, alizé sur la falaise, houle cyclonique, soleil couchant sur la mer.', onglets: [['houle', 'Mer']], option: 'houle', mots: 'mer houle vague ocean lagon recif barriere corail australe alize cyclone deferlement ecume moutons large surf rivage plage falaise' },
