@@ -7,12 +7,14 @@ import { contexte } from "@/lib/contexte";
 import { UNIVERS } from "@/lib/config";
 import { PUBLICS, publicsDe } from "@/lib/organisation";
 import { sansDoublon } from "@/lib/formats";
+import { retourSur } from "@/lib/v2/retour";
 
 export const dynamic = "force-dynamic";
 
-export default async function PageUnivers({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ age?: string }> }) {
+export default async function PageUnivers({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ age?: string; retour?: string }> }) {
   const { id } = await params;
-  const { age } = await searchParams;
+  const { age, retour } = await searchParams;
+  const versRetour = retourSur(retour, "");
   const u = UNIVERS.find((x) => x.id === id);
   if (!u) notFound();
   const { livres, acces, prog, favoris } = await contexte({ suite: `/univers/${id}` });
@@ -22,7 +24,7 @@ export default async function PageUnivers({ params, searchParams }: { params: Pr
   return (
     <>
       <main className="page">
-        <Link href="/univers" className="retour-themes">← Tous les thèmes</Link>
+        <Link href={versRetour || "/univers"} className="retour-themes">{versRetour === "/nouveau/enfants" ? "← Le Coin des enfants" : "← Tous les thèmes"}</Link>
         <header className="entete bandeau" style={{ background: u.clair, borderColor: u.couleur }}>
           <div><div className="sur-titre" style={{ color: u.couleur }}>Thème</div><h1 style={{ color: u.couleur }}>{u.emoji} {u.nom}</h1><p style={{ color: "#5a524a" }}>{liste.length} livre{liste.length > 1 ? "s" : ""}</p></div>
         </header>

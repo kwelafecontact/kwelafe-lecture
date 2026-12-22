@@ -14,9 +14,9 @@ export const metadata = { title: "Coin des enfants · Kwélafé" };
 
 const ETAPES = [
   { n: 1, nom: "Mes zistoir", consigne: "Écoute et lis des histoires", href: "/enfants/zistoir", image: "/kwelafe/portes/porte-zistoir.webp", couleur: "#295c48", x: 26, y: 40 },
-  { n: 2, nom: "Mes jeux", consigne: "Joue et gagne des étoiles", href: "/nouveau/jeux", image: "/kwelafe/portes/porte-puzzle.webp", couleur: "#0c7169", x: 40, y: 83 },
-  { n: 3, nom: "Découvre l'île", consigne: "Suis le chemin, île pas à pas", href: "/nouveau/ile", image: "/kwelafe/lieux-photos/volcan.webp", couleur: "#b84d2e", x: 77, y: 77 },
-  { n: 4, nom: "Livres jeunesse", consigne: "Choisis un livre pour toi", href: "/univers/jeunesse", image: "/kwelafe/portes/porte-lire.webp", couleur: "#6949a0", x: 64, y: 28 },
+  { n: 2, nom: "Mes jeux", consigne: "Joue et gagne des étoiles", href: "/nouveau/jeux?retour=/nouveau/enfants", image: "/kwelafe/portes/porte-puzzle.webp", couleur: "#0c7169", x: 40, y: 83 },
+  { n: 3, nom: "Découvre l'île", consigne: "Suis le chemin, île pas à pas", href: "/nouveau/ile?retour=/nouveau/enfants", image: "/kwelafe/lieux-photos/volcan.webp", couleur: "#b84d2e", x: 77, y: 77 },
+  { n: 4, nom: "Livres jeunesse", consigne: "Choisis un livre pour toi", href: "/univers/jeunesse?retour=/nouveau/enfants", image: "/kwelafe/portes/porte-lire.webp", couleur: "#6949a0", x: 64, y: 28 },
 ];
 
 export default async function PortailEnfants() {
@@ -63,10 +63,10 @@ export default async function PortailEnfants() {
       {jeunesse.length > 0 && (
         <main className="v2-lecture">
           <section className="lire-etagere" style={{ ["--c" as never]: COULEURS.vegetal }} aria-label="Les livres jeunesse">
-            <div className="lire-etagere-tete"><h2>Les livres jeunesse</h2><Link href="/univers/jeunesse">Tout voir <span aria-hidden="true">→</span></Link></div>
+            <div className="lire-etagere-tete"><h2>Les livres jeunesse</h2><Link href="/univers/jeunesse?retour=/nouveau/enfants">Tout voir <span aria-hidden="true">→</span></Link></div>
             <div className="lire-rang">
               {jeunesse.map((l) => (
-                <Link key={l.id} href={`/nouveau/livre/${l.slug}`} className="lire-couv" aria-label={titreLivreAffiche(l)}>
+                <Link key={l.id} href={`/nouveau/livre/${l.slug}?retour=/nouveau/enfants`} className="lire-couv" aria-label={titreLivreAffiche(l)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={urlCouverture(l.couverture) || "/kwelafe/portes/porte-lire.webp"} alt="" width={140} height={210} loading="lazy" />
                   <span>{titreLivreAffiche(l)}</span>

@@ -45,6 +45,7 @@ export default async function PageEcouter() {
   return (
     <>
       <main className="page page-creole-enfant">
+        <Link href="/nouveau/enfants" className="retour"><span aria-hidden="true">←</span> Le Coin des enfants</Link>
         <header className="ce-entete bd-ecouter">
           <Ico n="tambour" t={56} />
           <div>

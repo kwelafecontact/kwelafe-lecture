@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { contexte } from "@/lib/contexte";
 import NavBas from "@/components/NavBas";
 import Puzzle from "@/components/Puzzle";
@@ -10,6 +11,7 @@ export default async function Page() {
   return (
     <>
       <main className="page page-creole-enfant">
+        <Link href="/nouveau/enfants" className="retour"><span aria-hidden="true">←</span> Le Coin des enfants</Link>
         <header className="ce-entete">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/apprendre/mascotte.webp" alt="" />

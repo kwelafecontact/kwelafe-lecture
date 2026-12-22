@@ -27,6 +27,7 @@ export default async function Decouvrir({ searchParams }: { searchParams: Promis
   return (
     <>
       <main className="page">
+        <Link href={enfants ? "/nouveau/enfants" : "/nouveau/ile"} className="retour"><span aria-hidden="true">←</span> {enfants ? "Le Coin des enfants" : "L'île"}</Link>
         <header className="hero-decouvrir">
           <div>
             <div className="eyebrow">{enfants ? "Coin des enfants" : "Comprendre et aimer l'île"}</div>
