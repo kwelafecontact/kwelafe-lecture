@@ -2261,6 +2261,58 @@ const d = await KwFX_WEBGPU.detecter();</pre>
   </div>
 </section>
 
+<section class="band" id="camera">
+  <h2>Caméra et mise en scène : le chef opérateur</h2>
+  <p class="sous">Le module <code>KwFX_CAMERA</code> place la caméra d’un jeu 3D comme au cinéma : on choisit un plan (ensemble, moyen, gros plan, plongée, suivi, travelling, grue…), il calcule où se met la caméra et ce qu’elle regarde pour que le sujet ait la bonne taille et tombe sur un tiers de l’image, en paysage comme en portrait. Coupe ou fondu d’un plan à l’autre, suivi sans à-coup, garde au sol, secousse après un choc. Les tailles, les focales et les vitesses sont des repères de mise en scène ; la caméra ne voit pas les murs. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-cam="ensemble">Plan d’ensemble</button>
+    <button class="b ok" type="button" data-cam="moyen">Plan moyen</button>
+    <button class="b" type="button" data-cam="gros">Gros plan</button>
+    <button class="b" type="button" data-cam="suivi">Suivi</button>
+    <button class="b" type="button" data-cam="travelling">Travelling</button>
+    <button class="b" type="button" data-cam="grue">Grue</button>
+    <button class="b" type="button" data-cam-s="poule">Sujet : la poule</button>
+    <button class="b" type="button" data-cam-s="oiseau">Sujet : le paille-en-queue</button>
+    <button class="b" type="button" data-cam-s="kaz">Sujet : la kaz</button>
+    <button class="b" type="button" id="camFormat">Voir en portrait</button>
+    <button class="b" type="button" id="camScene">Petite scène</button>
+    <button class="b" type="button" id="camSecousse">Secousse</button>
+    <span id="camEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="cameraCadre" data-src="jeux/kwfx-camera-labo/index.html" title="Labo de la caméra et de la mise en scène" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b0d12"></iframe>
+  <p class="sous"><a href="jeux/kwfx-camera-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-CAMERA.md">Mode d’emploi et limites</a></p>
+  <pre id="cameraCode">// kwelafe-fx-camera.js chargé (option « camera » du Cœur)
+const C = KwFX_CAMERA.creer({ sujet: () => ({ p: [x, y, z], r: rayon, cap: angle }), sol: (x, z) => 0 });
+C.plan('suivi');                                  // 'ensemble', 'moyen', 'gros', 'plongee', 'contre', 'orbite', 'travelling', 'grue', 'compense', 'epaule', 'deux'
+// dans la boucle du jeu, après le déplacement du sujet, avant le rendu :
+C.maj(dt, camera.aspect); C.appliquer(camera);
+C.plan('gros', { vers: 'fondu', fondu: 1.2 });    // un autre plan, en fondu ; sans « vers », c'est une coupe
+C.secousse(0.5);                                  // un choc dans le jeu (0,3 au plus chez les 3 à 6 ans)</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('cameraCadre'), et = document.getElementById('camEtat'), bf = document.getElementById('camFormat'), bs = document.getElementById('camScene');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwCameraLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), ou = !e.ndc ? '' : (e.ndc[0] < -0.17 ? 'à gauche' : e.ndc[0] > 0.17 ? 'à droite' : 'au milieu');
+      et.textContent = (e.nom || '') + (e.scene ? ' (petite scène)' : '') + ' · focale ' + Math.round(e.focale || 0) + ' mm · sujet ' + ou + ', ' + Math.round((e.taille || 0) * 100) + ' % du petit côté · format ' + (e.aspect > 1.05 ? 'paysage' : e.aspect < 0.95 ? 'portrait' : 'carré') + (e.kaz === 'ok' ? '' : ' · décor absent') + ' (repères)';
+      document.querySelectorAll('#camera [data-cam]').forEach(function (x) { x.classList.toggle('ok', !e.scene && x.dataset.cam === e.plan); });
+      document.querySelectorAll('#camera [data-cam-s]').forEach(function (x) { x.classList.toggle('bl', x.dataset.camS === e.sujet); });
+      bf.textContent = e.format === 'portrait' ? 'Voir à la taille de l’écran' : 'Voir en portrait'; bs.classList.toggle('ok', !!e.scene);
+    }
+    document.querySelectorAll('#camera [data-cam],#camera [data-cam-s]').forEach(function (b) {
+      b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } if (b.dataset.cam) L.plan(b.dataset.cam, 'fondu'); else L.sujet(b.dataset.camS); setTimeout(dire, 400); });
+    });
+    bf.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.format(L.etat().format === 'portrait' ? 'ecran' : 'portrait'); setTimeout(dire, 300); });
+    bs.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.scene(); setTimeout(dire, 300); });
+    document.getElementById('camSecousse').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.secousse(0.6); });
+    window.KwDirecteurCamera = { labo: labo, dire: dire };
+    fr.addEventListener('load', function () { var n = 0, t = setInterval(function () { if (labo() || ++n > 60) { clearInterval(t); dire(); } }, 500); });
+  })();
+  </script>
+</section>
+
+
 
 <section class="band" id="sansjs">
   <h2>Version EPUB sans JavaScript</h2>
@@ -13003,7 +13055,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
