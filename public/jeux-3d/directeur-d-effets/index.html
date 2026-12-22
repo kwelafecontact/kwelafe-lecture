@@ -986,7 +986,32 @@ footer{text-align:center;padding:24px;color:var(--mute);font-size:14px}footer a{
 
 
 <section class="band" id="cuisine">
-  <h2>Cuisine : découpe et pilon</h2>
+  <h2>La cuisine péi : couper, piler, cuire</h2>
+  <p class="sous">Un boucan aux planches noircies, un foyer de pierres, une marmite en fonte d’aluminium de 28 cm. Le module <code>KwFX_CUISSON</code> calcule tout : l’aliment est plein, donc la lame montre son vrai dedans ; la chaleur passe du feu au fond, du fond à la viande, puis jusqu’au cœur. Trois recettes : rougail tomat, cari poulé, zachar légim. Dans le cadre, trace un trait sur la planche pour couper, touche le pilon pour piler, touche la marmite pour y mettre l’aliment et remuer. Force du feu et vitesse à laquelle ça roussit sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-cz="cari">Cari poulé</button>
+    <button class="b" type="button" data-cz="rougail">Rougail tomat</button>
+    <button class="b" type="button" data-cz="achard">Zachar légim</button>
+    <button class="b" type="button" data-cz-v="planche">La planche</button>
+    <button class="b" type="button" data-cz-v="pilon">Le pilon</button>
+    <button class="b" type="button" data-cz-v="marmite">La marmite</button>
+    <button class="b" type="button" data-cz-v="ensemble">Ensemble</button>
+    <button class="b" type="button" id="czAuto">Regarder cuisiner</button>
+    <button class="b" type="button" id="czSon" aria-pressed="false">Son</button>
+    <span id="czEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="cuisineCadre" data-src="jeux/kwfx-cuisine-labo/index.html" title="Labo de la cuisine péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0f1112"></iframe>
+  <p class="sous"><a href="jeux/kwfx-cuisine-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-CUISSON.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="cuisineCode">// kwelafe-fx-cuisson.js chargé (option « cuisson » du Cœur)
+const K = KwFX_CUISSON, s = K.solideDe(tomate.geometry);      // un modèle fermé, sorti de Blender
+const { a, b } = K.trancher(s, [1, 0, 0], 0);                 // deux morceaux pleins : a + b = l’entier
+scene.add(new THREE.Mesh(K.geometrie(THREE, a), K.matiere(THREE, 'tomate')));
+const P = K.pilon(); P.mettre('ail', 12).mettre('sel', 5); P.coup(1); P.etat().pate;      // 0 à 1
+const M = K.marmite(); M.feu(1).huile(40); M.mettre('poulet', { masse: 1200, morceaux: 9 });
+M.pas(dt); M.remuer(); M.etat();                              // fond, sauce, cœur, roux, ça attache…
+const S = K.sauce(THREE); S.maj(dt, M.etat());                // niveau, bulles et couleur de la sauce</pre>
+  <details id="cuisine2d" class="carte" style="margin-top:14px">
+    <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800">Version 2D : pour un jeu léger ou un livre EPUB</summary>
   <p class="note" style="margin:0 0 10px">Trace un trait au couteau : la coupe prévue s'affiche avec les parts en %, puis l'aliment est vraiment découpé (chair, pépins, cernes visibles). Appuie longtemps sur un morceau pour le saisir et le poser de côté, dans le bol ou dans le pilon. Touche le pilon pour écraser, tourne dedans pour affiner la pâte.</p>
   <div class="pad" style="margin-top:0">
     <button class="b bl" data-v38="rougail">Rougail tomate</button>
@@ -1000,6 +1025,28 @@ footer{text-align:center;padding:24px;color:var(--mute);font-size:14px}footer a{
   <div id="cuisineZone" style="margin-top:10px"></div>
   <p class="note">Version EPUB sans JavaScript :</p>
   <div class="kwfx-cuisine-sansjs"><input type="checkbox" id="kc1"><label class="planche zone-interactive" for="kc1"><i class="tomate"><b></b><b></b></i><span>Touche pour couper</span></label><input type="radio" name="kp" id="kp1" checked><input type="radio" name="kp" id="kp2"><input type="radio" name="kp" id="kp3"><div class="pilon"><i class="pate"></i><label class="zone-interactive" for="kp2">Piler</label><label class="zone-interactive" for="kp3">Piler encore</label></div></div>
+  </details>
+  <script>
+  (function () {
+    var fr = document.getElementById('cuisineCadre'), et = document.getElementById('czEtat'), au = document.getElementById('czAuto'), bs = document.getElementById('czSon'), fx = null, son = false, vu = null, feu = null;
+    var SONS = { coupe: 'koup-kann/coupe-2', pilon: 'labos/pilon', friture: 'labos/friture', versement: 'labos/versement', couvercle: 'miel-pei/couvercle' };
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwCuisineLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function ecouter(L) { if (vu === L) return; vu = L; L.sur('son', function (d) { if (son && fx && SONS[d.nom]) { try { fx.sonBiblio(SONS[d.nom], { vol: d.volume }); } catch (e) {} } }); }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; } ecouter(L);
+      var e = L.etat(), m = e.marmite, n = { cari: 'Cari poulé', rougail: 'Rougail tomat', achard: 'Zachar légim' }[e.recette];
+      et.textContent = n + ' · étape ' + Math.min(e.etape + 1, e.nbEtapes) + ' sur ' + e.nbEtapes + (m.t > 1 ? ' · fond à ' + Math.round(m.fond) + ' °C' + (m.coeur != null ? ', cœur à ' + Math.round(m.coeur) + ' °C' : '') : '');
+      au.textContent = e.auto ? 'Arrêter' : 'Regarder cuisiner'; document.querySelectorAll('[data-cz]').forEach(function (b) { b.classList.toggle('ok', b.dataset.cz === e.recette); });
+      if (son && fx) { var f = m.feu > .05; if (f && !feu) { try { feu = fx.sonBiblio('distillerie/feu-bois-alambic', { boucle: true, vol: .35, fondu: 1 }); } catch (x) {} } if (!f && feu) { try { feu.arreter(1); } catch (x) {} feu = null; } }
+    }
+    document.querySelectorAll('[data-cz]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.recette(b.dataset.cz); dire(); }); });
+    document.querySelectorAll('[data-cz-v]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.vue(b.dataset.czV); dire(); }); });
+    au.addEventListener('click', function () { var L = labo(); if (L) L.auto(!L.etat().auto); dire(); });
+    bs.addEventListener('click', function () { son = !son; bs.setAttribute('aria-pressed', son); bs.classList.toggle('ok', son); if (son && !fx && window.KwFX) { fx = KwFX.init({ conteneur: document.getElementById('cuisine'), theme: 'reunion', public: 'enfant', sons: true, bloquerPropagation: false }); if (fx.prechargerSons) fx.prechargerSons(Object.keys(SONS).map(function (k) { return SONS[k]; })); } if (!son && feu) { try { feu.arreter(.5); } catch (x) {} feu = null; } });
+    setInterval(function () { if (fr.getAttribute('src') && fr.offsetParent !== null) dire(); else if (feu) { try { feu.arreter(.5); } catch (x) {} feu = null; } }, 1200);
+    window.KwDirecteurCuisine = { labo: labo, dire: dire, son: function () { return son; } };
+  })();
+  </script>
 </section>
 
 <section class="band" id="illustration">
@@ -1560,8 +1607,43 @@ V.maj(dt, camera);                                                     // dans l
   </script>
 </section>
 
+<section class="band" id="ombresIle">
+  <h2>Soleil et ombres de l’île</h2>
+  <p class="sous">Le module <code>KwFX_OMBRES_ILE</code> met le soleil à sa vraie place au-dessus de La Réunion, à la minute près, et calcule l’ombre des remparts sur le vrai relief : à Cilaos ou à Mafate, le premier et le dernier rayon ne sont pas ceux de la côte. Dans la kour, une kaz à lambrequins, un bâton d’un mètre et un pied de mangue montrent l’ombre avec son vrai bord, net au pied, flou au loin. Ce sont des heures de soleil possibles, par ciel clair.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-oi="lever">Lever sur l’île</button>
+    <button class="b" type="button" data-oi="cilaos">Cilaos, l’ombre monte</button>
+    <button class="b" type="button" data-oi="zenith">Midi sans ombre</button>
+    <button class="b" type="button" data-oi="varangue">Sous la varangue</button>
+    <button class="b" type="button" data-oi="mangue">Sous le pied de mangue</button>
+    <button class="b" type="button" data-oi="derniere">Dernière lumière</button>
+    <button class="b" type="button" data-oi="heures">Heures de soleil</button>
+    <button class="b" type="button" data-oi="journee">Toute une journée</button>
+    <span id="oiEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="ombresIleCadre" data-src="jeux/kwfx-ombres-labo/index.html" title="Labo Soleil et ombres de l’île" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#100d12"></iframe>
+  <p class="sous"><a href="jeux/kwfx-ombres-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-OMBRES.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="ombresIleCode">const K = KwFX_OMBRES_ILE, lieu = K.lieu(KW_LIEUX_OMBRES, 'cilaos');
+const s = K.soleil({ mois: 6, jour: 21, heure: 16.35, lat: lieu.lat, lon: lieu.lon });   // hauteur, azimut, direction, lumière
+K.journee({ mois: 6, jour: 21 }, lieu);      // premier et dernier rayon, heures de soleil derrière les remparts
+K.baton(1, s);                               // l’ombre d’un bâton d’un mètre
+K.varangue({ largeur: 10, profondeur: 2.4, hauteur: 2.98, retombee: 0.62, facade: 90 }, s);   // part du sol à l’ombre
+const V = K.creer({ THREE, renderer, scene, camera, relief, sol, fin });   // l’île et ses ombres
+V.soleil(s); V.maj(dt); V.preparer(camera);  // puis le rendu de la scène
+const P = K.poseLongue({ images: 64 });      // l’ombre à vrai bord d’une scène posée</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('ombresIleCadre'), et = document.getElementById('oiEtat');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwOmbresIleLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); et.textContent = L ? String(L.etat().texte || '').split('\n')[0] : 'L’île se charge…'; }
+    document.querySelectorAll('#ombresIle [data-oi]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.scenario(b.dataset.oi); dire(); document.querySelectorAll('#ombresIle [data-oi]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
+    window.KwDirecteurOmbresIle = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="ombres">
-  <h2>Ombres : soleil, contact, ombre portée, carte d’ombres</h2>
+  <h2>Régler les ombres d’un jeu : contact, ombre portée, carte d’ombres</h2>
   <p class="sous">Le module <code>KwFX_OMBRES</code> gère les ombres à la place du jeu : il place le soleil de La Réunion selon l’heure et la saison, choisit la teinte et la longueur de l’ombre, pose une ombre de contact sous chaque objet et, en 3D, cadre la carte d’ombres au plus juste et ne la recalcule que sur demande. Compare « Sans » et « Avec » dans le cadre.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-omb="avec">Avec KwFX Ombres</button>
@@ -1575,8 +1657,8 @@ V.maj(dt, camera);                                                     // dans l
     <button class="b" type="button" data-omb-q="haut">iPad récent</button>
     <span id="ombEtat" class="note" aria-live="polite"></span>
   </div>
-  <iframe id="ombresCadre" data-src="jeux/kwfx-ombres-labo/index.html" title="Labo KwFX Ombres" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e1d26"></iframe>
-  <p class="sous"><a href="jeux/kwfx-ombres-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-OMBRES.md">Mode d’emploi et limites</a></p>
+  <iframe id="ombresCadre" data-src="jeux/kwfx-ombres-labo/reglage.html" title="Labo KwFX Ombres" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e1d26"></iframe>
+  <p class="sous"><a href="jeux/kwfx-ombres-labo/reglage.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-OMBRES.md">Mode d’emploi et limites</a></p>
   <pre id="ombresCode">const O = KwFX_OMBRES, s = O.soleil({ heure: 16.5, jour: 349 });   // soleil de La Réunion
 // 2D : une silhouette par type d'objet (en cache), puis à chaque image
 const sil = O.silhouette(c =&gt; dessinerArbre(c), 180, 240);
@@ -13160,7 +13242,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
@@ -13523,10 +13605,11 @@ document.querySelectorAll('[data-v36]').forEach(b => b.addEventListener('click',
 document.querySelectorAll('[data-v38]').forEach(b => b.addEventListener('click', () => lancerCuisine(b.dataset.v38)));
 $('#atRecom').addEventListener('click', () => lancerAtelier(atCourant || 'geranium'));
 $('#cuRecom').addEventListener('click', () => lancerCuisine(cuCourant || 'rougail'));
-/* Les deux ateliers démarrent seuls quand on arrive dessus (zone jamais vide). */
+/* L'atelier de fabrication démarre seul quand on arrive dessus ; la cuisine 2D démarre quand on déplie sa carte. */
+document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.target.open && !cuCourant) lancerCuisine('rougail'); });
 if (window.IntersectionObserver) {
-  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; if (e.target.id === 'atelier' && !atCourant) lancerAtelier('geranium'); if (e.target.id === 'cuisine' && !cuCourant) lancerCuisine('rougail'); }), { rootMargin: '200px' });
-  io.observe(document.getElementById('atelier')); io.observe(document.getElementById('cuisine'));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; if (e.target.id === 'atelier' && !atCourant) lancerAtelier('geranium');  }), { rootMargin: '200px' });
+  io.observe(document.getElementById('atelier'));
 }
 
 /* Plante 3D : commandes au-dessus du labo (même origine, on pilote ses propres contrôles). */

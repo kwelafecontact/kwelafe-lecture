@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KwFX Ombres : régler les ombres d'un jeu</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0e1d26;color:#f2ede1;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 28px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px;color:#ffd27a}
+p{margin:0 0 10px;color:#b9c8d3}
+.barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#14303d;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;margin:10px 0}
+.barre label{display:flex;align-items:center;gap:8px;min-height:44px}
+button,select{font:inherit;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#1b4252;color:#f2ede1;cursor:pointer}
+button[aria-pressed=true]{background:#e8a33d;color:#1b1204;border-color:transparent;font-weight:700}
+input[type=range]{width:min(260px,46vw);accent-color:#e8a33d;min-height:44px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:820px){.grille{grid-template-columns:1fr}}
+.carte{background:#14303d;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px}
+canvas{display:block;width:100%;border-radius:10px;background:#0a1820;touch-action:pan-y}
+#c2{aspect-ratio:16/10}#c3{aspect-ratio:16/10}
+.mes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.mes div{background:#0f2530;border-radius:10px;padding:6px 10px}.mes small{display:block;color:#9fb1c4;font-size:12px}.mes b{font-variant-numeric:tabular-nums}
+#conseil{white-space:pre-wrap;background:#0f2530;border-radius:10px;padding:10px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;color:#d9e4ea}
+a{color:#ffd27a}
+</style>
+</head>
+<body>
+<main>
+<h1>Régler les ombres d'un jeu</h1>
+<p>Le module <code>KwFX_OMBRES</code> place le soleil de La Réunion selon l'heure, choisit la teinte et la longueur des ombres, et règle la carte d'ombres en 3D. Compare « Sans » et « Avec ».</p>
+<div class="barre">
+  <button id="bSans" type="button" aria-pressed="false">Sans</button><button id="bAvec" type="button" aria-pressed="true">Avec KwFX Ombres</button>
+  <label>Heure <input id="heure" type="range" min="5.5" max="18.5" step="0.25" value="16"><b id="heureO">16 h 00</b></label>
+  <label>Saison <select id="saison"><option value="349">Été austral (décembre)</option><option value="172">Hiver austral (juin)</option><option value="80">Mars</option></select></label>
+  <label>Profil <select id="qual"><option value="auto">Automatique</option><option value="bas">Bas</option><option value="moyen">Moyen</option><option value="haut">Haut</option><option value="cine">Cinéma</option></select></label>
+  <label><input id="bouge" type="checkbox" style="width:22px;height:22px"> Personnage qui saute, palmes et linge au vent</label>
+  <label><input id="rendu" type="checkbox" checked style="width:22px;height:22px"> Chaîne de rendu (3D)</label>
+  <label><input id="pluie" type="checkbox" style="width:22px;height:22px"> Après la pluie (flaques qui reflètent)</label>
+  <label>Décor 3D <select id="decor"><option value="kaz">Kaz créole (Blender)</option><option value="maquette">Maquette</option></select></label>
+</div>
+<div class="grille">
+  <div class="carte"><h2>Jeu 2D (canvas)</h2><canvas id="c2" width="800" height="500" aria-label="Scène 2D : kaz, arbre et enfant avec leurs ombres"></canvas>
+    <div class="mes"><div><small>Soleil</small><b id="m2s">–</b></div><div><small>Force de l'ombre</small><b id="m2f">–</b></div></div></div>
+  <div class="carte"><h2>Jeu 3D (three.js)</h2><canvas id="c3" aria-label="Scène 3D : kaz et arbres avec leurs ombres"></canvas>
+    <div class="mes"><div><small>Carte d'ombres</small><b id="m3c">–</b></div><div><small>Finesse au sol</small><b id="m3t">–</b></div><div><small>Cartes calculées</small><b id="m3n">–</b></div><div><small>Mémoire</small><b id="m3m">–</b></div></div></div>
+</div>
+<div class="carte" style="margin-top:14px"><h2>Conseil pour ce réglage</h2><pre id="conseil"></pre></div>
+<p style="margin-top:12px;font-size:13px">Mesuré dans ce navigateur seulement. La position du soleil est un repère (heure solaire). Pour le vrai soleil de l'île et l'ombre des remparts : <a href="index.html">Soleil et ombres de l'île</a>. <a href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</main>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="kwelafe-fx-ombres.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script type="module">
+const O = window.KwFX_OMBRES, $ = id => document.getElementById(id);
+const E = { avec: true, heure: 16, jour: 349, qual: 'auto', bouge: false, t: 0, rendu: !/[?&]chaine=0(&|$)/.test(location.search), decor: /[?&]decor=maquette(&|$)/.test(location.search) ? 'maquette' : 'kaz', pluie: /[?&]pluie=1(&|$)/.test(location.search) };
+const fmtH = h => Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+
+/* ================= 2D ================= */
+const c2 = $('c2'), x2 = c2.getContext('2d'), W = 800, H = 500, SOL = 330;
+function kaz(c) {   /* pieds en (110, 170) dans une boîte 220 x 170 */
+  c.fillStyle = '#f3e3bf'; c.fillRect(30, 80, 160, 90);
+  c.fillStyle = '#b5432e'; c.beginPath(); c.moveTo(14, 84); c.lineTo(110, 14); c.lineTo(206, 84); c.closePath(); c.fill();
+  c.fillStyle = '#7a4a2a'; c.fillRect(96, 112, 30, 58); c.fillStyle = '#3f7f8c'; c.fillRect(46, 104, 30, 30); c.fillRect(144, 104, 30, 30);
+  c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 9; i++) { c.moveTo(22 + i * 22, 84); c.lineTo(33 + i * 22, 96); c.lineTo(44 + i * 22, 84); } c.stroke();
+}
+function arbre(c) {   /* pieds en (90, 240) dans 180 x 240 */
+  c.fillStyle = '#5b3d25'; c.beginPath(); c.moveTo(80, 240); c.lineTo(84, 120); c.lineTo(96, 120); c.lineTo(102, 240); c.closePath(); c.fill();
+  c.fillStyle = '#2f6b3a'; [[90, 80, 62], [50, 104, 44], [132, 100, 46], [92, 40, 40]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+  c.fillStyle = '#3f8a4a'; [[76, 66, 34], [116, 78, 28]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+}
+function marmay(c) {   /* pieds en (30, 90) dans 60 x 90 */
+  c.fillStyle = '#8a5a3c'; c.beginPath(); c.arc(30, 16, 13, 0, 7); c.fill();
+  c.fillStyle = '#d8402f'; c.fillRect(17, 30, 26, 30); c.fillStyle = '#27506a'; c.fillRect(18, 60, 10, 30); c.fillRect(32, 60, 10, 30);
+  c.fillStyle = '#8a5a3c'; c.fillRect(8, 32, 8, 24); c.fillRect(44, 32, 8, 24);
+}
+const OBJ = [{ d: arbre, l: 180, h: 240, x: 600, y: SOL + 30, z: 1 }, { d: kaz, l: 220, h: 170, x: 250, y: SOL + 20, z: 1 }, { d: marmay, l: 60, h: 90, x: 440, y: SOL + 96, z: 2, saute: true }];
+let silEch = null;
+function silhouettes(p) { if (silEch === p.silhouette) return; silEch = p.silhouette; OBJ.forEach(o => { o.sil = O.silhouette(o.d, o.l, o.h, { echelle: p.silhouette }); }); }
+function ciel(s) {
+  const k = Math.max(0, Math.min(1, s.elevation / 0.9)), bas = Math.max(0, 1 - Math.abs(s.elevation) / 0.35);
+  const g = x2.createLinearGradient(0, 0, 0, SOL - 40);
+  g.addColorStop(0, `rgb(${Math.round(30 + 70 * k)},${Math.round(50 + 110 * k)},${Math.round(90 + 140 * k)})`);
+  g.addColorStop(1, `rgb(${Math.round(120 + 110 * k + 60 * bas * (1 - k))},${Math.round(110 + 110 * k)},${Math.round(120 + 100 * k - 40 * bas)})`);
+  x2.fillStyle = g; x2.fillRect(0, 0, W, SOL - 40);
+  const gs = x2.createLinearGradient(0, SOL - 40, 0, H); gs.addColorStop(0, `rgb(${Math.round(90 + 100 * k)},${Math.round(120 + 80 * k)},${Math.round(70 + 40 * k)})`); gs.addColorStop(1, `rgb(${Math.round(120 + 110 * k)},${Math.round(105 + 95 * k)},${Math.round(70 + 60 * k)})`);
+  x2.fillStyle = gs; x2.fillRect(0, SOL - 40, W, H - SOL + 40);
+}
+function dessiner2d(s, p) {
+  ciel(s); silhouettes(p);
+  const saut = E.bouge ? Math.abs(Math.sin(E.t * 3.2)) * 70 : 0;
+  /* d'abord toutes les ombres, puis les objets */
+  OBJ.forEach(o => {
+    const h = o.saute ? saut : 0;
+    if (E.avec) {
+      if (s.elevation > 0) { O.contact(x2, o.x, o.y, o.l * .7, { hauteur: h, teinte: s.teinte }); O.portee(x2, o.sil, o.x, o.y, s, { vue: 35 }); }
+    } else {   /* le défaut courant : une ellipse noire, toujours la même, qui suit l'objet en l'air */
+      x2.fillStyle = 'rgba(0,0,0,.55)'; x2.beginPath(); x2.ellipse(o.x, o.y - h, o.l * .38, o.l * .1, 0, 0, 7); x2.fill();
+    }
+  });
+  OBJ.forEach(o => { const h = o.saute ? saut : 0; x2.save(); x2.translate(o.x - o.l / 2, o.y - o.h - h); o.d(x2); x2.restore(); });
+  if (s.elevation <= 0) { x2.fillStyle = 'rgba(8,14,40,.55)'; x2.fillRect(0, 0, W, H); }
+  $('m2s').textContent = s.elevation > 0 ? Math.round(s.elevation * 180 / Math.PI) + '° au-dessus de l\'horizon' : 'sous l\'horizon';
+  $('m2f').textContent = E.avec ? Math.round(s.teinte.force * 100) + ' %, teinte ' + s.teinte.r + ', ' + s.teinte.g + ', ' + s.teinte.b : '55 %, noir';
+}
+
+/* ================= 3D ================= */
+let T3 = null, r3, sc, cam, sun, gest = null, balle, blob, pieds = [], rendusSans = 0, sale3 = true;
+/* KwFX Chaîne (21 déc. 2026) : ciel calculé, éclairage par le ciel, ombres de contact, bloom, tonalité filmique. ?chaine=0 ou la case décochée rend l'ancienne image. */
+let R = null, Sky = null, hemi = null, solJeu = null, maquette = [], kazBl = null, kazEssai = false, kazAnim = [];
+const BOITE = { min: [-22, 0, -22], max: [22, 9, 22] };
+async function init3d() {
+  try {
+    const mod3 = await import('three');
+    try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) { Sky = null; }
+    T3 = mod3;   /* posé seulement quand tout est chargé : la suite se fait d'un trait, les commandes ne trouvent jamais une scène à moitié faite */
+    r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    sc = new T3.Scene(); sc.background = new T3.Color('#9cc7e6'); cam = new T3.PerspectiveCamera(42, 1.6, .1, 400); cam.position.set(26, 22, 34); cam.lookAt(0, 2, 0);
+    hemi = new T3.HemisphereLight('#cfe6ff', '#8a7a55', 1.1); sc.add(hemi); sun = new T3.DirectionalLight('#fff2d6', 2.4); sc.add(sun); sc.add(sun.target);
+    const sol = new T3.Mesh(new T3.PlaneGeometry(400, 400), new T3.MeshStandardMaterial({ color: '#c9b98a', roughness: 1 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; sc.add(sol); solJeu = sol;
+    const M = c => new T3.MeshStandardMaterial({ color: c, roughness: .9 });
+    [[-9, -6], [8, -10], [10, 8]].forEach(([x, z], i) => {
+      const mur = new T3.Mesh(new T3.BoxGeometry(7, 3.2, 5), M(['#f3e3bf', '#e9d2c0', '#dfe8d2'][i])); mur.position.set(x, 1.6, z);
+      const toit = new T3.Mesh(new T3.ConeGeometry(5.4, 2.4, 4), M('#b5432e')); toit.position.set(x, 4.4, z); toit.rotation.y = Math.PI / 4; toit.scale.z = .75;
+      [mur, toit].forEach(m => { m.castShadow = m.receiveShadow = true; sc.add(m); maquette.push(m); }); pieds.push([x, z, 9]);
+    });
+    [[-14, 9], [-2, 12], [1, -14], [15, -2], [-17, -12], [4, 2]].forEach(([x, z]) => {
+      const tr = new T3.Mesh(new T3.CylinderGeometry(.35, .5, 4, 8), M('#5b3d25')); tr.position.set(x, 2, z);
+      const fe = new T3.Mesh(new T3.SphereGeometry(2.6, 14, 10), M('#2f6b3a')); fe.position.set(x, 5.4, z);
+      [tr, fe].forEach(m => { m.castShadow = m.receiveShadow = true; sc.add(m); maquette.push(m); }); pieds.push([x, z, 5]);
+    });
+    balle = new T3.Mesh(new T3.SphereGeometry(.9, 18, 12), M('#d8402f')); balle.position.set(-3, .9, 4); balle.receiveShadow = true; sc.add(balle);
+    blob = O.contact3d(T3, { taille: 2.6 }); sc.add(blob);
+    pieds = pieds.map(([x, z, t]) => { const b = O.contact3d(T3, { taille: t, force: .42 }); b.position.set(x, .02, z); sc.add(b); return b; });
+    regler3d(); new ResizeObserver(taille3).observe($('c3')); taille3();
+  } catch (e) { T3 = null; $('m3c').textContent = 'Vue 3D indisponible ici'; console.warn('[labo ombres]', e); }
+}
+/* Décor « kaz créole » : le modèle fait dans Blender du labo des kaz (kaz, jardin, palmiers, linge). Si le fichier manque, la maquette reste. */
+async function chargerKaz() {
+  if (kazEssai || !T3) return; kazEssai = true;
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = '../kwfx-kaz-labo/blender/kaz-bois.glb';
+    const g = await new Promise((ok, ko) => ld.load(u, x => ok(x.scene), undefined, () => {
+      fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko); }));
+    g.traverse(o => { if (!o.isMesh) return; const fum = /fumee/.test(o.material && o.material.name || ''); o.castShadow = !fum; o.receiveShadow = !fum;
+      if (o.material && o.material.name === 'kw_herbe') o.userData.pelouse = true; });
+    g.traverse(o => { let m; const r0 = o.rotation.clone();
+      if ((m = /^anim_palm_(\d+)$/.exec(o.name))) { const i = +m[1]; kazAnim.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.1 + i * 1.7) * .03; o.rotation.x = r0.x + Math.sin(t * .9 + i) * .02; }); }
+      else if ((m = /^anim_linge_(\d+)$/.exec(o.name))) { const i = +m[1]; kazAnim.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.6 + i * .9) * .07; }); } });
+    g.name = 'kaz-blender'; kazBl = g; sc.add(g); regler3d();
+  } catch (e) { kazBl = null; console.warn('[labo ombres] kaz Blender indisponible, la maquette reste', e); const d = $('decor'); if (d) { d.value = 'maquette'; d.disabled = true; } E.decor = 'maquette'; regler3d(); }
+}
+function taille3() { if (!r3) return; const c = $('c3'), w = c.clientWidth || 640, h = c.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); sale3 = true; }
+function regler3d() {
+  if (!T3) return;
+  const s = O.soleil({ heure: E.heure, jour: E.jour });
+  if (gest) { gest.detruire(); gest = null; }
+  if (E.decor === 'kaz' && !kazEssai) chargerKaz();
+  const enKaz = E.decor === 'kaz' && !!kazBl;
+  if (kazBl) kazBl.visible = enKaz; maquette.forEach(m => { m.visible = !enKaz; });
+  if (enKaz) { cam.position.set(17, 10.5, 22); cam.lookAt(-.5, 1.6, 0); } else { cam.position.set(26, 22, 34); cam.lookAt(0, 2, 0); } balle.position.x = enKaz ? 9.5 : -3; balle.position.z = enKaz ? 10.5 : 4; balle.scale.setScalar(enKaz ? .55 : 1);
+  const veut = E.avec && E.rendu && !!window.KwFX_CHAINE, pr = E.qual === 'auto' ? undefined : E.qual;
+  if (R && (!veut || R.profil !== (pr || R.profil))) { R.liberer(); R = null; }
+  if (veut && !R) R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: E.heure, profil: pr, ombres: false, lumieres: [hemi, sun],
+    sol: { objet: solJeu, nom: 'herbe', taille: 1200, maille: 1.7, y: -.06 }, brume: [90, 520], nuages: .3, exposition: .3, cadence: 33.3 });
+  if (R) { R.regler({ heure: E.heure, soleil: { direction: s.direction } }); R.mouiller(E.pluie ? .7 : 0, { solY: -.06 }); }
+  if (kazBl) kazBl.traverse(o => { if (o.userData.pelouse) o.visible = !R; });   /* avec la chaîne de rendu, la pelouse est le sol en matière du plateau */
+  if (E.avec) {
+    gest = O.configurer3d(T3, r3, R ? R.soleil : sun, { qualite: E.qual, statique: true, boite: BOITE, intensite: R ? false : undefined });
+    gest.soleil(s, 0); balle.castShadow = false; blob.visible = true; pieds.forEach(b => { b.visible = !enKaz && !gest.etat().actif; });
+  } else {   /* le réglage que l'on trouve partout : carte tendue sur tout le monde, refaite à chaque image */
+    r3.shadowMap.enabled = true; r3.shadowMap.type = T3.PCFShadowMap; r3.shadowMap.autoUpdate = true; sun.castShadow = true; sun.visible = s.elevation > 0;
+    sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 1; sun.shadow.bias = 0; sun.shadow.normalBias = 0;
+    const cs = sun.shadow.camera; cs.left = cs.bottom = -200; cs.right = cs.top = 200; cs.near = .5; cs.far = 500; cs.updateProjectionMatrix();
+    const d = s.direction; sun.position.set(d[0] * 150, Math.max(d[1], .05) * 150, d[2] * 150); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
+    balle.castShadow = true; blob.visible = false; pieds.forEach(b => { b.visible = false; }); rendusSans = 0;
+  }
+  [sun, R && R.soleil].forEach(l => { if (l && l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } });
+  sc.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  const k = Math.max(0, Math.min(1, s.elevation / .9)); if (sc.background && sc.background.setRGB) sc.background.setRGB(.25 + .36 * k, .38 + .4 * k, .55 + .35 * k);
+  sale3 = true; mesures3();
+}
+function mesures3() {
+  if (!T3) return;
+  if (E.avec && gest) {
+    const e = gest.etat(), p = gest.profil;
+    $('m3c').textContent = p.carte ? p.carte + ' px, ' + (p.type === 'douce' ? 'très douce' : 'filtrée') : 'aucune (contact seul)';
+    $('m3t').textContent = e.texel ? (e.texel * 100).toFixed(1) + ' cm par point' : '–';
+    $('m3n').textContent = e.actif ? e.rendus + ' (sur demande)' : '0'; $('m3m').textContent = e.memoire + ' Mo';
+  } else {
+    $('m3c').textContent = '1024 px, tendue sur 400 m'; $('m3t').textContent = (400 / 1024 * 100).toFixed(1) + ' cm par point';
+    $('m3n').textContent = rendusSans + ' (une par image)'; $('m3m').textContent = O.memoire(1024) + ' Mo';
+  }
+}
+
+/* ================= boucle (30 images par seconde au plus) ================= */
+let der = 0, sale2 = true;
+function boucle(t) {
+  requestAnimationFrame(boucle);
+  if (t - der < 32) return; const dt = Math.min(.1, (t - der) / 1000); der = t;
+  if (E.bouge) { E.t += dt; sale2 = true; sale3 = true; }
+  const s = O.soleil({ heure: E.heure, jour: E.jour }), p = O.profil(E.qual);
+  if (sale2) { dessiner2d(s, p); sale2 = false; }
+  if (T3 && R) R.maj(dt);
+  if (kazBl && kazBl.visible && E.bouge) { const tt = t / 1000;   /* palmiers et linge ne bougent qu'avec « Personnage qui saute » : scène posée, la carte d'ombres n'est pas refaite */ kazAnim.forEach(f => f(tt)); if (gest && Math.floor(t / 200) !== Math.floor((t - 32) / 200)) gest.demander(); }
+  if (T3 && balle && (sale3 || !E.avec || R)) {
+    const h = E.bouge ? Math.abs(Math.sin(E.t * 3.2)) * 3 : 0; balle.position.y = .9 * balle.scale.x + h; if (blob.visible) blob.userData.suivre(balle, 0);
+    if (R) R.rendre(); else r3.render(sc, cam); if (!E.avec) rendusSans++; sale3 = false; mesures3();
+  }
+}
+function conseil() {
+  const c = O.conseiller({ qualite: E.qual, vue3d: true, heure: E.heure, saute: E.bouge, enfants: true });
+  $('conseil').textContent = E.avec ? c.lignes.map(l => '• ' + l).join('\n') : '• Sans gestion : ombre noire, toujours la même à toute heure, qui monte avec le personnage.\n• En 3D : carte tendue sur 400 m (ombres en escalier) et recalculée à chaque image, même quand rien ne bouge.';
+}
+function maj() { $('heureO').textContent = fmtH(E.heure); $('bSans').setAttribute('aria-pressed', String(!E.avec)); $('bAvec').setAttribute('aria-pressed', String(E.avec)); sale2 = true; conseil(); }
+$('bSans').onclick = () => { E.avec = false; maj(); regler3d(); };
+$('bAvec').onclick = () => { E.avec = true; maj(); regler3d(); };
+$('heure').oninput = e => { E.heure = +e.target.value; maj(); if (E.avec && gest) { const s = O.soleil({ heure: E.heure, jour: E.jour }); if (R) R.regler({ heure: E.heure, soleil: { direction: s.direction } }); if (gest.soleil(s)) { const k = Math.max(0, Math.min(1, s.elevation / .9)); if (sc.background && sc.background.setRGB) sc.background.setRGB(.25 + .36 * k, .38 + .4 * k, .55 + .35 * k); } else if (R) gest.cadrer(); sale3 = true; mesures3(); } else regler3d(); };
+$('saison').onchange = e => { E.jour = +e.target.value; maj(); regler3d(); };
+$('qual').onchange = e => { E.qual = e.target.value; silEch = null; maj(); regler3d(); };
+$('bouge').onchange = e => { E.bouge = e.target.checked; E.t = 0; maj(); sale3 = true; };
+$('rendu').checked = E.rendu; $('rendu').onchange = e => { E.rendu = e.target.checked; maj(); regler3d(); };
+$('pluie').checked = E.pluie; $('pluie').onchange = e => { E.pluie = e.target.checked; if (R) R.mouiller(E.pluie ? .7 : 0, { solY: -.06 }); sale3 = true; };
+$('decor').value = E.decor; $('decor').onchange = e => { E.decor = e.target.value; maj(); regler3d(); };
+window.KwOmbresLabo = {
+  heure(h) { $('heure').value = h; $('heure').oninput({ target: $('heure') }); }, mode(avec) { (avec ? $('bAvec') : $('bSans')).onclick(); },
+  qualite(q) { $('qual').value = q; $('qual').onchange({ target: $('qual') }); }, saison(j) { $('saison').value = j; $('saison').onchange({ target: $('saison') }); },
+  saute(b) { $('bouge').checked = !!b; $('bouge').onchange({ target: $('bouge') }); },
+  rendu(b) { $('rendu').checked = !!b; $('rendu').onchange({ target: $('rendu') }); }, decor(d) { $('decor').value = d; $('decor').onchange({ target: $('decor') }); }, pluie(b) { $('pluie').checked = !!b; $('pluie').onchange({ target: $('pluie') }); },
+  etat() { const s = O.soleil({ heure: E.heure, jour: E.jour }); return { avec: E.avec, heure: E.heure, jour: E.jour, profil: O.profil(E.qual).id, elevation: s.elevation, force: s.teinte.force, troisD: !!T3, gestion: gest ? gest.etat() : null, rendusSans, decor: E.decor, kaz: !!kazBl, rendu: R ? R.etat() : null, raisonRendu: window.KwFX_CHAINE ? KwFX_CHAINE.etat().raison : 'module absent' }; }
+};
+maj(); requestAnimationFrame(boucle); init3d();
+</script>
+</body>
+</html>

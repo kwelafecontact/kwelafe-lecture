@@ -1,5 +1,5 @@
 /*!
- * KwFX Cinéma v1.3 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
+ * KwFX Cinéma v1.4 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Ce que les grands studios appellent « la chaîne d'image ». La scène est rendue en lumière réelle (HDR, avec profondeur), puis :
@@ -30,6 +30,8 @@
  *   boîte des 9 voisins. Il remplace alors l'anti-crénelage du moteur (MSAA) et le FXAA. Seul le mouvement de la caméra est compensé :
  *   un objet qui bouge vite garde une légère traîne, que la boîte des voisins limite) ; net (0..1, 0 par défaut : netteté rendue après
  *   l'accumulation ; mesurée, elle éloigne l'image de la référence, d'où le 0) ; taaBoite (1,25 : largeur de la boîte des voisins, en écarts types) ; taaPoids (0,93).
+ *   v1.4, pose longue : regler({ taaBoite: 99, taaPoids: 0.985 }) sur une scène immobile fait la moyenne exacte des images (jusqu'à 64) :
+ *   la lampe change de place sur le disque du soleil à chaque image, l'ombre dure devient l'ombre vraie. C.reprendre() recommence la moyenne.
  *   C.affinage() : nombre d'images à rendre encore après un changement pour que l'accumulation se pose (8 avec le taa, 0 sinon), pour les
  *   scènes rendues à la demande. ?taa=0 / ?taa=1 force. Sans l'option, même image qu'avant.
  *   cielHDR (true quand le ciel est en lumière réelle, comme le ciel calculé de KwFX Plateau : il passe alors par la même tonalité que la scène)
@@ -44,7 +46,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.3';
+  var VERSION = '1.4';
 
   function borne(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
@@ -228,7 +230,7 @@
     '  vec4 q = uVPPrec * w; vec2 qv = q.xy / max(q.w, 1e-6) * 0.5 + 0.5;',
     '  vec2 mv = uvp - qv; vec2 hv = vUv - mv;',
     '  float ok = step(0.0, q.w) * step(0.0, hv.x) * step(hv.x, 1.0) * step(0.0, hv.y) * step(hv.y, 1.0);',
-    '  vec3 h = clamp(comp(histo(hv)), bmin, bmax);',
+    '  vec3 h = comp(histo(hv)); if (uBoite < 50.0) h = clamp(h, bmin, bmax);   // v1.4, pose longue : la moyenne exacte, sans boîte',
     '  float px = length(mv / uPx);',
     '  float poids = uPoids * ok * (1.0 - 0.35 * clamp(px / 12.0, 0.0, 1.0));   // plus ça bouge, plus on fait confiance à l\'image neuve',
     '  gl_FragColor = vec4(decomp(mix(c, h, poids)), 1.0);',
@@ -671,6 +673,7 @@
       mise: function (d) { if (d == null) return S.mise; S.mise = Math.max(1e-6, num(d, S.mise)); return C; },
       activer: function (b) { actif = b !== false; if (!actif) direct(); return C; },
       /* v1.3 : images à rendre encore après un changement pour que l'accumulation se pose (scènes rendues à la demande) */
+      reprendre: function () { taaImages = 0; },
       affinage: function () { return (S.taa && matTaa && actif && !erreur && GV.niveau > 0) ? 8 : 0; },
       etat: function () { return { actif: actif && !erreur, taa: !!(S.taa && matTaa && hA), taaImages: taaImages, fxaa: !!fxaa && !(S.taa && matTaa), niveau: GV.niveau, adaptatif: GV.fixe == null, plafond: GV.max, verrou: GV.verrou, erreur: erreur ? String(erreur.message || erreur) : null, reglages: JSON.parse(JSON.stringify(S)), heure: heureMode, taille: [w, h], echelle: NIVEAUX[GV.niveau].echelle }; },
       liberer: function () { vivant = false; liberCibles(); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); if (matBrillant) matBrillant.dispose(); if (matFlou) matFlou.dispose(); if (matFxaa) matFxaa.dispose(); if (matTaa) matTaa.dispose(); quad.geometry.dispose(); renderer.toneMapping = avantTM; }
@@ -690,6 +693,7 @@
       { id: 'rayons', nom: 'Rayons de soleil', regle: 'Flou radial du ciel vers le soleil : la lumière se coupe aux crêtes. Invisible si le soleil est derrière la caméra.' },
       { id: 'champ', nom: 'Profondeur de champ', regle: 'Discrète, façon maquette : douze prises, rayon limité, retirée en premier si l\'image ralentit.' },
       { id: 'taa', nom: 'Anti-crénelage temporel (v1.3)', regle: 'La caméra tremble d\'une fraction de pixel (suite de Halton, 8 images), les images s\'accumulent dans un historique relu là où le point se trouvait (profondeur et caméra précédente), ramené dans la boîte des 9 voisins. Il remplace le MSAA et le FXAA. Seul le mouvement de la caméra est compensé.' },
+      { id: 'pose', nom: 'Pose longue (v1.4)', regle: 'Scène immobile : taaBoite au-dessus de 50 coupe la boîte des voisins, taaPoids à 0,985 fait la moyenne exacte de 64 images. En déplaçant la lampe sur le disque du soleil à chaque image (KwFX_OMBRES_ILE.poseLongue), l\'ombre prend son vrai bord. C.reprendre() recommence.' },
       { id: 'qualite', nom: 'Qualité adaptative', regle: 'Niveau 3 (tout), 2 (sans flou), 1 (bloom et brume), 0 (rendu direct d\'origine) ; on baisse après 2 s lentes, on remonte après 14 s calmes.' }
     ],
     regles: [
