@@ -1,5 +1,5 @@
 /*!
- * KwFX Bestiaire v1.2 : les animaux de La Réunion, vivants (22 décembre 2026)
+ * KwFX Bestiaire v1.3 : les animaux de La Réunion, vivants (22 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Des animaux modelés dans Blender (os, plumes, écailles, gestes) que ce module fait vivre dans une scène three.js : il choisit ce que
@@ -25,7 +25,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_BESTIAIRE) return;
-  var VERSION = '1.2', FICHES = [], T = null, G = 9.81, PI = Math.PI;
+  var VERSION = '1.3', FICHES = [], T = null, G = 9.81, PI = Math.PI;
   var STATUTS = { endemique: 'endémique', indigene: 'indigène', migrateur: 'migrateur', introduit: 'introduit' };
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mel(a, b, t) { return a + (b - a) * t; }
@@ -75,7 +75,7 @@
 
   /* ------------------------------------------------------------ matières vivantes : plume et membrane à contre-jour, couleurs qui changent, reflets de l'eau */
   function vivifier(mat, a) {
-    var tr = mat.name === 'plumes' ? .55 : (mat.userData.translucide || 0), vif = a.modele.vif, u = a.uniformes; mat.side = T.FrontSide; if (mat.name === 'plumes') { mat.alphaTest = .5; mat.transparent = false; }
+    var tr = mat.name === 'plumes' ? .55 : (mat.userData.translucide || 0), vif = a.modele.vif, u = a.uniformes; mat.side = mat.userData.translucide ? T.DoubleSide : T.FrontSide; if (mat.name === 'plumes') { mat.alphaTest = .5; mat.transparent = false; }
     if (mat.name === 'oeil') { mat.roughness = .08; mat.envMapIntensity = 1.4; return; }
     mat.onBeforeCompile = function (s) {
       s.uniforms.kwVif = u.vif; s.uniforms.kwPale = u.pale; s.uniforms.kwSombre = u.sombre; s.uniforms.kwEau = u.eau; s.uniforms.kwT = u.t; if (vif) s.uniforms.kwCarteVif = { value: vif };
@@ -155,7 +155,7 @@
     maj: function (dt) {
       var s = this, M = s.monde; s.t += dt; s.nb++; s.uniformes.t.value += dt; if (dt <= 0) return; percevoir(s, dt); s.impT = (s.impT || 0) + dt; s.ctx = s.ctx || { a: s }; s.ctx.dt = dt; s.arbre.tick(dt);
       if (s.geste) { s.geste.t += dt; if (s.geste.t > s.geste.d) s.geste = null; }
-      MOTEURS[s.moteur].maj(s, dt); s.objet.position.copy(s.p); s.objet.rotation.set(-s.tangage, s.cap, -s.roulis);
+      MOTEURS[s.moteur].maj(s, dt); s.objet.position.copy(s.p); if (s.quat) s.objet.quaternion.copy(s.quat); else s.objet.rotation.set(-s.tangage, s.cap, -s.roulis);
       if (s.saute > 1 && s.nb % s.saute) { s.reste = (s.reste || 0) + dt; return; }          // au loin, on anime une image sur deux ou trois
       s.mixer.update(dt + (s.reste || 0)); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); bruiter(s, dt);
     },
@@ -585,10 +585,10 @@
   }
   /* ============================================================ les sons */
   /* Chaque animal signale ce qu'il fait par M.surSon(nom, animal, force) ; B.sons() le joue. Aucun son avant un toucher, aucune voix. */
-  /* Voix d'une espèce : fiche.voix = { aile, chant, cri, alarme, en: { comportement: [son, pause min, pause max] } }. */
+  /* Voix d'une espèce : fiche.voix = { aile, chant, cri, alarme, en: { comportement: [son, pause min, pause max] }, gestes: { geste: son } }. */
   function voix(s, e, S, c, neuf) {
     var V = s.fiche.voix, A = s.actions.battement, d = A && A.getClip().duration, x = A ? A.time / d : 0, g = s.geste && s.geste.n; if (V.aile && s.poids.battement > .3 && S.x != null && x < S.x - .5 && (!V.aileUn || (S.k = ((S.k || 0) + 1) % V.aileUn) === 0)) e(V.aile, s, .35 + .65 * Math.min(1, s.poids.battement)); S.x = x;
-    if (g !== S.g) { if (g === 'chant' && V.chant) e(V.chant, s, 1); else if ((g === 'cri' || g === 'huppe') && V.cri) e(V.cri, s, 1); else if (g === 'harpon' && V.harpon) e(V.harpon, s, 1); } S.g = g; if (neuf && c === 'fuite' && V.alarme) { e(V.alarme, s, 1); S.t = 3; }
+    if (g !== S.g) { if (g && V.gestes && V.gestes[g]) e(V.gestes[g], s, 1); else if (g === 'chant' && V.chant) e(V.chant, s, 1); else if ((g === 'cri' || g === 'huppe') && V.cri) e(V.cri, s, 1); else if (g === 'harpon' && V.harpon) e(V.harpon, s, 1); } S.g = g; if (neuf && c === 'fuite' && V.alarme) { e(V.alarme, s, 1); S.t = 3; }
     var r = V.en && V.en[c]; if (r && S.t < 0) { e(r[0], s, 1); S.t = r[1] + (r[2] - r[1]) * s.r(); }
   }
   function bruiter(s, dt) {
@@ -662,7 +662,7 @@
       'Nature Océan Indien, fiche Caméléon panthère (2012) ; Kélonia et CEDTM pour la tortue verte'
     ]
   };
-  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterSons: ajouterSons, lireGLB: lireGLB, outils: function () { return { T: T, OISEAU: OISEAU, SOL: SOL, EAU: EAU, NAGE: NAGE, BRANCHE: BRANCHE, MOTEURS: MOTEURS, COMPORTEMENTS: COMPORTEMENTS, PRIORITES: PRIORITES, dansZone: dansZone, perche: perche, decoller: decoller, sePoser: sePoser, lisserVol: lisserVol, oisif: oisif, borne: borne, mel: mel, lisse: lisse, vers: vers, angle: angle, posM: posM, rotM: rotM, tournerMonde: tournerMonde, ik: ik, ressort: function () { return U().ressort; } }; }, ajouterMoteur: function (n, m) { MOTEURS[n] = m; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
+  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterSons: ajouterSons, lireGLB: lireGLB, outils: function (THREE) { T = T || THREE || null; return { T: T, OISEAU: OISEAU, SOL: SOL, EAU: EAU, NAGE: NAGE, BRANCHE: BRANCHE, MOTEURS: MOTEURS, COMPORTEMENTS: COMPORTEMENTS, PRIORITES: PRIORITES, dansZone: dansZone, perche: perche, decoller: decoller, sePoser: sePoser, lisserVol: lisserVol, oisif: oisif, borne: borne, mel: mel, lisse: lisse, vers: vers, angle: angle, posM: posM, rotM: rotM, tournerMonde: tournerMonde, ik: ik, ressort: function () { return U().ressort; } }; }, ajouterMoteur: function (n, m) { MOTEURS[n] = m; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
   global.KwFX_BESTIAIRE = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }

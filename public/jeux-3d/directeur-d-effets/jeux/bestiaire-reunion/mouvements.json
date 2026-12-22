@@ -376,5 +376,113 @@
    "source": "Cahiers d'habitats Oiseaux, MNHN",
    "modele": "0,32 m/s"
   }
+ ],
+ "lezard-bourbon": [
+  {
+   "geste": "marche sur l'écorce",
+   "valeur": "aucune mesure trouvée pour l'espèce",
+   "espece": "repère",
+   "methode": "pattes en diagonale, foulée de 4,4 cm réglée sur la taille du modèle ; pied à l'appui tenu par cinématique inverse",
+   "source": "aucune",
+   "modele": "15 cm par seconde"
+  },
+  {
+   "geste": "hochement de tête du mâle",
+   "valeur": "décrit, non chiffré",
+   "espece": "lézard vert de Bourbon",
+   "methode": "geste réglé à l'œil",
+   "source": "Plan national d'actions geckos verts 2020-2029",
+   "modele": "hochement de côté en avançant"
+  }
+ ],
+ "lezard-manapany": [
+  {
+   "geste": "marche sur l'écorce",
+   "valeur": "aucune mesure trouvée pour l'espèce",
+   "espece": "repère",
+   "methode": "pattes en diagonale, foulée de 4,4 cm réglée sur la taille du modèle ; pied à l'appui tenu par cinématique inverse",
+   "source": "aucune",
+   "modele": "12 cm par seconde"
+  },
+  {
+   "geste": "hochement de tête du mâle",
+   "valeur": "décrit, non chiffré",
+   "espece": "lézard vert de Manapany",
+   "methode": "geste réglé à l'œil",
+   "source": "Plan national d'actions geckos verts 2020-2029",
+   "modele": "hochement de côté en avançant"
+  }
+ ],
+ "petit-molosse": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "7,9 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile du modèle ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "7,9 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "7,5 m/s"
+  }
+ ],
+ "taphien": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "9,9 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile du modèle ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "9,9 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "non trouvée pour cette espèce",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "9,5 m/s"
+  }
+ ],
+ "roussette-noire": [
+  {
+   "geste": "battement d'ailes",
+   "valeur": "4,3 par seconde",
+   "espece": "calcul pour cette espèce",
+   "methode": "Pennycuick 1996, avec la masse, l'envergure et la surface de l'aile du modèle ; aucune vidéo mesurée",
+   "source": "Pennycuick 1996",
+   "modele": "4,3 par seconde"
+  },
+  {
+   "geste": "vitesse de vol",
+   "valeur": "18,5 km/h en moyenne (11,5 à 24)",
+   "espece": "roussette noire",
+   "methode": "repris de la publication",
+   "source": "Plan directeur de conservation de la Roussette noire (2010)",
+   "modele": "5,1 m/s"
+  }
+ ],
+ "tangue": [
+  {
+   "geste": "marche",
+   "valeur": "aucune mesure trouvée",
+   "espece": "repère",
+   "methode": "foulée de 9,2 cm réglée sur la longueur des pattes du modèle, pattes en diagonale",
+   "source": "aucune",
+   "modele": "30 cm par seconde"
+  },
+  {
+   "geste": "menace",
+   "valeur": "crête dressée, gueule grande ouverte, coups de tête",
+   "espece": "tangue, hors de La Réunion",
+   "methode": "description",
+   "source": "Animal Diversity Web, Tenrec ecaudatus",
+   "modele": "geste « gueule »"
+  }
  ]
 }
