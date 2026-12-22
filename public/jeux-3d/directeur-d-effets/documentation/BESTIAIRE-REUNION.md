@@ -142,4 +142,4 @@ Chaque fiche du labo porte sa liste « Ce qui n'est pas encore sûr », et chaqu
 - L'éclosion des petites tortues n'est pas montrée.
 - Les décors sont inventés : pente des Hauts, jardin, lagon, forêt, falaise et étang ne copient pas un lieu précis.
 - Les gestes des lots 2 et 3 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
-- Dans l'artefact, les modèles partent en texte par lots d'environ 8 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.
+- Dans l'artefact, les modèles partent compressés, en texte, par lots d'environ 9 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.

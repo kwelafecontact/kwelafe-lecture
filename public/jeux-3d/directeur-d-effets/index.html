@@ -1303,17 +1303,22 @@ fx.finPartie(score);              // ouvre l'écran de fin</pre>
 
 <script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-meteo.js"></script>
 <section class="band" id="meteo">
-  <h2>Météo dynamique : un seul chef d’orchestre</h2>
-  <p class="sous">Le module <code>KwFX_METEO</code> regroupe toute la météo de KwFX. Une seule simulation fait évoluer le temps de La Réunion (saison, versant au vent ou sous le vent, altitude, heure) et tout s’enchaîne comme dans la réalité : le ciel se charge avant la pluie, l’éclair précède le tonnerre, le sol mouille vite et sèche lentement, l’arc-en-ciel ne sort que soleil bas. Les effets déjà présents (lagon sous l’orage, paysage vivant, averse, eau claire, champ) suivent tous la même météo.</p>
+  <h2>Météo : le temps calculé sur toute l’île</h2>
+  <p class="sous">Le temps se calcule partout sur le vrai relief de La Réunion (<code>KwFX_METEO_ILE</code>). L’alizé contourne l’île et passe par les cols ; l’air qui monte à l’est fait des nuages et de la pluie, il redescend sec à l’ouest. Le jour la brise remonte les pentes, la nuit le ciel se dégage. Une année calculée est comparée à onze stations de mesure de l’île. Le temps lui-même vient toujours de <code>KwFX_METEO</code>, la seule météo de tous les effets.</p>
   <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-met="auto">Automatique</button>
-    <button class="b" type="button" data-met="alize">Matin d’alizé</button>
+    <button class="b" type="button" data-met="auto">Automatique</button>
+    <button class="b ok" type="button" data-met="alize">Matin d’alizé</button>
     <button class="b" type="button" data-met="hauts">Après-midi dans les Hauts</button>
     <button class="b" type="button" data-met="grain">Grain passager</button>
     <button class="b" type="button" data-met="avalasse">Fortes pluies</button>
     <button class="b" type="button" data-met="orage">Orage</button>
     <button class="b" type="button" data-met="arc">Arc-en-ciel du soir</button>
     <button class="b ko" type="button" data-met="cyclone">Passage d’un cyclone</button>
+    <button class="b" type="button" data-met="nuit">Nuit d’hiver</button>
+  </div>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b bl" type="button" id="metVent" aria-pressed="false">Montrer le vent</button>
+    <button class="b bl" type="button" id="metAnnee" aria-pressed="false">Pluie d’une année</button>
     <button class="b bl" type="button" id="metSon" aria-pressed="false">Son de la météo : coupé</button>
   </div>
   <p class="note" id="metEtat" style="margin:0 0 10px" aria-live="polite"></p>
@@ -1326,7 +1331,13 @@ fx.finPartie(score);              // ouvre l'écran de fin</pre>
     <a href="#orage">Voir le lagon</a> · <a href="#paysage">Voir le paysage</a>
   </div>
   <p class="note" id="metChefEtat" style="margin:0 0 10px" aria-live="polite">Chef d’orchestre arrêté : chaque effet garde ses propres réglages.</p>
-  <pre id="meteoCode">const M = KwFX_METEO.creer({ graine: 974, heure: 9, jour: 20, altitude: 0, cote: 'ouest' });   // une seule météo pour le jeu
+  <pre id="meteoCode">const M = KwFX_METEO.creer({ graine: 974, heure: 9, jour: 200, cote: 'est', echelle: 600 });   // une seule météo pour le jeu
+// le temps partout sur l’île, sur le vrai relief
+const R = KwFX_METEO_ILE.relief(KW_RELIEF_ILE), I = KwFX_METEO_ILE.simulation({ relief: R, meteo: M });
+const V = KwFX_METEO_ILE.creer({ THREE, renderer, scene, camera, simulation: I, sol, fin });
+I.avancer(dt); V.maj(dt); V.preparer(camera);   // à chaque image, avant le rendu (I avance aussi M)
+I.lieu('maido');                       // { pluie, vent, temperature, brouillard, auDessus... }
+// les effets de la page, sans la 3D
 const lien = KwFX_METEO.piloter(M, { fx, paysage: pa, orage: lo, averse: av, eauClaire: eau, champ });   // les effets en place suivent
 const pluie = KwFX_METEO.calque(canvas, M, { qualite: 'auto', sol: 0.8 });                        // ou le calque léger du module
 // à chaque image
@@ -1353,13 +1364,17 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
       avalasse: function (M) { M.regler({ jour: 20, cote: 'est' }); M.forcer('avalasse', { duree: 90 }); },
       orage: function (M) { M.regler({ heure: 15, jour: 20 }); M.programme([{ temps: 'nuageux', duree: 15 }, { temps: 'orage', duree: 45 }, { temps: 'averse', duree: 20 }, { temps: 'eclaircie', duree: 40 }]); },
       arc: function (M) { M.regler({ heure: 16.4, jour: 20 }); M.programme([{ temps: 'averse', duree: 25, mods: { couv: 0.62 } }, { temps: 'eclaircie', duree: 40 }]); },
+      nuit: function (M) { M.regler({ heure: 20.2, jour: 200, cote: 'ouest' }); M.forcer('alize', { duree: 240 }); },
       cyclone: function (M) { M.regler({ jour: 20 }); M.cyclone({ rafales: 215, rapide: true }); }
     };
-    function dire(txt) { var L = labo(); if (txt) { et.textContent = txt; return; } if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; } et.textContent = L.meteo.bulletin(); }
+    /* le vent en fils et la carte des pluies : deux façons de lire le même calcul */
+    function marques(L) { [['metVent', 'vent'], ['metAnnee', 'annee']].forEach(function (m) { var e = L.etat(), on = m[1] === 'vent' ? !!(e.rendu && e.rendu.fils) : !!(e.rendu && e.rendu.carte > 0.5), b = document.getElementById(m[0]); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('ok', on); }); }
+    [['metVent', 'vent'], ['metAnnee', 'annee']].forEach(function (m) { document.getElementById(m[0]).addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L[m[1]](this.getAttribute('aria-pressed') !== 'true'); marques(L); }); });
+    function dire(txt) { var L = labo(); if (txt) { et.textContent = txt; return; } if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; } et.textContent = L.bulletin(); }
     document.querySelectorAll('#meteo [data-met]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.met, L = labo(); if (!L && !Md) { fr.loading = 'eager'; dire(); return; }
-        if (L) { if (k === 'cyclone') L.cyclone({ rafales: 215, rapide: true }); else { SCEN[k](L.meteo); if (k === 'auto') L.auto(); } }
+        if (L) { L.scenario(k); marques(L); }
         dernier = k; if (Md) SCEN[k](Md);
         document.querySelectorAll('#meteo [data-met]').forEach(function (x) { x.classList.toggle('ok', x === b); });
         dire(L ? null : 'Scénario envoyé au chef d’orchestre.'); if (L) setTimeout(dire, 700);
