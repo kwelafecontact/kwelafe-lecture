@@ -4,7 +4,6 @@
 // un écran doux s'affiche par-dessus. Rien n'est perdu, l'enfant peut reprendre.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Ico from "@/components/Ico";
 import { lireReglages } from "@/lib/reglages";
 
 export default function PauseEnfants() {
@@ -28,14 +27,15 @@ export default function PauseEnfants() {
   return (
     <div className="pause-ecran" role="dialog" aria-label="Pause">
       <div className="pe-carte">
-        <Ico n="horloge" t={54} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/apprendre/mascotte/dort.webp" alt="" width={140} height={140} style={{ width: 140, height: 140, objectFit: "contain", margin: "0 auto" }} />
         <h2>C'est l'heure de la pause</h2>
         <p>Tu as bien joué. Va boire un peu d'eau, regarde dehors, et reviens quand tu veux.</p>
         <div className="pe-boutons">
           <button type="button" className="btn" onClick={() => { try { sessionStorage.setItem("kw-enf-debut", String(Date.now())); } catch { /* rien */ } setPause(false); }}>
             Repartir pour un tour
           </button>
-          <Link className="btn secondaire" href="/">Fermer le Coin</Link>
+          <Link className="btn secondaire" href="/nouveau">Fermer le Coin</Link>
         </div>
       </div>
     </div>
