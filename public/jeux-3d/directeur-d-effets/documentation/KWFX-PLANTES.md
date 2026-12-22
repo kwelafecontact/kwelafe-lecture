@@ -41,6 +41,29 @@ Triangles mesurés pour un budget donné, à la distance d'ouverture du labo :
 
 À 900, l'arbre paraît clairsemé : c'est le travail de l'imposteur octaédrique, qui n'est pas fait.
 
+## Lot 2 : sept plantes de jardin (22 décembre 2026)
+
+Hortensia, oiseau de paradis, rose Édouard, bougainvillier, rose de porcelaine, anthurium, géranium rosat. `KwFX_PLANTES` et `KwFX_PLANTES_RENDU` passent en 1.1. Organes : `modeles/lot2.glb` (1,8 Mo), sources `outils/plantes-blender/lot2.py` et `blend/lot2.blend`.
+
+Deux nouvelles façons de grandir :
+
+- **Buisson** (hortensia, rose Édouard, bougainvillier, géranium rosat). Les tiges poussent nœud par nœud, avec une ou deux feuilles par nœud ; la fleur termine la pousse ou sort à l'aisselle d'une feuille ; les bourgeons du dessous prennent le relais. Plus le chemin de la souche au bourgeon est long, plus la pousse est courte : la vieille tige finit par s'arrêter, et un gourmand parti de la souche la remplace. Le bouton d'hortensia attend la belle saison.
+- **Touffe** (oiseau de paradis, rose de porcelaine, anthurium). Un rhizome, des pousses qui sortent l'une après l'autre, des feuilles sur deux rangs ou en spirale, des fleurs à l'aisselle d'une feuille ou au ras du sol.
+
+Disposition des feuilles : opposées, par paires croisées à 90°, pour l'hortensia ; sur deux rangs pour l'oiseau de paradis et la rose de porcelaine. L'angle d'or ne sert plus que là où aucune source ne dit autre chose.
+
+Corrigé au passage, lot 1 compris :
+
+- Un vieux frangipanier s'effondrait vers seize ans et ne refaisait plus de feuilles. Trois causes : une courte sécheresse comptait comme un réveil de printemps, l'arbre dépensait ses réserves les beaux jours sans compter les mauvais, et il ouvrait plus de feuilles qu'il ne pouvait en payer. Il vit maintenant quarante ans dans le calcul, avec de mauvaises années.
+- Les fleurs et les fruits étaient dessinés avec le réglage des feuilles : la matière prévue pour eux ne s'activait pas. Les fleurs du frangipanier et les grappes du letchi n'étaient pas alignées sur leur tige.
+- Un rameau du calcul qui en représente plusieurs montre maintenant leurs feuilles : le vieux letchi n'est plus clairsemé pour cette raison.
+
+Contours de feuilles : relevés sur planches d'herbier (hortensia GBIF 5101525334, rose 6392815462, bougainvillier 6392821828, anthurium 4079380555, géranium 4030712072). Pour l'oiseau de paradis (3331188144) et la rose de porcelaine (2575941925), les feuilles des planches sont pliées : contour complété d'après photos, donc moins sûr.
+
+La **rose Édouard** n'a pas de description chiffrée trouvée : ses mesures viennent de *Rosa chinensis*, son parent. Le **géranium rosat** de La Réunion est un hybride étudié par Demarne et van der Walt (1989) ; TAXREF ne connaît que *Pelargonium graveolens*.
+
+Retirés : les modèles Blender d'avant de la rose Édouard, de l'hortensia et de l'oiseau de paradis (4,2 Mo). Leurs adresses `bl:` ouvrent les nouvelles plantes. `?flore3d=1` montre encore les modèles du module `flore3d`, que les jeux utilisent.
+
 ## Contrôles
 
 - `node --test tests/kwfx-plantes.test.cjs` : 14 tests. Comptes de sucre, d'eau, de feuilles et de fruits justes ; même graine, même vie ; trois individus par espèce ; vingt ans de letchi avec sécheresse et cyclone ; calendrier des fleurs et des fruits ; vanille ; oiseau.
