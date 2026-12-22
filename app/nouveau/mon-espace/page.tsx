@@ -7,6 +7,7 @@ import { AVATARS, imageAvatar } from "@/lib/avatars";
 import { COULEURS } from "@/lib/v2/scenes";
 import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
+import BadgesPei from "@/components/v2/BadgesPei";
 import { Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
 
@@ -73,6 +74,8 @@ export default async function MonEspace() {
           <Link href="/jeux/album" className="v2-rond" aria-label="Mon album péi"><IcoV2 n="fleche" t={14} c="#18432d" /></Link>
         </div>
       )}
+
+      <BadgesPei livresFinis={finis} serieServeur={serie} />
 
       {/* Mes favoris */}
       {favorisLivres.length > 0 && (

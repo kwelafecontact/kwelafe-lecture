@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contexte } from "@/lib/contexte";
+import { motDuJour } from "@/lib/v2/mot-du-jour";
 import { urlCouverture } from "@/lib/cf";
 import { sansDoublon } from "@/lib/formats";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
@@ -21,6 +22,7 @@ const ETAPES = [
 
 export default async function PortailEnfants() {
   const { livres, acces } = await contexte();
+  const mot = motDuJour();
   const jeunesse = sansDoublon(livres, acces).filter((l) => l.univers === "jeunesse").slice(0, 10);
   return (
     <>
@@ -76,6 +78,12 @@ export default async function PortailEnfants() {
           </section>
         </main>
       )}
+
+      <div className="ce-motjour">
+        <span aria-hidden="true">🎨</span>
+        <div><b>LE MOT DU JOUR</b>
+        <p><strong>« {mot.kr} »</strong> : {mot.fr}. Dis-le autour de toi aujourd&apos;hui !</p></div>
+      </div>
 
       <div className="ce-aussi">
         <Link href="/enfants/coloriage" style={{ ["--c" as never]: COULEURS.prune }}>Mes coloriages</Link>
