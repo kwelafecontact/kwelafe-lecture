@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.0, 22 décembre 2026. Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.1, 22 décembre 2026 (lot 1, puis lot 2 le même jour). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -17,11 +17,21 @@ Huit plantes à fleurs que l'on rencontre en forêt : fleur jaune (*Hypericum la
 
 **Avec les plantes vivantes.** Le même jour, une autre session a créé `KwFX_PLANTES` (letchi, vacoa, vanille, frangipaniers), qui calcule l'eau et le sucre jour après jour. `KwFX_FLEURS` est plus simple : la forme vient de la lumière et de la sève par étapes, l'âge n'est pas en années, il n'y a ni bilan d'eau ni bilan de sucre, ni oiseau invité. Les deux vivent dans la même page sans se mélanger. Une espèce reprise un jour par `KwFX_PLANTES` pourra quitter ce module ; ses organes Blender restent utilisables.
 
+## Lot 2 : sept arbres et arbustes de la forêt (22 décembre 2026)
+
+Bois de corail (*Chassalia corallioides*), bois de Laurent Martin (*Forgesia racemosa*), quinquina pays (*Mussaenda landia*, appelé aussi *Bremeria landia*), mahot blanc (*Dombeya ciliata*), petit mahot (*Dombeya ficulnea*), joli cœur (*Pittosporum senacia*), change écorce (*Aphloia theiformis*).
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-2.glb` (3,8 Mo) : organes du lot 2, avec leur propre atlas de matières. Le labo ne charge un lot que si on choisit une de ses plantes. `KwFX_FLEURS.fiche(id).lot` dit lequel.
+- `outils/fleurs-blender/organes2.py` : `python3 outils/fleurs-blender/organes2.py /tmp/o.glb`, puis `node outils/fleurs-blender/alleger.cjs /tmp/o.glb jeux/flore3d-labo/modeles/fleurs-pei-2.glb`.
+- Ce que le module sait faire de plus : feuilles par trois mêlées aux feuilles par deux (bois de corail), feuilles sur deux rangs (change écorce), feuilles serrées au bout des rameaux (bois de Laurent Martin, joli cœur), tronc qui s'arrête et laisse les branches former un dôme, écorce lisse à bandes, écorce qui se soulève en plaques sur le vieux bois (change écorce), dessous de feuille roux (petit mahot), fleurs blanches ou roses selon le pied (petit mahot : changer la graine), fruits du bois de corail à trois âges sur la même grappe.
+- De près, la caméra suit la fleur au vent : elle ne sort plus du cadre sur les grands arbres.
+- Corrigé dans le lot 1 au passage : les lobes du losto café se recourbent vers le dehors, le dessus et le dessous de la feuille du mahot rouge étaient inversés, les rameaux finissent en pointe et non en tube ouvert.
+
 ## Méthode : les vraies règles, de vraies données, puis l'image obéit au calcul
 
 1. **Lumière.** L'espace autour de la plante est découpé en cases. La lumière qui reste après une épaisseur de feuilles S vaut exp(-0,5 S) (Beer-Lambert).
 2. **Sève.** À chaque pas, un nombre limité de bourgeons pousse, les mieux éclairés d'abord. Une branche qui ne pousse plus depuis deux pas meurt.
-3. **Feuilles.** Paires croisées à 90° (fleur jaune, losto café), spirale à l'angle d'or (ambaville, mahot, petit tamarin, petit bois de rempart), deux rangs (longose), rosette (calanthe).
+3. **Feuilles.** Paires croisées à 90° (fleur jaune, losto café), spirale à l'angle d'or (ambaville, mahot, petit tamarin, petit bois de rempart), deux rangs (longose, change écorce), par trois (une partie du bois de corail), rosette (calanthe).
 4. **Bois.** Rayon à la puissance 2,15 à 2,3 = somme de ceux des rameaux (Léonard de Vinci). L'exposant est un repère.
 5. **Couleur.** Chlorophylle, caroténoïdes, anthocyanes et brun retiennent chacun une part de la lumière. Les coefficients, sur trois couleurs, sont des repères réglés à l'œil : ce n'est pas le modèle PROSPECT.
 6. **Calendrier.** Chaque inflorescence tire son mois dans la saison de l'espèce : bouton, fleur, fleur sèche (fleur jaune), fruit.
@@ -32,8 +42,8 @@ L'âge est une étape de vie de 0 à 1 (graine, plantule, jeune plant, première
 ## Usage dans un jeu three.js (WebGLRenderer)
 
 ```js
-const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');
-const F = KwFX_FLEURS.creer({ THREE, scene, organes: g.scene });
+const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lot 2 : 'modeles/fleurs-pei-2.glb'
+const F = KwFX_FLEURS.creer({ THREE, scene, organes: g.scene });         // ou organes: [lot1.scene, lot2.scene]
 F.planter('fleur-jaune', { graine: 3, age: 1, mois: 12.5 });
 F.vent(0.3);                    // dans la boucle : F.maj(dt, camera)
 F.regler({ age: 0.4 });         // elle rajeunit
@@ -45,7 +55,7 @@ De 18 000 à 260 000 triangles par plante vue en entier (graine 1) : une ou deux
 
 ## Sources et preuves
 
-Chaque valeur de la fiche est « source » (avec son lien) ou placée dans « À faire valider ». Sources principales : Conservatoire botanique national de Mascarin (*Plantes natives de La Réunion*, 2023), Parc national de La Réunion (2024, mois de floraison de la fleur jaune, de l'ambaville et du losto café, lus dans un extrait), base Dombeyoideae, Département de La Réunion, UICN (GISD), Flora of New Zealand, Randopitons.
+Chaque valeur de la fiche est « source » (avec son lien) ou placée dans « À faire valider ». Sources principales : Conservatoire botanique national de Mascarin (*Plantes natives de La Réunion*, 2023), Parc national de La Réunion (2024, mois de floraison de la fleur jaune, de l'ambaville et du losto café, lus dans un extrait), base Dombeyoideae, Cirad (Arbres de La Réunion et Pl@ntTreeRun), Mascarine, Département de La Réunion, UICN (GISD), Flora of New Zealand, Randopitons.
 
 La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2026 : à relire dès son retour.
 
@@ -56,19 +66,27 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Randopitons et Mascarin donnent le petit tamarin des Hauts comme endémique de La Réunion ; Kew (POWO) ajoute les îles du canal du Mozambique.
 - Écarts entre les feuilles, nombre de fleurs par bouquet et feuilles de la calanthe : relevés sur photo.
 
+- Lot 2. Mois de floraison du quinquina pays : non trouvés, février à mai vient de photos datées. Taille de sa fleur et de sa feuille, et taille du limbe du petit mahot : relevées sur photo.
+- Change écorce : octobre et novembre selon le Parc national, avril à juillet selon Pl@ntTreeRun ; le modèle suit le Parc.
+- Bois de corail : fruit mûr rouge pourpre selon Mascarin, bleu noir selon le Cirad ; le modèle montre les deux.
+- Bois de Laurent Martin : queue des fleurs de 3 mm selon Mascarin, bien plus longue sur les photos ; le modèle suit les photos.
+- Mahot blanc : préoccupation mineure selon Mascarin, rare selon la base Dombeya.
+- Petit mahot : la page de Randopitons ne porte pas ce nom ; il vient de Pl@ntNet et de la base Dombeya. Une seule couleur de fleur par pied reste à confirmer.
+- Trois plantes du lot 2 sont médicinales : la fiche dit de demander l'avis d'un tisaneur, d'un pharmacien ou d'un médecin, et ne donne aucune préparation.
+
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
-- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge et l'ambaville sont les plus lourds.
+- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : 530 000 mesurés sur le mahot blanc).
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte, d'oiseau ni de liane.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces huit plantes.
-- La plantule des six arbustes est un modèle commun, pas celle de chaque espèce.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces quinze plantes.
+- La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Lot 2, forêt : bois de corail, bois de Laurent Martin, quinquina pays, mahot blanc, petit mahot, joli cœur, change écorce. Lot 3, bords de route et jardins des Hauts : arum, agapanthe, montbrétia, capucine, fuchsia, liane aurore. Lot 4, littoral : patate à Durand, manioc marron. L'hibiscus reste exclu (règle de KWélafé).
+Lot 3, bords de route et jardins des Hauts : arum, agapanthe, montbrétia, capucine, fuchsia, liane aurore. Lot 4, littoral : patate à Durand, manioc marron. L'hibiscus reste exclu (règle de KWélafé).
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 14 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les huit plantes, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node --test tests/kwfx-fleurs.test.cjs` : 20 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node tests/plante3d-fleurs-browser.cjs` : les quinze plantes, les fruits du lot 2, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
