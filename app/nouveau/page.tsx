@@ -7,7 +7,9 @@ import { COULEURS, SCENE_DEFAUT } from "@/lib/v2/scenes";
 import { nouveautes } from "@/lib/jeux/espace";
 import { sansDoublon } from "@/lib/formats";
 import BarreBasse from "@/components/v2/BarreBasse";
-import { Scene, Bande } from "@/components/v2/Scene";
+import Jetons from "@/components/v2/Jetons";
+import DefiDuJour from "@/components/v2/DefiDuJour";
+import { Scene } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
 import HeroIle from "@/components/v2/HeroIle";
 
@@ -42,6 +44,7 @@ export default async function AccueilV2() {
           <div className="v2-imm-haut">
             <Link href="/nouveau" className="v2-imm-marque" aria-label="Kwélafé, accueil">Kwélafé</Link>
             <div className="v2-imm-actions">
+              <Jetons />
               <Link href="/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
               <Link href="/nouveau/mon-espace" className="v2-imm-avatar" aria-label="Mon profil">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,6 +85,8 @@ export default async function AccueilV2() {
           </div>
         )}
 
+        <DefiDuJour />
+
         <div className="v2-imm-portes">
           {PORTES.map((p) => (
             <Link key={p.href} href={p.href} className={`v2-imm-porte v2-imm-${p.classe}`}>
@@ -100,8 +105,11 @@ export default async function AccueilV2() {
         </div>
       </section>
 
-      <Bande href="/gratuit" nom={zordi.titre} sous={zordi.eyebrow}
-        image="/kwelafe/bandeaux/bandeau-decouvrir.webp" couleur={COULEURS.brun} chargement="eager" />
+      <Link href={zordi.lien.href} className="kw-zordi">
+        <span className="kw-zordi-pico" aria-hidden="true">💡</span>
+        <span><b>ZORDI MI APRANN · {zordi.eyebrow.toUpperCase()}</b>
+        <p><strong>{zordi.titre}</strong> {zordi.question}</p></span>
+      </Link>
 
       {neufs.length > 0 && (
         <section className="v2-section">

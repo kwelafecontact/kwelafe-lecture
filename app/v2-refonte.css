@@ -675,3 +675,27 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .cc-texte small { color: var(--v2-doux); font-size: var(--t-s); }
 .cc-etape.faite a { background: color-mix(in srgb, var(--c) 12%, #fffefa); }
 .cc-etape.ici a { animation: ce-pouls 2s ease-in-out infinite; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent), var(--v2-ombre); }
+
+/* Jetons : série et letchis */
+.v2 .v2-jetons { display: flex; gap: 6px; }
+.v2 .v2-jeton { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 99px; background: rgba(255, 253, 245, .92); border: 1px solid #e9e0cb; font: 800 13px/1 inherit; font-style: normal; box-shadow: 0 2px 6px rgba(0, 0, 0, .1); }
+.v2 .v2-jeton-flamme { color: #c2410c; }
+.v2 .v2-jeton-letchi { color: #b3123d; }
+
+/* Défi du jour */
+.v2 .kw-defi { margin: var(--e3) var(--e3) 0; padding: var(--e3); border-radius: var(--r2); background: linear-gradient(135deg, #17442c, #0c7169); color: #fff; box-shadow: var(--v2-ombre); position: relative; overflow: hidden; }
+.v2 .kw-defi::before { content: "🌺"; position: absolute; right: -8px; top: -12px; font-size: 84px; opacity: .14; transform: rotate(14deg); }
+.v2 .kw-defi h2 { color: #fff; font-size: 19px; margin: 0 0 6px; }
+.v2 .kw-defi-ligne { display: flex; width: 100%; align-items: center; gap: 10px; padding: 11px 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .16); background: none; color: #fff; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.v2 .kw-defi-ligne:first-of-type { border-top: 0; }
+.v2 .kw-defi-coche { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .65); display: grid; place-items: center; flex: none; font-size: 14px; color: transparent; transition: .25s; }
+.v2 .kw-defi-ligne.fait .kw-defi-coche { background: #f6c84c; border-color: #f6c84c; color: #17442c; }
+.v2 .kw-defi-ligne.fait > span:not(.kw-defi-coche) { opacity: .75; text-decoration: line-through; }
+.v2 .kw-defi-ligne b { margin-left: auto; font-size: 13px; color: #ffe9a8; white-space: nowrap; }
+
+/* Zordi mi aprann */
+.v2 .kw-zordi { display: flex; gap: var(--e2); align-items: flex-start; margin: var(--e3) var(--e3) 0; padding: var(--e2) var(--e3); border-radius: var(--r2); background: #fff8e3; border: 1px solid #f0dfae; text-decoration: none; }
+.v2 .kw-zordi .kw-zordi-pico { font-size: 26px; }
+.v2 .kw-zordi b { display: block; font-size: 13px; color: #7a5600; letter-spacing: .08em; margin-bottom: 2px; }
+.v2 .kw-zordi p { font-size: 14.5px; line-height: 1.45; color: #5c4a12; margin: 0; }
+.v2 .kw-zordi strong { color: #4a3a00; }
