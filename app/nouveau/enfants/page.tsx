@@ -33,6 +33,8 @@ export default async function PortailEnfants() {
           </Link>
         } />
 
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="ce-mascotte-salue" src="/apprendre/mascotte/salue.webp" alt="" width={86} height={86} />
       <p className="ce-consigne"><b>Suis le chemin !</b> Touche un numéro sur la carte, ou une grande carte en dessous.</p>
 
       {/* La carte : quatre étapes, un chemin */}

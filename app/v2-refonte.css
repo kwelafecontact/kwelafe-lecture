@@ -786,3 +786,8 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .v2 .v2-creole { background: linear-gradient(180deg, #efe9f4, #f6f1e4 340px); }
 .v2 .v2-ile-portail { background: linear-gradient(180deg, #e6f0f2, #f6f1e4 340px); }
 .v2 .v2-lecture { background: linear-gradient(180deg, #f0ede1, #f6f1e4 300px); }
+
+/* La mascotte peinte */
+.v2 .kk-gros-img { width: 130px; height: 130px; object-fit: contain; animation: kk-pouls 1.6s infinite; }
+.v2 .ki-reussi img { width: 46px; height: 46px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
+.v2 .ce-mascotte-salue { float: right; margin: var(--e2) var(--e4) 0 0; animation: kk-flotte 3s ease-in-out infinite; }

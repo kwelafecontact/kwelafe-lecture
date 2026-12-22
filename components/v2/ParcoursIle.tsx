@@ -41,7 +41,8 @@ export default function ParcoursIle({ etapes }: { etapes: Etape[] }) {
         <div className="ki-corps">
           <p>{l.texte}</p>
           {reussie ? (
-            <p className="ki-reussi">✓ Étape réussie. {vue + 1 < etapes.length ? "La suivante t'attend sur la carte !" : "Tu as fait le tour de l'île !"}</p>
+            <p className="ki-reussi">{/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/apprendre/mascotte/applaudit.webp" alt="" width={46} height={46} />✓ Étape réussie. {vue + 1 < etapes.length ? "La suivante t'attend sur la carte !" : "Tu as fait le tour de l'île !"}</p>
           ) : (
             <div className="ki-quiz">
               <b>{l.question}</b>

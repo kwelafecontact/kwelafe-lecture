@@ -74,7 +74,7 @@ export default function CheminKreol({ unites }: { unites: UniteKreol[] }) {
         })}
       </ol>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="kk-mascotte" src="/apprendre/mascotte-detouree.webp" alt="" width={74} height={74} />
+      <img className="kk-mascotte" src="/apprendre/mascotte/encourage.webp" alt="" width={88} height={88} />
       {ouverte && <Lecon unite={ouverte} ferme={() => setOuverte(null)} gagne={() => gagneEtoile(ouverte)} />}
     </>
   );
@@ -98,7 +98,8 @@ function Lecon({ unite, ferme, gagne }: { unite: UniteKreol; ferme: () => void; 
         </div>
         {fini ? (
           <div className="kk-bravo">
-            <div className="kk-gros" aria-hidden="true">🐦</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="kk-gros-img" src="/apprendre/mascotte/applaudit.webp" alt="" width={130} height={130} />
             <h3>Zot lé for !</h3>
             <p>Une étoile de plus sur « {unite.titre} ».</p>
             <div className="kk-gains"><span>+1 ⭐</span><span>+3 🍒</span></div>
