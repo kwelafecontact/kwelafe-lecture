@@ -791,3 +791,6 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .v2 .kk-gros-img { width: 130px; height: 130px; object-fit: contain; animation: kk-pouls 1.6s infinite; }
 .v2 .ki-reussi img { width: 46px; height: 46px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
 .v2 .ce-mascotte-salue { float: right; margin: var(--e2) var(--e4) 0 0; animation: kk-flotte 3s ease-in-out infinite; }
+
+/* Le letchi peint, à la place de l'émoji */
+.v2 .kw-letchi { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -0.28em; display: inline-block; }

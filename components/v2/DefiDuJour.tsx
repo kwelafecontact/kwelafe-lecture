@@ -33,7 +33,7 @@ export default function DefiDuJour() {
           <button key={m.id} className={`kw-defi-ligne${fait ? " fait" : ""}`} onClick={() => faire(m.id)} aria-pressed={fait}>
             <span className="kw-defi-coche" aria-hidden="true">✓</span>
             <span>{m.texte}</span>
-            <b>{fait ? "✓" : "+5 🍒"}</b>
+            <b>{fait ? "✓" : <>+5 <img className="kw-letchi" src="/apprendre/letchi-ico.webp" alt="letchis" width={18} height={18} /></>}</b>
           </button>
         );
       })}

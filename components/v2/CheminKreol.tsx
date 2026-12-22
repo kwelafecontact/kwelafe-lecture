@@ -102,7 +102,7 @@ function Lecon({ unite, ferme, gagne }: { unite: UniteKreol; ferme: () => void; 
             <img className="kk-gros-img" src="/apprendre/mascotte/applaudit.webp" alt="" width={130} height={130} />
             <h3>Zot lé for !</h3>
             <p>Une étoile de plus sur « {unite.titre} ».</p>
-            <div className="kk-gains"><span>+1 ⭐</span><span>+3 🍒</span></div>
+            <div className="kk-gains"><span>+1 ⭐</span><span>+3 <img className="kw-letchi" src="/apprendre/letchi-ico.webp" alt="letchis" width={18} height={18} /></span></div>
             <button className="kk-valider" onClick={ferme}>Continuer</button>
           </div>
         ) : exo.type === "choix" ? (
