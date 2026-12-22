@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Interface : le contrôle d'interface</title>
+<style>
+  :root { color-scheme: dark; --fond: #0b0d12; --carte: #12161f; --trait: #283044; --texte: #f1f4fa; --doux: #aab4c8; --feu: #f0a82a; --braise: #ffd27a; --grave: #ff5a52; --corriger: #ffa030; --conseil: #ffe066; --bon: #5fd08a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 372px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06080c; display: grid; place-items: center; padding: 46px 0 10px; }
+  #socle { position: relative; border-radius: 10px; box-shadow: 0 0 0 3px #39425a, 0 0 0 9px #161b27, 0 14px 40px rgba(0, 0, 0, .6); background: #fff; overflow: hidden; }
+  #appareil { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #ecran { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+  #calque { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .boite { position: absolute; border-style: solid; border-radius: 4px; }
+  .boite.grave { border-color: var(--grave); background: rgba(255, 90, 82, .16); }
+  .boite.corriger { border-color: var(--corriger); background: rgba(255, 160, 48, .14); }
+  .boite.conseil { border-color: var(--conseil); background: rgba(255, 224, 102, .1); border-style: dashed; }
+  #calque.choix .boite { opacity: .12; } #calque.choix .boite.vu { opacity: 1; }
+  #titreFormat { position: absolute; left: 12px; top: 10px; padding: 5px 11px; border-radius: 999px; background: rgba(8, 10, 16, .82); font-weight: 700; font-size: 13.5px; z-index: 4; pointer-events: none; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 13px; margin: 14px 0 6px; color: var(--doux); font-weight: 700; }
+  p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  #bandeau { margin: 0 0 12px; padding: 10px 12px; border-radius: 11px; background: #221a0a; border: 1px solid #6a4c12; font-size: 14px; min-height: 62px; }
+  #bandeau b { display: block; color: var(--braise); font-size: 17px; }
+  #bandeau.bon { background: #0c2015; border-color: #1f6a3c; } #bandeau.bon b { color: var(--bon); }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button, select, input[type=text] { font: inherit; color: var(--texte); background: #1a2030; border: 1px solid var(--trait); border-radius: 11px; padding: 8px 8px; min-height: 44px; }
+  button { cursor: pointer; } button:active { transform: translateY(1px); }
+  button[aria-pressed="true"] { background: #5a3d08; border-color: var(--feu); color: #fff; }
+  select, input[type=text] { width: 100%; margin-top: 8px; }
+  details { margin-top: 8px; border: 1px solid var(--trait); border-radius: 11px; padding: 0 10px; } details[open] { padding-bottom: 10px; }
+  summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; } .aide { margin: 8px 0 0; color: var(--doux); font-size: 14px; }
+  .ligne { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: end; } .ligne input, .ligne button { margin-top: 8px; }
+  #constats { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  #constats button { width: 100%; text-align: left; display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 10px; font-size: 14px; line-height: 1.35; }
+  #constats i { width: 12px; height: 12px; border-radius: 50%; margin-top: 3px; } #constats .grave i { background: var(--grave); } #constats .corriger i { background: var(--corriger); } #constats .conseil i { background: var(--conseil); }
+  #constats small { display: block; color: var(--doux); font-size: 12px; }
+  #quatre { width: 100%; border-collapse: collapse; margin: 8px 0 0; font-size: 14px; } #quatre td { padding: 6px 4px; border-top: 1px solid var(--trait); } #quatre td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a0d14; border: 1px solid var(--trait); font-size: 14px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 14px; color: #9aa5ba; margin: 10px 0; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #080a10; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  @media (max-width: 760px), (orientation: portrait) { html, body { height: auto; min-height: 100%; } #app { display: block; height: auto; } #scene { position: sticky; top: 0; z-index: 5; height: 48vh; min-height: 260px; } #panneau { overflow: visible; border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><div id="socle"><div id="appareil"><iframe id="ecran" title="La page contrôlée, à la taille de l'appareil"></iframe><div id="calque"></div></div></div><div id="titreFormat"></div></div>
+  <div id="panneau">
+    <h1>Contrôle d'interface</h1>
+    <p class="intro">Un écran juste en paysage peut se chevaucher en portrait. Ce labo ouvre une page à la taille d'un iPhone ou d'un iPad, la mesure, et montre ce qui ne va pas.</p>
+    <p id="bandeau" aria-live="polite"></p>
+    <h2>La page</h2>
+    <div class="grille">
+      <button type="button" data-page="defauts" aria-pressed="true">Écran à défauts</button>
+      <button type="button" data-page="corrige" aria-pressed="false">Écran corrigé</button>
+    </div>
+    <details id="autres">
+      <summary>Une autre page</summary>
+      <select id="labos" aria-label="Un labo du Directeur"><option value="">Un labo du Directeur…</option></select>
+      <select id="jeux" aria-label="Un jeu du Studio" hidden><option value="">Un jeu du Studio…</option></select>
+      <div class="ligne"><input id="adresse" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="../dossier/index.html" aria-label="Adresse d'une autre page du même site"><button type="button" id="bOuvrir">Ouvrir</button></div>
+      <p class="aide" id="aideJeux">Les jeux du Studio se contrôlent depuis l'application Studio : cette copie n'a que les labos.</p>
+    </details>
+    <h2>L'appareil</h2>
+    <div class="grille" id="formats"></div>
+    <div class="grille" style="margin-top:12px">
+      <button type="button" id="bControler">Contrôler</button>
+      <button type="button" id="bQuatre">Les quatre formats</button>
+    </div>
+    <table id="quatre" hidden><tbody></tbody></table>
+    <h2 id="titreConstats" hidden>Ce que le contrôle a trouvé (touche une ligne pour la voir)</h2>
+    <ul id="constats"></ul>
+    <h2>Les réglages</h2>
+    <div class="grille">
+      <button type="button" data-support="web" aria-pressed="true">Jeu ou page web</button>
+      <button type="button" data-support="epub" aria-pressed="false">Livre (EPUB)</button>
+      <button type="button" id="bTout" aria-pressed="true">Toute la page</button>
+      <button type="button" id="bBoites" aria-pressed="true">Montrer les boîtes</button>
+      <button type="button" id="bFiger" aria-pressed="false">Figer la page</button>
+      <button type="button" id="bCopier">Copier le rapport</button>
+    </div>
+    <div id="etat">Ouverture de la page…</div>
+    <p id="repere">Le contrôle mesure des boîtes et des couleurs déclarées. Il ne lit pas ce qui est dessiné dans un canvas, ni un texte posé sur une photo : il ne remplace pas les captures d'écran. Une note de 100 dit qu'aucun défaut mesurable n'a été trouvé, pas que l'écran est beau. Le cadre n'a ni l'encoche ni le clavier d'un vrai téléphone. Non testé sur iPhone ni iPad.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script src="kwelafe-fx-interface.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, Q = new URLSearchParams(location.search), K = window.KwFX_INTERFACE;
+  var PAGES = { defauts: { nom: 'Écran à défauts', url: 'ecran-defauts.html' }, corrige: { nom: 'Écran corrigé', url: 'ecran-corrige.html' } };
+  /* les labos du Directeur : ils sont dans toutes les copies. Ceux qui savent attendre s'ouvrent à l'arrêt (?pause=1), les autres seront figés après le contrôle */
+  var LABOS = [['camera', 'Labo Caméra', '../kwfx-camera-labo/index.html?pause=1'], ['houle', 'Labo Mer et houle', '../kwfx-houle-labo/index.html?pause=1'], ['nuit', 'Labo Nuit péi', '../kwfx-nuit-labo/index.html?pause=1'], ['lave', 'Labo Volcan et lave', '../kwfx-lave-labo/index.html?pause=1'], ['vitre', 'Labo Vitre de l\'écran', '../kwfx-vitre-labo/index.html'], ['meteo', 'Labo Météo', '../kwfx-meteo-labo/index.html'], ['kaz', 'Labo des kaz', '../kwfx-kaz-labo/index.html'], ['ombres', 'Labo Ombres', '../kwfx-ombres-labo/index.html'], ['pierre', 'Labo Pierre', '../kwfx-pierre-labo/index.html'], ['kolam', 'Labo Kolam', '../kwfx-kolam-labo/index.html']];
+  LABOS.forEach(function (l) { PAGES['labo-' + l[0]] = { nom: l[1], url: l[2], lourd: true }; });
+  var FORMATS = K.formats();
+  var E = { pret: false, page: null, nom: '', url: '', format: FORMATS[0].id, support: 'web', tout: true, boites: true, fige: false, bilan: null, releve: null, quatre: null, choix: -1, erreur: null, charge: false, mesures: 0, jeux: 0 };
+  var ecran = $('ecran'), calque = $('calque');
+  function fmt() { return FORMATS.filter(function (f) { return f.id === E.format; })[0]; }
+  function attendre(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function fenetre() { try { var w = ecran.contentWindow; return w && w.document && w.location.href !== 'about:blank' ? w : null; } catch (e) { return null; } }
+
+  /* ---- l'appareil : un cadre à la taille du format, réduit pour tenir dans la scène ---- */
+  function taille() {
+    var f = fmt(), s = $('scene'), W = Math.max(120, (s.clientWidth || 640) - 28), H = Math.max(120, (s.clientHeight || 400) - 74), k = Math.min(W / f.l, H / f.h, 1);
+    $('socle').style.width = Math.round(f.l * k) + 'px'; $('socle').style.height = Math.round(f.h * k) + 'px';
+    $('appareil').style.width = f.l + 'px'; $('appareil').style.height = f.h + 'px'; $('appareil').style.transform = 'scale(' + k + ')'; E.echelle = k;
+    calque.style.setProperty('--trait', (2 / k).toFixed(2) + 'px'); Array.prototype.forEach.call(calque.children, function (b) { b.style.borderWidth = (2 / k).toFixed(2) + 'px'; });
+    $('titreFormat').textContent = f.court + ' · ' + f.l + ' × ' + f.h + (E.bilan ? ' · ' + E.bilan.note + ' sur 100' : '');
+  }
+  /* ---- figer la page contrôlée : ses animations attendent. La page se fige toute seule quand le labo n'est plus à l'écran ---- */
+  var horsEcran = false;
+  function geler(oui) {
+    var w = fenetre(); if (!w) return;
+    try {
+      if (oui && !w.__kwGel) { var vrai = w.requestAnimationFrame.bind(w), file = []; w.__kwGel = { vrai: vrai, file: file }; w.requestAnimationFrame = function (f) { file.push(f); return 0; }; }
+      else if (!oui && w.__kwGel) { var g = w.__kwGel; w.requestAnimationFrame = g.vrai; delete w.__kwGel; g.file.splice(0).forEach(function (f) { g.vrai(f); }); }
+    } catch (e) {}
+  }
+  function majGel() { geler(E.fige || horsEcran); }
+  (function () { var der = performance.now(); (function bat(t) { der = performance.now(); requestAnimationFrame(bat); })(); setInterval(function () { var h = performance.now() - der > 1600 || document.hidden; if (h !== horsEcran) { horsEcran = h; majGel(); } }, 800); })();
+
+  /* ---- ouvrir une page ---- */
+  function ouvrir(id, o) {
+    o = o || {}; var P = PAGES[id], url = P ? P.url : String(id || '').trim(); if (!url) return Promise.resolve(etat());
+    if (!P && (/^\/\//.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && url.indexOf(location.origin + '/') !== 0))) { E.erreur = 'Cette adresse est sur un autre site : le contrôle ne lit que les pages de ce site.'; E.bilan = null; calque.textContent = ''; majPanneau(); return Promise.resolve(etat()); }
+    E.page = P ? id : o.page || 'autre'; E.nom = P ? P.nom : o.nom || url; E.url = url; E.erreur = null; E.bilan = null; E.releve = null; E.quatre = null; E.choix = -1; E.charge = false; calque.textContent = ''; majBoutons(); majPanneau();
+    return fetch(url, { cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }).then(function (la) {
+      if (!la) { E.charge = false; ecran.src = 'about:blank'; E.erreur = 'Cette page n\'est pas dans cette copie du Directeur. Les jeux se contrôlent depuis l\'application Studio.'; majPanneau(); return etat(); }
+      return new Promise(function (ok) { var fini = false, t = setTimeout(function () { if (!fini) { fini = true; ok(); } }, 20000); ecran.onload = function () { if (!fini) { fini = true; clearTimeout(t); ok(); } }; ecran.src = url; })
+        .then(function () { E.charge = true; brancher(); return attendre((P && P.lourd) || o.lourd ? 1600 : 500); }).then(function () { return controler(); });
+    });
+  }
+  function brancher() { var w = fenetre(); if (!w) return; try { w.addEventListener('scroll', dessinerBoites, { passive: true }); } catch (e) {} majGel(); }
+
+  /* ---- mesurer ---- */
+  function mesurer() {
+    var w = fenetre(); if (!w) return null;
+    var R; try { R = K.relever(w.document, w, { tout: E.tout }); } catch (e) { E.erreur = 'La page ne se laisse pas lire (' + String(e && e.message || e).slice(0, 80) + ').'; return null; }
+    return { releve: R, bilan: K.controler(R, { support: E.support }) };
+  }
+  function controler() {
+    if (!E.charge) return etat(); var m = mesurer(); if (m) { E.releve = m.releve; E.bilan = m.bilan; E.erreur = null; E.mesures++; zonesEls().forEach(function (z) { if (!z.__kwSuivi) { z.__kwSuivi = true; z.addEventListener('scroll', dessinerBoites, { passive: true }); } }); } E.choix = -1; taille(); dessinerBoites(); majPanneau(); return etat();
+  }
+  function format(id) {
+    if (!FORMATS.some(function (f) { return f.id === id; })) return Promise.resolve(etat()); E.format = id; E.bilan = null; E.choix = -1; calque.textContent = ''; taille(); majBoutons();
+    return attendre(350).then(function () { return controler(); });
+  }
+  /* les quatre formats, l'un après l'autre ; on revient au format de départ */
+  function quatre() {
+    var depart = E.format, liste = [], i = 0; if (!E.charge) return Promise.resolve([]);
+    function suivant() { if (i >= FORMATS.length) { E.quatre = liste; return format(depart).then(function () { majPanneau(); return liste; }); } var f = FORMATS[i++]; return format(f.id).then(function () { if (E.bilan) liste.push({ format: f, bilan: E.bilan }); return suivant(); }); }
+    return suivant();
+  }
+  function rapport() { var l = E.quatre && E.quatre.length ? E.quatre : E.bilan ? [{ format: fmt(), bilan: E.bilan }] : []; return K.rapport(l, E.nom + (E.support === 'epub' ? ' (règles d\'un livre)' : '')); }
+
+  /* ---- les boîtes : ce que le contrôle montre du doigt ---- */
+  /* une boîte se dessine là où son élément est maintenant : la page a pu défiler, et sa zone aussi (un panneau, une liste) */
+  function zonesEls() { return (E.releve && E.releve.zonesEls) || []; }
+  function dessinerBoites() {
+    calque.textContent = ''; calque.classList.toggle('choix', E.choix >= 0); if (!E.boites || !E.bilan) return;
+    var w = fenetre(), dy = E.bilan.page && w ? (w.scrollY || 0) : 0, ep = (2 / (E.echelle || 1)).toFixed(2) + 'px', Z = zonesEls(), f = fmt();
+    E.bilan.constats.forEach(function (c, i) { c.boites.forEach(function (b) {
+      var z = b[5] >= 0 ? Z[b[5]] : null, x = b[0], y = b[1] - (b[4] ? 0 : dy) - (z ? z.scrollTop : 0), l = b[2], h = b[3];
+      if (z) { var q = z.getBoundingClientRect(), x2 = Math.min(x + l, q.right), y2 = Math.min(y + h, q.bottom); x = Math.max(x, q.left); y = Math.max(y, q.top); l = x2 - x; h = y2 - y; if (l < 2 || h < 2) return; }   /* sortie de sa zone : elle ne se voit pas */
+      if (y > f.h || y + h < 0) return;
+      var d = document.createElement('div'); d.className = 'boite ' + c.gravite + (i === E.choix ? ' vu' : ''); d.style.left = (x - 2) + 'px'; d.style.top = (y - 2) + 'px'; d.style.width = (l + 4) + 'px'; d.style.height = (h + 4) + 'px'; d.style.borderWidth = ep; calque.appendChild(d); }); });
+  }
+  function montrer(i) {
+    E.choix = E.choix === i ? -1 : i; var c = E.bilan && E.bilan.constats[E.choix], w = fenetre(), Z = zonesEls();
+    if (c && c.boites.length && w) { var bb = c.boites.filter(function (x) { return !x[4]; })[0];
+      if (bb) { try { var z = bb[5] >= 0 ? Z[bb[5]] : null; if (z) { var q = z.getBoundingClientRect(); z.scrollTop = Math.max(0, bb[1] - (E.bilan.page ? w.scrollY || 0 : 0) - q.top - z.clientHeight * 0.35); } else if (E.bilan.page) w.scrollTo(0, Math.max(0, bb[1] - fmt().h * 0.35)); } catch (e) {} } }
+    dessinerBoites(); Array.prototype.forEach.call($('constats').children, function (li, k) { li.firstChild.setAttribute('aria-pressed', String(k === E.choix)); });
+  }
+
+  /* ---- le panneau ---- */
+  var MOTS = { grave: 'Grave', corriger: 'À corriger', conseil: 'Conseil' };
+  function phrase(B) { return B.constats.length ? B.compte.grave + ' grave' + (B.compte.grave > 1 ? 's' : '') + ', ' + B.compte.corriger + ' à corriger, ' + B.compte.conseil + ' conseil' + (B.compte.conseil > 1 ? 's' : '') : 'rien à signaler'; }
+  function majPanneau() {
+    var b = $('bandeau'), B = E.bilan, f = fmt(), ul = $('constats'); b.textContent = ''; b.className = ''; ul.textContent = '';
+    var t = document.createElement('b');
+    if (E.erreur) { t.textContent = 'Page non lue'; b.append(t, document.createTextNode(E.erreur)); $('etat').textContent = E.erreur; $('titreConstats').hidden = true; $('quatre').hidden = true; $('code').textContent = code(); return; }
+    if (!B) { t.textContent = E.nom || 'Contrôle d\'interface'; b.append(t, document.createTextNode('Ouverture de la page…')); $('etat').textContent = 'Ouverture de la page…'; $('titreConstats').hidden = true; return; }
+    t.textContent = B.note + ' sur 100'; b.append(t, document.createTextNode(f.nom + ' : ' + phrase(B) + '.')); if (!B.constats.length && !B.vide) b.className = 'bon';
+    $('etat').textContent = E.nom + '\n' + B.cibles + ' bouton' + (B.cibles > 1 ? 's' : '') + ' ou lien' + (B.cibles > 1 ? 's' : '') + ', ' + B.textes + ' texte' + (B.textes > 1 ? 's' : '') + ' lus' + (B.page ? ' sur ' + B.ecrans + ' écran' + (B.ecrans > 1 ? 's' : '') + ' de haut' : B.defile.y ? ' (le premier écran seulement)' : '') + (B.zones ? ', ' + B.zones + ' zone' + (B.zones > 1 ? 's' : '') + ' qui défile' + (B.zones > 1 ? 'nt' : '') + (B.tout ? ' lue' + (B.zones > 1 ? 's' : '') + ' en entier' : '') : '') + '.'
+      + (B.vide ? '\nRien de mesurable : l\'écran est sans doute dessiné dans un canvas.' : B.toiles ? '\n' + B.toiles + ' canvas dans la page : ce qui y est dessiné n\'est pas lu.' : '') + (E.support === 'epub' ? '\nRègles d\'un livre : rien à moins de 24 px des bords.' : '');
+    $('titreConstats').hidden = !B.constats.length;
+    B.constats.forEach(function (c, i) { var li = document.createElement('li'), bt = document.createElement('button'), pt = document.createElement('i'), tx = document.createElement('span'), sm = document.createElement('small'); li.className = c.gravite; bt.type = 'button'; bt.setAttribute('aria-pressed', 'false'); sm.textContent = MOTS[c.gravite]; tx.append(sm, document.createTextNode(c.texte)); bt.append(pt, tx); bt.addEventListener('click', function () { montrer(i); }); li.appendChild(bt); ul.appendChild(li); });
+    var tb = $('quatre'); tb.hidden = !(E.quatre && E.quatre.length); if (!tb.hidden) { var corps = tb.tBodies[0]; corps.textContent = ''; E.quatre.forEach(function (r) { var tr = document.createElement('tr'), a = document.createElement('td'), d = document.createElement('td'); a.textContent = r.format.nom + ' : ' + phrase(r.bilan); d.textContent = r.bilan.note + ' / 100'; d.style.color = r.bilan.compte.grave ? 'var(--grave)' : r.bilan.constats.length ? 'var(--corriger)' : 'var(--bon)'; tr.append(a, d); corps.appendChild(tr); }); }
+    $('code').textContent = code(); taille();
+  }
+  function code() { return '// kwelafe-fx-interface.js chargé (option « interface » du Cœur)\n// dans le jeu, ou depuis un outil qui l\'ouvre dans un cadre de ' + fmt().l + ' × ' + fmt().h + ' :\nconst R = KwFX_INTERFACE.relever(document, window, { tout: ' + E.tout + ' });\nconst B = KwFX_INTERFACE.controler(R, { support: \'' + E.support + '\' });\nconsole.log(B.note, B.constats.map(c => c.gravite + \' : \' + c.texte));\n// à refaire dans les quatre formats : KwFX_INTERFACE.formats()'; }
+  function majBoutons() {
+    document.querySelectorAll('[data-page]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.page === E.page)); });
+    document.querySelectorAll('[data-format]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.format === E.format)); });
+    document.querySelectorAll('[data-support]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.support === E.support)); });
+    $('bTout').setAttribute('aria-pressed', String(E.tout)); $('bBoites').setAttribute('aria-pressed', String(E.boites)); $('bFiger').setAttribute('aria-pressed', String(E.fige));
+    if (E.page && E.page !== 'defauts' && E.page !== 'corrige') $('autres').open = true;
+    $('labos').value = E.page && E.page.indexOf('labo-') === 0 ? E.page : ''; if (E.page !== 'jeu') $('jeux').value = ''; else if (E.url) $('jeux').value = E.url;
+  }
+  function etat() { var B = E.bilan; return { pret: E.pret, page: E.page, nom: E.nom, url: E.url, format: E.format, support: E.support, tout: E.tout, boites: E.boites, fige: E.fige, gele: !!(fenetre() && fenetre().__kwGel), charge: E.charge, erreur: E.erreur, echelle: E.echelle, mesures: E.mesures, jeux: E.jeux, choix: E.choix, note: B ? B.note : null, compte: B ? B.compte : null, cibles: B ? B.cibles : 0, textes: B ? B.textes : 0, ecrans: B ? B.ecrans : 0, zones: B ? B.zones : 0, vide: B ? B.vide : null, codes: B ? B.constats.map(function (c) { return c.gravite + ':' + c.code; }) : [], constats: B ? B.constats.map(function (c) { return { code: c.code, gravite: c.gravite, texte: c.texte, boites: c.boites }; }) : [], boitesDessinees: calque.children.length, quatre: E.quatre ? E.quatre.map(function (r) { return { format: r.format.id, note: r.bilan.note, compte: r.bilan.compte }; }) : null }; }
+
+  /* ---- les commandes ---- */
+  FORMATS.forEach(function (f) { var b = document.createElement('button'); b.type = 'button'; b.dataset.format = f.id; b.textContent = f.court; b.addEventListener('click', function () { E.quatre = null; format(f.id); }); $('formats').appendChild(b); });
+  LABOS.forEach(function (l) { var o = document.createElement('option'); o.value = 'labo-' + l[0]; o.textContent = l[1]; $('labos').appendChild(o); });
+  document.querySelectorAll('[data-page]').forEach(function (b) { b.addEventListener('click', function () { ouvrir(b.dataset.page); }); });
+  $('labos').addEventListener('change', function (e) { if (e.target.value) ouvrir(e.target.value); });
+  $('jeux').addEventListener('change', function (e) { var v = e.target.value, n = e.target.options[e.target.selectedIndex].textContent; if (v) { ouvrir(v, { page: 'jeu', nom: n, lourd: true }); e.target.value = v; } });
+  $('bOuvrir').addEventListener('click', function () { var v = $('adresse').value.trim(); if (v) ouvrir(v); });
+  $('adresse').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('bOuvrir').click(); });
+  document.querySelectorAll('[data-support]').forEach(function (b) { b.addEventListener('click', function () { support(b.dataset.support); }); });
+  function support(v) { E.support = v === 'epub' ? 'epub' : 'web'; E.quatre = null; majBoutons(); return controler(); }
+  $('bControler').addEventListener('click', function () { E.quatre = null; controler(); });
+  $('bQuatre').addEventListener('click', function () { var b = $('bQuatre'); b.disabled = true; b.textContent = 'Contrôle en cours…'; quatre().then(function () { b.disabled = false; b.textContent = 'Les quatre formats'; }); });
+  $('bTout').addEventListener('click', function () { E.tout = !E.tout; E.quatre = null; majBoutons(); controler(); });
+  $('bBoites').addEventListener('click', function () { E.boites = !E.boites; majBoutons(); dessinerBoites(); });
+  $('bFiger').addEventListener('click', function () { E.fige = !E.fige; majGel(); majBoutons(); });
+  $('bCopier').addEventListener('click', function () { var b = $('bCopier'), t = rapport(); function dit(m) { b.textContent = m; setTimeout(function () { b.textContent = 'Copier le rapport'; }, 1800); } try { navigator.clipboard.writeText(t).then(function () { dit('Rapport copié'); }, function () { dit('Copie refusée'); }); } catch (e) { dit('Copie refusée'); } });
+  new ResizeObserver(function () { taille(); dessinerBoites(); }).observe($('scene'));
+  /* les jeux du Studio : leur liste n'existe que dans l'application Studio (pas dans l'artefact, qui n'a que les labos).
+     On la cherche à côté du labo, puis à la racine du Studio quand le labo est ouvert depuis la copie du Directeur (directeur-v1/). */
+  (function chercher(bases) {
+    var base = bases.shift(); if (!base) { E.jeux = 0; return; }
+    var s = document.createElement('script'); s.src = base + 'banc-' + 'appareil/liste.js';
+    s.onload = function () { var J = window.KW_BANC_JEUX || []; J.forEach(function (j) { var o = document.createElement('option'); o.value = base + j.d + '/index.html'; o.textContent = j.t; $('jeux').appendChild(o); }); E.jeux = J.length; E.baseJeux = base; $('jeux').hidden = !J.length; $('aideJeux').hidden = !!J.length; };
+    s.onerror = function () { s.remove(); chercher(bases); }; document.head.appendChild(s);
+  })(['../', '../../../jeux/']);
+
+  if (FORMATS.some(function (f) { return f.id === Q.get('format'); })) E.format = Q.get('format'); if (Q.get('support') === 'epub') E.support = 'epub'; if (Q.get('tout') === '0') E.tout = false;
+  taille(); majBoutons();
+  window.KwInterfaceLabo = { pret: function () { return E.pret; }, ouvrir: ouvrir, format: format, support: support, controler: controler, quatre: quatre, etat: etat, rapport: rapport, montrer: montrer, figer: function (v) { E.fige = !!v; majGel(); majBoutons(); }, boites: function (v) { E.boites = !!v; majBoutons(); dessinerBoites(); }, tout: function (v) { E.tout = !!v; majBoutons(); return controler(); }, pages: function () { return Object.keys(PAGES); }, formats: function () { return FORMATS.map(function (f) { return f.id; }); } };
+  ouvrir(PAGES[Q.get('page')] ? Q.get('page') : 'defauts').then(function () { E.pret = true; });
+})();
+</script>
+</body>
+</html>

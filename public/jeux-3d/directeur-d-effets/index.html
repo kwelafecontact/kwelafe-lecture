@@ -2312,6 +2312,54 @@ C.secousse(0.5);                                  // un choc dans le jeu (0,3 au
   </script>
 </section>
 
+<section class="band" id="interface">
+  <h2>Contrôle d’interface : l’écran tient-il sur un téléphone ?</h2>
+  <p class="sous">Un écran juste en paysage peut se chevaucher en portrait. Le module <code>KwFX_INTERFACE</code> ouvre une page à la taille d’un iPhone ou d’un iPad, relève ses boutons et ses textes, et dit ce qui ne va pas : éléments qui se chevauchent, boutons trop petits ou collés au bord, texte trop petit, peu lisible ou coupé, page qui déborde. Chaque défaut est montré sur l’écran. Il mesure des boîtes et des couleurs déclarées : il ne lit pas ce qui est dessiné dans un canvas et ne remplace pas les captures d’écran. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-int-p="defauts">Écran à défauts</button>
+    <button class="b" type="button" data-int-p="corrige">Écran corrigé</button>
+    <button class="b" type="button" data-int-f="iphone-portrait">iPhone portrait</button>
+    <button class="b" type="button" data-int-f="iphone-paysage">iPhone paysage</button>
+    <button class="b" type="button" data-int-f="ipad-portrait">iPad portrait</button>
+    <button class="b" type="button" data-int-f="ipad-paysage">iPad paysage</button>
+    <button class="b" type="button" id="intQuatre">Les quatre formats</button>
+    <button class="b" type="button" id="intLivre">Règles d’un livre (EPUB)</button>
+    <button class="b" type="button" id="intRapport">Copier le rapport</button>
+    <span id="intEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="interfaceCadre" data-src="jeux/kwfx-interface-labo/index.html" title="Labo du contrôle d’interface" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b0d12"></iframe>
+  <p class="sous"><a href="jeux/kwfx-interface-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-INTERFACE.md">Mode d’emploi et limites</a></p>
+  <pre id="interfaceCode">// kwelafe-fx-interface.js chargé (option « interface » du Cœur)
+// dans le jeu, ou depuis un outil qui l'ouvre dans un cadre à la taille d'un iPhone :
+const R = KwFX_INTERFACE.relever(document, window, { tout: true });   // les boutons et les textes de la page, écran par écran
+const B = KwFX_INTERFACE.controler(R, { support: 'web' });            // 'epub' : rien à moins de 24 px des bords
+console.log(B.note, B.constats.map(c => c.gravite + ' : ' + c.texte));
+// à refaire dans les quatre formats : KwFX_INTERFACE.formats()   (iPhone et iPad, portrait et paysage)</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('interfaceCadre'), et = document.getElementById('intEtat'), bl = document.getElementById('intLivre'), bq = document.getElementById('intQuatre'), br = document.getElementById('intRapport');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwInterfaceLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), c = e.compte;
+      et.textContent = e.erreur ? e.erreur : e.note == null ? 'Contrôle en cours…' : e.nom + ' · ' + e.note + ' sur 100' + (c ? ' · ' + c.grave + ' grave' + (c.grave > 1 ? 's' : '') + ', ' + c.corriger + ' à corriger, ' + c.conseil + ' conseil' + (c.conseil > 1 ? 's' : '') : '') + (e.support === 'epub' ? ' · règles d’un livre' : '') + ' (boîtes mesurées, pas le canvas)';
+      document.querySelectorAll('#interface [data-int-p]').forEach(function (x) { x.classList.toggle('ok', x.dataset.intP === e.page); });
+      document.querySelectorAll('#interface [data-int-f]').forEach(function (x) { x.classList.toggle('bl', x.dataset.intF === e.format); });
+      bl.classList.toggle('ok', e.support === 'epub');
+    }
+    function apres(p) { if (p && p.then) p.then(dire, dire); else setTimeout(dire, 400); }
+    document.querySelectorAll('#interface [data-int-p]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } et.textContent = 'Contrôle en cours…'; apres(L.ouvrir(b.dataset.intP)); }); });
+    document.querySelectorAll('#interface [data-int-f]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } apres(L.format(b.dataset.intF)); }); });
+    bq.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } et.textContent = 'Contrôle des quatre formats…'; L.quatre().then(function (l) { dire(); if (l && l.length) et.textContent = l.map(function (r) { return r.format.court + ' : ' + r.bilan.note; }).join(' · ') + ' (sur 100)'; }); });
+    bl.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.support(L.etat().support === 'epub' ? 'web' : 'epub'); setTimeout(dire, 200); });
+    br.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var t = L.rapport(); function dit(m) { br.textContent = m; setTimeout(function () { br.textContent = 'Copier le rapport'; }, 1800); } try { navigator.clipboard.writeText(t).then(function () { dit('Rapport copié'); }, function () { dit('Copie refusée'); }); } catch (e) { dit('Copie refusée'); } });
+    window.KwDirecteurInterface = { labo: labo, dire: dire };
+    fr.addEventListener('load', function () { var n = 0, t = setInterval(function () { if (labo() || ++n > 60) { clearInterval(t); dire(); } }, 500); });
+  })();
+  </script>
+</section>
+
+
 
 
 <section class="band" id="sansjs">
@@ -13055,7 +13103,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
