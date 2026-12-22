@@ -10,6 +10,8 @@ Labo3D.atelier('manioc',{mur:0xf6f0e0,bande:0xa88a4a,n:6,build:function(K){
   var s3=table(3),s4=table(4);
   var ba3=K.bol(s3,0,1.2),pe3=K.morceaux({x:s3,z:0,y:.4,rx:.7,rz:.7,n:20,geo:'cube',s:.14,col:0xf6f0e0,seed:96,pile:.3}),e4=K.etiq('',s3,3.0,.6,4.6,.5);
   var li4=K.bol(s4,0,1.0),e5=K.etiq('',s4,3.0,.6,4.6,.5);
+  K.geste(rac,1,'Ra',5,'Râper la racine dans la simulation');K.geste(jus,1,'Pr',5,'Presser la pulpe');K.geste(fo,3,'Du',5,'Poursuivre la cuisson simulée');
+  rac.add(L3.cyl(.22,.22,.035,M(0xf1e8d2,{r:.9}),0,.69,0,20));
   return{maj:function(v){
     pe3.set(Math.round(c(.3+v.Pl/100*.5+v.Tm/100*.2)*20),K.mix([200,180,150],[246,240,224],c((v.Pl+v.Tm)/200)),1);e4.set('peau retirée '+v.Pl+' % · trempage '+v.Tm+' %');e5.set('goût '+v.Gt+' % · recette '+v.Rc+' %');
     pl.set(Math.round(c(v.Ra/100)*60),null,1);jus.scale.setScalar(.3+c(v.Pr/100)*.9);e0.set('râpé '+v.Ra+' % · pressé '+v.Pr+' % · lavé '+v.La+' %');

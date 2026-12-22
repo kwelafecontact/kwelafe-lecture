@@ -11,8 +11,12 @@ Labo3D.atelier('bibasse',{mur:0xfaf0d6,bande:0xd9902a,n:6,build:function(K){
   var z3=K.sx(3),z4=K.sx(4);K.planche(z3,0,3.8,2.2);K.planche(z4,0,3.8,2.2);
   var zg=K.morceaux({x:z3,z:0,y:.4,rx:1.1,rz:.6,n:24,geo:'sphere',s:.12,col:0xe0a030,seed:211,pile:.3}),ze4=K.etiq('',z3,3.0,.6,4.2,.5);
   var zh=K.morceaux({x:z4,z:0,y:.4,rx:1.1,rz:.6,n:12,geo:'cube',s:.14,col:0xd09030,seed:212,plat:true,eps:.02}),ze5=K.etiq('',z4,3.0,.6,4.2,.5);
+  var sample=K.group(K.sx(0)+.65,.42,.8);
+  for(var i=0;i<5;i++){var x=(i%3)*.27-.28,z=Math.floor(i/3)*.29;K.ell(sample,x,.1,z,.17,.22,.16,0xe4a244);K.ell(sample,x,-.075,z,.055,.025,.055,0x754b25)}
+  var leaf=K.ell(sample,-.25,.04,-.35,.18,.025,.46,0x527340);leaf.rotation.y=.6;
+  K.inspect(sample,1,'Bibasse : fruit jaune orangé, légèrement duveteux, avec de gros noyaux bruns.');K.geste(bo.g,1,'Dn',10,'Retirer davantage de noyaux');K.geste(vin.g,2,'Vi',5,'Modifier la part de vinaigre dans le modèle');K.inspect(jars[1].g,6,'Bocal de pickles de bibasse.');
   return{maj:function(v){
-    zg.set(Math.round(c((Zq+Zu)/100)*20)+4,null,1);ze4.set('sucre '+v.Zu+' % · citron '+v.Zj+' %');zh.set(Math.round(c((Zb+Zf)/100)*20)+4,null,1);ze5.set('pots ébouillantés '+v.Zb+' % · fermés vite '+v.Zf+' %');
+    zg.set(Math.round(c((v.Zq+v.Zu)/100)*20)+4,null,1);ze4.set('sucre '+v.Zu+' % · citron '+v.Zj+' %');zh.set(Math.round(c((v.Zb+v.Zf)/100)*20)+4,null,1);ze5.set('pots ébouillantés '+v.Zb+' % · fermés vite '+v.Zf+' %');
     var m=c((v.Ma-1)/9);fru.set(Math.round(14+m*20),K.mix([160,190,70],[240,150,40],m),1);bo.set(.1+c(v.Mo/10)*.35,[240,170,60]);noy.set(Math.round((1-v.Dn/100)*10),null,1);e0.set('maturité '+v.Ma+' · noyaux retirés '+v.Dn+' %');
     cu.set(.5,K.mix([230,210,170],[240,180,70],c(v.Vi/60)));cu.bulles=0;sal.set(Math.round(v.Se/8*50),null,1);vin.set(.15+c(v.Vi/60)*.7,[245,235,190]);e1.set('sel '+String(v.Se).replace('.',',')+' % · vinaigre '+v.Vi+' % · '+v.Ti+' min');
     ep[0].set(Math.round(v.Cu/5),null,1);ep[1].set(Math.round(v.Gi/5),null,1);ep[2].set(Math.round(v.Pi/5),null,1);po.set(.7,K.mix([240,230,190],[240,170,40],c(v.Cu/100)));e2.set('épices · pots à '+v.St+' %');

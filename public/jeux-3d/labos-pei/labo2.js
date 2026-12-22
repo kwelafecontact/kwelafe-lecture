@@ -101,6 +101,8 @@ L.annoter=function(){
     var z=[];b.querySelectorAll('.z').forEach(function(q){z.push({a:parseFloat(q.style.left)||0,w:parseFloat(q.style.width)||0,k:(q.className.split(' ')[1]||'ok')})});
     rows.push({n:(t.firstChild?t.firstChild.textContent:'').trim(),v:sp?sp.textContent:'',p:parseFloat(cur.style.left)||0,z:z})});
   if(!rows.length||o.w<300)return;
+  /* scène illustrée sur écran étroit : on laisse l'illustration visible, les mesures restent dans le volet */
+  if(L.illustre&&o.w<560){L.__liensZone=null;return}
   rows=rows.slice(0,4);var c=o.c,w=o.w,h=o.h,rh=32,ph=rows.length*rh+22,haut=w>=560,pw=haut?Math.min(300,w-440):Math.min(w-150,400),x=haut?w-pw-12:12,y=haut?76:h-ph-14;if(pw<200)return;
   c.save();c.fillStyle='rgba(12,26,22,.78)';L.rr(c,x,y,pw,ph,12);c.fill();
   c.fillStyle='#e9c46a';c.font='700 11px system-ui,sans-serif';c.textAlign='left';c.fillText('MESURES · vert = zone cible',x+12,y+15);

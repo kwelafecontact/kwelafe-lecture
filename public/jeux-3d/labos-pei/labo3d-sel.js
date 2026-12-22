@@ -99,9 +99,13 @@ function maj(S,dt,t){
   var pos=mer.geometry.attributes.position;for(var v=0;v<pos.count;v++){pos.setZ(v,Math.sin(pos.getX(v)*.5+t*1.2)*.06+Math.cos(pos.getY(v)*.7+t)*.05)}pos.needsUpdate=true;
 }
 
+// Littoral basaltique de Saint-Leu : roche sombre, bord salin et écume.
+sol.material.map=L3.sol('#484b48','rgba(16,18,18,.4)');sol.material.map.wrapS=sol.material.map.wrapT=T.RepeatWrapping;sol.material.map.repeat.set(6,3);plage.material.map=L3.sol('#55544f','rgba(25,27,26,.35)');plage.material.color.setHex(0xb8b8b2);
+var rockR=L3.graine(92),rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),M(0x444745,{r:1}),90),rmat=new T.Matrix4(),rq=new T.Quaternion(),rp=new T.Vector3(),rs=new T.Vector3();for(var i=0;i<90;i++){rp.set(-8+rockR()*18,.01,2.8+rockR()*1.5);rs.set(.18+rockR()*.38,.12+rockR()*.23,.2+rockR()*.4);rq.setFromAxisAngle(new T.Vector3(0,1,0),rockR()*6);rmat.compose(rp,rq,rs);rocks.setMatrixAt(i,rmat)}sc.add(rocks);
+var rake=new T.Group();rake.position.set(xb(NB-1)+1.4,.15,1.55);sc.add(rake);rake.add(L3.boite(1,.08,.28,M(0x8b6c48),0,.12,0));var handle=L3.cyl(.035,.035,1.8,M(0x8b6c48),0,.85,.25,10);handle.rotation.x=.45;rake.add(handle);rake.userData.kwGesture={stage:null,texte:'Râteau du saunier : ramasser les cristaux de sel dans le bassin de récolte.'};
 return{
   maj:maj,nuages:[gouttes,pluie,vent,fleur,buee],
-  cibles:[pompe,conduite,cristal],
+  cibles:[rake,pompe,conduite,cristal],
   vue:{fond:'linear-gradient(#bfe3f0 0%,#e9efe0 60%,#f1e6b8 100%)',az:.12,el:.42,larg:13,haut:7.2,cible:[.2,2.3,.8],azMin:-.8,azMax:.8}
 };
 };

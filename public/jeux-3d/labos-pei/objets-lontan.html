@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Objets lontan en 3D · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
+<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Objets lontan<small id="sous">Comprendre comment ils fonctionnent</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab">
+<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button></nav>
+<div class="volet on" id="v1">
+<h2 id="titre">Objets lontan</h2>
+<p class="doux">Choisis un objet d’autrefois. Fais-le tourner du doigt, écarte ses pièces avec le curseur « Éclaté », touche une pièce pour savoir à quoi elle sert.</p>
+<div class="etapes" id="objets"></div>
+<div class="carte on" id="info" style="padding:10px;margin:8px 0"><b>Touche une pièce</b> pour savoir à quoi elle sert.</div>
+<div id="vue"></div>
+<div class="ligne"><button class="btn" id="tg" aria-label="Tourner vers la gauche">⟲ Tourner</button><button class="btn" id="td" aria-label="Tourner vers la droite">Tourner ⟳</button><button class="btn" id="tr">Vue de départ</button></div>
+<h2>Essayer</h2><div id="ctl"></div>
+<h2>Ce qui se passe</h2><div id="jauges"></div>
+</div>
+<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pqo"></div><div id="pq"></div><p class="src">Modèle pédagogique simplifié. Chaque fait porte sa source ou la mention « repère à valider ». Les objets sont des modèles généraux inspirés de la liste de l’exposition Objets lontan du Département de La Réunion (Mascarin) : à comparer avec de vrais objets et à faire relire par des collectionneurs.</p></div>
+</aside></main>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="objets-lontan.js"></script><script type="module" src="objets-lontan-webgl.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+
+</body></html>

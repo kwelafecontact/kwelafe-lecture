@@ -18,6 +18,8 @@ build:function(K){
   var jar=K.bocal(K.sx(5),0,1.0,2.4),jp=K.morceaux({x:K.sx(5),z:0,y:.4,rx:.8,rz:.8,n:90,geo:'stick',s:.16,col:0xdcc01a,seed:31,eps:1.6}),e4=K.etiq('Achards péi',K.sx(5),3.4,.6,3.0,.5);
   jar.couvercle(false);
   var sx4=K.sx(4);K.planche(sx4,0,3.8,2.2);var bj=K.bol(sx4-1.1,0,.9),pa=K.bol(sx4+1.1,0,.7),lg=K.morceaux({x:sx4-1.1,z:0,y:.3,rx:.5,rz:.5,n:16,geo:'cube',s:.12,col:0xe8a81a,seed:81,pile:.3}),e5=K.etiq('',sx4,3.0,.6,4.2,.5);
+  K.geste(pl.g,1,'Ra',-1,'Affiner la découpe des légumes');K.geste(ma.g,2,'Cu',1,'Poursuivre la cuisson des légumes');K.geste(hu.g,4,'Hu',10,'Ajouter de l’huile');K.geste(vi.g,4,'Vi',10,'Ajouter du vinaigre');
+  var knife=K.L3.boite(.85,.04,.16,K.M(0xb9c0c2,{m:.85,r:.35}),K.sx(0)+.7,.17,.95);K.sc.add(knife);K.sc.add(K.L3.boite(.38,.09,.15,K.M(0x694b30),K.sx(0)+1.3,.19,.95));K.geste(knife,1,'Ra',-1,'Couper plus finement');
   return{maj:function(v,k,t){
     lg.set(16,null,1);e5.set(v.Jm+' j · portion '+v.Sv+' g');
     var cur=v.mel;

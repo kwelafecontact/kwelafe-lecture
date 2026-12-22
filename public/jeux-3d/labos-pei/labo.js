@@ -166,6 +166,60 @@ L.fait=function(jeu,etoiles){var a=S.fait[jeu]||0;if(etoiles>a){S.fait[jeu]=etoi
 /* ---------- Mise en page commune ---------- */
 L.init=function(o){var pn=document.querySelector('.panneau');if(pn)pn.setAttribute('data-kw-menu','labo');
   L.jeuId=o.jeu;
+  /* Décor immersif commun : chaque atelier est replacé dans un paysage péi logique.
+     Le décor est une couche indépendante du canvas afin de ne jamais casser les interactions existantes. */
+  (function(){
+    var sc=document.querySelector('.scene'); if(!sc||sc.querySelector('.kw-decor'))return;
+    var k=o.jeu||'', type='hauts', title='Les Hauts de La Réunion', note='Reliefs volcaniques, végétation et savoir-faire se répondent.';
+    var mer=['sel','saline','bichique','zourit','boucane'].indexOf(k)>=0;
+    var cuisine=['cari','rougail','zourit','patate','manioc','bouchons','samoussas','bonbonspiments','achards','confiture','coco','bibasse','jus'].indexOf(k)>=0;
+    var plantation=['canne','vanille','cafe','letchi','ananas','curcuma','vetiver','ylang','the','miel','geranium','vin','lentille'].indexOf(k)>=0;
+    var atelier=['kayamb','rouler','bob','malbar','vacoa','ferblantier','bardeaux','broderie','jouets','objets-lontan','pilon'].indexOf(k)>=0;
+    if(mer){type='littoral';title=k==='sel'||k==='saline'?'Pointe au Sel':'Lagon et côte réunionnaise';note='Le vent, la lumière et l’océan Indien influencent chaque geste.'}
+    else if(cuisine){type='case';title='Cuisine d’une case créole';note='Varangue, bois, marmites et produits péi : un atelier du quotidien.'}
+    else if(plantation){type='plantation';title=k==='canne'?'Domaine sucrier réunionnais':'Jardin et plantation des Hauts';note='Un climat, une altitude et un sol volcaniques donnent leur caractère au produit.'}
+    else if(atelier){type='atelier';title='Atelier lontan sous la varangue';note='Les matières locales sont préparées avec patience et précision.'}
+    else if(k==='flore'){type='foret';title='Forêt de bois de couleurs';note='Des forêts humides aux landes d’altitude, l’île change d’étage.'}
+    var detail={
+      vanille:['kw-vanille','Domaine du Grand Hazier','liane, tuteur vivant, gousses et claies de séchage'],
+      cafe:['kw-cafe','Plantation de café des Hauts','café Bourbon pointu, sac en toile et torréfacteur'],
+      canne:['kw-canne','Domaine sucrier réunionnais','rangées de cannes, moulin et cuve de vesou'],
+      saline:['kw-saline','Pointe au Sel de Saint-Leu','bassins, vent marin, cristaux et récolte manuelle'],
+      sel:['kw-saline','Saline de Saint-Leu','bassins d’évaporation et cristaux de sel'],
+      kayamb:['kw-kayamb','Varangue de maloya','tiges de canne, graines et cadre tressé'],
+      vacoa:['kw-vacoa','Atelier de tressage du Sud','feuilles de vacoa, fibres fendues et panier'],
+      cari:['kw-cari','Cuisine d’une case créole','pilon, marmite, épices et feu doux'],
+      miel:['kw-miel','Rucher fleuri des Hauts','ruches, abeilles et rayons de miel réunionnais'],
+      letchi:['kw-letchi','Verger de letchis de La Réunion','grappes rouges, feuillage et récolte en saison'],
+      ananas:['kw-ananas','Champ d’ananas Victoria','plants en rosette, fruit mûr et sol volcanique'],
+      rougail:['kw-rougail','Cuisine familiale réunionnaise','tomates, pilon, piments et marmite sur la varangue'],
+      bouchons:['kw-bouchons','Cuisine de quartier à La Réunion','pâte fine, farce, panier vapeur et table de préparation'],
+      samoussas:['kw-samoussas','Marché et cuisine réunionnaise','pliage triangulaire, farce épicée et friture'],
+      zourit:['kw-zourit','Côte rocheuse de La Réunion','zourit, marmite, agrumes et feu doux'],
+      geranium:['kw-geranium','Les Hauts et l’alambic à géranium','feuilles odorantes, alambic cuivre et vapeur'],
+      vetiver:['kw-vetiver','Plaine des Palmistes et vétiver','racines, bottes séchées et distillation'],
+      curcuma:['kw-curcuma','Jardin créole de curcuma','rhizomes orange, feuilles larges et séchage'],
+      bois:['kw-bois','Forêt de bois de couleurs','tronc, feuillage endémique et atelier de bois'],
+      the:['kw-the','Thé de Grand Coude','plantation fraîche, feuilles et panier de cueillette'],
+      vin:['kw-vin','Terrasses de Cilaos','vignes, raisins et cuve de fermentation'],
+      biere:['kw-biere','Brasserie réunionnaise','orge, houblon, cuve inox et fraîcheur des Hauts'],
+      coco:['kw-coco','Cuisine de varangue','noix de coco râpée, sirop et bonbons façonnés'],
+      arrange:['kw-arrange','Rhum arrangé dans la case','bocal, fruits péi, épices et macération'],
+      confiture:['kw-confiture','Cuisine des vergers péi','letchis, sucre, marmite et pots'],
+      achards:['kw-achards','Marché et cuisine créole','légumes croquants, curcuma et bocal'],
+      liqueur:['kw-liqueur','Atelier de macération','vanille Bourbon, rhum et flacon ambré'],
+      jus:['kw-jus','Champ de canne et presse artisanale','canne fraîche, presse et jus à boire'],
+      tisane:['kw-tisane','Jardin médicinal créole','feuilles, plantes aromatiques et tasse fumante'],
+      flore:['kw-foret','Forêt réunionnaise par étages','littoral, forêt humide, landes et sommets'],
+      'objets-lontan':['kw-objets','Kaze créole lontan','lampe à pétrole, moulin à café et fer à braises']
+    }[k];
+    if(detail){type=detail[0].replace('kw-','');title=detail[1];note=detail[2]}
+    var d=document.createElement('div');d.className='kw-decor kw-'+type;d.setAttribute('aria-hidden','true');
+    d.innerHTML='<div class="kw-horizon"></div><div class="kw-montagnes"></div><div class="kw-vapeur"></div><div class="kw-objet kw-objet-'+k+'"></div><div class="kw-plaque"><b>'+title+'</b><small>'+note+'</small></div><div class="kw-feuilles"></div>';
+    sc.insertBefore(d,sc.firstChild);sc.setAttribute('data-kw-decor',type);
+    var info=document.createElement('button');info.className='kw-decor-info';info.type='button';info.textContent='i';info.title='À propos du décor';info.setAttribute('aria-label','À propos du décor');
+    info.onclick=function(){L.toast(title+' : '+note,4800);snd.pop(.08,620)};sc.appendChild(info);
+  })();
   initFx('labo-'+o.jeu);
   var le=$('le');if(le&&!$('ltPastille')){var w=el('span');w.id='ltPastille';w.setAttribute('data-letchi','');w.style.display='contents';le.parentNode.insertBefore(w,le);w.appendChild(le)}
   majLe();majSon();

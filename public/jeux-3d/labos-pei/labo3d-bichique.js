@@ -11,9 +11,15 @@ Labo3D.atelier('bichique',{mur:0xe6f1f2,bande:0x2e7a8a,n:6,build:function(K){
   var s3=table(3),s4=table(4);
   var bb3=K.morceaux({x:s3,z:0,y:.5,rx:1.4,rz:.6,n:30,geo:'sphere',s:.07,col:0xc8d8d8,seed:105,plat:true,eps:.02}),e4=K.etiq('',s3,3.0,.6,4.6,.5);
   var eau4=add(L3.boite(3.6,.08,1.6,new T.MeshStandardMaterial({color:0x5aa0b0,roughness:.1,transparent:true,opacity:.85}),s4,.34,0)),e5=K.etiq('',s4,3.0,.6,4.6,.5);
+  vv.forEach(function(m){m.visible=false});var cages=[];
+  for(var i=0;i<6;i++){var cage=K.group(x2-1.5+i*.55,.57,-.2);cage.rotation.x=Math.PI/2;for(var j=0;j<7;j++)K.torus(cage,.19-j*.013,.012,0,0,-.32+j*.10,0x8c7852,false);
+    for(var j=0;j<12;j++){var a=j*Math.PI/6;K.fil(cage,[[Math.cos(a)*.19,Math.sin(a)*.19,-.32],[Math.cos(a)*.11,Math.sin(a)*.11,.28]],.009,0xc0ad7b)}cages.push(cage);K.inspect(cage,3,'Vouve : nasse traditionnelle. La migration des cabots dépend de passages libres.');}
+  var school=K.group(s3,.49,0);for(var i=0;i<18;i++){var x=-1.5+(i%6)*.49,z=-.48+Math.floor(i/6)*.45;K.ell(school,x,0,z,.13,.025,.035,0xb6c9c4);var tail=K.ell(school,x-.13,0,z,.045,.017,.065,0x869d99)}
+  K.ticks.push({tick:function(t){school.position.x=s3+Math.sin(t*.8)*.16}});
+  K.inspect(school,4,'Les alevins remontent vers les rivières. Le maintien de leur migration protège ces espèces menacées.');K.geste(eau4,5,'Eq',5,'Améliorer la qualité de l’eau dans la simulation.');
   return{maj:function(v){
     bb3.set(Math.round(c((v.Lv+v.Ps)/200)*30)+3,null,1);e4.set('descente '+v.Lv+' % · montée '+v.Ps+' %');K.rgb(eau4.material,K.mix([120,110,70],[90,160,176],c((v.Eq+v.Pc)/200)));e5.set('eau claire '+v.Eq+' % · obstacles évités '+v.Pc+' %');
     var ok=v.Mo>=9||v.Mo<=2;lune.position.set(x0+1.4,v.Nu?2.3:2.6,-.6);K.rgb(lune.material,v.Nu?[240,240,220]:[255,210,70]);e0.set((ok?'saison ouverte':'saison fermée')+' · '+(v.Nu?'nuit':'jour'));
     hom.position.x=x1+1.2-c(v.Di/400)*2.4;e1.set(v.Di+' m · canal '+(v.Cl?'pris':'libre'));
-    for(var i=0;i<6;i++)vv[i].visible=i<v.Vo;sac.set(Math.round(c(v.Kg/6)*50),null,1);e2.set(v.Vo+(v.Vo>1?' vouves':' vouve')+' · '+v.Kg+' kg');
+    for(var i=0;i<6;i++)cages[i].visible=i<v.Vo;sac.set(Math.round(c(v.Kg/6)*50),null,1);e2.set(v.Vo+(v.Vo>1?' vouves':' vouve')+' · '+v.Kg+' kg');
     K.rgb(pl.material,v.Ve?[200,90,70]:[90,140,74]);e3.set('Règles : '+(v.Ve?'vente interdite':'pêche mesurée'))}}}});

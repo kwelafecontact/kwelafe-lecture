@@ -9,6 +9,8 @@ Labo3D.atelier('biere',{mur:0xf2e4b8,bande:0xb8801a,n:7,build:function(K){
   var q6a=K.sx(4),q6b=K.sx(5);K.planche(q6a,0,3.8,2.2);K.planche(q6b,0,3.8,2.2);
   var q6g=K.morceaux({x:q6a,z:0,y:.4,rx:1.1,rz:.6,n:22,geo:'sphere',s:.12,col:0xc89a30,seed:301,pile:.3}),q6e=K.etiq('',q6a,3.0,.6,4.2,.5);
   var q6h=K.morceaux({x:q6b,z:0,y:.4,rx:1.1,rz:.6,n:14,geo:'cube',s:.14,col:0xe8c050,seed:302,plat:true,eps:.02}),q6f=K.etiq('',q6b,3.0,.6,4.2,.5);
+  // Cuve de brasserie en acier, pieds et trappe d'inspection.
+  var T=K.T,L=K.L3,M=K.M,steel=M(0xb3bfc1,{m:.8,r:.36}),tank=new T.Group();tank.position.set(K.sx(3),0,0);K.sc.add(tank);cu.g.add(L.cyl(1.24,1.24,.07,steel,0,1.93,0,36));for(var i=0;i<3;i++){var a=i*Math.PI*2/3;tank.add(L.cyl(.07,.07,.5,steel,Math.cos(a)*.9,.26,Math.sin(a)*.9,12))}var hatch=new T.Mesh(new T.TorusGeometry(.24,.04,10,26),steel);hatch.position.set(0,1.4,1.25);tank.add(hatch);K.inspect(hatch,4,'Trappe de contrôle : elle permet l’inspection de la cuve industrielle.');K.inspect(ho.mesh,3,'Cônes de houblon représentés avec leur relief.');
   return{maj:function(v){
     q6g.set(Math.round(c((v.Zj+v.Zk)/200)*20)+4,null,1);q6e.set('orge '+v.Zj+' % · malt '+v.Zk+' %');q6h.set(Math.round(c((v.Zl+v.Zm)/200)*20)+4,null,1);q6f.set('bouteilles '+v.Zl+' % · filtre '+v.Zm+' %');
     var mo=K.mix([224,170,50],[170,100,20],c(v.Du/90)*.5+c(v.Te/80)*.2);

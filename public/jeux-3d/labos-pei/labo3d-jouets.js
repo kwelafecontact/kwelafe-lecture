@@ -14,6 +14,9 @@ Labo3D.atelier('jouets',{mur:0xf4e6c8,bande:0x8a5a2a,n:6,build:function(K){
   var z3=K.sx(3),z4=K.sx(4);K.planche(z3,0,3.8,2.2);K.planche(z4,0,3.8,2.2);
   var zj=[0,1,2,3,4,5].map(function(i){return K.bol(z3-2+i*.8,.6,.28)}),ze4=K.etiq('',z3,3.0,.6,4.2,.5);
   var zc=K.morceaux({x:z4,z:0,y:.4,rx:1.0,rz:.6,n:5,geo:'cube',s:.3,col:0xc8c8c8,seed:104,plat:true,eps:.02}),ze5=K.etiq('',z4,3.0,.6,4.2,.5);
+  [a1,b1,c1,d1].forEach(function(g){for(var i=0;i<3;i++)K.torus(g,.32+i*.014,.015,0,.77+i*.055,0,i%2?0xeee0bf:0x9c5430,true);g.add(L3.cyl(.015,.05,.14,M(0x757b80,{m:.85}),0,-.06,0,12));K.fil(g,[[.1,.8,0],[.38,.64,.1],[.33,.45,.12],[.2,.25,.07]],.018,0xe0cd9d)});
+  [a2,b2,c2,d2].forEach(function(g){for(var x of [-.5,.5])for(var y of [.12,.7])K.torus(g,.38,.025,x,y,0,0x8b9292,true)});
+  K.geste(c1,3,'Fo',5,'Lancer la toupie avec davantage de force');K.geste(c3,3,'Fo',5,'Modifier la traction du cerf-volant');K.inspect(a2,1,'Kotchiok kotchiok : deux boîtes reliées par une corde.');K.inspect(a3,1,'Cerf-volant : armature, voile et queue.');
   return{maj:function(v){
     ze4.set(v.Jr+(v.Jr>1?' joueurs':' joueur')+' · règles '+v.Rg+' %');zc.set(5,K.mix([200,150,120],[200,200,200],c(v.Bd/100)),1);ze5.set('bords lissés '+v.Bd+' % · espace '+v.Es+' %');
     cur.Fo=v.Fo;cur.St=c(v.Sy/100*v.So/100);var j=v.Jo,nm=['la toupie','le cerf-volant','le kotchiok kotchiok'][j-1],k=.6+v.Ta*.07;

@@ -171,5 +171,12 @@ function maj(S,dt,t){
   var rec=clamp(O.rec,0,1);sucreP.scale.set(.6+rec*.8,.4+rec*1.5,.6+rec*.8);sucreP.position.y=sucreP.scale.y*.5;
   ePur.set('pureté '+O.purete.toFixed(1).replace('.',',')+' %');
 }
-return{maj:maj,nuages:[fumC,goutI,gouJ,floc,vap2,goutC,bulles,vapE,vapC,melG,lavG],cibles:[moulin,pileB,cuve,chx,effets[0].g,effets[1].g,effets[2].g,effets[3].g,effets[4].g,cuit],vue:VUE};
+// Rainures des rouleaux et champ de cannes au-delà des ouvertures du hall.
+rouleaux.forEach(function(r){for(var i=0;i<16;i++){var a=i*Math.PI*2/16,bar=L3.boite(.055,.055,1.22,M(0x4c5357,{m:.75}),.54*Math.cos(a),.54*Math.sin(a),0);bar.rotation.z=a;r.add(bar)}});
+mur.visible=false;bande.visible=false;var bg=new T.Mesh(new T.PlaneGeometry(85,10),new T.MeshBasicMaterial({color:0xb9d7dc}));bg.position.set(7,4.5,-11);sc.add(bg);
+var caneField=new T.InstancedMesh(new T.CylinderGeometry(.045,.065,1.7,7),M(0x6a8c42,{r:.95}),220),fieldMat=new T.Matrix4(),fieldQ=new T.Quaternion(),fieldP=new T.Vector3(),fieldS=new T.Vector3(1,1,1);
+for(var i=0;i<220;i++){var x=-25+i%55*1.15,z=-4.5-Math.floor(i/55)*1.1;fieldP.set(x,.85,z);fieldQ.setFromAxisAngle(new T.Vector3(0,0,1),Math.sin(i)*.08);fieldMat.compose(fieldP,fieldQ,fieldS);caneField.setMatrixAt(i,fieldMat)}sc.add(caneField);
+for(var i=0;i<8;i++){var x=-23+i*8;sc.add(L3.boite(.2,5,.2,gris,x,2.5,-3.8));sc.add(L3.boite(8,.15,.25,gris,x+4,4.8,-3.8))}
+var pValve=L3.cyl(.24,.24,.13,M(0xa54a32,{m:.35}),x1+1.35,2.7,1,18);pValve.rotation.x=Math.PI/2;sc.add(pValve);pValve.userData.kwGesture={stage:1,id:'press',delta:5,texte:'Augmenter la pression des rouleaux'};
+return{maj:maj,nuages:[fumC,goutI,gouJ,floc,vap2,goutC,bulles,vapE,vapC,melG,lavG],cibles:[pValve,moulin,pileB,cuve,chx,effets[0].g,effets[1].g,effets[2].g,effets[3].g,effets[4].g,cuit],vue:VUE};
 };

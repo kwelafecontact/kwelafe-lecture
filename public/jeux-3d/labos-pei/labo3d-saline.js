@@ -12,8 +12,12 @@ Labo3D.atelier('saline',{mur:0xe8f0ee,bande:0x4a8a8a,n:6,build:function(K){
   var z3=K.sx(3),z4=K.sx(4);K.planche(z3,0,3.8,2.2);K.planche(z4,0,3.8,2.2);
   var zg=K.morceaux({x:z3,z:0,y:.4,rx:1.1,rz:.6,n:20,geo:'sphere',s:.12,col:0xf4f4f0,seed:221,pile:.3}),ze4=K.etiq('',z3,3.0,.6,4.2,.5);
   var zh=K.morceaux({x:z4,z:0,y:.4,rx:1.1,rz:.6,n:16,geo:'cube',s:.14,col:0xe8e8e0,seed:222,plat:true,eps:.02}),ze5=K.etiq('',z4,3.0,.6,4.2,.5);
+  // Pierre de lave sur les murets et râteau à dents.
+  [b0,b1,b2].forEach(function(b){var rockMat=M(0x454947,{r:1});for(var j=0;j<10;j++){[-1,1].forEach(function(side){var stone=L3.boite(.36,.14,.23,rockMat,b.x-1.6+j*.36,.43,side*1.17);stone.rotation.y=Math.sin(j)*.04;K.sc.add(stone)})}});
+  for(var j=0;j<9;j++)rat.add(L3.boite(.035,.18,.035,M(0x67533d,{r:.9}),-.4+j*.1,-.91,0));
+  K.geste(b0.fond,1,'Ni',5,'Nettoyer le fond du bassin');K.geste(b1.eau,2,'So',1,'Observer le bassin le jour suivant');K.geste(rat,3,'Pr',5,'Modifier la profondeur du râteau');
   return{maj:function(v){
-    zg.set(Math.round(c((Zw+Zl)/100)*20)+4,null,1);ze4.set('temps sec '+v.Zw+' % · écumage '+v.Zl+' %');zh.set(Math.round(c((Zt+Zp)/100)*20)+4,null,1);ze5.set('entrepôt sec '+v.Zt+' % · tri '+v.Zp+' %');
+    zg.set(Math.round(c((v.Zw+v.Zl)/200)*20)+4,null,1);ze4.set('temps sec '+v.Zw+' % · écumage '+v.Zl+' %');zh.set(Math.round(c((v.Zt+v.Zp)/200)*20)+4,null,1);ze5.set('entrepôt sec '+v.Zt+' % · tri '+v.Zp+' %');
     K.rgb(b0.fond.material,K.mix([106,90,70],[200,190,170],c(v.Ni/100)));b0.eau.scale.y=.5+v.Ha*.5;b0.eau.position.y=.35+v.Ha*.015;vase.set(Math.round((1-v.Ni/100)*40),null,1);e0.set('fond propre à '+v.Ni+' % · '+v.Ha+' cm d’eau');
     var ev=c(Math.min(1,v.So/8)*(.4+.6*c(v.Ve/70)));sel1.set(Math.round(ev*150),null,1);b1.eau.material.opacity=.8-ev*.5;va.on=c(ev*.9);sun.position.set(b1.x-1.5+c(v.So/15)*3,2.6,-1.2);e1.set(v.So+(v.So>1?' jours':' jour')+' de soleil · vent '+v.Ve+' %');
     sel2.set(Math.round(c(v.Ep/25)*150),null,1);fl.set(Math.round(c(v.Fl/20)*40),null,1);rat.position.y=1.6-c(v.Pr/100)*.5;e2.set('récolte à '+v.Ep+' mm · râteau à '+v.Pr+' %');

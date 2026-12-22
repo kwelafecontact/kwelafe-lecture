@@ -4,14 +4,18 @@ Labo3D.atelier('vacoa',{mur:0xe4ecd0,bande:0x8a9a4a,n:6,build:function(K){
   function add(m){K.sc.add(m);return m}
   var paille=0xc9a95a;
   add(L3.cyl(.16,.22,1.7,M(0x6a4a2a),K.sx(0)-1.3,.85,0,12));var lames=[];
-  for(var i=0;i<12;i++){var b=add(L3.boite(1.5,.05,.2,M(0x4f8a34,{r:.7}),0,0,0)),a=i/12*6.283;b.position.set(K.sx(0)-1.3+Math.cos(a)*.7,1.9,Math.sin(a)*.7);b.rotation.y=-a;b.rotation.z=-.5;lames.push(b)}
+  for(var root=0;root<7;root++){var ra=root*Math.PI*2/7,rx=K.sx(0)-1.3;add(L3.tube([[rx,1.0,0],[rx+Math.cos(ra)*.25,.45,Math.sin(ra)*.25],[rx+Math.cos(ra)*.55,.03,Math.sin(ra)*.55]],.045,M(0x796044,{r:1}),12))}
+  var leafgeo=new T.SphereGeometry(1,12,8);
+  for(var i=0;i<12;i++){var a=i/12*6.283,b=new T.Mesh(leafgeo,M(i%3===0?0x659746:0x4f8137,{r:.8}));b.scale.set(.85,.035,.075);b.position.set(K.sx(0)-1.3+Math.cos(a)*.72,1.85+((i%3)-1)*.08,Math.sin(a)*.72);b.rotation.y=-a;b.rotation.z=-.38;add(b);L3.touche(b,0);K.cibles.push(b);lames.push(b)}
   var tas=K.morceaux({x:K.sx(0)+1.1,z:.2,y:.2,rx:.8,rz:.7,n:24,geo:'cube',s:.09,sx:14,sy:.15,sz:.9,col:0x5a8a3a,seed:3,plat:true,pile:.15,eps:.03}),e0=K.etiq('',K.sx(0),3.4,.6,4.4,.5);
   var sech=K.sechoir(K.sx(1),0,3.2,2),r1=K.morceaux({x:K.sx(1),z:0,y:.58,rx:1.2,rz:.4,n:24,geo:'cube',s:.09,sx:14,sy:.15,sz:.9,col:0x5a8a3a,seed:5,plat:true,eps:.02}),r2=K.morceaux({x:K.sx(1),z:0,y:1.28,rx:1.2,rz:.4,n:24,geo:'cube',s:.09,sx:14,sy:.15,sz:.9,col:0x5a8a3a,seed:8,plat:true,eps:.02}),e1=K.etiq('',K.sx(1),3.2,.6,4.4,.5);
   K.planche(K.sx(2),0,3.8,2.6);var wa=[],we=[];
-  for(var j=0;j<10;j++){wa.push(add(L3.boite(2.6,.03,1,M(paille,{r:.9}),K.sx(2),.2,0)));we.push(add(L3.boite(1,.03,2.4,M(0xb08c44,{r:.9}),K.sx(2),.24,0)))}
+  for(var j=0;j<10;j++){wa.push(add(L3.boite(2.6,.03,1,M(paille,{r:.9}),K.sx(2),.2,0)));we.push(add(L3.boite(1,.03,2.4,M(0xb08c44,{r:.9}),K.sx(2),.24,0)));L3.touche(wa[j],1);K.cibles.push(wa[j]);L3.touche(we[j],1);K.cibles.push(we[j])}
   var e2=K.etiq('',K.sx(2),3.0,.6,4.4,.5);
   var cest=new T.Group();cest.position.set(K.sx(5),0,0);K.sc.add(cest);var mp=M(paille,{r:.9,dbl:true});
   var pan=L3.tour([[0,.02],[.7,0],[1.0,.5],[1.2,1.0],[1.15,1.05],[.95,.5],[.65,.1],[0,.1]],mp,36);pan.material.side=T.DoubleSide;cest.add(pan);
+  for(var ring=0;ring<12;ring++){var u=ring/11,band=new T.Mesh(new T.TorusGeometry(.72+.46*u,.018,6,40),M(ring%2?0xa5864a:0xdfc985,{r:1}));band.rotation.x=Math.PI/2;band.position.y=.08+u*.9;cest.add(band)}
+  for(var rib=0;rib<20;rib++){var ang=rib*Math.PI*2/20;cest.add(L3.tube([[Math.cos(ang)*.71,.1,Math.sin(ang)*.71],[Math.cos(ang)*.95,.52,Math.sin(ang)*.95],[Math.cos(ang)*1.18,1,Math.sin(ang)*1.18]],.014,M(0x95753e,{r:1}),12))}
   var hat=new T.Group();hat.position.set(K.sx(5),0,0);K.sc.add(hat);hat.add(L3.cyl(.55,.65,.6,mp,0,.4,0,28));hat.add(L3.cyl(1.2,1.2,.05,mp,0,.1,0,36));
   var bag=new T.Group();bag.position.set(K.sx(5),0,0);K.sc.add(bag);bag.add(L3.cyl(.6,.6,1.5,mp,0,.85,0,24));var an=new T.Mesh(new T.TorusGeometry(.5,.05,8,20,Math.PI),M(0x8a6a3a));an.position.set(0,1.5,0);bag.add(an);
   var e3=K.etiq('',K.sx(5),3.2,.6,4.4,.5);

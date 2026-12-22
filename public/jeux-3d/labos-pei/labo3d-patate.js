@@ -10,6 +10,8 @@ Labo3D.atelier('patate',{mur:0xf8ecd8,bande:0xb87a2a,n:6,build:function(K){
   var s3=table(3),s4=table(4);
   var ga3=K.morceaux({x:s3,z:0,y:.5,rx:.9,rz:.5,n:8,geo:'cube',s:.28,col:0xc8883a,seed:91,pile:.3}),va3=K.vapeur(s3,.9,0,{h:1.0,large:.8,a:.2}),e4=K.etiq('',s3,3.0,.6,4.6,.5);
   var bt4=K.bol(s4,0,1.0),ga4=K.morceaux({x:s4,z:0,y:.5,rx:.5,rz:.5,n:6,geo:'cube',s:.26,col:0xc8883a,seed:92,pile:.3}),e5=K.etiq('',s4,3.0,.6,4.6,.5);
+  K.geste(ma.g,1,'Cu',1,'Poursuivre la cuisson de la patate douce');K.geste(bo.g,2,'Pu',5,'Écraser la purée');K.geste(fo,3,'Du',5,'Prolonger le temps au four');
+  var crust=L3.tour([[.88,0],[.92,.025],[.91,.08],[.87,.1]],M(0xa96532,{r:.9}),48);g3.add(crust);crust.position.y=.2;
   return{maj:function(v){
     ga3.set(Math.round(c((300-v.Pt)/240)*6)+2,null,1);va3.on=c((v.Tp-20)/50);e4.set('servi à '+v.Tp+' °C · '+v.Pt+' g');ga4.set(6,null,1);e5.set(v.Jf+' j au frigo · '+v.Fg+' °C');
     pa.set(Math.round(c((v.Qp-.5)/1.5)*30),K.mix([240,220,200],[220,170,110],c(v.Cu/30)),1);va.on=c(v.Cu/30);e0.set((Math.round(v.Qp*10)/10)+' kg · '+v.Cu+' min');

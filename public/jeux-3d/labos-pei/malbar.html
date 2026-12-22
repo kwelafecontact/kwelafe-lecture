@@ -1,91 +1,13 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Le tambour malbar · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
-<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
-<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le tambour malbar<small>Cadre de fer, peau de chèvre et chaleur</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
-<main class="lab">
-<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
-<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
-<div class="volet on" id="v1">
-<div class="etapes" id="etapes"><button data-e="1">1 Cadre</button><button data-e="2">2 Peau</button><button data-e="3">3 Accorder</button><button data-e="4">4 Ensemble</button><button data-e="5">5 Le lieu</button><button data-e="6">6 Bilan</button></div>
-<div id="e1"><h2>Le cadre</h2><p>Aujourd’hui, le cadre est une bande de fer plat soudée en cercle. Son diamètre dépend du son voulu et de la corpulence du musicien.</p><div id="e1c"></div><div id="e1j"></div></div>
-<div id="e2"><h2>La peau et sa fixation</h2><p>La peau est de chèvre : les musiciens préfèrent aujourd’hui celle de la chèvre, plus claire et plus claquante. Elle est collée et laçée à l’arrière.</p><div id="e2c"></div><div id="e2j"></div></div>
-<div id="e3"><h2>Accorder et jouer</h2><p>Le musicien chauffe le tambour pour tendre la peau. Les frappes au centre sont vives, celles vers le bord sont plus faibles.</p><div id="e3c"></div><div id="e3j"></div></div>
-<div id="e4"><h2>Jouer à plusieurs</h2><p>Dans les cérémonies, plusieurs tambours jouent des rythmes répétitifs en même temps. Cette musique appelle les divinités et accompagne chaque phase de la cérémonie.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Respecter le lieu</h2><p>Les musiciens sont à l'extérieur, mais près du temple. Leur espace est délimité et considéré comme sacré. Le tambour a longtemps eu un usage exclusivement religieux.</p><div id="e5c"></div><div id="e5j"></div></div>
-<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
-<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
-</div>
-<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique. Les matières et les fourchettes viennent de l’étude de Stéphanie Folio-Paravéman (cadre de fer plat d’environ 5 mm sur 35 à 40 mm, diamètre de 39 à 52 cm, peau de chèvre collée et laçée, chauffe pour tendre). Les seuils du labo sont des repères. Le tambour est sacré pour les Réunionnais d’origine indienne : le labo n’explique pas les rites.</p></div>
-<div class="volet" id="v3"><h2>Le défi</h2><p>Monte un tambour malbar au cadre rond, à la peau bien tendue et au son clair.</p><div id="defi"></div></div>
-</aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-malbar.js"></script>
-<script>
-(function(){
-var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
-var cv=L.fit($('cv'));
-function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
-function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
-function sat(x){return clamp(x,0,1)}
-
-var Di=L.curseur($('e1c'),{id:'Di',label:"Diamètre du cadre",min:30,max:60,step:1,val:58,fmt:function(v){return v+' cm'},aide:"De 39 à 52 cm aujourd’hui ; plus grand, le son est plus grave."});
-var Re=L.curseur($('e1c'),{id:'Re',label:"Rebord garni (toile, ficelle ou goni)",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Il adoucit l’arête et aide la colle."});
-var So=L.curseur($('e1c'),{id:'So',label:"Soudure propre",min:0,max:100,step:1,val:25,fmt:function(v){return v+' %'},aide:"Un cercle régulier tient mieux la peau."});
-var bDi=L.barre($('e1j'),{label:"Bon diamètre",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bRe=L.barre($('e1j'),{label:"Cadre prêt",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Pe=L.curseur($('e2c'),{id:'Pe',label:"Peau bien préparée",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"Une peau régulière, sans trou."});
-var Co=L.curseur($('e2c'),{id:'Co',label:"Collage soigné",min:0,max:100,step:1,val:25,fmt:function(v){return v+' %'},aide:"La colle tenait autrefois avec des graines de tamarin."});
-var La=L.curseur($('e2c'),{id:'La',label:"Laçage à l’arrière",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Le laçage renforce la colle."});
-var bPe=L.barre($('e2j'),{label:"Peau saine",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bCo=L.barre($('e2j'),{label:"Peau bien fixée",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Ch=L.curseur($('e3c'),{id:'Ch',label:"Chauffe",min:0,max:100,step:1,val:0,fmt:function(v){return v+' %'},aide:"Assez pour tendre, pas assez pour brûler."});
-var Ce=L.curseur($('e3c'),{id:'Ce',label:"Frappes au centre",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Les coups vifs se jouent au centre."});
-var Ry=L.curseur($('e3c'),{id:'Ry',label:"Régularité du rythme",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Le rythme se joue avec constance."});
-var bCh=L.barre($('e3j'),{label:"Bonne tension",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bRy=L.barre($('e3j'),{label:"Rythme tenu",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function cadre(){return plat(Di.get(),39,52,6)*(.4+.6*Re.get()/100)*(.4+.6*So.get()/100)}
-function peau(){return (.3+.7*Pe.get()/100)*(.3+.7*Co.get()/100)*(.5+.5*La.get()/100)}
-function son(){return cadre()*peau()*(.3+.7*plat(Ch.get(),45,75,20))}
-var Nb=L.curseur($('e4c'),{id:'Nb',label:'Nombre de tambours',min:1,max:10,step:1,val:1,fmt:function(v){return v+(v>1?' tambours':' tambour')},aide:'Quelques tambours jouent ensemble, sans se couvrir.'});
-var Sm=L.curseur($('e4c'),{id:'Sm',label:'Rythmes joués ensemble',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Les rythmes se jouent en même temps, bien accordés.'});
-var Rp=L.curseur($('e4c'),{id:'Rp',label:'Motif répété avec régularité',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Le caractère répétitif fait partie de la musique.'});
-var bEn=L.barre($('e4j'),{label:'Bon jeu d\'ensemble',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Ex=L.curseur($('e5c'),{id:'Ex',label:'Tambours placés près du temple, à l\'extérieur',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Leur espace est bien délimité, tout près du temple.'});
-var Rs=L.curseur($('e5c'),{id:'Rs',label:'Respect du lieu et de la cérémonie',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'On joue avec attention et respect.'});
-var bLi=L.barre($('e5j'),{label:'Lieu respecté',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function grp(){return clamp(plat(Nb.get(),4,8,3)*(.3+.7*Sm.get()/100)*(.3+.7*Rp.get()/100),0,1)}
-function lieu(){return clamp((.3+.7*Ex.get()/100)*(.3+.7*Rs.get()/100),0,1)}
-function note(){var b0=(.1*plat(Di.get(),39,52,6)+.06*Re.get()/100+.06*So.get()/100+.1*Pe.get()/100+.1*Co.get()/100+.08*La.get()/100+.14*plat(Ch.get(),45,75,20)+.08*Ce.get()/100+.1*Ry.get()/100+.18*son());return clamp(b0*0.8+(grp()*.5+lieu()*.5)*0.2,0,1)}
-function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
-function reset(){Di.set(58);Re.set(10);So.set(25);Pe.set(30);Co.set(25);La.set(20);Ch.set(0);Ce.set(10);Ry.set(20);Nb.set(1);Sm.set(10);Rp.set(10);Ex.set(10);Rs.set(10);}
-function maj(){bEn.set(grp()*100);bLi.set(lieu()*100);bDi.set(plat(Di.get(),39,52,6)*100);bRe.set(Re.get()*(.4+.6*So.get()/100));bPe.set(Pe.get());bCo.set(Co.get()*(.5+.5*La.get()/100));bCh.set(plat(Ch.get(),45,75,20)*100);bRy.set(Ry.get());
- $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Son <b>'+Math.round(son()*100)+' %</b></span>';var et=etoiles();
- $('defi').innerHTML=lg(et>=1,"Un tambour qui claque")+lg(et>=2,"Un cadre rond et une peau bien fixée")+lg(et>=3,"Un tambour clair, accordé à la chaleur")+'<p class="src">Astuce : 46 cm, rebord à 90 %, soudure à 90 %, peau à 90 %, collage à 90 %, laçage à 90 %, chauffe à 60 %, centre à 90 %, rythme à 90 %.</p>'}
-function bilan(){var et=etoiles();
- var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Cadre",Math.round(cadre()*100)+' %')+row("Peau",Math.round(peau()*100)+' %')+row("Son",Math.round(son()*100)+' %')+row("Diamètre",Di.get()+' cm')+'</table>';
- h+='<p>'+(et>=3?"Superbe : un tambour malbar au son clair et claquant.":et>=1?"Bon travail. Regarde le diamètre, la fixation et la chaleur.":"La peau est molle ou se décolle : reprends le cadre, la colle et la chauffe.")+'</p><p class="src">'+'Modèle pédagogique. Source : étude de S. Folio-Paravéman. Le tambour est sacré : le labo n’explique pas les rites.'+'</p>';
- $('e6t').innerHTML=h;if(et>0)L.gagner("malbar",et,"le tambour malbar")}
-function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
-function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
- L.fond(c,w,h,"#f3e6d0","#b07840");L.schemaEtapes(c,w,h);
- L.etiq(c,"tambour malbar",w/2,h*.86,'#fff')}
-
-var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
-$('bRej').onclick=function(){reset();wz.go(1);maj()};
-[Di,Re,So,Pe,Co,La,Ch,Ce,Ry,Nb,Sm,Rp,Ex,Rs].forEach(function(c){c.inp.addEventListener('input',maj)});
-function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-wz.go(1);maj();
-L.pourquoi($('pq'),[{"q": "Qu’est-ce que le tambour malbar ?", "r": "C’est un tambour sur cadre circulaire à une seule peau, d’origine indienne, joué par les Réunionnais descendants d’Indiens hindous. Il est sacré dans son contexte rituel.", "src": "S. Folio-Paravéman, Cahiers de la SQRM (2020)."}, {"q": "Comment est fait le cadre ?", "r": "Aujourd’hui, c’est une bande de fer plat d’environ 5 mm d’épaisseur et 35 à 40 mm de large, pliée en cercle et soudée. Le diamètre va de 39 à 52 cm environ. Les anciens tambours, plus grands, étaient faits de cercles de barrique.", "src": "S. Folio-Paravéman, étude sur la facture du tambour malbar."}, {"q": "Quelle peau ?", "r": "De la peau de chèvre. Autrefois de bouc, surtout de chèvres sacrifiées dans les temples. Aujourd’hui, les musiciens préfèrent la peau de chevrette, souvent déjà traitée, plus claire et plus claquante.", "src": "S. Folio-Paravéman."}, {"q": "Comment la fixe-t-on ?", "r": "Elle est collée et laçée. La colle se faisait avec des graines ou de l’écorce de tamarin, remplacée par de la colle industrielle. Beaucoup de facteurs garnissent d’abord le cadre avec de la toile, de la ficelle ou du goni.", "src": "S. Folio-Paravéman."}, {"q": "Comment l’accorde-t-on ?", "r": "Le musicien chauffe le tambour pour tendre la peau. Les frappes au centre sont vives, celles à la périphérie sont plus faibles.", "src": "S. Folio-Paravéman."}, {"q": "Les seuils du labo sont-ils exacts ?", "r": "Non. Les fourchettes de diamètre viennent de l’étude, mais le reste (pourcentages, chauffe) est pédagogique. Un facteur de tambours pourra le corriger.", "src": "Limite de ma source."},
- {q:'À quoi sert-il dans la cérémonie ?',r:'Sa principale fonction est l\'appel des divinités : c\'est un instrument de musique sacrée. Il a longtemps été réservé à un usage exclusivement religieux, puis ses usages se sont diversifiés.',src:'S. Folio-Paravéman, thèse (2020)'},
- {q:'Où joue-t-on ?',r:'Les musiciens restent à l\'extérieur mais près du temple, dans un espace délimité qui est considéré comme sacré. Les rythmes sont joués ensemble et répétés, ce qui crée un lien clair entre les dieux et les humains.',src:'Mémoire en ligne (identité et spectacle vivant à La Réunion)'},
- {q:'Quel lien avec le bal tamoul ?',r:'Dans le bal tamoul, un récitant principal nommé le vartial dirige le spectacle, avec des musiciens et des chœurs. Cette pratique est issue du sud de l\'Inde et fait partie du patrimoine culturel de La Réunion.',src:'Ministère de la Culture, fiche d\'inventaire du PCI (Le bal tamoul)'}
-]);
-L.init({jeu:"malbar",onMode:function(){maj()}});
-L.liens([{"de": "Peau bien préparée", "ca": "Peau", "vers": "Peau saine", "ve": "Saine", "s": 1, "pq": "Peau bien préparée : pas de trou."}, {"de": "Collage soigné", "ca": "Collage", "vers": "Peau bien fixée", "ve": "Fixée", "s": 1, "pq": "Collage soigné : la peau tient mieux."}, {"de": "Régularité du rythme", "ca": "Rythme", "vers": "Rythme tenu", "ve": "Tenu", "s": 1, "pq": "Plus régulier : le rythme tient."}, {"de": "Respect du lieu", "ca": "Respect", "vers": "Lieu respecté", "ve": "Lieu", "s": 1, "pq": "Plus d'attention : le lieu est respecté."}]);
-L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:"malbar",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Nb:Nb.get(),Sm:Sm.get(),Rp:Rp.get(),Ex:Ex.get(),Rs:Rs.get(),Di:Di.get(),Re:Re.get(),So:So.get(),Pe:Pe.get(),Co:Co.get(),La:La.get(),Ch:Ch.get(),Ce:Ce.get(),Ry:Ry.get()}}}});
-window.__mb={Nb:Nb,Sm:Sm,Rp:Rp,Ex:Ex,Rs:Rs,wz:wz,go:wz.go,etoiles:etoiles,note:note};
-
-})();
-</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>Le tambour malbar · Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css"></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le tambour malbar<small>Peau de cabri, cercle de fer, valéon, et le feu qui l’accorde</small></h1><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’objet arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script>
+<script src="kwelafe-fx-plateau.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-chaine.js"></script>
+<script type="module">import{ouvrir}from'./etabli.js';import fiche from'./fiches/malbar.js';ouvrir(fiche);</script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
 </body></html>
