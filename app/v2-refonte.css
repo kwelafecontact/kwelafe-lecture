@@ -780,3 +780,9 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .v2 .kw-badge span { font-size: 30px; }
 .v2 .kw-badge b { display: block; font-size: 12px; margin-top: 4px; }
 .v2 .kw-badge.gris { filter: grayscale(1); opacity: .5; }
+
+/* Des fonds teintés par section : chaque univers a sa couleur, rien ne reste blanc cassé partout */
+.v2 .v2-apprendre { background: linear-gradient(180deg, #eef2e6, #f6f1e4 340px); }
+.v2 .v2-creole { background: linear-gradient(180deg, #efe9f4, #f6f1e4 340px); }
+.v2 .v2-ile-portail { background: linear-gradient(180deg, #e6f0f2, #f6f1e4 340px); }
+.v2 .v2-lecture { background: linear-gradient(180deg, #f0ede1, #f6f1e4 300px); }
