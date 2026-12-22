@@ -38,7 +38,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_PLATEAU) return;
-  var VERSION = '1.2', derniere = null;
+  var VERSION = '1.3', derniere = null;
 
   function voulu() { try { return !/[?&]plateau=0(&|$)/.test((global.location && global.location.search) || ''); } catch (e) { return true; } }
   function borne(n, a, b) { return Math.max(a, Math.min(b, n)); }
@@ -179,13 +179,27 @@
       if (ombres) { var c = soleil.shadow.camera; c.left = -rayon; c.right = rayon; c.top = rayon; c.bottom = -rayon; c.near = rayon * 0.5; c.far = rayon * 8; c.updateProjectionMatrix(); }
     }
 
+    /* three.js ajoute la brume après l'étalonnage : dessinée droit à l'écran (profil bas), sa couleur doit donc être déjà étalonnée,
+       sinon l'horizon se voile d'une bande cyan. Vers une image en vraie lumière (KwFX Cinéma), elle reste telle quelle. */
+    var brumeVraie = null, avantScene = scene.onBeforeRender;
+    function etalonner(c, e) {
+      var k = e / 0.6, r = c[0] * k, v = c[1] * k, b = c[2] * k, f = function (x) { return (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081); };
+      var x = f(0.59719 * r + 0.35458 * v + 0.04823 * b), y = f(0.076 * r + 0.90834 * v + 0.01566 * b), z = f(0.0284 * r + 0.13383 * v + 0.83777 * b);
+      return [borne(1.60475 * x - 0.53108 * y - 0.07367 * z, 0, 1), borne(-0.10208 * x + 1.10813 * y - 0.00605 * z, 0, 1), borne(-0.00327 * x - 0.07276 * y + 1.07602 * z, 0, 1)];
+    }
+    if (brume) scene.onBeforeRender = function (ren) {
+      if (avantScene) avantScene.apply(this, arguments);
+      if (!actif || !brumeVraie) return;
+      var c = !ren.getRenderTarget() && ren.toneMapping === THREE.ACESFilmicToneMapping ? etalonner(brumeVraie, ren.toneMappingExposure) : brumeVraie; brume.color.setRGB(c[0], c[1], c[2]);
+    };
+
     function appliquer() {
       var s = dernier = u.soleil ? soleilImpose(soleilDe(u.heure), u.soleil) : soleilDe(u.heure), cu = ciel && ciel.material.uniforms;
       soleil.color.setRGB(s.couleur[0], s.couleur[1], s.couleur[2]); soleil.intensity = (o.soleilForce == null ? 9 : o.soleilForce) * s.intensite * (1 - u.nuages * 0.35);
       poserSoleil();
       if (cu) { cu.sunPosition.value.set(s.direction[0], s.direction[1], s.direction[2]); if (cu.cloudCoverage) cu.cloudCoverage.value = bas ? 0 : u.nuages; }
       var c = releve(); source = c ? 'ciel' : 'table'; c = c || tableCiel(s);
-      if (brume) brume.color.setRGB(c.horizon[0] * 0.35, c.horizon[1] * 0.35, c.horizon[2] * 0.35);   /* un peu sous le ciel : la brume au sol reçoit moins de lumière que l'air de l'horizon */
+      if (brume) { brumeVraie = [c.horizon[0] * 0.35, c.horizon[1] * 0.35, c.horizon[2] * 0.35]; brume.color.setRGB(brumeVraie[0], brumeVraie[1], brumeVraie[2]); }   /* un peu sous le ciel : la brume au sol reçoit moins de lumière que l'air de l'horizon */
       var m = Math.max(c.zenith[0], c.zenith[1], c.zenith[2], 1e-4), f = (o.vouteForce == null ? 1 : o.vouteForce);
       voute.color.setRGB(c.zenith[0] / m, c.zenith[1] / m, c.zenith[2] / m); voute.intensity = borne(m * 1.6, 0.05, 1.6) * f * (ciel && o.environnement !== false ? 1.4 : 2);
       var moy = solInfo && solInfo.image && solInfo.image.moyenne;   /* le sol renvoie sa couleur vers le dessous des feuilles */
@@ -245,6 +259,7 @@
           brume: brume ? source : null, profil: bas ? 'bas' : 'normal' };
       },
       liberer: function () {
+        if (brume) scene.onBeforeRender = avantScene;
         brancher(false);
         try { if (envRT) envRT.dispose(); if (pmrem) pmrem.dispose(); if (mire) mire.dispose(); if (ciel) { ciel.geometry.dispose(); ciel.material.dispose(); } if (sol) { sol.geometry.dispose(); sol.material.dispose(); } if (solInfo && solInfo.texture) solInfo.texture.dispose(); if (ombres && soleil.shadow.map) soleil.shadow.map.dispose(); if (casc && soleil.dispose) soleil.dispose(); } catch (e) { /* déjà libéré */ }
       }
