@@ -119,7 +119,9 @@ import { Sky } from '../commun/addons/objects/Sky.js';
 import { SunLight } from '../commun/addons/lights/SunLight.js';
 import { creerVivant } from './labo-vivant.js';
 const cv = document.getElementById('c'), zone = document.getElementById('zone'), info = document.getElementById('infoTexte');
-const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+/* toile opaque : sinon les bords adoucis des feuilles (couverture MSAA) laissent passer le blanc de la page */
+const toile = cv.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'default' });
+const r = new THREE.WebGLRenderer(toile ? { canvas: cv, context: toile, antialias: true } : { canvas: cv, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfe3ee); scene.fog = new THREE.Fog(0xcfe3ee, 70, 260);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x6b7a4a, 1.5); scene.add(hemi); const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(30, 60, 40); scene.add(sun);
 const sol = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7a9a4a })); scene.add(sol);
@@ -134,7 +136,7 @@ const pl = () => R ? R.plateau : P0;
 function monterRendu(cascades) {
   if (R) { R.liberer(); R = null; } if (P0) { P0.liberer(); P0 = null; }
   const base = { THREE, scene, renderer: r, Sky, heure: heureVue, exposition: vif() ? 0.38 : undefined, lumieres: [hemi, sun], sol: { objet: sol, nom: 'herbe', taille: 2400, maille: 0.6 }, rayon: 12, brume: [70, 260] };   /* maille de 60 cm : la matière se lit comme un gazon fin ; à 3,2 m elle dessinait des rides de sable */
-  if (chaineLa) R = KwFX_CHAINE.creer(Object.assign({ camera: cam, SunLight, cascades: cascades ? { portee: 110 } : false, profil: profilVoulu === 'auto' ? undefined : profilVoulu, image: { taa: false, fxaa: false, ouverture: 1.1, flouMax: 10 } }, base));   /* feuillage fin : l'anti-crénelage du moteur (4 prises, en lumière réelle) garde les folioles ; le temporel et le FXAA les fondent (mesuré, voir KWFX-CHAINE.md) */
+  if (chaineLa) R = KwFX_CHAINE.creer(Object.assign({ camera: cam, SunLight, cascades: cascades ? { portee: 110 } : false, profil: profilVoulu === 'auto' ? undefined : profilVoulu, image: { taa: false, fxaa: false, bloom: .04, ouverture: 1.1, flouMax: 10 } }, base));   /* halo presque coupé : celui du ciel posait un voile bleu sur les feuilles du haut et cachait leur vraie couleur. Feuillage fin : l'anti-crénelage du moteur (4 prises, en lumière réelle) garde les folioles ; le temporel et le FXAA les fondent (mesuré, voir KWFX-CHAINE.md) */
   if (!R && window.KwFX_PLATEAU) P0 = KwFX_PLATEAU.creer(Object.assign({ profil: /[?&]plateau=bas/.test(location.search) ? 'bas' : null }, base));
   cascPosees = !!cascades;
   if (R && profilVoulu === 'auto') { const f = /[?&]chaine=(bas|moyen|haut|cine)/.exec(location.search); if (f) document.getElementById('rendu').value = R.profil; }   /* profil forcé dans l'adresse : le sélecteur le montre */
@@ -155,7 +157,7 @@ const esp = document.getElementById('esp');
 /* noms corrigés (TAXREF par GBIF, 22 déc. 2026), sans toucher au module flore3d ni à ses copies dans les jeux : « bois de couleurs des Hauts » est une forêt */
 const JUSTES = { 'Bois de couleurs des Hauts': { nom: 'Tan rouge', latin: 'Weinmannia tinctoria Sm.' }, 'Faham': { latin: 'Jumellea fragrans (Thouars) Schltr. ; Jumellea rossii est l\'autre faham de l\'île' }, 'Fanjan': { latin: 'Alsophila glaucifolia R.M.Tryon (synonyme : Cyathea glauca)' } }, nomJuste = e => Object.assign({}, e, JUSTES[e.nom] || {});
 /* chaque plante du module flore3d (à gauche) et la plante vivante qui la remplace dans le labo ; les adresses des modèles Blender d'avant (bl:) mènent aussi aux vivantes */
-const VERS = { letchi: 'letchi', vacoa: 'vacoa', vanille: 'vanille', frangipanier: 'frangipanier-blanc', frangipanierrose: 'frangipanier-rose', frangipanierrouge: 'frangipanier-rouge', hortensia: 'hortensia', oiseauparadis: 'oiseau-de-paradis', roseedouard: 'rose-edouard', bougainvillier: 'bougainvillier', roseporcelaine: 'rose-de-porcelaine', anthurium: 'anthurium', geranium: 'geranium-rosat' };
+const VERS = { letchi: 'letchi', vacoa: 'vacoa', vanille: 'vanille', frangipanier: 'frangipanier-blanc', frangipanierrose: 'frangipanier-rose', frangipanierrouge: 'frangipanier-rouge', hortensia: 'hortensia', oiseauparadis: 'oiseau-de-paradis', roseedouard: 'rose-edouard', bougainvillier: 'bougainvillier', roseporcelaine: 'rose-de-porcelaine', anthurium: 'anthurium', geranium: 'geranium-rosat', manguier: 'manguier', flamboyant: 'flamboyant', badamier: 'badamier', filao: 'filao', tamarin: 'tamarin-des-hauts', boiscouleurs: 'tan-rouge' };
 const ANCIENS = Object.assign({ 'bl:blanc': 'frangipanier-blanc', 'bl:rose': 'frangipanier-rose', 'bl:pourpre': 'frangipanier-rouge', 'bl:rosedouard': 'rose-edouard', 'bl:rosedouardjeu': 'rose-edouard', 'bl:hortensia': 'hortensia', 'bl:strelitzia': 'oiseau-de-paradis' }, VERS);
 /* les plantes vivantes (KwFX_PLANTES, 22 déc. 2026) passent devant ; les autres attendent leur lot et restent en flore3d */
 const budgetVif = () => !R ? 40000 : { bas: 22000, moyen: 42000, haut: 60000, cine: 60000 }[R.profil] || 42000;
