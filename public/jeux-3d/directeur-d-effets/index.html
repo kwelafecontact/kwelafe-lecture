@@ -970,8 +970,54 @@ footer{text-align:center;padding:24px;color:var(--mute);font-size:14px}footer a{
 </section>
 
 
+<section class="band" id="boucan">
+  <h2>Fabrication : le feu de bois et l’alambic</h2>
+  <p class="sous">Le module <code>KwFX_BOUCAN</code> calcule un feu de bois, puis le dessine. Le bois donne la flamme, le charbon donne la braise, et la marmite répond : tant qu’il reste de l’eau, rien ne roussit. Le cari s’y cuit tout seul, dans l’ordre péi ; pour couper et piler toi-même, ouvre l’onglet « Cuisine ». L’alambic à géranium suit les mesures du Cirad. La cuisine est modelée d’après des photos prises à Mafate de 2004 à 2006. Les quantités et la vitesse du feu sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-bo="cari">Le cari</button>
+    <button class="b" type="button" data-bo="feu">Le feu</button>
+    <button class="b" type="button" data-bo="alambic">L’alambic</button>
+    <button class="b" type="button" data-bo-h="8.5">Matin</button>
+    <button class="b" type="button" data-bo-h="19">Soir</button>
+    <button class="b" type="button" id="boucanVoir">Arrêter</button>
+    <span id="boucanEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="boucanCadre" data-src="jeux/kwfx-boucan-labo/index.html" title="Labo du boucan et de l’alambic" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#120e0b"></iframe>
+  <p class="sous"><a href="jeux/kwfx-boucan-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-BOUCAN.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="boucanCode">// kwelafe-fx-boucan.js chargé (option « boucan » du Cœur)
+const F = KwFX_BOUCAN.foyer({ bois: 3 });                          // trois bûches : du calcul, sans image
+const M = KwFX_BOUCAN.marmite({ foyer: F, altitude: 1400 });       // là-haut, l’eau bout à 95 °C
+M.ajouter('huile', .06); M.ajouter('poulet', 1.4);                  // en kilos
+F.maj(dt); M.maj(dt); M.etat();                                     // fond, dedans, eau, vapeur, brun, couleur
+const feu = KwFX_BOUCAN.flamme(THREE, { large: 2.5, haut: 4.8, marmite: { y, r } });   // null si ?boucan=0
+scene.add(feu.objet); feu.regler({ force: F.etat().flamme }); feu.maj(dt);
+const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la cuite du géranium : vapeur, essence, bois</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('boucanCadre'), et = document.getElementById('boucanEtat'), bv = document.getElementById('boucanVoir');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwBoucanLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), n = function (x, d) { return x.toFixed(d || 0).replace('.', ','); };
+      et.textContent = (e.erreur ? 'Rendu coupé sur cet appareil · ' : '') + ({ cari: 'Feu de ' + n(e.feu.kw, 1) + ' kW · fond de la marmite à ' + n(e.marmite.fond) + ' °C · ' + n(e.marmite.temps / 60) + ' min', feu: 'Feu de ' + n(e.feu.kw, 1) + ' kW · ' + e.feu.buches + ' bûches · ' + n(e.feu.braise * 1000) + ' g de braise', alambic: 'Cuve à ' + n(e.alambic.dedans) + ' °C · ' + n(e.alambic.essence) + ' g d’essence · ' + n(e.alambic.bois) + ' kg de bois' })[e.scene] + ' (repères)';
+      document.querySelectorAll('#boucan [data-bo]').forEach(function (x) { x.classList.toggle('ok', x.dataset.bo === e.scene); });
+      bv.textContent = e.regarde ? 'Arrêter' : 'Regarder faire'; bv.classList.toggle('ok', e.regarde); bv.style.display = e.scene === 'feu' ? 'none' : '';
+    }
+    document.querySelectorAll('#boucan .pad button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.bo) Promise.resolve(L.scene(b.dataset.bo)).then(dire); else if (b.dataset.boH) L.regler({ heure: +b.dataset.boH }); else L.regarder();
+        setTimeout(dire, 60);
+      });
+    });
+    setInterval(function () { if (fr.offsetParent && labo()) dire(); }, 1500);
+    window.KwDirecteurBoucan = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="atelier">
-  <h2>Atelier de fabrication</h2>
+  <h2>Atelier de fabrication, version 2D</h2>
   <p class="note" style="margin:0 0 10px">Des jeux où l'on expérimente un vrai procédé : la chaleur, l'ébullition, la vapeur, la fermentation et la cristallisation sont calculées. Choisis une fabrication, puis suis les étapes.</p>
   <div class="pad" style="margin-top:0">
     <button class="b bl" data-v36="geranium">Essence de géranium</button>
@@ -13249,7 +13295,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
