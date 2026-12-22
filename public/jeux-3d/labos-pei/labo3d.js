@@ -30,6 +30,25 @@ L3.charger=function(){
   return chargement;
 };
 
+/* ---------- Modèles Blender (fichiers GLB du dossier modeles/) ----------
+ * L3.modele('kayamb.glb') rend une promesse de la scène du fichier (mise en cache).
+ * L3.piece(racine,'nom',echelle) rend une copie de l'objet nommé, replacée à l'origine.
+ * Si le fichier manque, la promesse échoue et le labo garde ses formes provisoires. */
+var modeles={};
+L3.modele=function(f){
+  if(modeles[f])return modeles[f];
+  modeles[f]=L3.charger().then(function(){return import('../commun/GLTFLoader.js')}).then(function(m){
+    /* le GLB est rangé en base64 dans modeles/<nom>.glb.js (seul format binaire accepté partout) */
+    return new Promise(function(ok,ko){var sc=document.createElement('script');sc.src='modeles/'+f+'.js';sc.onerror=function(){ko(new Error('modèle introuvable : '+f))};
+      sc.onload=function(){try{var b=atob((window.Labo3DGLB||{})[f]||''),n=b.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=b.charCodeAt(i);delete window.Labo3DGLB[f];
+        new m.GLTFLoader().parse(u.buffer,'',function(g){g.scene.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&o.material.map)o.material.map.anisotropy=4}});ok(g.scene)},ko)}catch(e){ko(e)}};
+      document.head.appendChild(sc)})});
+  modeles[f].catch(function(e){if(window.console)console.warn('Labo3D modèle',f,e)});
+  return modeles[f];
+};
+L3.piece=function(racine,nom,echelle){var src=racine.getObjectByName(nom);if(!src)return null;var o=src.clone(true);o.position.set(0,0,0);if(echelle)o.scale.setScalar(echelle);return o};
+L3.maille=function(racine,nom){var n=racine.getObjectByName(nom),m=null;if(n)n.traverse(function(x){if(x.isMesh&&!m)m=x});return m};
+
 /* ---------- Matières et formes communes ---------- */
 L3.mat=function(c,o){o=o||{};return new T.MeshStandardMaterial({color:c,roughness:o.r==null?.6:o.r,metalness:o.m||0,transparent:!!o.a,opacity:o.a==null?1:o.a,side:o.dbl?T.DoubleSide:T.FrontSide,emissive:o.e||0x000000,emissiveIntensity:o.ei||0,depthWrite:o.a==null||o.a>.95,envMapIntensity:o.env==null?1:o.env})};
 L3.canevas=function(w,h,dessin){var c=document.createElement('canvas');c.width=w;c.height=h;dessin(c.getContext('2d'),w,h);var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
@@ -110,6 +129,8 @@ L3.monter=function(o){
     redim();
     boutons(o);
     etat.pret=true;
+    cv.addEventListener('webglcontextlost',function(e){e.preventDefault();activer(false);etat.pret=false;if(etat.b){etat.b.disabled=true;etat.b.textContent='Vue technique'};if(window.Labo&&Labo.toast)Labo.toast('La vue technique reste disponible.',1800)});
+    cv.addEventListener('webglcontextrestored',function(){etat.pret=true;if(etat.b){etat.b.disabled=false;etat.b.textContent='Vue 2D'};});
     if(pref())activer(true);
     return true;
   }).catch(function(e){if(window.console)console.warn('Labo3D indisponible',e);return false});
@@ -176,7 +197,15 @@ function toucher(e){
   var b=etat.cv.getBoundingClientRect();vec.set(((e.clientX-b.left)/b.width)*2-1,-((e.clientY-b.top)/b.height)*2+1);
   ray.setFromCamera(vec,etat.cam);
   var h=ray.intersectObjects(etat.rec.cibles,true);
-  for(var i=0;i<h.length;i++){var o=h[i].object;while(o&&o.userData.pt==null)o=o.parent;if(o&&o.userData.pt!=null){var f=etat.o.surTouche;f&&f(o.userData.pt,e);return}}
+  for(var i=0;i<h.length;i++){
+    var obj=h[i].object,visible=true;for(var p=obj;p;p=p.parent)if(!p.visible)visible=false;if(!visible)continue;
+    for(var o=obj;o;o=o.parent){
+      var g=o.userData.kwGesture;
+      if(g){var state=etat.lire&&etat.lire();if(!state||(g.stage!=null&&(state.k||state.et)!==g.stage))break;if(g.button){var btn=document.getElementById(g.button);if(btn)btn.click();if(window.Labo&&Labo.toast)Labo.toast(g.texte,2500);return}if(!g.id){if(window.Labo&&Labo.toast)Labo.toast(g.texte,3500);return}var input=document.getElementById('cu_'+g.id);
+        if(input){var val=Number(input.value),max=Number(input.max),min=Number(input.min);input.value=clamp(val+g.delta,min,max);input.dispatchEvent(new Event('input',{bubbles:true}));if(window.Labo&&Labo.toast)Labo.toast(g.texte,1200);return}break}
+      if(o.userData.pt!=null){var f=etat.o.surTouche;f&&f(o.userData.pt,e);return}
+    }
+  }
 }
 
 /* ---------- Rendu (appelé à chaque image par le labo) ---------- */

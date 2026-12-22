@@ -76,6 +76,7 @@ footer{margin-top:16px;font-size:14px;color:var(--doux);line-height:1.5}a{color:
   <div class="rang" id="actions"></div>
   <h2>Ce qu'il fait dans la nature</h2>
   <div class="gestes" id="gestes"></div>
+  <div id="chant" hidden><div class="rang" id="chantB" style="margin-top:8px"></div><p class="petit" id="chantN"></p></div>
   <h2>Il réagit</h2>
   <div class="rang" id="visite"></div>
   <label class="curseur" for="heure">Heure <output id="heure-v"></output></label><input type="range" id="heure" min="0" max="24" step="0.25">
@@ -95,7 +96,7 @@ footer{margin-top:16px;font-size:14px;color:var(--doux);line-height:1.5}a{color:
   <details><summary>À faire valider</summary><ul id="valider"></ul></details>
   <details><summary>Sources</summary><ul id="sources"></ul></details>
   <details id="dRefs"><summary>Photos observées, auteurs et licences</summary><div id="refs"></div></details>
-  <footer>Chaque valeur est une <span class="badge" style="margin-left:0">source</span> publiée, un <span class="badge repere">repère</span> à valider ou un <span class="badge calcul">calcul</span>. Atelier du Directeur d'effets KwFX, version 2.0 non stable, non testé sur iPhone ni iPad. Pour les jeux : <code>import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js'</code>. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
+  <footer>Chaque valeur est une <span class="badge" style="margin-left:0">source</span> publiée, un <span class="badge repere">repère</span> à valider ou un <span class="badge calcul">calcul</span>. Atelier du Directeur d'effets KwFX, version 2.2 non stable, non testé sur iPhone ni iPad. Pour les jeux : <code>import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js'</code>. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
  </aside>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>

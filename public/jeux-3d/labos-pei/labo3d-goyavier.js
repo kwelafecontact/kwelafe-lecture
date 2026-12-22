@@ -11,6 +11,9 @@ Labo3D.atelier('goyavier',{mur:0xf6e4dc,bande:0xa02848,n:6,build:function(K){
   var z3=K.sx(3),z4=K.sx(4);K.planche(z3,0,3.8,2.2);K.planche(z4,0,3.8,2.2);
   var zg=K.morceaux({x:z3,z:0,y:.5,rx:1.3,rz:.7,n:40,geo:'sphere',s:.12,col:0x3f7a38,seed:106,pile:.3}),ze4=K.etiq('',z3,3.0,.6,4.2,.5);
   var zb=K.bol(z4-1.2,0,.8),zf=K.morceaux({x:z4-1.2,z:0,y:.4,rx:.4,rz:.4,n:12,geo:'sphere',s:.1,col:0xc8281e,seed:107,pile:.3}),zs=K.bocal(z4+1.2,0,.5,.9),ze5=K.etiq('',z4,3.0,.6,4.2,.5);
+  // Fruit rouge à calice persistant ; rappeler la maîtrise des espèces envahissantes.
+  var crown=new T.Group();crown.position.set(K.sx(0)+1.45,.35,.7);K.sc.add(crown);var fruit=new T.Mesh(new T.SphereGeometry(.23,24,16),M(0xb43e45,{r:.65}));crown.add(fruit);for(var j=0;j<5;j++){var a=j*2*Math.PI/5;var sepal=L3.boite(.07,.025,.13,M(0x735846),Math.cos(a)*.075,.20,Math.sin(a)*.075);sepal.rotation.y=-a;crown.add(sepal)}
+  K.inspect(crown,1,'Goyavier : fruit rouge comestible, mais plante envahissante à La Réunion. Ne disperse pas ses graines.');K.geste(zg.mesh,4,'Ar',5,'Observer la réduction du peuplement simulé');
   return{maj:function(v){
     zg.set(Math.round((1-c(v.Ar/100))*40)+2,K.mix([60,130,50],[40,100,40],c(v.Om/100)),1);ze4.set('coupe '+v.Ar+' % · ombre '+v.Om+' %');zf.set(Math.round(c(v.Fm/100)*12)+2,null,1);zs.set(.3+c(v.Sr/100)*.5,[200,50,50]);ze5.set('frais '+v.Fm+' % · sirop '+v.Sr+' %');
     var m=c((v.Mt-1)/9);fru.set(Math.round(14+m*32),K.mix([190,120,60],[190,30,60],m),1);bo.set(.15+c(v.Qt/800)*.5,[200,50,70]);e0.set('maturité '+v.Mt+' · '+v.Qt+' g/L · tri '+v.Tr+' %');

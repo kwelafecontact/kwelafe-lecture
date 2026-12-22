@@ -13,6 +13,11 @@ Labo3D.atelier('lentille',{mur:0xe2ece4,bande:0x6a8a5a,n:6,build:function(K){
   var z3=K.sx(3),z4=K.sx(4);K.planche(z3,0,3.8,2.2);K.planche(z4,0,3.8,2.2);
   var zb3=K.bol(z3,0,1.2),zl3=K.morceaux({x:z3,z:0,y:.35,rx:.6,rz:.6,n:30,geo:'sphere',s:.08,col:0x8a7a4a,seed:101,pile:.3}),zv3=K.vapeur(z3,.9,0,{h:1.0,large:.8,a:.2}),ze4=K.etiq('',z3,3.0,.6,4.2,.5);
   var zr4=K.bol(z4-1.2,0,.8),zg4=K.bol(z4+1.2,0,.8),zrr=K.morceaux({x:z4-1.2,z:0,y:.35,rx:.4,rz:.4,n:30,geo:'sphere',s:.07,col:0xf6f0e0,seed:102,pile:.3}),zll=K.morceaux({x:z4+1.2,z:0,y:.35,rx:.4,rz:.4,n:24,geo:'sphere',s:.07,col:0x8a7a4a,seed:103,pile:.3}),ze5=K.etiq('',z4,3.0,.6,4.2,.5);
+  var plant=K.group(K.sx(1)+2.35,.12,.55);
+  for(var j=0;j<5;j++){var a=j*1.25;K.fil(plant,[[0,0,0],[Math.cos(a)*.2,.4,Math.sin(a)*.2],[Math.cos(a)*.45,.86,Math.sin(a)*.45]],.018,0x67854c);
+    for(var k=0;k<4;k++){var q=.2+k*.13,x=Math.cos(a)*q,z=Math.sin(a)*q;for(var side of [-1,1]){var m=K.ell(plant,x+Math.sin(a)*side*.09,.3+k*.14,z+Math.cos(a)*side*.09,.095,.023,.052,0x8da260);m.rotation.y=a}}
+    K.ell(plant,Math.cos(a)*.37,.73,Math.sin(a)*.37,.09,.16,.04,0xbdaf6c)}
+  K.inspect(plant,2,'Lentille : tiges fines, feuilles à petites folioles et courtes gousses.');K.geste(rows[3],1,'Li',1,'Modifier l’écartement des lignes');K.geste(eau,2,'Ea',5,'Modifier la quantité d’eau dans la simulation');K.inspect(gl.mesh,6,'Grains lenticulaires, triés après récolte.');
   return{maj:function(v){
     zl3.set(30,K.mix([150,130,80],[110,90,50],c(v.Cq/90)),1);zv3.on=c((v.Cq-10)/60);ze4.set('trempage '+v.Tz+' h · cuisson '+v.Cq+' min');zrr.set(Math.round(c(v.Rz/100)*30)+2,null,1);zll.set(24,null,1);ze5.set('riz '+v.Rz+' % · rougail '+v.Rg+' %');
     var sp=v.Li*.035;rows.forEach(function(r,i){var z=-1.0+i*sp;r.visible=z<=1.0;r.position.z=z});gr.set(Math.round(10+(v.Pr<=3?30:10)),null,1);e0.set('semis de '+['janv.','févr.','mars','avril','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][v.Se-1]+' · lignes à '+v.Li+' cm');

@@ -121,9 +121,17 @@ function maj(S,dt,t){
   pellicule.debut();if(on&&Tt.Tb>150&&Tt.Tb<205&&air>.2){for(var p=0;p<8;p++){var tt=(t*.7+p*.125)%1;pellicule.ajoute(.3+tt*.8,3.0+tt*1.2+Math.sin(t*3+p)*.1,.4,(1-tt)*.5,.12)}}pellicule.fin();
 }
 
+// Grain de Bourbon pointu : profil allongé et sillon central.
+function grainGeo(){var g=new T.SphereGeometry(1,24,16),p=g.attributes.position;for(var i=0;i<p.count;i++){var x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(z>0)z-=.25*Math.exp(-x*x*80)*Math.sqrt(Math.max(0,1-y*y));p.setXYZ(i,x*.78,y*1.12,z*.7)}g.computeVertexNormals();return g}
+grains.geometry=grainGeo();tas.geometry=grainGeo();
+// Ouverture sur les caféiers des Hauts, cadre de bois et cerises rouges.
+mur.visible=false;var sky=new T.Mesh(new T.PlaneGeometry(40,14),new T.MeshBasicMaterial({color:0xb8d8dc}));sky.position.set(0,6,-9);sc.add(sky);
+for(var h=0;h<3;h++){var hill=new T.Mesh(new T.SphereGeometry(1,20,12),M([0x789b8c,0x537a5b,0x426b4c][h],{r:1}));hill.scale.set(8,3,2);hill.position.set(-6+h*7,0,-7+h*.5);sc.add(hill)}
+for(var j=0;j<5;j++){var x=-5+j*2.5;sc.add(L3.boite(.12,5,.15,M(0xa38866),x,2.5,-2.7));var br=new T.Group();br.position.set(x,0,-3.4);sc.add(br);br.add(L3.cyl(.06,.1,1.5,M(0x63452b),0,.75,0,10));for(var k=0;k<8;k++){var a=k*2.399,leaf=new T.Mesh(new T.SphereGeometry(1,12,8),M(0x487938,{r:.85}));leaf.scale.set(.32,.055,.12);leaf.position.set(Math.cos(a)*.3,1+k*.11,Math.sin(a)*.3);leaf.rotation.y=a;br.add(leaf);var berry=new T.Mesh(new T.SphereGeometry(.09,10,8),M(0xb72d31));berry.position.copy(leaf.position);berry.position.y-=.11;br.add(berry)}}
+var cmdAir=L3.cyl(.17,.17,.1,M(0x54605a,{m:.7}),1.55,2.72,1.0,16);cmdAir.rotation.x=Math.PI/2;tor.add(cmdAir);cmdAir.userData.kwGesture={stage:null,id:'air',delta:5,texte:'Augmenter l’air dans le tambour'};
 return{
   maj:maj,nuages:[fumee,etinc,pellicule],
-  cibles:[],
+  cibles:[cmdAir],
   vue:{fond:'linear-gradient(#3a2a20 0%,#2a1e18 55%,#150f0c 100%)',az:0,el:.1,larg:8.2,haut:5.6,cible:[.9,2.2,0],azMin:-.9,azMax:.9}
 };
 };

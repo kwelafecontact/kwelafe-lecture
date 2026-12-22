@@ -25,6 +25,9 @@ Labo3D.atelier('ferblantier',{mur:0xe6e9ec,bande:0x7a828c,n:6,build:function(K){
   var moule=new T.Group();moule.position.set(K.sx(5),.15,0);K.sc.add(moule);moule.add(L3.cyl(1.2,1.0,.55,metal(),0,.3,0,40));moule.add(L3.cyl(.3,.3,.58,metal(0xb6bcc4),0,.3,0,20));
   var lam=new T.Group();lam.position.set(K.sx(5),2.7,-2.4);K.sc.add(lam);lam.add(L3.boite(3.4,.2,.06,metal(0x8aa0b4),0,0,0));for(var i=0;i<9;i++){var co=new T.Mesh(new T.ConeGeometry(.2,.5,4),metal(0x8aa0b4));co.rotation.x=Math.PI;co.rotation.y=Math.PI/4;co.position.set(-1.5+i*.375,-.35,0);co.castShadow=true;lam.add(co)}
   var e3=K.etiq('',K.sx(5),3.6,.6,4.4,.5);
+  var greg=K.group(K.sx(5)-2,.12,.55);greg.add(L3.tour([[0,0],[.36,0],[.45,.13],[.38,.55],[.29,.62],[.41,.63],[.42,.97],[.3,1.09],[0,1.09]],metal(),36));
+  K.fil(greg,[[.37,.38,0],[.68,.46,0],[.70,.81,0],[.41,.89,0]],.055,0x5c6366);K.fil(greg,[[-.38,.55,0],[-.67,.67,0],[-.76,.83,0]],.075,0xb2b9ba);greg.add(L3.cyl(.05,.07,.11,M(0x6c5135),0,1.14,0,10));K.inspect(greg,6,'Grègue : cafetière traditionnelle en métal, avec corps inférieur et filtre supérieur.');
+  K.geste(ham,2,'Co',4,'Marteler la tôle');K.geste(flanc,3,'Pl',1,'Modifier le nombre de pliures');K.inspect(lam,6,'Lambrequin découpé, ornement caractéristique des cases créoles.');
   return{maj:function(v){
     var rg=Math.max(0,Math.min(1,(.4+.6*v.Ga/100)));pat.rotation.z=(1-rg)*.06;flanc.rotation.x=-(.15+Math.min(1,v.Pl/4)*.5);lig.forEach(function(l,i){l.visible=i<v.Pl});e4.set('tracé à '+v.Ga+' % · '+v.Pl+(v.Pl>1?' pliures':' pliure'));
     var pr=Math.max(0,Math.min(1,v.Et/100*(.5+.5*v.Fl/100)));bain.material.opacity=1;tache.set(Math.round((1-pr)*14),null,1);obj.material.color.setRGB(.5+pr*.35,.52+pr*.35,.55+pr*.35,T.SRGBColorSpace);e5.set('étain '+v.Et+' % · flux lavé à '+v.Fl+' %');

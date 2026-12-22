@@ -13,6 +13,8 @@ Labo3D.atelier('ylang',{mur:0xf6efc8,bande:0xc8a830,n:6,build:function(K){
   function E(t,v){return 1-Math.exp(-t*(.07+.1*v.Fi/100))}
   var sx3=K.sx(3);K.planche(sx3,0,3.8,2.2);var tr3=K.morceaux({x:sx3,z:0,y:.3,rx:.8,rz:.5,n:20,geo:'disc',s:.1,col:0xe8d84a,seed:61,plat:true,eps:.02}),e4=K.etiq('',sx3,3.0,.6,4.2,.5);
   var sx4=K.sx(4);K.planche(sx4,0,3.8,2.2);var fl1=K.bol(sx4-1.2,0,.5),fl2=K.bol(sx4,0,.5),fl3=K.bol(sx4+1.2,0,.5),e5=K.etiq('',sx4,3.0,.6,4.2,.5);
+  var flowerMat=M(0xe4cf51,{r:.88});for(var i=0;i<6;i++){var f=new T.Group();f.position.set(K.sx(0)+1.2+(i%3)*.35,.23+Math.floor(i/3)*.17,.65);K.sc.add(f);for(var j=0;j<6;j++){var a=j*Math.PI/3,p=L3.tube([[0,0,0],[Math.cos(a)*.12,.025,Math.sin(a)*.12],[Math.cos(a)*.23,-.04,Math.sin(a)*.23]],.035,flowerMat,12);f.add(p)}K.geste(f,1,'Mu',5,'Sélectionner davantage de fleurs mûres')}
+  K.inspect(ma.g,2,'L’alambic recueille les composés odorants des fleurs.');
   return{maj:function(v){
     tr3.set(Math.round((1-Math.min(1,v.Dd/24))*20),null,1);e4.set('vent '+v.Vt+' % · '+v.Dd+' h');e5.set(v.Pf+' parfumerie · '+v.Sc+' cosmétique');
     fl.set(Math.round(18+(v.Mu-30)/70*42),K.mix([190,200,60],[240,220,60],c((v.Mu-30)/70)),1);bo.set(.35+c((v.Mu-30)/70)*.4,[232,216,74]);

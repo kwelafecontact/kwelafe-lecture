@@ -58,7 +58,13 @@
     { id: 'professeur', nom: 'KwFX Professeur (Profésèr Péi : faits sourcés, pièges, relecture, fiche de jeu)', module: 'KwFX_PROFESSEUR', optIn: true,
       charge: function () { return !!global.KwFX_PROFESSEUR; },
       actif: function () { return !!global.KwFX_PROFESSEUR; },
-      verifie: function () { var P = global.KwFX_PROFESSEUR; return !!(P && P.utilise && P.utilise()); } }
+      verifie: function () { var P = global.KwFX_PROFESSEUR; return !!(P && P.utilise && P.utilise()); } },
+    /* 15 déc. 2026 : l'Agent KwFX. Comptée seulement quand le jeu lui a confié un levier (KwFX_AGENT.confier) : un jeu qui ne s'en sert pas n'est pas pénalisé.
+       Utilisée = l'agent a observé la page au moins une fois (mission, observer ou cycle). Ne dit rien de la qualité de ses décisions. */
+    { id: 'agent', nom: 'KwFX Agent (comprendre, planifier, observer, décider, agir, vérifier, retenir)', module: 'KwFX_AGENT', optIn: true,
+      charge: function () { return !!global.KwFX_AGENT; },
+      actif: function () { var A = global.KwFX_AGENT; return !!(A && A.etat && A.etat().leviers.length); },
+      verifie: function () { var A = global.KwFX_AGENT; return !!(A && A.utilise && A.utilise()); } }
   ];
   /* compte les appels réels d'un module du socle, même chargé sans kwelafe-fx-coeur.js */
   function moduleUtilise(c) {

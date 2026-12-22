@@ -170,10 +170,15 @@ function maj(S,dt,t){
 }
 
 /* ---------- retour au labo ---------- */
+// Feuillage lobé et bois de chauffe fendu, sur la parcelle des Hauts.
+var leafGeo=new T.SphereGeometry(1,16,10);var lp=leafGeo.attributes.position;for(var i=0;i<lp.count;i++){var x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=1+.13*Math.cos(Math.atan2(z,x)*7);lp.setXYZ(i,x*r*.27,y*.07,z*r*.27)}leafGeo.computeVertexNormals();
+var leaves=new T.InstancedMesh(leafGeo,M(0x62974d,{r:.9}),NR*4),lm=new T.Matrix4(),lq=new T.Quaternion(),lv=new T.Vector3(),ls=new T.Vector3(1,1,1);
+for(var i=0;i<NR;i++){touffes.getMatrixAt(i,lm);lv.setFromMatrixPosition(lm);for(var j=0;j<4;j++){var a=j*1.57+i*.4,p=lv.clone().add(new T.Vector3(Math.cos(a)*.17,.23,Math.sin(a)*.17));lq.setFromAxisAngle(new T.Vector3(0,1,0),a);lm.compose(p,lq,ls);leaves.setMatrixAt(i*4+j,lm)}}sc.add(leaves);
+var log=L3.cyl(.14,.14,.8,M(0x755238,{r:1}),PX-1.6,.18,1.7,12);log.rotation.z=Math.PI/2;sc.add(log);log.userData.kwGesture={stage:null,id:'feu',delta:5,texte:'Ajouter du bois au foyer simulé'};
 return{
   maj:maj,
   nuages:[vapeur,fumee,gouttes,bulles,etinc],
-  cibles:[foyer,pot,cygne,bac,flo],
+  cibles:[log,foyer,pot,cygne,bac,flo],
   coupe:function(on){plan.constant=on?0:1000},
   vue:{fond:'linear-gradient(#9fd3e3 0%,#cfe9e3 34%,#f1e4b4 62%,#d9c58a 100%)',az:0,el:.14,larg:9.2,haut:5.6,cible:[.95,2.15,0],azMin:-.95,azMax:.95}
 };

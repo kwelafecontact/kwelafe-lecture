@@ -20,7 +20,7 @@
 import * as THREE from '../commun/three.module.js';
 import { ESPECES, GROUPES, parId } from './bestiaire-donnees.js';
 export { ESPECES, GROUPES, parId };
-export const VERSION = '2.1';
+export const VERSION = '2.2';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
