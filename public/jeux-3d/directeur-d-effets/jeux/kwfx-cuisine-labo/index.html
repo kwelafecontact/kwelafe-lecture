@@ -12,7 +12,7 @@
   #app { display: grid; grid-template-columns: minmax(0, 1fr) 348px; height: 100%; }
   #scene { position: relative; min-height: 0; overflow: hidden; background: #0c0e0f; touch-action: none; }
   #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .bulle { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(15, 17, 18, .84); border: 1px solid var(--trait); z-index: 5; pointer-events: none; text-align: center; transition: opacity .5s; }
+  .bulle { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 18px; background: rgba(15, 17, 18, .84); border: 1px solid var(--trait); z-index: 5; pointer-events: none; text-align: center; transition: opacity .5s; }
   #bandeau { top: 14px; font-weight: 600; opacity: 0; } #bandeau.vu { opacity: 1; }
   #aide { bottom: 16px; color: var(--doux); font-size: 14px; } #aide.vu { opacity: 0; }
   #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
@@ -29,6 +29,7 @@
   .petit { font-size: 14px; color: #a9a8a0; margin: 6px 0 10px; }
   pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0b0d0e; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   a { color: var(--tomate); } .site { display: block; text-align: center; margin-top: 14px; padding: 12px; }
+  @media (max-width: 500px) { .bulle { font-size: 13px; } #aide { font-size: 13px; } }
   @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 52vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
   #etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } #etapes li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 8px 10px; border-radius: 11px; background: #111415; border: 1px solid var(--trait); font-size: 14px; color: var(--doux); }
   #etapes li b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #2a2f31; color: var(--doux); font-size: 13px; } #etapes li.ici { border-color: var(--tomate); color: var(--texte); } #etapes li.ici b { background: var(--tomate); color: #1b1a16; } #etapes li.fait b { background: #2f5a3a; color: #dff3e3; }
