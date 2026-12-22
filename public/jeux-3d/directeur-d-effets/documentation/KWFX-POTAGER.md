@@ -1,0 +1,74 @@
+# KwFX Potager : de la graine à la récolte (22 décembre 2026)
+
+Demande de KWélafé : trouver les fruits et légumes de La Réunion, ceux du potager et de la kour surtout, et en faire un labo du Directeur d'effets où l'on voit toute la pousse. Les plantes serviront ensuite dans des jeux. Une plante qui vit déjà dans un autre labo n'est pas refaite.
+
+C'est un labo, pas un jeu : ni score, ni récompense, ni minuteur, ni voix.
+
+## Ce qu'il y a
+
+| Lot | Plantes |
+| --- | --- |
+| Treille | chouchou, margoze, pipangaille, calebasse, pois du Cap, grenadelle, citrouille péi |
+| Carré | bringelle, ti piment, tomate, lalo, ambrevade (zambrovate), maïs péi |
+| Brèdes et racines | brède mafane, brède morelle, brède pariétaire, brède chou de Chine, songe, patate douce |
+| Kour | manioc, safran péi, oignon péi, papayer, ananas Victoria |
+
+Déjà vivantes ailleurs, donc pas refaites : letchi, vanille, géranium rosat, bananier, manguier, cocotier, badamier, palmiste, vacoa, canne, café. L'inventaire complet (`KwFX_POTAGER.INVENTAIRE`, affiché dans le labo) dit pour chaque nom s'il est ici, ailleurs ou à venir : patole, antaque, voème, cambare, conflore, gingembre, goyavier, citron galet, combava, mouroungue et d'autres.
+
+## Fichiers
+
+- `jeux/paille-en-queue/lib/commun/kwelafe-fx-potager.js` : le module `KwFX_POTAGER` 1.0 (calcul pur, puis rendu three.js, WebGLRenderer). Option `potager` du Cœur, qui demande `plantes`.
+- `jeux/potager-labo/potager-fiches.js` : les 24 fiches, les sources, l'inventaire.
+- `jeux/potager-labo/modeles/potager-{treille,carre,bredes,kour}.glb` : les organes, en deux finesses.
+- `jeux/potager-labo/index.html` et `labo.js` : le labo. `vignettes.jpg` : la planche des plantes. `references.json` : les photos regardées.
+- `outils/potager-blender/` : les scripts Blender (`base.py`, `treille.py`, `carre.py`, `bredes.py`, `kour.py`), les `.blend` gardés, `planche.cjs` (photographie des organes), `vignettes.cjs`.
+- Directeur d'effets : labo « Potager péi », famille « Ateliers péi », section `#potager`, cadre `potagerCadre` gelé hors écran, `KwDirecteurPotager`.
+
+## La vie d'une plante
+
+Tout se calcule jour après jour, sans image, et se teste sous Node.
+
+1. **La chaleur.** Chaque fiche donne trois températures : en dessous de laquelle rien ne pousse, celle où elle est à l'aise, celle qui l'arrête. Un jour réel compte pour une part de « journée à la bonne température ». Une durée s'écrit donc toujours avec une altitude et un mois.
+2. **L'eau.** La terre garde 140 mm par mètre de racines. La plante boit selon la chaleur et le soleil (formule de Hargreaves). Quand la réserve baisse, elle ralentit, ses feuilles pendent, ses fleurs tombent ; sans eau, elle meurt.
+3. **La pousse.** Un nœud après l'autre. Ce qui est né pendant la soif reste petit. La liane choisit à chaque nœud la direction la plus claire de son support et relance un rameau là où il reste de la lumière.
+4. **La fleur et le fruit.** La fleur s'ouvre, noue ou tombe selon l'eau et le nombre de fruits déjà portés. Le fruit grossit, puis change de couleur.
+5. **Sous la terre.** Graine, bouture, rhizome, rejet ou fruit entier (chouchou), tigelle et cotylédons, pivot ou chevelu, tubercules qui gonflent.
+6. **La fin.** La plante sèche sur pied et ses feuilles brunissent.
+
+```js
+const pied = KwFX_POTAGER.semer('chouchou', { graine: 3, altitude: 600, mois: 9, arrosage: 'moi' });   // 'juste' : arrosée quand il faut
+pied.jour(); pied.avancer(30); pied.arroser(8);          // millimètres
+pied.etape(); pied.soif; pied.mort; pied.cause;
+pied.plan();                                             // organes, feuilles, fleurs, fruits, murs, haut, large, vue (points à viser)
+pied.recolter();                                         // { nombre, grammes, quoi }
+const R = KwFX_POTAGER.creer({ THREE, scene, organes: { treille: gltf.scene } });
+const lien = R.poser(pied, { x: 0, z: 0, tour: 0 }); R.vent(.2); R.pluie(1); R.maj(dt, camera); R.enlever(lien);
+```
+
+## Dans le labo
+
+Choisir une plante, faire pousser à la vitesse voulue, aller à un jour ou à une étape, ressemer (une autre graine donne une autre plante), récolter, arroser soi-même, pluie, altitude, mois du semis, vent, heure. Vues : la plante, la feuille, la fleur, le fruit (la caméra cherche l'angle où rien ne passe devant ; s'il n'y a pas de fleur ce jour-là, elle va au jour où il y en a une), sous la terre (le sol est coupé, les racines sont ramenées devant la coupe pour qu'on les voie), tout le potager (22 pieds, chacun à son âge).
+
+Adresses : `?plante=tomate&jour=60`, `?vue=terre`, `?qualite=bas|moyen|haut|cine`, `?kaz=0`, `?chaine=0`, `?pause=1` (tests, avec `KwPotagerLabo.dessiner(dt)`).
+
+## Modèles
+
+Les organes sont modelés dans Blender 5.3 d'après 192 photos regardées une à une sur iNaturalist, dont 117 prises à La Réunion. Aucune photo n'est copiée, ni comme image ni comme texture. Pour la pipangaille, la calebasse, le pois du Cap, la citrouille, le lalo, le chou de Chine et l'oignon, aucune photo de l'île n'a été trouvée : les modèles viennent de photos d'ailleurs. Les photos rangées sous « chou de Chine » montrent des choux voisins ; ses côtes blanches viennent des descriptions.
+
+## Preuves
+
+Dans chaque fiche, une mesure porte un lien vers sa source ou la mention « à valider ». La valeur utilisée par le labo est écrite à côté quand elle diffère.
+
+Sources de La Réunion : *Les légumes oubliés de l'île de La Réunion* (Chambre d'agriculture et ADAR, 1994, Cirad), Florilège, GAB Réunion, DAAF, prodpei.re, Armeflhor (oignon), Cirad (ananas, tomate). Autres : FAO, Purdue, Université de Floride, monographies botaniques lues par GBIF. Flora of China et PROTA n'ont été lues que par extraits.
+
+## Limites
+
+- Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad, fluidité non mesurée. Une plante fait de 10 000 à 140 000 triangles, jusqu'à 650 000 de près ; tout le potager environ 730 000.
+- Ressemblance jugée à l'œil sur captures, contre les photos.
+- La durée des étapes, la ramification, le nombre de fruits, la force de la soif et le moment où la plante meurt sont en partie des repères, à faire relire par un maraîcher de l'île.
+- Pas de maladie, d'insecte ni d'oiseau. Pas d'engrais au choix (un compost moyen est compté). Le vent ne casse rien.
+- Aucun jeu branché. La kaz du fond est celle du labo des kaz, les montagnes au loin sont inventées.
+
+## Tests
+
+`node --test tests/kwfx-potager.test.cjs` (12), `tests/potager-labo-browser.cjs` (24 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
