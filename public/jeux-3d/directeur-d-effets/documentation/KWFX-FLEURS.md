@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.1, 22 décembre 2026 (lot 1, puis lot 2 le même jour). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.2, 22 décembre 2026 (lots 1, 2 et 3 le même jour). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -27,6 +27,19 @@ Bois de corail (*Chassalia corallioides*), bois de Laurent Martin (*Forgesia rac
 - De près, la caméra suit la fleur au vent : elle ne sort plus du cadre sur les grands arbres.
 - Corrigé dans le lot 1 au passage : les lobes du losto café se recourbent vers le dehors, le dessus et le dessous de la feuille du mahot rouge étaient inversés, les rameaux finissent en pointe et non en tube ouvert.
 
+## Lot 3 : sept fleurs des bords de route et des jardins des Hauts (22 décembre 2026)
+
+Arum (*Zantedeschia aethiopica*), agapanthe (*Agapanthus praecox*), montbrétia (*Crocosmia × crocosmiiflora*), capucine (*Tropaeolum majus*), ti zanneau (*Fuchsia magellanica*), flambeau d'amour (*Fuchsia boliviana*), liane aurore (*Pyrostegia venusta*). Randopitons montre les deux fuchsias : ils y sont tous les deux.
+
+**Ces sept plantes viennent d'ailleurs**, et six sont dites envahissantes à La Réunion ou signalées comme pouvant envahir. La fiche le dit, avec ce qu'il faut éviter. L'arum est toxique, l'agapanthe est soupçonnée de l'être.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-3.glb` (3 Mo), organes `outils/fleurs-blender/organes3.py` (`.blend` gardé), même commande que le lot 2.
+- Quatre façons de pousser de plus : la **touffe** (arum en rosettes sur un rhizome qui se divise ; agapanthe et montbrétia en éventails sur deux rangs, les feuilles de la montbrétia de champ comme chez les Iridacées), la **plante rampante** (capucine : des tiges qui courent, une feuille ronde dressée à chaque nœud), la **liane** (liane aurore : elle monte au poteau, suit les quatre fils d'une clôture, puis lance des rameaux qui retombent, un bouquet au bout), et l'**arbuste à fleurs pendantes** (les deux fuchsias, pour lesquels `axPend` et `termPend` tournent la fleur vers le bas).
+- Les trois fichiers `fleurs-pei*.glb` ont été rangés autrement (données séparées, positions au 1/131072 de mètre, couleurs sans alpha) : un quart de moins une fois compressés, mêmes images à l'œil.
+- La clôture (trois poteaux gris, quatre fils) est un support choisi pour le labo.
+- L'arum et la capucine tournent leurs fleurs vers le côté éclairé. L'agapanthe est bleue ou blanche selon la graine. La capucine porte de l'orange, du rouge et du doré sur le même pied.
+- Corrigé pour les trois lots : une longue tige raide se balance moins qu'une petite feuille (la fleur sortait du cadre), l'ombre d'un grand cornet mince part un peu derrière lui (la lumière le traverse au lieu de le rendre gris), et un organe très détaillé est montré en moins d'exemplaires à la fois (la liane et le mahot blanc sont plus légers de près).
+
 ## Méthode : les vraies règles, de vraies données, puis l'image obéit au calcul
 
 1. **Lumière.** L'espace autour de la plante est découpé en cases. La lumière qui reste après une épaisseur de feuilles S vaut exp(-0,5 S) (Beer-Lambert).
@@ -42,8 +55,8 @@ L'âge est une étape de vie de 0 à 1 (graine, plantule, jeune plant, première
 ## Usage dans un jeu three.js (WebGLRenderer)
 
 ```js
-const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lot 2 : 'modeles/fleurs-pei-2.glb'
-const F = KwFX_FLEURS.creer({ THREE, scene, organes: g.scene });         // ou organes: [lot1.scene, lot2.scene]
+const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lots 2 et 3 : 'modeles/fleurs-pei-2.glb', 'modeles/fleurs-pei-3.glb'
+const F = KwFX_FLEURS.creer({ THREE, scene, organes: g.scene });         // ou organes: [lot1.scene, lot2.scene, lot3.scene]
 F.planter('fleur-jaune', { graine: 3, age: 1, mois: 12.5 });
 F.vent(0.3);                    // dans la boucle : F.maj(dt, camera)
 F.regler({ age: 0.4 });         // elle rajeunit
@@ -55,7 +68,7 @@ De 18 000 à 260 000 triangles par plante vue en entier (graine 1) : une ou deux
 
 ## Sources et preuves
 
-Chaque valeur de la fiche est « source » (avec son lien) ou placée dans « À faire valider ». Sources principales : Conservatoire botanique national de Mascarin (*Plantes natives de La Réunion*, 2023), Parc national de La Réunion (2024, mois de floraison de la fleur jaune, de l'ambaville et du losto café, lus dans un extrait), base Dombeyoideae, Cirad (Arbres de La Réunion et Pl@ntTreeRun), Mascarine, Département de La Réunion, UICN (GISD), Flora of New Zealand, Randopitons.
+Chaque valeur de la fiche est « source » (avec son lien) ou placée dans « À faire valider ». Sources principales : Conservatoire botanique national de Mascarin (*Plantes natives de La Réunion*, 2023), Parc national de La Réunion (2024, mois de floraison de la fleur jaune, de l'ambaville et du losto café, lus dans un extrait), base Dombeyoideae, Cirad (Arbres de La Réunion et Pl@ntTreeRun), Mascarine, Département de La Réunion, UICN (GISD), Flora of New Zealand, Randopitons. Lot 3 : fiches du Groupe espèces invasives de La Réunion (Borbonica), Koividi (agapanthe à La Réunion), palynothèque de l'académie de La Réunion, puis des flores d'ailleurs pour les mesures (SANBI en Afrique du Sud, Hawaï, Nouvelle-Zélande, Victoria, Afrique de l'Est, Kew). Ces plantes étant introduites, leurs mesures publiées viennent surtout d'autres pays.
 
 La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2026 : à relire dès son retour.
 
@@ -74,19 +87,24 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Petit mahot : la page de Randopitons ne porte pas ce nom ; il vient de Pl@ntNet et de la base Dombeya. Une seule couleur de fleur par pied reste à confirmer.
 - Trois plantes du lot 2 sont médicinales : la fiche dit de demander l'avis d'un tisaneur, d'un pharmacien ou d'un médecin, et ne donne aucune préparation.
 
+- Lot 3. Mois de floraison à La Réunion : prouvés pour la liane aurore (mai à septembre) et le début de l'agapanthe (novembre) ; non trouvés pour l'arum, la montbrétia, la capucine et le ti zanneau, dont les mois viennent de l'été austral ou d'autres pays ; pour le flambeau d'amour, seul juin est prouvé (Hell-Bourg, 29 juin 2017). Tous sont affichés « à confirmer », sauf les deux premiers.
+- Ti zanneau : feuilles de 11 à 35 mm selon la fiche de La Réunion, 20 à 50 mm selon la flore de Victoria ; le modèle suit La Réunion.
+- Montbrétia : Randopitons dit qu'elle ne fleurit que quelques jours par an ; la Nouvelle-Zélande donne janvier et février.
+- Hauteur du tapis de capucine, nombre de fleurs par grappe et par bouquet, fruits rares de la liane aurore : relevés sur photo ou choisis.
+
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
-- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : 530 000 mesurés sur le mahot blanc).
-- La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte, d'oiseau ni de liane.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces quinze plantes.
+- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore).
+- La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces vingt-deux plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Lot 3, bords de route et jardins des Hauts : arum, agapanthe, montbrétia, capucine, fuchsia, liane aurore. Lot 4, littoral : patate à Durand, manioc marron. L'hibiscus reste exclu (règle de KWélafé).
+Lot 4, littoral : patate à Durand, manioc marron. L'hibiscus reste exclu (règle de KWélafé).
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 20 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les quinze plantes, les fruits du lot 2, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node --test tests/kwfx-fleurs.test.cjs` : 23 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node tests/plante3d-fleurs-browser.cjs` : les vingt-deux plantes (`--lot 3` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
