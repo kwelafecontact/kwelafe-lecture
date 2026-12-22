@@ -18,20 +18,19 @@ export default function HeroSection({ photo, ton = "brume", surtitre, titre, sou
   useEffect(() => {
     const e = el.current;
     if (!e) return;
-    const reduit = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = true, raf = 0, mx = 0, my = 0, sc = 0;
     const ecrire = () => { raf = 0; e.style.setProperty("--px", mx.toFixed(1) + "px"); e.style.setProperty("--py", (my + sc).toFixed(1) + "px"); };
     const plan = () => { if (!raf) raf = requestAnimationFrame(ecrire); };
     const bouge = (ev: PointerEvent) => {
-      if (reduit.matches || !visible || ev.pointerType !== "mouse") return;
+      if (!visible || ev.pointerType !== "mouse") return;
       const r = e.getBoundingClientRect();
       mx = ((ev.clientX - r.left) / r.width - 0.5) * 16; my = ((ev.clientY - r.top) / r.height - 0.5) * 10; plan();
     };
     const quitte = () => { mx = 0; my = 0; plan(); };
-    const defile = () => { if (reduit.matches || !visible) return; sc = Math.min(window.scrollY, 260) * 0.08; plan(); };
+    const defile = () => { if (!visible) return; sc = Math.min(window.scrollY, 260) * 0.08; plan(); };
     // Gerbe d'étincelles au toucher (pas sur les liens ni les boutons)
     const touche = (ev: PointerEvent) => {
-      if (reduit.matches || !visible) return;
+      if (!visible) return;
       if ((ev.target as HTMLElement).closest("a,button")) return;
       const r = e.getBoundingClientRect();
       for (let i = 0; i < 9; i++) {

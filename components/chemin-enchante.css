@@ -111,7 +111,3 @@
 /* Mode réduit : appareil modeste, réglage du système ou bouton « Lumières animées : non » */
 .chm[data-anim="0"] *, .chm[data-anim="0"] { animation: none !important; transition: none !important; }
 .chm[data-anim="0"] .chm-lucioles { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .chm *, .chm-voile, .chm-fenetre { animation: none !important; transition: none !important; }
-  .chm-lucioles { display: none; }
-}

@@ -76,7 +76,7 @@ export default function CheminEnchante({ cases, jour, memoriser, annee, abo }: {
     try {
       const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
       const modeste = (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) || (nav.deviceMemory && nav.deviceMemory <= 2) || nav.connection?.saveData;
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches || modeste) v = false;
+      if (modeste) v = false;
       const s = localStorage.getItem(CLE_ANIM);
       if (s === "1") v = true; else if (s === "0") v = false;
     } catch {}
