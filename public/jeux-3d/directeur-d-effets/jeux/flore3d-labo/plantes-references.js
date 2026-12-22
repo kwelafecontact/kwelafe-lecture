@@ -15,7 +15,13 @@ window.KwPlantesRefs = {
    "bougainvillier": "Photo : Marcio Santos Ferreira, iNaturalist par GBIF (6413003548), Brésil, CC BY 4.0, recadrée.",
    "rose-de-porcelaine": "Photo : Guillaume Hoffmann, iNaturalist par GBIF (6171184682), Costa Rica, CC BY 4.0, recadrée.",
    "anthurium": "Photo : Matteo Bellucci, iNaturalist par GBIF (6235737628), Sainte-Lucie, CC BY 4.0, recadrée.",
-   "geranium-rosat": "Photo : Chris Ecroyd, iNaturalist par GBIF (6934345359), Nouvelle-Zélande, CC BY 4.0, recadrée."
+   "geranium-rosat": "Photo : Chris Ecroyd, iNaturalist par GBIF (6934345359), Nouvelle-Zélande, CC BY 4.0, recadrée.",
+   "manguier": "Photo : marius, iNaturalist par GBIF (6147675301), La Réunion, CC BY 4.0, recadrée.",
+   "flamboyant": "Photo : mattnewnham, iNaturalist par GBIF (4993780597), La Réunion, CC0, recadrée.",
+   "badamier": "Photo : Karen McCabe, iNaturalist par GBIF (5938099032), Porto Rico, CC0, recadrée.",
+   "filao": "Photo : Matthew Gerke, iNaturalist par GBIF (6130826415), Porto Rico, CC BY 4.0, recadrée.",
+   "tamarin-des-hauts": "Photo : Stuart Cable, iNaturalist par GBIF (6943098640), La Réunion, CC BY 4.0, recadrée.",
+   "tan-rouge": "Photo : Denis Bastianelli, iNaturalist par GBIF (5231242217), La Réunion, CC BY 4.0, recadrée. Un rameau, pas l'arbre entier."
   }
  }
 };
