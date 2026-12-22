@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ti letchi : écran d'essai, corrigé</title>
+<!-- Écran d'essai du labo « Contrôle d'interface », corrigé : le même écran que ecran-defauts.html, qui tient en portrait comme en paysage.
+     Les animations ne suivent pas « Réduire les animations » (règle de KWélafé). -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fbf3df; color: #2a2118; }
+  .page { max-width: 760px; margin: 0 auto; padding: 16px 20px 28px; }
+  /* le titre, le score et la croix ont chacun leur place : rien ne passe sous rien */
+  .haut { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.15; color: #8c1622; }
+  .fermer { width: 48px; height: 48px; border: 0; border-radius: 50%; background: #2a2118; color: #fff; font-size: 24px; line-height: 1; padding: 0; }
+  .score { grid-column: 1 / -1; font-weight: 700; font-size: 17px; }
+  .sous { grid-column: 1 / -1; margin: 0; color: #5b4c3a; font-size: 16px; }
+  .fruit { display: block; margin: 14px auto 6px; width: 120px; height: 120px; animation: balance 2.4s ease-in-out infinite; }
+  @keyframes balance { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  /* les boutons passent à la ligne quand la place manque, avec 12 px d'écart */
+  .rang { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+  .rang button { flex: 1 1 150px; min-height: 54px; border: 0; border-radius: 14px; background: #c8202f; color: #fff; font: inherit; font-weight: 700; font-size: 18px; }
+  .rang button.clair { background: #2f7d3b; }
+  .rang button.defi { background: #f2b429; color: #2a2118; }
+  .niveau { margin: 12px 0 0; font-weight: 700; }
+  .legende { margin: 4px 0 0; font-size: 14px; color: #5b4c3a; }
+  /* « Aide » et « Quitter » côte à côte, dans la page : plus de bouton qui flotte */
+  .bas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-top: 18px; }
+  .bas button { min-width: 120px; min-height: 50px; padding: 0 18px; border: 2px solid #8c1622; border-radius: 14px; background: #fff; color: #8c1622; font: inherit; font-weight: 700; }
+  .bas button.aide { border-color: #1f5fa8; color: #1f5fa8; }
+  .site { display: block; width: fit-content; margin: 22px auto 0; padding: 8px 16px; border-radius: 999px; background: #2a2118; color: #ffd98a; font-weight: 700; text-decoration: none; box-shadow: 0 0 0 2px #f2b429, 0 0 16px rgba(242, 120, 41, .75); }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="haut">
+      <h1>Ti letchi, la grande récolte des Hauts</h1>
+      <button class="fermer" type="button" aria-label="Fermer">×</button>
+      <span class="score">Score : 120</span>
+      <p class="sous">Ramasse les letchis avant la pluie.</p>
+    </div>
+    <svg class="fruit" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M60 22 C58 12 64 6 72 4" fill="none" stroke="#5a3a1c" stroke-width="5" stroke-linecap="round"/>
+      <path d="M70 8 C86 2 100 8 104 20 C90 24 78 20 70 8 Z" fill="#2f7d3b"/>
+      <circle cx="60" cy="68" r="44" fill="#c8202f"/>
+      <g fill="#8c1622"><circle cx="40" cy="50" r="4"/><circle cx="58" cy="44" r="4"/><circle cx="76" cy="50" r="4"/><circle cx="32" cy="68" r="4"/><circle cx="50" cy="64" r="4"/><circle cx="68" cy="64" r="4"/><circle cx="86" cy="68" r="4"/><circle cx="42" cy="84" r="4"/><circle cx="60" cy="82" r="4"/><circle cx="78" cy="84" r="4"/><circle cx="52" cy="98" r="4"/><circle cx="70" cy="98" r="4"/></g>
+      <ellipse cx="44" cy="52" rx="12" ry="7" fill="#fff" opacity=".18"/>
+    </svg>
+    <div class="rang">
+      <button type="button">Jouer</button>
+      <button type="button" class="clair">Album</button>
+      <button type="button" class="clair">Réglages</button>
+      <button type="button" class="defi">Défi du jour</button>
+    </div>
+    <p class="niveau">Niveau 12 : la ravine des letchis précieux</p>
+    <p class="legende">3 étoiles pour ouvrir le niveau suivant. Les letchis précieux comptent double.</p>
+    <div class="bas">
+      <button class="aide" type="button">Aide</button>
+      <button type="button">Quitter</button>
+    </div>
+    <a class="site" href="https://kwelafeproduction.com">kwelafeproduction.com</a>
+  </div>
+</body>
+</html>

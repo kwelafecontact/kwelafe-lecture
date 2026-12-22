@@ -16,13 +16,13 @@
   #panneau { overflow: auto; padding: 14px; background: var(--carte); border-left: 1px solid var(--trait); display: flex; flex-direction: column; gap: 12px; }
   h1 { font-size: 17px; margin: 0; } p { margin: 0; color: var(--doux); font-size: 13.5px; }
   .groupe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  button { font: inherit; color: var(--texte); background: #22303f; border: 1px solid var(--trait); border-radius: 10px; min-height: 42px; padding: 6px 10px; cursor: pointer; text-align: center; }
+  button { font: inherit; color: var(--texte); background: #22303f; border: 1px solid var(--trait); border-radius: 10px; min-height: 44px; padding: 6px 10px; cursor: pointer; text-align: center; }
   button[aria-pressed="true"] { background: #1c4566; border-color: var(--bleu); }
   button.chaud { border-color: #7a4130; } button.chaud[aria-pressed="true"] { background: #5a2a18; border-color: var(--rouge); }
-  .ligne { display: grid; grid-template-columns: 76px 1fr 42px; align-items: center; gap: 8px; font-size: 14px; min-height: 34px; }
+  .ligne { display: grid; grid-template-columns: 76px 1fr 42px; align-items: center; gap: 8px; font-size: 14px; min-height: 34px; margin-bottom: 8px; }
   .ligne output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; }
-  input[type=range] { width: 100%; min-height: 30px; margin: 0; }
-  select { font: inherit; color: var(--texte); background: #22303f; border: 1px solid var(--trait); border-radius: 10px; min-height: 42px; padding: 0 8px; width: 100%; }
+  input[type=range] { width: 100%; min-height: 44px; margin: 0; }
+  select { font: inherit; color: var(--texte); background: #22303f; border: 1px solid var(--trait); border-radius: 10px; min-height: 44px; padding: 0 8px; width: 100%; }
   #etat { font-size: 13px; color: var(--doux); font-variant-numeric: tabular-nums; min-height: 38px; }
   pre { margin: 0; padding: 10px; background: #0c141c; border: 1px solid var(--trait); border-radius: 10px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; color: #cfe3f5; }
   label.fichier { display: block; text-align: center; border: 1px dashed var(--trait); border-radius: 10px; padding: 10px; color: var(--doux); cursor: pointer; font-size: 14px; }

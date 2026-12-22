@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Caméra : la caméra et la mise en scène</title>
+<style>
+  :root { color-scheme: dark; --fond: #0b0d12; --carte: #12161f; --trait: #283044; --texte: #f1f4fa; --doux: #aab4c8; --feu: #f0a82a; --braise: #ffd27a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 344px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06080c; display: grid; place-items: center; }
+  #cadre { position: relative; width: 100%; height: 100%; max-width: 100%; max-height: 100%; overflow: hidden; background: #000; }
+  #cadre canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #reperes { pointer-events: none; }
+  #titrePlan { position: absolute; left: 12px; top: 10px; padding: 5px 11px; border-radius: 999px; background: rgba(8, 10, 16, .72); font-weight: 700; font-size: 13.5px; z-index: 4; pointer-events: none; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 13px; margin: 14px 0 6px; color: var(--doux); font-weight: 700; text-transform: none; }
+  p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  #bandeau { margin: 0 0 12px; padding: 9px 12px; border-radius: 11px; background: #221a0a; border: 1px solid #6a4c12; font-size: 14px; min-height: 62px; }
+  #bandeau b { display: block; color: var(--braise); }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grille.trois { grid-template-columns: repeat(3, 1fr); } .grille.quatre { grid-template-columns: repeat(4, 1fr); }
+  button, select { font: inherit; color: var(--texte); background: #1a2030; border: 1px solid var(--trait); border-radius: 11px; padding: 8px 6px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #5a3d08; border-color: var(--feu); color: #fff; }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 64px minmax(0, 1fr) 96px; align-items: center; gap: 8px; margin: 10px 0 2px; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  select { width: 100%; }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a0d14; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8b96ab; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #080a10; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  @media (max-width: 760px), (orientation: portrait) { html, body { height: auto; min-height: 100%; } #app { display: block; height: auto; } #scene { position: sticky; top: 0; z-index: 5; height: 48vh; min-height: 260px; } #panneau { overflow: visible; border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><div id="cadre"><canvas id="c3"></canvas><canvas id="reperes"></canvas><div id="titrePlan"></div></div></div>
+  <div id="panneau">
+    <h1>Caméra et mise en scène</h1>
+    <p class="intro">Un jeu ne pose pas sa caméra n'importe où : il choisit un plan, comme au cinéma. Choisis un plan, un sujet et un format : la caméra se place toute seule, et le sujet tombe sur un tiers de l'image.</p>
+    <p id="bandeau" aria-live="polite"></p>
+    <div class="grille" id="plans"></div>
+    <h2>D'un plan à l'autre</h2>
+    <div class="grille">
+      <button type="button" data-vers="coupe" aria-pressed="true">Coupe</button>
+      <button type="button" data-vers="fondu" aria-pressed="false">Fondu</button>
+    </div>
+    <h2>Le sujet</h2>
+    <div class="grille trois">
+      <button type="button" data-sujet="poule" aria-pressed="true">La poule</button>
+      <button type="button" data-sujet="oiseau" aria-pressed="false">Le paille-en-queue</button>
+      <button type="button" data-sujet="kaz" aria-pressed="false">La kaz</button>
+    </div>
+    <h2>Le format de l'image</h2>
+    <div class="grille quatre">
+      <button type="button" data-format="ecran" aria-pressed="true">Écran</button>
+      <button type="button" data-format="paysage" aria-pressed="false">Paysage</button>
+      <button type="button" data-format="portrait" aria-pressed="false">Portrait</button>
+      <button type="button" data-format="carre" aria-pressed="false">Carré</button>
+    </div>
+    <div class="reg"><label for="focale">Focale</label><input id="focale" type="range" min="16" max="100" step="1" value="16"><output id="vFocale"></output></div>
+    <div class="grille" style="margin-top:10px">
+      <button type="button" id="bSecousse">Secousse</button>
+      <button type="button" id="bScene" aria-pressed="false">Petite scène</button>
+      <button type="button" id="bTiers" aria-pressed="true">Règle des tiers</button>
+      <button type="button" id="bReperes" aria-pressed="true">Repères</button>
+      <button type="button" id="bPause" aria-pressed="false">Pause</button>
+      <button type="button" id="bCopier">Copier le code</button>
+    </div>
+    <h2>Le rendu</h2>
+    <select id="profil" aria-label="Qualité du rendu">
+      <option value="auto">Automatique</option><option value="bas">Léger</option><option value="moyen">Moyen</option><option value="haut">Beau</option><option value="cine">Ciné (fond flou en gros plan)</option>
+    </select>
+    <div id="etat">Chargement de la scène…</div>
+    <p id="repere">La kaz, son jardin, les poules et le paille-en-queue sont faits dans Blender (labo des kaz). Les tailles, les focales et les vitesses des plans sont des repères de mise en scène. La caméra ne voit pas les murs : c'est au jeu de choisir des plans dégagés. Non testé sur iPhone ni iPad.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="kwelafe-fx-camera.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), K = window.KwFX_CAMERA;
+const E = { pret: false, pause: false, plan: 'moyen', vers: 'coupe', sujet: 'poule', format: 'ecran', focale: 0, reperes: true, scene: false, profil: Q.get('profil') || 'auto', kaz: 'attente', images: 0, t: 21, erreur: null };   /* t = 21 s : la poule passe devant la kaz, le labo s'ouvre sur une image qui parle */
+const FORMATS = { ecran: null, paysage: 16 / 9, portrait: 9 / 16, carre: 1 };
+let THREE, r3, sc, cam, hemi, sun, R = null, C = null, kaz = null, anims = [], poules = [], oiseau = null, der = 0, pieds = [];
+
+/* ---- les sujets. La poule fait le tour de la kaz, loin des murs et des plates-bandes ; une seconde poule la suit ; le paille-en-queue tourne au-dessus du toit ---- */
+const TOUR = [[-11.5, -6], [-7, -9.3], [1, -9.6], [9, -9], [14.2, -5], [14.8, 3], [14, 11], [9, 15.6], [0, 16.2], [-8, 15.4], [-11.6, 10], [-12, 2]].map(p => [p[0], 0, p[1]]);
+const LONG = (() => { const N = 720, t = [0]; let a = K.rail(TOUR, 0, true); for (let i = 1; i <= N; i++) { const b = K.rail(TOUR, i / N, true); t.push(t[i - 1] + Math.hypot(b[0] - a[0], b[2] - a[2])); a = b; } return t; })(), LTOUR = LONG[LONG.length - 1];
+function surTour(s) { s = ((s % LTOUR) + LTOUR) % LTOUR; let a = 0, b = LONG.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (LONG[m] <= s) a = m; else b = m; } const u = (a + (s - LONG[a]) / Math.max(1e-6, LONG[b] - LONG[a])) / (LONG.length - 1); return K.rail(TOUR, u, true); }
+function marcheur(s, v) { const p = surTour(s), q = surTour(s + 0.25), cap = Math.atan2(q[0] - p[0], q[2] - p[2]); return { p, cap, v: [Math.sin(cap) * v, 0, Math.cos(cap) * v] }; }
+/* le rail du travelling : le même tour, 3,6 m plus au large, à hauteur de poule */
+const RAIL = (() => { const r = []; for (let i = 0; i < 48; i++) { const s = i / 48 * LTOUR, m = marcheur(s, 1), g = [Math.cos(m.cap), 0, -Math.sin(m.cap)]; r.push([m.p[0] + g[0] * 3.6, 0.62, m.p[2] + g[2] * 3.6]); } return r; })();
+const VPOULE = 0.9, ECART = 2.3;
+const SUJETS = {
+  poule: { nom: 'La poule', r: 0.42, de: () => { const m = marcheur(E.t * VPOULE, VPOULE); return { p: [m.p[0], 0.3, m.p[2]], r: 0.42, cap: m.cap, v: m.v }; }, autre: () => { const m = marcheur(E.t * VPOULE - ECART, VPOULE); return { p: [m.p[0], 0.3, m.p[2]], r: 0.42 }; },
+    /* la caméra se tient à la gauche de la poule, hors de son tour : la kaz reste derrière elle, dans l'image */
+    plans: { ensemble: { monde: false, azimut: 62, derive: 0, taille: 0.1, place: [0.36, -0.36] }, moyen: { azimut: 68 }, gros: { azimut: 62 }, contre: { azimut: 56 }, compense: { azimut: 74 }, grue: { azimut: 66 }, epaule: { azimut: 72, place: [0.2, -0.08] }, orbite: { derive: 14 }, travelling: { rail: RAIL, ferme: true, taille: 0.4 }, deux: { taille: 0.6 } } },
+  oiseau: { nom: 'Le paille-en-queue', r: 1.15, de: () => { const a = E.t * 0.36, y = 8.2 + Math.sin(E.t * 0.5) * 0.7; return { p: [Math.sin(a) * 10.5, y, 0.6 + Math.cos(a) * 10.5], r: 1.15, cap: a + Math.PI / 2, v: [Math.cos(a) * 3.8, 0, -Math.sin(a) * 3.8] }; }, autre: () => ({ p: [0, 2.2, 0.6], r: 5.2 }),
+    plans: { ensemble: { taille: 0.12 }, grue: { bas: 3, haut: 13 }, contre: { elevation: -24, taille: 0.5 }, deux: { taille: 0.8 } } },
+  kaz: { nom: 'La kaz', r: 5.2, de: () => ({ p: [0, 2.1, 0.6], r: 5.2, cap: 0, v: [0, 0, 0] }), autre: () => { const m = marcheur(E.t * VPOULE, VPOULE); return { p: [m.p[0], 0.3, m.p[2]], r: 0.42 }; },
+    plans: { ensemble: { taille: 0.28 }, moyen: { taille: 0.62 }, gros: { taille: 0.95, place: [-0.12, 0.05] }, suivi: { taille: 0.5 }, contre: { taille: 0.8, place: [0, 0.05], azimut: -50 }, grue: { taille: 0.5, haut: 12 }, travelling: { taille: 0.6 }, deux: { taille: 0.82 } } }
+};
+const PETITE_SCENE = [{ plan: 'ensemble', duree: 5 }, { plan: 'grue', duree: 6, vers: 'fondu', fondu: 1.4 }, { plan: 'suivi', duree: 6, vers: 'fondu', fondu: 1.2 }, { plan: 'gros', duree: 4.5 }, { plan: 'travelling', duree: 7, vers: 'fondu', fondu: 1.2 }];
+
+/* ---- la scène ---- */
+async function monter() {
+  THREE = await import('three');
+  r3 = new THREE.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.get('dpr') ? +Q.get('dpr') : 2));
+  r3.outputColorSpace = THREE.SRGBColorSpace; r3.toneMapping = THREE.ACESFilmicToneMapping; r3.toneMappingExposure = 0.9; r3.shadowMap.enabled = true; r3.shadowMap.type = THREE.PCFShadowMap;
+  sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fc8ea); sc.fog = new THREE.Fog(0xbcd6ea, 90, 520);
+  cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.12, 1600); cam.position.set(17, 6, 22); cam.lookAt(0, 2, 0);
+  hemi = new THREE.HemisphereLight(0xcfe4ff, 0x6b7a4c, 1.15); sun = new THREE.DirectionalLight(0xfff0d8, 2.6); sun.position.set(-26, 34, 22); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sc.add(hemi, sun);
+  /* le sol de secours (sans la chaîne de rendu, c'est lui qu'on voit autour du jardin) */
+  const sol = new THREE.Mesh(new THREE.CircleGeometry(700, 48), new THREE.MeshLambertMaterial({ color: 0x5e8a3c })); sol.rotation.x = -Math.PI / 2; sol.position.y = -0.07; sol.receiveShadow = true; sol.name = 'sol-secours'; sc.add(sol);
+  C = K.creer({ sujet: () => SUJETS[E.sujet].de(), autre: () => SUJETS[E.sujet].autre(), sol: () => 0, aspect: 16 / 9, graine: 5 });
+  taille(); chaine(); await chargerKaz();
+}
+/* la chaîne de rendu commune (ciel, soleil, ombres, image) ; ?chaine=0 garde le rendu simple */
+async function chaine() {
+  if (R) { R.liberer(); R = null; } if (Q.get('chaine') === '0' || !window.KwFX_CHAINE) { majSol(); return; }
+  try { const { Sky } = await import('three/addons/objects/Sky.js'), pr = E.profil === 'auto' ? undefined : E.profil;
+    R = KwFX_CHAINE.creer({ THREE, renderer: r3, scene: sc, camera: cam, Sky, heure: 15.6, profil: pr, lumieres: [hemi, sun], sol: { nom: 'herbe', taille: 1200, maille: 1.7, y: -0.012 }, brume: [90, 520], nuages: 0.3, cadence: 33.3 });
+    if (R && R.cadrer) R.cadrer([0, 1.5, 2], 24);
+  } catch (e) { R = null; console.warn('[labo caméra] chaîne de rendu indisponible, rendu simple', e); }
+  majSol();
+}
+function majSol() { const s = sc.getObjectByName('sol-secours'); if (s) s.visible = !R; if (kaz) kaz.traverse(o => { if (o.userData.pelouse) o.visible = !R; }); }
+/* la kaz faite dans Blender (labo des kaz) ; dans l'artefact, le .glb est relu depuis son .glb.json */
+async function chargerKaz() {
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = '../kwfx-kaz-labo/blender/kaz-bois.glb';
+    const g = await new Promise((ok, ko) => ld.load(u, x => ok(x.scene), undefined, () => {
+      fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko); }));
+    g.traverse(o => { if (!o.isMesh) return; const fum = /fumee/.test(o.material && o.material.name || ''); if (fum) o.visible = false; o.castShadow = !fum; o.receiveShadow = !fum; if (o.material && o.material.name === 'kw_herbe') o.userData.pelouse = true; });   /* la fumée de la cuisine est une boule qui passerait devant la caméra : on la retire */
+    g.traverse(o => { const n = o.name, p0 = o.position.clone(), r0 = o.rotation.clone(), s0 = o.scale.clone(); let m;
+      if ((m = /^anim_palm_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.1 + i * 1.7) * 0.03; o.rotation.x = r0.x + Math.sin(t * 0.9 + i) * 0.02; }); }
+      else if (n === 'anim_chaise') anims.push(t => { o.rotation.x = r0.x + Math.sin(t * 1.3) * 0.09; });
+      else if (n === 'anim_hamac') anims.push(t => { o.rotation.z = r0.z + Math.sin(t * 0.8) * 0.05; });
+      else if ((m = /^anim_linge_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.6 + i * 0.9) * 0.07; }); }
+      else if ((m = /^anim_poule_(\d+)$/.exec(n))) { const i = +m[1]; poules[i] = { o, p0, r0 }; if (i === 2) anims.push(t => { o.position.x = p0.x + Math.sin(t * 0.4 + 4) * 0.25; o.position.z = p0.z + Math.cos(t * 0.33 + 6) * 0.2; o.rotation.y = r0.y + Math.sin(t * 0.4 + 4) * 0.8; }); }
+      else if ((m = /^cou_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.rotation.x = r0.x + (i === 2 ? Math.max(0, Math.sin(t * 2 + i)) * 0.8 : Math.sin(t * 9 + i * 2) * 0.12); }); }   /* la troisième picore, les deux qui marchent balancent la tête */
+      else if (n === 'anim_oiseau') { oiseau = { o, p0, r0 }; o.rotation.order = 'YXZ'; }
+      else if ((m = /^anim_papillon_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.position.set(p0.x + Math.cos(t * 0.7 + i * 2) * 0.9, p0.y + Math.sin(t * 1.9 + i) * 0.2, p0.z + Math.sin(t * 0.7 + i * 2) * 0.9); o.rotation.y = r0.y - t * 0.7; }); }
+      else if ((m = /^aile_([gd])_/.exec(n))) { const sg = m[1] === 'g' ? 1 : -1, ois = /oiseau/.test(o.parent && o.parent.name); anims.push(t => { o.rotation.z = r0.z + sg * Math.sin(t * (ois ? 7 : 9)) * (ois ? 0.45 : 0.7); }); } });
+    g.name = 'kaz-blender'; kaz = g; sc.add(g); E.kaz = 'ok'; majSol(); ombresDePieds();
+  } catch (e) { kaz = null; E.kaz = 'absente'; console.warn('[labo caméra] kaz Blender indisponible', e); }
+}
+/* l'ombre de contact : les pattes des poules sont trop fines pour la carte d'ombres, et sans une tache sombre sous elles les poules ont l'air de flotter */
+function ombresDePieds() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), d = x.createRadialGradient(32, 32, 2, 32, 32, 31); d.addColorStop(0, 'rgba(0,0,0,.62)'); d.addColorStop(0.55, 'rgba(0,0,0,.26)'); d.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = d; x.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), geo = new THREE.CircleGeometry(0.34, 20);
+  pieds = poules.map(P => { if (!P) return null; const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; m.name = 'ombre-de-contact'; sc.add(m); return m; });
+}
+/* place les bêtes pour l'instant t. L'avant des modèles est leur axe +X : on les tourne de (cap - 90°) */
+function animer(t) {
+  for (const f of anims) f(t);
+  [0, 1].forEach(i => { const P = poules[i]; if (!P) return; const m = marcheur(t * VPOULE - i * ECART, VPOULE), w = new THREE.Vector3(m.p[0], Math.abs(Math.sin(t * 8 + i)) * 0.018, m.p[2]); if (P.o.parent) P.o.parent.worldToLocal(w); P.o.position.copy(w); P.o.rotation.y = m.cap - Math.PI / 2; });
+  pieds.forEach((m, i) => { const P = poules[i]; if (!m || !P) return; const w = new THREE.Vector3(); P.o.getWorldPosition(w); m.position.set(w.x, 0.006, w.z); });
+  if (oiseau) { const s = SUJETS.oiseau.de(), w = new THREE.Vector3(s.p[0], s.p[1], s.p[2]); if (oiseau.o.parent) oiseau.o.parent.worldToLocal(w); oiseau.o.position.copy(w); oiseau.o.rotation.y = s.cap - Math.PI / 2; oiseau.o.rotation.x = -0.28; }
+}
+
+/* ---- le format de l'image : le cadre prend la forme demandée, au milieu de la scène ---- */
+function taille() {
+  if (!r3) return; const s = $('scene'), c = $('cadre'), W = s.clientWidth || 640, H = s.clientHeight || 400, a = FORMATS[E.format]; let w = W, h = H;
+  if (a) { if (W / H > a) { h = H; w = Math.round(H * a); } else { w = W; h = Math.round(W / a); } }
+  c.style.width = w + 'px'; c.style.height = h + 'px'; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const o = $('reperes'), d = Math.min(window.devicePixelRatio || 1, 2); o.width = Math.round(w * d); o.height = Math.round(h * d);
+}
+/* ---- les repères : les lignes des tiers et la place du sujet dans l'image ---- */
+function reperes() {
+  const o = $('reperes'), g = o.getContext('2d'), w = o.width, h = o.height, d = w / Math.max(1, o.clientWidth); g.clearRect(0, 0, w, h); if (!E.reperes || !C || !C.pose()) return;
+  g.lineWidth = Math.max(1, d); g.strokeStyle = 'rgba(255,255,255,.34)'; g.beginPath(); [1 / 3, 2 / 3].forEach(k => { g.moveTo(w * k, 0); g.lineTo(w * k, h); g.moveTo(0, h * k); g.lineTo(w, h * k); }); g.stroke();
+  const s = SUJETS[E.sujet].de(), n = C.cadre(s.p); if (!n || n[2] <= 0) return; const x = (n[0] * 0.5 + 0.5) * w, y = (0.5 - n[1] * 0.5) * h;
+  g.strokeStyle = 'rgba(255,210,122,.95)'; g.lineWidth = 2 * d; g.beginPath(); g.arc(x, y, 9 * d, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - 15 * d, y); g.lineTo(x - 5 * d, y); g.moveTo(x + 5 * d, y); g.lineTo(x + 15 * d, y); g.moveTo(x, y - 15 * d); g.lineTo(x, y - 5 * d); g.moveTo(x, y + 5 * d); g.lineTo(x, y + 15 * d); g.stroke();
+}
+
+/* ---- une image ---- */
+function avancer(dt) { E.t += dt; animer(E.t); C.maj(dt, cam.aspect); C.appliquer(cam); const p = C.pose(); if (R) { if (R.mise) R.mise(p.mise); if (R.maj) R.maj(dt); } }
+function rendre() { if (R) R.rendre(); else r3.render(sc, cam); E.images++; reperes(); }
+function dessiner(dt) { dt = dt == null ? 0 : dt; let reste = dt; if (reste <= 0) avancer(0); while (reste > 1e-6) { const pas = Math.min(reste, 1 / 30); avancer(pas); reste -= pas; } rendre(); majEtat(); return etat(); }
+function boucle(t) {
+  requestAnimationFrame(boucle); if (E.pause) { der = 0; return; }   /* ?pause=1 : la boucle attend, un test ou une capture appelle dessiner() */
+  const dt = der ? Math.min(0.1, (t - der) / 1000) : 0; der = t; avancer(dt); rendre(); if ((E.images & 7) === 0) majEtat();
+}
+
+/* ---- les commandes ---- */
+function reglagesPlan(n) { const s = SUJETS[E.sujet].plans[n] || {}, o = {}; Object.keys(s).forEach(k => { o[k] = s[k]; }); return o; }
+function plan(n, vers) { if (!K.plans().some(p => p.id === n)) return; E.plan = n; if (E.scene) { E.scene = false; C.sequence(null); } const o = reglagesPlan(n); if ((vers || E.vers) === 'fondu') { o.vers = 'fondu'; o.fondu = 1.3; } C.plan(n, o); flouPlan(); majBoutons(); majEtat(true); }
+function flouPlan() { const P = K.plans().find(p => p.id === (C.etat().plan || E.plan)); if (R && R.regler && P) R.regler({ image: { flou: P.flou ? 0.35 + 0.65 * P.flou : 0 } }); }
+function sujet(n) { if (!SUJETS[n]) return; E.sujet = n; if (E.scene) scene(true); else { const o = reglagesPlan(E.plan); C.plan(E.plan, o); } majBoutons(); majEtat(true); }
+function format(f) { if (!(f in FORMATS)) return; E.format = f; taille(); majBoutons(); majEtat(true); }
+function scene(oui) { E.scene = oui == null ? !E.scene : !!oui; if (E.scene) C.sequence(PETITE_SCENE.map(e => Object.assign({}, reglagesPlan(e.plan), e)), { boucle: true }); else { C.sequence(null); plan(E.plan); } majBoutons(); majEtat(true); }
+function regler(o) { o = o || {}; if (o.focale !== undefined) { E.focale = o.focale >= 18 ? Math.round(o.focale) : 0; C.regler({ focale: E.focale || null }); $('focale').value = E.focale || 16; } if (o.tiers !== undefined) C.regler({ tiers: !!o.tiers }); if (o.reperes !== undefined) E.reperes = !!o.reperes; if (o.vers) E.vers = o.vers === 'fondu' ? 'fondu' : 'coupe'; majBoutons(); majEtat(true); }
+function secousse(f) { C.secousse(f == null ? 0.6 : f); }
+function profil(p) { E.profil = p; $('profil').value = p; return chaine().then(() => { flouPlan(); majEtat(true); }); }
+function etat() { const e = C ? C.etat() : {}, s = SUJETS[E.sujet].de(), n = C && C.pose() ? C.cadre(s.p) : null, t = e.fov ? K.optique.tangentes(e.fov, cam.aspect) : null;
+  return { pret: E.pret, plan: e.plan, nom: e.nom, vers: E.vers, sujet: E.sujet, format: E.format, aspect: cam ? cam.aspect : null, focale: e.focale, focaleImposee: E.focale, mise: e.mise, flou: e.flou, fondu: e.fondu, trauma: e.trauma, tiers: e.tiers, reperes: E.reperes, scene: E.scene, etape: e.etape, ndc: n ? [n[0], n[1]] : null, devant: n ? n[2] : null, taille: n && t ? s.r / (n[2] * Math.min(t[0], t[1])) : null, camera: e.position, kaz: E.kaz, images: E.images, pause: E.pause, t: E.t, rendu: R ? R.etat() : null, profil: E.profil }; }
+function majBoutons() {
+  document.querySelectorAll('[data-plan]').forEach(b => b.setAttribute('aria-pressed', String(!E.scene && b.dataset.plan === E.plan)));
+  document.querySelectorAll('[data-vers]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vers === E.vers)));
+  document.querySelectorAll('[data-sujet]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sujet === E.sujet)));
+  document.querySelectorAll('[data-format]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.format === E.format)));
+  $('bScene').setAttribute('aria-pressed', String(E.scene)); $('bReperes').setAttribute('aria-pressed', String(E.reperes)); $('bTiers').setAttribute('aria-pressed', String(!C || C.etat().tiers)); $('bPause').setAttribute('aria-pressed', String(E.pause));
+  $('vFocale').textContent = E.focale ? E.focale + ' mm' : 'celle du plan';
+}
+let planVu = null;
+function majEtat(tout) {
+  if (!C) return; const e = etat(), P = K.plans().find(p => p.id === e.plan);
+  if (P && (tout || planVu !== e.plan)) { planVu = e.plan; const b = $('bandeau'); b.textContent = ''; const t = document.createElement('b'); t.textContent = P.nom; b.append(t, document.createTextNode(P.phrase)); $('titrePlan').textContent = P.nom + (E.scene ? ' · petite scène' : ''); $('code').textContent = C.code(); if (E.scene) majBoutons(); }
+  if (!e.ndc) return; const ou = (e.ndc[0] < -0.17 ? 'à gauche' : e.ndc[0] > 0.17 ? 'à droite' : 'au milieu') + ', ' + (e.ndc[1] < -0.17 ? 'en bas' : e.ndc[1] > 0.17 ? 'en haut' : 'à mi-hauteur');
+  $('etat').textContent = SUJETS[E.sujet].nom + ' : ' + ou + ' de l\'image, ' + Math.round(e.taille * 100) + ' % du petit côté.\nFocale ' + Math.round(e.focale) + ' mm · mise au point à ' + (e.mise < 10 ? e.mise.toFixed(1).replace('.', ',') : Math.round(e.mise)) + ' m' + (e.flou > 0.5 ? ' · fond flou (profil Ciné)' : '') + '.\n' + (e.fondu != null ? 'Fondu en cours.' : e.scene ? 'Petite scène : plan ' + (e.etape + 1) + ' sur ' + PETITE_SCENE.length + '.' : 'Format ' + (cam.aspect > 1.05 ? 'paysage' : cam.aspect < 0.95 ? 'portrait' : 'carré') + '.');
+}
+K.plans().forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.dataset.plan = p.id; b.textContent = p.nom; b.addEventListener('click', () => plan(p.id)); $('plans').appendChild(b); });
+document.querySelectorAll('[data-vers]').forEach(b => b.addEventListener('click', () => regler({ vers: b.dataset.vers })));
+document.querySelectorAll('[data-sujet]').forEach(b => b.addEventListener('click', () => sujet(b.dataset.sujet)));
+document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => format(b.dataset.format)));
+$('focale').addEventListener('input', e => regler({ focale: +e.target.value })); $('bSecousse').addEventListener('click', () => secousse(0.6)); $('bScene').addEventListener('click', () => scene());
+$('bTiers').addEventListener('click', () => regler({ tiers: !C.etat().tiers })); $('bReperes').addEventListener('click', () => regler({ reperes: !E.reperes })); $('bPause').addEventListener('click', () => { E.pause = !E.pause; majBoutons(); });
+$('profil').addEventListener('change', e => profil(e.target.value));
+$('bCopier').addEventListener('click', async () => { const b = $('bCopier'); try { await navigator.clipboard.writeText(C.code()); b.textContent = 'Code copié'; } catch (e) { b.textContent = 'Copie refusée : sélectionne le code'; } setTimeout(() => { b.textContent = 'Copier le code'; }, 1800); });
+new ResizeObserver(() => { taille(); if (E.pret && E.pause) dessiner(0); }).observe($('scene'));
+(async () => {
+  try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwCameraLabo = { pret: () => false, erreur: () => E.erreur }; return; }
+  $('profil').value = E.profil; if (Q.get('sujet') && SUJETS[Q.get('sujet')]) E.sujet = Q.get('sujet'); if (Q.get('format') in FORMATS) { E.format = Q.get('format'); taille(); } if (Q.get('t') != null) E.t = +Q.get('t') || 0; if (Q.get('reperes') === '0') E.reperes = false;
+  plan(Q.get('plan') && K.plans().some(p => p.id === Q.get('plan')) ? Q.get('plan') : 'moyen');
+  E.pause = Q.get('pause') === '1'; majBoutons(); dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+})();
+window.KwCameraLabo = { pret: () => E.pret, camera: () => C, rendu: () => R, plan, sujet, format, scene, regler, secousse, profil, dessiner, pause: v => { E.pause = !!v; majBoutons(); }, kaz: () => E.kaz, etat, plans: () => K.plans().map(p => p.id), sujets: () => Object.keys(SUJETS), objets: () => ({ scene: sc, camera: cam, kaz, poules, oiseau }) };
+</script>
+</body>
+</html>

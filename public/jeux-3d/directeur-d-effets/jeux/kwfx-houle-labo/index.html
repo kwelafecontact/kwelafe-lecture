@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Houle : la mer de La Réunion</title>
+<style>
+  :root { color-scheme: dark; --fond: #08121a; --carte: #0f1d28; --trait: #23394a; --texte: #eef6fa; --doux: #a9c0cd; --feu: #2bb3c0; --braise: #7fd8e0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06101a; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(6, 16, 24, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0d4a55; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 78px minmax(0, 1fr) 66px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; min-height: 30px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8aa3b1; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="bandeau" aria-live="polite"></div><div id="aide">Glisse pour tourner. Pince ou roule pour t'approcher de l'eau.</div></div>
+  <div id="panneau">
+    <h1>Mer et houle</h1>
+    <p class="intro">La mer de La Réunion, du large jusqu'au rivage. La houle arrive, gonfle sur les petits fonds, déferle sur la barrière de corail et laisse le lagon calme derrière elle.</p>
+    <div class="grille" id="scenarios">
+      <button type="button" data-sc="lagon">Lagon calme</button>
+      <button type="button" data-sc="australe">Houle australe</button>
+      <button type="button" data-sc="alize">Alizé, côte au vent</button>
+      <button type="button" data-sc="cyclone">Houle cyclonique</button>
+      <button type="button" data-sc="couchant">Soleil couchant</button>
+      <button type="button" data-sc="large">Au large</button>
+    </div>
+    <div class="reg"><label for="hauteur">Hauteur</label><input id="hauteur" type="range" min="0.2" max="9" step="0.1" value="0.4"><output id="vHauteur"></output></div>
+    <div class="reg"><label for="periode">Période</label><input id="periode" type="range" min="5" max="20" step="0.5" value="6"><output id="vPeriode"></output></div>
+    <div class="reg"><label for="direction">Vient du</label><input id="direction" type="range" min="0" max="355" step="5" value="235"><output id="vDirection"></output></div>
+    <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="120" step="5" value="12"><output id="vVent"></output></div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5.5" max="19" step="0.25" value="10"><output id="vHeure"></output></div>
+    <div class="grille" style="margin-top:10px">
+      <button type="button" data-vue="rivage">Depuis le rivage</button>
+      <button type="button" data-vue="recif">Au-dessus du récif</button>
+      <button type="button" data-vue="avion">Vue d'avion</button>
+      <button type="button" data-vue="ras">Au ras de l'eau</button>
+      <button type="button" id="bTemps" aria-pressed="false">Arrêter le temps</button>
+      <button type="button" id="bCopier">Copier le code</button>
+    </div>
+    <div class="reg"><label for="site">Côte</label><select id="site" style="grid-column: 2 / 4"><option value="lagon">Lagon de l'Ouest et sa barrière</option><option value="falaise">Côte au vent, falaise de basalte</option><option value="large">Pleine mer</option></select></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">Chargement de la mer…</div>
+    <p id="repere">Repères seulement : les côtes de ce labo sont inventées d'après la forme des récifs de l'Ouest et des falaises du Sud, et les mers types ne sont pas des prévisions. La hauteur est la hauteur significative des bulletins : les plus grosses vagues font près du double. En cas de houle, seule la vigilance de Météo-France compte.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="kwelafe-fx-houle.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+const REG = ['hauteur', 'periode', 'direction', 'vent', 'heure'];
+const E = { sc: null, type: 'lagon', site: null, nuages: 0.2, pret: false, vue: 'rivage', qualite: Q.get('qualite') || 'auto', images: 0, erreur: null, pause: false, fige: false };
+/* six mers. Les côtes sont inventées d'après la forme des récifs de l'Ouest et des falaises du Sud : ce ne sont pas des lieux réels. */
+const SC = {
+  lagon:    { site: 'lagon',   type: 'lagon',      heure: 10.5, vue: 'rivage', nuages: 0.2 },
+  australe: { site: 'lagon',   type: 'australe',   heure: 15,   vue: 'recif',  nuages: 0.15, dit: 'Houle australe : elle déferle sur la barrière, le lagon reste calme. Dans la vraie vie, on reste loin du bord.' },
+  alize:    { site: 'falaise', type: 'alize',      heure: 9.5, vue: 'rivage', nuages: 0.45 },
+  cyclone:  { site: 'falaise', type: 'cyclonique', heure: 16,   vue: 'rivage', nuages: 0.95, dit: 'Houle cyclonique : elle arrive avant le cyclone. On ne s\'approche pas de la mer.' },
+  couchant: { site: 'lagon',   type: 'australe', hauteur: 2.4, periode: 13, heure: 18.05, vue: 'rivage', nuages: 0.3 },
+  large:    { site: 'large',   type: 'australe', hauteur: 3.2, vent: 30, heure: 17.2, vue: 'ras', nuages: 0.3 }
+};
+const ROSE = ['nord', 'nord-nord-est', 'nord-est', 'est-nord-est', 'est', 'est-sud-est', 'sud-est', 'sud-sud-est', 'sud', 'sud-sud-ouest', 'sud-ouest', 'ouest-sud-ouest', 'ouest', 'ouest-nord-ouest', 'nord-ouest', 'nord-nord-ouest'];
+const rose = d => ROSE[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+let T3, r3, sc, cam, ctrl, R = null, V = null, M = null, der = 0, lampeCiel = null, lampeSoleil = null, FOND = null, tInfos = 0;
+const lire = id => +$(id).value;
+function dire(t) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 6000); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function ecrire() {
+  $('vHauteur').textContent = lire('hauteur').toFixed(1).replace('.', ',') + ' m'; $('vPeriode').textContent = lire('periode') + ' s'; $('vDirection').textContent = rose(lire('direction')); $('vVent').textContent = lire('vent') + ' km/h';
+  const h = lire('heure'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+}
+/* ---- les côtes du labo : un fond fabriqué (altitudes en mètres, négatives sous la mer) ---- */
+function bruit(x, y) { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; }
+const lisse = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function fabriquer(site) {
+  if (site === 'large') return null;
+  const l = 224, h = 160, pas = 7, org = [-1100, -556], z = new Float32Array(l * h), nature = new Uint8Array(l * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) {
+    const X = org[0] + i * pas, Z = org[1] + j * pas, k = j * l + i; let alt, nat = 0;
+    if (site === 'lagon') {            /* la mer est à l'ouest : pente externe, crête du récif, platier, dépression d'arrière-récif, plage, filaos */
+      const recif = -430 + 60 * Math.sin(Z / 260) + 35 * Math.sin(Z / 97 + 1.3) + 40 * (bruit(X / 300, Z / 300) - 0.5), rivage = 30 * Math.sin(Z / 340 + 2) + 14 * (bruit(Z / 90, 3.3) - 0.5),
+            passe = Math.exp(-Math.pow((Z - 300) / 48, 2)), xs = X - rivage, xr = X - recif;
+      if (xs >= 0) { alt = Math.min(xs * 0.085, 2.6) + Math.max(0, xs - 30) * 0.03 + 0.7 * bruit(X / 38, Z / 38) * lisse(22, 70, xs); }
+      else if (xr >= 0) { let d = xr < 40 ? 0.3 + 0.35 * (xr / 40) : 1.35 * lisse(0, 45, -xs) * (0.48 + 0.52 * lisse(40, 180, xr)); d += 0.16 * (bruit(X / 26, Z / 26) - 0.5) * lisse(0, 30, -xs);
+        const chenal = passe * Math.exp(-xr / 260); d = d * (1 - chenal) + 5.5 * chenal; alt = -Math.max(0.04, d);
+        nat = Math.round(127 * Math.max(1 - lisse(80, 190, xr), 0.62 * lisse(0.5, 0.72, bruit(X / 55 + 9, Z / 55))) * lisse(12, 55, -xs) * (1 - Math.min(1, chenal * 1.6))); }
+      else { const xo = -xr; let d = 0.3 + 3.2 * lisse(0, 25, xo) + 10 * lisse(25, 195, xo) + Math.max(0, xo - 195) * 0.11 + 0.5 * Math.sin(Z / 6.5 + 5 * bruit(Z / 47, 2.2)) * (0.4 + 1.2 * bruit(Z / 23, 7.1)) * lisse(12, 50, xo) * (1 - lisse(140, 215, xo)) + 1.2 * (bruit(X / 90, Z / 90) - 0.5) * lisse(20, 80, xo);
+        d = d * (1 - passe * 0.8) + Math.max(d, 5.5) * passe * 0.8; alt = -Math.max(0.25, d); nat = Math.round(128 + 127 * lisse(200, 270, xo)); }
+    } else {                           /* la côte au vent : la mer est à l'est. Plateau de basalte, falaise, éboulis, fond qui tombe vite */
+      const cote = -60 + 42 * Math.sin(Z / 210) + 30 * (bruit(Z / 120, 1.7) - 0.5) + 9 * (bruit(Z / 17, 4.2) - 0.5), xs = X - cote; nat = 255;
+      if (xs < 0) alt = 0.6 + (13 + 9 * bruit(Z / 140, 3.1)) * lisse(0, 13, -xs) + 6 * lisse(13, 160, -xs) + 1.6 * bruit(X / 30, Z / 30) * lisse(4, 30, -xs);
+      else alt = -(0.35 + 6 * lisse(0, 32, xs) + xs * 0.085 + 1.3 * (bruit(X / 13, Z / 13) - 0.35) * Math.exp(-xs / 38));
+      if (xs >= 0 && alt > -0.1) alt = -0.1;
+    }
+    z[k] = alt; nature[k] = nat;
+  }
+  return { l, h, pas, origine: org, z, nature };
+}
+const VUES = {
+  lagon:   { rivage: [[-60, 0, 4], [47, 3.4, 30]], recif: [[-450, 0, -160], [-285, 58, 250]], avion: [[-300, 0, 0], [260, 430, 520]], ras: [[-230, 0.3, 30], [-176, 1.2, 46]] },
+  falaise: { rivage: [[-55, 6, 80], [40, 9, -150]], recif: [[-30, 0, 40], [90, 44, -90]], avion: [[20, 0, 0], [330, 330, 420]], ras: [[-50, 5, 20], [130, 2, -40]] },
+  large:   { rivage: [[0, 0, 0], [70, 9, 44]], recif: [[0, 0, 0], [130, 36, 90]], avion: [[0, 0, 0], [420, 400, 480]], ras: [[0, 0.5, 0], [44, 1.6, 18]] }
+};
+function vue(n) {
+  const v = (VUES[E.site] || VUES.large)[n] || VUES.large.rivage; E.vue = n; document.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === n));
+  ctrl.target.set(v[0][0], v[0][1], v[0][2]); cam.position.set(v[1][0], v[1][1], v[1][2]);
+  if (E.site === 'large' && n === 'ras' && window.KwFX_PLATEAU) { const s = KwFX_PLATEAU.soleilDe(lire('heure')).direction, m = Math.hypot(s[0], s[2]) || 1; ctrl.target.set(0, 0, 0); cam.position.set(-s[0] / m * 15, 3.6, -s[2] / m * 15); }   /* au large, face au soleil : son reflet trace un chemin sur l'eau */
+  ctrl.update();
+}
+/* la lumière : le soleil de l'île selon l'heure, le ciel que la mer renvoie, le ciel couvert des jours de cyclone */
+function lumiere() {
+  const h = lire('heure'), s = window.KwFX_PLATEAU ? KwFX_PLATEAU.soleilDe(h) : { direction: [0.4, 0.7, 0.5], couleur: [1, 0.95, 0.9], intensite: 1, elevation: 50 };
+  const jour = Math.max(0, Math.min(1, (s.elevation + 4) / 12)), rasant = Math.max(0, Math.min(1, 1 - s.elevation / 24)), couv = E.nuages, gris = couv * couv * 0.85, m = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  let haut = m([0.012, 0.016, 0.034], [0.13, 0.32, 0.72], jour), bas = m([0.02, 0.028, 0.05], [0.6, 0.75, 0.92], jour);
+  bas = m(bas, [1.05, 0.56, 0.27], rasant * 0.8 * jour * (1 - gris)); haut = m(haut, [0.2, 0.26, 0.5], rasant * 0.5 * jour);
+  haut = m(haut, [0.33 * jour + 0.01, 0.36 * jour + 0.012, 0.4 * jour + 0.02], gris); bas = m(bas, [0.5 * jour + 0.015, 0.53 * jour + 0.02, 0.56 * jour + 0.03], gris);
+  if (V) { V.soleil(s.direction, s.couleur, 1.15 * s.intensite * (1 - 0.9 * gris)); V.ciel(haut, bas); V.regler({ gain: R ? 2.6 : 1, jour: jour * (1 - 0.7 * gris) }); }
+  if (R) R.regler({ heure: h, nuages: couv, exposition: 0.3 * (1 - 0.5 * gris) * (1 - 0.4 * rasant * jour) });      /* ciel de tempête plus sombre, soleil bas moins éblouissant */
+  else { sc.background.setRGB(bas[0] * 0.8, bas[1] * 0.85, bas[2] * 0.95); if (sc.fog) sc.fog.color.copy(sc.background); }
+}
+function code() {
+  const c = M.reglages, l = ['const E = KwFX_HOULE.etat({ ' + (E.sc && SC[E.sc].type && !SC[E.sc].hauteur && !SC[E.sc].vent ? 'type: \'' + E.type + '\'' : 'hauteur: ' + c.hauteur + ', periode: ' + c.periode + ', direction: ' + c.direction + ', vent: ' + c.vent + ', ventDir: ' + c.ventDir) + ' });'];
+  l.push('const V = KwFX_HOULE.creer({ THREE, scene, etat: E' + (FOND ? ', fond: { l, h, pas, origine, z, nature }' : '') + ' });   // fond : altitudes en mètres, négatives sous la mer', '// dans la boucle du jeu, avant le dessin :', 'V.soleil(direction, couleur, force); V.maj(dt, camera.position.x, camera.position.z);', 'barque.position.y = V.hauteur(barque.position.x, barque.position.z);   // la même mer pour le dessin et pour le jeu');
+  $('code').textContent = l.join('\n');
+}
+function infos() {
+  const r = M.resume(), t = [], v = x => x.toFixed(1).replace('.', ',');
+  t.push(r.nom + ' : mer ' + r.etat.nom + ', du ' + rose(r.direction));
+  t.push('Hauteur ' + v(r.hauteur) + ' m (les plus grosses vagues : environ ' + v(r.maximale) + ' m)');
+  t.push('Période ' + r.periode + ' s · une crête tous les ' + Math.round(r.longueur) + ' m · ' + Math.round(r.celerite * 3.6) + ' km/h');
+  if (E.site === 'lagon' && V) { const b = M.locale(0.35), lag = V.facteur(-200, 0) * r.hauteur; t.push((b.deferle ? 'Elle déferle sur la barrière.' : 'Elle passe la barrière sans déferler.') + ' Dans le lagon : environ ' + Math.round(lag * 100) + ' cm.'); }
+  if (E.site === 'falaise' && V) t.push(V.facteur(260, 0) < 0.3 ? 'Cette houle vient de la terre : la côte est à l\'abri.' : 'Pas de récif ici : la houle arrive entière sur le basalte.');
+  if (V) { const e = V.etat(); t.push('Qualité ' + ['légère', 'moyenne', 'belle'][e.qualite] + ' · ' + e.trains + ' trains d\'ondes' + (R ? ' · chaîne de rendu' : '')); } else t.push('Rendu de la mer coupé (?houle=0) : les calculs tournent, sans image.');
+  $('etat').textContent = t.join('\n');
+}
+function monterMer() {
+  if (V) { V.liberer(); V = null; }
+  FOND = fabriquer(E.site); V = KwFX_HOULE.creer({ THREE: T3, scene: sc, etat: M, fond: FOND, qualite: qualite(), rayon: 7000 });
+}
+function regler(o) {
+  o = o || {}; REG.forEach(k => { if (o[k] != null) $(k).value = o[k]; }); ecrire();
+  M = KwFX_HOULE.etat({ type: E.type, hauteur: lire('hauteur'), periode: lire('periode'), direction: lire('direction'), vent: lire('vent') });
+  if (V) V.changer(M); if (sc) lumiere(); infos(); code();
+}
+function site(n) { if (!VUES[n]) return; E.site = n; $('site').value = n; monterMer(); lumiere(); vue(E.vue); infos(); code(); }
+function scenario(n) {
+  const s = SC[n]; if (!s) return; E.sc = n; E.type = s.type; E.nuages = s.nuages; const t = KwFX_HOULE.types()[s.type];
+  document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === n));
+  REG.forEach(k => { const x = s[k] != null ? s[k] : t[k]; if (x != null) $(k).value = x; }); ecrire();
+  M = KwFX_HOULE.etat({ type: E.type, hauteur: lire('hauteur'), periode: lire('periode'), direction: lire('direction'), vent: lire('vent') });
+  if (E.site !== s.site || !V) { E.site = s.site; $('site').value = s.site; monterMer(); } else V.changer(M);
+  lumiere(); vue(s.vue);
+  if (n === 'couchant' && window.KwFX_PLATEAU) { const d = KwFX_PLATEAU.soleilDe(lire('heure')).direction, m = Math.hypot(d[0], d[2]) || 1; ctrl.target.set(cam.position.x + d[0] / m * 100, 0, cam.position.z + d[2] / m * 100); ctrl.update(); }   /* face au soleil qui se couche sur la mer */
+  infos(); code(); clearTimeout(dire.t); $('bandeau').classList.remove('vu'); if (s.dit) dire(s.dit);
+}
+async function monter() {
+  T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.5][qualite()]));      /* le calcul au pixel est lourd : on ne dessine pas chaque point d'un écran très fin */
+  sc = new T3.Scene(); sc.background = new T3.Color('#7fb2dc'); cam = new T3.PerspectiveCamera(42, 1.6, 0.3, 9000);
+  lampeCiel = new T3.HemisphereLight('#bcd6ff', '#3a4a52', 1.1); lampeSoleil = new T3.DirectionalLight('#fff0d8', 2.4); sc.add(lampeCiel, lampeSoleil);
+  if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: lire('heure'), lumieres: [lampeCiel, lampeSoleil], sol: false, ombres: false, brume: [1400, 8200], nuages: E.nuages, exposition: 0.3, adaptation: false, profil: qualite() >= 2 ? 'haut' : 'moyen', image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false } }); } catch (e) { console.warn('[labo houle] chaîne de rendu indisponible', e); R = null; } }
+  if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 0.76; sc.fog = new T3.Fog(sc.background.getHex(), 1400, 8200); }
+  ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = 0.08; ctrl.maxPolarAngle = Math.PI * 0.497; ctrl.minDistance = 2; ctrl.maxDistance = 2600; ctrl.zoomSpeed = 0.9;
+  taille();
+}
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function dessiner(dt) {
+  dt = dt || 0; ctrl.update();
+  if (V) { const t = lisse(8, 60, cam.position.y), dx = ctrl.target.x - cam.position.x, dz = ctrl.target.z - cam.position.z, n = Math.hypot(dx, dz) || 1, a = Math.min(n, 4 * cam.position.y);      /* le maillage fin suit l'œil au ras de l'eau, le point regardé vu de haut */
+    V.maj(E.fige ? 0 : dt, (cam.position.x + dx / n * a) * (1 - t) + ctrl.target.x * t, (cam.position.z + dz / n * a) * (1 - t) + ctrl.target.z * t); }
+  if (V) { const n = V.fond(cam.position.x, cam.position.z) > 0 ? V.hauteur(cam.position.x, cam.position.z) : 0; if (cam.position.y < n + 0.7) cam.position.y = n + 0.7; }   /* l'œil reste au-dessus de l'eau : au ras de l'eau, il monte et descend avec la houle */
+  if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); E.images++;
+}
+function boucle(t) {
+  requestAnimationFrame(boucle); if (E.pause) { der = 0; return; }           /* ?pause=1 : la boucle attend, un test ou une capture appelle dessiner() */
+  const dt = der ? Math.min(0.05, (t - der) / 1000) : 0.016; der = t; dessiner(dt);
+  tInfos += dt; if (tInfos > 1) { tInfos = 0; $('aide').classList.add('vu'); }
+}
+REG.forEach(k => $(k).addEventListener('input', () => { E.sc = null; document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', 'false')); regler(); }));
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => scenario(b.dataset.sc)));
+document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue)));
+$('site').addEventListener('change', e => site(e.target.value));
+$('bTemps').addEventListener('click', () => { E.fige = !E.fige; $('bTemps').setAttribute('aria-pressed', E.fige); $('bTemps').textContent = E.fige ? 'Relancer le temps' : 'Arrêter le temps'; });
+$('bCopier').addEventListener('click', () => { const t = $('code').textContent, b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok(); });
+$('qualite').value = E.qualite; $('qualite').addEventListener('change', e => { const u = new URL(location.href); u.searchParams.set('qualite', e.target.value); if (E.sc) u.searchParams.set('sc', E.sc); location.href = u.toString(); });
+new ResizeObserver(taille).observe($('scene'));
+(async () => {
+  try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwHouleLabo = { pret: () => false, erreur: () => E.erreur }; return; }
+  const d = Q.get('sc') || 'lagon'; scenario(SC[d] ? d : 'lagon');
+  E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+})();
+/* le Directeur d'effets et les tests pilotent le labo par ici */
+window.KwHouleLabo = { pret: () => E.pret, mer: () => M, rendu: () => V, scenario, regler, vue, site, dessiner, camera: () => ({ x: cam.position.x, y: cam.position.y, z: cam.position.z }), pause: v => { E.pause = !!v; }, figer: v => { E.fige = !!v; },
+  etat: () => Object.assign({ scenario: E.sc, site: E.site, vue: E.vue, heure: lire('heure'), chaine: !!R, images: E.images, rendu: V && V.etat(), fige: E.fige }, M ? M.resume() : {}), scenarios: () => Object.keys(SC) };
+</script>
+</body>
+</html>
