@@ -87,11 +87,29 @@ L'image, corrigée au passage pour toutes les plantes du labo :
 
 Limites propres au lot : le nombre de bourgeons suivis est plafonné, un arbre de plus de quinze ans paraît donc plus clair qu'en vrai (filao et tamarin surtout) ; la charge en fruits et l'âge de la première fleur sont des repères ; le manguier 'Cogshall' mesuré par le CIRAD à La Réunion (hal-01605996) n'a pas pu être lu en entier.
 
+## Lot 4 : palmiers, fanjans et épiphytes (22 décembre 2026)
+
+Palmiste rouge, latanier rouge, cocotier, fanjan, fanjan mâle, fougère nid d'oiseau, *Angraecum eburneum*, faham. `KwFX_PLANTES` et `KwFX_PLANTES_RENDU` passent en 1.3. Organes : `modeles/lot4.glb` (3,7 Mo), sources `outils/plantes-blender/lot4.py` et `blend/lot4.blend`.
+
+Nouveau modèle, **stipe** : un seul bourgeon, tout en haut, ouvre ses feuilles l'une après l'autre. Pas de bois secondaire : la tige naît à sa grosseur et la garde. Le même modèle sert à l'*Angraecum* (feuilles sur deux rangs) et à la fougère nid d'oiseau (rosette). Le faham, ramifié, reprend le modèle buisson.
+
+- **Palmiste rouge** : le manchon roux et épineux coiffe le stipe, les fleurs sortent dessous, là où une vieille feuille est tombée.
+- **Latanier rouge** : jeune, ses pétioles et ses nervures sont rouges ; ils deviennent vert-gris avec l'âge. Pieds mâles et pieds femelles séparés.
+- **Cocotier** : les premières feuilles sont entières, puis elles se découpent. Onze mois de la fleur au coco.
+- **Fanjan** : fronde trois fois divisée, bas de la fronde nu, manteau de racines qui élargit le pied. **Fanjan mâle** : fronde deux fois divisée, pennes dès la base, pas de manteau. Les jeunes frondes sortent en crosse.
+- **Fougère nid d'oiseau, *Angraecum*, faham** : ils vivent posés sur un tronc ou une souche moussue. Ce support est un décor fait dans Blender : le calcul ne le fait pas vivre et ils ne lui prennent rien.
+
+Corrigé au passage, lots 2 et 3 compris : quand deux morceaux de tige se soudaient dans le calcul, les feuilles du second glissaient vers le bas. Elles gardent maintenant leur place.
+
+Espèces menacées ou protégées (palmiste rouge, latanier rouge, *Angraecum*, faham) : la fiche ne donne aucun lieu.
+
+Limites propres au lot : longueur et nombre des frondes de fanjan relevés à l'œil sur photos, faute de description chiffrée ouverte ; vitesse de pousse des palmiers en repères ; aucune photo libre de faham pour la planche ; les cocotiers et palmistes montrés ont onze ans, les très grands ne sont pas calculés.
+
 ## Contrôles
 
-- Lots 2 et 3 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs` (30 tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.
+- Lots 2 à 4 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs` (plus de cinquante tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.
 - `node --test tests/kwfx-plantes.test.cjs` : 14 tests. Comptes de sucre, d'eau, de feuilles et de fruits justes ; même graine, même vie ; trois individus par espèce ; vingt ans de letchi avec sécheresse et cyclone ; calendrier des fleurs et des fruits ; vanille ; oiseau.
-- `node outils/plantes-blender/controle.cjs` : 134 mesures sur 134 dans la fourchette (dix-neuf plantes, médiane de trois individus). Certains individus en sortent : la largeur d'une foliole de letchi n'est dans la fourchette que pour 64 % des feuilles.
+- `node outils/plantes-blender/controle.cjs` : 168 mesures sur 168 dans la fourchette (vingt-sept plantes, médiane de trois individus). Certains individus en sortent : la largeur d'une foliole de letchi n'est dans la fourchette que pour 64 % des feuilles.
 - Contour de feuille : 0,2 à 0,3 % d'écart avec la planche d'herbier. Le contour a été relevé sur cette planche : ce chiffre mesure la copie, pas la variété de l'espèce.
 - Teinte de la feuille adulte, contre 5 à 10 photos : dix-sept espèces comparées, letchi 3° trop bleu-vert, les autres dans la fourchette. Le filao est plus vif que sur les photos (45 contre 26 à 35), où l'air passe entre les rameaux.
 - `node tests/plantes-vivantes-browser.cjs` : quatre formats passés à `KwFX_INTERFACE` (90 à 99 sur 100, aucune faute ni « à corriger »), chaque bouton agit. `--etapes` refait une capture par étape de vie.
@@ -112,4 +130,4 @@ Limites propres au lot : le nombre de bourgeons suivis est plafonné, un arbre d
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
 - Beaucoup de réglages sont des « repères » : la fiche le dit valeur par valeur.
 - Vingt ans de letchi demandent plusieurs secondes de calcul ; le labo calcule par tranches et dit la vitesse tenue. Durée sur iPad inconnue.
-- Les lots 4 et 5 restent à faire, sur le même moteur.
+- Le lot 5 (bananier, canne à sucre, choca vert) reste à faire, sur le même moteur.
