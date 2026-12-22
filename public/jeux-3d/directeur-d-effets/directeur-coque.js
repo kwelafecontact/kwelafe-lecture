@@ -12,7 +12,7 @@
   /* ---- les 7 familles ---- */
   var FAMILLES = [
     { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'vitre', 'lave', 'studios', 'sonotheque'] },
-    { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'eau'] },
+    { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'eau', 'houle'] },
     { id: 'matieres', nom: 'Matières et lumière', phrase: 'Basalte, tôle, eau, lave : les matières de La Réunion et leurs ombres.', c: C.terre, labos: ['matieres', 'ombres', 'pierre', 'kolam'] },
     { id: 'creer3d', nom: 'Créer en 3D', phrase: 'Les animaux de l’île qui vivent tout seuls, l’île en relief, les plantes, fruits, kaz et objets modelés pour tes jeux.', c: C.vert, labos: ['creer3d', 'animauxPei', 'ile'] },
     { id: 'jeu', nom: 'Construire un jeu', phrase: 'Compose une scène, retouche un jeu, choisis ses mécaniques.', c: C.jaune, labos: ['construire', 'mekanik', 'conseillers', 'analyse'] },
@@ -29,6 +29,7 @@
     sonotheque: { nom: 'Sonothèque', phrase: 'Les bruitages et ambiances des jeux Kwélafé. Aucune voix.', onglets: [['sonotheque', 'Sons']], mots: 'sons bruitages elevenlabs ambiance musique' },
     meteo: { nom: 'Météo', phrase: 'Une seule simulation fait le temps de La Réunion. Paysage et orage sont deux vues de cette même météo.', onglets: [['meteo', 'Simulation'], ['paysage', 'Paysage vivant'], ['orage', 'Orage sur l’eau']], option: 'meteo', mots: 'pluie averse cyclone alerte orage eclairs vent brume paysage vivant' },
     eau: { nom: 'Eau claire', phrase: 'Lagon, rivière, ravine en crue : vraie transparence, et les alevins qui y vivent.', onglets: [['eauclaire', 'Eau claire'], ['alevins', 'Alevins']], mots: 'lagon riviere refraction poissons alevins caustiques' },
+    houle: { nom: 'Mer et houle', phrase: 'La houle arrive du large, gonfle sur les petits fonds et déferle sur la barrière de corail. Lagon calme, houle australe, alizé sur la falaise, houle cyclonique, soleil couchant sur la mer.', onglets: [['houle', 'Mer']], option: 'houle', mots: 'mer houle vague ocean lagon recif barriere corail australe alize cyclone deferlement ecume moutons large surf rivage plage falaise' },
     matieres: { nom: 'Atelier des matières', phrase: 'Les matériaux 3D (eau, lave, tôle, feuillage) et les 67 textures sans couture de l’île.', onglets: [['tsl', 'Matériaux 3D'], ['textures', 'Textures 2D']], option: 'tsl', mots: 'textures matieres materiaux tsl basalte tole lave sable hex tiling shader' },
     ombres: { nom: 'Ombres', phrase: 'Le soleil de La Réunion selon l’heure, l’ombre de contact et l’ombre portée.', onglets: [['ombres', 'Ombres']], option: 'ombres', mots: 'soleil ombre portee contact carte d ombres' },
     pierre: { nom: 'Pierre', phrase: 'Fendre, piqueter, creuser et polir la pierre de lave.', onglets: [['pierre', 'Pierre']], option: 'pierre', mots: 'pilon lave tailler creuser polir' },
