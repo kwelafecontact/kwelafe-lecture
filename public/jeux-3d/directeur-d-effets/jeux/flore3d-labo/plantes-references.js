@@ -29,7 +29,10 @@ window.KwPlantesRefs = {
    "fanjan-male": "Photo : Denis Bastianelli, iNaturalist par GBIF (6178535737), La Réunion, CC BY 4.0, recadrée.",
    "fougere-nid-d-oiseau": "Photo : Pieter Huybrechts, iNaturalist par GBIF (2422990696), La Réunion, CC0, recadrée.",
    "angraecum-eburneum": "Photo : Adrien Jailloux, iNaturalist par GBIF (5063259574), La Réunion, CC BY 4.0, recadrée.",
-   "faham": "Aucune photo de cette plante sous licence libre n'a été trouvée : celles observées sont listées dans references.json, sans être montrées."
+   "faham": "Aucune photo de cette plante sous licence libre n'a été trouvée : celles observées sont listées dans references.json, sans être montrées.",
+   "bananier": "Photo : Chris D Thomas, iNaturalist par GBIF (6131301511), Sainte-Lucie, CC BY 4.0, recadrée.",
+   "canne-a-sucre": "Photo : Guillaume Delaitre, iNaturalist par GBIF (6236207948), Guyane, CC BY 4.0, recadrée. Un rang entier.",
+   "choca-vert": "Photo : marius, iNaturalist par GBIF (6147656335), La Réunion, CC BY 4.0, recadrée."
   }
  }
 };

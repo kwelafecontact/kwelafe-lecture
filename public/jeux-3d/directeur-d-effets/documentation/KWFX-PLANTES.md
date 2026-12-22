@@ -1,6 +1,6 @@
 # KwFX Plantes : la plante est un être vivant
 
-22 décembre 2026. Lot 1 : letchi, vacoa, vanille, frangipanier blanc, rose et rouge. Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+22 décembre 2026. Trente plantes en cinq lots : letchi, vacoa, vanille et trois frangipaniers (lot 1), plantes de jardin (lot 2), arbres (lot 3), palmiers, fanjans et épiphytes (lot 4), bananier, canne et choca (lot 5). Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 ## Où c'est
 
@@ -10,7 +10,7 @@
 | L'image, dans three.js | `jeux/paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js` (`KwFX_PLANTES_RENDU`) |
 | Les fiches sourcées | `jeux/flore3d-labo/plantes-fiches.js` |
 | Le labo | `jeux/flore3d-labo/index.html` et `labo-vivant.js`, onglet Plantes du Directeur d'effets |
-| Les organes, faits dans Blender 5.3 | `outils/plantes-blender/` (`kwp.py`, `lot1.py`, `blend/lot1.blend`), sortie `jeux/flore3d-labo/modeles/lot1.glb` (1,3 Mo) |
+| Les organes, faits dans Blender 5.3 | `outils/plantes-blender/` (`kwp.py`, `lot1.py` à `lot5.py`, `blend/lot1.blend` à `lot5.blend`), sortie `jeux/flore3d-labo/modeles/lot1.glb` à `lot5.glb` (1,3 à 3,4 Mo) |
 | Vrai / modèle / écart | `outils/plantes-blender/controle.cjs`, puis `contours_couleurs.py`, qui écrivent `plantes-controle.js` |
 | Photos et herbiers observés, avec auteur et licence | `jeux/flore3d-labo/references.json` |
 
@@ -89,7 +89,7 @@ Limites propres au lot : le nombre de bourgeons suivis est plafonné, un arbre d
 
 ## Lot 4 : palmiers, fanjans et épiphytes (22 décembre 2026)
 
-Palmiste rouge, latanier rouge, cocotier, fanjan, fanjan mâle, fougère nid d'oiseau, *Angraecum eburneum*, faham. `KwFX_PLANTES` et `KwFX_PLANTES_RENDU` passent en 1.3. Organes : `modeles/lot4.glb` (3,7 Mo), sources `outils/plantes-blender/lot4.py` et `blend/lot4.blend`.
+Palmiste rouge, latanier rouge, cocotier, fanjan, fanjan mâle, fougère nid d'oiseau, *Angraecum eburneum*, faham. `KwFX_PLANTES` et `KwFX_PLANTES_RENDU` passent en 1.3. Organes : `modeles/lot4.glb` (3,4 Mo), sources `outils/plantes-blender/lot4.py` et `blend/lot4.blend`.
 
 Nouveau modèle, **stipe** : un seul bourgeon, tout en haut, ouvre ses feuilles l'une après l'autre. Pas de bois secondaire : la tige naît à sa grosseur et la garde. Le même modèle sert à l'*Angraecum* (feuilles sur deux rangs) et à la fougère nid d'oiseau (rosette). Le faham, ramifié, reprend le modèle buisson.
 
@@ -105,13 +105,25 @@ Espèces menacées ou protégées (palmiste rouge, latanier rouge, *Angraecum*, 
 
 Limites propres au lot : longueur et nombre des frondes de fanjan relevés à l'œil sur photos, faute de description chiffrée ouverte ; vitesse de pousse des palmiers en repères ; aucune photo libre de faham pour la planche ; les cocotiers et palmistes montrés ont onze ans, les très grands ne sont pas calculés.
 
+## Lot 5 : bananier, canne à sucre, choca vert (22 décembre 2026)
+
+Trois plantes dont la tige ne fleurit qu'une fois. `KwFX_PLANTES` et `KwFX_PLANTES_RENDU` passent en 1.4. Organes : `modeles/lot5.glb` (1,3 Mo), sources `outils/plantes-blender/lot5.py` et `blend/lot5.blend`.
+
+- **Bananier.** Ce n'est pas un arbre : le faux tronc est fait de gaines de feuilles. Un rejet planté gagne en force, ouvre une trentaine de feuilles, puis fleurit vers onze à douze mois. Le régime se penche avec sa baba figue, mûrit en quatre mois environ, la tige meurt et un rejet la remplace. Le vent déchire les feuilles entre les nervures, et une feuille déchirée le reste : trois formes dans Blender (entière, fendue, en lanières). La jeune feuille sort roulée en cigare.
+- **Canne à sucre.** Un tronçon couché dans la terre donne une touffe. Feuilles sur deux rangs, plumets en juin et juillet. En octobre on la coupe au ras du sol : les tiges emportent leur sucre, la souche repart.
+- **Choca vert.** Une rosette seule pendant huit ans, puis une hampe de 6,6 m, des fleurs blanc verdâtre, des bulbilles, et la mort. La fiche dit que la plante est envahissante à La Réunion.
+
+Ce que le lot a appris au moteur : une feuille morte qui pend le long de la tige ne respire plus et ne fait plus d'ombre à la couronne (`jupe`) ; sans cela le bananier mourait de faim. Dans une vue de près, ce qui est dans l'image se dessine avant le reste. Un saut dans le temps ne fait plus tomber cinquante feuilles d'un coup. Dans une touffe serrée, le bourgeon qui part est celui qui a de la place le plus près du milieu (`serre`) : sans cela la canne se séparait en deux paquets. Le bac vitré qui montre les racines se retire dès que la plante est trop grande pour lui (90 jours pour le bananier et la canne).
+
+Limites propres au lot : aucune planche d'herbier ne montre une feuille entière de ces trois espèces à plat, leur contour suit donc les largeurs publiées et les photos, sans superposition ; un « fruit » du calcul est une main entière de bananes ; le mois de la coupe est fixé à octobre, alors que la campagne dure plusieurs mois ; bananiers et cannes cultivés sont des hybrides, la fiche donne l'espèce principale ; le bananier est un peu moins vif que sur les photos (39 contre 41 à 60) ; aucune photo libre de canne prise à La Réunion pour la planche, celle qui est montrée vient de Guyane.
+
 ## Contrôles
 
-- Lots 2 à 4 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs` (plus de cinquante tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.
+- Lots 2 à 5 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-tiges.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs` (plus de cinquante tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.
 - `node --test tests/kwfx-plantes.test.cjs` : 14 tests. Comptes de sucre, d'eau, de feuilles et de fruits justes ; même graine, même vie ; trois individus par espèce ; vingt ans de letchi avec sécheresse et cyclone ; calendrier des fleurs et des fruits ; vanille ; oiseau.
-- `node outils/plantes-blender/controle.cjs` : 168 mesures sur 168 dans la fourchette (vingt-sept plantes, médiane de trois individus). Certains individus en sortent : la largeur d'une foliole de letchi n'est dans la fourchette que pour 64 % des feuilles.
+- `node outils/plantes-blender/controle.cjs` : 188 mesures sur 188 dans la fourchette (trente plantes, médiane de trois individus). Certains individus en sortent : la largeur d'une foliole de letchi n'est dans la fourchette que pour 64 % des feuilles.
 - Contour de feuille : 0,2 à 0,3 % d'écart avec la planche d'herbier. Le contour a été relevé sur cette planche : ce chiffre mesure la copie, pas la variété de l'espèce.
-- Teinte de la feuille adulte, contre 5 à 10 photos : dix-sept espèces comparées, letchi 3° trop bleu-vert, les autres dans la fourchette. Le filao est plus vif que sur les photos (45 contre 26 à 35), où l'air passe entre les rameaux.
+- Teinte de la feuille adulte, contre 5 à 10 photos : vingt-huit espèces comparées ; hors fourchette de peu : letchi (3° trop bleu-vert), fanjan (3°) et faham (3°). La saturation sort de la fourchette pour dix espèces, de 1 à 10 points (palmiste rouge et filao les plus loin). Le filao est plus vif que sur les photos (45 contre 26 à 35), où l'air passe entre les rameaux.
 - `node tests/plantes-vivantes-browser.cjs` : quatre formats passés à `KwFX_INTERFACE` (90 à 99 sur 100, aucune faute ni « à corriger »), chaque bouton agit. `--etapes` refait une capture par étape de vie.
 - Spectres comparés, hors dépôt, au modèle PROSPECT de référence : écart moyen de 0,02 à 0,04 en réflexion.
 
@@ -130,4 +142,4 @@ Limites propres au lot : longueur et nombre des frondes de fanjan relevés à l'
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
 - Beaucoup de réglages sont des « repères » : la fiche le dit valeur par valeur.
 - Vingt ans de letchi demandent plusieurs secondes de calcul ; le labo calcule par tranches et dit la vitesse tenue. Durée sur iPad inconnue.
-- Le lot 5 (bananier, canne à sucre, choca vert) reste à faire, sur le même moteur.
+- Les plantes vivantes ne sont branchées dans aucun jeu, et le mode Paysage du labo montre encore les modèles de `flore3d`.

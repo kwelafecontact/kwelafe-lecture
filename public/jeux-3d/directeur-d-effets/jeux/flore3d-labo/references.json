@@ -4242,6 +4242,660 @@
     "date": "2007-12-18",
     "usage": "planche d'herbier observée"
    }
+  ],
+  "bananier": [
+   {
+    "page": "https://www.gbif.org/occurrence/6131301511",
+    "auteur": "Chris D Thomas",
+    "licence": "CC BY 4.0",
+    "pays": "LC",
+    "date": "2026-01-24",
+    "usage": "vignette de planche-plantes.webp"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6187926025",
+    "auteur": "Alexander Naumov",
+    "licence": "CC BY-NC 4.0",
+    "pays": "TH",
+    "date": "2026-01-09",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147173885",
+    "auteur": "WaterGoat",
+    "licence": "CC BY 4.0",
+    "pays": "TZ",
+    "date": "2026-02-05",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6162933843",
+    "auteur": "Carter Dorscht",
+    "licence": "CC0",
+    "pays": "CR",
+    "date": "2026-02-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6179161315",
+    "auteur": "Cris_de_los_humedales",
+    "licence": "CC0",
+    "pays": "PY",
+    "date": "2026-03-09",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6430853708",
+    "auteur": "Wallace Carneiro Almeida",
+    "licence": "CC BY 4.0",
+    "pays": "BR",
+    "date": "2026-04-29",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6441966431",
+    "auteur": "Cricket Raspet",
+    "licence": "CC BY 4.0",
+    "pays": "PR",
+    "date": "2026-04-14",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6452305095",
+    "auteur": "Gabriel Cardoso Fialho",
+    "licence": "CC0",
+    "pays": "BR",
+    "date": "2026-04-02",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5932420111",
+    "auteur": "CORDENOS Thierry",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2025-09-17",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4130142037",
+    "auteur": "lavena_vcb",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2023-04-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4130166634",
+    "auteur": "lavena_vcb",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2023-04-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4133613641",
+    "auteur": "lavena_vcb",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2023-04-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4134013208",
+    "auteur": "lavena_vcb",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2023-04-19",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3994326578",
+    "auteur": "A. Moore",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2022-11-24",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147298228",
+    "auteur": "Anne-Linde van Maaren",
+    "licence": "CC BY-NC 4.0",
+    "pays": "SX",
+    "date": "2026-01-15",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147413823",
+    "auteur": "rockorplantoranimal",
+    "licence": "CC BY-NC 4.0",
+    "pays": "PR",
+    "date": "2026-01-30",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147429769",
+    "auteur": "alessia_ruzzoli",
+    "licence": "CC BY-NC 4.0",
+    "pays": "TZ",
+    "date": "2026-01-25",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147534906",
+    "auteur": "James Bailey",
+    "licence": "CC BY-NC 4.0",
+    "pays": "MG",
+    "date": "2026-01-31",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159171205",
+    "auteur": "isalukis",
+    "licence": "CC BY-NC 4.0",
+    "pays": "CR",
+    "date": "2026-01-13",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4873159437",
+    "auteur": "Botanical Research Institute of Texas",
+    "licence": "CC0",
+    "pays": "PH",
+    "date": "2023-01-24",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3946793177",
+    "auteur": "MBG",
+    "licence": "CC BY-NC-SA 3.0",
+    "pays": "MG",
+    "date": "2022-02-22",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4031428740",
+    "auteur": "MBG",
+    "licence": "CC BY-NC-SA 3.0",
+    "pays": "MG",
+    "date": "2022-02-22",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4954795389",
+    "auteur": "MBG",
+    "licence": "CC BY-NC-SA 3.0",
+    "pays": "SV",
+    "date": "2020-01-13",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3387558421",
+    "auteur": "P J Bellingham",
+    "licence": "CC BY 4.0",
+    "pays": "NZ",
+    "date": "2020-08-03",
+    "usage": "planche d'herbier observée"
+   }
+  ],
+  "canne-a-sucre": [
+   {
+    "page": "https://www.gbif.org/occurrence/5110025225",
+    "auteur": "cecile.banaix",
+    "licence": "cecile.banaix (cc-by-sa)",
+    "pays": "RE",
+    "date": "2024-04-21",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110056485",
+    "auteur": "cecile.banaix",
+    "licence": "cecile.banaix (cc-by-sa)",
+    "pays": "RE",
+    "date": "2024-04-21",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109724957",
+    "auteur": "Peter Kirsten",
+    "licence": "Peter Kirsten (cc-by-sa)",
+    "pays": "RE",
+    "date": "2023-06-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109853751",
+    "auteur": "Cecile de B",
+    "licence": "Cecile de B (cc-by-sa)",
+    "pays": "RE",
+    "date": "2023-09-17",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3997819481",
+    "auteur": "alpha alpha bravo",
+    "licence": "alpha alpha bravo (cc-by-sa)",
+    "pays": "RE",
+    "date": "2022-10-18",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6236207948",
+    "auteur": "Guillaume Delaitre",
+    "licence": "CC BY 4.0",
+    "pays": "GF",
+    "date": "2026-04-24",
+    "usage": "vignette de planche-plantes.webp"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6431058686",
+    "auteur": "Wallace Carneiro Almeida",
+    "licence": "CC BY 4.0",
+    "pays": "BR",
+    "date": "2026-05-05",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110328026",
+    "auteur": "piero1900",
+    "licence": "piero1900 (cc-by-sa)",
+    "pays": "IN",
+    "date": "2025-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110509622",
+    "auteur": "jean paul Combeau",
+    "licence": "jean paul Combeau (cc-by-sa)",
+    "pays": "TH",
+    "date": "2025-01-03",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110531618",
+    "auteur": "Zahra's Data",
+    "licence": "Zahra's Data (cc-by-sa)",
+    "pays": "ID",
+    "date": "2025-01-30",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110464063",
+    "auteur": "roulletca",
+    "licence": "roulletca (cc-by-sa)",
+    "pays": "GP",
+    "date": "2025-02-17",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110469639",
+    "auteur": "Dj Electro Dhc",
+    "licence": "Dj Electro Dhc (cc-by-sa)",
+    "pays": "BR",
+    "date": "2025-02-25",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110517882",
+    "auteur": "JennyRae0209",
+    "licence": "JennyRae0209 (cc-by-sa)",
+    "pays": "US",
+    "date": "2025-02-17",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3949059584",
+    "auteur": "Jean-Christophe Lombardo",
+    "licence": "Jean-Christophe Lombardo (cc-by-sa)",
+    "pays": "RE",
+    "date": "2021-01-05",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/2645783382",
+    "auteur": "Fanie Grondin",
+    "licence": "Fanie Grondin (cc-by-sa)",
+    "pays": "RE",
+    "date": "2020-02-02",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/2988525546",
+    "auteur": "Christian Grenier",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2017-11-04",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6352263490",
+    "auteur": "Daffa Ibrahim",
+    "licence": "CC BY-NC 4.0",
+    "pays": "ID",
+    "date": "2026-03-20",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6352391732",
+    "auteur": "Juan Pablo Montero",
+    "licence": "CC BY-NC 4.0",
+    "pays": "CR",
+    "date": "2026-03-07",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6352551660",
+    "auteur": "mathias_dezetter",
+    "licence": "CC BY-NC 4.0",
+    "pays": "PE",
+    "date": "2026-03-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6352556795",
+    "auteur": "張紜恩",
+    "licence": "CC BY-NC 4.0",
+    "pays": "TW",
+    "date": "2026-03-19",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6352635706",
+    "auteur": "hongyu lan",
+    "licence": "CC BY-NC 4.0",
+    "pays": "CR",
+    "date": "2026-03-29",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5889149305",
+    "auteur": "Coastal Carolina University Herbarium (CCUH-CCUH)",
+    "licence": "CC0",
+    "pays": "US",
+    "date": "2025-07-25",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5889149308",
+    "auteur": "Coastal Carolina University Herbarium (CCUH-CCUH)",
+    "licence": "CC0",
+    "pays": "US",
+    "date": "2025-07-25",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5004350564",
+    "auteur": "A E Wright",
+    "licence": "CC BY 4.0",
+    "pays": "CK",
+    "date": "2023-06-09",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4441114345",
+    "auteur": "MBG",
+    "licence": "CC BY-NC-SA 3.0",
+    "pays": "MX",
+    "date": "2022-07-14",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4872761500",
+    "auteur": "G.P. Sabino; V. Kamimura; I.M. Cunha; R.A. Pereira",
+    "licence": "CC BY 4.0",
+    "pays": "BR",
+    "date": "2022-07-20",
+    "usage": "planche d'herbier observée"
+   }
+  ],
+  "choca-vert": [
+   {
+    "page": "https://www.gbif.org/occurrence/6147656335",
+    "auteur": "marius",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2025-10-14",
+    "usage": "vignette de planche-plantes.webp"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5935480872",
+    "auteur": "Antoine Guilbaud",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2025-12-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5935556189",
+    "auteur": "Antoine Guilbaud",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2025-12-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5238300797",
+    "auteur": "yellowplant",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-11-07",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5206280439",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-12-14",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147312448",
+    "auteur": "rosetorres",
+    "licence": "CC BY-NC 4.0",
+    "pays": "US",
+    "date": "2026-01-29",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6147519813",
+    "auteur": "Benjamin Bender",
+    "licence": "CC BY 4.0",
+    "pays": "BR",
+    "date": "2026-01-11",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159619719",
+    "auteur": "Malcolm Gould",
+    "licence": "CC BY 4.0",
+    "pays": "CV",
+    "date": "2026-01-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159254721",
+    "auteur": "Kevin Faccenda",
+    "licence": "CC BY 4.0",
+    "pays": "US",
+    "date": "2026-02-06",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6188311048",
+    "auteur": "David Anderson",
+    "licence": "CC BY 4.0",
+    "pays": "US",
+    "date": "2026-03-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6553075329",
+    "auteur": "chiuluan",
+    "licence": "CC BY 4.0",
+    "pays": "TW",
+    "date": "2026-03-18",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195894600",
+    "auteur": "Shaun Swanepoel",
+    "licence": "CC BY 4.0",
+    "pays": "ZA",
+    "date": "2026-04-06",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6469831581",
+    "auteur": "Vanessa Vigo Bello",
+    "licence": "CC0",
+    "pays": "BR",
+    "date": "2026-07-23",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6171089101",
+    "auteur": "redturtle77",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2026-02-26",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6178859570",
+    "auteur": "brookeharrison",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2026-02-28",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6234196577",
+    "auteur": "chivs",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2026-04-21",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6919021397",
+    "auteur": "Juraj Jurčo",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2026-04-28",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6953322413",
+    "auteur": "Konrad and Roland Greinwald",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2026-10-04",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6918578325",
+    "auteur": "louistinner",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2026-11-02",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5281995971",
+    "auteur": "pierrickferret",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2025-07-30",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5760423990",
+    "auteur": "psculot",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2025-08-30",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5830901233",
+    "auteur": "Anaissto",
+    "licence": "CC BY-NC 4.0",
+    "pays": "RE",
+    "date": "2025-09-23",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159265980",
+    "auteur": "ashleymwood33",
+    "licence": "CC BY-NC 4.0",
+    "pays": "US",
+    "date": "2026-02-11",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159266015",
+    "auteur": "Darrell Parsons",
+    "licence": "CC BY-NC 4.0",
+    "pays": "SH",
+    "date": "2026-02-11",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159400010",
+    "auteur": "Darrell Parsons",
+    "licence": "CC BY-NC 4.0",
+    "pays": "SH",
+    "date": "2026-02-11",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159440231",
+    "auteur": "juju98",
+    "licence": "CC BY-NC 4.0",
+    "pays": "NC",
+    "date": "2026-02-06",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5891833461",
+    "auteur": "A Gillanders",
+    "licence": "New Zealand Institute for Bioeconomy Science Limited 2025",
+    "pays": "NU",
+    "date": "2024-05-11",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/2883326422",
+    "auteur": "E K Cameron",
+    "licence": "CC BY 4.0",
+    "pays": "NZ",
+    "date": "2020-07-05",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/2575931664",
+    "auteur": "R.C. Forzza; R. Mello-Silva; E.C. Oliveira; F. Obermüller; A.S. Lima",
+    "licence": "CC BY 4.0",
+    "pays": "BR",
+    "date": "2019-10-02",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3352924311",
+    "auteur": "University of South Florida Herbarium (USF)",
+    "licence": "CC BY-NC-SA 4.0",
+    "pays": "US",
+    "date": "2017-03-02",
+    "usage": "planche d'herbier observée"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3387563365",
+    "auteur": "B J Lepschi|K J Cowley",
+    "licence": "CC BY 4.0",
+    "pays": "NF",
+    "date": "2014-02-18",
+    "usage": "planche d'herbier observée"
+   }
   ]
  },
  "herbier": [
