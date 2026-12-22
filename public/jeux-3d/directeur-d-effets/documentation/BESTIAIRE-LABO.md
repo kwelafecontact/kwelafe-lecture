@@ -1,6 +1,19 @@
 # Bestiaire des insectes de La Réunion (labo du Directeur d'effets)
 
-Statut : version 2.1, 38 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+Statut : version 2.2, 44 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+
+## Version 2.2 : lot D, grillon, sauterelle, criquet, cigale, punaise et cétoine (22 décembre 2026)
+- **Six insectes de plus** : grillon à deux taches (*Gryllus bimaculatus*, mâle et femelle), sauterelle à tête en pointe (*Ruspolia differens*, verte et brune), criquet migrateur (*Locusta migratoria*, brun et vert), cigale (*Fractuosella breoni*), punaise verte (*Nezara viridula*, verte ou à collier, avec les petits et le jeune), cétoine des fleurs (*Oxycetonia versicolor*, rouge et noire). Et le **mâle du phasme épineux**, qui manquait.
+- **Présence à La Réunion** : vérifiée espèce par espèce (GBIF, observations avec photos, et publications citées dans chaque fiche).
+- **Outils** : `sauteurs.py`, `hemipteres.py`, cétoine paramétrée dans `coleopteres2.py`, mâle dans `phasmes.py`, plantes `fougere` et `graminee` dans `supports.py` ; un seul fichier de plus, `modeles/sauteurs.glb`. Correction dans `kwi.py` : un modèle réduit gardait une hauteur de corps fausse après le premier niveau de détail.
+- **Code** : saut balistique (`sauter`), ailes de devant qui se frottent (`b.chant`, `b.frotte`), ailes en toit de la cigale, rostre qui descend, 25 gestes nouveaux ; `formes` dans `MODELES` pour les espèces à deux couleurs ; `pour` sur un geste réservé à un sexe.
+- **Chant** : bouton « Écouter son chant », seulement chez le grillon mâle et la sauterelle, seulement après un toucher. `sons/chants.mp3` est fabriqué par `outils/insectes-sons/regler.py` à partir de deux bruitages ElevenLabs, ramenés aux mesures publiées : 5,7 kHz et quatre coups d'archet par strophe pour le grillon (trois à cinq selon Doherty 1985), 14 kHz et 160 coups par seconde pour la sauterelle. Ce ne sont pas des enregistrements. La durée des coups et des pauses est un repère. Le chant se tait quand le geste finit, quand la page est cachée ou quand le labo sort de l'écran. Mesuré sur le fichier, pas écouté. La cigale reste muette : aucune description de son chant n'a été trouvée.
+
+### Limites du lot D
+- **Grillon endémique *Creolandreva* : non fait.** Aucune photo n'a pu être ouverte (celles du Muséum sont derrière un contrôle anti-robot, laissé tel quel). Sans photos, pas de modèle.
+- Cigale : trois photos libres seulement (une femelle vivante, un mâle de collection), complétées par la description de Boulard 1988 ; tous ses gestes sont des repères.
+- Statut (indigène ou introduit) du grillon, de la sauterelle, du criquet, de la punaise et de la cétoine : à confirmer, l'INPN n'a pas pu être consulté.
+- Aucun nom péi n'a été trouvé pour ces insectes : la case reste vide, rien n'est inventé.
 
 ## Version 2.1 : quinze insectes de plus (22 décembre 2026)
 - **Lot A** : bébête l'argent (vole élytres presque fermés), chipèque pardon brune et verte, rhinocéros de Bourbon mâle et femelle, mouche charbon, mouche bleue et ses larves, voilier des citronniers et sa chenille.
@@ -8,7 +21,7 @@ Statut : version 2.1, 38 insectes, non Stable. Mesuré dans Chromium (rendu logi
 - **Lot C** : *Trithemis annulata haematina*, *Diplacodes lefebvrii*, *Ceriagrion glabrum* (mâles et femelles), *Zygonyx torridus*, *Neptis dumetorum*.
 - **Outils** : `papillons2.py`, `chenilles.py`, `coleopteres2.py`, `hymenopteres2.py`, `odonates2.py`, `phasmes.py` ; mantes et phasmes sont rangés dans `marcheurs.glb`, le reste dans les fichiers de famille et `papillons-2.glb`. Plantes ajoutées : palme de palmiste rouge, vigne marronne, letchis, citronnier.
 - **Code** : familles `sphinx`, `tenthrede`, `cetoine`, `mante` (pattes ravisseuses repliées, `b.frappe`), `phasme` (`pattePerdue`) dans `kwelafe-insectes.js` ; 35 gestes nouveaux dans `insectes-vie.js` ; `decorStade`, `perchesStade`, `fratrie` dans les fiches ; l'œil se dégage tout seul quand une feuille cache l'insecte.
-- **Ce qui ne ressemble pas encore ou reste incertain** : rhinocéros modelé d'après une seule photo libre de l'espèce, complétée par d'autres *Oryctes* ; mâle du phasme épineux non modelé ; taches blanches de la bébête l'argent plus régulières que sur certaines photos ; bandes sombres des ailes de *Diplacodes* discrètes ; une partie des photos de la mante verte ne vient pas de La Réunion ; tailles, battements et vitesses sans mesure publiée, donc « repère ». Aucun son ajouté : le cri du sphinx est montré sans bruit.
+- **Ce qui ne ressemble pas encore ou reste incertain** : rhinocéros modelé d'après une seule photo libre de l'espèce, complétée par d'autres *Oryctes* ; mâle du phasme épineux non modelé (fait depuis, en 2.2) ; taches blanches de la bébête l'argent plus régulières que sur certaines photos ; bandes sombres des ailes de *Diplacodes* discrètes ; une partie des photos de la mante verte ne vient pas de La Réunion ; tailles, battements et vitesses sans mesure publiée, donc « repère ». Aucun son ajouté : le cri du sphinx est montré sans bruit.
 
 ## Version 2 (22 décembre 2026)
 Les 23 premiers insectes sont refaits dans Blender par `outils/insectes-blender/` (`python3 fabriquer.py <famille|tout> <dossier>`, puis `../bestiaire-blender/alleger.cjs`). Les `.blend` sont gardés dans `blend/`, un GLB par famille dans `jeux/bestiaire-labo/modeles/`, trois niveaux de détail par insecte.

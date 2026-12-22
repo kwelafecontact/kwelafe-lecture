@@ -27,7 +27,10 @@ export const MODELES = {
   'trithemis': { f: 'libellules', sexes: { m: 'trithemis', f: 'trithemis-f' } }, 'diplacodes': { f: 'libellules', sexes: { m: 'diplacodes', f: 'diplacodes-f' } }, 'zygonyx': { f: 'libellules' }, 'ceriagrion': { f: 'libellules', sexes: { m: 'ceriagrion', f: 'ceriagrion-f' } },
   'mouche-charbon': { f: 'hymenopteres' }, 'mouche-bleue': { f: 'hymenopteres', stades: { larve: 'cibdela-larve' } },
   'bebete-largent': { f: 'coleopteres' }, 'rhinoceros-bourbon': { f: 'coleopteres', sexes: { m: 'rhinoceros-bourbon', f: 'rhinoceros-bourbon-f' } },
-  'mante-brune': { f: 'marcheurs' }, 'mante-verte': { f: 'marcheurs' }, 'phasme-palmiste': { f: 'marcheurs', stades: { jeune: 'phasme-palmiste-jeune' } }, 'phasme-epineux': { f: 'marcheurs' }
+  'mante-brune': { f: 'marcheurs' }, 'mante-verte': { f: 'marcheurs' }, 'phasme-palmiste': { f: 'marcheurs', stades: { jeune: 'phasme-palmiste-jeune' } }, 'phasme-epineux': { f: 'marcheurs', sexes: { f: 'phasme-epineux', m: 'phasme-epineux-m' } },
+  'grillon': { f: 'sauteurs', sexes: { m: 'grillon', f: 'grillon-f' } }, 'sauterelle': { f: 'sauteurs', sexes: { verte: 'sauterelle', brune: 'sauterelle-brune' }, formes: { verte: 'Verte', brune: 'Brune' } }, 'criquet': { f: 'sauteurs', sexes: { brun: 'criquet', vert: 'criquet-vert' }, formes: { brun: 'Brun', vert: 'Vert' } },
+  'cigale': { f: 'sauteurs' }, 'punaise-verte': { f: 'sauteurs', sexes: { verte: 'punaise-verte', collier: 'punaise-verte-collier' }, formes: { verte: 'Toute verte', collier: 'À collier jaune' }, stades: { petits: 'punaise-verte-petit', jeune: 'punaise-verte-jeune' } },
+  'cetoine-fleurs': { f: 'coleopteres', sexes: { rouge: 'cetoine-fleurs', noire: 'cetoine-fleurs-noire' }, formes: { rouge: 'Rouge et noire', noire: 'Noire' } }
 };
 export function voulu() { try { return !/[?&]blender=0/.test(location.search); } catch (e) { return true; } }
 
@@ -83,6 +86,12 @@ export const VOLS = {
   tenthrede: { amp: D(58), off: D(10), plan: .55, vrille: .6, dephase: .12, plie: .05, sec: 0, pattes: [[.5, .45, .06], [.6, .7, -.08], [.55, .8, -.28]] },
   cetoine: { amp: D(66), off: D(6), plan: .55, vrille: .7, dephase: 0, plie: .10, sec: 0, ely: [.03, .07, .05], pattes: [[.8, .45, .12], [.95, .5, 0], [.85, .6, -.22]] },                              // élytres presque fermés en vol : voir la fiche de la bébête l'argent
   mante: { amp: D(52), off: D(12), plan: .35, vrille: .5, dephase: 0, plie: .12, sec: 0, ely: [1.15, .30], pattes: [[.6, .5, .15], [.7, .5, -.05], [.6, .55, -.30]] },
+  grillon: { amp: D(55), off: D(8), plan: .35, vrille: .5, dephase: 0, plie: .12, sec: 0, ely: [1.30, .40, .20], bat: D(24), pattes: [[.6, .45, .12], [.75, .45, -.04], [.55, .55, -.40]] },
+  sauterelle: { amp: D(55), off: D(8), plan: .35, vrille: .5, dephase: 0, plie: .12, sec: 0, ely: [1.38, .30, .10], bat: D(40), pattes: [[.55, .45, .10], [.6, .45, -.02], [.35, .30, -.22]] },
+  criquet: { amp: D(48), off: D(10), plan: .30, vrille: .5, dephase: 0, plie: .10, sec: 0, ely: [1.45, .28, .06], bat: D(52), pattes: [[.5, .4, .10], [.55, .4, -.02], [.7, .6, -.12]] },                                          // S : 105 degrés pour l'aile de devant, 96 pour l'aile arrière, Snelling et al. 2012
+  cigale: { amp: D(56), off: D(8), plan: .55, vrille: .7, dephase: .1, plie: .04, sec: 0, pattes: [[.55, .5, .06], [.65, .6, -.04], [.6, .7, -.22]] },
+  punaise: { amp: D(62), off: D(8), plan: .5, vrille: .7, dephase: 0, plie: .08, sec: 0, ely: [1.15, .50], pattes: [[.7, .5, .12], [.85, .5, 0], [.8, .6, -.2]] },
+  'punaise-jeune': { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] },
   phasme: { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] },
   cafard: { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] }, fourmi: { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] }
 };
@@ -101,6 +110,7 @@ function repos(q, type, k, s, b) {
     case 'mouche-fruits': return tourAile(q, s, -.05 + (b.parade || 0) * .9, -.60 + (b.parade || 0) * .55, .32 - (b.parade || 0) * 1.2, 0);
     case 'moustique': return tourAile(q, s, .14, -1.38, .05, 0);
     case 'sphinx': return tourAile(q, s, k === 1 ? -.22 + (b.frisson || 0) * .3 : -.20, k === 1 ? -.86 : -1.12, k === 1 ? .10 : 0, 0);
+    case 'cigale': return tourAile(q, s, k === 1 ? .10 : .02, k === 1 ? -1.44 : -1.36, k === 1 ? 1.02 : .80, 0);   // en toit : bord d'attaque vers le bas, bords arrière réunis au-dessus de l'abdomen
     case 'tenthrede': return tourAile(q, s, .10 - (k - 1) * .06, k === 1 ? -1.24 : -1.10, .08, 0);
     default: return tourAile(q, s, .02, -1.35, 0, 0);
   }
@@ -152,8 +162,8 @@ export class Modele {
   /* coléoptères : les élytres s'ouvrent, puis l'aile cachée se déplie (vidéo de coccinelle au ralenti : environ une demi-seconde chacun) */
   elytres(dt, f) {
     const b = this.b, V = this.vol, ouvre = b.ely != null ? b.ely : f, d = b.deplieVoulu != null ? b.deplieVoulu : (f > .05 ? 1 : 0); this.eo = vers(this.eo || 0, ouvre, dt * 9 * Math.min(1, b.facteurTemps() * 4)); this.deplie = vers(this.deplie, d, dt * 8);
-    if (Math.abs(this.deplie - d) < .004) this.deplie = d; const e = doux(this.eo), tr = this.flou ? Math.sin(this.t * 60) * .02 : 0;
-    for (const c of ['G', 'D']) { const s = c === 'G' ? 1 : -1, o = this.os['ely_' + c]; if (!o) continue; _q3.setFromAxisAngle(Z, s * (V.ely[1] * e + tr)); _q2.setFromAxisAngle(Y, -s * V.ely[0] * e); _q3.multiply(_q2); _q2.setFromAxisAngle(X, (V.ely[2] == null ? .28 : V.ely[2]) * e); _q3.multiply(_q2); this.tourner(o, _q3); }
+    if (Math.abs(this.deplie - d) < .004) this.deplie = d; const e = doux(this.eo), tr = V.bat ? V.bat * Math.cos(this.phase) * e * this.deplie * (1 - (b.ia.plane || 0)) : this.flou ? Math.sin(this.t * 60) * .02 : 0, ch = b.chant || 0, fr = b.frotte || 0;   // b.chant : ailes de devant levées ; b.frotte : elles glissent l'une sur l'autre
+    for (const c of ['G', 'D']) { const s = c === 'G' ? 1 : -1, o = this.os['ely_' + c]; if (!o) continue; _q3.setFromAxisAngle(Z, s * (V.ely[1] * e + tr)); _q2.setFromAxisAngle(Y, -s * (V.ely[0] * e + ch * (.10 + .13 * fr))); _q3.multiply(_q2); _q2.setFromAxisAngle(X, (V.ely[2] == null ? .28 : V.ely[2]) * e + ch * (V.chant == null ? .62 : V.chant)); _q3.multiply(_q2); this.tourner(o, _q3); }
   }
   /* aile trop rapide pour l'œil : la même aile montrée à sept moments de son battement, plus dense là où elle ralentit (bouts de course) */
   creerFantomes() {
@@ -226,9 +236,11 @@ export class Modele {
     const b = this.b, t = this.t, n = this.chaine.length, fv = doux(b.fVol), type = this.type;
     if (n) { const resp = type === 'abeille' || type === 'guepe' ? .035 * Math.sin(t * 7) : .012 * Math.sin(t * 1.7), pl = (b.abdo || 0) + (type === 'papillon' ? .30 * Math.cos(this.phase) * fv * (1 - (b.ia.plane || 0)) : 0) + (type === 'guepe' ? .30 * fv : 0) + (type === 'mouche' ? .10 * fv : 0); this.chaine.forEach((o, i) => { const k = n > 1 ? (i ? 1.15 : .4) / n : 1; this.axe(o, -(pl * k * 1.2) + resp / n * (i + 1), (b.abdoCote || 0) * k, 0); if (type === 'abeille' || type === 'guepe') o.o.scale.set(1, 1 + .012 * Math.sin(t * 7), 1); }); }
     const T = b.tete || {}; b.teteLisse = b.teteLisse || { x: 0, y: 0, z: 0 }; for (const k of ['x', 'y', 'z']) b.teteLisse[k] = vers(b.teteLisse[k], T[k] || 0, dt * 9); this.axe(this.os.tete, b.teteLisse.x, b.teteLisse.y, b.teteLisse.z);
-    const vif = type === 'fourmi' ? 5.5 : type === 'mante' || type === 'phasme' ? .7 : type === 'guepe' || type === 'abeille' || type === 'tenthrede' ? 3.2 : type === 'cafard' ? 2.2 : 1.1, am = type === 'fourmi' ? .30 : type === 'cafard' ? .28 : .10;
+    const vif = type === 'fourmi' ? 5.5 : type === 'mante' || type === 'phasme' ? .7 : type === 'guepe' || type === 'abeille' || type === 'tenthrede' ? 3.2 : type === 'cafard' || type === 'grillon' ? 2.2 : type === 'cigale' ? .5 : 1.1, am = type === 'fourmi' ? .30 : type === 'cafard' || type === 'grillon' ? .24 : type === 'sauterelle' ? .16 : .10;
     for (const c of ['G', 'D']) { const s = c === 'G' ? 1 : -1, a = this.os['ant_' + c], a2 = this.os['ant2_' + c], w = b['antenne' + c] || 0; if (a) this.axe(a, Math.sin(t * vif + s) * am - (b.antenneHaut || 0) - w * .5, s * (Math.sin(t * vif * .73 + s * 2) * am * .8 - w * .9), 0); if (a2) this.axe(a2, Math.sin(t * vif * 1.3 + s * 1.7) * am * .7 + w * .5, s * Math.sin(t * vif * .9 + s) * am * .5, 0); const m = this.os['mand_' + c]; if (m) this.axe(m, 0, s * -(b.mache || 0) * (.25 + .25 * Math.sin(t * 13)), 0); }
     const tr = this.os.trompe; if (tr) { const u = this.boit = vers(this.boit || 0, b.trompe || 0, dt * 3.2), sp = this.os.spirale; if (sp) { sp.o.scale.setScalar(Math.max(.001, 1 - doux(u * 2.2))); tr.o.scale.setScalar(Math.max(.001, doux(u * 1.3 - .15))); this.axe(tr, .12 * Math.sin(t * 2.6) * u, .10 * Math.sin(t * 1.9) * u, 0); } else if (type === 'abeille') { tr.o.scale.setScalar(mel(.35, 1, doux(u))); } else if (type === 'moustique') this.axe(tr, u * .55, 0, 0); else tr.o.scale.set(1, mel(.62, 1.05 + .06 * Math.sin(t * 9) * u, doux(u)), 1); }
+    const ro = this.os.rostre; if (ro) { this.bec = vers(this.bec || 0, b.trompe || 0, dt * 3); this.axe(ro, -1.15 * doux(this.bec), 0, 0); }   // cigale, punaise : le bec replié descend dans la plante
+    if (b.allonge != null && n) this.chaine.forEach(o => o.o.scale.set(1, 1 + b.allonge, 1));
     for (const c of ['G', 'D']) { const p = this.os['pollen_' + c]; if (p) p.o.scale.setScalar(Math.max(.001, b.pollen || 0)); const o = this.os['osme_' + c]; if (o) { const u = this['osm' + c] = vers(this['osm' + c] || 0, b.osmeterium || 0, dt * 7); o.o.scale.setScalar(Math.max(.001, u)); } }
   }
   /* ---- larves ---- */
