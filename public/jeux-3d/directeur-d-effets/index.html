@@ -1189,8 +1189,52 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
   </div>
 </section>
 
+<section class="band" id="eauVive">
+  <h2>Eau claire et alevins : la rivière, le lagon et les bichiques</h2>
+  <p class="sous">Le module <code>KwFX_EAU_VIVE</code> calcule un bassin de rivière avec sa petite cascade et un coin de lagon : le courant qui contourne les blocs, la lumière qui baisse avec la profondeur, les caustiques, l’eau qui brunit en crue. Les bichiques arrivent de la mer, remontent par les bords et grimpent la cascade à la vitesse mesurée à La Réunion. Au lagon, les demoiselles rentrent dans leur corail au moindre danger. Les lieux sont inventés ; la turbidité et les vitesses de nage sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-ev="bassin">Bassin clair</button>
+    <button class="b" type="button" data-ev="fleur">À fleur d’eau</button>
+    <button class="b" type="button" data-ev="montee">Les bichiques arrivent</button>
+    <button class="b" type="button" data-ev="grimpe">Ils grimpent la cascade</button>
+    <button class="b" type="button" data-ev="crue">La rivière en crue</button>
+    <button class="b" type="button" data-ev="lagon">Lagon, au-dessus</button>
+    <button class="b" type="button" data-ev="souslagon">Lagon, sous l’eau</button>
+    <button class="b" type="button" data-ev="corail">Autour du corail</button>
+    <button class="b" type="button" id="eauVivePeur">Une ombre passe</button>
+    <button class="b" type="button" id="eauViveTemps">Arrêter le temps</button>
+    <span id="eauViveEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="eauViveCadre" data-src="jeux/kwfx-eau-labo/index.html" title="Labo de l’eau claire et des alevins" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06101a"></iframe>
+  <p class="sous"><a href="jeux/kwfx-eau-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-EAU-VIVE.md">Mode d’emploi et limites</a></p>
+  <pre id="eauViveCode">// kwelafe-fx-eau-vive.js chargé (option « eau-vive » du Cœur), jeu three.js
+const A = KwFX_EAU_VIVE.creer({ THREE, scene, camera, renderer, modeles: gltf, lieu: 'riviere', debit: 1.83, etats: window.KwEauEtats });   // ou lieu: 'lagon', vent: 3
+A.lumiere({ direction, couleur, ciel, direct });              // la lumière du jeu
+// dans la boucle, juste avant le dessin :
+A.maj(dt); A.preparer(); renderer.render(scene, camera);
+A.toucher(x, z);                                              // des ronds dans l’eau, et le banc s’enfuit
+A.courant.sonde(x, z);                                        // hauteur d’eau, vitesse, niveau ; A.debit(44) : la crue</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('eauViveCadre'), et = document.getElementById('eauViveEtat'), bt = document.getElementById('eauViveTemps');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwEauLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), n = 0; (e.bancs || []).forEach(function (b) { n += b.nombre; });
+      et.textContent = !e.actif ? 'Rendu coupé sur cet appareil' : e.lieu === 'riviere' ? 'Débit ' + e.debit.toFixed(1).replace('.', ',') + ' m³/s · ' + n + ' bichiques dans le banc, ' + e.grimpeurs + ' sur la cascade' : 'Arrière-récif, 1,20 m d’eau · ' + n + ' petits poissons';
+    }
+    document.querySelectorAll('#eauVive [data-ev]').forEach(function (b) {
+      b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.ev); document.querySelectorAll('#eauVive [data-ev]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); });
+    });
+    document.getElementById('eauVivePeur').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.peur(); dire(); });
+    bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var f = !L.etat().fige; L.figer(f); bt.textContent = f ? 'Relancer le temps' : 'Arrêter le temps'; bt.classList.toggle('ok', f); });
+    window.KwDirecteurEau = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="eauclaire">
-  <h2>Eau claire : vraie transparence et réfraction</h2>
+  <h2>Effet 2D : eau claire pour les jeux à plat et les EPUB</h2>
   <p class="note" style="margin:0 0 10px"><b>Nouveau en v5.3 :</b> le fond est en relief et éclairé, avec ses creux dans l'ombre. Au lagon : sable corallien ridé avec éclats de coquillages, herbiers, patates de corail (cerveau, branchu, encroûtant), blocs de basalte couverts d'algues, oursins, étoiles de mer. En rivière : galets de basalte bombés avec leurs bulles et leur mousse, gravier, gros blocs, feuilles tombées. Des poissons nagent entre deux eaux (alevins en banc, chirurgiens, papillons, mulets, bichiks en rivière). On les voit à travers la réfraction, ils pâlissent selon la profondeur, leur ombre glisse sur le fond, et ils fuient quand tu touches l'eau.</p>
   <p class="note" style="margin:0 0 10px">L'eau est calculée comme de la vraie eau. Le fond se déforme selon la pente des vagues et la profondeur (loi de Snell). Le rouge disparaît en premier quand l'eau s'épaissit, donc turquoise au bord et bleu nuit au large (Beer-Lambert). Les vagues font loupe et dessinent les caustiques sur le fond, avec leur petit liseré coloré. Vue de haut l'eau est transparente, vue de loin elle devient un miroir du ciel (Fresnel). Touche ou glisse le doigt pour faire des ronds.</p>
   <div class="reg" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
@@ -1332,7 +1376,7 @@ fx.finPartie(score);              // ouvre l'écran de fin</pre>
 </section>
 
 <section class="band" id="alevins">
-  <h2>Alevins : petits poissons vivants</h2>
+  <h2>Effet 2D : bancs d’alevins</h2>
   <p class="note" style="margin:0 0 10px">Chaque alevin suit ses voisins (il garde ses distances, s'aligne et reste avec le banc) et ne voit pas derrière lui. Son corps ondule de la tête à la queue, plus vite quand il accélère. Touche l'eau : ceux qui sont près partent en flèche, la peur gagne le banc, puis tout le monde se regroupe. Les écailles brillent dans les virages. Les bichiks remontent le courant comme dans les rivières de La Réunion.</p>
   <div class="pad" style="margin-top:0">
     <button class="b bl" data-v47="bichik">Bichiks de rivière</button>
@@ -13365,7 +13409,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
