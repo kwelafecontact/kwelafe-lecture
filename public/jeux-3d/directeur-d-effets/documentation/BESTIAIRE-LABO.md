@@ -1,5 +1,28 @@
 # Bestiaire des insectes de La Réunion (labo du Directeur d'effets)
 
+Statut : version 2.0, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+
+## Version 2 (22 décembre 2026)
+Les 23 insectes sont refaits dans Blender par `outils/insectes-blender/` (`python3 fabriquer.py <famille|tout> <dossier>`, puis `../bestiaire-blender/alleger.cjs`). Les `.blend` sont gardés dans `blend/`, un GLB par famille dans `jeux/bestiaire-labo/modeles/`, trois niveaux de détail par insecte.
+
+- **Modèles** : corps en segments, poils, yeux, antennes propres à la famille, six pattes articulées avec pied et griffes, quatre ailes (deux et deux balanciers pour les mouches et moustiques), dessus et dessous différents, nervures, transparence. Toutes les couleurs sont peintes : aucune photo n'est recopiée. Tailles réelles, 1 unité = 1 cm.
+- **Vraies poses** : au repos chaque insecte est sur sa plante, un mur, un fruit, une pierre ou son nid, pieds au contact (cinématique inverse, pied planté pendant la marche). Vanesse, salamide, danaïde et monarque se tiennent sur quatre pattes : chez ces papillons, les deux de devant sont réduites et repliées.
+- **Comportements** (`insectes-vie.js`) : faim, fatigue, peur, curiosité, arbre de comportement de `KwFX_UNREAL`, au moins six gestes par espèce dont un à lui seul ici, réactions à la personne, à l'heure, à la chaleur, à la pluie et au vent.
+- **Stades** : chenille du papillon la pâture, ver blanc du hanneton, œuf, larve et nymphe du moustique tigre.
+- **Labo** (`index.html`, `labo.js`) : décoller, se poser, marcher, se nettoyer, au repos, vie libre ; dessus, côté, face, dessous, silhouette ; comparaison de deux insectes à la même échelle ; mâle ou femelle ; stades ; rival, groupe (instances et boids de KwFX Perf) ; fiche pour l'école ; photos et vidéos observées avec auteurs et licences (`references.json`). Pour une espèce protégée ou menacée, aucun lieu n'est donné et le lien mène à la fiche.
+- **Ancien modèle** : `?blender=0`. `creer()` rend tout de suite l'ancien modèle puis le nouveau le remplace (`b.pret`). Il faut un importmap « three » dans la page ; sans lui, l'ancien modèle reste, sans erreur.
+- **Jeux** : les copies de Paille-en-queue et de Koup la kann restent en version 1 (`outils/synchroniser-bestiaire.cjs` refuse d'écraser sans `--forcer`). Pêche de rivière appelle le module du labo et garde l'ancien modèle.
+
+### Limites
+- Vidéos : aucune vidéo libre de l'espèce exacte de La Réunion pour la plupart ; les gestes ont été réglés sur des espèces voisines, puis marqués « repère ».
+- Salamide : aucune photo libre, modèle fait d'après des planches et des descriptions, reflet nacré non rendu.
+- Comparaison aux photos faite à l'œil sur captures, pas mesurée. Fluidité sur tablette non mesurée.
+- La fiche de chaque insecte dit dans « À faire valider » ce qu'un entomologiste doit relire avant un usage à l'école.
+
+Test : `python3 tests/bestiaire-labo-browser.py` (modèles, pieds posés, décollage, retour au support, stades, comparaison, ancien modèle, mise en page, section du Directeur).
+
+# Historique : version 1 (12 au 21 décembre 2026)
+
 Statut : version 1.0, non Stable. Mesuré dans Chromium (rendu logiciel SwiftShader) seulement, non testé sur iPhone/iPad. Aucun moteur modifié. Ce n'est pas un jeu : aucune règle de jeu, aucune récompense.
 
 ## Ce qui est implémenté
@@ -27,11 +50,11 @@ scene.add(b.objet);
 - « Bébête l'argent » : n'est pas le poisson d'argent (précisé par KWélafé le 12 déc.) ; le lépisme est supprimé, l'espèce réelle reste à identifier.
 - Désaccord de sources : couleur des taches de bordure de la femelle du papillon la pâture (blanche selon Wikipédia, jaune selon Futura et l'UICN). Signalé dans la fiche.
 - Fréquence de battement du moustique : sources divergentes (environ 480 à plus de 800 Hz). Valeur marquée `repère`.
-- Les 24 espèces ne sont pas « tous les insectes de l'île » : environ 28 papillons, 17 à 24 libellules, 12 moustiques, 9 à 10 mouches des fruits existent. Lot suivant : ajouter les espèces manquantes, les coléoptères et les punaises.
+- Les 23 espèces ne sont pas « tous les insectes de l'île » : environ 28 papillons, 17 à 24 libellules, 12 moustiques, 9 à 10 mouches des fruits existent. Lot suivant : ajouter les espèces manquantes, les coléoptères et les punaises.
 - Pas de vrai décollage ni de pose sur une plante, pas d'interaction entre insectes.
 
 ## Test
-`python3 tests/bestiaire-labo-browser.py` : 24 espèces construites et animées, flou et ralenti, marche, mise en page (paysage et portrait), section et boutons du Directeur.
+`python3 tests/bestiaire-labo-browser.py` : 23 espèces construites et animées, flou et ralenti, marche, mise en page (paysage et portrait), section et boutons du Directeur.
 
 ## Lot 1b : modèles recalés sur des photos et planches libres (12 décembre 2026)
 - Papillon la pâture : plages turquoise du mâle et taches crème de la femelle, d'après une planche Iconographia Zoologica (domaine public).

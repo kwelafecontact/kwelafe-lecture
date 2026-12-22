@@ -73,7 +73,7 @@
       pieges: ["Pour les 24 espèces du Bestiaire à fréquence de vol réelle, voir le savoir « bestiaire »."],
       sources: ["En-tête de kwelafe-fx-insectes3d.js"] },
     { sujet: 'bestiaire', ou: 'labo', moduleNom: 'kwelafe-bestiaire.js', version: '1.0',
-      resume: "Bestiaire : 24 insectes de La Réunion fabriqués par le code, vol à la fréquence réelle avec flou de mouvement, marche en trépied, chaque valeur marquée « source » ou « repère ». Module ES (import { creer }).",
+      resume: "Bestiaire des insectes (version 2) : 23 insectes de La Réunion modelés dans Blender (six pattes articulées dont les pieds se posent, quatre ailes nervurées), au moins six gestes chacun, vol à la fréquence réelle avec flou de mouvement, marche en trépied, chaque valeur marquée « source » ou « repère ». Module ES (import { creer }).",
       regles: ["1 unité = 1 cm ; creer('papillon-pature-m', { graine, echelle }).", "Un jeu en prend une copie locale avec outils/synchroniser-bestiaire.cjs.", "Ce n'est pas un jeu : aucune règle de jeu dans le labo."],
       pieges: ["Module ES : il ne se charge pas par une balise script classique, donc le Cœur ne le charge pas.", "Mesuré dans Chromium seulement, non testé sur iPhone ou iPad."],
       sources: ["documentation/BESTIAIRE-LABO.md"] },
