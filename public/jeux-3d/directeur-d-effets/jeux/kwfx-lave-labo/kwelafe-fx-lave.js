@@ -1,4 +1,4 @@
-/* KwFX Lave 1.0 : la coulée de lave qui descend un vrai relief, se couvre d'une croûte, fige et construit le sol.
+/* KwFX Lave 1.1 : la coulée de lave qui descend un vrai relief, se couvre d'une croûte, fige et construit le sol.
  *
  * Deux parties. La simulation est du calcul pur (elle se teste sans navigateur) ; le rendu se pose dans une scène three.js.
  *
@@ -13,6 +13,7 @@
  *   const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });   // WebGLRenderer seulement
  *   V.soleil(direction, couleur, force); V.maj(dt);         // à chaque image, avant le rendu
  *   V.regler({ gain, lueur, nuit, mouille, panache })       // gain : l'exposition du terrain (avec KwFX Chaîne, environ 2,6 le jour, plus la nuit)
+ *   creer({ posee: true, voile, mer: false })               // v1.1 : seule la lave est dessinée, posée sur le terrain d'un autre module (la Simulation de l'île) ; voile : KwFX_METEO_ILE.creer().voile()
  *   V.pointer(rayon) -> { x, y }                            // où le doigt touche le relief
  *
  * Modèle (automate cellulaire, principes des simulateurs de coulées) : la lave passe vers les points voisins plus bas, d'autant
@@ -24,7 +25,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function alea(g) { var s = (g >>> 0) || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -163,14 +164,14 @@
     'vec3 kwCorpsNoir(float x){ x = clamp(x, 0., 1.3); return vec3(smoothstep(.1, .46, x), smoothstep(.42, 1.1, x)*.62, smoothstep(.85, 1.35, x)*.3) * (.16 + 5.2*x*x*x); }'
   ].join('\n');
   var VS_SOL = [
-    'uniform sampler2D tDyn; uniform float uEpMax, uFigeMax, uExag; varying vec2 vUv; varying vec3 vMonde; varying vec3 vLocal; varying float vLave;',
+    'uniform sampler2D tDyn; uniform float uEpMax, uFigeMax, uExag, uPosee; varying vec2 vUv; varying vec3 vMonde; varying vec3 vLocal; varying float vLave;',
     '#include <common>', '#include <fog_pars_vertex>',
     'void main(){ vUv = uv; vec4 dn = texture2D(tDyn, uv); float ep = dn.r*dn.r*uEpMax, fg = dn.b*dn.b*uFigeMax; vLave = ep;',
-    '  vec3 p = position; vLocal = position; p.y = (p.y + ep + fg) * uExag; vec4 mp = modelMatrix * vec4(p, 1.); vMonde = mp.xyz; vec4 mvPosition = viewMatrix * mp; gl_Position = projectionMatrix * mvPosition;',
+    '  vec3 p = position; vLocal = position; p.y = (p.y + ep + fg) * uExag; vec4 mp = modelMatrix * vec4(p, 1.); vMonde = mp.xyz; if (uPosee > .5) mp.xyz = cameraPosition + (mp.xyz - cameraPosition)*.9955; vec4 mvPosition = viewMatrix * mp; gl_Position = projectionMatrix * mvPosition;',
     '  #include <fog_vertex>', '}'
   ].join('\n');
   var FS_SOL = [
-    'uniform sampler2D tDyn, tVit, tNor, tSol; uniform vec2 uTexel, uTaille; uniform float uEpMax, uFigeMax, uTemps, uLueur, uPas, uEchelle, uExag, uMouille, uGain;',
+    'uniform sampler2D tDyn, tVit, tNor, tSol; uniform vec2 uTexel, uTaille; uniform float uEpMax, uFigeMax, uTemps, uLueur, uPas, uEchelle, uExag, uMouille, uGain, uPosee, uAvecNuages, uEmis; uniform sampler2D tNua; uniform vec2 uVise;',
     'uniform vec3 uSoleilDir, uSoleilCol, uCiel, uRebond; uniform vec2 uDemi; varying vec2 vUv; varying vec3 vMonde; varying vec3 vLocal; varying float vLave;',
     '#include <common>', '#include <fog_pars_fragment>', BRUIT,
     'float epais(vec2 u){ vec4 d = texture2D(tDyn, u); return d.r*d.r*uEpMax + d.b*d.b*uFigeMax; }',
@@ -219,10 +220,12 @@
     '  /* la lave éclaire ce qui l\'entoure : la chaleur floue des points voisins */',
     '  vec4 fl = texture2DLodEXT(tDyn, vUv, 2.6), fl2 = texture2DLodEXT(tDyn, vUv, 4.9);',
     '  float halo = fl.g * fl.g * (.4 + fl.r) * uLueur, loin = fl2.g * (.3 + fl2.r) * uLueur * uLueur;     /* près : net ; loin : la lueur rouge que la nuit laisse voir */',
-    '  c += (alb + .02) * vec3(1., .33, .07) * (halo * 9. + loin * 5.) * (1. - coule*.7);',
-    '  c += emis; c *= uGain;',
+    '  vec3 rouge = (alb + .02) * vec3(1., .33, .07) * (halo * 9. + loin * 5.) * (1. - coule*.7); if (uPosee > .5) { vec2 be = min(vUv, 1. - vUv)*uTaille; rouge *= smoothstep(1., 26., min(be.x, be.y)); } c += rouge;',
+    '  c += emis*uEmis; c *= uGain;',
+    '  if (uPosee > .5 && couvert + max(rouge.r, 0.)*uGain < .004) discard;',
     '  gl_FragColor = vec4(c, 1.);',
-    '  #include <tonemapping_fragment>', '  #include <colorspace_fragment>', '  #include <fog_fragment>', '}'
+    '  #include <tonemapping_fragment>', '  #include <colorspace_fragment>', '  #include <fog_fragment>',
+    '  if (uPosee > .5) { float jour = uAvecNuages > .5 ? texture2D(tNua, gl_FragCoord.xy/uVise).a : 1.; gl_FragColor = vec4(mix(rouge*uGain, gl_FragColor.rgb, couvert), couvert) * mix(.12, 1., jour); }', '}'
   ].join('\n').replace(/texture2DLodEXT/g, 'textureLod');
   var VS_JET = [
     'attribute vec4 graine; uniform vec3 uOrigine; uniform float uTemps, uForce, uEchelle, uHaut, uTaille; varying float vAge; varying float vG;',
@@ -263,12 +266,12 @@
         qual = o.qualite == null ? 2 : o.qualite, grp = new T3.Group(), libere = [], temps = 0, derPas = -1, hautPx = 800;
     grp.scale.setScalar(ech); o.scene.add(grp);
     /* le terrain : un point de maillage par point du relief (un sur deux en qualité légère) */
-    var saut = qual < 1 ? 2 : 1, gl2 = Math.floor((l - 1) / saut), gh2 = Math.floor((h - 1) / saut), geo = new T3.PlaneGeometry(1, 1, gl2 + 2, gh2 + 2), pos = geo.attributes.position, uv = geo.attributes.uv, k = 0, loin = Math.max(l, h) * pas * 5;
+    var saut = qual < 1 ? 2 : 1, gl2 = Math.floor((l - 1) / saut), gh2 = Math.floor((h - 1) / saut), geo = new T3.PlaneGeometry(1, 1, gl2 + 2, gh2 + 2), pos = geo.attributes.position, uv = geo.attributes.uv, k = 0, loin = o.posee ? 0 : Math.max(l, h) * pas * 5, voile = o.voile || null;
     /* un rang de plus tout autour : le bord du relief est prolongé très loin à la même altitude, pour que l'île ne s'arrête pas au bord de la découpe */
     for (y = 0; y <= gh2 + 2; y++) for (x = 0; x <= gl2 + 2; x++, k++) {
       var cx = Math.min(gl2, Math.max(0, x - 1)) * saut, cy = Math.min(gh2, Math.max(0, y - 1)) * saut;
       var dehors = x === 0 || y === 0 || x === gl2 + 2 || y === gh2 + 2;
-      pos.setXYZ(k, (cx - (l - 1) / 2) * pas + (x === 0 ? -loin : x === gl2 + 2 ? loin : 0), C.sol0[cy * l + cx] * (dehors ? 0.55 : 1), (cy - (h - 1) / 2) * pas + (y === 0 ? -loin : y === gh2 + 2 ? loin : 0)); uv.setXY(k, (cx + 0.5) / l, (cy + 0.5) / h);
+      pos.setXYZ(k, (cx - (l - 1) / 2) * pas + (x === 0 ? -loin : x === gl2 + 2 ? loin : 0), C.sol0[cy * l + cx] * (dehors && loin ? 0.55 : 1), (cy - (h - 1) / 2) * pas + (y === 0 ? -loin : y === gh2 + 2 ? loin : 0)); uv.setXY(k, (cx + 0.5) / l, (cy + 0.5) / h);
     }
     pos.needsUpdate = true; uv.needsUpdate = true; geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.2;
     var bDyn = new Uint8Array(n * 4), bVit = new Uint8Array(n * 4), bNor = new Uint8Array(n * 4);
@@ -278,13 +281,13 @@
     var tDyn = tex(bDyn, true), tVit = tex(bVit, false), tNor = tex(bNor, false), tSol = o.sol || null;
     if (!tSol) { var gris = new Uint8Array([70, 64, 60, 255]); tSol = new T3.DataTexture(gris, 1, 1, T3.RGBAFormat, T3.UnsignedByteType); tSol.colorSpace = T3.SRGBColorSpace; tSol.needsUpdate = true; libere.push(tSol); }
     var U = T3.UniformsUtils.merge([T3.UniformsLib.fog, {
-      uEpMax: { value: EPMAX }, uFigeMax: { value: FIGEMAX }, uExag: { value: exag }, uTemps: { value: 0 }, uLueur: { value: 1 }, uPas: { value: pas }, uEchelle: { value: ech }, uMouille: { value: 0 }, uGain: { value: 1 },
+      uEpMax: { value: EPMAX }, uFigeMax: { value: FIGEMAX }, uExag: { value: exag }, uTemps: { value: 0 }, uLueur: { value: 1 }, uPas: { value: pas }, uEchelle: { value: ech }, uMouille: { value: 0 }, uGain: { value: 1 }, uPosee: { value: o.posee ? 1 : 0 }, uAvecNuages: { value: 0 }, uEmis: { value: 1 }, uVise: { value: new T3.Vector2(1, 1) },
       uTexel: { value: new T3.Vector2(1 / l, 1 / h) }, uTaille: { value: new T3.Vector2(l, h) }, uDemi: { value: new T3.Vector2((l - 1) / 2 * pas, (h - 1) / 2 * pas) },
       uSoleilDir: { value: new T3.Vector3(0.5, 0.7, 0.3).normalize() }, uSoleilCol: { value: new T3.Color(2.6, 2.4, 2.1) }, uCiel: { value: new T3.Color(0.5, 0.62, 0.8) }, uRebond: { value: new T3.Color(0.16, 0.13, 0.1) }
     }]);
-    U.tDyn = { value: tDyn }; U.tVit = { value: tVit }; U.tNor = { value: tNor }; U.tSol = { value: tSol };
-    var mat = new T3.ShaderMaterial({ uniforms: U, vertexShader: VS_SOL, fragmentShader: FS_SOL, fog: true }), sol = new T3.Mesh(geo, mat);
-    sol.frustumCulled = false; grp.add(sol); libere.push(geo, mat);
+    U.tDyn = { value: tDyn }; U.tVit = { value: tVit }; U.tNor = { value: tNor }; U.tSol = { value: tSol }; U.tNua = voile ? voile.tNua : { value: null }; if (voile) { U.uVise = voile.uEcran; U.uAvecNuages = voile.uAvecNuages; }
+    var mat = new T3.ShaderMaterial({ uniforms: U, vertexShader: VS_SOL, fragmentShader: FS_SOL, fog: true, transparent: !!o.posee, depthWrite: !o.posee, premultipliedAlpha: !!o.posee }), sol = new T3.Mesh(geo, mat);
+    sol.frustumCulled = false; if (o.posee) sol.renderOrder = 3; grp.add(sol); libere.push(geo, mat);
     /* la mer : un grand plan à l'altitude zéro, éclairé par les lumières de la scène */
     var mer = null;
     if (o.mer !== false) { var gm = new T3.PlaneGeometry(l * pas * 6, h * pas * 6), mm = new T3.MeshStandardMaterial({ color: new T3.Color(o.merCouleur || '#0c3044'), roughness: 0.16, metalness: 0.05 }); mer = new T3.Mesh(gm, mm); mer.rotation.x = -Math.PI / 2; mer.position.y = 0.4; grp.add(mer); libere.push(gm, mm); }
@@ -321,7 +324,7 @@
       },
       soleil: function (dir, couleur, force) { U.uSoleilDir.value.set(dir[0], dir[1], dir[2]).normalize(); var f = force == null ? 1 : force; U.uSoleilCol.value.setRGB(couleur[0] * f, couleur[1] * f, couleur[2] * f); return V; },
       ambiance: function (ciel, rebond) { U.uCiel.value.setRGB(ciel[0], ciel[1], ciel[2]); if (rebond) U.uRebond.value.setRGB(rebond[0], rebond[1], rebond[2]); return V; },
-      regler: function (r) { r = r || {}; if (r.lueur != null) U.uLueur.value = +r.lueur; if (r.gain != null) U.uGain.value = Math.max(0.05, +r.gain); if (r.mouille != null) U.uMouille.value = borne(+r.mouille, 0, 1); if (r.nuit != null) lum.nuit = borne(+r.nuit, 0, 1); if (r.panache != null) lum.panache = borne(+r.panache, 0, 1); if (r.fontaine != null) lum.fontaine = borne(+r.fontaine, 0, 1.5); if (r.vent) lum.vent = r.vent; if (r.hauteurEcran) hautPx = +r.hauteurEcran; if (r.fumee) fumees.forEach(function (f) { f.material.uniforms.uTeinte.value.setRGB(r.fumee[0], r.fumee[1], r.fumee[2]); }); return V; },
+      regler: function (r) { r = r || {}; if (r.lueur != null) U.uLueur.value = +r.lueur; if (r.emission != null) U.uEmis.value = Math.max(0, +r.emission); if (r.gain != null) U.uGain.value = Math.max(0.05, +r.gain); if (r.mouille != null) U.uMouille.value = borne(+r.mouille, 0, 1); if (r.nuit != null) lum.nuit = borne(+r.nuit, 0, 1); if (r.panache != null) lum.panache = borne(+r.panache, 0, 1); if (r.fontaine != null) lum.fontaine = borne(+r.fontaine, 0, 1.5); if (r.vent) lum.vent = r.vent; if (r.hauteurEcran) hautPx = +r.hauteurEcran; if (r.fumee) fumees.forEach(function (f) { f.material.uniforms.uTeinte.value.setRGB(r.fumee[0], r.fumee[1], r.fumee[2]); }); return V; },
       maj: function (dt) {
         temps += Math.min(0.1, dt || 0.016); U.uTemps.value = temps; empaqueter();
         var bs = S.bouches(), q, vp = S.vapeurs();
@@ -354,6 +357,7 @@
       'Une coulée vue de loin est un ruban : garder des plaques assez grandes pour être lues de loin, et les fondre en leur moyenne quand elles passent sous le pixel.',
       'WebGLRenderer seulement. Avec KwFX Chaîne : sol: false et ombres: false, le terrain a son propre éclairage. Pour un rendu WebGPU, KwFX_TSL a sa matière de lave.',
       'Ton doux : pas de maison détruite ni de panique à l\'écran. On montre le phénomène, la route coupée et la mer atteinte, et ce que font les gardiens de l\'île.',
+      'Pour poser une coulée sur le terrain d\'un autre module : posee: true, mer: false, et donner des altitudes (champs.sol0) un peu au-dessus de ce terrain.',
       'Pas de son dans le module : le jeu joue ses bruitages (sonothèque du Directeur ou ElevenLabs, jamais de voix) sur les événements mer, route et fin.'
     ],
     sources: ['Température d\'émission du basalte d\'environ 1 150 °C, lave lisse (pāhoehoe) ou en gratons (ʻaʻā) selon le relief et le débit : article de L. Leduc, Futura, 24 décembre 2024.', 'Arrivée en mer : panaches de vapeur et de gaz acides (NASA Earth Observatory, d\'après l\'OVPF).', 'Principe des automates cellulaires de coulées de lave (épaisseur critique, refroidissement, figeage) : principes seulement, aucun code repris.', 'Relief : tuiles Terrarium ; route : OpenStreetMap (ODbL).'],

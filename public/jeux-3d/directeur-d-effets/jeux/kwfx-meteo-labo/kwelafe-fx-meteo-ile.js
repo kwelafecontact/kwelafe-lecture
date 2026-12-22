@@ -1,4 +1,4 @@
-/*! KwFX Météo de l'île 1.0 (22 décembre 2026) : le temps qu'il fait partout sur La Réunion, calculé sur le vrai relief.
+/*! KwFX Météo de l'île 1.1 (22 décembre 2026) : le temps qu'il fait partout sur La Réunion, calculé sur le vrai relief.
  *
  *  Deux parties, comme KwFX_LAVE et KwFX_HOULE :
  *  1. le calcul (sans image, testable sous Node) : l'alizé contourne l'île et passe par les cols, l'air qui monte refroidit et fait
@@ -16,7 +16,7 @@
  *  Les chiffres du modèle sont des REPÈRES réglés sur onze stations de mesure de l'île : ce n'est pas un outil de prévision. */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', RAD = Math.PI / 180;
+  var VERSION = '1.1', RAD = Math.PI / 180;
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function mix(a, b, t) { return a + (b - a) * t; }
@@ -282,15 +282,19 @@
 
   /* --- ce que le sol, la mer et les nuages partagent --- */
   var G_COMMUN = [
-    'uniform sampler2D tCarte, tSolE; uniform highp sampler3D tBruit; uniform vec2 uEmprise, uDerive; uniform vec4 uBord; uniform vec3 uSoleilDir, uSoleilCol, uCielHaut, uCielBas; uniform float uM, uAlt, uTemps, uLarge, uBaseMer, uSomMer, uNuit, uGain, uDense;',
+    'uniform sampler2D tCarte, tSolE; uniform highp sampler3D tBruit; uniform vec2 uEmprise, uDerive; uniform vec4 uBord; uniform vec3 uSoleilDir, uSoleilCol, uCielHaut, uCielBas; uniform float uM, uAlt, uTemps, uLarge, uBaseMer, uSomMer, uNuit, uGain, uDense; uniform sampler2D tCour; uniform vec4 uCyc; uniform vec3 uCycF;',
+    /* un cyclone posé sur la mer (V.cyclone) : le mur de l'œil et ses bras, en spirale. uCyc : place (x, z), rayon du mur, étendue en rayons ; uCycF : force, tour */
+    /* la matière des nuages : posée sur la carte et portée par le vent ; dans un cyclone, étirée le long des bras, et elle tourne avec eux */
+    'vec2 kwTrame(vec2 xz){ if (uCycF.x < .5) return (xz*uM - uDerive)/8200.; vec2 p = (xz - uCyc.xy)/uCyc.z; float r = length(p) + .02, a = (atan(p.y, p.x) - uCycF.y*.5)/6.2831853, g = log(r); return uCycF.z > .5 ? vec2(a*9. + 2.7*9./6.2831853*g, a*2. - g*1.3) : vec2(a*22. + 2.7*22./6.2831853*g, a*7. - g*3.1); }',
+    'vec4 kwSpirale(vec2 xz, float n){ vec2 p = (xz - uCyc.xy)/uCyc.z; float r = length(p), a = atan(p.y, p.x), b = .5 + .5*cos(2.*(a + 2.7*log(r + .05)) - uCycF.y), mur = smoothstep(.45, .85, r)*(1. - smoothstep(1.7, 3.4, r)), f = 1. - smoothstep(.45, 1.25, r/uCyc.w); float d = max(mur, (.34 + .66*smoothstep(.2, .9, b))*f*smoothstep(.7, 1.5, r)); float q = clamp(d*1.3 - (1. - n)*.5*(1. - mur*.7), 0., 1.); return vec4(q*q*6., mix(2600., 13500., max(mur*.95, smoothstep(.15, .95, d))), 600., q*q*q*18.); }',
     /* la carte du ciel, telle que le calcul la donne : eau de nuage, sommet, base, pluie. Au-delà de la carte, les cumulus du large. */
     'vec4 kwCarte(vec2 xz){ vec2 uv = xz/uEmprise + .5; vec2 e = abs(uv - .5)*2.; float d = smoothstep(.86, 1., max(e.x, e.y)); vec4 m = texture(tCarte, clamp(uv, .004, .996)); vec4 c = vec4(m.r*m.r*16., m.g*m.g*12000., m.b*3000., m.a*m.a*120.);',
-    '  if (d > 0.){ vec2 q = (xz*uM - uDerive)/65600.; float n = texture(tBruit, vec3(q, .37)).r*.65 + texture(tBruit, vec3(q*3., .71)).r*.35; float s = smoothstep(.74 - .4*uLarge, .98 - .3*uLarge, n); vec4 l = vec4(s*(.25 + 1.6*uLarge), mix(uBaseMer + 120., uSomMer, s), uBaseMer, 0.); float o = smoothstep(.7, 2.2, uBord.x); l = mix(l, vec4(uBord.x*(.45 + 1.1*n), uBord.y*(.72 + .55*n), uBord.z, uBord.w*(.2 + 1.6*n)), o); c = mix(c, l, d); } return c; }',
+    '  if (max(d, uCycF.x*uCycF.z) > 0.){ vec2 q = (xz*uM - uDerive)/65600.; float n = texture(tBruit, vec3(q, .37)).r*.65 + texture(tBruit, vec3(q*3., .71)).r*.35; float s = smoothstep(.74 - .4*uLarge, .98 - .3*uLarge, n); vec4 l = vec4(s*(.25 + 1.6*uLarge), mix(uBaseMer + 120., uSomMer, s), uBaseMer, 0.); float o = smoothstep(.7, 2.2, uBord.x); l = mix(l, vec4(uBord.x*(.45 + 1.1*n), uBord.y*(.72 + .55*n), uBord.z, uBord.w*(.2 + 1.6*n)), o*(1. - uCycF.x)); if (uCycF.x > 0.) l = mix(l, kwSpirale(xz, texture(tBruit, vec3(kwTrame(xz)*.21, .13)).r*.55 + texture(tBruit, vec3(kwTrame(xz)*.6, .57)).r*.45), uCycF.x); c = mix(c, l, max(d, uCycF.x*uCycF.z)); } return c; }',
     /* la matière du nuage en un point : la carte dit combien et entre quelles hauteurs, le bruit donne la forme */
     'float kwNuage(vec3 p, vec4 m, float fin){ float alt = p.y*uAlt, h = m.y - m.z; if (m.x < .012 || alt < m.z - 90. || alt > m.y + 60.) return 0.; h = max(h, 140.);',
     '  float hf = (alt - m.z)/h, co = 1. - exp(-2.4*m.x); co = mix(co*.86, .98, smoothstep(1., 5., m.x)); float pr = smoothstep(-.08, .1, hf)*(1. - smoothstep(mix(.35, .8, co), 1.02, hf));',
-    '  float k = co*pr; if (k < .02) return 0.; vec3 q = vec3((p.xz*uM - uDerive)/8200., alt/6200. + .13*uTemps*.02).xzy; float n = texture(tBruit, q.xzy).r; if (fin > .5) n = n*.7 + texture(tBruit, q.xzy*3. + .31).r*.3;',
-    '  float d = clamp((n - (1. - k))/max(k, .08), 0., 1.); if (d <= 0.) return 0.; if (fin > .5){ float e = texture(tBruit, q.xzy*5. + vec3(0., 0., -uTemps*.004)).g; d = clamp(d - (1. - e)*.5*(1. - d*.8), 0., 1.); } return min(d*2.3, 1.)*mix(.55, 1., co); }',
+    '  float k = co*pr; if (k < .02) return 0.; vec3 q = vec3(kwTrame(p.xz), alt/mix(6200., 15000., uCycF.x) + .13*uTemps*.02).xzy; float n = texture(tBruit, q.xzy).r; if (fin > .5) n = n*.7 + texture(tBruit, q.xzy*3. + .31).r*.3;',
+    '  float d = clamp((n - (1. - k))/max(k, .08), 0., 1.); if (d <= 0.) return 0.; if (fin > .5){ float e = texture(tBruit, q.xzy*5. + vec3(0., 0., -uTemps*.004)).g; d = clamp(d - (1. - e)*mix(.5, .12, uCycF.x*uCycF.z)*(1. - d*.8), 0., 1.); } return min(d*2.3, 1.)*mix(.55, 1., co); }',
     /* l'ombre des nuages sur le sol : on remonte vers le soleil jusqu'au nuage de la carte */
     'float kwOmbreNuage(vec3 p){ if (uSoleilDir.y < .03) return 1.; float t = 0., i; for (i = 0.; i < 3.; i++){ vec4 m0 = kwCarte(p.xz); float a = m0.z + (max(m0.y, m0.z + 200.) - m0.z)*(.2 + .3*i); float s = (a/uAlt - p.y)/max(uSoleilDir.y, .12), pd = smoothstep(-.6, 1.2, s); vec3 q = p + uSoleilDir*max(s, 0.); vec4 m = kwCarte(q.xz); q.y = (m.z + (m.y - m.z)*(.2 + .3*i))/uAlt; t += pd*kwNuage(q, m, __FO__)*max(m.y - m.z, 140.)*.33; } return exp(-t*.0065*uDense); }',
     'vec3 kwCiel(vec3 r){ float h = max(r.y, 0.); vec3 c = mix(uCielBas, uCielHaut, pow(h, .45)); float s = max(dot(r, uSoleilDir), 0.); return c + uSoleilCol*(pow(s, 10.)*.05 + pow(s, 110.)*.3); }'
@@ -306,8 +310,8 @@
     '  vec2 nn = (fin.rg - .5)*2.; vec3 N = normalize(vec3(nn.x*uExag, sqrt(max(.02, 1. - dot(nn, nn))), nn.y*uExag)); float mont = texture2D(tOmbre, uv).r; float pres = 1. - smoothstep(24., 150., dist); { vec2 a = vP.xz*uM; float e = 7.; float b0 = vn(a/64.) + .55*vn(a/23.) + .3*vn(a/9.); vec2 g = vec2(vn((a + vec2(e, 0.))/64.) + .55*vn((a + vec2(e, 0.))/23.) + .3*vn((a + vec2(e, 0.))/9.), vn((a + vec2(0., e))/64.) + .55*vn((a + vec2(0., e))/23.) + .3*vn((a + vec2(0., e))/9.)) - b0; N = normalize(N - vec3(g.x, 0., g.y)*1.5*pres*terre); }',
     '  float grain = vn(vP.xz*uM/90.)*.45 + vn(vP.xz*uM/31.)*.3 + vn(vP.xz*uM/11.)*.25; al = mix(al, vec3(dot(al, vec3(.3, .5, .2))), .14);',
     '  vec3 sol = al*mix(1., .62 + .76*grain, pres*.75); sol *= mix(1., .58, et.r*.85); float nl = max(dot(N, uSoleilDir), 0.);',
-    '  vec4 mc = kwCarte(vP.xz); float cv = (1. - exp(-mc.x*1.3))*(1. - uMode); vec3 ciel = mix(uCielHaut, vec3(dot(uCielHaut, vec3(.33))), .4)*1.15; ciel = mix(ciel, vec3(dot(ciel, vec3(.3, .5, .2)))*.62, cv*.85); c = sol*(so*nl*mont*1.25 + ciel*(.42 + .5*N.y)*mix(.8, 1., omb) + uSoleilCol*.05*max(-N.y + .8, 0.)); c += so*mont*pow(max(dot(reflect(-uSoleilDir, N), vue), 0.), 18.)*et.r*.035;',
-    '  float vil = max(fin.b - .3, 0.)*1.45; vil *= .35 + 1.5*smoothstep(.45, .8, vn(vP.xz*uM/62.)); c += vec3(1., .60, .25)*vil*vil*uNuit*.42;',
+    '  vec4 mc = kwCarte(vP.xz); float cv = (1. - exp(-mc.x*1.3))*(1. - uMode)*smoothstep(0., .4, uDense); vec3 ciel = mix(uCielHaut, vec3(dot(uCielHaut, vec3(.33))), .4)*1.15; ciel = mix(ciel, vec3(dot(ciel, vec3(.3, .5, .2)))*.62, cv*.85); c = sol*(so*nl*mont*1.25 + ciel*(.42 + .5*N.y)*mix(.8, 1., omb) + uSoleilCol*.05*max(-N.y + .8, 0.)); c += so*mont*pow(max(dot(reflect(-uSoleilDir, N), vue), 0.), 18.)*et.r*.035;',
+    '  float vil = max(fin.b - .3, 0.)*1.45*texture2D(tCour, uv).r; vil *= .35 + 1.5*smoothstep(.45, .8, vn(vP.xz*uM/62.)); c += vec3(1., .60, .25)*vil*vil*uNuit*.42;',
     /* la mer : Fresnel, éclat du soleil élargi par le vent, moutons quand il force */
     '  float rug = .05 + .22*uVentMer; vec2 q = vP.xz*uM; vec3 Nm = normalize(vec3((vn(q/47. + uTemps*.7) - .5)*rug*pres + (vn(q/410. + uTemps*.11) - .5)*.05, 1., (vn(q/47. + 9. - uTemps*.6) - .5)*rug*pres + (vn(q/410. + 5.) - .5)*.05));',
     '  float fr = .02 + .98*pow(1. - max(dot(Nm, vue), 0.), 5.); fr *= mix(1., .45, uVentMer); vec3 rf = reflect(-vue, Nm); rf.y = abs(rf.y); vec3 hv = normalize(vue + uSoleilDir); float ndh = max(dot(vec3(0., 1., 0.), hv), 0.), m2 = .004 + .05*uVentMer + .02*pres; float ec = exp((ndh*ndh - 1.)/(m2*max(ndh*ndh, .02)))/(12.6*m2*pow(max(ndh, .1), 4.));',
@@ -317,7 +321,7 @@
     '  { float d2 = distance(vP, uFlashP); c += (al*.8 + .02)*vec3(.72, .82, 1.)*uFlash*9./(1. + d2*d2*.02); }',
     '  gl_FragColor = vec4(c*uGain, 1.);', '  #include <fog_fragment>',
     /* tout au loin, la mer se perd dans la clarté de l'horizon */
-    '  #ifdef USE_FOG', '  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor*uVoile, smoothstep(420., 3600., dist)*.92);', '  #endif',
+    '  #ifdef USE_FOG', '  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor*uVoile, smoothstep(420., 3600., dist)*.92*min(uVoile, 1.));', '  #endif',
     /* les nuages, calculés en plus petit, posés ici avec la profondeur de ce point : pas de halo sur les crêtes */
     '  if (uAvecNuages > .5){ vec2 s = gl_FragCoord.xy/uEcran*uPetit, i = floor(s) + .5; vec4 a = vec4(0.); float p = 0.; for (int k = 0; k < 9; k++){ vec2 o = vec2(float(k%3) - 1., float(k/3) - 1.), u = i + o, e = u - s; float w = exp(-dot(e, e)*1.05); float dd = texture2D(tNuaD, u/uPetit).g; w *= 1./(.002 + abs(dd - dist)/dist) + .001; a += texture2D(tNua, u/uPetit)*w; p += w; } a /= p; gl_FragColor.rgb = gl_FragColor.rgb*a.a + a.rgb; }',
     '  #include <tonemapping_fragment>', '  #include <colorspace_fragment>', '}'
@@ -326,14 +330,14 @@
   var VS_PLEIN = 'out vec2 vUv; void main(){ vUv = position.xy*.5 + .5; gl_Position = vec4(position.xy, 1., 1.); }';
   var FS_NUAGE = [
     'precision highp float; precision highp int; precision highp sampler3D; layout(location = 0) out vec4 oC; layout(location = 1) out vec4 oD; in vec2 vUv;',
-    'uniform sampler2D tProf, tAvC, tAvD, tFin; uniform mat4 uInvPV, uAvPV; uniform vec3 uOeil; uniform float uGrain, uMemoire, uSomMax, uDeuxLobes, uArc, uBrumeA, uBrumeB; uniform vec3 uBrumeC; uniform vec4 uEclairs[3];', G_COMMUN,
+    'uniform sampler2D tProf, tAvC, tAvD, tFin; uniform mat4 uInvPV, uAvPV; uniform vec3 uOeil; uniform float uGrain, uMemoire, uSomMax, uPortee, uDeuxLobes, uArc, uBrumeA, uBrumeB; uniform vec3 uBrumeC; uniform vec4 uEclairs[3];', G_COMMUN,
     'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056, .00583715)))); }',
     /* ce qui reste du soleil en ce point du nuage : quelques pas vers lui, de plus en plus longs */
     'float versSoleil(vec3 p){ float t = 0., s = 0., ds = 130.; for (int i = 0; i < __NL__; i++){ s += ds; vec3 q = p + uSoleilDir*vec3(1./uM, 1./uAlt, 1./uM)*s; vec4 m = kwCarte(q.xz); t += (kwNuage(q, m, 0.)*.0088*uDense + (q.y*uAlt < m.z ? .00003*m.w : 0.))*ds; ds *= 2.05; } return t; }',
     'float hg(float c, float g){ float g2 = g*g; return (1. - g2)/pow(1. + g2 - 2.*g*c, 1.5); }',
     'vec3 arc(float c){ float a = degrees(acos(clamp(c, -1., 1.))); vec3 d = (vec3(42.1, 41.45, 40.75) - a)/vec3(.50, .52, .55), e = (vec3(50.7, 51.6, 52.6) - a)/vec3(.85); float v = (40.05 - a)/.42; return exp(-d*d) + vec3(.42, .0, .5)*exp(-v*v) + .26*exp(-e*e) + .05*(1. - smoothstep(38.5, 41., a)); }',
     'void main(){ vec4 h = uInvPV*vec4(vUv*2. - 1., 1., 1.); vec3 rd = normalize(h.xyz/h.w - uOeil), ro = uOeil; float fond = texture(tProf, vUv).r; if (fond < .001) fond = 1e5;',
-    '  float ym = uSomMax/uAlt, t0 = 0., t1 = min(fond, 2300.); if (rd.y > 1e-4){ if (ro.y > ym) t1 = -1.; else t1 = min(t1, (ym - ro.y)/rd.y); } else if (rd.y < -1e-4){ if (ro.y > ym) t0 = (ym - ro.y)/rd.y; t1 = min(t1, -ro.y/rd.y); } else if (ro.y > ym) t1 = -1.;',
+    '  float ym = uSomMax/uAlt, t0 = 0., t1 = min(fond, uPortee); if (rd.y > 1e-4){ if (ro.y > ym) t1 = -1.; else t1 = min(t1, (ym - ro.y)/rd.y); } else if (rd.y < -1e-4){ if (ro.y > ym) t0 = (ym - ro.y)/rd.y; t1 = min(t1, -ro.y/rd.y); } else if (ro.y > ym) t1 = -1.;',
     '  vec3 gH = mix(uCielHaut, vec3(dot(uCielHaut, vec3(.25, .5, .25))), .5), gB = mix(uCielBas, vec3(dot(uCielBas, vec3(.25, .5, .25))), .5); vec3 col = vec3(0.); float T = 1., dm = 0., pm = 0., pe = 0.;',
     '  if (t1 > t0){ t1 = min(t1, t0 + 380.); float nC = float(__N__)*.62, lon = t1 - t0, cu = clamp((lon - 40.)/140., 0., .88), cs = dot(rd, uSoleilDir), x = ign(gl_FragCoord.xy + uGrain)/nC; float ph = mix(hg(cs, .68), hg(cs, -.18), .42)*.36 + .14, phL = hg(cs, .92)*.12; vec3 ar = arc(-cs);',
     '    float lm = length(rd*vec3(uM, uAlt, uM)), fi = 0., vi = 0.;',
@@ -344,7 +348,7 @@
     '      float ex = d*.0088*uDense + rp*.000034; if (ex > 1e-6){ float ta = versSoleil(p); float so = exp(-ta*1.25) + .30*exp(-ta*.33) + .08*exp(-ta*.08); so *= .74; float po = 1. - .55*exp(-d*7.); float hf = clamp((alt - m.z)/max(m.y - m.z, 140.), 0., 1.);',
     '        vec3 S = uSoleilCol*so*(ph + phL*exp(-ta*2.))*mix(1., po, .7)*1.75 + (gH*(.24 + .36*hf) + gB*.13*(1. - hf*.6))*(.34 + .66*exp(-ta*.09));',
     '        if (rp > 0.){ float kr = rp*.000034/ex; vec3 Sr = gB*.40 + gH*.14 + uSoleilCol*exp(-ta)*(.10 + .5*pow(max(cs, 0.), 8.)); pe += T*rp*.000034*dsm*exp(-ta*1.5); S = mix(S, Sr, kr); }',
-    '        if (uNuit > .02){ vec2 uv = p.xz/uEmprise + .5; float v = texture(tFin, uv, 4.5).b; S += vec3(1., .6, .28)*max(v - .3, 0.)*uNuit*.10*exp(-max(alt - m.z, 0.)/500.); }',
+    '        if (uNuit > .02){ vec2 uv = p.xz/uEmprise + .5; float v = texture(tFin, uv, 4.5).b; S += vec3(1., .6, .28)*max(v - .3, 0.)*uNuit*texture(tCour, uv).r*.10*exp(-max(alt - m.z, 0.)/500.); }',
     '        for (int e = 0; e < 3; e++) if (uEclairs[e].w > .003){ float de = distance(p, uEclairs[e].xyz); S += vec3(.70, .80, 1.)*uEclairs[e].w*(7./(1. + de*de*.16)); }',
     '        float a = exp(-ex*dsm); col += T*(1. - a)*S; dm += T*(1. - a)*t; pm += T*(1. - a); T *= a; if (T < .012){ T = 0.; break; } } }',
     '    col += uSoleilCol*ar*uArc*.17*(1. - exp(-5.5*pe));',
@@ -375,7 +379,8 @@
     var NB = qual ? 64 : 48, tB = new T3.Data3DTexture(brique(NB, 974), NB, NB, NB); tB.format = T3.RGFormat; tB.type = T3.UnsignedByteType; tB.minFilter = tB.magFilter = T3.LinearFilter; tB.wrapS = tB.wrapT = tB.wrapR = T3.RepeatWrapping; tB.unpackAlignment = 1; tB.needsUpdate = true; libere.push(tB);
     function unie(r, g, b, srgb) { var t = tex(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = T3.SRGBColorSpace; return t; }
     var U = { tCarte: { value: tC }, tSolE: { value: tS }, tBruit: { value: tB }, uEmprise: { value: new T3.Vector2(EX, EZ) }, uDerive: { value: new T3.Vector2() }, uSoleilDir: { value: new T3.Vector3(0.4, 0.8, 0.3).normalize() }, uSoleilCol: { value: new T3.Color(2.4, 2.3, 2.1) }, uCielHaut: { value: new T3.Color(0.13, 0.32, 0.72) }, uCielBas: { value: new T3.Color(0.6, 0.75, 0.92) },
-      uM: { value: 1 / ech }, uAlt: { value: 1 / ech / exag }, uTemps: { value: 0 }, uLarge: { value: 0.3 }, uBaseMer: { value: 700 }, uSomMer: { value: 1700 }, uNuit: { value: 0 }, uGain: { value: 1 }, uDense: { value: 1 }, uBord: { value: new T3.Vector4(0, 1500, 700, 0) } };
+      uM: { value: 1 / ech }, uAlt: { value: 1 / ech / exag }, uTemps: { value: 0 }, uLarge: { value: 0.3 }, uBaseMer: { value: 700 }, uSomMer: { value: 1700 }, uNuit: { value: 0 }, uGain: { value: 1 }, uDense: { value: 1 }, tCour: { value: null }, uCyc: { value: new T3.Vector4(0, 0, 100, 6) }, uCycF: { value: new T3.Vector3(0, 0, 0) }, uBord: { value: new T3.Vector4(0, 1500, 700, 0) } };
+    var bL = new Uint8Array(n).fill(255); U.tCour.value = tex(bL, I.l, I.h, T3.RedFormat);
     function avec(q) { return Object.assign(q, U); }
     var cibles = null, petit = new T3.Vector2(2, 2), ecran = new T3.Vector2(2, 2), vise = new T3.Vector2(2, 2), echN = [0.34, 0.42, 0.5][qual], tN = { value: null }, tD = { value: null }, uMoN = { value: 0 };
     var uS = avec(T3.UniformsUtils.merge([T3.UniformsLib.fog, { uExag: { value: exag }, uMode: { value: 0 }, uVentMer: { value: 0.3 }, uFlash: { value: 0 }, uVoile: { value: 1 }, uFlashP: { value: new T3.Vector3() } }]));
@@ -384,7 +389,7 @@
     /* la profondeur, en petit : jusqu'où un rayon va avant de toucher l'île */
     var mP = new T3.ShaderMaterial({ vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying vec3 vP; void main(){ gl_FragColor = vec4(distance(cameraPosition, vP), 0., 0., 1.); }' }), scP = new T3.Scene(), mesP = new T3.Mesh(geo, mP); mesP.frustumCulled = false; scP.add(mesP); libere.push(mP);
     var pl = new T3.BufferGeometry(); pl.setAttribute('position', new T3.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); libere.push(pl);
-    var uN = avec({ tProf: { value: null }, tAvC: { value: null }, tAvD: { value: null }, tFin: uS.tFin, uInvPV: { value: new T3.Matrix4() }, uAvPV: { value: new T3.Matrix4() }, uOeil: { value: new T3.Vector3() }, uGrain: { value: 0 }, uMemoire: { value: 0 }, uSomMax: { value: 3000 }, uDeuxLobes: { value: 1 }, uArc: { value: 1 }, uBrumeA: { value: 1e6 }, uBrumeB: { value: 2e6 }, uBrumeC: { value: new T3.Color(0.5, 0.6, 0.7) }, uEclairs: { value: [new T3.Vector4(), new T3.Vector4(), new T3.Vector4()] } });
+    var uN = avec({ tProf: { value: null }, tAvC: { value: null }, tAvD: { value: null }, tFin: uS.tFin, uInvPV: { value: new T3.Matrix4() }, uAvPV: { value: new T3.Matrix4() }, uOeil: { value: new T3.Vector3() }, uGrain: { value: 0 }, uMemoire: { value: 0 }, uSomMax: { value: 3000 }, uPortee: { value: 2300 }, uDeuxLobes: { value: 1 }, uArc: { value: 1 }, uBrumeA: { value: 1e6 }, uBrumeB: { value: 2e6 }, uBrumeC: { value: new T3.Color(0.5, 0.6, 0.7) }, uEclairs: { value: [new T3.Vector4(), new T3.Vector4(), new T3.Vector4()] } });
     var mN = new T3.ShaderMaterial({ glslVersion: T3.GLSL3, uniforms: uN, vertexShader: VS_PLEIN, fragmentShader: FS_NUAGE.replace('__FO__', '0.').replace(/__NL__/g, [2, 3, 5][qual]).replace(/__N__/g, [44, 72, 110][qual]), depthTest: false, depthWrite: false }), scN = new T3.Scene(), qN = new T3.Mesh(pl, mN), camN = new T3.Camera(); qN.frustumCulled = false; scN.add(qN); libere.push(mN);
     /* les nuages devant le ciel */
     var mF = new T3.ShaderMaterial({ uniforms: { tNua: tN, tNuaD: tD, uPetit: { value: petit } }, vertexShader: VS_FOND, fragmentShader: FS_FOND, transparent: true, premultipliedAlpha: true, blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneMinusSrcAlphaFactor, blendEquation: T3.AddEquation, depthWrite: false, depthTest: true }), qF = new T3.Mesh(pl, mF); qF.frustumCulled = false; qF.renderOrder = 3; qF.visible = false; grp.add(qF); libere.push(mF);
@@ -392,7 +397,9 @@
     function taille(L, H) { L = Math.max(16, Math.round(L)); H = Math.max(16, Math.round(H)); if (cibles && ecran.x === L && ecran.y === H && cibles.e === echN) return; ecran.set(L, H); if (cibles) [cibles.p, cibles.a, cibles.b].forEach(function (t) { t.dispose(); }); var a = Math.max(8, Math.round(L * echN)), b = Math.max(8, Math.round(H * echN)); petit.set(a, b); cibles = { p: cible(a, b, 1), a: cible(a, b, 2), b: cible(a, b, 2), e: echN, neuf: true }; [cibles.p].concat(cibles.a.textures, cibles.b.textures).forEach(function (t) { var u = t.texture || t; u.minFilter = u.magFilter = T3.NearestFilter; }); cibles.a.textures[0].minFilter = cibles.a.textures[0].magFilter = cibles.b.textures[0].minFilter = cibles.b.textures[0].magFilter = T3.LinearFilter; }
     /* l'ombre des montagnes : refaite seulement quand le soleil a bougé */
     var sOm = new T3.Vector3(0, 2, 0);
+    var tOR = null, bOR = null;
     function ombreMontagnes() {
+      if (tOR) return;
       var d = U.uSoleilDir.value; if (sOm.distanceTo(d) < 0.025) return; sOm.copy(d); var hz = Math.hypot(d.x, d.z); if (d.y <= 0.01) { bO.fill(0); tO.needsUpdate = true; return; } if (d.y > 0.93 * 1) { bO.fill(255); tO.needsUpdate = true; return; }
       var ux = d.x / hz, uz = d.z / hz, pp = pas * 2, mont = d.y / hz * pp, a, b, s;
       for (b = 0; b < oh; b++) for (a = 0; a < ol; a++) { var z0 = rO[b * ol + a], li = 1; for (s = 1; s < 70; s += s < 12 ? 1 : 2) { var X = a + ux * s, Y = b + uz * s; if (X < 0 || Y < 0 || X >= ol - 1 || Y >= oh - 1) break; var e = z0 + mont * s; if (e > 3100) break; var q = (rO[(Y + 0.5 | 0) * ol + (X + 0.5 | 0)] - e) / (30 + s * 7); if (1 - q < li) li = 1 - q; if (li <= 0) { li = 0; break; } } bO[b * ol + a] = borne(li, 0, 1) * 255; }
@@ -404,7 +411,7 @@
       var k1 = prem ? 1 : 1 - Math.exp(-dt / 0.45), q, a, zs = C.z, som = 1500, e = I.etat(); prem = false;
       for (q = 0; q < n; q++) { a = q * 4; var qc = C.nuage[q], ht = C.haut[q]; fC[a] += (Math.sqrt(Math.min(1, qc / 16)) - fC[a]) * k1; fC[a + 1] += (Math.sqrt(Math.min(1, ht / 12000)) - fC[a + 1]) * k1; fC[a + 2] += (borne(C.base[q] / 3000, 0, 1) - fC[a + 2]) * k1; fC[a + 3] += (Math.sqrt(Math.min(1, C.pluie[q] / 120)) - fC[a + 3]) * k1; bC[a] = fC[a] * 255 + 0.5; bC[a + 1] = fC[a + 1] * 255 + 0.5; bC[a + 2] = fC[a + 2] * 255 + 0.5; bC[a + 3] = fC[a + 3] * 255 + 0.5; bS[a] = C.sol[q] * 255; if (qc > 0.03 && ht > som) som = ht; }
       var nbB = 0, sB = [0, 0, 0, 0], lb = I.l, hb = I.h, xb, yb; for (yb = 3; yb < hb - 3; yb += 3) for (xb = 3; xb < lb - 3; xb += (yb < 6 || yb > hb - 8) ? 3 : lb - 7) { q = yb * lb + xb; sB[0] += C.nuage[q]; sB[1] += C.haut[q]; sB[2] += C.base[q]; sB[3] += C.pluie[q]; nbB++; } var uB = U.uBord.value, kB = 1 / nbB; uB.set(mix(uB.x, sB[0] * kB, k1), mix(uB.y, sB[1] * kB, k1), mix(uB.z, sB[2] * kB, k1), mix(uB.w, sB[3] * kB, k1));      /* au-delà de la carte, le ciel du bord continue */
-      tC.needsUpdate = tS.needsUpdate = true; U.uSomMer.value = Math.min(I.situation.zi, e.lcl + 1000); U.uBaseMer.value = e.lcl; U.uLarge.value = borne(I.situation.couv * 0.8 + 0.12 * I.situation.inst, 0, 1); uN.uSomMax.value = Math.max(som, U.uSomMer.value) + 200; uS.uVentMer.value = borne(I.situation.u / 32, 0.05, 1);
+      tC.needsUpdate = tS.needsUpdate = true; U.uSomMer.value = Math.min(I.situation.zi, e.lcl + 1000); U.uBaseMer.value = e.lcl; U.uLarge.value = borne(I.situation.couv * 0.8 + 0.12 * I.situation.inst, 0, 1); uN.uSomMax.value = Math.max(som, U.uSomMer.value, U.uCycF.value.x > 0 ? 13400 : 0) + 200; uS.uVentMer.value = borne(I.situation.u / 32, 0.05, 1);
     }
 
     /* --- le vent en fils : des grains d'air portés par le vent calculé, avec leur traînée --- */
@@ -443,7 +450,16 @@
       actif: true, version: VERSION, groupe: grp, sol: sol, echelle: ech, exag: exag, monde: monde, _cibles: function () { return cibles; },
       soleil: function (dir, coul, force) { U.uSoleilDir.value.set(dir[0], dir[1], dir[2]).normalize(); var f = force == null ? 1 : force; U.uSoleilCol.value.setRGB(coul[0] * f, coul[1] * f, coul[2] * f); return V; },
       ciel: function (a, b) { U.uCielHaut.value.setRGB(a[0], a[1], a[2]); U.uCielBas.value.setRGB(b[0], b[1], b[2]); return V; },
-      regler: function (q) { q = q || {}; if (q.gain != null) U.uGain.value = +q.gain; if (q.nuit != null) U.uNuit.value = borne(+q.nuit, 0, 1); if (q.arc != null) uN.uArc.value = +q.arc; if (q.voile != null) uS.uVoile.value = +q.voile; if (q.densite != null) U.uDense.value = borne(+q.densite, 0.1, 3); if (q.vent != null) fil.visible = !!q.vent; if (q.ventForce != null) uW.uForce.value = +q.ventForce; if (q.carte != null) uS.uMode.value = borne(+q.carte, 0, 1); if (q.nuages != null) V.nuages = !!q.nuages; if (q.memoire != null) memoire = borne(+q.memoire, 0, 0.97); return V; },
+      regler: function (q) { q = q || {}; if (q.gain != null) U.uGain.value = +q.gain; if (q.nuit != null) U.uNuit.value = borne(+q.nuit, 0, 1); if (q.arc != null) uN.uArc.value = +q.arc; if (q.voile != null) uS.uVoile.value = +q.voile; if (q.densite != null) U.uDense.value = borne(+q.densite, 0.001, 3); if (q.vent != null) fil.visible = !!q.vent; if (q.ventForce != null) uW.uForce.value = +q.ventForce; if (q.carte != null) uS.uMode.value = borne(+q.carte, 0, 1); if (q.nuages != null) V.nuages = !!q.nuages; if (q.memoire != null) memoire = borne(+q.memoire, 0, 0.97); if (q.portee != null) uN.uPortee.value = +q.portee; return V; },
+      /* un cyclone : { x, y } en points du relief, rayon du mur et étendue des nuages en mètres, force 0 à 1, tour (angle des bras), partout : aussi au-dessus de la carte (vue de l'espace) ; null : aucun */
+      cyclone: function (q) { if (!q) { U.uCycF.value.x = 0; return V; } var p = monde(q.x, q.y, 0); U.uCyc.value.set(p.x, p.z, Math.max(4, q.rayon * ech), Math.max(2.5, q.etendue / q.rayon)); U.uCycF.value.set(q.force == null ? 1 : q.force, q.tour || 0, q.partout ? 1 : 0); return V; },
+      /* le courant : part de lumières allumées, case par case (0 à 1) ; la carte de pluie : millimètres par case (l'échelle des couleurs va de 500 à 16 000) */
+      /* v1.1 : l'ombre du relief calculée ailleurs, un point par point du relief (0 : ombre, 1 : soleil) ; null rend la main au calcul simple */
+      ombrer: function (P) { if (!P) { if (tOR) { uS.tOmbre.value = tO; sOm.set(0, 2, 0); tOR.dispose(); tOR = null; } return V; } if (!tOR) { bOR = new Uint8Array(l * h); tOR = tex(bOR, l, h, T3.RedFormat); uS.tOmbre.value = tOR; } for (var q = 0; q < bOR.length; q++) bOR[q] = P[q] * 255; tOR.needsUpdate = true; return V; },
+      courant: function (T) { for (var q = 0; q < n; q++) bL[q] = T ? borne(T[q], 0, 1) * 255 : 255; U.tCour.value.needsUpdate = true; return V; },
+      pluies: function (T) { for (var q = 0; q < n; q++) bS[q * 4 + 3] = borne(Math.sqrt(Math.max(0, T[q]) / 14000), 0, 1) * 255; tS.needsUpdate = true; return V; },
+      /* pour dessiner autre chose sur l'île sous les nuages : ce qui reste de lumière à travers eux (rgb : leur couleur, a : la transparence) */
+      voile: function () { return { tNua: tN, tNuaD: tD, uEcran: uS.uEcran, uAvecNuages: uMoN }; },
       nuages: true,
       /* le ciel vient de changer d'un coup (scène installée) : ne pas adoucir */
       poser: function () { prem = true; ecl.length = 0; if (trait) trait.visible = false; if (cibles) cibles.neuf = true; return V; },
