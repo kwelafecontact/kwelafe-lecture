@@ -4,7 +4,7 @@
  * La fiche d'un atelier est un petit module : export default { id, modele, etapes, vues, pieces, questions, sources, monte(A) }.
  * Chaque fait porte sa preuve : « source » (un document réunionnais le dit ou le montre) ou « repère » (choix de l'atelier, à faire valider).
  * Les pièces lisent leur montage dans le modèle : et, fin, ord, dep, rd, sort, ec, geste, proto (voir outils/labos-blender/commun.py).
- * v1.1 : décor au choix (decor: 'varangue', 'hauts', 'kann', 'vanilleraie' ou 'rucher'), sons continus (A.boucle), vues en coupe (coupe: [noms de pièces cachées]).
+ * v1.1 : décor au choix (decor: 'varangue', 'hauts', 'kann', 'vanilleraie', 'rucher' ou 'saline'), sons continus (A.boucle), vues en coupe (coupe: [noms de pièces cachées]).
  * ?pause=1 fige la boucle (tests), ?et=3 ouvre une étape, ?p=0.5 un avancement, ?ecart=1 la vue écartée, ?chaine=0 le rendu simple, ?qualite=0|1|2. */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), L = window.Labo;
 const lisse = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -109,10 +109,10 @@ export async function ouvrir(D) { typo(D);
     return new Promise((ok, ko) => ld.parse(b, '', g => ok(g.scene), ko));
   }
   async function monter() {
-    const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+    const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher', 'saline'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
     const c = el('canvas'); c.id = 'c3'; $('scene').insertBefore(c, $('dit')); r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); const ql = qualite(); r.setPixelRatio(Math.min(devicePixelRatio || 1, ql >= 2 ? 2 : 1.5));
     sc = new T.Scene(); sc.background = new T.Color('#9fb4b4'); cam = new T.PerspectiveCamera(28, 1.5, .1, DEH ? 900 : 400); rayon = new T.Raycaster(); const ciel = new T.HemisphereLight('#dfe9ee', '#6b5138', 1.1), so = new T.DirectionalLight('#fff0d8', 2.6); so.position.set(-6, 10, 9); sc.add(ciel, so);
-    ct = new OrbitControls(cam, $('scene')); ct.enableDamping = true; ct.dampingFactor = .09; ct.enablePan = false; ct.maxPolarAngle = Math.PI * .497; ct.minAzimuthAngle = -1.25; ct.maxAzimuthAngle = 1.25; ct.minDistance = 3; ct.maxDistance = D.loin || 60;
+    ct = new OrbitControls(cam, $('scene')); ct.enableDamping = true; ct.dampingFactor = .09; ct.enablePan = false; ct.maxPolarAngle = Math.PI * .497; ct.minAzimuthAngle = -1.25; ct.maxAzimuthAngle = 1.25; ct.minDistance = D.proche || 3; ct.maxDistance = D.loin || 60;
     if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T, renderer: r, scene: sc, camera: cam, Sky, heure: 9, lumieres: [ciel, so], sol: false, soleil: { direction: [-.42, .62, .66] }, soleilForce: 13, vouteForce: .34, environnementForce: .2, rayon: D.rayon || 9, biaisNormal: .014 * Math.max(1, (D.rayon || 9) / 11), nuages: 0, brume: DEH ? [80, 700] : [60, 300], exposition: .3, profil: ['bas', 'moyen', 'haut'][ql], cadence: 33.3, image: { aoRayon: .35, rayons: 0, reflets: false }, ...(D.lumiere || {}) }); } catch (e) { console.warn('[établi] chaîne de rendu indisponible', e); R = null; } }
     if (!R) { r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .95; r.shadowMap.enabled = true; so.castShadow = true; so.shadow.mapSize.set(2048, 2048); const s = (D.rayon || 9); Object.assign(so.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); so.shadow.normalBias = .03; }
     const [va, mo] = await Promise.all([glb(D.decor || 'varangue').catch(() => null), glb(D.modele)]);
@@ -123,7 +123,7 @@ export async function ouvrir(D) { typo(D);
   function dehors(va) {
     va.updateMatrixWorld(true); const g = new Map(); va.traverse(o => { if (o.isMesh) { const k = o.geometry.uuid + o.material.uuid; if (!g.has(k)) g.set(k, []); g.get(k).push(o); } }); const moins = qualite() < 1 ? 2 : 1;
     g.forEach(l => { let m; if (l.length > 1) { const u = l.filter((o, i) => i % moins === 0); m = new T.InstancedMesh(l[0].geometry, l[0].material, u.length); u.forEach((o, i) => m.setMatrixAt(i, o.matrixWorld)); m.castShadow = false; if (m.material.side !== undefined) m.material.side = T.DoubleSide; } else { m = new T.Mesh(l[0].geometry, l[0].material); m.applyMatrix4(l[0].matrixWorld); if (m.material.map) m.material.map.anisotropy = 8; } m.receiveShadow = true; m.frustumCulled = false; sc.add(m); });
-    const mer = new T.Mesh(new T.CircleGeometry(840, 72), new T.MeshStandardMaterial({ color: 0x2f6f92, roughness: .32, metalness: 0 })); if (qualite() < 1) { mer.material.fog = false; mer.material.roughness = 1; mer.material.color.set(0x4f86a4); } /* profil bas : la brume s'ajoute après la correction de lumière et virait au turquoise */ mer.rotation.x = -Math.PI / 2; mer.position.set(0, -58, 0); sc.add(mer);
+    const mer = new T.Mesh(new T.CircleGeometry(840, 72), new T.MeshStandardMaterial({ color: 0x2f6f92, roughness: .32, metalness: 0 })); if (qualite() < 1) { mer.material.fog = false; mer.material.roughness = 1; mer.material.color.set(0x4f86a4); } /* profil bas : la brume s'ajoute après la correction de lumière et virait au turquoise */ mer.rotation.x = -Math.PI / 2; mer.position.set(0, D.mer == null ? -58 : D.mer, 0); sc.add(mer); A.mer = mer;
   }
   function taille() { const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400, av = cam.aspect; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (Math.abs(av - cam.aspect) > .02 && E.pret) vue(E.vue, true); if (E.pause && E.pret) dessiner(0); }
 
