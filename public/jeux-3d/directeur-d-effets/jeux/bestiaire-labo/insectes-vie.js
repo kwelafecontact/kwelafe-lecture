@@ -26,6 +26,15 @@ export const DECORS = {
   'maison': [['soucoupe', 0, 0, 0, 0], ['mur', 0, 11, -20, 0], ['lantana', 22, 12, 2, .8]],
   'fruit': [['mangue', 0, 3.7, 0, 0], ['lantana', 17, 12, -11, .4], ['mur', -6, 11, -24, .2]],
   'canne': [['canne', 0, 14, 0, 0], ['canne', -20, 14, -16, 2.2], ['terre', 13, 1.6, 8, 0]],
+  'citronnier': [['citronnier', 0, 13, 0, 0], ['lantana', 17, 12, -10, .7], ['sol', -22, 1.7, 9, 1]],
+  'letchi': [['letchi', 0, 9.5, 0, 0], ['lantana', 18, 12, -11, .4], ['sol', -20, 1.7, 8, .5]],
+  'palmiste': [['palmiste', 0, 13, 0, 0], ['palmiste', -6, 9, -19, 2.4]],
+  'vigne': [['vigne-marronne', 0, 13, 0, 0], ['lantana', 19, 12, -11, .8], ['sol', -23, 1.7, 9, 0]],
+  'bois': [['tronc', 0, 13, 0, 0], ['sol', 15, 1.7, 9, .4], ['bois-ortie', -24, 14.5, -14, 1.1]],
+  'boismort': [['tronc', 0, 13, 0, 0], ['lantana', 17, 12, 6, .8], ['lantana', -19, 11.5, -9, 3]],
+  'nuit': [['tronc', 0, 13, 0, 0], ['lantana', 20, 12, -8, .6], ['terre', -16, 1.6, 12, 0]],
+  'rapide': [['jonc', 0, 14.6, 0, 0], ['sol', 17, 2.6, 7, .4], ['sol', -20, 2.4, -6, 2.1], ['jonc', -23, 14.6, -16, 2]],
+  'chenilleterre': [['terre', 0, 1.6, 0, 0], ['lantana', -17, 12, -10, .3]],
   'terre': [['terre', 0, 1.6, 0, 0]], 'pierre': [['sol', 0, 1.7, 0, 0], ['mur', 4, 11, -21, .1]], 'soucoupe': [['soucoupe', 0, 0, 0, 0]], 'tige': [['jonc', 0, 14.6, 0, 0], ['lantana', 14, 12, -9, 0]]
 };
 const EAU = new THREE.MeshPhysicalMaterial({ color: 0x4d7f7c, roughness: .08, metalness: 0, transparent: true, opacity: .62, ior: 1.33, reflectivity: .6 }), EAU2 = new THREE.MeshPhysicalMaterial({ color: 0x6f6a4c, roughness: .06, transparent: true, opacity: .42, depthWrite: false });
@@ -53,7 +62,7 @@ export class Monde {
   nuit() { return this.heure < 5.6 || this.heure > 18.9; }
   trace(p, r, c, n) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshStandardMaterial({ color: c, roughness: .35 })); m.position.copy(p).addScaledVector(n || HAUT, r * .6); this.G.add(m); this.traces.push(m); while (this.traces.length > 12) { const v = this.traces.shift(); this.G.remove(v); v.geometry.dispose(); v.material.dispose(); } return m; }
   moucherons(n, c, r) { while (this.proies.length < n) { const m = new THREE.Mesh(new THREE.SphereGeometry(.16, 6, 5), new THREE.MeshStandardMaterial({ color: 0x2a241c, roughness: .6 })); this.G.add(m); this.proies.push({ m, p: m.position, c: c.clone(), r, a: Math.random() * TAU, b: Math.random() * 9 }); } }
-  maj(dt) { this.t += dt; for (const x of this.proies) { x.a += dt * 1.7; x.b += dt; x.p.set(x.c.x + Math.cos(x.a) * x.r * .7 + Math.sin(x.b * 3.1) * 2, x.c.y + Math.sin(x.b * 1.9) * 4, x.c.z + Math.sin(x.a * .8) * x.r * .7 + Math.cos(x.b * 2.7) * 2); } if (this.surface && this.nom !== 'maison' && this.nom !== 'soucoupe') this.surface.material.roughness = .08 + .12 * this.pluie; const V = this.visiteur; V.v *= Math.exp(-dt * 2.5); V.ombre *= Math.exp(-dt * 1.2); }
+  maj(dt) { this.t += dt; for (const x of this.proies) { if (x.pose) { continue; } x.a += dt * 1.7; x.b += dt; x.p.set(x.c.x + Math.cos(x.a) * x.r * .7 + Math.sin(x.b * 3.1) * 2, x.c.y + Math.sin(x.b * 1.9) * 4, x.c.z + Math.sin(x.a * .8) * x.r * .7 + Math.cos(x.b * 2.7) * 2); } if (this.surface && this.nom !== 'maison' && this.nom !== 'soucoupe') this.surface.material.roughness = .08 + .12 * this.pluie; const V = this.visiteur; V.v *= Math.exp(-dt * 2.5); V.ombre *= Math.exp(-dt * 1.2); }
 }
 
 /* ---- la façon de se déplacer par famille : accélération, virage, tangage à l'arrêt et lancé, hésitation, temps avant l'envol ---- */
@@ -62,17 +71,19 @@ const ALLURES = {
   abeille: { a: 8, tour: 7, t0: .62, t1: .22, bruit: .28, roulis: .35, prep: .10 }, guepe: { a: 5, tour: 4.5, t0: .50, t1: .25, bruit: .5, roulis: .25, prep: .15 }, mouche: { a: 13, tour: 16, t0: .45, t1: .18, bruit: .2, roulis: .7, prep: .02, saccade: 1 }, 'mouche-fruits': { a: 10, tour: 14, t0: .5, t1: .25, bruit: .25, roulis: .5, prep: .03, saccade: 1 },
   moustique: { a: 3.2, tour: 4, t0: .35, t1: .25, bruit: .9, roulis: .12, prep: .06 }, coccinelle: { a: 5, tour: 4, t0: .75, t1: .55, bruit: .3, roulis: .25, prep: 1.0 }, scarabee: { a: 3.2, tour: 2.6, t0: .62, t1: .45, bruit: .55, roulis: .3, prep: 1.4 }, larve: { a: 1, tour: 1, t0: 0, t1: 0, bruit: 0, roulis: 0, prep: 0 }
 };
-ALLURES.cafard = ALLURES.fourmi = ALLURES.larve;
+ALLURES.sphinx = { a: 7, tour: 5, t0: .40, t1: .10, bruit: .3, roulis: .4, prep: 1.6 }; ALLURES.tenthrede = { a: 4.5, tour: 4, t0: .50, t1: .28, bruit: .45, roulis: .25, prep: .15 };
+ALLURES.cetoine = { a: 7, tour: 4.2, t0: .45, t1: .22, bruit: .32, roulis: .35, prep: .5 }; ALLURES.mante = { a: 3, tour: 2.4, t0: .38, t1: .25, bruit: .25, roulis: .2, prep: .8 };
+ALLURES.cafard = ALLURES.fourmi = ALLURES.phasme = ALLURES.larve;
 
 /* ------------------------------------------------------------------ la vie d'un insecte */
 export class Vie {
   constructor(b, M, o) {
     o = o || {}; this.b = b; this.M = M; b.vie = this; this.sp = b.spec; this.r = b.r; this.L = (o.longueur || b.spec.L.v); this.stade = o.stade || null; this.famille = b.modele ? b.modele.infos.famille : 'papillon'; this.al = ALLURES[this.famille] || ALLURES.larve; this.c = new V3(0, 10, 0); this.vit = new V3(); this.n = new V3(0, 1, 0); this.av = new V3(1, 0, 0); this.mode = 'vol'; this.perche = null; this.t = 0; this.cap = 0; this.rou = 0;
-    this.besoins = { faim: .35 + .3 * this.r(), fatigue: .2 * this.r(), peur: 0, curiosite: .3 }; this.courant = null; this.it = null; this.impose = null; this.auto = o.auto !== false; this.histoire = []; this.gestes = this.liste(); b.contact = (p, n) => this.contact(p, n); M.insectes.push(this); this.arbre = this.planter(); this.h = b.modele ? b.modele.hauteur : .3 * this.L; b.vMarche = this.vMarche();
+    this.pieges = []; this.besoins = { faim: .35 + .3 * this.r(), fatigue: .2 * this.r(), peur: 0, curiosite: .3 }; this.courant = null; this.it = null; this.impose = null; this.auto = o.auto !== false; this.histoire = []; this.gestes = this.liste(); b.contact = (p, n) => this.contact(p, n); M.insectes.push(this); this.arbre = this.planter(); this.h = b.modele ? b.modele.hauteur : .3 * this.L; b.vMarche = this.vMarche();
   }
   liste() { const s = this.stade && this.sp.gestesStade && this.sp.gestesStade[this.stade]; return (s || this.sp.gestes || []).filter(g => GESTES[g.id]); }
-  vMarche() { const m = { cafard: 45, fourmi: 2.2, coccinelle: 1.6, mouche: 5, 'mouche-fruits': 2, scarabee: 3, guepe: 3.5, abeille: 3, papillon: 1.4, libellule: .6, demoiselle: .5, moustique: 1.2, chenille: .5, 'larve-terre': .25 }; return m[this.famille] || .8; }
-  liberer() { const i = this.M.insectes.indexOf(this); if (i >= 0) this.M.insectes.splice(i, 1); if (this.perche && this.perche.pris === this) this.perche.pris = null; if (this.charge) this.porter(0); this.b.vie = null; this.b.contact = null; }
+  vMarche() { const m = { cafard: 45, fourmi: 2.2, coccinelle: 1.6, mouche: 5, 'mouche-fruits': 2, scarabee: 3, guepe: 3.5, abeille: 3, papillon: 1.4, libellule: .6, demoiselle: .5, moustique: 1.2, chenille: .5, sphinx: 1.4, tenthrede: 2.2, cetoine: 2.4, mante: 2.2, phasme: 1.1, 'larve-terre': .25 }; return m[this.famille] || .8; }
+  liberer() { const i = this.M.insectes.indexOf(this); if (i >= 0) this.M.insectes.splice(i, 1); if (this.perche && this.perche.pris === this) this.perche.pris = null; if (this.charge) this.porter(0); this.b.vie = null; this.b.contact = null; if (this.patteAuSol) { this.M.G.remove(this.patteAuSol); this.patteAuSol = null; } }
 
   /* ---- supports ---- */
   contact(p, n) {           // où se pose un pied : tige serrée entre les pattes, ou surface la plus proche
@@ -89,13 +100,14 @@ export class Vie {
   *attendre(s, f) { let t = 0; while (t < s) { t += this.dt; if (f) f(t, this.dt); yield; } }
   *decoller(o) {
     if (this.mode === 'vol') return; o = o || {}; const b = this.b, vite = o.vite ? .25 : 1, fam = this.famille; b.trompe = 0; b.gestes = null; b.abdo = 0; b.ouverture = 0; b.pose = 0; b.osmeterium = 0; const p = this.al.prep * vite;
-    if (fam === 'coccinelle' || fam === 'scarabee') { b.ely = 0; b.deplieVoulu = 0; yield* this.attendre(p * .2, () => { b.accroupi = .4; }); b.ely = 1; yield* this.attendre(p * .45); b.deplieVoulu = 1; yield* this.attendre(p * .5, () => { b.accroupi = .2; }); }
+    if (fam === 'coccinelle' || fam === 'scarabee' || fam === 'cetoine' || fam === 'mante') { b.ely = 0; b.deplieVoulu = 0; yield* this.attendre(p * .2, () => { b.accroupi = .4; }); b.ely = 1; yield* this.attendre(p * .45); b.deplieVoulu = 1; yield* this.attendre(p * .5, () => { b.accroupi = .2; }); }
+    else if (fam === 'sphinx') yield* this.attendre(p, t => { b.frisson = Math.sin(t * 150) * .3; b.accroupi = doux(t / p) * .6; });
     else if (fam === 'papillon') yield* this.attendre(p, t => { b.ouverture = doux(t / p * 2) * .8; b.accroupi = doux(t / p); });
     else if (fam === 'libellule') yield* this.attendre(p, t => { b.frisson = Math.sin(t * 90) * .25; b.accroupi = doux(t / p); }); else yield* this.attendre(p, t => { b.accroupi = doux(t / p); });
     b.frisson = 0; b.accroupi = 0; b.ouverture = 0; b.ely = b.deplieVoulu = null; if (this.perche && this.perche.pris === this) this.perche.pris = null; this.mode = 'vol'; b.auSol = false; b.etat = 'vol'; b.dephaseVol = fam === 'libellule' ? 0 : null; const e = o.elan || (fam === 'mouche' ? 90 : fam === 'libellule' ? 70 : 32) * Math.sqrt(borne(this.L, .4, 4)); this.vit.copy(this.n).multiplyScalar(e).addScaledVector(this.av, fam === 'mouche' && o.vite ? -e * .5 : e * .35); if (this.n.y < -.3) this.vit.y = -Math.abs(this.vit.y) * .4; this.cap = Math.atan2(this.av.z, this.av.x); this.quitte = this.t;
     yield* this.attendre(.16, () => { b.fVol = 1; this.voler(_a.copy(this.c).addScaledVector(this.n, 20), this.croisiere(), .4); });
   }
-  croisiere() { const v = this.sp.mv.v || [40, 90]; return mel(v[0], v[1], .55); }
+  croisiere() { const v = this.sp.mv.vol || this.sp.mv.v || [40, 90]; return mel(v[0], v[1], .55); }
   /* un pas de vol vers un point : chaque famille a son accélération, ses virages et ses hésitations */
   voler(cible, v, poids) {
     const dt = this.dt, b = this.b, A = this.al, t = this.t, d = _b.copy(cible).sub(this.c), D = d.length(); poids = poids == null ? 1 : poids; const fin = borne(D / Math.max(4, v * .22), 0, 1); d.multiplyScalar(1 / Math.max(D, 1e-4)); let w = v * Math.max(.12, fin) * poids;
@@ -112,7 +124,7 @@ export class Vie {
   *planer(s, r, y) { const a0 = Math.atan2(this.c.z, this.c.x); yield* this.attendre(s, t => { const a = a0 + t * this.croisiere() / r; this.b.ia.plane = vers(this.b.ia.plane, (t % 2.6) < .5 ? 0 : 1, this.dt * 5); this.voler(_c.set(Math.cos(a + .35) * r, y + 3 * Math.sin(t * .5), Math.sin(a + .35) * r), this.croisiere()); }); this.b.ia.plane = 0; }
   /* se poser : approche, alignement sur le support, pattes tendues, contact ; les ailes se referment ensuite */
   *seposer(P, o) {
-    o = o || {}; const b = this.b, L = this.L; if (!P) return; if (this.mode === 'sol') { if (this.perche === P) return; yield* this.decoller(o); } if (P.pris && P.pris !== this) P = this.choisirPerche([P.sorte]); P.pris = this; const but = P.p.clone().addScaledVector(P.n, this.h), app = but.clone().addScaledVector(P.n, 3 + L * 1.3), sens = o.sens || (P.axe.dot(_a.copy(this.c).sub(P.p)) > 0 ? -1 : 1); app.y += P.n.y > -.2 ? 2 : -1; const ax = P.axe.clone().multiplyScalar(sens);
+    o = o || {}; const b = this.b, L = this.L; if (!P || this.famille === 'phasme') return; if (this.mode === 'sol') { if (this.perche === P) return; yield* this.decoller(o); } if (P.pris && P.pris !== this) P = this.choisirPerche([P.sorte]); P.pris = this; const but = P.p.clone().addScaledVector(P.n, this.h), app = but.clone().addScaledVector(P.n, 3 + L * 1.3), sens = o.sens || (P.axe.dot(_a.copy(this.c).sub(P.p)) > 0 ? -1 : 1); app.y += P.n.y > -.2 ? 2 : -1; const ax = P.axe.clone().multiplyScalar(sens);
     yield* this.allerVers(app, { v: o.v, marge: 1.6 + L * .35, max: 7 }); const p0 = this.c.clone(), v0 = this.vit.clone(), D = p0.distanceTo(but), T = borne(D / Math.max(16, this.croisiere() * .32), .22, .95); this.cible_n = P.n; this.cible_av = ax; let t = 0; const capF = Math.atan2(ax.z, ax.x), plat = Math.hypot(ax.x, ax.z) > .3;
     while (t < T) { t += this.dt; const u = borne(t / T, 0, 1), k = doux(u); _c.copy(p0).addScaledVector(v0, t * (1 - u) * .35); this.c.lerpVectors(_c, but, k); this.vit.copy(but).sub(p0).multiplyScalar((1 - u) / T); if (plat) this.virer(capF, this.dt); this.kav = k; b.train = doux(u * 1.7); this.capVol(this.dt); b.v = 0; yield; }
     this.cible_n = this.cible_av = null; this.kav = 0; this.perche = P; this.mode = 'sol'; this.n.copy(P.n); this.av.copy(ax).addScaledVector(P.n, -ax.dot(P.n)).normalize(); this.s = P.p.clone(); this.c.copy(but); this.vit.set(0, 0, 0); b.auSol = true; b.etat = 'pose'; b.v = 0; b.train = 0; b.pitch *= .3; b.roll = 0; this.rou = 0; yield* this.attendre(.28, () => { b.accroupi = .5 * (1 - b.fVol); }); b.accroupi = 0;
@@ -126,7 +138,7 @@ export class Vie {
   }
   *errer(s, o) { o = o || {}; const V = this.vMarche() * (o.k || 1); let om = 0, v = V, tc = 0, bord = 0; yield* this.attendre(s, t => { if (bord > 0) { bord -= this.dt; this.marcher(0, om); return; } if (t > tc) { tc = t + .5 + this.r() * 1.2; om = (this.r() - .5) * 1.6; v = this.r() < (o.arrets == null ? .28 : o.arrets) ? 0 : V * (.6 + .5 * this.r()); if (!v) om = 0; } if (!this.marcher(v, om)) { bord = .45 + .3 * this.r(); om = (this.r() < .5 ? -1 : 1) * 4.2; } }); this.arreter(); }
   arreter() { this.b.v = 0; this.b.omega = 0; if (this.mode === 'sol') this.b.etat = 'pose'; }
-  *auSol(sortes, o) { if (this.mode !== 'sol' || (sortes && this.perche && !sortes.includes(this.perche.sorte) && !sortes.includes(this.perche.nom))) yield* this.seposer(this.choisirPerche(sortes || ['feuille'], o), o); }
+  *auSol(sortes, o) { if (this.famille === 'phasme' && this.mode === 'sol') return; if (this.mode !== 'sol' || (sortes && this.perche && !sortes.includes(this.perche.sorte) && !sortes.includes(this.perche.nom))) yield* this.seposer(this.choisirPerche(sortes || ['feuille'], o), o); }
   /* pieds dans le repère du modèle : gauche = +X, avant = +Z */
   pied(k, f, dir, raideur) { const b = this.b, M = b.modele; if (!M || !M.pieds[k]) return; b.gestes = b.gestes || { pieds: {} }; const p = M.pieds[k]; b.gestes.pieds[k] = { p: f(p), d: dir, k: raideur }; }
   lacher() { this.b.gestes = null; }
@@ -148,7 +160,7 @@ export class Vie {
   choisirEnvie() { const B = this.besoins, w = this.jour.map(g => { let k = g.poids || 1; if (g.besoin === 'faim') k *= .2 + 2.6 * B.faim * B.faim; if (g.besoin === 'fatigue') k *= .1 + 3 * B.fatigue * B.fatigue; if (g.besoin === 'curiosite') k *= .3 + 1.4 * B.curiosite; if (g.heures && !(this.M.heure >= g.heures[0] && this.M.heure <= g.heures[1])) k *= .05; const i = this.histoire.lastIndexOf(g.id); if (i >= 0) k *= borne((this.histoire.length - i) / 5, .06, 1); return k; }), s = w.reduce((a, x) => a + x, 0); let x = this.r() * s; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return this.jour[i]; } return this.jour[0]; }
   commencer(id) { this.finir(); this.courant = id; this.histoire.push(id); if (this.histoire.length > 12) this.histoire.shift(); const g = GESTES[id]; this.it = g ? g(this) : null; const f = this.gestes.find(x => x.id === id); if (f && f.besoin) this.apaise = f.besoin; else this.apaise = null; }
   avancerGeste() { if (!this.it) return; const r = this.it.next(); if (r.done) { if (this.apaise) this.besoins[this.apaise] *= .25; if (this.courant === this.impose) this.impose = null; this.finir(); } }
-  finir() { this.it = null; const b = this.b; b.trompe = 0; b.mache = 0; b.abdo = 0; b.abdoCote = 0; b.gestes = null; b.train = 0; b.accroupi = 0; b.antenneG = b.antenneD = b.antenneHaut = 0; b.ia.plane = 0; b.frisson = 0; b.fausseTete = 0; b.parade = 0; b.ouverture = 0; b.pose = 0; b.osmeterium = 0; b.gigote = 0; b.redresse = 0; b.etale = 0; b.ely = b.deplieVoulu = null; this.cible_n = this.cible_av = null; this.regard = null; this.enfoui = 0; if (this.mode === 'sol') this.arreter(); b.tete = b.tete || {}; b.tete.x = b.tete.z = 0; this.courant = null; }
+  finir() { this.it = null; const b = this.b; b.trompe = 0; b.mache = 0; b.abdo = 0; b.abdoCote = 0; b.gestes = null; b.train = 0; b.accroupi = 0; b.antenneG = b.antenneD = b.antenneHaut = 0; b.ia.plane = 0; b.frisson = 0; b.fausseTete = 0; b.parade = 0; b.ouverture = 0; b.pose = 0; b.osmeterium = 0; b.gigote = 0; b.redresse = 0; b.queue = 0; b.frappe = 0; b.etale = 0; b.ely = b.deplieVoulu = null; this.cible_n = this.cible_av = null; this.regard = null; this.enfoui = 0; if (this.mode === 'sol') this.arreter(); b.tete = b.tete || {}; b.tete.x = b.tete.z = 0; this.courant = null; }
   demander(id) { if (!GESTES[id]) return false; this.impose = id; if (this.courant !== id) this.finir(); else { this.finir(); } return true; }
   libre() { this.impose = null; this.auto = true; this.finir(); }
   /** Rester posé (bouton « Au repos ») : se poser, puis ne plus bouger. */
@@ -187,7 +199,7 @@ export const GESTES = {
   *atterrir(v) { yield* v.seposer(v.choisirPerche(v.sp.perches || FLEUR)); v.arreter(); yield* v.attendre(3); },
   *vol(v) { for (let i = 0; i < 3; i++) yield* v.allerVers(point(v, .8, 14, 32), { max: 5 }); },
   *marche(v) { yield* v.auSol(v.sp.perchesMarche || v.sp.perches || ['feuille', 'sol']); yield* v.errer(5 + 3 * v.r()); },
-  *fuir(v) { if (v.famille === 'cafard') { yield* GESTES.courir(v); return; } yield* v.allerVers(loin(v), { vite: 1, v: v.croisiere() * 1.5, max: 3 }); yield* v.allerVers(point(v, .7, 18, 32), { max: 2.5 }); },
+  *fuir(v) { if (v.famille === 'phasme') { yield* GESTES.immobile(v); return; } if (v.famille === 'cafard') { yield* GESTES.courir(v); return; } yield* v.allerVers(loin(v), { vite: 1, v: v.croisiere() * 1.5, max: 3 }); yield* v.allerVers(point(v, .7, 18, 32), { max: 2.5 }); },
   *toilette(v) { yield* v.auSol(v.sp.perches || ['feuille', 'sol']); v.arreter(); for (const q of v.sp.toilette || ['avant', 'tete', 'arriere', 'ailes']) yield* frotter(v, q === 'antenne' ? 4.8 : 2.2, q); },
   *butiner(v) { for (let i = 0; i < 3; i++) { yield* v.seposer(v.choisirPerche(['fleur'])); yield* boire(v, 2.6 + 1.6 * v.r()); let t = 0; const om = (v.r() - .5) * 3; yield* v.attendre(.7, () => v.marcher(v.vMarche() * .4, om)); v.arreter(); yield* boire(v, 1.6); } v.besoins.faim *= .2; },
   *dormir(v) { yield* v.auSol(v.sp.dortoir || v.sp.perches || ['feuille']); v.arreter(); yield* v.attendre(14, () => { v.b.antenneHaut = -.4; v.b.accroupi = .5; }); },
@@ -256,6 +268,57 @@ export const GESTES = {
   *racines(v) { v.b.mache = 1; yield* v.attendre(6, t => { v.b.gigote = .5; }); },
   *recourber(v) { yield* v.attendre(4, t => { v.b.gigote = 1.6 * S(t / 4 * 3.14); }); },
   *avancerTerre(v) { yield* v.attendre(6, () => { v.b.gigote = 1; v.marcher(v.vMarche(), .15); }); v.arreter(); },
+  /* mantes : attendre, viser, frapper ; la proie est un moucheron du décor */
+  *affut(v) { yield* v.auSol(v.sp.perches || ['feuille', 'tige']); v.arreter(); yield* v.attendre(4.5, t => { v.b.roulisVoulu = .05 * S(t * 2.4); v.b.tete.y = .45 * S(t * .8); v.b.accroupi = .2; }); v.b.roulisVoulu = 0;
+    const M = v.b.modele, z = v3(0, 0, 0), L = v.L; v.M.moucherons(1, v.c.clone(), 1); const x = v.M.proies[0], but = () => z.copy(v.c).addScaledVector(v.av, L * .86).addScaledVector(v.n, L * .30); let pris = false;
+    yield* v.attendre(2.2, t => { x.pose = 1; x.p.copy(but()).addScaledVector(v.n, (1 - doux(t / 1.6)) * L); v.b.tete.y = 0; v.b.tete.x = -.12; });
+    yield* v.attendre(.10, t => { v.b.frappe = 1; x.p.copy(but()); }); yield* v.attendre(.16, () => { v.b.frappe = 1; }); pris = true;
+    yield* v.attendre(4.5, t => { v.b.frappe = Math.max(0, .55 * (1 - t / .5)); if (M && x) { const k = M.pieds[0].bout, q = M.pieds[1].bout; if (k && q) x.p.copy(k).add(q).multiplyScalar(.5).applyMatrix4(M.repereMonde()); x.m.scale.setScalar(Math.max(.1, 1 - t / 5)); } v.b.mache = 1; v.b.tete.x = .42 + .08 * S(t * 7); });
+    if (pris) { const i = v.M.proies.indexOf(x); if (i >= 0) { v.M.proies.splice(i, 1); v.M.G.remove(x.m); } } v.besoins.faim *= .2; },
+  *antenneMante(v) { yield* v.auSol(v.sp.perches || ['feuille', 'tige']); v.arreter(); const T = v.b.modele.os.tete.P, L = v.L; yield* v.attendre(5, t => { const g = Math.floor(t / 2.5) % 2 ? -1 : 1, u = (t % 2.5) / 2.5; v.lacher(); v.pied(g > 0 ? 0 : 1, () => v3(g * (.05 + .03 * u) * L, T.y + (.09 - .05 * u) * L, T.z + (.05 + .14 * u) * L), v3(g * .1, .5, .7).normalize(), 14); v.b.antenneG = g > 0 ? S(u * 3.14) : 0; v.b.antenneD = g < 0 ? S(u * 3.14) : 0; v.b.tete.z = g * .28; v.b.tete.x = .22; v.b.mache = .6; }); v.lacher(); },
+  *balancer(v) { v.arreter(); yield* v.attendre(6, t => { v.b.roulisVoulu = .13 * S(t * 3.1) * doux(t) * doux((6 - t) / 1.2); }); v.b.roulisVoulu = 0; },
+  *marcheMante(v) { yield* v.auSol(v.sp.perches || ['feuille', 'tige']); let om = 0; yield* v.attendre(7, t => { const u = S(t * 5.2); v.b.roulisVoulu = .05 * u; if (!v.marcher(v.vMarche() * (.55 + .45 * u), om)) om = 1.6; else om *= .97; }); v.b.roulisVoulu = 0; v.arreter(); },
+  *intimider(v) { yield* v.auSol(['feuille', 'tige']); v.arreter(); const b = v.b; yield* v.attendre(4.5, t => { const k = doux(t * 2.5) * doux((4.5 - t) / .6); b.ely = k; b.deplieVoulu = k > .5 ? 1 : 0; b.pitchVoulu = .28 * k; b.tete.x = -.2 * k; for (const n of [0, 1]) { const g = n ? -1 : 1, H = b.modele.pieds[n].H, L = v.L; v.pied(n, () => v3(H.x + g * .20 * L * k, H.y + .20 * L, H.z + .10 * L), v3(g * .5, .6, .4).normalize(), 12); } }); b.pitchVoulu = 0; v.lacher(); },
+  *ootheque(v) { yield* v.auSol(['tige', 'bois', 'feuille']); v.arreter(); const p = v.s.clone().addScaledVector(v.av, -.47 * v.L); yield* v.attendre(6, t => { v.b.abdoCote = .35 * S(t * 2.6); v.b.abdo = .22; if (Math.floor(t * 1.5) !== v.oo) { v.oo = Math.floor(t * 1.5); v.M.trace(p.clone().addScaledVector(v.av, .10 * v.oo - .4), .26, 0xb79a6c, v.n); } }); },
+  *immobileMante(v) { v.arreter(); yield* v.attendre(6, t => { v.b.accroupi = .8; v.b.antenneHaut = -.3; v.b.tete.y = 0; }); },
+  /* phasmes */
+  *immobile(v) { v.arreter(); yield* v.attendre(7, t => { const k = doux(t / 1.2) * doux((7 - t) / .8); for (const n of [0, 1]) { const g = n ? -1 : 1, L = v.L; v.pied(n, p => p.T.clone().lerp(v3(g * .035 * L, .02 * L, p.H.z + .40 * L), k), v3(0, 0, 1), 7); } v.b.accroupi = 1.4 * k; v.b.antenneHaut = -.2 * k; }); v.lacher(); },
+  *promenadeNuit(v) { yield* v.attendre(9, t => { const u = S(t * 3.4); v.b.roulisVoulu = .09 * u; if (!v.marcher(v.vMarche() * Math.max(0, .5 + .6 * u), 0)) v.av.negate(); }); v.b.roulisVoulu = 0; v.arreter(); },
+  *mangerPalme(v) { v.arreter(); yield* v.attendre(7, t => { const u = (t % 1.6) / 1.6; v.b.mache = 1; v.b.tete.x = .30 - .45 * u; v.b.antenneHaut = .15; }); v.besoins.faim *= .3; },
+  *pondrePalme(v) { v.arreter(); for (let i = 0; i < 3; i++) { yield* v.attendre(1.7, t => { v.b.abdo = .55 * S(t / 1.7 * 3.14); }); v.M.trace(v.s.clone().addScaledVector(v.av, -.5 * v.L), .12, 0x7a5a3a, v.n); } },
+  *perdrePatte(v) { const M = v.b.modele; if (!M) return; v.arreter(); M.pattePerdue = null; if (v.patteAuSol) { v.M.G.remove(v.patteAuSol); v.patteAuSol = null; } const k = v.r() < .5 ? 2 : 3, p = M.pieds[k]; yield* v.attendre(.8, t => { v.b.roulisVoulu = (p.s > 0 ? 1 : -1) * .10 * S(t * 24) * t; });
+    const W = M.repereMonde().clone(), os = [p.f, p.t, p.r].map(o => new V3().setFromMatrixPosition(o.o.matrixWorld)); os.push(p.bout.clone().applyMatrix4(W)); M.pattePerdue = k; const G = v.patteAuSol = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: v.sp.corps.patte || v.sp.corps.couleur, roughness: .6 }), L = v.L, o0 = os[0].clone(); for (let i = 0; i < 3; i++) { const a = os[i].clone().sub(o0), b = os[i + 1].clone().sub(o0), d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(L * [.007, .005, .003][i], L * [.009, .007, .004][i], d.length(), 7), mat); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(HAUT, d.normalize()); m.castShadow = true; G.add(m); } G.position.copy(o0); v.M.G.add(G); v.b.roulisVoulu = 0;
+    let vy = 0; const h0 = v.M.toucher(o0, HAUT, 4, v.perche && v.perche.meshes), bas = h0 && h0.p.y < o0.y + .2 ? h0.p.y + .06 : .25; yield* v.attendre(6, t => { if (G.position.y > bas) { vy -= 420 * v.dt; G.position.y = Math.max(bas, G.position.y + vy * v.dt); G.rotation.x += v.dt * 3; G.rotation.z += v.dt * 2; } else G.rotation.y += .5 * S(t * 26) * Math.max(0, 1 - t / 5) * .2; if (t < 3.4) { if (!v.marcher(v.vMarche() * 2.2, 0)) v.av.negate(); } else v.arreter(); }); },
+  /* sphinx tête de mort */
+  *chauffeMoteur(v) { yield* v.auSol(['bois', 'tige', 'feuille']); v.arreter(); yield* v.attendre(3.5, t => { v.b.frisson = S(t * 150) * (.15 + .25 * doux(t / 3)); v.b.accroupi = .3; }); yield* v.decoller(); yield* v.allerVers(point(v, .7, 20, 32), { v: v.sp.mv.v[1], max: 4 }); },
+  *ruche(v) { const P = v.choisirPerche(['bois', 'tige']); yield* v.seposer(P); yield* v.attendre(2.4, () => { v.marcher(v.vMarche(), 0); }); v.arreter(); v.b.trompe = 1; yield* v.attendre(5, t => { v.b.tete.x = .22 + .06 * S(t * 3); v.b.frisson = .10 * S(t * 60); }); v.b.trompe = 0; v.b.frisson = 0; },
+  *crier(v) { yield* v.auSol(['bois', 'tige', 'feuille']); v.arreter(); yield* v.attendre(4, t => { const u = t % .9; v.b.frisson = u < .22 ? .25 * S(t * 170) : 0; v.b.abdo = u < .22 ? -.35 : -.1; v.b.accroupi = -.35; v.b.trompe = u < .22 ? .3 : 0; }); },
+  *chenilleTerre(v) { const H = v.h * 3.2; yield* v.attendre(2, () => { v.marcher(v.vMarche(), .5); }); v.arreter(); yield* v.attendre(6, t => { v.enfoui = H * doux(t / 6); v.b.roulisVoulu = .10 * S(t * 5); v.b.redresse = .5 * S(t * 3); }); yield* v.attendre(3, () => { v.enfoui = H; }); yield* v.attendre(2, t => { v.enfoui = H * (1 - doux(t / 2)); }); v.enfoui = 0; v.b.roulisVoulu = 0; },
+  *poseSphinx(v) { v.arreter(); yield* v.attendre(6, t => { v.b.redresse = 1.25 * doux(t * 1.5) * doux((6 - t) / .8); }); },
+  /* cétoine : elle décolle sans ouvrir ses élytres */
+  *volFerme(v) { yield* v.auSol(['fruit', 'feuille', 'fleur']); v.arreter(); yield* v.attendre(.7, t => { v.b.accroupi = .3 * S(t * 12); }); yield* v.decoller(); for (let i = 0; i < 3; i++) yield* v.allerVers(point(v, .6, 16, 26), { v: v.sp.mv.v[1], max: 3 }); yield* v.surPlace(.8); },
+  *fruitMur(v) { yield* v.auSol(['fruit', 'fleur']); yield* v.errer(1.6, { k: .6 }); v.arreter(); yield* v.attendre(6, t => { v.b.tete.x = .30 + .10 * S(t * 4.2); v.b.mache = 1; v.b.accroupi = .5; }); v.besoins.faim *= .2; },
+  *surMoi(v) { const V = v.M.visiteur, f = () => V.p ? _d.copy(V.p) : _d.set(9, 17, 12); yield* v.allerVers(() => f(), { max: 5, marge: 3 }); yield* v.attendre(3, t => { _c.copy(f()); _c.x += 5 * Math.cos(t * 3); _c.z += 5 * S(t * 3); _c.y += 1.5 * S(t * 2); v.voler(_c, v.sp.mv.v[0] * 1.2); }); yield* v.auSol(['fruit', 'feuille', 'fleur']); },
+  /* rhinocéros */
+  *pousser(v) { yield* v.auSol(['bois', 'tige', 'sol']); const R = v.M.insectes.find(x => x !== v && x.sp.id === v.sp.id); for (let i = 0; i < 3; i++) { yield* v.attendre(1.3, t => { v.b.pitchVoulu = -.22 * S(t / 1.3 * 3.14); v.b.tete.x = .25 - .7 * doux((t - .5) / .5); v.marcher(t < .6 ? v.vMarche() * .8 : 0, 0); }); if (R && R.mode === 'sol') R.demander('fuir'); } v.b.pitchVoulu = 0; v.arreter(); },
+  /* mouche charbon */
+  *percer(v) { const P = v.choisirPerche(['bois', 'tige']); yield* v.seposer(P); v.arreter(); yield* v.attendre(6.5, t => { v.b.mache = 1; v.b.tete.x = .35 + .05 * S(t * 40); v.marcher(0, .55 * S(t * .9)); if (Math.floor(t * 1.4) !== v.sci) { v.sci = Math.floor(t * 1.4); v.M.trace(v.s.clone().addScaledVector(v.av, .52 * v.L).add(v3((v.r() - .5) * .5, (v.r() - .5) * .5, 0)), .045, 0xd9b98a, v.n); } }); },
+  *memeFleur(v) { const P = v.choisirPerche(['fleur']); for (let i = 0; i < 3; i++) { yield* v.seposer(P); yield* v.attendre(1.5, t => { v.b.accroupi = .4 * Math.abs(S(t * 20)); v.b.tete.x = .25; }); yield* boire(v, 1); yield* v.decoller(); const c = P.p.clone().addScaledVector(P.n, 7); yield* v.attendre(1.5, t => { v.voler(_c.set(c.x + 5 * Math.cos(t * 4), c.y + S(t * 5), c.z + 5 * S(t * 4)), v.sp.mv.v[0]); }); } },
+  *stationFleur(v) { yield* v.allerVers(point(v, .35, 17, 24), { max: 3 }); yield* v.surPlace(3.5, { regard: v.r() * TAU }); },
+  *ombreBuisson(v) { for (let i = 0; i < 3; i++) { const P = v.choisirPerche(['tige']); yield* v.allerVers(P.p.clone().add(v3(4 * (v.r() - .5), 2, 4)), { v: v.sp.mv.v[0], max: 3 }); yield* v.seposer(P); v.arreter(); yield* v.attendre(2.2, t => { v.b.tete.z = .3 * S(t * 1.6); }); } },
+  /* mouche bleue (tenthrède) et ses larves */
+  *pondreNervure(v) { yield* v.seposer(v.choisirPerche(['vigne-marronne', 'feuille'])); v.arreter(); yield* v.attendre(7, t => { v.b.abdo = .7 + .25 * S(t * 5); v.b.accroupi = .5; v.b.antenneHaut = -.2; if (t % 1.4 < v.dt) v.marcher(v.vMarche() * 2, 0); }); },
+  *rosee(v) { yield* v.auSol(['feuille']); if (!v.goutte) v.goutte = 1; yield* v.errer(1.2, { k: .5 }); v.arreter(); v.M.trace(v.s.clone().addScaledVector(v.av, .62 * v.L), .10, 0xdff2ff, v.n); yield* v.attendre(4, t => { v.b.tete.x = .30 + .04 * S(t * 6); v.b.mache = .5; v.b.antenneHaut = -.15; }); },
+  *rassemblement(v) { const c = v3(0, 24, 0); yield* v.allerVers(c, { max: 3 }); yield* v.attendre(6, t => { v.voler(_c.set(c.x + 11 * Math.cos(t * 1.7), c.y + 3 * S(t * 2.3), c.z + 11 * S(t * 1.7)), v.sp.mv.v[1]); }); yield* v.auSol(['fleur', 'feuille']); },
+  *formeS(v) { v.arreter(); yield* v.attendre(6, t => { v.b.queue = doux(t * 1.8) * doux((6 - t) / .7) * (1 + .12 * S(t * 9)); v.b.mache = t > 1 ? 1 : 0; }); },
+  *devorer(v) { v.b.mache = 1; yield* v.attendre(7, t => { v.b.queue = .45; if (t % 2 > 1.4) v.marcher(v.vMarche() * .4, 0); else v.arreter(); }); v.b.mache = 0; },
+  /* papillons de la partie 2 */
+  *planerNeptis(v) { for (let i = 0; i < 5; i++) yield* v.allerVers(point(v, .55, 9, 18), { v: v.sp.mv.v[0], max: 4, plane: t => (t % 1.5) > .55 ? 1 : 0 }); },
+  *tremblerFleur(v) { for (let i = 0; i < 3; i++) { const P = v.choisirPerche(['fleur']); yield* v.seposer(P); v.arreter(); v.b.trompe = 1; yield* v.attendre(3.2, t => { v.b.ouverture = .55 + .30 * S(t * 17); v.b.tete.x = .12; }); v.b.trompe = 0; } v.besoins.faim *= .2; },
+  /* libellules de la partie 2 */
+  *obelisque(v) { yield* v.auSol(['brindille', 'tige']); v.arreter(); yield* v.attendre(6, t => { const k = doux(t / 1.5) * doux((6 - t) / 1); v.b.pitchVoulu = -.95 * k; v.b.abdo = -.35 * k; v.b.pose = .6 * k; }); v.b.pitchVoulu = 0; },
+  *rasEau(v) { const y = (v.M.eau || 0) + 5; for (let i = 0; i < 5; i++) { yield* v.allerVers(v3((i % 2 ? 1 : -1) * v.M.rayon * .55, y + 2 * v.r(), 12 * (v.r() - .3)), { v: v.sp.mv.v[1], max: 2 }); } yield* v.auSol(['tige', 'brindille']); yield* v.attendre(1.5); },
+  *courantEau(v) { const h = v.M.rayon, y = (v.M.eau || 0) + 9; for (let i = 0; i < 6; i++) { yield* v.allerVers(v3((i % 2 ? .8 : -.8) * h, y + 3 * S(i), 12 + 5 * S(i * 2)), { v: v.sp.mv.v[1], max: 2.6 }); } },
   /* marcheurs */
   *courir(v) { let om = 0; const V = v.vMarche() * 1.6; yield* v.attendre(1.6, t => { v.b.pitchVoulu = .16; if (!v.marcher(V, om)) om = 7; else om = 1.5 * S(t * 7); }); v.b.pitchVoulu = 0; v.arreter(); yield* v.attendre(1.5, () => { v.b.accroupi = .8; }); },
   *explorer(v) { yield* v.auSol(['sol', 'mur']); yield* v.errer(6, { k: v.famille === 'cafard' ? .35 : 1 }); },

@@ -1,9 +1,17 @@
 # Bestiaire des insectes de La Réunion (labo du Directeur d'effets)
 
-Statut : version 2.0, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+Statut : version 2.1, 38 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+
+## Version 2.1 : quinze insectes de plus (22 décembre 2026)
+- **Lot A** : bébête l'argent (vole élytres presque fermés), chipèque pardon brune et verte, rhinocéros de Bourbon mâle et femelle, mouche charbon, mouche bleue et ses larves, voilier des citronniers et sa chenille.
+- **Lot B** : phasme du palmiste rouge (jeune et adulte), phasme épineux (peut abandonner une patte), sphinx tête de mort et sa chenille.
+- **Lot C** : *Trithemis annulata haematina*, *Diplacodes lefebvrii*, *Ceriagrion glabrum* (mâles et femelles), *Zygonyx torridus*, *Neptis dumetorum*.
+- **Outils** : `papillons2.py`, `chenilles.py`, `coleopteres2.py`, `hymenopteres2.py`, `odonates2.py`, `phasmes.py` ; mantes et phasmes sont rangés dans `marcheurs.glb`, le reste dans les fichiers de famille et `papillons-2.glb`. Plantes ajoutées : palme de palmiste rouge, vigne marronne, letchis, citronnier.
+- **Code** : familles `sphinx`, `tenthrede`, `cetoine`, `mante` (pattes ravisseuses repliées, `b.frappe`), `phasme` (`pattePerdue`) dans `kwelafe-insectes.js` ; 35 gestes nouveaux dans `insectes-vie.js` ; `decorStade`, `perchesStade`, `fratrie` dans les fiches ; l'œil se dégage tout seul quand une feuille cache l'insecte.
+- **Ce qui ne ressemble pas encore ou reste incertain** : rhinocéros modelé d'après une seule photo libre de l'espèce, complétée par d'autres *Oryctes* ; mâle du phasme épineux non modelé ; taches blanches de la bébête l'argent plus régulières que sur certaines photos ; bandes sombres des ailes de *Diplacodes* discrètes ; une partie des photos de la mante verte ne vient pas de La Réunion ; tailles, battements et vitesses sans mesure publiée, donc « repère ». Aucun son ajouté : le cri du sphinx est montré sans bruit.
 
 ## Version 2 (22 décembre 2026)
-Les 23 insectes sont refaits dans Blender par `outils/insectes-blender/` (`python3 fabriquer.py <famille|tout> <dossier>`, puis `../bestiaire-blender/alleger.cjs`). Les `.blend` sont gardés dans `blend/`, un GLB par famille dans `jeux/bestiaire-labo/modeles/`, trois niveaux de détail par insecte.
+Les 23 premiers insectes sont refaits dans Blender par `outils/insectes-blender/` (`python3 fabriquer.py <famille|tout> <dossier>`, puis `../bestiaire-blender/alleger.cjs`). Les `.blend` sont gardés dans `blend/`, un GLB par famille dans `jeux/bestiaire-labo/modeles/`, trois niveaux de détail par insecte.
 
 - **Modèles** : corps en segments, poils, yeux, antennes propres à la famille, six pattes articulées avec pied et griffes, quatre ailes (deux et deux balanciers pour les mouches et moustiques), dessus et dessous différents, nervures, transparence. Toutes les couleurs sont peintes : aucune photo n'est recopiée. Tailles réelles, 1 unité = 1 cm.
 - **Vraies poses** : au repos chaque insecte est sur sa plante, un mur, un fruit, une pierre ou son nid, pieds au contact (cinématique inverse, pied planté pendant la marche). Vanesse, salamide, danaïde et monarque se tiennent sur quatre pattes : chez ces papillons, les deux de devant sont réduites et repliées.

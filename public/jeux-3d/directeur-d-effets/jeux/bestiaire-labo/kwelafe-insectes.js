@@ -22,7 +22,12 @@ export const MODELES = {
   'guepe-jaune': { f: 'hymenopteres' }, 'abeille': { f: 'hymenopteres' }, 'fourmi': { f: 'hymenopteres' },
   'moustique-tigre': { f: 'mouches-moustiques', sexes: { f: 'moustique-tigre', m: 'moustique-tigre-m' }, stades: { larve: 'moustique-tigre-larve', nymphe: 'moustique-tigre-nymphe' } },
   'moustique-culex': { f: 'mouches-moustiques' }, 'mouche-domestique': { f: 'mouches-moustiques' }, 'mouche-fruits': { f: 'mouches-moustiques' },
-  'hanneton': { f: 'coleopteres', stades: { larve: 'hanneton-ver-blanc' } }, 'coccinelle': { f: 'coleopteres' }, 'cafard': { f: 'marcheurs' }
+  'hanneton': { f: 'coleopteres', stades: { larve: 'hanneton-ver-blanc' } }, 'coccinelle': { f: 'coleopteres' }, 'cafard': { f: 'marcheurs' },
+  'papilio-demodocus': { f: 'papillons-2', stades: { chenille: 'papilio-demodocus-chenille' } }, 'neptis': { f: 'papillons-2' }, 'sphinx-tete-de-mort': { f: 'papillons-2', stades: { chenille: 'sphinx-tete-de-mort-chenille' } },
+  'trithemis': { f: 'libellules', sexes: { m: 'trithemis', f: 'trithemis-f' } }, 'diplacodes': { f: 'libellules', sexes: { m: 'diplacodes', f: 'diplacodes-f' } }, 'zygonyx': { f: 'libellules' }, 'ceriagrion': { f: 'libellules', sexes: { m: 'ceriagrion', f: 'ceriagrion-f' } },
+  'mouche-charbon': { f: 'hymenopteres' }, 'mouche-bleue': { f: 'hymenopteres', stades: { larve: 'cibdela-larve' } },
+  'bebete-largent': { f: 'coleopteres' }, 'rhinoceros-bourbon': { f: 'coleopteres', sexes: { m: 'rhinoceros-bourbon', f: 'rhinoceros-bourbon-f' } },
+  'mante-brune': { f: 'marcheurs' }, 'mante-verte': { f: 'marcheurs' }, 'phasme-palmiste': { f: 'marcheurs', stades: { jeune: 'phasme-palmiste-jeune' } }, 'phasme-epineux': { f: 'marcheurs' }
 };
 export function voulu() { try { return !/[?&]blender=0/.test(location.search); } catch (e) { return true; } }
 
@@ -74,6 +79,11 @@ export const VOLS = {
   moustique: { amp: D(21), off: D(12), plan: .9, vrille: .8, dephase: 0, plie: 0, sec: 0, pattes: [[.55, .55, .25], [.75, .7, -.1], [.65, .15, -.95]] },                                // S : environ 40 degrés en tout, Bomphrey et al. 2017
   coccinelle: { amp: D(88), off: D(6), plan: .45, vrille: .7, dephase: 0, plie: .08, sec: 0, ely: [1.85, .62], pattes: [[.8, .55, .12], [1.0, .6, 0], [.95, .65, -.12]] },              // S : 190 degrés, biomimetics 9050282
   scarabee: { amp: D(68), off: D(10), plan: .5, vrille: .7, dephase: 0, plie: .10, sec: 0, ely: [1.05, .60], pattes: [[.85, .5, .15], [1.0, .55, 0], [.9, .7, -.25]] },
+  sphinx: { amp: D(55), off: D(6), plan: .45, vrille: .5, dephase: .12, plie: .10, sec: 0, pattes: [[.35, .3, .10], [.35, .35, -.02], [.4, .4, -.16]] },
+  tenthrede: { amp: D(58), off: D(10), plan: .55, vrille: .6, dephase: .12, plie: .05, sec: 0, pattes: [[.5, .45, .06], [.6, .7, -.08], [.55, .8, -.28]] },
+  cetoine: { amp: D(66), off: D(6), plan: .55, vrille: .7, dephase: 0, plie: .10, sec: 0, ely: [.03, .07, .05], pattes: [[.8, .45, .12], [.95, .5, 0], [.85, .6, -.22]] },                              // élytres presque fermés en vol : voir la fiche de la bébête l'argent
+  mante: { amp: D(52), off: D(12), plan: .35, vrille: .5, dephase: 0, plie: .12, sec: 0, ely: [1.15, .30], pattes: [[.6, .5, .15], [.7, .5, -.05], [.6, .55, -.30]] },
+  phasme: { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] },
   cafard: { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] }, fourmi: { amp: 0, off: 0, plan: 0, vrille: 0, dephase: 0, plie: 0, sec: 0, pattes: [[1, 1, 0], [1, 1, 0], [1, 1, 0]] }
 };
 const _q = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _h = new V3(), _m = new M4(), _m2 = new M4(), W = new M4(), IW = new M4();
@@ -90,6 +100,8 @@ function repos(q, type, k, s, b) {
     case 'mouche': return tourAile(q, s, .13, -.92, .05, 0);
     case 'mouche-fruits': return tourAile(q, s, -.05 + (b.parade || 0) * .9, -.60 + (b.parade || 0) * .55, .32 - (b.parade || 0) * 1.2, 0);
     case 'moustique': return tourAile(q, s, .14, -1.38, .05, 0);
+    case 'sphinx': return tourAile(q, s, k === 1 ? -.22 + (b.frisson || 0) * .3 : -.20, k === 1 ? -.86 : -1.12, k === 1 ? .10 : 0, 0);
+    case 'tenthrede': return tourAile(q, s, .10 - (k - 1) * .06, k === 1 ? -1.24 : -1.10, .08, 0);
     default: return tourAile(q, s, .02, -1.35, 0, 0);
   }
 }
@@ -141,7 +153,7 @@ export class Modele {
   elytres(dt, f) {
     const b = this.b, V = this.vol, ouvre = b.ely != null ? b.ely : f, d = b.deplieVoulu != null ? b.deplieVoulu : (f > .05 ? 1 : 0); this.eo = vers(this.eo || 0, ouvre, dt * 9 * Math.min(1, b.facteurTemps() * 4)); this.deplie = vers(this.deplie, d, dt * 8);
     if (Math.abs(this.deplie - d) < .004) this.deplie = d; const e = doux(this.eo), tr = this.flou ? Math.sin(this.t * 60) * .02 : 0;
-    for (const c of ['G', 'D']) { const s = c === 'G' ? 1 : -1, o = this.os['ely_' + c]; if (!o) continue; _q3.setFromAxisAngle(Z, s * (V.ely[1] * e + tr)); _q2.setFromAxisAngle(Y, -s * V.ely[0] * e); _q3.multiply(_q2); _q2.setFromAxisAngle(X, .28 * e); _q3.multiply(_q2); this.tourner(o, _q3); }
+    for (const c of ['G', 'D']) { const s = c === 'G' ? 1 : -1, o = this.os['ely_' + c]; if (!o) continue; _q3.setFromAxisAngle(Z, s * (V.ely[1] * e + tr)); _q2.setFromAxisAngle(Y, -s * V.ely[0] * e); _q3.multiply(_q2); _q2.setFromAxisAngle(X, (V.ely[2] == null ? .28 : V.ely[2]) * e); _q3.multiply(_q2); this.tourner(o, _q3); }
   }
   /* aile trop rapide pour l'œil : la même aile montrée à sept moments de son battement, plus dense là où elle ralentit (bouts de course) */
   creerFantomes() {
@@ -158,6 +170,11 @@ export class Modele {
 
   /* ---- pattes ---- */
   repereMonde() { const b = this.b, o = b.objet, c = b.corps; o.updateMatrix(); c.updateMatrix(); W.multiplyMatrices(o.matrix, c.matrix).multiply(this.pivot.matrix); return W; }
+  /* mante : les pattes de devant restent pliées, prêtes ; b.frappe (0 à 1) les lance en avant, d'un coup */
+  ravisseuse(p) {
+    const b = this.b, u = p.i === 0 ? borne(b.frappe || 0, 0, 1) : 0, L = p.l1 + p.l2 + p.l3, A = _a.set(p.s * .05, .74, .67).normalize().multiplyScalar(p.l1 * .46).add(p.H), d = _c.set(-p.s * .05, -.35, .94).normalize(); A.y += Math.sin(this.t * 1.3) * .006 * this.infos.longueur; A.addScaledVector(d, p.l3);
+    _d.set(p.H.x + p.s * .02 * L, p.H.y + .20 * L, p.H.z + .90 * L); return { p: A.clone().lerp(_d, u), d: d.clone().lerp(_e.set(0, -.15, 1), u).normalize(), k: u > 0 ? 60 : 12 };
+  }
   neutre(p, out, etale) { out.copy(p.T); if (etale) { out.x *= 1 + etale; out.z *= 1 + etale; } return out.applyMatrix4(W); }
   contact(pt, nor) { const b = this.b; if (b.contact && b.contact(pt, nor)) return; nor.set(0, 1, 0).applyQuaternion(b.objet.quaternion); pt.addScaledVector(nor, -_e.copy(pt).sub(b.objet.position).dot(nor)); }
   /** Où ce pied peut vraiment se poser : le support, à portée de la patte ; sinon plus près du corps. */
@@ -173,7 +190,7 @@ export class Modele {
     this.cycle = (this.cycle + dt * borne(Math.max(cadence, bouge && cadence < .6 ? 1.6 : 0), 0, 26)) % 1; const sw = .46;
     _h.set(1, 0, 0).applyQuaternion(b.objet.quaternion);
     this.pieds.forEach((p, k) => {
-      const ge = g && g.pieds && g.pieds[k];
+      const ge = (g && g.pieds && g.pieds[k]) || (this.type === 'mante' && p.i === 0 ? this.ravisseuse(p) : null), perdue = this.pattePerdue === k; p.f.o.scale.setScalar(perdue ? .001 : 1); p.perdue = perdue; if (perdue) { p.leve = true; return; }
       if (sol) {
         if (!p.sol) { p.sol = true; p.u = 0; p.dep.copy(p.cour).applyMatrix4(W); this.neutre(p, p.cib, b.etale); this.appui(p, p.cib, p.nor); p.pos.copy(p.dep); p.vit = 14; }
         const ph = (this.cycle + p.groupe * .5) % 1;
@@ -209,7 +226,7 @@ export class Modele {
     const b = this.b, t = this.t, n = this.chaine.length, fv = doux(b.fVol), type = this.type;
     if (n) { const resp = type === 'abeille' || type === 'guepe' ? .035 * Math.sin(t * 7) : .012 * Math.sin(t * 1.7), pl = (b.abdo || 0) + (type === 'papillon' ? .30 * Math.cos(this.phase) * fv * (1 - (b.ia.plane || 0)) : 0) + (type === 'guepe' ? .30 * fv : 0) + (type === 'mouche' ? .10 * fv : 0); this.chaine.forEach((o, i) => { const k = n > 1 ? (i ? 1.15 : .4) / n : 1; this.axe(o, -(pl * k * 1.2) + resp / n * (i + 1), (b.abdoCote || 0) * k, 0); if (type === 'abeille' || type === 'guepe') o.o.scale.set(1, 1 + .012 * Math.sin(t * 7), 1); }); }
     const T = b.tete || {}; b.teteLisse = b.teteLisse || { x: 0, y: 0, z: 0 }; for (const k of ['x', 'y', 'z']) b.teteLisse[k] = vers(b.teteLisse[k], T[k] || 0, dt * 9); this.axe(this.os.tete, b.teteLisse.x, b.teteLisse.y, b.teteLisse.z);
-    const vif = type === 'fourmi' ? 5.5 : type === 'guepe' || type === 'abeille' ? 3.2 : type === 'cafard' ? 2.2 : 1.1, am = type === 'fourmi' ? .30 : type === 'cafard' ? .28 : .10;
+    const vif = type === 'fourmi' ? 5.5 : type === 'mante' || type === 'phasme' ? .7 : type === 'guepe' || type === 'abeille' || type === 'tenthrede' ? 3.2 : type === 'cafard' ? 2.2 : 1.1, am = type === 'fourmi' ? .30 : type === 'cafard' ? .28 : .10;
     for (const c of ['G', 'D']) { const s = c === 'G' ? 1 : -1, a = this.os['ant_' + c], a2 = this.os['ant2_' + c], w = b['antenne' + c] || 0; if (a) this.axe(a, Math.sin(t * vif + s) * am - (b.antenneHaut || 0) - w * .5, s * (Math.sin(t * vif * .73 + s * 2) * am * .8 - w * .9), 0); if (a2) this.axe(a2, Math.sin(t * vif * 1.3 + s * 1.7) * am * .7 + w * .5, s * Math.sin(t * vif * .9 + s) * am * .5, 0); const m = this.os['mand_' + c]; if (m) this.axe(m, 0, s * -(b.mache || 0) * (.25 + .25 * Math.sin(t * 13)), 0); }
     const tr = this.os.trompe; if (tr) { const u = this.boit = vers(this.boit || 0, b.trompe || 0, dt * 3.2), sp = this.os.spirale; if (sp) { sp.o.scale.setScalar(Math.max(.001, 1 - doux(u * 2.2))); tr.o.scale.setScalar(Math.max(.001, doux(u * 1.3 - .15))); this.axe(tr, .12 * Math.sin(t * 2.6) * u, .10 * Math.sin(t * 1.9) * u, 0); } else if (type === 'abeille') { tr.o.scale.setScalar(mel(.35, 1, doux(u))); } else if (type === 'moustique') this.axe(tr, u * .55, 0, 0); else tr.o.scale.set(1, mel(.62, 1.05 + .06 * Math.sin(t * 9) * u, doux(u)), 1); }
     for (const c of ['G', 'D']) { const p = this.os['pollen_' + c]; if (p) p.o.scale.setScalar(Math.max(.001, b.pollen || 0)); const o = this.os['osme_' + c]; if (o) { const u = this['osm' + c] = vers(this['osm' + c] || 0, b.osmeterium || 0, dt * 7); o.o.scale.setScalar(Math.max(.001, u)); } }
@@ -218,7 +235,7 @@ export class Modele {
   majLarve(dt) {
     const b = this.b, t = this.t, F = this.infos.famille;
     if (F === 'chenille') {     // l'onde part de la queue : chaque anneau se soulève et avance à son tour
-      const m = borne((b.v || 0) / .6, 0, 1), n = this.anneaux.length; this.onde = (this.onde || 0) + dt * (b.v || 0) * 5.2; let prec = 0; this.anneaux.forEach((o, i) => { const h = Math.max(0, Math.sin(this.onde - (n - i) * .75)) * .10 * m, a = (h - prec) * 1.5; prec = h; const lev = i < 3 ? (b.redresse || 0) * .22 : 0; this.axe(o, a + (i === 0 ? 0 : lev), 0, 0); o.o.position.copy(o.p0); if (i === 0) o.o.position.addScaledVector(_a.set(0, 1, 0).applyQuaternion(o.Qpi), h * .5); });
+      const m = borne((b.v || 0) / .6, 0, 1), n = this.anneaux.length; this.onde = (this.onde || 0) + dt * (b.v || 0) * 5.2; let prec = 0; this.anneaux.forEach((o, i) => { const h = Math.max(0, Math.sin(this.onde - (n - i) * .75)) * .10 * m, a = (h - prec) * 1.5; prec = h; const te = (b.redresse || 0) * .72, lev = i === 0 ? -te : i <= 3 ? te / 3 : i >= n - 4 ? (b.queue || 0) * .30 : 0, L1 = .094 * this.infos.longueur; this.axe(o, a + lev, 0, 0); o.o.position.copy(o.p0); if (i === 0) o.o.position.addScaledVector(_a.set(0, 1, 0).applyQuaternion(o.Qpi), h * .5 + L1 * (Math.sin(te) + Math.sin(te * .667) + Math.sin(te * .333))); });
       this.axe(this.os.tete, .15 * Math.sin(t * (b.mache ? 6 : 1.2)) + (b.mache ? .25 : 0), .18 * Math.sin(t * .8) + (b.mache ? .2 * Math.sin(t * 2.1) : 0), 0);
       for (const c of ['G', 'D']) { const o = this.os['osme_' + c]; if (o) { const u = this['osm' + c] = vers(this['osm' + c] || 0, b.osmeterium || 0, dt * 7); o.o.scale.setScalar(Math.max(.001, u)); } }
     } else {
