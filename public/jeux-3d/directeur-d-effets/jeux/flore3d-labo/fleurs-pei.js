@@ -3,16 +3,16 @@
 (function () {
   'use strict';
   var K = window.KwFX_FLEURS; if (!K) return;
-  var X = null, F = null, id = null, organes = null, attente = null, vue = 'plante', cible = null, cur = null, zoom = 1, ap = null, av = 1, age = 1, mois = 1, gr = 1, nearAvant = null, pousse = false, vuEtat = 0, attend = 0, dAz = 0, dEl = 0, cAz = 0, cEl = 0, SOLEIL = 2.55;   /* SOLEIL : côté éclairé vers 15 h 30, pour ne pas ouvrir à contre-jour */
+  var X = null, F = null, id = null, organes = {}, attente = {}, vue = 'plante', cible = null, cur = null, zoom = 1, ap = null, av = 1, age = 1, mois = 1, gr = 1, nearAvant = null, pousse = false, vuEtat = 0, attend = 0, dAz = 0, dEl = 0, cAz = 0, cEl = 0, SOLEIL = 2.55;   /* SOLEIL : côté éclairé vers 15 h 30, pour ne pas ouvrir à contre-jour */
   var $ = function (i) { return document.getElementById(i); }, pre = function (v) { return typeof v === 'string' && v.indexOf('fp:') === 0; };
   var CSS = '#fpS{display:none}body.fp #fpS{display:block}body.fp #panneau .vieux{display:none!important}#fpS .regle output{font-weight:700}#fpDet{margin-top:12px}'
     + '#fpFiche h3{margin:14px 0 4px;font-size:15px}#fpFiche .sci{font-style:italic;color:#4d5a4a}#fpFiche .dit,#fpFiche .danger{border-radius:10px;padding:9px 11px;margin:10px 0}#fpFiche .dit{background:#e6efd8}#fpFiche .danger{background:#f7dfd2}#fpFiche table{border-collapse:collapse;width:100%;font-size:14px}#fpFiche td,#fpFiche th{text-align:left;vertical-align:top;padding:5px 6px 5px 0;border-bottom:1px solid #d9d4be;overflow-wrap:anywhere}#fpFiche ul{margin:4px 0;padding-left:20px}#fpFiche a{color:#1c5b7a;display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere}'
     + '.fpMois{display:flex;gap:3px;margin:4px 0}.fpMois i{flex:1;text-align:center;font-style:normal;font-size:12px;padding:5px 0;border-radius:6px;background:#e3dec9;color:#3f3b2d}.fpMois i.f{background:#e0a21b;color:#2a1c00;font-weight:700}';
   function el(t, a, h) { var e = document.createElement(t); Object.keys(a || {}).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
-  function charger() {   /* le fichier Blender, ou sa copie en texte, compressée, là où les .glb ne sont pas servis (artefact) */
-    if (organes) return Promise.resolve(organes); if (attente) return attente; var u = 'modeles/fleurs-pei.glb', L = new X.GLTFLoader();
-    attente = new Promise(function (ok, non) { L.load(u, function (g) { ok(g.scene); }, undefined, function () { fetch(u + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { var b = atob(j.gz || j.glb), t = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) t[i] = b.charCodeAt(i); return j.gz ? new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : t.buffer; }).then(function (t) { L.parse(t, '', function (g) { ok(g.scene); }, non); }).catch(non); }); }).then(function (s) { organes = s; attente = null; return s; }, function (e) { attente = null; throw e; });
-    return attente;
+  function charger(lot) {   /* chaque lot de plantes a son fichier, chargé seulement quand on choisit une de ses plantes : le fichier Blender, ou sa copie en texte, compressée, là où les .glb ne sont pas servis (artefact) */
+    if (organes[lot]) return Promise.resolve(organes[lot]); if (attente[lot]) return attente[lot]; var u = 'modeles/fleurs-pei' + (lot > 1 ? '-' + lot : '') + '.glb', L = new X.GLTFLoader();
+    attente[lot] = new Promise(function (ok, non) { L.load(u, function (g) { ok(g.scene); }, undefined, function () { fetch(u + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { var b = atob(j.gz || j.glb), t = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) t[i] = b.charCodeAt(i); return j.gz ? new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : t.buffer; }).then(function (t) { L.parse(t, '', function (g) { ok(g.scene); }, non); }).catch(non); }); }).then(function (s) { organes[lot] = s; attente[lot] = null; return s; }, function (e) { attente[lot] = null; throw e; });
+    return attente[lot];
   }
   function monter(o) {
     X = o; document.head.appendChild(el('style', {}, CSS));
@@ -29,7 +29,7 @@
   }
   function majBoutons() { $('fpPousse').textContent = pousse ? 'Arrêter' : 'Faire pousser'; [['fpP', 'plante'], ['fpF', 'fleur'], ['fpL', 'feuille']].forEach(function (x) { $(x[0]).setAttribute('aria-pressed', String(vue === x[1])); }); }
   function textes() { $('fpAge').value = age; $('fpAgeV').textContent = K.etape(age); $('fpMois').value = mois; $('fpMoisV').textContent = K.MOIS[Math.floor(mois) - 1]; }
-  function regler(q) { if (q.age != null) age = Math.max(0, Math.min(1, q.age)); if (q.mois != null) mois = q.mois; textes(); if (!F) return; F.regler({ age: age, mois: mois, graine: gr }); viser(false); }
+  function regler(q) { if (q.age != null) age = Math.max(0, Math.min(1, q.age)); if (q.mois != null) mois = q.mois; textes(); if (!F) return; F.regler({ age: age, mois: mois, graine: gr }); viser(false); vuEtat = 0; }
   function viser(net, tourner) {
     if (!F) return; var t = F.cible(vue, SOLEIL + .25) || F.cible('plante'); cible = t; if (net || !cur) cur = { p: t.p.slice(), d: t.d };
     if (tourner || net) { var v = X.angles(); cAz = (t.az == null ? SOLEIL : t.az) - v[0]; cEl = (t.el == null ? .10 : t.el) - v[1]; while (cAz - dAz > Math.PI) cAz -= 6.28319; while (cAz - dAz < -Math.PI) cAz += 6.28319; if (net) { dAz = cAz; dEl = cEl; } }
@@ -39,7 +39,7 @@
     viser(false, true); majBoutons(); }
   function poser(v, graine) {
     var n = v.slice(3), e = K.fiche(n); if (!e) return Promise.reject(new Error('plante inconnue')); id = n; gr = graine || 1; document.body.classList.add('fp'); $('panneau').scrollTop = 0; var moi = id; if ($('fpDet').open) remplir(); X.info.textContent = 'Chargement des fleurs faites dans Blender…';
-    return charger().then(function (org) {
+    return charger(e.lot).then(function (org) {
       if (id !== moi) return; if (F) F.retirer(); F = K.creer({ THREE: X.THREE, scene: X.scene, organes: org }); mois = e.floraison[Math.floor(e.floraison.length / 2)] + .5; age = Math.max(age, .001); F.planter(id, { graine: gr, age: age, mois: mois }); F.vent(av); F.pluie(!!ap); vue = 'plante'; cur = null; zoom = 1; viser(true); textes(); majBoutons(); vuEtat = 0;
     }, function () { X.info.textContent = 'Les fleurs n\'ont pas pu se charger. Vérifie la connexion, puis choisis la plante de nouveau.'; });
   }
@@ -49,13 +49,14 @@
   function image(dt, cam, az, el2) {
     X.cam = cam; if (!id || !F || !cible) return null; if (nearAvant == null) nearAvant = cam.near;
     if (pousse) { age += dt / 14; mois += dt * .55; attend -= dt; if (mois >= 13) mois -= 12; if (age >= 1) { age = 1; pousse = false; mois = K.fiche(id).floraison[Math.floor(K.fiche(id).floraison.length / 2)] + .5; majBoutons(); attend = 0; } if (attend <= 0) { attend = .085; regler({}); } }
-    var k = 1 - Math.exp(-dt * 5); dAz += (cAz - dAz) * k; dEl += (cEl - dEl) * k; az += dAz; el2 = Math.max(-.35, Math.min(1.45, el2 + dEl)); for (var i = 0; i < 3; i++) cur.p[i] += (cible.p[i] - cur.p[i]) * k; cur.d *= Math.pow(cible.d / cur.d, k); var portrait = Math.max(1, .92 / cam.aspect), d = cur.d * zoom * (vue === 'plante' ? portrait : Math.sqrt(portrait)), y = cur.p[1] + Math.sin(el2) * d; y = Math.max(y, Math.min(.05, d * .2));
-    cam.position.set(cur.p[0] + Math.cos(az) * Math.cos(el2) * d, y, cur.p[2] + Math.sin(az) * Math.cos(el2) * d); cam.lookAt(cur.p[0], cur.p[1] - (X.zone.clientHeight < 440 ? d * .11 : 0), cur.p[2]);   /* petit écran : la bulle de texte est en bas, on remonte la plante */ var near = Math.max(.004, vue === 'plante' ? Math.min(.3, d * .06) : d * .42);   /* de près, on coupe les rameaux qui passeraient devant */ if (Math.abs(near - cam.near) > near * .08) { cam.near = near; cam.updateProjectionMatrix(); }
+    var k = 1 - Math.exp(-dt * 5); dAz += (cAz - dAz) * k; dEl += (cEl - dEl) * k; az += dAz; el2 = Math.max(-.35, Math.min(1.45, el2 + dEl)); for (var i = 0; i < 3; i++) cur.p[i] += (cible.p[i] - cur.p[i]) * k; cur.d *= Math.pow(cible.d / cur.d, k); var portrait = Math.max(1, .92 / cam.aspect), d = cur.d * zoom * (vue === 'plante' ? portrait : Math.sqrt(portrait)), ve = vue === 'plante' ? [0, 0, 0] : F.bercement(cur.p), cp = [cur.p[0] + ve[0], cur.p[1] + ve[1], cur.p[2] + ve[2]], y = cp[1] + Math.sin(el2) * d; y = Math.max(y, Math.min(.05, d * .2));   /* de près, la caméra se balance avec la fleur */
+   
+    cam.position.set(cp[0] + Math.cos(az) * Math.cos(el2) * d, y, cp[2] + Math.sin(az) * Math.cos(el2) * d); cam.lookAt(cp[0], cp[1] - (X.zone.clientHeight < 440 ? d * .11 : 0), cp[2]);   /* petit écran : la bulle de texte est en bas, on remonte la plante */ var near = Math.max(.004, vue === 'plante' ? Math.min(.3, d * .06) : d * .42);   /* de près, on coupe les rameaux qui passeraient devant */ if (Math.abs(near - cam.near) > near * .08) { cam.near = near; cam.updateProjectionMatrix(); }
     F.maj(dt, cam); if (vuEtat++ % 20 === 0) dire(); return { centre: cur.p, distance: d, rayon: vue === 'plante' ? Math.max(.5, cur.d * .95) : Math.max(.35, d * 1.6), herbe: vue === 'plante' && F.etat().hauteur > .8 && id !== 'calanthe' };
   }
   function dire() {
     var e = F.etat(), f = K.fiche(id), petit = X.zone.clientHeight < 440 || X.zone.clientWidth < 480; if (age < .035) { X.info.textContent = f.nom + ' : une graine, montrée plus grosse qu\'en vrai. Touche « Faire pousser ».'; return; }
-    X.info.textContent = f.nom + ', ' + (e.hauteur < 1 ? Math.max(1, Math.round(e.hauteur * 100)) + ' cm' : nb(e.hauteur, 1) + ' m') + (e.feuilles > 2 && !petit ? ', ' + (e.feuilles > 200 ? Math.round(e.feuilles / 50) * 50 : e.feuilles) + ' feuilles calculées' : '') + (e.surface > .3 && !petit ? ', ' + Math.round((1 - e.pied) * 100) + ' % de la lumière retenue' : '') + '. ' + (age < .42 ? 'Trop jeune pour fleurir.' : K.phrase(id, mois)) + (petit ? '' : ' Glisse pour tourner, écarte deux doigts pour t\'approcher.');
+    X.info.textContent = f.nom + ', ' + (e.hauteur < 1 ? Math.max(1, Math.round(e.hauteur * 100)) + ' cm' : nb(e.hauteur, 1) + ' m') + (e.feuilles > 2 && !petit ? ', ' + (e.feuilles > 200 ? Math.round(e.feuilles / 50) * 50 : e.feuilles) + ' feuilles calculées' : '') + (e.surface > .3 && !petit ? ', ' + Math.round((1 - e.pied) * 100) + ' % de la lumière retenue' : '') + '. ' + (age < .42 ? 'Trop jeune pour fleurir.' : e.fleurs && f.floraison.indexOf(Math.floor(mois)) < 0 ? 'En ' + K.MOIS[Math.floor(mois) - 1] + ', il reste quelques fleurs.' : K.phrase(id, mois)) + (petit ? '' : ' Glisse pour tourner, écarte deux doigts pour t\'approcher.');
   }
   function fiche(b) { var d = $('fpDet'); d.open = !!b; if (b) { remplir(); $('panneau').scrollTop = d.offsetTop - $('panneau').offsetTop; } }
   function remplir() {
