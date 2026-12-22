@@ -828,3 +828,4 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .v2 .pf { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
 .v2 .pf img { position: absolute; top: -60px; height: auto; animation: pf-tombe linear forwards; opacity: 0; }
 @keyframes pf-tombe { 0% { opacity: 1; transform: translateY(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(105vh) rotate(var(--r)); } }
+.v2 .v2-apprendre { min-height: 100dvh; }
