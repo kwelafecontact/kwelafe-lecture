@@ -3,6 +3,7 @@
 // La progression vit sur l'appareil (kw-kreol-v3) ; elle rejoindra le compte avec les bases serveur.
 import { useEffect, useMemo, useState } from "react";
 import { gagneLetchis } from "./Jetons";
+import PluieFete from "./PluieFete";
 
 export type UniteKreol = { id: number; titre: string; emoji: string; couleur: string; mots: { kr: string; fr: string; source: string }[] };
 type Prog = Record<number, number>; // id d'unité -> étoiles (0 à 3)
@@ -81,12 +82,12 @@ export default function CheminKreol({ unites }: { unites: UniteKreol[] }) {
       </ol>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="kk-mascotte" src="/apprendre/mascotte/encourage.webp" alt="" width={88} height={88} />
-      {ouverte && <Lecon unite={ouverte} ferme={() => setOuverte(null)} gagne={() => gagneEtoile(ouverte)} />}
+      {ouverte && <Lecon unite={ouverte} finit={(prog[ouverte.id] || 0) === 2} ferme={() => setOuverte(null)} gagne={() => gagneEtoile(ouverte)} />}
     </>
   );
 }
 
-function Lecon({ unite, ferme, gagne }: { unite: UniteKreol; ferme: () => void; gagne: () => void }) {
+function Lecon({ unite, finit, ferme, gagne }: { unite: UniteKreol; finit: boolean; ferme: () => void; gagne: () => void }) {
   const [exos] = useState(() => fabriqueLecon(unite));
   const [n, setN] = useState(0);
   const [selG, setSelG] = useState<string | null>(null);
@@ -106,8 +107,9 @@ function Lecon({ unite, ferme, gagne }: { unite: UniteKreol; ferme: () => void; 
           <div className="kk-bravo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="kk-gros-img" src="/apprendre/mascotte/applaudit.webp" alt="" width={130} height={130} />
-            <h3>Zot lé for !</h3>
-            <p>Une étoile de plus sur « {unite.titre} ».</p>
+            {finit && <PluieFete />}
+            <h3>{finit ? "Unité finie, bravo !" : "Zot lé for !"}</h3>
+            <p>{finit ? `« ${unite.titre} » est à toi : 3 étoiles !` : `Une étoile de plus sur « ${unite.titre} ».`}</p>
             <div className="kk-gains"><span>+1 ⭐</span><span>+3 <img className="kw-letchi" src="/apprendre/letchi-ico.webp" alt="letchis" width={18} height={18} /></span></div>
             <button className="kk-valider" onClick={ferme}>Continuer</button>
           </div>

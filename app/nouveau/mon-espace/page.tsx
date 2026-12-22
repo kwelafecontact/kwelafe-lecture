@@ -48,7 +48,7 @@ export default async function MonEspace() {
           <small>{abonne ? "Abonnée à Kwélafé" : "Compte Kwélafé"}</small>
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <Link href="/compte" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)", padding: "9px 14px", minHeight: 0, fontSize: 13.5 }}>Mon compte</Link>
-            <Link href="/reglages" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)", padding: "9px 14px", minHeight: 0, fontSize: 13.5 }}>Réglages</Link>
+            <Link href="/nouveau/reglages" className="v2-bouton clair" style={{ border: "1px solid var(--v2-bord)", padding: "9px 14px", minHeight: 0, fontSize: 13.5 }}>Réglages</Link>
           </div>
         </div>
       </div>

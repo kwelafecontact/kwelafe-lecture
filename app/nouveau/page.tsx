@@ -49,7 +49,7 @@ export default async function AccueilV2() {
             <Link href="/nouveau" className="v2-imm-marque" aria-label="Kwélafé, accueil">Kwélafé</Link>
             <div className="v2-imm-actions">
               <Jetons solde={solde} serieServeur={serieServeur} />
-              <Link href="/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
+              <Link href="/nouveau/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
               <Link href="/nouveau/mon-espace" className="v2-imm-avatar" aria-label="Mon profil">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/pictos/avatars/avatar-paille-en-queue.webp" alt="" width={40} height={40} />

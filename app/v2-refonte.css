@@ -806,3 +806,25 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .v2 .v2-lecture::before { background-image: url(/kwelafe/fonds/lagon.webp); }
 .v2 .v2-apprendre::before { background-image: url(/kwelafe/fonds/foret.webp); }
 .v2 .v2-enfants-fond::before { background-image: url(/kwelafe/fonds/jardin.webp); opacity: .3; }
+
+/* Mon diksionèr */
+.v2 .dk { padding: var(--e3) var(--e3) var(--e4); }
+.v2 .dk-cherche { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 99px; background: #fffdf5; border: 2px solid #e4dac1; box-shadow: var(--v2-ombre); }
+.v2 .dk-cherche input { flex: 1; border: 0; background: none; font: 600 16px/1.2 inherit; outline: none; min-width: 0; }
+.v2 .dk-cherche button { border: 0; background: none; font-size: 16px; color: var(--v2-doux); cursor: pointer; }
+.v2 .dk-lettres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--e2); }
+.v2 .dk-lettres button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid #e4dac1; background: #fffdf5; font: 800 14px/1 inherit; color: #18432d; cursor: pointer; }
+.v2 .dk-lettres button.actif { background: #6949a0; border-color: #6949a0; color: #fff; }
+.v2 .dk-compte { font-size: 13.5px; color: var(--v2-doux); margin: var(--e2) 2px; }
+.v2 .dk-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.v2 .dk-liste li { background: #fffdf5; border: 1px solid #ece3cd; border-left: 4px solid #6949a0; border-radius: var(--r1); padding: 11px 14px; display: grid; gap: 2px; }
+.v2 .dk-liste b { font-family: var(--v2-titres, Georgia, serif); font-size: 18px; color: #18432d; }
+.v2 .dk-liste span { font-size: 15px; }
+.v2 .dk-liste small { font-size: 11.5px; color: var(--v2-doux); font-style: italic; }
+.v2 .dk-liste .dk-vide { border-left-color: #e8a200; color: var(--v2-doux); }
+.v2 .kw-reglages-v3 { padding-top: var(--e3); }
+
+/* Pluie de fête (unité finie) */
+.v2 .pf { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
+.v2 .pf img { position: absolute; top: -60px; height: auto; animation: pf-tombe linear forwards; opacity: 0; }
+@keyframes pf-tombe { 0% { opacity: 1; transform: translateY(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(105vh) rotate(var(--r)); } }

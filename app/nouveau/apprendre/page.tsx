@@ -37,6 +37,11 @@ export default async function PortailApprendre() {
           </div>
         </section>
 
+        <Link href="/nouveau/diksioner" className="v2-enfants-passerelle">
+          <div><small>KRÉOL ⇄ FRANÇAIS</small><strong>Mon diksionèr</strong><span>Cherche un mot, même sans réseau.</span></div>
+          <IcoV2 n="fleche" t={18} c="#18432d" />
+        </Link>
+
         <Link href="/nouveau/creole" className="v2-enfants-passerelle">
           <div><small>LA LANGUE DE L&apos;ÎLE</small><strong>Le portail du créole</strong><span>Des mots à écouter, des livres à lire.</span></div>
           <IcoV2 n="fleche" t={18} c="#18432d" />
