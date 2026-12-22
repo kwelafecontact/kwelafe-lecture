@@ -86,6 +86,19 @@ Module `kwelafe-fx-bestiaire-mer.js` (`KwFX_BESTIAIRE_MER`, option `bestiaire-me
 - La baleine ne mange pas à La Réunion : le labo ne la montre jamais en train de se nourrir. Aucun lieu précis pour les espèces protégées. Le fond est plus proche que dans la réalité, et les groupes sont plus petits : quelques dauphins au lieu d'une soixantaine.
 - Dix-huit sons fabriqués avec ElevenLabs, mesurés et **pas écoutés**. Le chant de la baleine et les sifflements sont inventés : ne pas s'en servir pour apprendre un chant ou reconnaître une espèce.
 
+## Le rat, la souris et le chat haret (22 décembre 2026, module terre 1.1)
+
+Trois animaux amenés par l'homme, ajoutés pour que les chasses de la chaîne de la vie soient complètes. Leur fiche le dit, sans en faire des méchants.
+
+- **Modèles** : `outils/bestiaire-blender/mammifere.py`, deux gabarits (rongeur, chat), huit robes et âges : rat gris ardoise, beige et jeune ; souris adulte et jeune ; chat noir, tigré et chaton. Robes du rat, de la souris et du chat noir relevées sur des photos prises à La Réunion ; la robe tigrée est dessinée sans photo de l'île (repère). Aucune photo n'est recopiée.
+- **Gestes du rat et de la souris** : manger dans leurs mains, toilette, se dresser, ronger, menace, bond, sommeil en boule.
+- **Gestes du chat** : marche, approche ventre à terre, affût, bond, assis, toilette, feuler, s'étirer, sommeil en rond.
+- **Moteur « surface » 1.1** : galop, bond, `marche.libre` (les pattes qu'un geste occupe suivent le geste, les autres restent au sol), `marche.deroule` (le talon se lève et l'épaule glisse : sans cela une patte presque droite ne couvre pas sa foulée). Rien ne change pour une fiche qui ne demande pas ces options.
+- **Sources** : Parc national, plan de conservation du Pétrel de Barau, Handbook of the Mammals of the World (rat), Animal Diversity Web, McGregor et al. 2015 (chasses filmées en Australie). Arrivée du chat : 17e siècle selon le Parc national, fin du 17e selon l'AVE2M. Date d'arrivée de la souris : aucune source trouvée.
+- **Repères** : vitesses de marche, toilette, s'étirer.
+- **Sons** : bruitages déjà présents dans le Bestiaire. Pas de cri de rat ni de voix de chat : ElevenLabs répondait par une erreur ce soir-là.
+- Le nouveau-né nu n'est pas modelé.
+
 ## Le merle Maurice (22 décembre 2026)
 
 Quatorzième oiseau, ajouté pour le labo Plantes : *Pycnonotus jocosus*, bulbul orphée. Modelé dans Blender (`outils/bestiaire-blender/avifaune.py`, `merle_maurice`) d'après neuf photos prises à La Réunion, créditées dans `references.json`. Sa fiche dit qu'il a été introduit depuis l'île Maurice en 1972, qu'il est envahissant et qu'il menace le merle péi. Trois gestes de plus : manger des fruits sur l'arbre, manger les fruits tombés, emporter une graine plus loin (`monde.semer`). Il prend des oisillons, d'après la SEOR : la fiche le dit, le labo ne le montre pas. Il n'a pas de voix : aucun son n'a été fabriqué pour lui. Aile, queue et attitude de la huppe sont des repères à valider.

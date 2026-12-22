@@ -1,9 +1,9 @@
 /*!
- * KwFX Bestiaire, sur l'écorce, sous les branches et au sol v1.0 (22 décembre 2026)
+ * KwFX Bestiaire, sur l'écorce, sous les branches et au sol v1.1 (22 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
- * Six animaux de La Réunion, à charger après kwelafe-fx-bestiaire.js : lézard vert de Bourbon, lézard vert de Manapany, petit molosse,
- * taphien, roussette noire, tangue. Deux façons de se déplacer s'ajoutent au vol, à la branche et à la nage :
+ * Neuf animaux de La Réunion, à charger après kwelafe-fx-bestiaire.js : lézard vert de Bourbon, lézard vert de Manapany, petit molosse,
+ * taphien, roussette noire, tangue ; v1.1 : rat, souris et chat retourné à l'état sauvage (galop, bond, mains libres, chasse à l'affût). Deux façons de se déplacer s'ajoutent au vol, à la branche et à la nage :
  *   « surface » : quatre pattes sur n'importe quel support (tronc, branche, mur, sol) ; le corps suit la peau du support, chaque pied à
  *                 l'appui est un point fixe, même tête en bas ;
  *   « chiro »   : chauve-souris, suspendue ou plaquée tête en bas, qui se laisse tomber pour s'envoler et se retourne pour se poser.
@@ -13,6 +13,7 @@
  *   M.support = B.terre.troncs([{ pts: [[x, y, z]...], r: [rayon...], parent: 0 }]) ou B.terre.sol(hauteurSol)
  *   M.lieux { fleur, seve, fruit, soleil, ponte, mousse : [{ p: [x, y, z], n: [x, y, z], c: chaîne }] }
  *   M.gites [{ p, n, genre: 'ecorce' | 'branche' | 'fissure', c }] ; M.fruits [{ p, prendre(), rendre() }] ; M.lampe [x, y, z]
+ *   M.miette(r) petit morceau tenu dans les mains ; M.cachees = [animaux rentrés au trou] ; une proie du chat est un animal : a.cible, a.surChasse(quoi)
  *   M.insecte(p) ; M.petite(x, z) ; M.butineuse(lieu) ; M.goyaves [[x, z]] ; M.terrier [x, z, cap] ; M.surface hauteur de l'eau
  */
 (function (global) {
@@ -51,7 +52,7 @@
       outils(); var f = s.fiche.marche, S = s.monde.support, d = o.position || [0, 0, 0]; s.mode = 'surface'; s.quat = new (T().Quaternion)(); s.c = d[3] || 0; s.S = { p: V(), n: V() }; S.proj(Va(d), s.c, s.S); s.n = s.S.n.clone(); s.dv = V(0, S.sol ? 0 : 1, S.sol ? 1 : 0); s.dv.addScaledVector(s.n, -s.dv.dot(s.n)).normalize(); s.g = s.S.p.clone(); s.allure = 0; s.vBut = 0; s.ph = s.r(); s.but = null; s.actif = false; s.gueuleT = 0; s.saut = null; s.haut = f.haut * s.k;
       // place des pieds relevée sur le geste « repos »
       s.melanger({ repos: 1 }, 1e-4, 1); s.mixer.update(0); s.objet.quaternion.identity(); s.objet.position.set(0, 0, 0); s.objet.scale.setScalar(1); s.objet.updateMatrixWorld(true);
-      s.pieds = PATTES.map(function (q) { var b = s.os[q[0] + '_pied_' + q[1]], a = posM(b, V()), w = rotM(b, new (T().Quaternion)()); return { n: q[0], c: q[1], ph: q[2], r0: a, q: w, dy: a.y + s.haut, a: null, na: V(0, 1, 0), lv: 0, vol: null }; }); s.objet.scale.setScalar(s.taille); SURFACE.placer(s, 1); s.pieds.forEach(function (p) { SURFACE.cible(s, p, 0, p.a = V(), p.na); });
+      s.pieds = PATTES.map(function (q) { var b = s.os[q[0] + '_pied_' + q[1]], a = posM(b, V()), w = rotM(b, new (T().Quaternion)()); return { n: q[0], c: q[1], ph: q[2], r0: a, q: w, dy: a.y + s.haut, or: s.os[q[0] + '_doigts_' + q[1]] ? posM(s.os[q[0] + '_doigts_' + q[1]], V()).sub(a) : null, a: null, na: V(0, 1, 0), lv: 0, vol: null }; }); s.objet.scale.setScalar(s.taille); SURFACE.placer(s, 1); s.pieds.forEach(function (p) { SURFACE.cible(s, p, 0, p.a = V(), p.na); });
     },
     placer: function (s, dt) { var k = dt >= 1 ? 1 : 1 - Math.pow(.5, dt / .06); base(s.dv, s.n, qa); s.quat.slerp(qa, k); s.p.copy(s.g).addScaledVector(s.n, s.haut * s.taille + (s.leve || 0)); s.cap = Math.atan2(s.dv.x, s.dv.z); s.tangage = Math.asin(borne(s.dv.y, -1, 1)); },
     /* où doit tomber ce pied : sa place sous le corps, poussée vers l'avant d'une demi-foulée, puis plaquée sur le support */
@@ -71,24 +72,31 @@
       S.proj(s.g, s.c, s.S); s.g.copy(s.S.p); var kn = 1 - Math.pow(.5, dt / .05); s.n.lerp(s.S.n, kn).normalize(); s.dv.addScaledVector(s.n, -s.dv.dot(s.n)).normalize(); s.v.copy(s.dv).multiplyScalar(s.allure); s.actif = s.allure > .01 * vm;
       SURFACE.placer(s, dt); if (s.saut) { if (s.neufC) { s.saut.sub(s.p); s.neufC = false; } s.saut.multiplyScalar(Math.pow(.5, dt / .11)); if (s.saut.lengthSq() < 1e-8) s.saut = null; else s.p.add(s.saut); }          // d'une branche à l'autre, le corps passe sans saut
       // pas
-      var fo = f.foulee * k * (.62 + .38 * borne(s.allure / vm, 0, 1.6)), ca = s.allure / fo, tourne = Math.abs(s.lac) > .4 && ca < .3; s.ph = (s.ph + ca * dt) % 1; var enVol = s.pieds.filter(function (p) { return p.vol; }).length;
+      s.gal = f.galop && s.clips.galop ? vers(s.gal || 0, s.allure > vm * f.galop[0] ? 1 : 0, .05, dt) : 0; var DV = mel(DU, .36, s.gal), fo = f.foulee * k * (.62 + .38 * borne(s.allure / vm, 0, 1.6)) * (s.gal > .5 ? f.galop[1] : 1), ca = s.allure / fo, tourne = Math.abs(s.lac) > .4 && ca < .3; s.ph = (s.ph + ca * dt) % 1; var enVol = s.pieds.filter(function (p) { return p.vol; }).length;
       s.pieds.forEach(function (p) {
-        var u = (s.ph + p.ph) % 1; if (!p.vol) {
-          p.lv = 0; SURFACE.cible(s, p, 0, z4b, n4b); var loin = p.a.distanceTo(z4b); if ((ca > .15 && u >= DU && u < .97) || ((ca <= .15 || tourne) && loin > .16 * fo + .0006 && enVol < 2) || loin > fo * .75 || (p.err > .0015 * k && enVol < 2)) { p.vol = { t: 0, d: ca > .15 ? borne((1 - DU) / ca * (1 - (u >= DU ? (u - DU) / (1 - DU) * .8 : 0)), .035, .30) : f.pas || .10, de: p.a.clone(), nd: p.na.clone() }; enVol++; }
+        var u = (s.ph + (s.gal > .5 ? (p.n === 'av' ? (p.c === 'G' ? 0 : .08) : (p.c === 'G' ? .50 : .58)) : p.ph)) % 1; if (!p.vol) {
+          p.lv = 0; SURFACE.cible(s, p, 0, z4b, n4b); var loin = p.a.distanceTo(z4b); if ((ca > .15 && u >= DV && u < .97) || ((ca <= .15 || tourne) && loin > .16 * fo + .0006 && enVol < 2) || loin > fo * .75 || (p.err > .0015 * k && enVol < 2) || (f.deroule && p.err > .006 * k)) { p.vol = { t: 0, d: ca > .15 ? borne((1 - DV) / ca * (1 - (u >= DV ? (u - DV) / (1 - DV) * .8 : 0)), .035, .30) : f.pas || .10, de: p.a.clone(), nd: p.na.clone() }; enVol++; }
         }
-        if (p.vol) { p.vol.t += dt; var z = borne(p.vol.t / p.vol.d, 0, 1); SURFACE.cible(s, p, Math.min(ca > .15 ? fo * DU * .5 : 0, fo * .4), z4b, n4b); var e = lisse(0, 1, z); p.a.copy(p.vol.de).lerp(z4b, e); p.na.copy(p.vol.nd).lerp(n4b, e).normalize(); p.lv = f.levee * k * Math.sin(PI * z); if (z >= 1) { p.vol = null; p.lv = 0; p.a.copy(z4b); p.na.copy(n4b); } }
+        if (p.vol) { p.vol.t += dt; var z = borne(p.vol.t / p.vol.d, 0, 1); SURFACE.cible(s, p, Math.min(ca > .15 ? fo * DV * .5 : 0, fo * .4), z4b, n4b); var e = lisse(0, 1, z); p.a.copy(p.vol.de).lerp(z4b, e); p.na.copy(p.vol.nd).lerp(n4b, e).normalize(); p.lv = f.levee * k * Math.sin(PI * z); if (z >= 1) { p.vol = null; p.lv = 0; p.a.copy(z4b); p.na.copy(n4b); } }
       });
-      var m = borne(ca / .8, 0, 1), po = s.sommeil ? 'dormir' : s.posture && s.clips[s.posture] ? s.posture : 'repos'; w.marche = m; w[po] = (w[po] || 0) + 1 - m; if (s.geste) { var g = s.geste, zz = Math.max(.001, Math.min(1, g.t / .10, (g.d - g.t) / .14)); for (var n in w) w[n] *= 1 - zz; w[g.n] = (w[g.n] || 0) + zz; }
-      var A = s.action('marche'); A.timeScale = 0; A.time = s.ph * A.getClip().duration; s.melanger(w, .05, dt);
+      var m = borne(ca / .8, 0, 1), po = s.sommeil ? 'dormir' : s.posture && s.clips[s.posture] ? s.posture : 'repos'; var pasN = s.pasDe && s.clips[s.pasDe] ? s.pasDe : 'marche'; if (s.gal) { w.galop = m * s.gal; } w[pasN] = m * (1 - s.gal); w[po] = (w[po] || 0) + 1 - m; if (s.geste) { var g = s.geste, zz = Math.max(.001, Math.min(1, g.t / .10, (g.d - g.t) / .14)); for (var n in w) w[n] *= 1 - zz; w[g.n] = (w[g.n] || 0) + zz; }
+      ['marche', pasN, s.gal ? 'galop' : pasN].forEach(function (n) { var A = s.action(n); A.timeScale = 0; A.time = s.ph * A.getClip().duration; }); s.melanger(w, .05, dt);
     },
     finir: function (s, dt) {
+      /* les pattes qu'un geste occupe (manger dans ses mains, se laver, bondir, dormir en boule) suivent le geste, pas le sol : fiche.marche.libre = { geste: ['av', 'ar_G'...] } */
+      var LB = s.fiche.marche.libre, tw = 0, lb = null; if (LB) { lb = {}; for (var kn in s.poids) { tw += s.poids[kn]; if (LB[kn] && s.poids[kn]) LB[kn].forEach(function (x) { lb[x] = (lb[x] || 0) + s.poids[kn]; }); } }
       s.erreurPied = 0; if (s.niveau !== 'loin') s.pieds.forEach(function (p) {          // le pied à l'appui ne bouge pas : c'est le corps qui passe
-        z3.copy(p.a).addScaledVector(p.na, (p.dy + p.lv / s.taille) * s.taille); if (s.saut) z3.add(s.saut); z1.copy(s.dv).addScaledVector(p.na, -s.dv.dot(p.na)); if (z1.lengthSq() < 1e-6) return; z1.normalize(); base(z1, p.na, qb); qb.multiply(p.q); var b = z3.clone(), q = qb.clone(), e = X.ik(s.os[p.n + '_sup_' + p.c], s.os[p.n + '_inf_' + p.c], s.os[p.n + '_pied_' + p.c], b, q); p.err = p.vol ? 0 : e; if (!p.vol) s.erreurPied = Math.max(s.erreurPied, e); p.monde = (p.monde || V()).copy(b);
+        z3.copy(p.a).addScaledVector(p.na, (p.dy + p.lv / s.taille) * s.taille); if (s.saut) z3.add(s.saut); z1.copy(s.dv).addScaledVector(p.na, -s.dv.dot(p.na)); if (z1.lengthSq() < 1e-6) return; z1.normalize(); base(z1, p.na, qb); qb.multiply(p.q); var b = z3.clone(), q = qb.clone(), li = lb && tw ? ((lb[p.n] || 0) + (lb[p.n + '_' + p.c] || 0)) / tw : 0; if (li > .002) { if (li > .998) { p.err = 0; p.monde = posM(s.os[p.n + '_pied_' + p.c], p.monde || V()); return; } b.lerp(posM(s.os[p.n + '_pied_' + p.c], z1), li); q.slerp(rotM(s.os[p.n + '_pied_' + p.c], qa), li); } var S_ = s.os[p.n + '_sup_' + p.c], F_ = s.os[p.n + '_pied_' + p.c], de = s.fiche.marche.deroule, an = 0; if (de && li < .5) {          // le talon se lève quand le pied reste derrière, et l'épaule glisse : une patte presque droite atteint ainsi toute sa foulée
+          S_.position.copy(s.repos[S_.name].p); S_.updateMatrixWorld(true); posM(S_, z2); base(z1, p.na, qa); if (!p.vol) an = de[0] * borne(-(z3.copy(b).sub(z2).dot(s.dv) - (p.n === 'av' ? .010 : 0) * k0(s)) / (.10 * k0(s)), 0, 1); if (p.or && an > .01) { z4b.copy(p.or).multiplyScalar(s.taille).applyQuaternion(qa); n4b.crossVectors(p.na, z1).normalize(); qa.setFromAxisAngle(n4b, an); b.add(z4b).sub(z4b.applyQuaternion(qa)); q.premultiply(qa); }
+          var Lm = (s.os[p.n + '_inf_' + p.c].position.length() + F_.position.length()) * s.taille * .985, ex = z3.copy(b).sub(z2).length() - Lm; if (ex > 0) { z3.normalize().multiplyScalar(Math.min(ex * 1.05, de[1] * k0(s))); z2.add(z3); S_.parent.worldToLocal(z2); S_.position.copy(z2); S_.updateMatrixWorld(true); }
+        }
+        var e = X.ik(S_, s.os[p.n + '_inf_' + p.c], F_, b, q); if (an > .01) tournerMonde(s.os[p.n + '_doigts_' + p.c], qa.setFromAxisAngle(n4b.crossVectors(p.na, z1).normalize(), -an)); p.err = p.vol || li > .002 ? 0 : e; if (!p.vol && li < .002) s.erreurPied = Math.max(s.erreurPied, e); p.monde = (p.monde || V()).copy(b);
       });
       var but = s.geste || s.sommeil ? null : s.regardBut; s.tete(['cou', 'tete'], but, s.fiche.marche.cou || [.8, .5], s.fiche.marche.regard || .05, dt, 0);
       if (s.tient && !s.tient.mangee) { posM(s.os.tete, z1); rotM(s.os.tete, qa); s.tient.p.copy(z1).add(z2.set(0, -.10, 1).applyQuaternion(qa).multiplyScalar(s.fiche.marche.bouche * s.k)); }
     }
   };
+  function k0(s) { return s.k * s.taille; }
   var z4b = null, n4b = null; var _creer = SURFACE.creer; SURFACE.creer = function (s, o) { z4b = z4b || V(); n4b = n4b || V(); _creer(s, o); };
 
   /* ============================================================ moteur « chiro » */
@@ -155,7 +163,7 @@
   function lache(s) { if (s.tient) { s.tient.mangee = true; s.tient = null; } }
   function calme(s) { halte(s); s.posture = null; s.sommeil = false; s.regardBut = null; lache(s); s.leve = 0; }
   function coup(s, dt, r) { if (!s.regardBut || s.r() < dt * .8) { base(s.dv || V(0, 0, 1), s.n || V(0, 1, 0), qa); s.regardBut = s.p.clone().add(V((s.r() - .5) * r, s.r() * r * .3, r * .5 + s.r() * r).applyQuaternion(qa)); } }
-  function surTronc(s, tirage) { var S = s.monde.support; if (S.sol) { var z = s.monde.zone, a = s.r() * 6.283, d = z.r * Math.sqrt(s.r()) * (tirage || 1), x = z.c[0] + Math.sin(a) * d, y = z.c[1] + Math.cos(a) * d; return { p: V(x, s.monde.hauteurSol(x, y), y), c: 0 }; } var c = s.r() < .7 ? 0 : Math.floor(s.r() * S.troncs.length), C0 = S.troncs[c], lim = s.monde.bande || [.25, .9], u = C0.L * (c ? au(s, .25, .85) : au(s, lim[0], lim[1])), A = S.axe(c, u, { p: V(), t: V(), r: 0 }), n = V(s.r() - .5, s.r() - .5, s.r() - .1); n.addScaledVector(A.t, -n.dot(A.t)).normalize(); return { p: A.p.clone().addScaledVector(n, A.r), c: c }; }
+  function surTronc(s, tirage) { var S = s.monde.support; if (S.sol) { var z = s.monde.zone, a = s.r() * 6.283, d = z.r * (s.fiche.champ || 1) * Math.sqrt(s.r()) * (tirage || 1), x = z.c[0] + Math.sin(a) * d, y = z.c[1] + Math.cos(a) * d; return { p: V(x, s.monde.hauteurSol(x, y), y), c: 0 }; } var c = s.r() < .7 ? 0 : Math.floor(s.r() * S.troncs.length), C0 = S.troncs[c], lim = s.monde.bande || [.25, .9], u = C0.L * (c ? au(s, .25, .85) : au(s, lim[0], lim[1])), A = S.axe(c, u, { p: V(), t: V(), r: 0 }), n = V(s.r() - .5, s.r() - .5, s.r() - .1); n.addScaledVector(A.t, -n.dot(A.t)).normalize(); return { p: A.p.clone().addScaledVector(n, A.r), c: c }; }
   function puis(o) { var d = o.debut; o.debut = function (s) { calme(s); if (d) d(s); }; o.fin = calme; return o; }
   /* petits trajets par à-coups : il file, s'arrête net, regarde, repart */
   function trajets(o) {
@@ -216,15 +224,62 @@
     gratter: puis({ debut: function (s) { s.et = { n: 0 }; }, tick: function (s) { if (s.geste) return 0; if (s.et.n > 1) return 1; s.jouer('gratter'); s.et.n++; return 0; } }),
     /* les petits rayés suivent la mère, l'un derrière l'autre */
     file: puis({ debut: function (s) { s.et = { t: 0 }; }, tick: function (s, dt) {
-      var e = s.et, L = s.monde.animaux.filter(function (a) { return a.fiche.id === 'tangue'; }), mere = L.find(function (a) { return a.variante.id !== 'jeune'; }) || L[0]; e.t += dt; if (e.t > 40) return 1;
+      var e = s.et, L = s.monde.animaux.filter(function (a) { return a.fiche.id === s.fiche.id; }), mere = L.find(function (a) { return a.variante.id !== 'jeune'; }) || L[0]; e.t += dt; if (e.t > 40) return 1;
       if (s === mere) { if (!e.w || Math.hypot(e.w.p.x - s.p.x, e.w.p.z - s.p.z) < .2) { e.w = surTronc(s, .75); } va(s, e.w.p, 0, .55, .05); s.fonce = true; s.trace = s.trace || []; var q = s.trace[0]; if (!q || q.distanceTo(s.g) > .02) { s.trace.unshift(s.g.clone()); if (s.trace.length > 400) s.trace.pop(); } if (!s.geste) s.regardBut = null; return 0; }
-      var petits = L.filter(function (a) { return a !== mere; }), i = petits.indexOf(s), D = mere.fiche.encombrement * mere.k * .62 + .09 + i * .135, tr = mere.trace || [], n = Math.min(tr.length - 1, Math.round(D / .02)); if (n < 4) { va(s, mere.g, 0, .9, .3); s.fonce = true; return 0; } var p = tr[n], d = s.g.distanceTo(p), devant = tr[Math.max(0, n - 4)]; s.but = d > .05 ? p : devant; s.butC = 0; s.fonce = true; s.vBut = borne(mere.allure / (s.fiche.marche.vitesse * s.k) + (d > .05 ? d * 7 : -.05), 0, 3); return 0;
+      var petits = L.filter(function (a) { return a !== mere; }), i = petits.indexOf(s), D = mere.fiche.encombrement * mere.k * .62 + (s.fiche.file || [.09, .135])[0] + i * (s.fiche.file || [.09, .135])[1], tr = mere.trace || [], n = Math.min(tr.length - 1, Math.round(D / .02)); if (n < 4) { va(s, mere.g, 0, .9, .3); s.fonce = true; return 0; } var p = tr[n], d = s.g.distanceTo(p), devant = tr[Math.max(0, n - 4)]; s.but = d > .05 ? p : devant; s.butC = 0; s.fonce = true; s.vBut = borne(mere.allure / (s.fiche.marche.vitesse * s.k) + (d > .05 ? d * 7 : -.05), 0, 3); return 0;
     }, fin: calme }),
     dormir: puis({ debut: function (s) { s.et = { t: 0 }; }, tick: function (s, dt) { var e = s.et, g = s.monde.terrier; if (g && !e.la) { e.t += dt; if (va(s, V(g[0], s.monde.hauteurSol(g[0], g[1]), g[1]), 0, .9, .12) || Math.hypot(g[0] - s.p.x, g[1] - s.p.z) < .12 || e.t > 25) { e.la = 1; halte(s); s.face = V(Math.sin(g[2] || 0), 0, Math.cos(g[2] || 0)); } return 0; } s.sommeil = true; return 0; } }),
     inquiet: puis({ debut: function (s) { s.et = { t: 0 }; }, tick: function (s, dt) { s.et.t += dt; s.posture = 'inquiet'; return s.et.t > 4 ? 1 : 0; } }),
     marche: trajets({ n: [2, 4], pause: [.4, 1.4], v: [.8, 1.1], geste: 'fouiller', chance: .3 })
   };
   Q.tangue = [['gueule', function (s) { return s.courant === 'gueule' || (s.visD < .75 && s.besoins.peur > .5 && !(s.montreT > s.t) && (s.montreT = s.t + 14)); }], peur(.55), ['dormir', function (s) { return !s.nuit && !s.reveil; }], ['ver', function (s) { return s.courant === 'ver' || (s.besoins.faim > .6 && !(s.repu > s.t)); }], ['goyave', function (s) { return s.courant === 'goyave' || (s.besoins.faim > .45 && s.monde.goyaves && s.r() < .01); }], envie('gratter', .92), ['fouiller', function (s) { return s.courant === 'fouiller' || s.r() < .02; }], ['marche', function () { return true; }]];
+
+  /* ============================================================ le rat, la souris et le chat retourné à l'état sauvage */
+  function loinDe(s, v) { return (s.monde.couverts || [[s.p.x * 2 - v.x, s.p.z * 2 - v.z]]).slice().sort(function (a, b) { return (Math.hypot(a[0] - s.p.x, a[1] - s.p.z) - .9 * Math.hypot(a[0] - v.x, a[1] - v.z)) - (Math.hypot(b[0] - s.p.x, b[1] - s.p.z) - .9 * Math.hypot(b[0] - v.x, b[1] - v.z)); })[0]; }
+  function mains(s, o) { return posM(s.os.av_pied_G, o || V()).add(posM(s.os.av_pied_D, z1)).multiplyScalar(.5); }
+  function gestes(n, fois, src) { return puis({ debut: function (s) { s.et = { n: 0 }; if (src) src(s); }, tick: function (s) { if (s.geste) return 0; if (s.et.n >= fois) return 1; s.jouer(n, au(s, .92, 1.08)); s.et.n++; return 0; } }); }
+  var RONGE = {
+    fuite: puis({ debut: function (s) { var v = s.menaceur ? s.menaceur.p : s.monde.visiteur ? s.monde.visiteur.p : s.p.clone().add(V(0, 0, 1)), l = s.monde.trou && s.rentre ? s.monde.trou : loinDe(s, v); s.et = { t: 0, b: V(l[0], 0, l[1]) }; }, tick: function (s, dt) { var e = s.et; e.t += dt; s.fonce = true; e.b.y = s.g.y; if (!e.la) { if (va(s, e.b, 0, s.fiche.marche.fuite || 5, .05) || e.t > 6) { e.la = 1; halte(s); s.abrite = true; if (s.surFuite) s.surFuite(); } return 0; } return e.t > 4 && s.besoins.peur < .2 ? 1 : 0; }, }),
+    dormir: C.tangue.dormir, toilette: gestes('toilette', 3), sentir: gestes('dresser', 2), ronger: gestes('ronger', 3), menace: gestes('menace', 2, function (s) { var q = s.menaceur || s.monde.visiteur; if (q) s.face = q.p.clone().sub(s.p); }),
+    /* il s'assied et tourne sa nourriture entre ses mains */
+    grignoter: puis({ debut: function (s) { C.tangue.goyave.debut(s); }, tick: function (s, dt) {
+      var e = s.et; if (e.m) { mains(s, e.m.p); e.m.p.y += .002 * s.k; if (e.m.maj) e.m.maj(); if (s.geste) return 0; if (++e.n > 2) { e.m.oter(); e.m = null; s.besoins.faim = Math.max(0, s.besoins.faim - .4); return 1; } s.jouer('manger'); return 0; }
+      if (!e.g) return 2; e.t += dt; if (e.t > 40) return 2; var P = V(e.g[0], s.g.y, e.g[1]), b = s.fiche.marche.bouche * s.k + (s.fiche.recul || 0), d = Math.hypot(P.x - s.g.x, P.z - s.g.z); if (!e.la) { s.regardBut = P; if (d < b * 1.15 && Math.abs(s.erC) < .4) { halte(s); s.regardBut = null; e.la = 1; s.jouer('ronger'); } else va(s, P, 0, d > .3 ? 1.1 : .5); return 0; } if (s.geste) return 0; s.jouer('manger'); e.n = 0; e.m = s.monde.miette ? s.monde.miette(.0048 * s.fiche.marche.haut / .0405 * s.k) : { p: V(), oter: function () {} }; return 0;
+    }, fin: function (s) { if (s.et && s.et.m) { s.et.m.oter(); s.et.m = null; } } }),
+    /* trop gros pour être mangé ici : il l'emporte dans sa cachette */
+    cachette: puis({ debut: function (s) { C.tangue.goyave.debut(s); }, tick: function (s, dt) {
+      var e = s.et, T0 = s.monde.terrier; if (!e.g || !T0 || !e.g.prendre) return 2; e.t += dt; if (e.t > 45) return 2; if (!e.la) { var P = V(e.g[0], s.g.y, e.g[1]), b = s.fiche.marche.bouche * s.k + (s.fiche.recul || 0), d = Math.hypot(P.x - s.g.x, P.z - s.g.z); s.regardBut = P; if (d < b * 1.1 && Math.abs(s.erC) < .4) { halte(s); s.regardBut = null; e.la = 1; s.tient = e.g.prendre(); } else va(s, P, 0, d > .3 ? 1.1 : .5); return 0; }
+      var h = V(T0[0], s.g.y, T0[1]); if (va(s, h, 0, .75, .10) || Math.hypot(h.x - s.g.x, h.z - s.g.z) < .10) { s.tient = null; e.g.manger(); s.besoins.faim = Math.max(0, s.besoins.faim - .3); return 1; } return 0;
+    }, fin: function (s) { if (s.tient && s.et && s.et.g) { s.tient = null; s.et.g.manger(); } calme(s); } }),
+    marche: trajets({ n: [3, 6], pause: [.3, 1.6], v: [.8, 1.5], geste: 'dresser', chance: .22 })
+  };
+  var TETE = [['fuite', function (s) { return s.besoins.peur > .5 || s.vuChat || (s.courant === 'fuite' && s.besoins.peur > .15); }], ['dormir', function (s) { return !s.nuit && !s.reveil; }], ['grignoter', function (s) { return s.courant === 'grignoter' || (s.besoins.faim > .55 && !(s.repu > s.t)); }], envie('toilette', .88), ['sentir', function (s) { return s.courant === 'sentir' || s.r() < .0015; }], ['marche', function () { return true; }]];
+  C.rat = Object.assign({}, RONGE); Q.rat = [['menace', function (s) { return s.courant === 'menace' || (s.visD < .45 && s.besoins.peur > .5 && !(s.montreT > s.t) && (s.montreT = s.t + 16)); }]].concat(TETE);
+  C.souris = Object.assign({}, RONGE, {
+    /* elle ne s'éloigne guère de son trou : un aller et retour, jamais loin */
+    trou: puis({ debut: function (s) { s.et = { n: 0, a: 0 }; }, tick: function (s, dt) { var e = s.et, h = s.monde.terrier; if (!h) return 2; e.a -= dt; if (e.a > 0 || s.geste) return 0; if (!e.w) { if (e.n > 3) return 1; var a = s.r() * 6.283, d = au(s, .25, .6); e.w = e.n % 2 ? V(h[0] + Math.sin(h[2]) * .06, 0, h[1] + Math.cos(h[2]) * .06) : V(h[0] + Math.sin(h[2] + (a - 3.14) * .3) * d, 0, h[1] + Math.cos(h[2] + (a - 3.14) * .3) * d); e.n++; e.tt = 0; } e.w.y = s.g.y; e.tt += dt; if (va(s, e.w, 0, 1.6, .02) || e.tt > 6) { halte(s); e.w = null; e.a = au(s, .3, 1); if (e.n % 2) s.jouer('dresser'); } return 0; } })
+  }); Q.souris = TETE;
+  /* le chat : ronde lente ; il voit la proie, s'approche ventre à terre, se tapit, bondit. Réussir ou non n'est pas décidé ici : a.issue() le dit, sinon la proie s'échappe. */
+  function proieDe(s) { return s.cible || s.monde.animaux.filter(function (a) { return /^(rat|souris)$/.test(a.fiche.id) && !a.abrite; }).sort(function (a, b) { return a.p.distanceTo(s.p) - b.p.distanceTo(s.p); })[0]; }
+  C.chat = {
+    fuite: puis({ debut: function (s) { var v = s.monde.visiteur ? s.monde.visiteur.p : s.p.clone().add(V(0, 0, 1)), d = s.p.clone().sub(v).setY(0).normalize(); s.et = { t: 0, b: s.p.clone().addScaledVector(d, 3.2) }; }, tick: function (s, dt) { var e = s.et; e.t += dt; s.fonce = true; if (!e.la) { e.b.y = s.g.y; if (va(s, e.b, 0, 4, .3) || e.t > 6) { e.la = 1; halte(s); s.posture = 'affut'; } return 0; } if (s.monde.visiteur) s.regardBut = s.monde.visiteur.p; return e.t > 5 && s.besoins.peur < .2 ? 1 : 0; } }),
+    feuler: gestes('feuler', 2, function (s) { if (s.monde.visiteur) s.face = s.monde.visiteur.p.clone().sub(s.p); }), etirer: gestes('etirer', 1), toilette: gestes('toilette', 2, function (s) { s.posture = 'assis'; }),
+    dormir: puis({ debut: function (s) { s.et = { t: 0 }; }, tick: function (s, dt) { var e = s.et, g = s.monde.repaire; e.t += dt; if (g && !e.la) { if (va(s, V(g[0], s.g.y, g[1]), 0, .9, .10) || e.t > 14) { e.la = 1; halte(s); } return 0; } s.sommeil = true; return 0; } }),
+    assis: puis({ debut: function (s) { s.et = { t: 0, a: 0 }; }, tick: function (s, dt) { var e = s.et; e.t += dt; s.posture = 'assis'; coup(s, dt * .5, 2); return e.t > 14 ? 1 : 0; } }),
+    file: C.tangue.file, ronde: trajets({ n: [3, 5], pause: [.6, 2.4], v: [.8, 1.05] }),
+    chasse: puis({ debut: function (s) { var q = proieDe(s); s.et = { ph: 0, t: 0, q: q, a: 0 }; s.appris = 0; if (q) { q.menaceur = s; q.vuChat = false; } dit(s, 'approche'); }, tick: function (s, dt) {
+      var e = s.et, q = e.q; e.t += dt; if (!q || e.t > 60) return 2; z2.copy(q.p).sub(s.g).setY(0); var d = z2.length(), L = s.fiche.marche.bouche * s.k; if (e.ph < 4) s.regardBut = q.p;
+      if (e.ph < 2 && (q.vuChat || q.abrite)) { e.ph = 5; e.a = 1.6; halte(s); s.posture = 'affut'; dit(s, 'manquee'); return 0; }
+      if (e.ph === 0) { s.pasDe = 'approche'; s.posture = 'affut'; if (d < L * 4.2) { halte(s); s.face = z2.clone(); e.ph = 1; e.a = au(s, 2.2, 3.2); dit(s, 'affut'); } else va(s, q.p, 0, d > L * 8 ? .85 : .45); if (q.fiche.sens && d < (q.vue || 0)) { q.vuChat = true; } return 0; }
+      if (e.ph === 1) { s.face = z2.clone(); e.a -= dt; if (e.a > 0) return 0; e.ph = 2; e.de = s.g.clone(); e.ok = s.issue ? s.issue(s, q) : false; if (!e.ok) { if (q.demander) q.demander(null); q.vuChat = true; } if (e.ok) { q.fige = true; q.but = null; q.vBut = 0; } e.vers = s.g.clone().addScaledVector(z2.normalize(), Math.max(.05, d - L * .92)); e.v = 0; s.face = null; s.jouer('bond'); e.d = s.geste.d * .92; dit(s, 'bond'); return 0; }
+      if (e.ph === 2) { e.v += dt; var u = borne(e.v / e.d, 0, 1), h = lisse(.16, .86, u), sv = borne((u - .16) / .70, 0, 1); s.but = null; s.vBut = 0; s.g.x = mel(e.de.x, e.vers.x, h); s.g.z = mel(e.de.z, e.vers.z, h); s.leve = .20 * s.k * 4 * sv * (1 - sv); s.pieds.forEach(function (p) { p.vol = null; SURFACE.cible(s, p, 0, p.a, p.na); }); if (u >= 1) { s.leve = 0; e.ph = e.ok ? 3 : 5; e.a = e.ok ? 1.2 : 2.2; s.posture = 'affut'; if (e.ok) { q.prise = true; dit(s, 'prise'); } else dit(s, 'manquee'); } return 0; }
+      if (e.ph === 3) { e.a -= dt; if (e.a > 0) return 0; s.regardBut = null; s.posture = null; s.pasDe = null; e.ph = 4; var c = s.monde.repaire || [s.g.x + 2, s.g.z + 2]; e.w = V(c[0], s.g.y, c[1]); e.a = 6; return 0; }
+      if (e.ph === 4) { e.a -= dt; if (va(s, e.w, 0, 1, .15) || e.a < 0) { s.besoins.faim = .05; return 1; } return 0; }
+      s.regardBut = q.p; e.a -= dt; if (e.a > 0) return 0; if (!e.r) { e.r = 1; s.regardBut = null; s.posture = 'assis'; e.a = 3; return 0; } return 1;
+    }, fin: function (s) { s.pasDe = null; if (s.et && s.et.q) s.et.q.menaceur = null; calme(s); } })
+  };
+  function dit(s, x) { if (s.surChasse) s.surChasse(x); }
+  Q.chat = [['feuler', function (s) { return s.courant === 'feuler' || (s.visD < 1.3 && s.besoins.peur > .5 && !(s.montreT > s.t) && (s.montreT = s.t + 14)); }], peur(.55), ['dormir', function (s) { return !s.nuit && s.besoins.fatigue > .5 && !s.reveil; }], ['chasse', function (s) { return s.courant === 'chasse' || (s.besoins.faim > .6 && !(s.repu > s.t) && !!proieDe(s)); }], envie('toilette', .88), envie('assis', .8, 'fatigue'), ['ronde', function () { return true; }]];
 
   /* ============================================================ les chauves-souris */
   function giteLibre(s, genre) { var l = (s.monde.gites || []).filter(function (g) { return (!g.pris || g.pris === s) && (!genre || g.genre === genre); }); if (!l.length) return null; return l.sort(function (a, b) { return Va(a.p).distanceTo(s.p) - Va(b.p).distanceTo(s.p) + (a.rang || 0) - (b.rang || 0); })[0]; }
@@ -285,16 +340,18 @@
 
   /* sons : niveau, distance (m) où le son garde sa force, variation de hauteur */
   var G = { 'gecko-pas': [.16, .35, .18], 'gecko-leche': [.26, .3, .10], 'gecko-croque': [.34, .35, .10], 'gecko-cri': [.34, .4, .08], 'molosse-cri': [.40, 1.2, .08], 'molosse-aile': [.22, .7, .14], 'taphien-cri': [.42, 1.4, .06], 'taphien-aile': [.26, 1, .12], 'roussette-aile': [.44, 2.6, .08], 'roussette-cri': [.55, 3, .06], 'roussette-mange': [.42, 1.2, .10], 'tangue-fouille': [.42, 1.1, .12], 'tangue-souffle': [.50, 1.3, .06], 'tangue-mange': [.42, 1, .10], 'tangue-petits': [.36, 1.1, .08], sonar: [.34, 3, .02] }, F = {}; Object.keys(G).forEach(function (k) { F[k] = [k]; }); B.ajouterSons(F, G);
-  var API = { version: '1.0', especes: Object.keys(C), troncs: troncs, sol: sol, SURFACE: SURFACE, CHIRO: CHIRO };
+  var API = { version: '1.1', especes: Object.keys(C), troncs: troncs, sol: sol, SURFACE: SURFACE, CHIRO: CHIRO };
   var SAVOIR = {
-    sujet: 'lézards verts, chauves-souris et tangue de La Réunion vivants', version: '1.0', date: '2026-12-22', moduleNom: 'kwelafe-fx-bestiaire-terre.js',
-    resume: 'Marcher sur n\'importe quel support (tronc, branche, plafond, sol) avec des pieds qui ne glissent pas, et vivre la tête en bas : deux moteurs de déplacement pour KwFX_BESTIAIRE, et les façons de vivre de six animaux de La Réunion.',
+    sujet: 'lézards verts, chauves-souris, tangue, rat, souris et chat de La Réunion vivants', version: '1.1', date: '2026-12-22', moduleNom: 'kwelafe-fx-bestiaire-terre.js',
+    resume: 'Marcher sur n\'importe quel support (tronc, branche, plafond, sol) avec des pieds qui ne glissent pas, et vivre la tête en bas : deux moteurs de déplacement pour KwFX_BESTIAIRE, et les façons de vivre de neuf animaux de La Réunion.',
     types: [
       { id: 'surface', nom: 'Quatre pattes sur un support quelconque', regle: 'Le corps suit la peau du support ; chaque pied à l\'appui est un point fixe du support avec sa propre normale ; les pattes en diagonale se lèvent ensemble ; la colonne ondule avec le pas.' },
       { id: 'chaine', nom: 'Tronc et branches en chaînes', regle: 'Un tronc est une suite de points avec un rayon, relevée dans Blender ; pour passer du tronc à la branche, l\'animal vise le point d\'écorce qu\'ils ont en commun.' },
       { id: 'chiro', nom: 'Chauve-souris', regle: 'Elle se laisse tomber pour s\'envoler, se retourne dans le dernier tiers de l\'approche pour s\'accrocher, vole par crochets, et la tête reste presque droite dans le virage.' },
       { id: 'membrane', nom: 'Aile de peau', regle: 'Chaque point de la membrane suit les os voisins selon sa distance au bras, au flanc et au cinquième doigt ; repliée, les derniers segments se raccourcissent au lieu de se retourner.' },
-      { id: 'file', nom: 'Petits en file', regle: 'La mère laisse la suite de ses positions ; chaque petit suit cette trace à sa distance, pas la mère en ligne droite.' }
+      { id: 'file', nom: 'Petits en file', regle: 'La mère laisse la suite de ses positions ; chaque petit suit cette trace à sa distance, pas la mère en ligne droite.' },
+      { id: 'libre', nom: 'Mains libres', regle: 'Un geste dit quelles pattes il occupe (manger dans ses mains, se laver, bondir) : elles suivent le geste, les autres restent plantées au sol.' },
+      { id: 'affut', nom: 'Chasse à l\'affût', regle: 'Approche ventre à terre, arrêt tapi, arrière-train qui se dandine, bond en arc ; l\'issue vient d\'un calcul à part (KwFX_ECOSYSTEME.rencontre), et la proie prise disparaît sans image de blessure.' }
     ],
     regles: [
       'Un lézard avance par à-coups : il file, s\'arrête net, regarde, repart. Une vitesse constante fait jouet.',
@@ -302,7 +359,7 @@
       'Une chauve-souris de petite taille bat environ huit fois par seconde : la fréquence est calculée (Pennycuick 1996) et le dit.',
       'Le sonar est inaudible : si on le fait entendre, l\'écrire (« ralenti dix fois »).',
       'Espèce protégée ou recherchée : jamais de lieu précis, ni dans la fiche ni dans les crédits de photos.',
-      'Le tangue est introduit : le dire, comme ce qu\'il mange.'
+      'Le tangue, le rat, la souris et le chat ont été amenés par l\'homme : le dire, comme ce qu\'ils mangent, sans en faire des méchants.'
     ],
     pieges: [
       'Un but caché derrière le tronc donne une direction nulle : il faut décider de faire le tour.',
