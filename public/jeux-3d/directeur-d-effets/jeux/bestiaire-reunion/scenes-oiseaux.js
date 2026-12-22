@@ -129,3 +129,4 @@ export async function etang(X) {
     maj(dt, cam, e) { u.t.value += dt; u.vent.value = e.vent; E.kw.t.value += dt; E.kw.vent.value = e.vent; pc(dt, cam, e.pluie, e.vent); ge.maj(dt); }, liberer() { scene.remove(G); } };
 }
 Object.assign(SCENES, { foret, falaise, etang });
+export { emballer, bosse, sol, terrain, planter, lot, eau, grener, gerbes };

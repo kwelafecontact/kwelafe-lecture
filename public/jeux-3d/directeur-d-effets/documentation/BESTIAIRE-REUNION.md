@@ -41,7 +41,30 @@ Module `kwelafe-fx-bestiaire-oiseaux.js` (`KwFX_BESTIAIRE_OISEAUX`, option `best
 - Voix : fabriquées avec ElevenLabs d'après les mots des sources (« tec tec », « oaou », miaulement), sans mesure d'enregistrement, contrairement au papangue. **Ne pas s'en servir pour apprendre à reconnaître un chant.** Le cri du butor et les éclaboussures viennent de la sonothèque.
 - Seulement deux des formes de couleur du zoizo blanc sont modelées.
 
-Lots 3 (lézards verts, chauves-souris, tangue) et 4 (mer et rivière) : pas encore faits.
+## Le lot 3 : lézards verts, chauves-souris, tangue (version 1.3)
+
+Module `kwelafe-fx-bestiaire-terre.js` (`KwFX_BESTIAIRE_TERRE`, option `bestiaire-terre` du Cœur, à charger après `kwelafe-fx-bestiaire.js`), fiches `jeux/bestiaire-reunion/fiches-terre.js`, décors `scenes-terre.js`.
+
+| Animal | Variantes | Statut | Décor | Ce qu'il montre de lui |
+|---|---|---|---|---|
+| Lézard vert de Bourbon (*Phelsuma borbonica*) | mâle, femelle, jeune | endémique | tronc moussu | il lèche la sève et l'eau des mousses |
+| Lézard vert de Manapany (*Phelsuma inexpectata*) | mâle, femelle, jeune | endémique | vacoa du littoral | il prend le pollen des abeilles |
+| Petit molosse (*Mormopterus francoismoutoui*) | adulte | endémique | fissure et lampadaire | la sortie en flux au crépuscule |
+| Taphien (*Taphozous mauritianus*) | adulte | indigène | cocotier et lampadaire | il veille les yeux ouverts, plaqué au tronc |
+| Roussette noire (*Pteropus niger*) | adulte, jeune | indigène | manguier | elle presse le fruit et recrache les fibres |
+| Tangue (*Tenrec ecaudatus*) | mâle, femelle, jeune rayé | introduit | sous-bois | les petits en file derrière leur mère |
+
+- Treize modèles et un décor faits dans Blender (`outils/bestiaire-blender/gecko.py`, `chiro.py`, `tangue.py`, `poils.py`, `decor_terre.py`). Reconstruire un animal : `python3 fabriquer.py <module> <variante> <sortie> [blend]`, le décor : `python3 decor_terre.py <sortie> <blend>`, puis `node alleger.cjs <dossier>`.
+- Deux moteurs de plus. « Surface » : quatre pattes sur un tronc, une branche ou un sol, avec la pente et la courbure ; le pied à l'appui est un point fixe du support. Mesuré : moins de 1 % des images avec un pied à plus de 4 mm de son appui, 9,5 mm au plus. « Chiro » : départ en se laissant tomber, vol, retournement et accrochage tête en bas.
+- Mesures : plan national d'actions des geckos verts 2020-2029, Goodman et al. 2008, Barataud et Giosa 2013, Bonaccorso 2019, Aguillon et al. 2023, plan de conservation de la Roussette noire (2010). Deux désaccords gardés dans les fiches : l'envergure du petit molosse (20 cm dans le guide de la DEAL, 26 à 29 cm pour une espèce voisine au même avant-bras ; le modèle suit l'avant-bras) et celle du taphien (de 18 à 30 cm selon les sources).
+- **Battements d'ailes calculés (Pennycuick 1996), aucun relevé sur vidéo.** Aucune mesure trouvée pour la vitesse des lézards ni du tangue : repères.
+- Le tangue et une partie des comportements du taphien et de la roussette sont décrits hors de La Réunion ou sur une espèce voisine : la fiche le dit à chaque fois.
+- **Aucun lieu n'est donné** pour les geckos et les chauves-souris, ni dans les fiches ni dans les crédits de photos. Les décors sont inventés.
+- Le petit molosse dort avec des dormeuses posées une fois dans la fissure (24, 44 ou 70 selon la densité du décor) : elles ne pensent pas, et ne sont plus là la nuit. En vrai, un gîte peut en compter environ 100 000.
+- Le sonar est inaudible : dans le labo il est ralenti d'environ dix fois, et la fiche l'écrit.
+- Dix-sept sons fabriqués avec ElevenLabs, mesurés et **pas écoutés**.
+
+Lot 4 (mer et rivière) : pas encore fait.
 
 ## Le corps
 
@@ -91,7 +114,9 @@ oiseau.demander('chasse'); monde.bruit([x, y, z], 1);
 
 Pour un oiseau du lot 2, charger aussi `kwelafe-fx-bestiaire-oiseaux.js` et `fiches-oiseaux.js`, puis donner au monde ce qui lui sert : `perches[].genre` (branche, corniche, mur, berge, terrier), `insecte`, `petite`, `poisson`, `terres`, `eau`, `nenuphars`, `paroi` pour une falaise (liste complète en tête du module). Un comportement impossible dans le décor s'arrête tout seul.
 
-Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
+Pour un lézard, une chauve-souris ou le tangue, charger `kwelafe-fx-bestiaire-terre.js` et `fiches-terre.js`, puis donner au monde `support` (`KwFX_BESTIAIRE_TERRE.troncs([{ pts, r, parent }])` ou `.sol(hauteurSol)`), `lieux` pour les lézards, `gites`, `fruits`, `lampe` et `mare` pour les chauves-souris, `terrier`, `goyaves` et `petite` pour le tangue.
+
+Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`, `lezard-bourbon`, `lezard-manapany`, `petit-molosse`, `taphien`, `roussette-noire`, `tangue`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
 
 ## Silhouette
 
@@ -102,6 +127,7 @@ Note de `KwFX_OBJETS.comparer` contre trois photos de papangue sur ciel, pose et
 - `node --test tests/kwfx-bestiaire.test.cjs` : fiches, sources, modèles, licences.
 - `node tests/bestiaire-reunion-browser.cjs` : sept minutes de vie par animal, chasse, passe de proie, langue, marche au sol, ponte complète, dérangement, coupe, signal sonore, nuit, bruit, mise en page en paysage, portrait et téléphone, aucune erreur. Captures dans `tests/captures-bestiaire/`.
 - `node tests/bestiaire-oiseaux-browser.cjs [espèce,espèce] [--vite]` : trois minutes de vie par oiseau, chaque comportement de la fiche joué à la demande, déplacement continu, pied à l'appui, jamais sous l'eau hors du plongeon, réaction à quelqu'un qui approche, mise en page.
+- `node tests/bestiaire-terre-browser.cjs [espèce,espèce] [--vite]` : le même contrôle pour le lot 3, avec le pied à l'appui mesuré à chaque image.
 - `python3 tests/directeur-animaux-browser.py <paquet>` : le labo dans le Directeur.
 
 ## Ce qui n'est pas encore sûr
@@ -115,5 +141,5 @@ Chaque fiche du labo porte sa liste « Ce qui n'est pas encore sûr », et chaqu
 - Les sons sont fabriqués et n'ont pas été écoutés par une personne.
 - L'éclosion des petites tortues n'est pas montrée.
 - Les décors sont inventés : pente des Hauts, jardin, lagon, forêt, falaise et étang ne copient pas un lieu précis.
-- Les gestes des oiseaux du lot 2 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
-- Dans l'artefact, les modèles partent en texte par lots d'environ 5 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.
+- Les gestes des lots 2 et 3 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
+- Dans l'artefact, les modèles partent en texte par lots d'environ 8 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.
