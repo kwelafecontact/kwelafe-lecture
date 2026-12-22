@@ -1,17 +1,98 @@
 {
  "quoi": "Rythmes relevés sur vidéo ou repris d'une publication, et ce que le modèle en fait. Aucun chiffre inventé : chaque ligne dit d'où elle vient.",
  "papangue": [
-  {"geste": "battement d'ailes", "valeur": "3,2 par seconde (médiane ; moitié centrale 2,71 à 3,27)", "espece": "busard des roseaux, espèce voisine", "methode": "relevé image par image, 25 images par seconde, 68 séquences battues sur 113", "source": "Open Beelden 172813, CC BY-SA", "outil": "outils/bestiaire-blender/mesurer_vol.py", "modele": "3,19 par seconde (Pennycuick 1996, masse 545 g, envergure 1,253 m, aile 0,211 m2, air 1,11 kg/m3)"},
-  {"geste": "part du vol battu", "valeur": "environ 60 % du temps en chasse", "espece": "busard des roseaux", "methode": "même vidéo", "source": "Open Beelden 172813, CC BY-SA", "modele": "séries de 4 à 9 battements, puis 1,2 à 3,4 s de plané"},
-  {"geste": "vitesse en chasse", "valeur": "5,5 à 9,4 m/s selon le vent", "espece": "papangue", "methode": "cent mètres en 18,1 ou 10,6 secondes, suivi GPS", "source": "SEOR, À tire-d'aile", "modele": "6 m/s"}
+  {
+   "geste": "battement d'ailes",
+   "valeur": "3,2 par seconde (médiane ; moitié centrale 2,71 à 3,27)",
+   "espece": "busard des roseaux, espèce voisine",
+   "methode": "relevé image par image, 25 images par seconde, 68 séquences battues sur 113",
+   "source": "Open Beelden 172813, CC BY-SA",
+   "outil": "outils/bestiaire-blender/mesurer_vol.py",
+   "modele": "3,19 par seconde (Pennycuick 1996, masse 545 g, envergure 1,253 m, aile 0,211 m2, air 1,11 kg/m3)"
+  },
+  {
+   "geste": "part du vol battu",
+   "valeur": "environ 60 % du temps en chasse",
+   "espece": "busard des roseaux",
+   "methode": "même vidéo",
+   "source": "Open Beelden 172813, CC BY-SA",
+   "modele": "séries de 4 à 9 battements, puis 1,2 à 3,4 s de plané"
+  },
+  {
+   "geste": "vitesse en chasse",
+   "valeur": "5,5 à 9,4 m/s selon le vent",
+   "espece": "papangue",
+   "methode": "cent mètres en 18,1 ou 10,6 secondes, suivi GPS",
+   "source": "SEOR, À tire-d'aile",
+   "modele": "6 m/s"
+  },
+  {
+   "geste": "marche au sol",
+   "valeur": "foulée de 17 cm à 0,42 m/s",
+   "espece": "calcul, aucune vidéo du papangue à pied trouvée",
+   "methode": "similitude dynamique : foulée = 2,3 x (v2 / g h) puissance 0,3 x h, avec h = 13,6 cm du sol à la hanche",
+   "source": "Alexander 1976 pour la formule ; plan de conservation du busard de Maillard 2011 pour la chasse à pied",
+   "modele": "pied à plat pendant 62 % du pas, tenu par cinématique inverse"
+  }
  ],
  "endormi": [
-  {"geste": "cycle de pas", "valeur": "environ 2 secondes", "espece": "Calumma brevicorne, espèce voisine", "methode": "relevé à l'œil sur vidéo", "source": "D. Beadle, archive.org Flickr-4134558345, CC BY-NC-SA", "modele": "2 secondes"},
-  {"geste": "tir de la langue", "valeur": "10 à 55 millièmes de seconde", "espece": "caméléons", "methode": "publication", "source": "Moulton et al. 2016, Proceedings of the Royal Society A 472", "modele": "42 à 44 millièmes"}
+  {
+   "geste": "cycle de pas",
+   "valeur": "environ 2 secondes",
+   "espece": "Calumma brevicorne, espèce voisine",
+   "methode": "relevé à l'œil sur vidéo",
+   "source": "D. Beadle, archive.org Flickr-4134558345, CC BY-NC-SA",
+   "modele": "2 secondes"
+  },
+  {
+   "geste": "tir de la langue",
+   "valeur": "10 à 55 millièmes de seconde",
+   "espece": "caméléons",
+   "methode": "publication",
+   "source": "Moulton et al. 2016, Proceedings of the Royal Society A 472",
+   "modele": "42 à 44 millièmes"
+  }
  ],
  "tortue-verte": [
-  {"geste": "cycle de nageoires", "valeur": "4,2 secondes, plus ou moins 0,32", "espece": "tortue verte", "methode": "publication", "source": "PMC9622894 (2022)", "modele": "0,238 cycle par seconde en croisière"},
-  {"geste": "départ de la surface", "valeur": "30 à 40 battements par minute, puis 10 à 14", "espece": "tortue verte", "methode": "publication", "source": "Hays et al. 2004", "modele": "0,58 puis 0,20 cycle par seconde"},
-  {"geste": "vitesse", "valeur": "0,52 à 0,60 longueur de carapace par seconde", "espece": "tortue verte", "methode": "publication", "source": "Yasuda et Arai 2009", "modele": "0,50 m/s au plus fort de la poussée"}
+  {
+   "geste": "cycle de nageoires",
+   "valeur": "4,2 secondes, plus ou moins 0,32",
+   "espece": "tortue verte",
+   "methode": "publication",
+   "source": "PMC9622894 (2022)",
+   "modele": "0,238 cycle par seconde en croisière"
+  },
+  {
+   "geste": "départ de la surface",
+   "valeur": "30 à 40 battements par minute, puis 10 à 14",
+   "espece": "tortue verte",
+   "methode": "publication",
+   "source": "Hays et al. 2004",
+   "modele": "0,58 puis 0,20 cycle par seconde"
+  },
+  {
+   "geste": "vitesse",
+   "valeur": "0,52 à 0,60 longueur de carapace par seconde",
+   "espece": "tortue verte",
+   "methode": "publication",
+   "source": "Yasuda et Arai 2009",
+   "modele": "0,50 m/s au plus fort de la poussée"
+  },
+  {
+   "geste": "ramper sur le sable",
+   "valeur": "les deux nageoires avant ensemble, sans respirer",
+   "espece": "tortue verte",
+   "methode": "publication",
+   "source": "Jackson et Prange 1979",
+   "modele": "une poussée toutes les 2,4 s, cinq poussées puis un arrêt pour respirer (rythme et longueur : repères)"
+  },
+  {
+   "geste": "creuser le puits",
+   "valeur": "46 cm de profondeur, 21,7 cm de large",
+   "espece": "tortue verte",
+   "methode": "publication",
+   "source": "Al Kindi et al. 2003",
+   "modele": "nageoires arrière l'une après l'autre"
+  }
  ]
 }

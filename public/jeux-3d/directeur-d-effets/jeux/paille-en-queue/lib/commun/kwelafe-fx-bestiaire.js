@@ -1,5 +1,5 @@
 /*!
- * KwFX Bestiaire v1.0 : les animaux de La Réunion, vivants (22 décembre 2026)
+ * KwFX Bestiaire v1.1 : les animaux de La Réunion, vivants (22 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Des animaux modelés dans Blender (os, plumes, écailles, gestes) que ce module fait vivre dans une scène three.js : il choisit ce que
@@ -15,6 +15,7 @@
  *   a.demander('chasse') ; a.demander(null)         // imposer un comportement, ou rendre la main à l'animal
  *   a.etat()                                        // { comportement, besoins, mode, niveau }
  *   M.meteo = { pluie: 0..1, vent: 0..1, orage: false } ; M.heure = 0..24 ; M.visiteur = { p: Vector3, v: 0..5 } ou null ; M.bruit([x, y, z], force)
+ *   const S = B.sons({ base: 'jeux/bestiaire-reunion/sons/', monde: M }) ; S.lancer() // après un toucher ; S.maj(camera, dt) à chaque image
  *   B.battement({ masse, envergure, surface, rho }) // Pennycuick 1996, en battements par seconde (« repère calculé »)
  *
  * Unités : le mètre et la seconde, à la taille réelle. Avant de l'animal = +Z, gauche = +X, haut = +Y.
@@ -24,7 +25,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_BESTIAIRE) return;
-  var VERSION = '1.0', FICHES = [], T = null, G = 9.81, PI = Math.PI;
+  var VERSION = '1.1', FICHES = [], T = null, G = 9.81, PI = Math.PI;
   var STATUTS = { endemique: 'endémique', indigene: 'indigène', migrateur: 'migrateur', introduit: 'introduit' };
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mel(a, b, t) { return a + (b - a) * t; }
@@ -120,7 +121,7 @@
     s.mixer = new T.AnimationMixer(sc); s.clips = {}; s.actions = {}; mod.gltf.animations.forEach(function (c) { s.clips[c.name] = c; });
     s.poids = {}; s.p = new T.Vector3(); s.v = new T.Vector3(); s.cap = o.cap || 0; s.tangage = 0; s.roulis = 0; s.t = r() * 50; s.niveau = null; s.saute = 0;
     s.besoins = { faim: .25 + .4 * r(), fatigue: .2 + .3 * r(), peur: 0, curiosite: .3 + .4 * r() }; s.impose = null; s.courant = null; s.et = {}; s.regardBut = null; s.regL = 0; s.regT = 0; s.cligne = 0; s.cligneT = 1 + 4 * r(); s.geste = null; s.gesteT = 2 + 4 * r();
-    s.accelere = o.accelere || 1; MOTEURS[f.moteur].creer(s, o); s.arbre = arbreDe(s); s.nb = 0; s.choisirNiveau('haut');
+    s.accelere = o.accelere || 1; s.moteur = o.moteur || f.moteur; s.compId = o.comportement || f.comportement || f.id; MOTEURS[s.moteur].creer(s, o); s.arbre = arbreDe(s); s.nb = 0; s.choisirNiveau('haut');
   }
   Animal.prototype = {
     action: function (n) { var s = this; if (!s.actions[n]) { if (!s.clips[n]) return null; var a = s.mixer.clipAction(s.clips[n]); a.play(); a.setEffectiveWeight(0); s.actions[n] = a; } return s.actions[n]; },
@@ -132,8 +133,10 @@
     choisirNiveau: function (n) { var s = this; if (s.niveau === n) return; s.niveau = n; for (var k in s.niveaux) s.niveaux[k].forEach(function (m) { m.visible = k === n; }); },
     /* Niveau de détail d'après la taille à l'écran, avec une marge pour ne pas hésiter. */
     detail: function (cam, h) { var s = this, d = Math.max(.02, cam.position.distanceTo(s.p)), px = (s.fiche.encombrement * s.k) * h / (2 * d * Math.tan(cam.fov * PI / 360)), n = s.niveau, a = n === 'haut' ? .82 : 1.12, b = n === 'loin' ? 1.12 : .82; s.pixels = px; s.choisirNiveau(px > 230 * a ? 'haut' : px > 70 * b ? 'moyen' : 'loin'); s.saute = px < 22 ? 3 : px < 60 ? 2 : 1; },
+    /* Chasser à pied reste rare (« il peut également ») : une fois sur cinq quand la faim vient. */
+    goutPied: function () { var s = this; if (!(s.gpT > s.t)) { s.gpT = s.t + 25; s.gp = s.r() < .2; } return s.gp; },
     demander: function (n) { this.impose = n; this.imposeT = 0; if (n) { this.courant = null; } return this; },
-    etat: function () { return { comportement: this.courant || 'repos', besoins: Object.assign({}, this.besoins), mode: this.mode, niveau: this.niveau, impose: this.impose }; },
+    etat: function () { return { etape: this.etape || null, oeufs: this.pondus || 0, comportement: this.courant || 'repos', besoins: Object.assign({}, this.besoins), mode: this.mode, niveau: this.niveau, impose: this.impose }; },
     /* La tête : lacet et tangage lissés, partagés entre les os du cou ; saccades nettes comme chez les oiseaux si demi est court. */
     tete: function (os, but, max, demi, dt, niveler) {
       var s = this, i, L = 0, Ta = 0; if (but) { var h = s.os[os[os.length - 1]]; posM(h, _v1); _v2.copy(but).sub(_v1); rotM(s.corps, _q1).invert(); _v2.applyQuaternion(_q1); L = Math.atan2(_v2.x, _v2.z); Ta = Math.atan2(_v2.y, Math.hypot(_v2.x, _v2.z)); if (Math.abs(L) > max[0] * 1.5) { L = 0; Ta = 0; } L = borne(L, -max[0], max[0]); Ta = borne(Ta, -max[1], max[1]); }
@@ -149,9 +152,9 @@
     maj: function (dt) {
       var s = this, M = s.monde; s.t += dt; s.nb++; s.uniformes.t.value += dt; if (dt <= 0) return; percevoir(s, dt); s.impT = (s.impT || 0) + dt; s.ctx = s.ctx || { a: s }; s.ctx.dt = dt; s.arbre.tick(dt);
       if (s.geste) { s.geste.t += dt; if (s.geste.t > s.geste.d) s.geste = null; }
-      MOTEURS[s.fiche.moteur].maj(s, dt); s.objet.position.copy(s.p); s.objet.rotation.set(-s.tangage, s.cap, -s.roulis);
+      MOTEURS[s.moteur].maj(s, dt); s.objet.position.copy(s.p); s.objet.rotation.set(-s.tangage, s.cap, -s.roulis);
       if (s.saute > 1 && s.nb % s.saute) { s.reste = (s.reste || 0) + dt; return; }          // au loin, on anime une image sur deux ou trois
-      s.mixer.update(dt + (s.reste || 0)); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.fiche.moteur].finir(s, dt);
+      s.mixer.update(dt + (s.reste || 0)); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); bruiter(s, dt);
     },
     liberer: function () { var s = this; s.mixer.stopAllAction(); s.mats.forEach(function (m) { m.dispose(); }); if (s.objet.parent) s.objet.parent.remove(s.objet); }
   };
@@ -170,19 +173,20 @@
     creer: function (s, o) {
       var f = s.fiche.vol; s.mode = 'vol'; s.actif = true; s.p.set(0, 12, 0); if (o.position) s.p.fromArray(o.position); s.allure = f.vitesse; s.bat = 0; s.batT = 0; s.rafale = 1; s.but = s.p.clone().add(new T.Vector3(10, 0, 10)); s.vBut = f.vitesse; s.vy = 0; s.wF = 0; s.wP = 0; s.wS = 0; s.pend = 0; s.rBut = 0; s.rV = 0; s.lac = 0; s.queueE = 1; s.freq = f.battement * Math.pow(s.taille, -.9);
       // place des pieds sous l'origine, quand l'oiseau est posé (relevée sur le geste « repos »)
-      s.melanger({ repos: 1 }, 1e-4, 1); s.mixer.update(0); s.objet.updateMatrixWorld(true); s.pied = posM(s.os.d1_G, new T.Vector3()).add(posM(s.os.d1_D, new T.Vector3())).multiplyScalar(.5); s.ecartP = posM(s.os.d1_G, _v1).x - s.pied.x; var Se = s.action('serres'); if (Se) { s.melanger({ serres: 1 }, 1e-4, 1); Se.time = Se.getClip().duration * .62; Se.paused = true; s.mixer.update(0); s.objet.updateMatrixWorld(true); s.piedVol = s.objet.position.y - posM(s.os.d2_G || s.os.d1_G, _v1).y; Se.paused = false; } else s.piedVol = .2 * s.k; s.melanger({ plane: 1 }, 1e-4, 1);
+      s.melanger({ repos: 1 }, 1e-4, 1); s.mixer.update(0); s.objet.updateMatrixWorld(true); s.pied = posM(s.os.d1_G, new T.Vector3()).add(posM(s.os.d1_D, new T.Vector3())).multiplyScalar(.5); s.ecartP = posM(s.os.d1_G, _v1).x - s.pied.x; if (s.clips.debout) SOL.mesurer(s); var Se = s.action('serres'); if (Se) { s.melanger({ serres: 1 }, 1e-4, 1); Se.time = Se.getClip().duration * .62; Se.paused = true; s.mixer.update(0); s.objet.updateMatrixWorld(true); s.piedVol = s.objet.position.y - posM(s.os.d2_G || s.os.d1_G, _v1).y; Se.paused = false; } else s.piedVol = .2 * s.k; s.melanger({ plane: 1 }, 1e-4, 1);
     },
     /* Se poser : point de perchoir, puis une courbe qui passe sous la branche et remonte (le freinage). */
     poserSur: function (s, pe) { s.perche = pe; s.mode = 'approche'; s.ap = null; },
-    placePosee: function (s, pe, cap) { var q = _q1.setFromAxisAngle(_v1.set(0, 1, 0), cap), d = _v2.copy(s.pied).applyQuaternion(q); return new T.Vector3(pe.p[0] - d.x, pe.p[1] - d.y + (s.fiche.semelle || .004), pe.p[2] - d.z); },
+    placePosee: function (s, pe, cap) { var q = _q1.setFromAxisAngle(_v1.set(0, 1, 0), cap), d = _v2.copy(pe.sol ? s.piedSol : s.pied).applyQuaternion(q); return new T.Vector3(pe.p[0] - d.x, pe.p[1] - d.y + (s.fiche.semelle || .004), pe.p[2] - d.z); },
     frapper: function (s, pr) { var d = Math.hypot(pr.p.x - s.p.x, pr.p.z - s.p.z), c = Math.atan2(pr.p.x - s.p.x, pr.p.z - s.p.z), a = s.action('serres'), L = a ? a.getClip().duration : .8; s.mode = 'frappe'; s.touche = false; s.frappe = { proie: pr, t: 0, a: s.p.clone(), va: s.v.clone(), cap0: s.cap, cap: s.cap + angle(c - s.cap), d: Math.max(.75, 1.75 * d / Math.max(s.allure, 2.5)) }; if (a) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.reset(); a.play(); a.timeScale = L * .62 / s.frappe.d; } },
-    envol: function (s) { if (s.mode !== 'pose') return; s.mode = 'envol'; s.enT = 0; s.geste = null; },
+    envol: function (s) { if (s.mode !== 'pose' && s.mode !== 'sol') return; s.duSol = s.mode === 'sol'; if (s.duSol) { s.posee = s.p.clone(); s.stab = null; } s.mode = 'envol'; s.enT = 0; s.geste = null; },
     maj: function (s, dt) {
       var f = s.fiche.vol, w = {}, e;
       if (s.mode === 'pose') { s.actif = false; s.v.set(0, 0, 0); s.tangage = vers(s.tangage, 0, .08, dt); s.roulis = vers(s.roulis, 0, .08, dt); w[s.sommeil ? 'dormir' : 'pose'] = 1; if (s.geste) { var g = s.geste, z = Math.min(1, g.t / .22, (g.d - g.t) / .25); w = {}; w[s.sommeil ? 'dormir' : 'pose'] = 1 - z; w[g.n] = Math.max(.001, z); } s.melanger(w, .035, dt); s.p.lerp(s.posee, 1 - Math.pow(.5, dt / .05)); return; }
       s.actif = true;
+      if (s.mode === 'sol') { SOL.maj(s, dt); return; }
       if (s.mode === 'envol') {          // accroupi, puis saut et coups d'aile pleins
-        s.enT += dt; if (s.enT < .20) { s.p.copy(s.posee); s.p.y -= .035 * s.k * lisse(0, .18, s.enT); s.melanger({ pose: 1 }, .05, dt); return; }
+        s.enT += dt; if (s.enT < .20) { s.p.copy(s.posee); s.p.y -= .035 * s.k * lisse(0, .18, s.enT); s.melanger(s.duSol ? { debout: 1 } : { pose: 1 }, .05, dt); return; }
         if (s.enT - dt < .20) { s.v.set(Math.sin(s.cap), 0, Math.cos(s.cap)).multiplyScalar(f.vitesse * .30); s.vy = f.saut || 1.7; s.allure = f.vitesse * .32; }
         s.effort = 1; s.vBut = f.vitesse; if (s.enT > 1.3) s.mode = 'vol';
       }
@@ -191,14 +195,14 @@
         if (!s.ap) {
           s.but.copy(P); s.but.y = P.y + .2; s.vBut = mel(f.vitesse * .62, f.vitesse, borne(d / 25, 0, 1));
           var dcap = angle(Math.atan2(P.x - s.p.x, P.z - s.p.z) - s.cap); if (d < f.finale * 1.4 && d > f.finale * .55 && Math.abs(dcap) < .5 && Math.abs(P.y - s.p.y) < d * .45) {
-            var ax = Math.atan2(pe.axe[0], pe.axe[2]), c1 = ax + PI / 2, c2 = ax - PI / 2, cap = Math.abs(angle(c1 - s.cap)) < Math.abs(angle(c2 - s.cap)) ? c1 : c2, fin = OISEAU.placePosee(s, pe, cap); s.ap = { t: 0, a: s.p.clone(), va: s.v.clone().setY(s.vy), b: fin, cap0: s.cap, cap: s.cap + angle(cap - s.cap), d: Math.max(.9, 2 * d / Math.max(s.allure, 2)) };
+            var ax = Math.atan2(pe.axe[0], pe.axe[2]), c1 = ax + PI / 2, c2 = ax - PI / 2, cap = Math.abs(angle(c1 - s.cap)) < Math.abs(angle(c2 - s.cap)) ? c1 : c2, cap = pe.sol ? s.cap : cap, fin = OISEAU.placePosee(s, pe, cap); s.ap = { t: 0, a: s.p.clone(), va: s.v.clone().setY(s.vy), b: fin, cap0: s.cap, cap: s.cap + angle(cap - s.cap), d: Math.max(.9, 2 * d / Math.max(s.allure, 2)) };
           } else if (d < f.finale * .55) { s.but.set(s.p.x + Math.sin(s.cap) * 14, P.y + 1.5, s.p.z + Math.cos(s.cap) * 14); }
         }
         if (s.ap) {          // finale : courbe d'Hermite, arrivée par en dessous, vitesse presque nulle
           var A = s.ap; A.t += dt; var u = borne(A.t / A.d, 0, 1), u2 = u * u, u3 = u2 * u, h1 = 2 * u3 - 3 * u2 + 1, h2 = u3 - 2 * u2 + u, h3 = 1 - h1, h4 = u3 - u2; _v3.copy(s.p); s.p.set(0, 0, 0).addScaledVector(A.a, h1).addScaledVector(A.va, h2 * A.d).addScaledVector(A.b, h3).addScaledVector(_v4.set(Math.sin(A.cap) * .6, 1.1, Math.cos(A.cap) * .6), h4 * A.d);
           s.cap = mel(A.cap0, A.cap, lisse(.1, .9, u)); s.allure = s.p.distanceTo(_v3) / dt; s.roulis = vers(s.roulis, 0, .12, dt); s.tangage = vers(s.tangage, mel(0, .20, lisse(.2, .6, u)) * (1 - lisse(.8, 1, u)), .06, dt); s.wF = lisse(.18, .5, u); s.wP = lisse(.84, 1, u);
-          s.vitesseGeste('freinage', s.freq * 1.12); s.melanger({ plane: 1 - s.wF, freinage: s.wF * (1 - s.wP), pose: s.wP * 1.4 }, .035, dt); s.queueE = 1;
-          if (u >= 1) { s.mode = 'pose'; s.posee = A.b.clone(); s.ap = null; s.wF = 0; s.cap = angle(s.cap); s.v.set(0, 0, 0); s.gesteT = 1 + 2 * s.r(); s.atterri = s.t; } return;
+          s.vitesseGeste('freinage', s.freq * 1.12); var wA = { plane: 1 - s.wF, freinage: s.wF * (1 - s.wP) }; wA[s.perche && s.perche.sol ? 'debout' : 'pose'] = s.wP * 1.4; s.melanger(wA, .035, dt); s.queueE = 1;
+          if (u >= 1) { s.mode = 'pose'; s.posee = A.b.clone(); s.ap = null; s.wF = 0; s.cap = angle(s.cap); s.v.set(0, 0, 0); s.gesteT = 1 + 2 * s.r(); s.atterri = s.t; if (s.perche.sol) SOL.arriver(s); } return;
         }
       }
       if (s.mode === 'frappe') {          // l'attaque : une seule courbe, serres en avant, les pieds arrivent sur la proie, puis il remonte
@@ -217,8 +221,9 @@
       s.melanger(w, .05, dt); s.pend = vers(s.pend, s.pattesBut || 0, .25, dt);
     },
     finir: function (s, dt) {
-      var f = s.fiche, pose = s.mode === 'pose' || (s.mode === 'envol' && s.enT < .2);
-      if (pose && s.perche) {          // pieds tenus sur le perchoir, même quand le corps se secoue
+      var f = s.fiche, sol = s.mode === 'sol' || (s.mode === 'envol' && s.duSol && s.enT < .2), pose = sol || s.mode === 'pose' || (s.mode === 'envol' && s.enT < .2);
+      if (sol) SOL.pieds(s, dt);
+      else if (pose && s.perche) {          // pieds tenus sur le perchoir, même quand le corps se secoue
         var ax = new T.Vector3().fromArray(s.perche.axe).normalize(), dr = _v4.set(1, 0, 0).applyQuaternion(_q1.setFromAxisAngle(_v5.set(0, 1, 0), s.cap)), b = new T.Vector3(); if (ax.dot(dr) < 0) ax.negate(); s.erreurPied = 0;          // le long de la branche, même si elle penche
         ['G', 'D'].forEach(function (c, i) { if (s.geste && s.geste.n === 'gratter' && c === 'D' && s.geste.t > .15 && s.geste.t < s.geste.d - .25) return; b.fromArray(s.perche.p).addScaledVector(ax, (i ? -1 : 1) * s.ecartP); b.y += f.semelle || .004; s.erreurPied = Math.max(s.erreurPied, ik(s.os['jambe_' + c], s.os['tarse_' + c], s.os['d1_' + c], b)); });
       }
@@ -228,6 +233,39 @@
       }
       var g = s.geste && /lissage|gratter|manger|secouer/.test(s.geste.n); if (!s.sommeil && !g) s.tete(COU, s.regardBut, pose ? [2.3, .8] : [.7, .9], pose ? .035 : .10, dt, pose ? 0 : borne(s.roulis, -1, 1) * .85); else s.tete(COU, null, [1, 1], .08, dt, 0);
       s.paupieres(dt, 0);
+    }
+  };
+
+  /* ------------------------------------------------------------ l'oiseau à pied */
+  /* Chaque pied à l'appui est un point fixe du sol. La foulée suit la vitesse par la similitude dynamique d'Alexander (1976) :
+   * foulée / hauteur de patte = 2,3 × (v² / g h)^0,3. */
+  var DUS = .62, SOL = {
+    foulee: function (v, h) { return Math.max(.05, 2.3 * Math.pow(v * v / (G * h), .3) * h); },
+    mesurer: function (s) {          // place des pieds et des doigts sur le geste « debout », corps à l'origine
+      s.melanger({ debout: 1 }, 1e-4, 1); s.mixer.update(0); s.objet.updateMatrixWorld(true); s.piedSol = posM(s.os.d1_G, new T.Vector3()).add(posM(s.os.d1_D, new T.Vector3())).multiplyScalar(.5); s.ecartS = posM(s.os.d1_G, _v1).x - s.piedSol.x; s.doigts = {}; s.patte = posM(s.os.cuisse_G, _v1).y - s.piedSol.y;
+      ['G', 'D'].forEach(function (c) { for (var j = 1; j < 5; j++) if (s.os['d' + j + '_' + c]) s.doigts[j + c] = rotM(s.os['d' + j + '_' + c], new T.Quaternion()); s.doigts['p' + c] = {}; for (j = 1; j < 5; j++) if (s.os['d' + j + '_' + c]) s.doigts['p' + c][j] = posM(s.os['d' + j + '_' + c], new T.Vector3()).sub(posM(s.os['d1_' + c], _v1)); });
+    },
+    neutre: function (s, i, o) { o = o || new T.Vector3(); var e = (i ? -1 : 1) * s.ecartS; o.set(s.g.x + Math.cos(s.cap) * e, 0, s.g.z - Math.sin(s.cap) * e); o.y = s.monde.hauteurSol(o.x, o.z); return o; },
+    arriver: function (s) { s.mode = 'sol'; var d = _v2.copy(s.piedSol).applyQuaternion(_q1.setFromAxisAngle(_v1.set(0, 1, 0), s.cap)); s.g = new T.Vector3(s.p.x + d.x, 0, s.p.z + d.z); s.vS = 0; s.vSBut = 0; s.capS = s.cap; s.phS = 0; s.stab = null; s.gy = s.monde.hauteurSol(s.g.x, s.g.z); s.appuis = [0, 1].map(function (i) { return { a: SOL.neutre(s, i), lv: 0, vol: null }; }); s.perche = null; },
+    maj: function (s, dt) {
+      var h = s.patte, v0 = s.fiche.vol.marche || .42, w = {}; s.vS = vers(s.vS, s.stab ? 0 : (s.vSBut || 0) * v0, .16, dt); var er = angle(s.capS - s.cap), tm = s.vS > .05 ? 2.2 : 1.5; if (!s.stab) s.cap = angle(s.cap + borne(er * 3.2, -tm, tm) * dt);
+      var rt = 0; s.appuis.forEach(function (p, i) { if (!p.vol) { var N = SOL.neutre(s, i, _v3); rt = Math.max(rt, (N.x - p.a.x) * Math.sin(s.cap) + (N.z - p.a.z) * Math.cos(s.cap)); } }); if (!s.stab) s.vS = Math.min(s.vS * borne((.061 * s.k - rt) / (.007 * s.k), 0, 1), Math.max(0, .058 * s.k - rt) / Math.max(dt, .001));          // le corps attend le pied resté derrière : il ne le tire pas
+      s.g.x += Math.sin(s.cap) * s.vS * dt; s.g.z += Math.cos(s.cap) * s.vS * dt; var F = SOL.foulee(Math.max(s.vS, .08), h), f = s.vS > .04 ? s.vS / F : 0, av = f > 0; s.phS = (s.phS + f * dt) % 1; s.freqS = f;
+      s.appuis.forEach(function (p, i) {
+        var u = (s.phS + i * .5) % 1, N = SOL.neutre(s, i, p.n = p.n || new T.Vector3()); if (s.stab && i === 1) { s.stab.t += dt; var z0 = borne(s.stab.t / s.stab.d, 0, 1), q0 = lisse(0, .86, z0); p.a.copy(s.stab.de).lerp(s.stab.but, q0); p.lv = Math.sin(PI * Math.min(1, z0 * 1.02)) * .085 * s.k; if (z0 >= 1) { p.lv = 0; s.stab.fini = true; } p.vol = null; return; }
+        if (!p.vol) { p.lv = 0; var l = Math.hypot(N.x - p.a.x, N.z - p.a.z); if ((av && (u >= DUS && u < DUS + .2 || l > .37 * F && !s.appuis[1 - i].vol)) || (!av && l > .022 * s.k && !s.appuis[1 - i].vol && !s.stab)) p.vol = { t: 0, d: av ? (1 - DUS) / f : .20, de: p.a.clone() }; }
+        if (p.vol) { p.vol.t += dt; var z = borne(p.vol.t / p.vol.d, 0, 1), r = av ? s.vS * (DUS / f / 2 + p.vol.d * (1 - z)) : 0; _v3.set(N.x + Math.sin(s.cap) * r, 0, N.z + Math.cos(s.cap) * r); _v3.y = s.monde.hauteurSol(_v3.x, _v3.z); p.a.copy(p.vol.de).lerp(_v3, lisse(.04, .96, z)); p.lv = Math.pow(Math.sin(PI * z), .8) * (av ? .040 : .016) * s.k; if (z >= 1) { p.a.copy(_v3); p.lv = 0; p.vol = null; if (s.monde.surSon) s.monde.surSon('papangue-pas', s, .4 + .6 * borne(s.vS / v0, 0, 1)); } }
+      });
+      var gy = s.monde.hauteurSol(s.g.x, s.g.z); s.appuis.forEach(function (p) { if (!p.vol) gy = Math.min(gy, p.a.y - .002 * s.k); }); s.gy = vers(s.gy, gy, .06, dt); var d = _v2.copy(s.piedSol).applyQuaternion(_q1.setFromAxisAngle(_v1.set(0, 1, 0), s.cap)); s.p.set(s.g.x - d.x, s.gy - d.y + (s.fiche.semelleSol || .009), s.g.z - d.z); if (s.stab) s.p.y -= .022 * s.k * lisse(.5, 1, s.stab.t / s.stab.d);
+      s.v.set(Math.sin(s.cap) * s.vS, 0, Math.cos(s.cap) * s.vS); s.tangage = vers(s.tangage, 0, .08, dt); s.roulis = vers(s.roulis, 0, .08, dt); var m = borne(s.vS / (v0 * .55), 0, 1); w.marche = m; w.debout = 1 - m; if (s.geste) { var g = s.geste, z = Math.max(.001, Math.min(1, g.t / .16, (g.d - g.t) / .22)); w = { debout: 1 - z }; w[g.n] = z; }
+      var A = s.action('marche'); A.timeScale = 0; A.time = s.phS * A.getClip().duration; s.melanger(w, .06, dt);
+    },
+    pieds: function (s) {          // patte par cinématique inverse, doigts à plat dans le sens de la marche, repliés pendant le lever
+      if (s.niveau === 'loin') return; var qc = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), s.cap), b = new T.Vector3(), cx = new T.Vector3(1, 0, 0).applyQuaternion(qc); s.erreurPied = 0;
+      ['G', 'D'].forEach(function (c, i) {
+        var p = s.appuis[i], pl = borne(p.lv / (.04 * s.k), 0, 1); b.copy(p.a); b.y += p.lv + (s.fiche.semelleSol || .009); var e = ik(s.os['jambe_' + c], s.os['tarse_' + c], s.os['d1_' + c], b); if (!p.vol && !(s.stab && i === 1)) s.erreurPied = Math.max(s.erreurPied, e); p.monde = (p.monde || new T.Vector3()).copy(_v3);
+        for (var j = 1; j < 5; j++) { var o = s.os['d' + j + '_' + c], q = s.doigts[j + c]; if (!q) continue; _q2.copy(qc).multiply(q); if (pl > .01) _q2.premultiply(_q3.setFromAxisAngle(cx, (j === 1 ? -.5 : .75) * pl)); if (s.stab && i === 1 && s.stab.fini) _q2.premultiply(_q3.setFromAxisAngle(cx, j === 1 ? -.35 : .35)); rotM(o.parent, _q1).invert(); o.quaternion.copy(_q1).multiply(_q2); o.updateWorldMatrix(false, true); }
+      });
     }
   };
 
@@ -299,13 +337,38 @@
     },
     finir: function (s, dt) { s.tete(['cou1', 'cou2', 'tete'], s.posture === 'repos' || s.posture === 'broute' || s.geste ? null : s.regardBut, [.75, .5], .4, dt, 0); if (s.lac && !s.posture) { var y = _v4.set(0, 1, 0).applyQuaternion(rotM(s.corps, _q1)); ['G', 'D'].forEach(function (c) { tournerMonde(s.os['ar_sup_' + c], _q2.setFromAxisAngle(y, borne(-s.lac * .8, -.5, .5))); }); } s.paupieres(dt, 0); }
   };
-  var MOTEURS = { vol: OISEAU, branche: BRANCHE, nage: NAGE };
+  /* ============================================================ moteur 4 : la tortue sur le sable */
+  /* Le monde fournit M.plage : hauteur(x, z) du sable tel qu'il est, etat (cavite, puits, rebouche, camoufle, de 0 à 1), nid { x, z },
+   * trace(animal, coup), jet(point, direction, nombre), oeuf(point), remettre(). La tortue pousse, creuse, pond ; le sable garde la marque. */
+  var NAG = ['G', 'D'], CYCLE = 2.4, POUSSE = .52;
+  var SABLE = {
+    creer: function (s, o) { s.mode = 'sable'; s.p.fromArray(o.position || [0, 0, 0]); s.ph = 0; s.allure = 0; s.vs = 1; s.geste2 = 'rampe'; s.pasN = NAG.map(function () { return { a: null }; }); s.air = 1; s.capB = s.cap; s.coup = 0; SABLE.poser(s, 1); s.melanger({ souffle: 1 }, 1e-4, 1); },
+    poser: function (s, dt) {          // hauteur et pente du corps d'après le sable sous le plastron
+      var H = s.monde.plage.corps || s.monde.plage.hauteur, k = s.k, sx = Math.sin(s.cap), cz = Math.cos(s.cap), L = .30 * k, a = H(s.p.x + sx * L, s.p.z + cz * L), b = H(s.p.x - sx * L, s.p.z - cz * L), c = H(s.p.x, s.p.z), g = H(s.p.x + cz * .22 * k, s.p.z - sx * .22 * k), d = H(s.p.x - cz * .22 * k, s.p.z + sx * .22 * k), y = Math.max(c, (a + b) / 2) + .064 * k; s.p.y = vers(s.p.y, y, .10, dt); s.tangage = vers(s.tangage, Math.atan2(a - b, 2 * L), .16, dt); s.roulis = vers(s.roulis, borne(Math.atan2(d - g, .44 * k), -.2, .2), .16, dt);
+    },
+    maj: function (s, dt) {
+      var w = {}, n = s.geste2, A, k = s.k, av = 0; s.actif = n !== 'souffle' && n !== 'oeufs'; s.phAv = s.ph;
+      var du = { rampe: CYCLE, cavite: 2, puits: 5, oeufs: 3, rebouche: 3, camoufle: 2, souffle: 3.2 }[n]; s.ph += dt * s.vs / du; s.tourne = false; if (s.ph >= 1) { s.ph -= 1; s.tourne = true; s.coup++; }
+      if (n === 'rampe') { var u = s.ph / POUSSE; av = u < 1 ? s.fiche.sable.foulee * k / (CYCLE * POUSSE) * PI / 2 * Math.sin(PI * u) * s.vs * (1 - .5 * borne(Math.abs(angle(s.capB - s.cap)) / .23, 0, 1)) : 0; s.cap = angle(s.cap + borne(angle(s.capB - s.cap), -.23, .23) * (u < 1 ? 1.1 * Math.sin(PI * u) : 0) * dt * s.vs); }
+      if (n === 'camoufle') av = s.avance || 0;
+      s.allure = av; s.p.x += Math.sin(s.cap) * av * dt; s.p.z += Math.cos(s.cap) * av * dt; s.v.set(Math.sin(s.cap) * av, 0, Math.cos(s.cap) * av); SABLE.poser(s, dt);
+      var c = n === 'camoufle' ? 'cavite' : n; w[c] = 1; A = s.action(c); if (A) { A.timeScale = 0; A.time = s.ph * A.getClip().duration; } s.melanger(w, .16, dt);
+    },
+    finir: function (s, dt) {          // nageoires plantées dans le sable pendant la poussée : le corps passe au-dessus, elles ne glissent pas
+      s.erreurPied = 0; if (s.geste2 === 'rampe' && s.niveau !== 'loin') { var P = s.monde.plage; NAG.forEach(function (n, i) {
+        var m = s.os['av_bout_' + n], q = s.pasN[i], z = lisse(.02, .10, s.ph) * (1 - lisse(POUSSE - .09, POUSSE - .01, s.ph)); posM(m, _v3); if (s.ph < .10 || !q.a) { q.a = (q.a || new T.Vector3()).copy(_v3); q.a.y = P.hauteur(_v3.x, _v3.z) + .012 * s.k; q.p = null; }
+        if (z > .001) { _v2.copy(_v3).lerp(q.a, z); var b = _v2.clone(), e = ik(s.os['av_sup_' + n], s.os['av_main_' + n], m, b); if (z > .999) s.erreurPied = Math.max(s.erreurPied, e); }
+      }); } else if (s.niveau !== 'loin') { var S0 = s.monde.plage; NAG.forEach(function (n) { var m = s.os['av_bout_' + n]; posM(m, _v3); var y = S0.hauteur(_v3.x, _v3.z) + (s.actif ? -.01 : .014) * s.k; if (_v3.y < y) { _v2.copy(_v3); _v2.y = y; ik(s.os['av_sup_' + n], s.os['av_main_' + n], m, _v2.clone()); } }); }          // la cavité a un bord : la nageoire repose dessus au lieu d'y disparaître
+      s.tete(['cou1', 'cou2', 'tete'], s.geste2 === 'souffle' ? s.regardBut : null, [.6, .4], .5, dt, 0); s.paupieres(dt, 0);
+    }
+  };
+  var MOTEURS = { vol: OISEAU, branche: BRANCHE, nage: NAGE, sable: SABLE };
 
   /* ============================================================ comportements */
   function dansZone(s, r, y) { var z = s.monde.zone, a = s.r() * 2 * PI, d = Math.sqrt(s.r()) * z.r * (r || 1); return new T.Vector3(z.c[0] + Math.cos(a) * d, y, z.c[1] + Math.sin(a) * d); }
   function perche(s, basse) { var l = s.monde.perches.filter(function (p) { return !p.pris || p.pris === s; }), b = null, m = 1e9; l.forEach(function (p) { var d = Math.hypot(p.p[0] - s.p.x, p.p[2] - s.p.z) * (.6 + s.r() * .8); if (d < m) { m = d; b = p; } }); if (s.perche && s.perche.pris === s) s.perche.pris = null; if (b) b.pris = s; return b; }
-  function decoller(s) { if (s.mode === 'pose') { if (s.perche) s.perche.pris = null; s.sommeil = false; OISEAU.envol(s); } if (s.mode === 'approche' && !s.ap) s.mode = 'vol'; return s.mode === 'vol' || (s.mode === 'envol' && s.enT > .5); }
-  function sePoser(s, dt) { if (s.mode === 'pose') return true; if (s.mode === 'vol') { var p = perche(s); if (!p) return false; OISEAU.poserSur(s, p); } return false; }
+  function decoller(s) { if (s.mode === 'pose' || s.mode === 'sol') { if (s.perche) s.perche.pris = null; s.sommeil = false; OISEAU.envol(s); } if (s.mode === 'approche' && !s.ap) s.mode = 'vol'; return s.mode === 'vol' || (s.mode === 'envol' && s.enT > .5); }
+  function sePoser(s, dt) { if (s.mode === 'pose') return true; if (s.mode === 'sol') { decoller(s); return false; } if (s.mode === 'vol') { var p = perche(s); if (!p) return false; OISEAU.poserSur(s, p); } return false; }
   function lisserVol(s) { s.plonge = 0; s.pique = 0; s.planeur = 0; s.effortMax = null; s.pattesBut = 0; s.vBut = s.fiche.vol.vitesse; s.penche = 0; s.regardBut = null; }
   function oisif(s, dt) {          // petits gestes de vie : regarder, lisser ses plumes, se secouer, se gratter
     s.gesteT -= dt; if (s.gesteT < 0 && !s.geste) { var g = s.fiche.gestesPose, n = g[Math.floor(s.r() * g.length)]; if (n === 'regard') { s.regardBut = s.p.clone().add(new T.Vector3((s.r() - .5) * 8, (s.r() - .4) * 3, (s.r() - .5) * 8)); s.gesteT = .6 + 1.6 * s.r(); } else { s.regardBut = null; s.jouer(n); s.gesteT = s.geste.d + 1 + 3 * s.r(); } }
@@ -352,6 +415,25 @@
           if (e.ph === 2) { if (!sePoser(s, dt)) return 0; if (!s.geste) { if (e.m) { s.charge.mangee = true; s.charge = null; s.besoins.faim = .05; return 1; } s.jouer('manger'); e.m = 1; } return 0; }
           s.but.copy(ma.p).addScaledVector(ma.v, .9); s.but.y = ma.p.y - 1.3; s.vBut = borne(ma.p.distanceTo(s.p) * 1.1, 4, 12); s.regardBut = ma.p; return e.t > 45 ? 2 : 0;
         }, fin: lisserVol
+      },
+      pied: {          // il se pose dans une clairière, avance à petits pas, s'arrête, regarde, et plaque une petite proie de la patte
+        debut: function (s) { if (s.mode === 'sol') { s.et = { t: 0, ph: 2, n: 0, a: 0 }; return; } lisserVol(s); var l = s.monde.clairieres, b = null, m = 1e9; (l || []).forEach(function (c) { var d = Math.hypot(c[0] - s.p.x, c[1] - s.p.z); if (d < m) { m = d; b = c; } }); s.et = { t: 0, ph: 0, c: b, n: 0, a: 0 }; },
+        tick: function (s, dt) {
+          var e = s.et, M = s.monde; if (!e.c) e.c = (M.clairieres || [])[0]; if (!e.c || !s.clips.debout) return 2; e.t += dt; if (e.t > 120) return 1;
+          if (e.ph === 0) { if (!decoller(s)) return 0; var a = s.r() * 6.283, d = .5 * e.c[2] * Math.sqrt(s.r()), x = e.c[0] + Math.sin(a) * d, z = e.c[1] + Math.cos(a) * d; s.vBut = s.fiche.vol.chasse; OISEAU.poserSur(s, { p: [x, M.hauteurSol(x, z), z], axe: [1, 0, 0], rayon: 0, sol: true }); e.ph = 1; if (M.nouvellePetite) for (var i = M.proies.filter(function (p) { return p.petite && !p.prise; }).length; i < 2; i++) M.nouvellePetite(e.c); return 0; }
+          if (e.ph === 1) { if (s.mode === 'sol') { e.ph = 2; e.a = 1.4 + s.r(); } else if (s.mode === 'vol') { e.ph = 0; } return 0; }
+          if (s.mode !== 'sol') { e.ph = 0; return 0; } e.a -= dt;
+          if (e.ph === 2) {          // arrêt : il regarde autour de lui, choisit
+            s.vSBut = 0; if (e.a > 0) { if (!s.regardBut || s.r() < dt * .9) s.regardBut = s.p.clone().add(new T.Vector3((s.r() - .5) * 6, -.35 * s.r() - .1, (s.r() - .5) * 6)); return 0; }
+            var pr = M.proies.filter(function (p) { return p.petite && !p.prise && !p.mangee; }).sort(function (a, b) { return a.p.distanceToSquared(s.p) - b.p.distanceToSquared(s.p); })[0]; if (!pr) { if (e.n >= 1 || !M.nouvellePetite) return 1; M.nouvellePetite(e.c); return 0; } e.pr = pr; e.ph = 3; e.a = 2.2 + 1.6 * s.r(); return 0;
+          }
+          var p = e.pr; if (e.ph === 3) {          // la marche : quelques pas, un arrêt, quelques pas
+            if (p.prise || p.mangee) { e.ph = 2; e.a = .8; return 0; } s.regardBut = p.p; var dx = p.p.x - s.g.x, dz = p.p.z - s.g.z, l = Math.hypot(dx, dz), er = Math.abs(angle(Math.atan2(dx, dz) - s.cap)); s.capS = Math.atan2(dx, dz); if (l < .20 * s.k && er < .35) { s.vSBut = 0; if (s.vS < .06) { p.fige = true; s.stab = { t: 0, d: .24, de: s.appuis[1].a.clone(), but: p.p.clone() }; s.stab.but.y = M.hauteurSol(p.p.x, p.p.z) + .012; s.jouer('saisir', 1); e.ph = 4; e.a = 1; } return 0; }
+            if (e.a < 0 && l > .5) { e.arr = (e.arr || 0) + dt; s.vSBut = 0; if (e.arr > .9 + s.r()) { e.arr = 0; e.a = 1.8 + 2 * s.r(); } return 0; } s.vSBut = er > .8 ? .15 : l < .45 ? .55 : 1; return 0;
+          }
+          if (e.ph === 4) { if (s.stab && s.stab.fini && !p.prise) { p.prise = true; p.par = s; } if (e.a < 0) { s.jouer('manger'); e.ph = 5; e.a = 3.7; } return 0; }
+          if (e.ph === 5) { s.regardBut = null; if (e.a < 0) { p.mangee = true; s.stab = null; s.besoins.faim = Math.max(0, s.besoins.faim - .3); e.n++; e.ph = 2; e.a = 1.6; if (e.n >= 2 && s.impose !== 'pied') return 1; if (e.n >= 3) return 1; } return 0; } return 0;
+        }, fin: function (s) { s.vSBut = 0; s.stab = null; s.regardBut = null; if (s.et && s.et.pr) s.et.pr.fige = false; if (s.mode === 'approche' && s.perche && s.perche.sol && !s.ap) s.mode = 'vol'; }
       }
     },
     /* ---------- endormi ---------- */
@@ -379,18 +461,54 @@
       repos: { debut: function (s) { s.et = { ph: 0, t: 0, b: s.monde.abris[Math.floor(s.r() * s.monde.abris.length)] }; s.posture = null; }, tick: function (s, dt) { var e = s.et, b = e.b, d = Math.hypot(b[0] - s.p.x, b[2] - s.p.z); e.t += dt; if (e.ph === 0) { s.f = s.fiche.nage.descente; s.plane = d < 2 * s.k; s.freine = d < 1.2 * s.k; s.but.set(b[0], s.monde.fond(b[0], b[2]) + .11 * s.k, b[2]); if (d < .7 * s.k || e.t > 40) { e.ph = 1; s.posture = 'repos'; s.vPosture = 0; s.but.y = s.monde.fond(s.p.x, s.p.z) + .10 * s.k; } return 0; } s.sommeil = true; return 0; }, fin: function (s) { s.sommeil = false; s.posture = null; s.freine = false; s.plane = false; } },
       toilette: { debut: function (s) { s.et = { t: 0 }; s.vPosture = .03 * s.k; }, tick: function (s, dt) { s.et.t += dt; s.posture = 'toilette'; s.but.y = s.p.y; return s.et.t > 14 ? 1 : 0; }, fin: function (s) { s.posture = null; } },
       nage: { debut: function (s) { s.et = { t: 0 }; s.posture = null; }, tick: function (s, dt) { var e = s.et, M = s.monde; e.t += dt; s.f = s.fiche.nage.croisiere; if (!e.b || Math.hypot(e.b.x - s.p.x, e.b.z - s.p.z) < 1.2 * s.k) { e.b = dansZone(s, .85, 0); e.b.y = mel(M.fond(e.b.x, e.b.z) + .5 * s.k, M.surface - .5 * s.k, .15 + .55 * s.r()); } s.but.copy(e.b); s.plane = Math.sin(e.t * .33) > .55; s.regardBut = s.visD < 6 && s.monde.visiteur ? s.monde.visiteur.p : null; return e.t > 24 ? 1 : 0; }, fin: function (s) { s.plane = false; } },
-      ponte: { debut: function (s) { s.et = { t: 0 }; }, tick: function () { return 2; } }
+      ponte: { debut: function (s) { s.et = { t: 0 }; }, tick: function () { return 2; } }          // se joue sur la plage : créer l'animal avec moteur 'sable' et comportement 'tortue-verte-plage'
+    },
+    /* ---------- tortue verte, la nuit de la ponte ---------- */
+    'tortue-verte-plage': {
+      ponte: {
+        debut: function (s) { if (!s.etape) PONTE.aller(s, 'montee'); },
+        tick: function (s, dt) { return PONTE.tick(s, dt); }
+      },
+      mer: { tick: function (s) { s.geste2 = 'souffle'; s.objet.visible = false; return 0; } }
     }
   };
+  /* La ponte, étape par étape. En vrai elle dure près d'une heure et demie (DORIS) : ici les gestes gardent leur vitesse, on en montre moins. */
+  var PONTE = {
+    etapes: ['montee', 'cavite', 'puits', 'oeufs', 'rebouche', 'camoufle', 'retour'], duree: { cavite: 26, puits: 35, rebouche: 21, camoufle: 26 }, OEUFS: 100,
+    aller: function (s, id) {
+      var P = s.monde.plage, i = PONTE.etapes.indexOf(id), E = P.etat; if (i < 0) return; s.etape = id; s.etT = 0; s.vs = 1; s.coup = 0; s.avance = 0; s.derange = false; s.fini = false; s.objet.visible = true;
+      if (s.etSaut !== false) { E.cavite = i > 1 ? 1 : 0; E.puits = i > 2 ? 1 : 0; E.rebouche = i > 4 ? 1 : 0; E.camoufle = i > 5 ? 1 : 0; P.remettre(i > 0, i > 3 ? PONTE.OEUFS : 0); s.pondus = i > 3 ? PONTE.OEUFS : 0; var n = P.nid; if (i === 0) { s.p.set(P.depart[0], 0, P.depart[1]); } else s.p.set(n.x, 0, n.z + (i > 5 ? P.camoufle : 0)); s.cap = s.capB = 0; s.ph = 0; for (var j = 0; j < 40; j++) SABLE.poser(s, .1); }
+      s.etSaut = true; s.geste2 = i === 0 || i === 6 ? 'rampe' : id; if (id === 'oeufs') { s.vs = 1.7; s.ph = 0; }
+    },
+    suivante: function (s) { var i = PONTE.etapes.indexOf(s.etape); s.etSaut = false; PONTE.aller(s, PONTE.etapes[i + 1]); },
+    tick: function (s, dt) {
+      var P = s.monde.plage, E = P.etat, n = P.nid, e = s.etape, D = PONTE.duree[e]; s.etT += dt; s.regardBut = s.monde.visiteur ? s.monde.visiteur.p : null;
+      if (s.besoins.peur > .55 && /montee|cavite|puits/.test(e)) { s.derange = true; s.etSaut = false; PONTE.aller(s, 'retour'); s.derange = true; return 0; }          // dérangée avant la ponte, elle repart sans pondre
+      if (e === 'montee' || e === 'retour') {          // cinq poussées, puis un arrêt pour respirer : elle ne respire pas en rampant (Jackson et Prange 1979)
+        if (s.geste2 === 'souffle') { if (s.tourne) { s.geste2 = 'rampe'; s.ph = 0; s.coup = 0; } }
+        else { P.trace(s); if (s.tourne && s.coup >= 5) { s.geste2 = 'souffle'; s.ph = 0; s.coup = 0; } }
+        if (e === 'montee') { s.capB = Math.atan2(n.x - s.p.x, Math.max(.6, n.z - s.p.z)); if (s.p.z >= n.z - .04) { s.p.z = Math.min(s.p.z, n.z); PONTE.suivante(s); } return 0; }
+        var b = P.sortie; s.capB = Math.atan2(b[0] - s.p.x, b[1] - s.p.z); if (Math.abs(angle(s.capB - s.cap)) > 1.6) s.capB = s.cap + 1.5; if (s.p.z < b[1] + .5) { s.fini = true; return 1; } return 0;
+      }
+      if (e === 'cavite') { E.cavite = lisse(0, D, s.etT); if (s.phAv < .10 && s.ph >= .10 || (s.phAv > .9 && s.ph >= .10 && s.ph < .3)) lancer(s, 26, 1); if (s.etT > D && s.tourne) { E.cavite = 1; PONTE.suivante(s); } return 0; }
+      if (e === 'puits') { E.puits = borne(s.etT / D, 0, 1); [.40, .90].forEach(function (q, i) { if (s.phAv < q && s.ph >= q) { var m = s.os['ar_main_' + (i ? 'D' : 'G')]; P.jet(posM(m, _v1).clone(), _v2.set((i ? -1 : 1) * .5, .5, -.1).applyAxisAngle(_v3.set(0, 1, 0), s.cap).clone(), 9); } }); if (s.etT > D && s.tourne) { E.puits = 1; PONTE.suivante(s); } return 0; }
+      if (e === 'oeufs') { if (s.phAv < .28 && s.ph >= .28 && s.pondus < PONTE.OEUFS) { s.lot = 2 + (s.r() < .5 ? 1 : 0); s.lotT = 0; } if (s.lot > 0) { s.lotT -= dt; if (s.lotT <= 0) { s.lotT = .16; s.lot--; s.pondus++; P.oeuf(posM(s.os.queue, _v1).clone()); if (s.pondus >= PONTE.OEUFS) s.lot = 0; } } if (s.pondus >= PONTE.OEUFS && s.tourne) { s.fait = (s.fait || 0) + 1; if (s.fait > 1) { s.fait = 0; PONTE.suivante(s); } } return 0; }
+      if (e === 'rebouche') { E.rebouche = lisse(0, D * .8, s.etT); if (s.etT > D && s.tourne) { E.rebouche = 1; PONTE.suivante(s); } return 0; }
+      if (e === 'camoufle') { E.camoufle = lisse(0, D, s.etT); s.avance = P.camoufle / D; if (s.phAv < .10 && s.ph >= .10) lancer(s, 34, 1.15); if (s.etT > D && s.tourne) { E.camoufle = 1; PONTE.suivante(s); } return 0; }
+      return 1;
+    }
+  };
+  function lancer(s, n, f) { ['G', 'D'].forEach(function (c) { var p = posM(s.os['av_main_' + c], _v1).clone(); s.monde.plage.jet(p, _v2.set((c === 'G' ? 1 : -1) * .35, .95 * f, -1.9 * f).applyAxisAngle(_v3.set(0, 1, 0), s.cap).clone(), n); }); if (s.monde.surSon) s.monde.surSon('tortue-sable', s, f); }
   var B_REP = {};
   /* Qui passe avant quoi. Chaque ligne : [comportement, condition]. La première condition vraie gagne ; un comportement demandé par la personne passe d'abord. */
   var PRIORITES = {
-    papangue: [['fuite', function (s) { return s.besoins.peur > .55; }], ['dormir', function (s) { return s.nuit; }], ['abri', function (s) { return s.pluie > .55 || s.monde.meteo.orage; }], ['territoire', function (s) { return !!s.intrus; }], ['passage', function (s) { return s.appelPassage; }], ['chasse', function (s) { return s.courant === 'chasse' || (s.besoins.faim > .55 && !(s.repu > s.t)); }], ['parade', function (s) { return s.variante.id !== 'jeune' && (s.courant === 'parade' || (s.besoins.curiosite > .72 && s.besoins.fatigue < .5)); }], ['perche', function (s) { return s.besoins.fatigue > .6 || (s.courant === 'perche'); }], ['thermique', function (s) { return true; }]],
+    papangue: [['fuite', function (s) { return s.besoins.peur > .55; }], ['dormir', function (s) { return s.nuit; }], ['abri', function (s) { return s.pluie > .55 || s.monde.meteo.orage; }], ['territoire', function (s) { return !!s.intrus; }], ['passage', function (s) { return s.appelPassage; }], ['pied', function (s) { return s.courant === 'pied' || (s.besoins.faim > .55 && !(s.repu > s.t) && s.courant !== 'chasse' && !!s.clips.debout && !!(s.monde.clairieres && s.monde.clairieres.length) && s.goutPied()); }], ['chasse', function (s) { return s.courant === 'chasse' || (s.besoins.faim > .55 && !(s.repu > s.t)); }], ['parade', function (s) { return s.variante.id !== 'jeune' && (s.courant === 'parade' || (s.besoins.curiosite > .72 && s.besoins.fatigue < .5)); }], ['perche', function (s) { return s.besoins.fatigue > .6 || (s.courant === 'perche'); }], ['thermique', function (s) { return true; }]],
     endormi: [['dormir', function (s) { return s.nuit; }], ['fuite', function (s) { return s.besoins.peur > .75; }], ['feuille', function (s) { return s.besoins.peur > .35; }], ['parade', function (s) { return !!s.rival; }], ['chasse', function (s) { return s.courant === 'chasse' || (s.besoins.faim > .45 && !(s.repu > s.t) && s.monde.proies.some(function (p) { return !p.prise && !p.mangee; })); }], ['marche', function (s) { return s.courant === 'marche' || s.besoins.curiosite > .45 && s.pluie < .5; }], ['guet', function () { return true; }]],
+    'tortue-verte-plage': [['ponte', function (s) { return !s.fini; }], ['mer', function () { return true; }]],
     'tortue-verte': [['respire', function (s) { return s.air < .12 || s.courant === 'respire'; }], ['fuite', function (s) { return s.besoins.peur > .6; }], ['repos', function (s) { return s.nuit || s.besoins.fatigue > .75 || (s.courant === 'repos' && s.besoins.fatigue > .15); }], ['broute', function (s) { return s.courant === 'broute' || (s.besoins.faim > .5 && s.monde.herbiers.length); }], ['toilette', function (s) { return s.courant === 'toilette' || s.besoins.curiosite > .8; }], ['nage', function () { return true; }]]
   };
   function arbreDe(s) {
-    var bt = U().bt, id = s.fiche.comportement || s.fiche.id, C = COMPORTEMENTS[id], pr = PRIORITES[id];
+    var bt = U().bt, id = s.compId, C = COMPORTEMENTS[id], pr = PRIORITES[id];
     function noeud(nom, test) {
       return bt.condition(nom, test, bt.tache(nom, function (ctx) {
         var c = C[nom]; if (s.courant !== nom) { if (s.courant && C[s.courant] && C[s.courant].fin) C[s.courant].fin(s); s.courant = nom; s.et = {}; if (c.debut) c.debut(s); }
@@ -403,7 +521,7 @@
 
   /* ============================================================ le monde */
   function monde(o) {
-    T = T || o.THREE; outils(); var M = { hauteurSol: o.hauteurSol || function () { return 0; }, fond: o.fond || o.hauteurSol || function () { return -4; }, surface: o.surface || 0, zone: o.zone || { c: [0, 0], r: 40, h: 25 }, perches: o.perches || [], branche: o.branche || null, herbiers: o.herbiers || [], abris: o.abris || [[0, 0, 0]], proies: [], animaux: [], sons: [], visiteur: null, meteo: { pluie: 0, vent: .2, orage: false }, heure: o.heure == null ? 10 : o.heure };
+    T = T || o.THREE; outils(); var M = { hauteurSol: o.hauteurSol || function () { return 0; }, fond: o.fond || o.hauteurSol || function () { return -4; }, surface: o.surface || 0, zone: o.zone || { c: [0, 0], r: 40, h: 25 }, perches: o.perches || [], branche: o.branche || null, herbiers: o.herbiers || [], abris: o.abris || [[0, 0, 0]], clairieres: o.clairieres || null, plage: o.plage || null, nouvellePetite: o.nouvellePetite || null, surSon: null, proies: [], animaux: [], sons: [], visiteur: null, meteo: { pluie: 0, vent: .2, orage: false }, heure: o.heure == null ? 10 : o.heure };
     M.nuit = function () { return M.heure < 5.6 || M.heure > 18.6; };
     M.bruit = function (p, f) { M.sons.push({ p: new T.Vector3().fromArray(p), f: f == null ? 1 : f, t: 0 }); };
     M.ajouter = function (a) { M.animaux.push(a); return a; }; M.retirer = function (a) { var i = M.animaux.indexOf(a); if (i >= 0) M.animaux.splice(i, 1); a.liberer(); };
@@ -425,6 +543,39 @@
     };
     return M;
   }
+  /* ============================================================ les sons */
+  /* Chaque animal signale ce qu'il fait par M.surSon(nom, animal, force) ; B.sons() le joue. Aucun son avant un toucher, aucune voix. */
+  function bruiter(s, dt) {
+    var e = s.monde.surSon; if (!e) return; var c = s.courant, S = s.bru = s.bru || { t: 0 }; S.t -= dt; var neuf = S.c !== c; S.c = c;
+    if (s.moteur === 'vol') {
+      var A = s.actions.battement, d = A && A.getClip().duration, x = A ? A.time / d : 0; if (s.poids.battement > .3 && S.x != null && x < S.x - .5) e('papangue-aile', s, .35 + .65 * Math.min(1, s.poids.battement)); S.x = x;
+      if (s.geste && s.geste.n === 'cri' && !S.g) e('papangue-cri', s, .9); S.g = !!(s.geste && s.geste.n === 'cri');
+      if (S.t < 0) { if (c === 'parade') { e('papangue-cri', s, 1); S.t = .9 + 1.0 * s.r(); } else if (c === 'territoire') { e('papangue-alarme', s, 1); S.t = 2.3 + s.r(); } else if (c === 'passage' && s.variante.id === 'femelle' && !s.charge) { e('papangue-cri', s, .8); S.t = 1.2 + 1.2 * s.r(); } else if (c === 'fuite' && neuf) { e('papangue-alarme', s, .9); S.t = 4; } }
+    } else if (s.moteur === 'branche') {
+      if (s.langueT != null && !S.l && s.langueT > .345) { e('endormi-langue', s, 1); S.l = 1; } if (s.langueT == null) S.l = 0; if (c === 'parade' && S.t < 0) { e('endormi-souffle', s, .8); S.t = 3.4 + 2 * s.r(); }
+    } else if (s.moteur === 'nage') {
+      var q = s.actions.respire; if (s.geste && s.geste.n === 'respire' && s.geste.t > .85 && !S.r) { e('tortue-souffle', s, 1); S.r = 1; } if (!(s.geste && s.geste.n === 'respire')) S.r = 0;
+      if (s.posture === 'broute' && s.actions.broute) { var z = (s.actions.broute.time / s.actions.broute.getClip().duration * 3 + .25) % 1; if (S.z != null && S.z < .30 && z >= .30) e('tortue-broute', s, .9); S.z = z; }
+    } else if (s.moteur === 'sable' && s.objet.visible) {
+      if (s.geste2 === 'rampe' && s.phAv > s.ph) e('tortue-rampe', s, .9); if (s.geste2 === 'souffle' && s.phAv < .27 && s.ph >= .27) e('tortue-souffle', s, 1);
+    }
+  }
+  var FICHIERS = { 'papangue-cri': ['papangue-cri-1', 'papangue-cri-2', 'papangue-cri-3'], 'papangue-alarme': ['papangue-alarme'], 'papangue-aile': ['papangue-aile'], 'papangue-pas': ['papangue-pas-1', 'papangue-pas-2', 'papangue-pas-3'], 'endormi-langue': ['endormi-langue'], 'endormi-souffle': ['endormi-souffle'], 'tortue-souffle': ['tortue-souffle'], 'tortue-broute': ['tortue-broute'], 'tortue-rampe': ['tortue-rampe'], 'tortue-sable': ['tortue-sable'], 'tortue-oeuf': ['tortue-oeuf'] };
+  /* niveau, distance (m) où le son garde sa force, variation de hauteur */
+  var REGLE = { 'papangue-cri': [.8, 9, .05], 'papangue-alarme': [.75, 9, .04], 'papangue-aile': [.38, 2.2, .10], 'papangue-pas': [.30, 1.6, .14], 'endormi-langue': [.45, .5, .08], 'endormi-souffle': [.5, .5, .06], 'tortue-souffle': [.8, 2.6, .05], 'tortue-broute': [.5, 1.8, .16], 'tortue-rampe': [.55, 2.6, .10], 'tortue-sable': [.55, 2.6, .12], 'tortue-oeuf': [.45, 1.2, .18] };
+  function sons(o) {
+    var AC = global.AudioContext || global.webkitAudioContext, M = o.monde, base = o.base || 'sons/', S = { actif: false, joues: [], pret: false }, ctx = null, maitre, tampon = {}, fond = null, nomFond = o.ambiance || null, cam = null, droite = null, vol = o.volume == null ? .8 : o.volume, en = 0;
+    var paquet = null; function tout() { return paquet = paquet || fetch(base + 'index.json').then(function (r) { if (!r.ok) throw new Error('index'); return r.json(); }).then(function (x) { return fetch(base + x.fichier).then(function (r) { if (!r.ok) throw new Error(x.fichier); return r.arrayBuffer(); }).then(function (b) { return { sons: x.sons, b: b }; }); }); }          // tous les sons sont bout à bout dans un seul fichier
+    function lire(n) { return tampon[n] = tampon[n] || tout().then(function (P) { var q = P.sons[n]; if (!q) throw new Error(n); return P.b.slice(q[0], q[0] + q[1]); }).then(function (b) { return new Promise(function (ok, ko) { ctx.decodeAudioData(b, ok, ko); }); }).catch(function (e) { S.manque = (S.manque || []).concat(n); return null; }); }
+    function jouer(n, a, f) {
+      var l = FICHIERS[n]; if (!l || !S.actif || en > 9) return; var i = Math.floor(Math.random() * l.length), R = REGLE[n], d = cam && a ? cam.distanceTo(a.p || a) : 1, g = R[0] * (f == null ? 1 : f) * Math.min(1, Math.pow(R[1] / Math.max(d, .01), 1.25)); if (g < .004) return; S.joues.push(n); if (S.joues.length > 200) S.joues.shift();
+      lire(l[i]).then(function (b) { if (!b || !S.actif) return; var s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.playbackRate.value = (1 + (Math.random() * 2 - 1) * R[2]) * (a && a.k ? Math.pow(1 / a.k, .12) : 1); v.gain.value = g; s.connect(v); if (ctx.createStereoPanner && droite && a) { var p = ctx.createStereoPanner(), q = a.p || a; p.pan.value = borne(((q.x - cam.x) * droite.x + (q.z - cam.z) * droite.z) / Math.max(d, .1) * .8, -.9, .9); v.connect(p); p.connect(maitre); } else v.connect(maitre); en++; s.onended = function () { en--; }; s.start(); });
+    }
+    function ambiance(n) { nomFond = n; if (!S.actif) return; var v0 = fond; if (v0 && v0.n === n) return; if (v0) { v0.g.gain.setTargetAtTime(0, ctx.currentTime, .4); v0.s.stop(ctx.currentTime + 2.2); fond = null; } if (!n) return; var j = fond = { n: n, s: { stop: function () {} }, g: ctx.createGain() }; lire(n).then(function (b) { if (!b || fond !== j) return; j.s = ctx.createBufferSource(); j.s.buffer = b; j.s.loop = true; j.g.gain.value = 0; j.s.connect(j.g); j.g.connect(maitre); j.s.start(0, Math.random() * b.duration); j.g.gain.setTargetAtTime(.32, ctx.currentTime, .6); }); }
+    S.lancer = function () { if (!AC) return false; if (!ctx) { ctx = new AC(); maitre = ctx.createGain(); maitre.gain.value = vol; if (ctx.createDynamicsCompressor) { var c = ctx.createDynamicsCompressor(); maitre.connect(c); c.connect(ctx.destination); S.sortie = c; } else maitre.connect(ctx.destination); S.ctx = ctx; } if (ctx.resume) ctx.resume(); S.actif = true; var n = nomFond; nomFond = null; ambiance(n); return true; };
+    S.couper = function () { S.actif = false; if (fond) { try { fond.s.stop(); } catch (e) { /* pas lancé */ } fond = null; } if (ctx && ctx.suspend) ctx.suspend(); }; S.ambiance = ambiance; S.jouer = jouer; S.volume = function (v) { vol = v; if (maitre) maitre.gain.setTargetAtTime(v, ctx.currentTime, .05); };
+    S.brancher = function (m) { if (M && M.surSon === jouer) M.surSon = null; M = m; if (M) M.surSon = jouer; }; S.maj = function (c) { cam = cam || new T.Vector3(); droite = droite || new T.Vector3(); cam.setFromMatrixPosition(c.matrixWorld); droite.setFromMatrixColumn(c.matrixWorld, 0); }; S.brancher(M); return S;
+  }
   function creer(mod, o) { if (!U()) throw new Error('KwFX_BESTIAIRE a besoin de KwFX_UNREAL (kwelafe-fx-unreal.js)'); var a = new Animal(mod, o); if (o.monde) o.monde.ajouter(a); return a; }
 
   var SAVOIR = {
@@ -433,6 +584,8 @@
     types: [
       { id: 'vol', nom: 'Vol', regle: 'Séries de battements puis plané, virage par l\'inclinaison, tête tenue à l\'horizontale, finale par en dessous du perchoir, pieds tenus par cinématique inverse.' },
       { id: 'branche', nom: 'Marche sur branche', regle: 'Chaque pied à l\'appui est un point fixe de la branche ; le corps avance, recule un peu, repart ; les deux yeux cherchent chacun de leur côté.' },
+      { id: 'pied', nom: 'Marche au sol', regle: 'La foulée suit la vitesse (Alexander 1976) ; chaque pied à l\'appui est un point fixe du sol, le corps se balance vers lui, la tête reste droite et regarde la proie.' },
+      { id: 'sable', nom: 'Ramper et pondre sur le sable', regle: 'Les nageoires se plantent, le corps passe au-dessus ; le sable garde la trace, la cavité et le puits ; un arrêt toutes les cinq poussées pour respirer.' },
       { id: 'nage', nom: 'Nage aux nageoires', regle: 'La poussée vient de l\'abaissée des nageoires, puis l\'eau freine : la vitesse monte et descend à chaque cycle.' }
     ],
     regles: [
@@ -442,6 +595,8 @@
       'La fréquence de battement est publiée ou relevée sur vidéo ; sinon Pennycuick 1996 (KwFX_BESTIAIRE.battement), marquée « calcul ».',
       'Une aile fermée n\'est pas une aile rétrécie : les rémiges s\'empilent le long du corps et les couvertures passent par-dessus.',
       'Chaque valeur de la fiche est « source », « repère » ou « calcul ». Une fiche incomplète est refusée par KwFX_BESTIAIRE.valider().',
+      'Un cri se fabrique d\'après des enregistrements mesurés (hauteur, durée, écart entre les notes) ; l\'enregistrement d\'un autre sert à mesurer, jamais à être recopié.',
+      'Montrer une longue scène (la ponte dure près d\'une heure et demie) : garder la vitesse vraie des gestes et en montrer moins, jamais les accélérer sans le dire.',
       'Trois niveaux de détail dans le même fichier (haut, moyen, loin), choisis d\'après la taille à l\'écran.'
     ],
     pieges: [
@@ -459,7 +614,7 @@
       'Nature Océan Indien, fiche Caméléon panthère (2012) ; Kélonia et CEDTM pour la tortue verte'
     ]
   };
-  var API = { version: VERSION, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
+  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
   global.KwFX_BESTIAIRE = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
