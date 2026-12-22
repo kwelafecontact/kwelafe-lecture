@@ -34,7 +34,7 @@ var L=Labo,$=L.$,T=[
  {f:'miel.html',k:'miel',n:'Du nectar au miel',d:'Butiner, faire mûrir dans la ruche, récolter en pots.',ic:'miel'},
  {f:'sel.html',k:'sel',n:'Le sel de Saint-Leu',d:'Régler vent et débit, faire cristalliser le sel dans les bassins.',ic:'sel'},
  {f:'vanille.html',k:'vanille',n:'La vanille Bourbon',d:'Marier la fleur, échauder, étuver, sécher, affiner, calibrer : le geste d’Edmond et la botte liée.',ic:'vanille'},
- {f:'rhum.html',k:'rhum',n:'Le rhum : fermentation et distillation',d:'Fermenter, couper têtes et queues, mettre à degré (pour comprendre).',ic:'rhum'},
+ {f:'rhum.html',k:'rhum',n:'Le rhum de La Réunion',d:'Du fangourin au fût de chêne : la mélasse, les cuves, la colonne de cuivre et ses quinze plateaux.',ic:'rhum'},
  {f:'vetiver.html',k:'vetiver',n:'L\'huile de vétiver',d:'Choisir l\'âge de récolte, distiller longtemps, séparer l\'huile.',ic:'vetiver'},
  {f:'curcuma.html',k:'curcuma',n:'Le curcuma, safran péi',d:'Éplucher, cuire, sécher, moudre : garder la curcumine.',ic:'curcuma'},
  {f:'bois.html',k:'bois',n:'Les bois de couleurs',d:'Choisir le bon bois, le débiter, le sécher sans fentes.',ic:'bois'},
@@ -46,7 +46,6 @@ var L=Labo,$=L.$,T=[
  {f:'arrange.html',k:'arrange',n:'Le rhum arrangé',d:'Le faham, les zépis, le rhum blanc et la patience : le bocal des gramounes, et l’étagère de la famille.',ic:'arrange'},
  {f:'confiture.html',k:'confiture',n:'La confiture de letchi',d:'Sucre, pectine, cuisson et pots retournés.',ic:'confiture'},
  {f:'achards.html',k:'achards',n:'Les achards de légumes',d:'Croquant, curcuma, piment, huile et vinaigre.',ic:'achards'},
- {f:'liqueur.html',k:'liqueur',n:'La liqueur de vanille',d:'Gousses Bourbon, rhum, macération et sirop.',ic:'liqueur'},
  {f:'jus.html',k:'jus',n:'Le jus de canne',d:'Presser, filtrer, garder au froid avant la fermentation.',ic:'jus'},
  {f:'rougail.html',k:'rougail',n:'Le rougail',d:'Tomates, piment épépiné, saucisses et cuisson douce.',ic:'rougail'},
  {f:'bouchons.html',k:'bouchons',n:'Les bouchons',d:'Pâte fine, farce de porc, montage et vapeur.',ic:'bouchons'},
@@ -86,7 +85,7 @@ var cat={
  cuisine:'coco confiture achards jus rougail bouchons cari chocolat bonbonspiments samoussas boucane bibasse zourit patate manioc',
  patrimoine:'bois savon broderie vacoa ferblantier chaux jouets bardeaux chouchou pilon objets-lontan',
  musique:'kayamb rouler bob malbar', littoral:'sel saline bichique',
- boissons:'rhum vin biere arrange liqueur goyavier'};
+ boissons:'rhum vin biere arrange goyavier'};
 var cats={all:'Tous',nature:'Nature et cultures',cuisine:'Cuisine péi',patrimoine:'Artisanat et patrimoine',musique:'Musique',littoral:'Littoral',boissons:'Boissons',done:'Déjà explorés'};
 T.forEach(function(m){m.cat=Object.keys(cat).find(function(k){return cat[k].split(' ').includes(m.k)})||'patrimoine'});
 function ico(c,w,h,t,category){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,0,h);var colors={nature:['#a4c4a4','#36634b'],cuisine:['#d9c6a6','#91724c'],patrimoine:['#d2ba92','#6e5842'],musique:['#cbb6a0','#72534c'],littoral:['#b8d7dc','#306c79'],boissons:['#aebeb2','#536d5b']}[category];g.addColorStop(0,colors[0]);g.addColorStop(1,colors[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
