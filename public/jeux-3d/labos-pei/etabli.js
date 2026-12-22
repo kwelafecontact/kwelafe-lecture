@@ -69,7 +69,7 @@ export async function ouvrir(D) { typo(D);
     scene.children.slice().forEach(o => {
       const u = o.userData || {}, N = { nom: o.name, u, pos: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), et: u.et || 1, fin: u.fin || 99, ord: u.ord || 0, dep: new T.Vector3(...(u.dep || [0, 0, 0])), ec: new T.Vector3(...(u.ec || [0, 0, 0])), sort: u.sort ? new T.Vector3(...u.sort) : null, qd: u.rd ? new T.Quaternion().setFromEuler(new T.Euler(...u.rd)) : null, vu: false, m: new T.Matrix4(), libre: null };
       const ms = []; o.traverse(x => { if (x.isMesh) ms.push(x); }); if (u.proto) { A.modeles[o.name] = ms; return; }
-      noeuds.push(N); A.pieces[o.name] = N; ms.forEach(x => { const k = x.geometry.uuid; if (!parGeo.has(k)) parGeo.set(k, { x, l: [] }); parGeo.get(k).l.push(N); });
+      noeuds.push(N); A.pieces[o.name] = N; ms.forEach(x => { const k = x.geometry.uuid + x.material.uuid; if (!parGeo.has(k)) parGeo.set(k, { x, l: [] }); parGeo.get(k).l.push(N); });
     });
     parGeo.forEach(({ x, l }) => {
       let m; if (l.length > 1) { m = new T.InstancedMesh(x.geometry, x.material, l.length); m.instanceMatrix.setUsage(T.DynamicDrawUsage); } else { m = new T.Mesh(x.geometry, x.material); m.matrixAutoUpdate = false; if (x.morphTargetInfluences) { m.updateMorphTargets(); } }
@@ -121,7 +121,7 @@ export async function ouvrir(D) { typo(D);
   }
   /* le champ des Hauts : les pieds de géranium et les touffes sont recopiés par la carte graphique ; l'océan est un plan, loin en bas */
   function dehors(va) {
-    va.updateMatrixWorld(true); const g = new Map(); va.traverse(o => { if (o.isMesh) { const k = o.geometry.uuid; if (!g.has(k)) g.set(k, []); g.get(k).push(o); } }); const moins = qualite() < 1 ? 2 : 1;
+    va.updateMatrixWorld(true); const g = new Map(); va.traverse(o => { if (o.isMesh) { const k = o.geometry.uuid + o.material.uuid; if (!g.has(k)) g.set(k, []); g.get(k).push(o); } }); const moins = qualite() < 1 ? 2 : 1;
     g.forEach(l => { let m; if (l.length > 1) { const u = l.filter((o, i) => i % moins === 0); m = new T.InstancedMesh(l[0].geometry, l[0].material, u.length); u.forEach((o, i) => m.setMatrixAt(i, o.matrixWorld)); m.castShadow = false; if (m.material.side !== undefined) m.material.side = T.DoubleSide; } else { m = new T.Mesh(l[0].geometry, l[0].material); m.applyMatrix4(l[0].matrixWorld); if (m.material.map) m.material.map.anisotropy = 8; } m.receiveShadow = true; m.frustumCulled = false; sc.add(m); });
     const mer = new T.Mesh(new T.CircleGeometry(840, 72), new T.MeshStandardMaterial({ color: 0x2f6f92, roughness: .32, metalness: 0 })); if (qualite() < 1) { mer.material.fog = false; mer.material.roughness = 1; mer.material.color.set(0x4f86a4); } /* profil bas : la brume s'ajoute après la correction de lumière et virait au turquoise */ mer.rotation.x = -Math.PI / 2; mer.position.set(0, -58, 0); sc.add(mer);
   }
