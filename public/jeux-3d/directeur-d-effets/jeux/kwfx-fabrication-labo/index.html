@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>Fabrication : le géranium et le sucre de Bourbon · Directeur d'effets Kwélafé</title>
+<!-- Cette page ne refait rien : elle ouvre les ateliers des Labos péi (établi, fiches, modèles Blender, sons) à leur adresse.
+     Le dossier de base est donc celui des Labos péi : tout ce qui suit s'y lit, et un atelier corrigé là-bas l'est aussi ici. -->
+<base href="../labos-pei/">
+<link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css">
+<style>
+  .choix { display: flex; gap: 8px; } .choix button { min-height: 44px; padding: 6px 16px; border-radius: 12px; border: 1px solid #35574c; background: #1a2f29; color: #dce9e1; font-size: 15px; white-space: nowrap; }
+  .choix button[aria-pressed=true] { background: #e8c26a; border-color: #e8c26a; color: #17221e; font-weight: 700; }
+  .etabli .top { justify-content: space-between; gap: 14px; } .etabli .top h1 { flex: 1; font-size: 16px; } .pastille { min-width: 44px; min-height: 44px; }
+  @media (max-aspect-ratio:1/1) { .etabli .top h1 small { display: none; } } @media (max-width: 560px) { .etabli .top { padding-left: 14px; padding-right: 14px; } .etabli .top h1 { display: none; } .choix { flex: 1; } .choix button { flex: 1; padding: 6px 8px; } }
+</style></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><h1 id="titre"></h1><div class="choix" role="group" aria-label="Choisir une fabrication"><button type="button" data-atelier="geranium">Géranium</button><button type="button" data-atelier="canne">Sucre de Bourbon</button></div><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’atelier arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="labo.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script type="module">
+/* KwFX Fabrication, labo du Directeur d'effets · Kwélafé Production · kwelafeproduction.com
+ * ?atelier=geranium|canne, et tous les réglages de l'établi : ?pause=1, ?et=3, ?p=0.5, ?vue=dedans, ?chaine=0, ?qualite=0|1|2. */
+const ATELIERS = { geranium: ['La cuite du géranium', 'Four, cuve et serpentin d’un alambic des Hauts'], canne: ['Le sucre de Bourbon', 'Du champ de canne au sac de vacoa, vers 1840'] };
+const q = new URLSearchParams(location.search), id = ATELIERS[q.get('atelier')] ? q.get('atelier') : 'geranium', $ = x => document.getElementById(x);
+$('titre').innerHTML = ATELIERS[id][0] + '<small>' + ATELIERS[id][1] + '</small>';
+/* l'adresse est écrite en entier : avec un dossier de base, « ?atelier= » partirait vers les Labos péi */
+function choisir(x) { if (!ATELIERS[x]) return false; if (x !== id) { const p = new URLSearchParams(location.search); ['et', 'p', 'vue', 'ecart'].forEach(k => p.delete(k)); p.set('atelier', x); location.replace(location.pathname + '?' + p); } return true; }
+document.querySelectorAll('[data-atelier]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.atelier === id); b.onclick = () => choisir(b.dataset.atelier); });
+const E = () => window.KwEtabli;
+window.KwFabricationLabo = { version: '1.0', atelier: () => id, choisir, pret: () => !!(E() && E().pret()), erreur: () => E() ? E().erreur() : null, etat: () => E() ? Object.assign({ atelier: id }, E().etat()) : { atelier: id },
+  etapes: () => E() ? E().fiche.etapes.length : 0, etape: k => E() && E().etape(k, 1), suivre: n => { if (!E()) return; const e = E().etat().k + n, max = E().fiche.etapes.length; E().etape(Math.max(1, Math.min(max, e)), 1); }, vue: v => E() && E().vue(v), pause: x => E() && E().pause(x),
+  /* la dernière étape est celle qui marche : on y va et on lance l'essai */
+  marche: () => { if (!E()) return; const n = E().fiche.etapes.length; if (E().etat().k !== n) E().etape(n, 1); document.getElementById('eJ').click(); } };
+const { ouvrir } = await import('./etabli.js'), { default: fiche } = await import('./fiches/' + id + '.js');
+ouvrir(fiche);
+</script>
+</body></html>
