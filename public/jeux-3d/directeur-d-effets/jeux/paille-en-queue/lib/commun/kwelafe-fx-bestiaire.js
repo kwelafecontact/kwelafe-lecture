@@ -58,7 +58,8 @@
   function lireGLB(o, url) {
     return new Promise(function (ok, ko) {
       var L = new o.GLTFLoader(), rate = function (e) { ko(new Error('chargement impossible : ' + url + ' (' + (e && e.message || e) + ')')); };
-      var texte = function (b64) { var b = atob(b64), n = b.length, t = new Uint8Array(n); for (var i = 0; i < n; i++) t[i] = b.charCodeAt(i); new o.GLTFLoader().parse(t.buffer, '', ok, rate); };
+      var texte = function (b64) { var b = atob(b64), n = b.length, t = new Uint8Array(n); for (var i = 0; i < n; i++) t[i] = b.charCodeAt(i); if (t[0] !== 31 || t[1] !== 139) { new o.GLTFLoader().parse(t.buffer, '', ok, rate); return; }          // sinon le modèle a été compressé (gzip) par outils/directeur-paquet.cjs
+        new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function (a) { new o.GLTFLoader().parse(a, '', ok, rate); }).catch(rate); };
       /* là où les .glb ne sont pas servis (artefact), les modèles existent en texte, rangés à plusieurs par lot : modeles/lots.json dit où ; sinon <fichier>.glb.json */
       var m = /^(.*modeles\/)(.+)\.glb$/.exec(url), repli = function (e) { return lot(m && m[1] + 'lots.json').then(function (x) { if (!x || !x[m[2]]) throw e; return lot(m[1] + x[m[2]]).then(function (y) { if (!y || !y[m[2]]) throw e; texte(y[m[2]]); }); }).catch(function () { return fetch(url + '.json').then(function (r) { if (!r.ok) throw e; return r.json(); }).then(function (j) { texte(j.glb); }); }).catch(rate); };
       if (LOTS.directs === false) { repli(new Error(url)); return; }

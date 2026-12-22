@@ -1,6 +1,108 @@
-# KwFX Météo v1.2 « Lo tan » (15 décembre 2026)
+# KwFX Météo : le temps de La Réunion (mise à jour du 22 décembre 2026)
 
-Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-meteo.js` (`KwFX_METEO`), option `meteo` du Cœur, labo `jeux/kwfx-meteo-labo/`, section « Météo dynamique » du Directeur d'effets.
+Deux modules, une seule météo :
+
+| Module | Ce qu'il fait |
+|---|---|
+| `kwelafe-fx-meteo.js` (`KwFX_METEO` 1.4, option `meteo`) | choisit le temps : 14 types de temps, saisons, cyclone par phases d'alerte, prévision, son, et accorde les effets 2D |
+| `kwelafe-fx-meteo-ile.js` (`KwFX_METEO_ILE` 1.0, option `meteo-ile`) | calcule ce que l'île fait de ce temps, partout sur le vrai relief, et le montre en 3D |
+
+Labo `jeux/kwfx-meteo-labo/`, section « Météo » du Directeur d'effets.
+
+**Statut : non Stable. Mesuré dans Chromium (rendu logiciel) seulement, coût non mesuré, non testé sur iPhone ni iPad. Aucun jeu branché sur `KwFX_METEO_ILE`.**
+
+## La météo de l'île (KwFX_METEO_ILE 1.0)
+
+Demande de KWélafé : la qualité des labos « Mer et houle » et « Volcan et lave » dans le labo Météo, avec des sources de La Réunion seulement. L'ancien labo était une peinture 2D (montagnes, kaz et champ inventés) au-dessus d'une météo sans lieu. Le nouveau part du vrai relief.
+
+### Le calcul (sans image, testé sous Node)
+
+Une grille de 136 x 128 points (570 m) sur le relief de la carte 3D du Studio, par pas d'une minute de l'île :
+
+1. **le vent** : l'air passe mal là où le relief remplit la couche humide, donc il s'écarte (conservation de la masse) : il force à Saint-Pierre et à Sainte-Marie, passe par les cols et tombe derrière l'île ;
+2. **l'air qui monte** : vitesse du vent x pente x variation de la vapeur avec l'altitude ; au-dessus du niveau de condensation, cela fait du nuage, puis de la pluie ; ce qui est tombé n'est plus dans l'air de l'autre côté ;
+3. **le couvercle** : l'inversion de l'alizé arrête les nuages vers 2 000 m ; les sommets sont souvent au soleil, au-dessus ;
+4. **la brise** : elle remonte les pentes environ 110 minutes après le lever du soleil et s'inverse environ 35 minutes après son coucher ; les nuages de l'Ouest montent avec elle et disparaissent la nuit ;
+5. **l'instabilité et le large** : cellules d'orage sur les pentes chauffées, bandes de pluie des dépressions et des cyclones.
+
+`KwFX_METEO` reste le chef : `M.forcer('orage')`, `M.cyclone()` ou `M.auto()` changent la situation, et le calcul glisse vers elle en une vingtaine de minutes de l'île.
+
+### Le contrôle face aux mesures
+
+`node outils/kwfx-meteo-ile/annee.cjs` calcule une année et la compare à onze stations. Les réglages du modèle sont calés sur ces mêmes stations : ce tableau montre que l'ordre de grandeur est juste partout, il ne prouve pas que le modèle sait prévoir.
+
+| Station | Altitude | Mesuré (mm par an) | Calculé |
+|---|---|---|---|
+| Gillot (Sainte-Marie) | 8 m | 1 688 | 1 640 |
+| Le Port | 9 m | 636 | 610 |
+| Saint-Benoît | 43 m | 3 464 | 1 860 |
+| Pierrefonds (Saint-Pierre) | 21 m | 729 | 690 |
+| Plaine des Palmistes | 1032 m | 4 634 | 5 370 |
+| Plaine des Cafres | 1560 m | 2 147 | 2 670 |
+| Cilaos | 1197 m | 1 905 | 2 090 |
+| Gros Piton Sainte-Rose | 181 m | 3 773 | 2 750 |
+| Bellecombe-Jacob | 2245 m | 4 883 | 9 700 |
+| Hauts de Sainte-Rose | 820 m | 10 929 | 9 140 |
+| Pointe des Trois-Bassins | 5 m | 436 | 340 |
+
+Écart type du rapport : 1,38 (le calcul se trompe d'un tiers environ). Il met deux fois trop de pluie à Bellecombe et moitié moins qu'il n'en tombe à Saint-Benoît. Le point le plus arrosé du calcul (12 900 mm par an) est sur le versant est de la Fournaise, là où Barcelo et Coudray ont mesuré 12 000 mm.
+
+### L'image (three.js, WebGLRenderer)
+
+Le relief entier de l'île (544 x 512 points), la mer, l'ombre des montagnes et des nuages, les nuages en volume (calculés entre un tiers et la moitié de la taille de l'écran, puis posés avec la profondeur du sol), les rideaux de pluie, l'éclair, les lumières des villes, le vent en fils. L'image ne décide de rien : les nuages sont là où le calcul les met. L'arc-en-ciel n'est pas dessiné : il apparaît là où la pluie est éclairée, à 42 degrés du point opposé au soleil, avec son second arc. La qualité baisse seule si l'appareil peine.
+
+### Mode d'emploi
+
+```js
+const M = KwFX_METEO.creer({ heure: 9, jour: 200, cote: 'est', echelle: 600 });      // 1 seconde = 10 minutes de l'île
+const R = KwFX_METEO_ILE.relief(KW_RELIEF_ILE);                                        // jeux/kwfx-meteo-labo/relief-ile.js
+const I = KwFX_METEO_ILE.simulation({ relief: R, meteo: M });
+const V = KwFX_METEO_ILE.creer({ THREE, renderer, scene, camera, simulation: I, sol, fin });   // sol-ile.jpg, fin-ile.jpg
+// à chaque image
+I.avancer(dt);                 // avance aussi M
+V.maj(dt); V.preparer(camera); // puis le rendu de la scène
+I.lieu('maido');               // { pluie, vent, ventDir, nuages, brouillard, temperature, auDessus... }
+I.lieu({ x, y });              // un point du relief, par exemple celui que rend V.pointer(origine, direction)
+KwFX_METEO_ILE.coupe(canvas, I, { de, a, noms, largeur, hauteur });   // l'île tranchée d'une côte à l'autre
+```
+
+Sans image (jeu 2D) : `simulation()` suffit, `I.lieu()` donne le temps d'une commune. `?ile=0` coupe le rendu.
+
+### Sources
+
+- Pluie : Météo-France, normales reprises par l'Insee Réunion (TER 2010) pour Gillot, Le Port, Saint-Benoît, Pierrefonds, Plaine des Palmistes, Plaine des Cafres et Cilaos ; normales 1991-2020 pour Gros Piton Sainte-Rose et Bellecombe-Jacob ; Atlas climatique de La Réunion pour les Hauts de Sainte-Rose ; normale citée par Météo-Villes pour la Pointe des Trois-Bassins.
+- Inversion et versant est de la Fournaise : A. Barcelo et J. Coudray, Revue des sciences de l'eau, 1996.
+- Régimes d'alizé et saisons : A. Réchou et al., Quarterly Journal of the Royal Meteorological Society, 2019.
+- Brises de pente du Maïdo : S. El Gdachi et al., 2024 (campagne BIO-MAÏDO).
+- Records de pluie : Météo-France (Foc-Foc 1966, Commerson 2007).
+- Relief : tuiles Terrarium. Rivières et routes : carte 3D du Studio (SANDRE, OpenStreetMap).
+
+La page des normales de meteofrance.re rendait le 22 décembre les mêmes chiffres pour toutes les stations (1 174 mm partout) : ces valeurs n'ont pas été utilisées.
+
+### Limites
+
+- Ce n'est pas un outil de prévision ; les coefficients sont des repères calés sur onze stations.
+- La maille (570 m) est plus large que les ravines et les petits cirques ; les hauteurs sont agrandies 1,4 fois à l'écran.
+- Le vent est calculé en une seule couche ; pas de pluie de nuit propre à la côte au vent, d'où le manque à Saint-Benoît.
+- Couleur du sol fabriquée par des règles (altitude, pluie calculée, pente), segments de récif et lumières des villes en repères visuels.
+- Réalisme jugé à l'œil sur captures. Coût non mesuré, non testé sur iPhone ni iPad.
+
+### Refaire les fichiers
+
+```
+python3 -I outils/kwfx-meteo-ile/fabriquer-relief.py      relief, stations, lieux
+node outils/kwfx-meteo-ile/annee.cjs --ecrire             pluie d'une année
+python3 -I outils/kwfx-meteo-ile/fabriquer-relief.py      reprend l'année dans relief-ile.js
+python3 -I outils/kwfx-meteo-ile/fabriquer-sol.py         sol-ile.jpg et fin-ile.jpg
+```
+
+Tests : `tests/kwfx-meteo-ile.test.cjs`, `tests/kwfx-meteo-ile-labo-browser.cjs` (`--vite` sans la chaîne de rendu), `tests/directeur-meteo-browser.py`.
+
+---
+
+# KwFX Météo 1.4 « Lo tan » : la météo qui accorde les effets
+
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-meteo.js` (`KwFX_METEO`), option `meteo` du Cœur, labo `jeux/kwfx-meteo-labo/` (l'ancienne scène 2D du labo a laissé la place à l'île en 3D), section « Météo » du Directeur d'effets.
 
 **Statut : non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Pas encore branché dans un jeu.**
 
