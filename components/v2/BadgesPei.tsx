@@ -16,12 +16,12 @@ export default function BadgesPei({ livresFinis, serieServeur = 0 }: { livresFin
       letchis = parseInt(localStorage.getItem("kw-letchis") || "0", 10) || 0;
     } catch {}
     setB([
-      { em: "📖", nom: "Premier livre fini", ok: livresFinis > 0 },
-      { em: "🐦", nom: "Première leçon kréol", ok: kreol > 0 },
-      { em: "🌋", nom: "Première étape de l'île", ok: ile > 0 },
-      { em: "🥥", nom: "7 jours de série", ok: serie >= 7 },
-      { em: "🌺", nom: "15 étoiles de kréol", ok: kreol >= 15 },
-      { em: "🗺️", nom: "Le tour de l'île", ok: ile >= 8 },
+      { em: "/apprendre/badges/livre.webp", nom: "Premier livre fini", ok: livresFinis > 0 },
+      { em: "/apprendre/badges/paille-en-queue.webp", nom: "Première leçon kréol", ok: kreol > 0 },
+      { em: "/apprendre/badges/volcan.webp", nom: "Première étape de l'île", ok: ile > 0 },
+      { em: "/apprendre/badges/coco.webp", nom: "7 jours de série", ok: serie >= 7 },
+      { em: "/apprendre/badges/hibiscus.webp", nom: "15 étoiles de kréol", ok: kreol >= 15 },
+      { em: "/apprendre/badges/carte.webp", nom: "Le tour de l'île", ok: ile >= 8 },
     ]);
   }, [livresFinis, serieServeur]);
   if (!b) return null;
@@ -31,7 +31,8 @@ export default function BadgesPei({ livresFinis, serieServeur = 0 }: { livresFin
       <div className="kw-badges-grille">
         {b.map((x) => (
           <div key={x.nom} className={`kw-badge${x.ok ? "" : " gris"}`}>
-            <span aria-hidden="true">{x.em}</span><b>{x.nom}</b>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={x.em} alt="" width={72} height={72} /><b>{x.nom}</b>
           </div>
         ))}
       </div>

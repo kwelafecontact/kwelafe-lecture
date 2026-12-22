@@ -8,6 +8,8 @@ export type UniteKreol = { id: number; titre: string; emoji: string; couleur: st
 type Prog = Record<number, number>; // id d'unité -> étoiles (0 à 3)
 
 const CLE = "kw-kreol-v3";
+/** Les icônes peintes des dix premières unités (planche ChatGPT du 22 déc. 2026). */
+const ICONES = ["salue", "kaz", "reveil", "famille", "kanet", "vanille", "main", "gramoun", "rouler", "panier"];
 function lit(): Prog { try { return JSON.parse(localStorage.getItem(CLE) || "{}"); } catch { return {}; } }
 
 function melange<T>(t: T[]) { return [...t].sort(() => Math.random() - 0.5); }
@@ -65,7 +67,10 @@ export default function CheminKreol({ unites }: { unites: UniteKreol[] }) {
             <li key={u.id} className={`kk-noeud p${i % 4}${estIci ? " ici" : e >= 3 ? " fait" : verrou ? " verrou" : " encours"}`} style={{ ["--c" as never]: u.couleur }}>
               <button onClick={() => !verrou && setOuverte(u)} disabled={verrou} aria-label={`${u.titre}${verrou ? ", à débloquer" : ""}`}>
                 <span className="kk-et" aria-hidden="true">{"★".repeat(e)}</span>
-                <span className="kk-rond">{verrou ? "🔒" : u.emoji}</span>
+                <span className="kk-rond">{verrou ? "🔒" : ICONES[i] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/apprendre/unites/${ICONES[i]}.webp`} alt="" width={64} height={64} />
+                ) : u.emoji}</span>
                 <span className="kk-etq">{u.titre}</span>
               </button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
