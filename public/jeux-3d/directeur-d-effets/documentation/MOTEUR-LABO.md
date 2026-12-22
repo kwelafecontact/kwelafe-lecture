@@ -1,5 +1,7 @@
 # Labo moteur KwFX (12 décembre 2026)
 
+> Depuis le 22 décembre 2026, cette page décrit l'éditeur de scène, `jeux/moteur-labo/editeur.html`. `jeux/moteur-labo/index.html` est « La kour aux expériences » : voir `documentation/KWFX-CORPS.md`.
+
 Page `jeux/moteur-labo/index.html`, dans le Directeur d'effets (section « Labo moteur »). Aucun moteur modifié : `legacy/` et `baseline/` intacts, three.js du dossier `jeux/commun/`.
 
 ## Ce qui existe
