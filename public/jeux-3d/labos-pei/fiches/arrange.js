@@ -57,7 +57,7 @@ export default {
     /* ---- les liquides : [bocal, largeur, hauteur, fond, niveau, couleur absorbée] ---- */
     const YB = 7, D = .52, liq = {}, ajoute = (n, o) => { const L = volume(T, o); L.piece = n; L.fond = o.fond; L.niv = o.niv; G.add(L.groupe); liq[n] = L; return L; };
     ajoute('bocal', { l: .95, h: 1.42, fond: .09, niv: 0, absorbe: [.02, .02, .03], lueur: .5 }); ajoute('bocal-ananas', { l: .95, h: 1.42, fond: .09, niv: 0, absorbe: [.03, .1, .3], lueur: .3 });
-    ajoute('rhum-verre', { l: .74, h: 1.95, fond: .06, niv: 1.62, absorbe: [.015, .01, .012], lueur: .06 }); ajoute('carafe', { l: .84, h: 1.5, fond: .08, niv: 0, absorbe: [.2, .8, 2.5], lueur: .5 });
+    ajoute('rhum-verre', { rond: true, l: .79, h: 1.95, fond: .06, niv: 1.62, absorbe: [.015, .01, .012], lueur: .06 }); ajoute('carafe', { rond: true, l: .84, h: 1.5, fond: .08, niv: 0, absorbe: [.2, .8, 2.5], lueur: .5 });
     const COUL = { citron: [.12, .16, .8], letchi: [.12, .42, .62], faham: [.3, .13, .75], vanille: [.4, 1.05, 2.2], goyavier: [.16, 1.5, 1.35], goyavier2: [.18, 1.7, 1.5], bibasse: [.12, .5, 1.5], tamarin: [.55, 1.2, 2.1], mangue: [.09, .4, 1.5], ananas: [.07, .24, 1.0], melange: [.3, .8, 1.8], letchi2: [.12, .45, .66] };
     Object.keys(COUL).forEach((n, i) => ajoute('grand-' + n, { l: 1.8, h: 2.1, fond: .17, niv: 1.75 + .06 * ((i * 5) % 6), absorbe: COUL[n], lueur: .16 }));
     /* le filet qui tombe */
