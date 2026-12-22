@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La chaîne de la vie</title>
+<style>
+:root{--nuit:#12302f;--foret:#1f4a3f;--mousse:#6f8f5c;--papier:#f7f3e6;--sable:#e8dfc6;--encre:#1e2b28;--doux:#56665d;--letchi:#b52b33;--or:#d99a24;--ligne:#d6ccaf}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--nuit);color:var(--encre);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 392px}
+#vue{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--nuit)}
+#vue>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#vue::after{content:'';position:absolute;inset:0 0 auto;height:130px;background:linear-gradient(#0b2220b8,#0b222000);pointer-events:none;z-index:2}
+#titre{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));right:20px;z-index:3;pointer-events:none;color:#fff;text-shadow:0 1px 10px #000b}
+#titre b{display:block;font-size:32px;line-height:1.05;letter-spacing:-.4px}#titre span{display:block;font-size:14.5px;margin-top:4px}
+#fait{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;color:#fff;max-width:min(440px,calc(100% - 40px));background:#0d2322d9;border-radius:12px;padding:10px 14px;pointer-events:none}
+#fait b{font-size:15.5px}#fait p{margin:3px 0 0;font-size:14px;line-height:1.4;color:#dfeae4}
+.barre{height:6px;border-radius:3px;background:#ffffff2e;margin-top:8px;overflow:hidden}.barre u{display:block;height:100%;width:0;background:#f0c35a}
+#attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--nuit);color:#e9f0e6;z-index:9;font-size:16px;text-align:center;padding:20px}
+#plan{position:absolute;inset:0;z-index:4;background:radial-gradient(120% 90% at 50% 0,#24564b,#12302f 70%);overflow:auto;padding:max(18px,env(safe-area-inset-top)) 18px 22px;color:#eef4ea}
+aside{background:var(--papier);overflow:auto;padding:14px 18px calc(22px + env(safe-area-inset-bottom));min-height:0;overscroll-behavior:contain}
+h2{font-size:15px;margin:20px 0 8px;color:var(--foret)}h2:first-child{margin-top:0}
+.rang{display:flex;flex-wrap:wrap;gap:8px}
+.c{border:1px solid var(--ligne);background:#fff;border-radius:9px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px;line-height:1.15;text-align:left}
+.c.on{background:var(--foret);border-color:var(--foret);color:#fff}.c:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+.vues{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}.vues .c{font-weight:600;min-height:48px}
+p{margin:6px 0;font-size:14px;line-height:1.45}.petit{font-size:14px;color:var(--doux)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5}td{padding:7px 0;vertical-align:top;border-bottom:1px solid var(--ligne)}td:first-child{width:35%;color:var(--doux);padding-right:8px}
+.p{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:0 6px;margin-left:4px;line-height:1.35;background:#dcebd6;color:#22502a}.p.repere{background:#fbe5bd;color:#704000}.p.calcul{background:#d9e6f2;color:#1d4568}
+.ecole{background:var(--sable);border-radius:10px;padding:11px 13px;margin-top:12px;font-size:14px;line-height:1.45}
+details{margin-top:12px;border-top:1px solid var(--ligne);padding:4px 0}summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--foret);min-height:44px;display:flex;align-items:center}ul{margin:4px 0 8px;padding-left:18px;font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+footer{margin-top:16px;font-size:14px;color:var(--doux);line-height:1.6}footer a{color:var(--foret);font-weight:600;display:inline-block;padding:12px 0}
+/* le réseau : ce qu'il mange, lui, ce qui le mange */
+.reseau{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:clamp(14px,5vw,70px);align-items:center;min-height:calc(100% - 96px);max-width:900px;margin:0 auto}
+.reseau>div{display:flex;flex-direction:column;gap:9px;position:relative;z-index:1}.reseau svg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.reseau h3{font-size:13px;font-weight:600;margin:0 0 2px;color:#cfe0d3;text-align:center}
+.v{background:#f7f3e6;color:var(--encre);border:0;border-radius:10px;min-height:44px;padding:7px 10px;font-size:14px;line-height:1.15;cursor:pointer;text-align:center;border-left:5px solid #8fa79a}
+.v small{display:block;font-size:12px;color:#5a6a60;margin-top:2px}.v.plante{border-color:#6fae4e}.v.insecte,.v.petite{border-color:#e0a232}.v.araignee{border-color:#d2691e}.v.oiseau{border-color:#4b93c4}.v.reptile{border-color:#3f9e6a}.v.mammifere{border-color:#a2724c}.v.poisson{border-color:#4aa9b5}.v.menace{border-color:#c2333a}
+.v.moi{background:#f0c35a;font-weight:700;font-size:17px;padding:16px 10px;border-left-width:5px}
+#plan h1{font-size:24px;line-height:1.1;margin:0 0 4px;text-align:center;font-weight:700}#plan .sous{text-align:center;font-size:14px;color:#d3e2d7;margin:0 0 16px}
+#courbe{width:100%;height:min(52vh,430px);display:block;max-width:980px;margin:0 auto}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;margin:8px 0}.leg i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:3px}
+#journal{max-width:640px;margin:10px auto 0;font-size:14px;line-height:1.5;color:#dfeae4;min-height:112px}#journal div{border-top:1px solid #ffffff1f;padding:4px 0}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:54% minmax(0,1fr)}#titre b{font-size:24px}#titre span{font-size:14px}#fait{padding:8px 11px;right:14px;left:14px;bottom:10px;max-width:none}#titre{left:14px;top:max(10px,env(safe-area-inset-top))}aside{padding:12px 14px 24px}#plan{padding:12px 12px 16px}#plan h1{font-size:20px}#courbe{height:30vh}.reseau{align-items:start;min-height:0}#r-c{position:sticky!important;top:40%}.v{font-size:13px;padding:6px 7px}.v.moi{font-size:15px}}
+@media (max-height:480px) and (min-width:600px){.app{grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:none}#titre b{font-size:22px}#fait p{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div id="vue">
+  <div id="attente">La forêt se réveille…</div>
+  <div id="titre"><b id="n1"></b><span id="n2"></span></div>
+  <div id="fait"><b id="f1"></b><p id="f2"></p><div class="barre"><u id="av"></u></div></div>
+  <div id="plan" hidden></div>
+ </div>
+ <aside>
+  <div class="vues" id="vues"></div>
+  <div id="panneau"></div>
+  <footer>Chaque valeur est une <span class="p" style="margin-left:0">source</span> publiée, un <span class="p repere">repère</span> encore incertain ou un <span class="p calcul">calcul</span>. Labo du Directeur d'effets KwFX, version 1.0 non stable, non testé sur iPhone ni iPad.<br><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
+ </aside>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-unreal.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-bestiaire.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-bestiaire-oiseaux.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js"></script>
+<script src="../bestiaire-reunion/fiches-oiseaux.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

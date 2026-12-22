@@ -578,7 +578,7 @@
         if (cam) a.detail(cam, h || 800); a.maj(dt);
         if (a.vrille) a.corps.rotation.z = a.vrille; else a.corps.rotation.z = 0;
         if (a.crie && a.os.mandibule) { tournerMonde(a.os.mandibule, _q2.setFromAxisAngle(_v4.set(1, 0, 0).applyQuaternion(rotM(a.os.tete, _q1)), .3)); }
-        if (a.charge) { if (a.fiche.bec) { posM(a.os.mandibule, a.charge.p); _v1.set(0, 0, a.fiche.bec).applyQuaternion(rotM(a.os.tete, _q1)); a.charge.p.add(_v1); } else posM(a.os.d2_G || a.os.d1_G, a.charge.p).y -= .02; }
+        if (a.charge) { if (a.fiche.bec) { posM(a.os.mandibule, a.charge.p); _v1.set(0, a.fiche.bec, 0).applyQuaternion(rotM(a.os.tete, _q1)); a.charge.p.add(_v1); } else posM(a.os.d2_G || a.os.d1_G, a.charge.p).y -= .02; }
       });
       M.proies.forEach(function (p) { if (p.chute) { p.chute.v.y -= G * dt * .6; p.p.addScaledVector(p.chute.v, dt); } if (p.maj) p.maj(dt); }); M.proies = M.proies.filter(function (p) { if (p.mangee && p.oter) p.oter(); return !p.mangee; });
     };
