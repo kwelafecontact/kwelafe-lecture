@@ -970,8 +970,67 @@ footer{text-align:center;padding:24px;color:var(--mute);font-size:14px}footer a{
 </section>
 
 
+<section class="band" id="boucan">
+  <h2>Fabrication : le feu de bois et l’alambic</h2>
+  <p class="sous">Le module <code>KwFX_BOUCAN</code> calcule un feu de bois, puis le dessine. Le bois donne la flamme, le charbon donne la braise, et la marmite répond : tant qu’il reste de l’eau, rien ne roussit. Le cari s’y cuit tout seul, dans l’ordre péi ; pour couper et piler toi-même, ouvre l’onglet « Cuisine ». L’alambic à géranium suit les mesures du Cirad. La cuisine est modelée d’après des photos prises à Mafate de 2004 à 2006. Les quantités et la vitesse du feu sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-bo="cari">Le cari</button>
+    <button class="b" type="button" data-bo="feu">Le feu</button>
+    <button class="b" type="button" data-bo="alambic">L’alambic</button>
+    <button class="b" type="button" data-bo-h="8.5">Matin</button>
+    <button class="b" type="button" data-bo-h="19">Soir</button>
+    <button class="b" type="button" id="boucanVoir">Arrêter</button>
+    <span id="boucanEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="boucanCadre" data-src="jeux/kwfx-boucan-labo/index.html" title="Labo du boucan et de l’alambic" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#120e0b"></iframe>
+  <p class="sous"><a href="jeux/kwfx-boucan-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-BOUCAN.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="boucanCode">// kwelafe-fx-boucan.js chargé (option « boucan » du Cœur)
+const F = KwFX_BOUCAN.foyer({ bois: 3 });                          // trois bûches : du calcul, sans image
+const M = KwFX_BOUCAN.marmite({ foyer: F, altitude: 1400 });       // là-haut, l’eau bout à 95 °C
+M.ajouter('huile', .06); M.ajouter('poulet', 1.4);                  // en kilos
+F.maj(dt); M.maj(dt); M.etat();                                     // fond, dedans, eau, vapeur, brun, couleur
+const feu = KwFX_BOUCAN.flamme(THREE, { large: 2.5, haut: 4.8, marmite: { y, r } });   // null si ?boucan=0
+scene.add(feu.objet); feu.regler({ force: F.etat().flamme }); feu.maj(dt);
+const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la cuite du géranium : vapeur, essence, bois</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('boucanCadre'), et = document.getElementById('boucanEtat'), bv = document.getElementById('boucanVoir');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwBoucanLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), n = function (x, d) { return x.toFixed(d || 0).replace('.', ','); };
+      et.textContent = (e.erreur ? 'Rendu coupé sur cet appareil · ' : '') + ({ cari: 'Feu de ' + n(e.feu.kw, 1) + ' kW · fond de la marmite à ' + n(e.marmite.fond) + ' °C · ' + n(e.marmite.temps / 60) + ' min', feu: 'Feu de ' + n(e.feu.kw, 1) + ' kW · ' + e.feu.buches + ' bûches · ' + n(e.feu.braise * 1000) + ' g de braise', alambic: 'Cuve à ' + n(e.alambic.dedans) + ' °C · ' + n(e.alambic.essence) + ' g d’essence · ' + n(e.alambic.bois) + ' kg de bois' })[e.scene] + ' (repères)';
+      document.querySelectorAll('#boucan [data-bo]').forEach(function (x) { x.classList.toggle('ok', x.dataset.bo === e.scene); });
+      bv.textContent = e.regarde ? 'Arrêter' : 'Regarder faire'; bv.classList.toggle('ok', e.regarde); bv.style.display = e.scene === 'feu' ? 'none' : '';
+    }
+    document.querySelectorAll('#boucan .pad button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.bo) Promise.resolve(L.scene(b.dataset.bo)).then(dire); else if (b.dataset.boH) L.regler({ heure: +b.dataset.boH }); else L.regarder();
+        setTimeout(dire, 60);
+      });
+    });
+    setInterval(function () { if (fr.offsetParent && labo()) dire(); }, 1500);
+    window.KwDirecteurBoucan = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="atelier">
-  <h2>Atelier de fabrication</h2>
+  <h2>Fabrication : le géranium et le sucre de Bourbon</h2>
+  <p class="sous">Deux fabrications de l’île montées pièce par pièce, puis mises en marche : l’alambic à géranium des Hauts, et une sucrerie vers 1840, du champ de canne au sac de vacoa. Ce sont les ateliers des Labos péi, ouverts tels quels : mêmes modèles faits dans Blender, mêmes sons, mêmes sources. Ce qu’on améliore là-bas s’améliore ici. Pour conduire le feu et voir la distillation calculée, ouvre l’onglet « Feu de bois et alambic ».</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-fab="geranium">La cuite du géranium</button>
+    <button class="b" type="button" data-fab="canne">Le sucre de Bourbon</button>
+    <button class="b" type="button" data-fab-g="moins">Étape d’avant</button>
+    <button class="b" type="button" data-fab-g="plus">Étape suivante</button>
+    <button class="b" type="button" data-fab-g="marche">Mettre en marche</button>
+    <span id="fabEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="fabriqueCadre" data-src="jeux/kwfx-fabrication-labo/index.html" title="Labo Fabrication : géranium et sucre de Bourbon" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d1614"></iframe>
+  <p class="sous"><a href="jeux/kwfx-fabrication-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-FABRICATION.md">Mode d’emploi, sources et limites</a></p>
+  <details id="atelier2d" class="carte" style="margin-top:14px">
+    <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800">Version 2D : pour un jeu léger (géranium, rhum, sucre roux, jus de canne)</summary>
   <p class="note" style="margin:0 0 10px">Des jeux où l'on expérimente un vrai procédé : la chaleur, l'ébullition, la vapeur, la fermentation et la cristallisation sont calculées. Choisis une fabrication, puis suis les étapes.</p>
   <div class="pad" style="margin-top:0">
     <button class="b bl" data-v36="geranium">Essence de géranium</button>
@@ -982,6 +1041,18 @@ footer{text-align:center;padding:24px;color:var(--mute);font-size:14px}footer a{
   </div>
   <p class="note" id="atDesc" style="margin:8px 0 0" aria-live="polite"></p>
   <div id="atelierZone" style="margin-top:10px"></div>
+  </details>
+  <script>
+  (function () {
+    var fr = document.getElementById('fabriqueCadre'), et = document.getElementById('fabEtat');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwFabricationLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); et.textContent = L ? 'Étape ' + L.etat().k + ' sur ' + L.etapes() + '.' : 'L’atelier se charge : fais défiler jusqu’au cadre.'; if (L) document.querySelectorAll('[data-fab]').forEach(function (b) { b.classList.toggle('ok', b.dataset.fab === L.atelier()); }); }
+    document.querySelectorAll('[data-fab]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.choisir(b.dataset.fab); setTimeout(dire, 60); }); });
+    document.querySelectorAll('[data-fab-g]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(), g = b.dataset.fabG; if (L) { if (g === 'marche') L.marche(); else L.suivre(g === 'plus' ? 1 : -1); } dire(); }); });
+    setInterval(function () { if (fr.getAttribute('src') && fr.offsetParent !== null) dire(); }, 1200);
+    window.KwDirecteurFabrique = { labo: labo, dire: dire };
+  })();
+  </script>
 </section>
 
 
@@ -1477,6 +1548,10 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" data-p3="letchi">Letchi</button><button class="b ok" data-p3="vacoa">Vacoa</button><button class="b ok" data-p3="vanille">Vanille</button><button class="b ok" data-p3="frangipanier-blanc">Frangipanier blanc</button><button class="b ok" data-p3="frangipanier-rose">Frangipanier rose</button><button class="b ok" data-p3="frangipanier-rouge">Frangipanier rouge</button>
     <button class="b" data-p3="flamboyant">Flamboyant</button><button class="b" data-p3="bananier">Bananier</button><button class="b" data-p3="filao">Filao</button><button class="b" data-p3="cocotier">Cocotier</button><button class="b" data-p3="manguier">Manguier</button><button class="b" data-p3="bougainvillier">Bougainvillier</button><button class="b" data-p3="bl:rosedouard">Rose Édouard</button><button class="b" data-p3="bl:hortensia">Hortensia</button><button class="b" data-p3="oiseauparadis">Oiseau de paradis</button><button class="b" data-p3="roseporcelaine">Rose de porcelaine</button>
+  </div>
+  <p class="sous" style="margin:0 0 4px"><b>Fleurs de la forêt</b> : elles poussent de la graine à la fleur, puis au fruit. Leurs organes sont faits dans Blender.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" data-p3="fp:fleur-jaune">Fleur jaune</button><button class="b" data-p3="fp:ambaville">Ambaville</button><button class="b" data-p3="fp:mahot-rouge">Mahot rouge</button><button class="b" data-p3="fp:petit-tamarin">Petit tamarin des Hauts</button><button class="b" data-p3="fp:petit-rempart">Petit bois de rempart</button><button class="b" data-p3="fp:losto-cafe">Losto café</button><button class="b" data-p3="fp:calanthe">Calanthe</button><button class="b" data-p3="fp:longose-jaune">Longose jaune</button>
     <button class="b or" id="p3Hasard" type="button">Au hasard</button>
     <button class="b bl" id="p3Fleurs" type="button" aria-pressed="false">Fleurs</button>
     <button class="b bl" id="p3Paysage" type="button">Paysage</button>
@@ -1484,7 +1559,7 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   </div>
   <p id="p3Etat" class="note" style="margin:0 0 8px" aria-live="polite"></p>
   <iframe id="plante3dCadre" data-src="jeux/flore3d-labo/index.html" title="Plante 3D KwFX" allow="clipboard-write" style="display:block;width:100%;height:calc(100vh - 120px);min-height:520px;border:0;border-radius:14px;background:#dfe9e0;scroll-margin-top:10px"></iframe>
-  <p class="sous"><a href="jeux/flore3d-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-PLANTES.md">Les plantes vivantes</a> · <a href="documentation/KWFX-FLORE3D-BANANIER.md">Les autres plantes</a></p>
+  <p class="sous"><a href="jeux/flore3d-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-PLANTES.md">Les plantes vivantes</a> · <a href="documentation/KWFX-FLEURS.md">Les fleurs de la forêt</a> · <a href="documentation/KWFX-FLORE3D-BANANIER.md">Les autres plantes</a></p>
 </section>
 
 <section class="band" id="fruitsLegumes">
@@ -13249,7 +13324,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
@@ -13612,12 +13687,9 @@ document.querySelectorAll('[data-v36]').forEach(b => b.addEventListener('click',
 document.querySelectorAll('[data-v38]').forEach(b => b.addEventListener('click', () => lancerCuisine(b.dataset.v38)));
 $('#atRecom').addEventListener('click', () => lancerAtelier(atCourant || 'geranium'));
 $('#cuRecom').addEventListener('click', () => lancerCuisine(cuCourant || 'rougail'));
-/* L'atelier de fabrication démarre seul quand on arrive dessus ; la cuisine 2D démarre quand on déplie sa carte. */
+/* Les versions 2D de la fabrication et de la cuisine démarrent quand on déplie leur carte. */
+document.getElementById('atelier2d').addEventListener('toggle', e => { if (e.target.open && !atCourant) lancerAtelier('geranium'); });
 document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.target.open && !cuCourant) lancerCuisine('rougail'); });
-if (window.IntersectionObserver) {
-  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; if (e.target.id === 'atelier' && !atCourant) lancerAtelier('geranium');  }), { rootMargin: '200px' });
-  io.observe(document.getElementById('atelier'));
-}
 
 /* Plante 3D : commandes au-dessus du labo (même origine, on pilote ses propres contrôles). */
 (function () {

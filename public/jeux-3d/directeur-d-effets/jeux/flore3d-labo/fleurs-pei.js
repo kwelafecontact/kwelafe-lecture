@@ -1,0 +1,66 @@
+/* Labo Plante 3D : les fleurs péi (KwFX_FLEURS, 22 décembre 2026). Panneau « Étape de vie, Mois, Faire pousser, Voir la fleur, Voir la feuille, Fiche »
+ * et réglage de la caméra pour des plantes de 5 cm à 7 m. Outil, pas un jeu : ni score ni récompense. La page appelle monter(), poser(), image() et retirer(). */
+(function () {
+  'use strict';
+  var K = window.KwFX_FLEURS; if (!K) return;
+  var X = null, F = null, id = null, organes = null, attente = null, vue = 'plante', cible = null, cur = null, zoom = 1, ap = null, av = 1, age = 1, mois = 1, gr = 1, nearAvant = null, pousse = false, vuEtat = 0, attend = 0, dAz = 0, dEl = 0, cAz = 0, cEl = 0, SOLEIL = 2.55;   /* SOLEIL : côté éclairé vers 15 h 30, pour ne pas ouvrir à contre-jour */
+  var $ = function (i) { return document.getElementById(i); }, pre = function (v) { return typeof v === 'string' && v.indexOf('fp:') === 0; };
+  var CSS = '#fpS{display:none}body.fp #fpS{display:block}body.fp #panneau .vieux{display:none!important}#fpS .regle output{font-weight:700}#fpDet{margin-top:12px}'
+    + '#fpFiche h3{margin:14px 0 4px;font-size:15px}#fpFiche .sci{font-style:italic;color:#4d5a4a}#fpFiche .dit,#fpFiche .danger{border-radius:10px;padding:9px 11px;margin:10px 0}#fpFiche .dit{background:#e6efd8}#fpFiche .danger{background:#f7dfd2}#fpFiche table{border-collapse:collapse;width:100%;font-size:14px}#fpFiche td,#fpFiche th{text-align:left;vertical-align:top;padding:5px 6px 5px 0;border-bottom:1px solid #d9d4be;overflow-wrap:anywhere}#fpFiche ul{margin:4px 0;padding-left:20px}#fpFiche a{color:#1c5b7a;display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere}'
+    + '.fpMois{display:flex;gap:3px;margin:4px 0}.fpMois i{flex:1;text-align:center;font-style:normal;font-size:12px;padding:5px 0;border-radius:6px;background:#e3dec9;color:#3f3b2d}.fpMois i.f{background:#e0a21b;color:#2a1c00;font-weight:700}';
+  function el(t, a, h) { var e = document.createElement(t); Object.keys(a || {}).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
+  function charger() {   /* le fichier Blender, ou sa copie en texte, compressée, là où les .glb ne sont pas servis (artefact) */
+    if (organes) return Promise.resolve(organes); if (attente) return attente; var u = 'modeles/fleurs-pei.glb', L = new X.GLTFLoader();
+    attente = new Promise(function (ok, non) { L.load(u, function (g) { ok(g.scene); }, undefined, function () { fetch(u + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { var b = atob(j.gz || j.glb), t = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) t[i] = b.charCodeAt(i); return j.gz ? new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : t.buffer; }).then(function (t) { L.parse(t, '', function (g) { ok(g.scene); }, non); }).catch(non); }); }).then(function (s) { organes = s; attente = null; return s; }, function (e) { attente = null; throw e; });
+    return attente;
+  }
+  function monter(o) {
+    X = o; document.head.appendChild(el('style', {}, CSS));
+    var g = document.createElement('optgroup'); g.label = 'Fleurs de la forêt (elles poussent)'; K.especes().forEach(function (e) { var q = document.createElement('option'); q.value = 'fp:' + e.id; q.textContent = e.nom; g.appendChild(q); }); o.esp.insertBefore(g, o.esp.firstChild);
+    /* une section en tête du panneau de la page, avec ses styles à elle : les plantes vivantes et les fleurs se règlent au même endroit */
+    var b = el('section', { id: 'fpS' }, '<h2>Sa vie</h2><label class="regle">Vie <input id="fpAge" type="range" min="0" max="1" step="0.004" value="1" aria-label="Étape de vie"><output id="fpAgeV"></output></label><label class="regle">Mois <input id="fpMois" type="range" min="1" max="12.98" step="0.02" value="1" aria-label="Mois de l\'année"><output id="fpMoisV"></output></label><div class="rang"><button id="fpPousse" class="fort" type="button">Faire pousser</button></div><h2>Regarder</h2><div class="rang"><button id="fpP" type="button">La plante</button><button id="fpF" type="button">Voir la fleur</button><button id="fpL" type="button">Voir la feuille</button></div><details id="fpDet"><summary>La fiche et ses sources</summary><div id="fpFiche"></div></details>');
+    var pn = $('panneau'); pn.insertBefore(b, pn.firstChild); $('fpDet').addEventListener('toggle', function () { if (this.open) remplir(); });
+    $('fpAge').addEventListener('input', function (e) { pousse = false; majBoutons(); regler({ age: +e.target.value }); }); $('fpMois').addEventListener('input', function (e) { pousse = false; majBoutons(); regler({ mois: +e.target.value }); });
+    $('fpPousse').onclick = function () { pousse = !pousse; if (pousse) { if (age > .97) age = 0; voir('plante'); } majBoutons(); }; $('fpP').onclick = function () { voir('plante'); }; $('fpF').onclick = function () { voir('fleur'); }; $('fpL').onclick = function () { voir('feuille'); }; 
+    /* se rapprocher : molette ou deux doigts */
+    var c = o.canvas, pts = {}, d0 = 0, z0 = 1; c.addEventListener('wheel', function (e) { if (!id) return; e.preventDefault(); zoom = Math.max(.35, Math.min(2.6, zoom * Math.exp(e.deltaY * .0012))); }, { passive: false });
+    var ec = function () { var k = Object.keys(pts); return k.length < 2 ? 0 : Math.hypot(pts[k[0]][0] - pts[k[1]][0], pts[k[0]][1] - pts[k[1]][1]); };
+    c.addEventListener('pointerdown', function (e) { pts[e.pointerId] = [e.clientX, e.clientY]; d0 = ec(); z0 = zoom; }); c.addEventListener('pointermove', function (e) { if (!pts[e.pointerId]) return; pts[e.pointerId] = [e.clientX, e.clientY]; var d = ec(); if (id && d && d0) zoom = Math.max(.35, Math.min(2.6, z0 * d0 / d)); }); ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function (e) { delete pts[e.pointerId]; d0 = 0; }); });
+  }
+  function majBoutons() { $('fpPousse').textContent = pousse ? 'Arrêter' : 'Faire pousser'; [['fpP', 'plante'], ['fpF', 'fleur'], ['fpL', 'feuille']].forEach(function (x) { $(x[0]).setAttribute('aria-pressed', String(vue === x[1])); }); }
+  function textes() { $('fpAge').value = age; $('fpAgeV').textContent = K.etape(age); $('fpMois').value = mois; $('fpMoisV').textContent = K.MOIS[Math.floor(mois) - 1]; }
+  function regler(q) { if (q.age != null) age = Math.max(0, Math.min(1, q.age)); if (q.mois != null) mois = q.mois; textes(); if (!F) return; F.regler({ age: age, mois: mois, graine: gr }); viser(false); }
+  function viser(net, tourner) {
+    if (!F) return; var t = F.cible(vue, SOLEIL + .25) || F.cible('plante'); cible = t; if (net || !cur) cur = { p: t.p.slice(), d: t.d };
+    if (tourner || net) { var v = X.angles(); cAz = (t.az == null ? SOLEIL : t.az) - v[0]; cEl = (t.el == null ? .10 : t.el) - v[1]; while (cAz - dAz > Math.PI) cAz -= 6.28319; while (cAz - dAz < -Math.PI) cAz += 6.28319; if (net) { dAz = cAz; dEl = cEl; } }
+  }
+  function voir(q) { vue = q; zoom = 1; if (q === 'fleur' && F && !F.etat().fleurs) {   /* hors saison ou trop jeune : on va au mois et à l'âge où elle fleurit */
+      var f = K.fiche(id).floraison, m0 = f[Math.floor(f.length / 2)] + .5; if (age < .75) age = 1; if (f.indexOf(Math.floor(mois)) < 0) mois = m0; regler({}); for (var i = 0; i < 24 && !F.etat().fleurs; i++) { mois = f[i % f.length] + (i < f.length ? .5 : .1); regler({}); } }
+    viser(false, true); majBoutons(); }
+  function poser(v, graine) {
+    var n = v.slice(3), e = K.fiche(n); if (!e) return Promise.reject(new Error('plante inconnue')); id = n; gr = graine || 1; document.body.classList.add('fp'); $('panneau').scrollTop = 0; var moi = id; if ($('fpDet').open) remplir(); X.info.textContent = 'Chargement des fleurs faites dans Blender…';
+    return charger().then(function (org) {
+      if (id !== moi) return; if (F) F.retirer(); F = K.creer({ THREE: X.THREE, scene: X.scene, organes: org }); mois = e.floraison[Math.floor(e.floraison.length / 2)] + .5; age = Math.max(age, .001); F.planter(id, { graine: gr, age: age, mois: mois }); F.vent(av); F.pluie(!!ap); vue = 'plante'; cur = null; zoom = 1; viser(true); textes(); majBoutons(); vuEtat = 0;
+    }, function () { X.info.textContent = 'Les fleurs n\'ont pas pu se charger. Vérifie la connexion, puis choisis la plante de nouveau.'; });
+  }
+  function retirer() { id = null; pousse = false; if (F) { F.retirer(); F = null; } cur = null; document.body.classList.remove('fp'); if (nearAvant != null && X.cam) { X.cam.near = nearAvant; X.cam.updateProjectionMatrix(); nearAvant = null; } }
+  function nb(x, d) { return x.toFixed(d).replace('.', ','); }
+  /* appelée à chaque image : fait pousser, place la caméra, rend ce que le plateau doit éclairer */
+  function image(dt, cam, az, el2) {
+    X.cam = cam; if (!id || !F || !cible) return null; if (nearAvant == null) nearAvant = cam.near;
+    if (pousse) { age += dt / 14; mois += dt * .55; attend -= dt; if (mois >= 13) mois -= 12; if (age >= 1) { age = 1; pousse = false; mois = K.fiche(id).floraison[Math.floor(K.fiche(id).floraison.length / 2)] + .5; majBoutons(); attend = 0; } if (attend <= 0) { attend = .085; regler({}); } }
+    var k = 1 - Math.exp(-dt * 5); dAz += (cAz - dAz) * k; dEl += (cEl - dEl) * k; az += dAz; el2 = Math.max(-.35, Math.min(1.45, el2 + dEl)); for (var i = 0; i < 3; i++) cur.p[i] += (cible.p[i] - cur.p[i]) * k; cur.d *= Math.pow(cible.d / cur.d, k); var portrait = Math.max(1, .92 / cam.aspect), d = cur.d * zoom * (vue === 'plante' ? portrait : Math.sqrt(portrait)), y = cur.p[1] + Math.sin(el2) * d; y = Math.max(y, Math.min(.05, d * .2));
+    cam.position.set(cur.p[0] + Math.cos(az) * Math.cos(el2) * d, y, cur.p[2] + Math.sin(az) * Math.cos(el2) * d); cam.lookAt(cur.p[0], cur.p[1] - (X.zone.clientHeight < 440 ? d * .11 : 0), cur.p[2]);   /* petit écran : la bulle de texte est en bas, on remonte la plante */ var near = Math.max(.004, vue === 'plante' ? Math.min(.3, d * .06) : d * .42);   /* de près, on coupe les rameaux qui passeraient devant */ if (Math.abs(near - cam.near) > near * .08) { cam.near = near; cam.updateProjectionMatrix(); }
+    F.maj(dt, cam); if (vuEtat++ % 20 === 0) dire(); return { centre: cur.p, distance: d, rayon: vue === 'plante' ? Math.max(.5, cur.d * .95) : Math.max(.35, d * 1.6), herbe: vue === 'plante' && F.etat().hauteur > .8 && id !== 'calanthe' };
+  }
+  function dire() {
+    var e = F.etat(), f = K.fiche(id), petit = X.zone.clientHeight < 440 || X.zone.clientWidth < 480; if (age < .035) { X.info.textContent = f.nom + ' : une graine, montrée plus grosse qu\'en vrai. Touche « Faire pousser ».'; return; }
+    X.info.textContent = f.nom + ', ' + (e.hauteur < 1 ? Math.max(1, Math.round(e.hauteur * 100)) + ' cm' : nb(e.hauteur, 1) + ' m') + (e.feuilles > 2 && !petit ? ', ' + (e.feuilles > 200 ? Math.round(e.feuilles / 50) * 50 : e.feuilles) + ' feuilles calculées' : '') + (e.surface > .3 && !petit ? ', ' + Math.round((1 - e.pied) * 100) + ' % de la lumière retenue' : '') + '. ' + (age < .42 ? 'Trop jeune pour fleurir.' : K.phrase(id, mois)) + (petit ? '' : ' Glisse pour tourner, écarte deux doigts pour t\'approcher.');
+  }
+  function fiche(b) { var d = $('fpDet'); d.open = !!b; if (b) { remplir(); $('panneau').scrollTop = d.offsetTop - $('panneau').offsetTop; } }
+  function remplir() {
+    var d = $('fpFiche'); if (!id) return; var f = K.fiche(id), adulte = K.plan(id, { graine: gr, age: 1 }).haut;
+    d.innerHTML = '<h3>' + f.nom + '</h3><div class="sci">' + f.latin + '</div><div>' + f.famille + ', ' + f.type + '. ' + f.statut + '.</div><p class="dit">' + f.ecole + '</p>' + (f.danger ? '<p class="danger">' + f.danger + '</p>' : '') + '<h3>Floraison' + (f.preuveFloraison === 'source' ? '' : ' (à valider)') + '</h3><div class="fpMois" role="img" aria-label="Mois de floraison">' + K.MOIS.map(function (m, i) { return '<i class="' + (f.floraison.indexOf(i + 1) >= 0 ? 'f' : '') + '">' + m[0].toUpperCase() + '</i>'; }).join('') + '</div><h3>La vraie plante et le modèle</h3><table><tr><th>Mesure</th><th>Vraie plante</th><th>Modèle</th></tr>' + f.mesures.map(function (m) { return '<tr><td>' + m.nom + '</td><td>' + m.v + '</td><td>' + (m.nom === 'Hauteur' ? (adulte < 1 ? Math.round(adulte * 100) + ' cm' : nb(adulte, 1) + ' m') : m.modele || '') + '</td></tr>'; }).join('') + '</table><h3>À faire valider</h3><ul>' + f.valider.map(function (v) { return '<li>' + v + '</li>'; }).join('') + '</ul><h3>Sources</h3>' + f.sources.map(function (s) { return '<div><a href="' + s.u + '" target="_blank" rel="noopener">' + s.t + '</a></div>'; }).join('');
+  }
+  window.KwFleursLabo = { est: pre, monter: monter, poser: poser, retirer: retirer, image: image, actif: function () { return !!id; }, hauteur: function (v) { var e = K.especes().find(function (x) { return 'fp:' + x.id === v; }); return e ? e.hauteur : 2; }, vent: function (v) { av = v; if (F) F.vent(v); }, pluie: function (b) { ap = b; if (F) F.pluie(b); }, regler: regler, voir: voir, fiche: fiche, pret: function () { return !!F; }, etat: function () { return F ? Object.assign({ age: age, mois: mois, vue: vue, pousse: pousse }, F.etat()) : null; }, aller: function () { if (cible) { cur = { p: cible.p.slice(), d: cible.d }; dAz = cAz; dEl = cEl; } } };
+})();
