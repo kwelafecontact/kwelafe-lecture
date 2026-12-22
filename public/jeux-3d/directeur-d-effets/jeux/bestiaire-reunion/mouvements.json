@@ -484,5 +484,147 @@
    "source": "Animal Diversity Web, Tenrec ecaudatus",
    "modele": "geste « gueule »"
   }
+ ],
+ "baleine-a-bosse": [
+  {
+   "geste": "battement de queue",
+   "valeur": "0,12 par seconde",
+   "espece": "baleine à bosse",
+   "methode": "nombre de Strouhal de 0,25, amplitude d'un cinquième de la longueur",
+   "source": "calcul",
+   "modele": "une fois toutes les huit secondes"
+  },
+  {
+   "geste": "battement du baleineau",
+   "valeur": "environ 0,3 par seconde",
+   "espece": "baleineau, océan Indien",
+   "methode": "repris de la publication",
+   "source": "Ratsimbazafindranahaka et al. 2022, PeerJ (Sainte-Marie, Madagascar)",
+   "modele": "calculé par la même formule"
+  },
+  {
+   "geste": "vitesse de la mère et du petit",
+   "valeur": "1,2 à 1,7 m par seconde",
+   "espece": "baleine à bosse",
+   "methode": "repris de la publication",
+   "source": "Ratsimbazafindranahaka et al. 2022, PeerJ (Sainte-Marie, Madagascar)",
+   "modele": "1,3 m par seconde"
+  },
+  {
+   "geste": "tétée",
+   "valeur": "19 secondes en moyenne",
+   "espece": "baleine à bosse",
+   "methode": "repris de la publication",
+   "source": "Ratsimbazafindranahaka et al. 2022, PeerJ (Sainte-Marie, Madagascar)",
+   "modele": "19 secondes"
+  },
+  {
+   "geste": "saut",
+   "valeur": "aucune mesure trouvée à La Réunion",
+   "espece": "repère",
+   "methode": "chute libre à partir de la vitesse de sortie",
+   "source": "aucune",
+   "modele": "8,2 m par seconde"
+  }
+ ],
+ "dauphin-long-bec": [
+  {
+   "geste": "vrille",
+   "valeur": "sort à 6 à 7 m par seconde, tourne jusqu'à 7 fois",
+   "espece": "dauphin long bec, hors de La Réunion",
+   "methode": "repris de la publication",
+   "source": "Fish et al. 2006 (hors de La Réunion)",
+   "modele": "6,8 m par seconde, la rotation commence sous l'eau"
+  },
+  {
+   "geste": "battement de queue",
+   "valeur": "1,4 par seconde",
+   "espece": "dauphin long bec",
+   "methode": "nombre de Strouhal de 0,25, amplitude d'un cinquième de la longueur",
+   "source": "calcul",
+   "modele": "2,2 m par seconde"
+  }
+ ],
+ "grand-dauphin": [
+  {
+   "geste": "battement de queue",
+   "valeur": "0,9 par seconde",
+   "espece": "grand dauphin de l'Indo-Pacifique",
+   "methode": "nombre de Strouhal de 0,25, amplitude d'un cinquième de la longueur",
+   "source": "calcul",
+   "modele": "1,8 m par seconde"
+  },
+  {
+   "geste": "fouille du sable",
+   "valeur": "tête en bas sur les fonds meubles",
+   "espece": "grand dauphin de l'Indo-Pacifique",
+   "methode": "description",
+   "source": "Plan directeur de conservation des deux dauphins à La Réunion (DEAL)",
+   "modele": "posture en repère"
+  }
+ ],
+ "tortue-imbriquee": [
+  {
+   "geste": "cycle de nageoires",
+   "valeur": "4,2 secondes, plus ou moins 0,32",
+   "espece": "tortue verte (espèce proche)",
+   "methode": "repris de la publication",
+   "source": "PMC9622894 (2022)",
+   "modele": "0,238 cycle par seconde en croisière"
+  }
+ ],
+ "bichique": [
+  {
+   "geste": "montée de la paroi",
+   "valeur": "réussite de 58 % à 50 degrés, 20 % à la verticale",
+   "espece": "cabot bouche ronde",
+   "methode": "repris de la publication",
+   "source": "Fiches des espèces amphihalines de La Réunion (DEAL, 2018)",
+   "modele": "la bouche s'accroche, le corps suit"
+  },
+  {
+   "geste": "vitesse de montée",
+   "valeur": "aucune mesure trouvée",
+   "espece": "repère",
+   "methode": "réglée à l'œil dans le labo",
+   "source": "aucune",
+   "modele": "0,9 cm par seconde"
+  }
+ ],
+ "anguille-marbree": [
+  {
+   "geste": "ondulation",
+   "valeur": "tout le corps ondule",
+   "espece": "anguille marbrée",
+   "methode": "photos et description",
+   "source": "Photos observées (iNaturalist)",
+   "modele": "longueur d'onde de 0,62 fois le corps, en repère"
+  },
+  {
+   "geste": "reptation",
+   "valeur": "franchit la roche mouillée",
+   "espece": "anguille marbrée",
+   "methode": "description",
+   "source": "Fiches des espèces amphihalines de La Réunion (DEAL, 2018)",
+   "modele": "14 cm par seconde, en repère"
+  }
+ ],
+ "chevrette": [
+  {
+   "geste": "marche",
+   "valeur": "aucune mesure trouvée",
+   "espece": "repère",
+   "methode": "trois appuis à la fois, foulée réglée sur la longueur des pattes",
+   "source": "aucune",
+   "modele": "3,2 cm par seconde"
+  },
+  {
+   "geste": "coup de queue",
+   "valeur": "fuite en arrière",
+   "espece": "crevettes et écrevisses",
+   "methode": "comportement général",
+   "source": "aucune pour l'espèce",
+   "modele": "geste « fuite »"
+  }
  ]
 }

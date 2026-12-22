@@ -64,7 +64,27 @@ Module `kwelafe-fx-bestiaire-terre.js` (`KwFX_BESTIAIRE_TERRE`, option `bestiair
 - Le sonar est inaudible : dans le labo il est ralenti d'environ dix fois, et la fiche l'écrit.
 - Dix-sept sons fabriqués avec ElevenLabs, mesurés et **pas écoutés**.
 
-Lot 4 (mer et rivière) : pas encore fait.
+## Le lot 4 : la mer et la rivière (version 1.0 du module mer)
+
+Module `kwelafe-fx-bestiaire-mer.js` (`KwFX_BESTIAIRE_MER`, option `bestiaire-mer` du Cœur, à charger après `kwelafe-fx-bestiaire.js`), fiches `jeux/bestiaire-reunion/fiches-mer.js`, décors `scenes-mer.js`.
+
+| Animal | Variantes | Statut | Décor | Ce qu'il montre de lui |
+|---|---|---|---|---|
+| Baleine à bosse (*Megaptera novaeangliae*) | mère, baleineau, mâle chanteur | migrateur | le large | l'allaitement, le chant du mâle, la queue levée avant de sonder |
+| Dauphin long bec (*Stenella longirostris*) | femelle, mâle, jeune | indigène | le large | le saut en vrille |
+| Grand dauphin de l'Indo-Pacifique (*Tursiops aduncus*) | adulte, jeune | indigène | la côte sableuse | il fouille le sable, tête en bas |
+| Tortue imbriquée (*Eretmochelys imbricata*) | jeune, adulte | indigène | le lagon | son bec étroit dans les fentes du corail |
+| Bichique, cabot bouche ronde (*Sicyopterus lagocephalus*) | mâle, femelle, alevin | indigène | la rivière | il monte la cascade à la ventouse |
+| Anguille marbrée (*Anguilla marmorata*) | adulte, jeune | indigène | la rivière | elle rampe sur la roche mouillée |
+| Chevrette (*Macrobrachium australe*) | mâle, femelle grainée | indigène | la rivière | elle franchit la roche en marchant |
+
+- Seize modèles et deux décors faits dans Blender (`outils/bestiaire-blender/cetace.py`, `imbriquee.py`, `poisson.py`, `chevrette.py`, `decor_mer.py`). Le mâle chanteur est le modèle de la mère, un peu plus petit. Le haut de la mer, le ciel, l'écume, la chute d'eau et le lit de la rivière sont calculés dans la page.
+- Deux moteurs de plus. « Cétacé » : la queue bat de haut en bas, remontée pour souffler, sonde, sauts en chute libre, vrille dans l'axe du corps. « Rivière » : posé sur quatre appuis, il marche, rampe, nage par bonds ou grimpe ; hors de l'eau et sans appui, il retombe dans le bassin.
+- **Battements de queue calculés** (nombre de Strouhal de 0,25, amplitude d'un cinquième de la longueur), aucun relevé sur vidéo. Aucune mesure trouvée pour la vitesse de l'anguille, de la chevrette, du bichique qui grimpe, ni pour la vitesse de la baleine au saut : repères.
+- Mesures : plans directeurs de conservation de la baleine à bosse et des deux dauphins à La Réunion, poster des cétacés de Globice, Ratsimbazafindranahaka et al. 2022 (tétée, Madagascar), Fish et al. 2006 (vrille, hors de La Réunion), bilan des tortues imbriquées (CEDTM, HOME-RUN, 2023), fiches de la DEAL (2018), Teichert et al. 2013, ARDA, Office de l'eau. Désaccord gardé dans la fiche : l'altitude atteinte par la chevrette (300 m selon la DEAL, 600 m selon l'ARDA).
+- La DEAL note le comportement de la chevrette « inconnu » : les pinces levées et l'aération des œufs viennent d'espèces voisines, comme l'anguille cachée le jour (anguille d'Europe). La fiche le dit.
+- La baleine ne mange pas à La Réunion : le labo ne la montre jamais en train de se nourrir. Aucun lieu précis pour les espèces protégées. Le fond est plus proche que dans la réalité, et les groupes sont plus petits : quelques dauphins au lieu d'une soixantaine.
+- Dix-huit sons fabriqués avec ElevenLabs, mesurés et **pas écoutés**. Le chant de la baleine et les sifflements sont inventés : ne pas s'en servir pour apprendre un chant ou reconnaître une espèce.
 
 ## Le corps
 
@@ -116,7 +136,9 @@ Pour un oiseau du lot 2, charger aussi `kwelafe-fx-bestiaire-oiseaux.js` et `fic
 
 Pour un lézard, une chauve-souris ou le tangue, charger `kwelafe-fx-bestiaire-terre.js` et `fiches-terre.js`, puis donner au monde `support` (`KwFX_BESTIAIRE_TERRE.troncs([{ pts, r, parent }])` ou `.sol(hauteurSol)`), `lieux` pour les lézards, `gites`, `fruits`, `lampe` et `mare` pour les chauves-souris, `terrier`, `goyaves` et `petite` pour le tangue.
 
-Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`, `lezard-bourbon`, `lezard-manapany`, `petit-molosse`, `taphien`, `roussette-noire`, `tangue`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
+Pour le lot 4, charger `kwelafe-fx-bestiaire-mer.js` et `fiches-mer.js`, puis donner au monde `surface`, `vague`, `fond`, `banc` et `souffler` pour les cétacés, `coraux` pour la tortue imbriquée, et `niveau`, `hauteurSol`, `pentes`, `dalle`, `pierres`, `charogne` pour la rivière (`scenes-mer.js` montre un exemple complet).
+
+Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`, `lezard-bourbon`, `lezard-manapany`, `petit-molosse`, `taphien`, `roussette-noire`, `tangue`, `baleine-a-bosse`, `dauphin-long-bec`, `grand-dauphin`, `tortue-imbriquee`, `bichique`, `anguille-marbree`, `chevrette`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
 
 ## Silhouette
 
@@ -128,6 +150,7 @@ Note de `KwFX_OBJETS.comparer` contre trois photos de papangue sur ciel, pose et
 - `node tests/bestiaire-reunion-browser.cjs` : sept minutes de vie par animal, chasse, passe de proie, langue, marche au sol, ponte complète, dérangement, coupe, signal sonore, nuit, bruit, mise en page en paysage, portrait et téléphone, aucune erreur. Captures dans `tests/captures-bestiaire/`.
 - `node tests/bestiaire-oiseaux-browser.cjs [espèce,espèce] [--vite]` : trois minutes de vie par oiseau, chaque comportement de la fiche joué à la demande, déplacement continu, pied à l'appui, jamais sous l'eau hors du plongeon, réaction à quelqu'un qui approche, mise en page.
 - `node tests/bestiaire-terre-browser.cjs [espèce,espèce] [--vite]` : le même contrôle pour le lot 3, avec le pied à l'appui mesuré à chaque image.
+- `node tests/bestiaire-mer-browser.cjs [espèce,espèce] [--vite]` : le même contrôle pour le lot 4.
 - `python3 tests/directeur-animaux-browser.py <paquet>` : le labo dans le Directeur.
 
 ## Ce qui n'est pas encore sûr
@@ -140,6 +163,6 @@ Chaque fiche du labo porte sa liste « Ce qui n'est pas encore sûr », et chaqu
 - Le papangue marche seulement dans une clairière ouverte.
 - Les sons sont fabriqués et n'ont pas été écoutés par une personne.
 - L'éclosion des petites tortues n'est pas montrée.
-- Les décors sont inventés : pente des Hauts, jardin, lagon, forêt, falaise et étang ne copient pas un lieu précis.
-- Les gestes des lots 2 et 3 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
+- Les décors sont inventés : pente des Hauts, jardin, lagon, forêt, falaise, étang, large, côte et rivière ne copient pas un lieu précis.
+- Les gestes des lots 2, 3 et 4 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
 - Dans l'artefact, les modèles partent compressés, en texte, par lots d'environ 9 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.
