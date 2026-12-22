@@ -35,7 +35,7 @@ export default function Jetons({ solde = 0, serieServeur = 0 }: { solde?: number
   if (!serieAff && !letchisAff) return null;
   return (
     <span className="v2-jetons" aria-label={`${serieAff} jours d'affilée, ${letchisAff} letchis`}>
-      {serieAff > 0 && <i className="v2-jeton v2-jeton-flamme">🔥 {serieAff}</i>}
+      {serieAff > 0 && <i className="v2-jeton v2-jeton-flamme"><img className="kw-letchi" src="/apprendre/flamme-ico.webp" alt="jours" width={18} height={18} /> {serieAff}</i>}
       <i className="v2-jeton v2-jeton-letchi"><img className="kw-letchi" src="/apprendre/letchi-ico.webp" alt="letchis" width={18} height={18} /> {letchisAff}</i>
     </span>
   );

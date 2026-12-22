@@ -68,7 +68,8 @@ export default function CheminKreol({ unites }: { unites: UniteKreol[] }) {
                 <span className="kk-rond">{verrou ? "🔒" : u.emoji}</span>
                 <span className="kk-etq">{u.titre}</span>
               </button>
-              {kap && <span className="kk-kap" aria-hidden="true">🎁</span>}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {kap && <img className="kk-kap" src="/apprendre/zarlor.webp" alt="" width={64} height={64} aria-hidden="true" />}
             </li>
           );
         })}
