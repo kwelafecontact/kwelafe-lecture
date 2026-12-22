@@ -1016,6 +1016,57 @@ const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la 
   </script>
 </section>
 
+<section class="band" id="potager">
+  <h2>Potager péi : de la graine à la récolte</h2>
+  <p class="sous">Vingt-quatre fruits et légumes du potager et de la kour. Le module <code>KwFX_POTAGER</code> calcule leur vie jour après jour : la graine lève, la tige grandit nœud par nœud, la liane cherche la lumière sur sa treille, la fleur noue, le fruit grossit, mûrit, puis la plante sèche. L’altitude, le mois du semis et l’eau changent tout. Les organes sont modelés dans Blender d’après des photos, beaucoup prises sur l’île. Les plantes déjà faites ailleurs (letchi, vanille, bananier, manguier, canne…) ne sont pas refaites. Chaque chiffre de la fiche dit s’il est sourcé ou à valider.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-po="chouchou">Chouchou</button>
+    <button class="b" type="button" data-po="grenadelle">Grenadelle</button>
+    <button class="b" type="button" data-po="tomate">Tomate</button>
+    <button class="b" type="button" data-po="patate">Patate douce</button>
+    <button class="b" type="button" data-po="safran">Safran péi</button>
+    <button class="b" type="button" data-po="ananas">Ananas</button>
+    <button class="b" type="button" data-po-g="pousse">Faire pousser</button>
+    <button class="b" type="button" data-po-g="terre">Sous la terre</button>
+    <button class="b" type="button" data-po-g="tout">Tout le potager</button>
+    <span id="potagerEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="potagerCadre" data-src="jeux/potager-labo/index.html" title="Labo Potager péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e130c"></iframe>
+  <p class="sous"><a href="jeux/potager-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-POTAGER.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="potagerCode">// kwelafe-fx-plantes.js, kwelafe-fx-potager.js (option « potager » du Cœur) et potager-fiches.js chargés
+const g = await new GLTFLoader().loadAsync('modeles/potager-treille.glb');       // un modèle par lot : treille, carre, bredes, kour
+const R = KwFX_POTAGER.creer({ THREE, scene, organes: { treille: g.scene } });
+const pied = KwFX_POTAGER.semer('chouchou', { altitude: 600, mois: 9, arrosage: 'moi' });
+R.poser(pied, { x: 0, z: 0 });
+pied.jour();                       // un jour de jeu : météo de l’île, soif, pousse
+pied.arroser(8);                   // l’arrosoir, en millimètres
+pied.etape(); pied.plan();         // « En fleur », et tout ce qu’il porte
+pied.recolter();                   // { nombre, grammes, quoi }
+R.vent(.2); R.pluie(1); R.maj(dt, camera);   // dans la boucle</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('potagerCadre'), et = document.getElementById('potagerEtat');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwPotagerLabo; return L && L.etat().pret ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(); et.textContent = e.vue === 'tout' ? 'Tout le potager' : e.nom + ' · jour ' + e.jour + ' · ' + e.etape;
+      document.querySelectorAll('#potager [data-po]').forEach(function (x) { x.classList.toggle('ok', x.dataset.po === e.id && e.vue !== 'tout'); });
+      document.querySelectorAll('#potager [data-po-g]').forEach(function (x) { x.classList.toggle('ok', x.dataset.poG === 'pousse' ? e.pousse : x.dataset.poG === e.vue); });
+      document.querySelector('#potager [data-po-g="pousse"]').textContent = e.pousse ? 'Arrêter' : 'Faire pousser';
+    }
+    document.querySelectorAll('#potager .pad button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.po) { if (L.etat().vue !== 'plante') L.voir('plante'); Promise.resolve(L.choisir(b.dataset.po)).then(dire); } else if (b.dataset.poG === 'pousse') L.pousser(); else L.voir(L.etat().vue === b.dataset.poG ? 'plante' : b.dataset.poG);
+        setTimeout(dire, 60);
+      });
+    });
+    setInterval(function () { if (fr.offsetParent && labo()) dire(); }, 1500);
+    window.KwDirecteurPotager = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="atelier">
   <h2>Fabrication : le géranium et le sucre de Bourbon</h2>
   <p class="sous">Deux fabrications de l’île montées pièce par pièce, puis mises en marche : l’alambic à géranium des Hauts, et une sucrerie vers 1840, du champ de canne au sac de vacoa. Ce sont les ateliers des Labos péi, ouverts tels quels : mêmes modèles faits dans Blender, mêmes sons, mêmes sources. Ce qu’on améliore là-bas s’améliore ici. Pour conduire le feu et voir la distillation calculée, ouvre l’onglet « Feu de bois et alambic ».</p>
@@ -13409,7 +13460,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
