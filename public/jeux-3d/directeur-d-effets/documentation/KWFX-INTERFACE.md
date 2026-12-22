@@ -119,12 +119,14 @@ Le labo a été passé sur dix labos du Directeur, dans les quatre formats. Faut
 
 | Labo | Ce qui a été trouvé | État |
 |---|---|---|
-| Volcan et lave | deux cases à cocher sur des lignes de 30 px | corrigé dans ce lot (44 px) |
-| Kaz | huit cases à cocher de 22 px sans étiquette (le texte à côté ne se touche pas) ; contraste de 4,3 sur « Image » | à corriger |
-| Pierre | page plus large que l'écran sur iPhone en portrait (681 px pour 390) ; case « Eau » de 19 px de haut | à corriger |
-| Kolam | deux textes en 11 px | à corriger |
-| Météo | quatre textes en 10,8 px | à corriger |
-| Caméra, Mer et houle, Nuit péi, Vitre, Ombres | aucune faute ; des conseils (curseurs de 30 à 36 px de haut, boutons de 42 px) | conseils à suivre |
+| Volcan et lave | deux cases à cocher sur des lignes de 30 px | corrigé le 22 déc. (44 px) |
+| Kaz | huit cases à cocher de 22 px sans étiquette (le texte à côté ne se touche pas) ; contraste de 4,3 sur « Image » | corrigé le 22 déc. : les 18 cases sont dans leur étiquette, toute la ligne se touche (44 px) ; vert du bouton assombri, contraste de 5,7 |
+| Pierre | page plus large que l'écran sur iPhone en portrait (681 px pour 390) ; case « Eau » de 19 px de haut | corrigé le 22 déc. : le code à copier passe à la ligne, la page tient dans 390 px ; ligne de la case à 44 px |
+| Kolam | deux textes en 11 px | corrigé le 22 déc. (12 px) |
+| Météo | quatre textes en 10,8 px | corrigé le 22 déc. (12 px) |
+| Caméra, Mer et houle, Nuit péi, Vitre, Ombres | aucune faute ; des conseils (curseurs de 30 à 36 px de haut, boutons de 42 px) | curseurs, listes et boutons portés à 44 px le 22 déc. dans Caméra, Mer et houle, Nuit péi, Vitre et Volcan et lave, 8 px entre deux lignes de réglage ; Ombres non touché |
+
+Après ces corrections, le contrôle rejoué sur les dix labos, dans les quatre formats, ne trouve plus ni faute grave ni « à corriger ». Il reste des conseils (textes longs en 12 ou 13 px, quelques boutons proches) : notes de 93 (Kaz, iPhone en portrait) à 99 (Pierre). Les corrections sont des règles de style et, pour Kaz, des lignes `<div class="chk">` devenues des `<label class="chk">` ; aucun module ni moteur n'est modifié.
 
 Ces constats sont ceux d'un cadre dans Chromium : ils restent à confirmer sur un vrai iPhone.
 

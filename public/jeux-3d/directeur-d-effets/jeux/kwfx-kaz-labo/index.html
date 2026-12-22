@@ -12,7 +12,7 @@ label{display:block;font-size:12px;font-weight:600;margin:9px 0 3px}
 select,input[type=range]{width:100%;min-height:44px}select{padding:7px;border-radius:8px;border:1px solid #b9c5cd;font-size:15px}
 .row{display:flex;gap:4px;flex-wrap:wrap}.sw{width:44px;height:44px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 1px #8a98a2;cursor:pointer}.sw.on{box-shadow:0 0 0 3px #1d6fb8}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0;min-height:44px}.chk input{width:22px;height:22px}
-button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 12px;min-height:44px;background:#1d6fb8;color:#fff;cursor:pointer;margin:4px 4px 0 0}button.alt{background:#e7b61c;color:#2a2200}button.gr{background:#2c8a4b}
+button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 12px;min-height:44px;background:#1d6fb8;color:#fff;cursor:pointer;margin:4px 4px 0 0}button.alt{background:#e7b61c;color:#2a2200}button.gr{background:#24753f}
 #info{font-size:12px;line-height:1.4;background:#f3f7f9;border-radius:10px;padding:8px;margin-top:10px;color:#34434d}
 #min{position:absolute;right:8px;top:8px;border:0;background:#e8eef2;border-radius:8px;padding:4px 10px;font-size:12px;margin:0;color:#1d2b36}
 #ft{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:rgba(20,40,60,.8);color:#fff;font-size:12px;padding:5px 14px;border-radius:12px;z-index:4;white-space:nowrap}
@@ -25,7 +25,7 @@ button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 1
 <div id="pan"><button id="min">Réduire</button>
 <h1>Générateur de kaz créoles</h1><div class="sub">Modèles d'après l'architecture réelle de La Réunion</div>
 <label for="type">Type de kaz</label><select id="type"></select>
-<div class="chk"><input type="checkbox" id="bl"><span>Modèle fait dans Blender (décocher pour régler les dimensions)</span></div>
+<label class="chk"><input type="checkbox" id="bl"><span>Modèle fait dans Blender (décocher pour régler les dimensions)</span></label>
 <label for="W">Largeur : <span id="vW"></span> m</label><input type="range" id="W" min="3" max="14" step=".5">
 <label for="D">Profondeur : <span id="vD"></span> m</label><input type="range" id="D" min="3" max="10" step=".5">
 <label for="H">Hauteur des murs : <span id="vH"></span> m</label><input type="range" id="H" min="1.8" max="4.2" step=".1">
@@ -37,27 +37,27 @@ button{font-size:14px;font-weight:600;border:0;border-radius:10px;padding:10px 1
 <label>Croix et cadres des volets</label><div class="row" id="cz"></div>
 <label for="lamb">Dentelle de lambrequins</label><select id="lamb"><option value="0">Aucune</option><option value="1">Festons</option><option value="2">Dents de scie</option><option value="3">Fleurs de lys</option></select>
 <label for="rm">Matière du toit</label><select id="rm"><option value="tole">Tôle ondulée</option><option value="bardeau">Bardeaux de bois</option><option value="vacoa">Vacoa (paille)</option></select>
-<div class="chk"><input type="checkbox" id="varangue"><span>Varangue</span></div>
-<div class="chk"><input type="checkbox" id="vol"><span>Volets aux fenêtres</span></div>
+<label class="chk"><input type="checkbox" id="varangue"><span>Varangue</span></label>
+<label class="chk"><input type="checkbox" id="vol"><span>Volets aux fenêtres</span></label>
 <label for="wo">État des fenêtres</label><select id="wo"><option value="0">Fermées</option><option value="1">Ouvertes</option><option value="2">Quelques-unes ouvertes</option></select>
-<div class="chk"><input type="checkbox" id="life"><span>Vie quotidienne (cuisine, linge, poules, hamac, oiseau…)</span></div>
-<div class="chk"><input type="checkbox" id="pluie"><span>Après la pluie (flaques qui reflètent)</span></div>
+<label class="chk"><input type="checkbox" id="life"><span>Vie quotidienne (cuisine, linge, poules, hamac, oiseau…)</span></label>
+<label class="chk"><input type="checkbox" id="pluie"><span>Après la pluie (flaques qui reflètent)</span></label>
 <label for="tod">Moment de la journée</label><select id="tod"><option value="0">Jour</option><option value="1">Fin d'après-midi</option><option value="2">Nuit (fenêtres allumées)</option></select>
 <label for="gd">Jardin</label><select id="gd"><option value="0">Fleuri (arbustes)</option><option value="1">Potager</option><option value="2">Potager et arbres fruitiers</option></select>
-<div class="chk"><input type="checkbox" id="door"><span>Porte-fenêtre vitrée</span></div>
-<div class="chk"><input type="checkbox" id="gf"><span>Pignon en façade (toit à deux pentes)</span></div>
-<div class="chk"><input type="checkbox" id="terr"><span>Terrasse carrelée</span></div>
-<div class="chk"><input type="checkbox" id="bonnet"><span>Bonnets de poinçon</span></div>
-<div class="chk"><input type="checkbox" id="vit"><span>Varangue vitrée (Hauts)</span></div>
-<div class="chk"><input type="checkbox" id="luc"><span>Lucarne (houteau)</span></div>
-<div class="chk"><input type="checkbox" id="gue"><span>Guétali (kiosque de jardin)</span></div>
-<div class="chk"><input type="checkbox" id="baro"><span>Baro et guétali</span></div>
-<div class="chk"><input type="checkbox" id="jar"><span>Jardin, clôture et palmiers</span></div>
+<label class="chk"><input type="checkbox" id="door"><span>Porte-fenêtre vitrée</span></label>
+<label class="chk"><input type="checkbox" id="gf"><span>Pignon en façade (toit à deux pentes)</span></label>
+<label class="chk"><input type="checkbox" id="terr"><span>Terrasse carrelée</span></label>
+<label class="chk"><input type="checkbox" id="bonnet"><span>Bonnets de poinçon</span></label>
+<label class="chk"><input type="checkbox" id="vit"><span>Varangue vitrée (Hauts)</span></label>
+<label class="chk"><input type="checkbox" id="luc"><span>Lucarne (houteau)</span></label>
+<label class="chk"><input type="checkbox" id="gue"><span>Guétali (kiosque de jardin)</span></label>
+<label class="chk"><input type="checkbox" id="baro"><span>Baro et guétali</span></label>
+<label class="chk"><input type="checkbox" id="jar"><span>Jardin, clôture et palmiers</span></label>
 <label>Objets de jardin (modélisés dans Blender)</label>
-<div class="chk"><input type="checkbox" id="obr"><span>Brouette de jardin</span></div>
-<div class="chk"><input type="checkbox" id="oar"><span>Arrosoir en zinc</span></div>
-<div class="chk"><input type="checkbox" id="ope"><span>Pelle plantée dans le potager</span></div>
-<div class="chk"><input type="checkbox" id="ora"><span>Râteau appuyé contre la clôture</span></div>
+<label class="chk"><input type="checkbox" id="obr"><span>Brouette de jardin</span></label>
+<label class="chk"><input type="checkbox" id="oar"><span>Arrosoir en zinc</span></label>
+<label class="chk"><input type="checkbox" id="ope"><span>Pelle plantée dans le potager</span></label>
+<label class="chk"><input type="checkbox" id="ora"><span>Râteau appuyé contre la clôture</span></label>
 <div class="row"><button id="rnd" class="alt">🎲 Au hasard</button><button id="png" class="gr">📷 Image</button><button id="glb">📦 Modèle 3D</button><button id="jsn">📝 Recette</button></div>
 <div id="info"></div></div>
 <div id="ft">Glisser pour tourner · <b>kwelafeproduction.com</b></div>

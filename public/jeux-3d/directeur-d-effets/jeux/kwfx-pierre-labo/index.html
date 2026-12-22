@@ -10,12 +10,13 @@ h1{font-size:clamp(20px,3.2vw,28px);margin:0 0 4px}.sous{margin:0 0 12px;opacity
 button{font:inherit;color:var(--ink);min-height:44px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);font-weight:700;font-size:13px;cursor:pointer}
 button.on{background:var(--acc);color:#1b2a2f;border-color:var(--acc)}
 .ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-.ligne label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700}
+.ligne label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;min-height:44px;padding:0 6px}
 .vue{background:var(--car);border-radius:14px;padding:8px}
 canvas{display:block;width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:10px;background:linear-gradient(#c9dde6,#9fb7b0 60%,#8a7a5c 60%);touch-action:none}
 #mesures{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;font-size:13px}
 #mesures div{background:var(--car);border-radius:10px;padding:8px;text-align:center}#mesures b{display:block;font-size:18px;color:var(--acc)}
 #etat{min-height:22px;font-size:14px;margin:8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
 @media (max-width:520px){#mesures{grid-template-columns:repeat(2,1fr)}}
 </style></head><body><main>
 <h1>Labo KwFX Pierre</h1>
