@@ -1,0 +1,407 @@
+{
+ "note": "Aucune photo n'est une texture : les organes sont modelés dans Blender. Les photos servent à observer ; six vignettes recadrées paraissent dans planche-plantes.webp avec leur crédit.",
+ "photos": {
+  "letchi": [
+   {
+    "page": "https://www.gbif.org/occurrence/5110041116",
+    "auteur": "aurég",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2024-06-10",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109930431",
+    "auteur": "Mounib ingar",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2023-11-02",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109448507",
+    "auteur": "florent Palach",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2022-11-16",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3988763875",
+    "auteur": "Roland Godon",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2022-12-02",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3949327830",
+    "auteur": "Augustin Soulard",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2021-09-14",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3949327830",
+    "auteur": "Augustin Soulard",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2021-09-14",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/3949327830",
+    "auteur": "Augustin Soulard",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2021-09-14",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195405871",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195405871",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195405871",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195405871",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195405871",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195405871",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "planche (recadrée)"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6195629634",
+    "auteur": "amantedarmanin",
+    "licence": "CC BY 4.0",
+    "pays": "MG",
+    "date": "2026-01-22",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110027248",
+    "auteur": "Vivek Kumar",
+    "licence": "CC BY-SA 4.0",
+    "pays": "IN",
+    "date": "2024-03-29",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5908873503",
+    "auteur": "Pratyoosh S.",
+    "licence": "CC BY 4.0",
+    "pays": "IN",
+    "date": "2023-05-11",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/2429395865",
+    "auteur": "Len Worthington",
+    "licence": "CC BY-SA 4.0",
+    "pays": "TH",
+    "date": "2012-04-16",
+    "usage": "observée seulement"
+   }
+  ],
+  "vacoa": [
+   {
+    "page": "https://www.gbif.org/occurrence/6481096534",
+    "auteur": "mattnewnham",
+    "licence": "CC0",
+    "pays": "RE",
+    "date": "2024-12-08",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110392085",
+    "auteur": "Marc Duplouy",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2025-04-10",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5230363573",
+    "auteur": "Denis Bastianelli",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2025-07-12",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109937823",
+    "auteur": "Lo Tey",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2024-01-03",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110071851",
+    "auteur": "Arthur Pic",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2024-04-12",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110370385",
+    "auteur": "miss canthus",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2024-07-10",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4993852354",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-08-30",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4993852354",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-08-30",
+    "usage": "planche (recadrée)"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5110485724",
+    "auteur": "james baiche",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2024-10-28",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5007883395",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-11-10",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5206637444",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-11-10",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5206637444",
+    "auteur": "Matteo Bellucci",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-11-10",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109409694",
+    "auteur": "Patrick SIMON",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2023-03-22",
+    "usage": "observée seulement"
+   }
+  ],
+  "frangipanier": [
+   {
+    "page": "https://www.gbif.org/occurrence/4994481872",
+    "auteur": "Augustin Villemagne",
+    "licence": "CC BY 4.0",
+    "pays": "RE",
+    "date": "2024-10-29",
+    "usage": "planche (recadrée)"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6129819284",
+    "auteur": "Steven Smethurst",
+    "licence": "CC0",
+    "pays": "MX",
+    "date": "2026-01-05",
+    "usage": "planche (recadrée)"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6334798795",
+    "auteur": "suestew101",
+    "licence": "CC0",
+    "pays": "MX",
+    "date": "2026-05-14",
+    "usage": "planche (recadrée)"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6480591539",
+    "auteur": "uriel Gomez",
+    "licence": "CC0",
+    "pays": "MX",
+    "date": "2026-07-28",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5909329271",
+    "auteur": "carol5126",
+    "licence": "CC0",
+    "pays": "TZ",
+    "date": "2025-03-04",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5134500269",
+    "auteur": "Dan Fitzgerald (Fitz)",
+    "licence": "CC0",
+    "pays": "MX",
+    "date": "2025-04-03",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6133048897",
+    "auteur": "nasua",
+    "licence": "CC BY 4.0",
+    "pays": "MX",
+    "date": "2026-01-25",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159229059",
+    "auteur": "MarvalPhotography19",
+    "licence": "CC BY 4.0",
+    "pays": "MX",
+    "date": "2026-02-08",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159229059",
+    "auteur": "MarvalPhotography19",
+    "licence": "CC BY 4.0",
+    "pays": "MX",
+    "date": "2026-02-08",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159229059",
+    "auteur": "MarvalPhotography19",
+    "licence": "CC BY 4.0",
+    "pays": "MX",
+    "date": "2026-02-08",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6159396918",
+    "auteur": "Norma Piedra",
+    "licence": "CC BY 4.0",
+    "pays": "MX",
+    "date": "2026-02-01",
+    "usage": "observée seulement"
+   }
+  ],
+  "vanille": [
+   {
+    "page": "https://www.gbif.org/occurrence/5109797994",
+    "auteur": "flore2731",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2023-10-23",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109275484",
+    "auteur": "Jean Pierre Pons",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2022-05-08",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/5109103238",
+    "auteur": "Haude Givry",
+    "licence": "CC BY-SA 4.0",
+    "pays": "RE",
+    "date": "2019-04-29",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/4597604613",
+    "auteur": "Marco Díaz",
+    "licence": "CC0",
+    "pays": "MX",
+    "date": "2023-04-28",
+    "usage": "observée seulement"
+   },
+   {
+    "page": "https://www.gbif.org/occurrence/6235838620",
+    "auteur": "Rosalinda Melendrez",
+    "licence": "CC BY 4.0",
+    "pays": "GT",
+    "date": "2026-04-25",
+    "usage": "planche (recadrée)"
+   }
+  ]
+ },
+ "herbier": [
+  {
+   "espece": "letchi",
+   "planche": "Naturalis L.2315701",
+   "page": "https://www.gbif.org/occurrence/2516119121",
+   "pays": "RE",
+   "licence": "CC0",
+   "usage": "contour et taille des folioles, relevé seulement"
+  },
+  {
+   "espece": "vanille",
+   "planche": "PI 047187",
+   "page": "https://www.gbif.org/occurrence/3745896417",
+   "pays": "IT",
+   "licence": "CC BY 4.0",
+   "usage": "contour et taille de la feuille, relevé seulement"
+  },
+  {
+   "espece": "plumeria-rubra",
+   "planche": "UNILA EVB002868",
+   "page": "https://www.gbif.org/occurrence/6392815688",
+   "pays": "BR",
+   "licence": "CC BY 4.0",
+   "usage": "contour et taille de la feuille, relevé seulement"
+  }
+ ]
+}

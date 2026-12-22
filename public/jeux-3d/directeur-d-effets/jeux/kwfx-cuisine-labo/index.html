@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Cuisson : la cuisine péi</title>
+<style>
+  :root { color-scheme: dark; --fond: #0f1112; --carte: #191c1e; --trait: #33393c; --texte: #f3f1ec; --doux: #b9b8b1; --tomate: #f0b26a; --actif: #57351c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 348px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0c0e0f; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .bulle { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 18px; background: rgba(15, 17, 18, .84); border: 1px solid var(--trait); z-index: 5; pointer-events: none; text-align: center; transition: opacity .5s; }
+  #bandeau { top: 14px; font-weight: 600; opacity: 0; } #bandeau.vu { opacity: 1; }
+  #aide { bottom: 16px; color: var(--doux); font-size: 14px; } #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 14px; margin: 16px 0 8px; color: var(--tomate); } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .trois { grid-template-columns: 1fr 1fr 1fr; }
+  button, select { font: inherit; color: var(--texte); background: #262b2d; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--actif); border-color: var(--tomate); } button:active { transform: translateY(1px); }
+  #bVoir { width: 100%; margin: 10px 0 0; background: #f0b26a; color: #1b1a16; border-color: #f0b26a; font-weight: 700; }
+  .reg { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; } input[type=range] { width: 100%; accent-color: var(--tomate); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 22px; height: 22px; accent-color: var(--tomate); flex: none; }
+  #texte { margin: 8px 0 0; font-size: 14px; color: var(--doux); }
+  #etat { margin: 14px 0 6px; padding: 10px 12px; border-radius: 11px; background: #111415; border: 1px solid var(--trait); font-size: 14px; white-space: pre-line; color: var(--doux); }
+  .petit { font-size: 14px; color: #a9a8a0; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0b0d0e; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  a { color: var(--tomate); } .site { display: block; text-align: center; margin-top: 14px; padding: 12px; }
+  @media (max-width: 500px) { .bulle { font-size: 13px; } #aide { font-size: 13px; } }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 52vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  #etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } #etapes li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 8px 10px; border-radius: 11px; background: #111415; border: 1px solid var(--trait); font-size: 14px; color: var(--doux); }
+  #etapes li b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #2a2f31; color: var(--doux); font-size: 13px; } #etapes li.ici { border-color: var(--tomate); color: var(--texte); } #etapes li.ici b { background: var(--tomate); color: #1b1a16; } #etapes li.fait b { background: #2f5a3a; color: #dff3e3; }
+  #courbe { width: 100%; height: 150px; display: block; border-radius: 11px; background: #0d0f10; border: 1px solid var(--trait); } .legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--doux); margin: 6px 0 0; } .legende i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="bandeau" class="bulle" aria-live="polite"></div><div id="aide" class="bulle">Trace un trait sur la planche pour couper.</div></div>
+  <div id="panneau">
+    <h1>La cuisine péi</h1>
+    <p class="intro">On coupe, on pile, on cuit. L'aliment est plein, donc la lame montre son vrai dedans ; la chaleur de la marmite est calculée.</p>
+    <div class="grille trois" id="recettes"><button type="button" data-re="rougail">Rougail tomat</button><button type="button" data-re="cari">Cari poulé</button><button type="button" data-re="achard">Zachar légim</button></div>
+    <h2 id="titre"></h2>
+    <ol id="etapes"></ol>
+    <button type="button" id="bVoir">Fais-le pour moi</button>
+    <button type="button" id="bRecommencer" style="width:100%;margin-top:8px">Recommencer</button>
+    <div id="outilsMarmite">
+      <h2>La marmite</h2>
+      <div class="reg"><label for="feu">Feu</label><input id="feu" type="range" min="0" max="1" step="0.05" value="0"><output id="vFeu"></output></div>
+      <div class="grille"><button type="button" id="bRemuer">Remuer</button><button type="button" id="bCouvrir" aria-pressed="false">Couvercle</button><button type="button" id="bHuile">+ Huile</button><button type="button" id="bEau">+ Eau</button></div>
+      <div class="reg" style="margin-top:12px"><label for="temps">Temps</label><input id="temps" type="range" min="1" max="30" step="1" value="12"><output id="vTemps"></output></div>
+      <canvas id="courbe" role="img" aria-label="Températures dans la marmite au fil du temps"></canvas>
+      <div class="legende"><span><i style="background:#f0954a"></i>Fond de la marmite</span><span><i style="background:#58b0e8"></i>Sauce</span><span><i style="background:#e9e1cf"></i>Cœur du poulet</span></div>
+    </div>
+    <h2>La vue</h2>
+    <div class="grille" id="vues"><button type="button" data-vue="ensemble">Ensemble</button><button type="button" data-vue="planche">La planche</button><button type="button" data-vue="pilon">Le pilon</button><button type="button" data-vue="marmite">La marmite</button><button type="button" data-vue="bol">Le bol</button><button type="button" data-vue="dedans">De tout près</button></div>
+    <div class="reg" style="margin-top:12px"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">La cuisine s'ouvre…</div>
+    <p class="petit">Le temps est accéléré. Les températures sont calculées, pas mesurées : en vrai, un poulet est cuit quand son jus coule clair. Feu, couteau et huile chaude se manient avec un adulte.</p>
+    <p class="petit" id="sources"></p>
+    <button type="button" id="bCopier" style="width:100%">Copier le code</button>
+    <pre id="code"></pre>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cuisson.js"></script>
+<script type="module">
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), K = KwFX_CUISSON;
+const E = { recette: K.recettes[Q.get('recette')] ? Q.get('recette') : 'cari', etape: 0, vue: 'ensemble', qualite: Q.get('qualite') || 'auto', auto: false, images: 0, pret: false, erreur: null, t: 0, remue: 0 };
+const PY = .3, PLX = -4.2, PLZ = .7, PIL = [.75, 0, 1.1], BOL = [.2, 0, -1.75], MAR = [7.6, -.02, -.2], VAN = [-6.9, 0, -1.95];     /* dessus de la planche, places des objets */
+let T3, r3, sc, cam, ctrl, R = null, RA = null, W = null, G = null, F = null, NU = null, SA = null, der = 0, plein = 0;
+const O = {}, MAT = {}, morceaux = [], decor = [];   /* objets du modèle, matières, aliments vivants */
+let P = K.pilon(), M = K.marmite(), courbe = [], file = [], ecoute = {}, h0 = 7; const alea = () => (h0 = (h0 * 16807) % 2147483647) / 2147483647;
+const emettre = (n, d) => (ecoute[n] || []).forEach(f => { try { f(d); } catch (e) {} }), son = (n, v) => emettre('son', { nom: n, volume: v == null ? .6 : v });
+const lire = id => +$(id).value, nb = (x, d) => x.toFixed(d || 0).replace('.', ','), marque = (sel, k, v) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v));
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function dire(t, d) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), d || 4200); }
+
+/* ---------- la physique (Rapier) ---------- : 1 unité = 10 cm, donc g = 98 */
+function fixe(desc, p, q) { const b = W.createRigidBody(RA.RigidBodyDesc.fixed().setTranslation(p[0], p[1], p[2])); if (q) b.setRotation(q, false); W.createCollider(desc.setFriction(.9).setRestitution(.02), b); return b; }
+function creux(centre, prof) {   /* un récipient : des panneaux posés le long du profil [(rayon, y)] */
+  const n = 18; for (let i = 0; i < prof.length - 1; i++) { const [ra, ya] = prof[i], [rb, yb] = prof[i + 1], L = Math.hypot(rb - ra, yb - ya), pente = Math.atan2(yb - ya, rb - ra), rm = Math.max(ra, rb); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, qa = new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 1, 0), -a), qb = new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), pente), q = qa.multiply(qb), e = .06, nr = Math.sin(pente) * e, ny = -Math.cos(pente) * e; fixe(RA.ColliderDesc.cuboid(L / 2 + .02, e, Math.tan(Math.PI / n) * rm + .02), [centre[0] + Math.cos(a) * ((ra + rb) / 2 + nr), centre[1] + (ya + yb) / 2 + ny, centre[2] + Math.sin(a) * ((ra + rb) / 2 + nr)], { x: q.x, y: q.y, z: q.z, w: q.w }); } }
+}
+function monde() {
+  W = new RA.World({ x: 0, y: -98.1, z: 0 }); W.timestep = 1 / 60;
+  fixe(RA.ColliderDesc.cuboid(6.6, .25, 3.4), [-4, -.25, 0]); fixe(RA.ColliderDesc.cuboid(2.5, .15, 2.5 / 1.618), [PLX, .15, PLZ]); fixe(RA.ColliderDesc.cuboid(20, .5, 20), [0, -8.1, 0]);
+  creux(MAR, [[0, .06], [.7, .1], [1.1, .28], [1.3, .62], [1.36, 1.25], [1.42, 1.7]]); creux(BOL, [[0, .1], [.6, .13], [.95, .38], [1.24, .95]]); creux(PIL, [[0, .48], [.3, .54], [.56, .84], [.72, 1.15]]);
+}
+function coque(s, c) { const p = []; for (let i = 0; i < s.p.length; i += Math.max(1, Math.floor(s.p.length / 3 / 110)) * 3) p.push(s.p[i] - c[0], s.p[i + 1] - c[1], s.p[i + 2] - c[2]); const m = K.mesurer(s); return RA.ColliderDesc.convexHull(Float32Array.from(p)) || RA.ColliderDesc.cuboid((m.haut[0] - m.bas[0]) / 2 + .01, (m.haut[1] - m.bas[1]) / 2 + .01, (m.haut[2] - m.bas[2]) / 2 + .01); }
+
+/* ---------- les aliments ---------- */
+function matiere(id, lieu) { const k = id + '/' + (lieu || 'table'); if (!MAT[k]) { MAT[k] = K.matiere(T3, id, { rouge: E.recette === 'cari' ? 0 : .5 }); MAT[k].userData.u.uMouille.value = lieu ? .7 : .3; } return MAT[k]; }
+function poser(id, solide, pos, quat, o) {
+  o = o || {}; const m = K.mesurer(solide), c = m.centre, me = new T3.Mesh(K.geometrie(T3, solide, c), matiere(id, o.lieu)); me.castShadow = me.receiveShadow = true; sc.add(me);
+  const b = W.createRigidBody(RA.RigidBodyDesc.dynamic().setTranslation(pos[0], pos[1], pos[2]).setRotation(quat || { x: 0, y: 0, z: 0, w: 1 }).setLinearDamping(.5).setAngularDamping(o.amorti == null ? 4 : o.amorti).setCcdEnabled(true)); W.createCollider(coque(solide, c).setDensity(9).setFriction(1).setRestitution(.02), b);
+  const x = { id, solide, me, b, m, lieu: o.lieu || 'table', ech: 1, coupe: !!o.coupe, extra: o.extra || null }; if (x.extra) { me.add(x.extra); x.extra.position.set(-c[0], -c[1], -c[2]); } morceaux.push(x); return x;
+}
+function enlever(x) { sc.remove(x.me); x.me.geometry.dispose(); W.removeRigidBody(x.b); const i = morceaux.indexOf(x); if (i >= 0) morceaux.splice(i, 1); }
+const TRI = {}; function solide(nom) { if (!TRI[nom]) { const o = O[nom]; o.updateMatrixWorld(true); const g = o.geometry.clone().applyMatrix4(o.matrixWorld); TRI[nom] = K.solideDe(g); } return TRI[nom]; }
+function quartier() { if (!TRI.quartier) { let s = K.trancher(solide('chou'), [1, 0, 0], .02).a; TRI.quartier = K.trancher(s, [0, 0, 1], .02).a; } return TRI.quartier; }
+const surPlanche = id => morceaux.filter(x => x.id === id && x.lieu === 'planche');
+const DEPART = { tomate: [['tomate-1', -.9, .35], ['tomate-2', .15, -.35]], oignon: [['oignon', -.6, 0]], carotte: [['carotte', 0, .15]], chou: [['quartier', -.3, 0]] };
+function preparer(id) {   /* l'aliment arrive sur la planche ; ce qui y était déjà coupé va dans une assiette de côté */
+  morceaux.filter(x => x.lieu === 'planche' && x.id !== id).forEach(ranger); if (morceaux.some(x => x.id === id && x.lieu !== 'van')) return;
+  DEPART[id].forEach(([n, x, z]) => { const s = n === 'quartier' ? quartier() : solide(n), c = K.mesurer(s); let ex = null; if (n.startsWith('tomate')) { ex = O.calice.clone(); ex.visible = true; ex.position.set(0, 0, 0); const g = new T3.Group(); g.add(ex); ex = g; } const o = poser(id, s, [PLX + x, PY + .02 + c.centre[1] - c.bas[1], PLZ + z], null, { amorti: 9, extra: ex }); o.lieu = 'planche'; });
+}
+let rangs = 0; function ranger(x) { const a = (rangs++) * 2.39996, d = Math.sqrt((rangs % 40) / 40) * 1.0; x.lieu = 'cote'; vol(x, [ASS[0] + Math.cos(a) * d, .7 + (rangs % 5) * .16, ASS[2] + Math.sin(a) * d], .5, 0); }
+const ASS = [-7.9, 0, 1.55];
+function vol(x, but, duree, delai, fin) { const p = x.b.translation(); x.vol = { de: [p.x, p.y, p.z], but, t: -(delai || 0), d: duree, fin }; x.b.setBodyType(RA.RigidBodyType.KinematicPositionBased, true); x.b.setAngvel({ x: 0, y: 0, z: 0 }, true); }
+function volMaj(dt) { morceaux.slice().forEach(x => { const v = x.vol; if (!v) return; v.t += dt; if (v.t < 0) return; const k = Math.min(1, v.t / v.d), e = k * k * (3 - 2 * k), h = Math.sin(Math.PI * k) * Math.max(1.2, Math.hypot(v.but[0] - v.de[0], v.but[2] - v.de[2]) * .18); x.b.setTranslation({ x: v.de[0] + (v.but[0] - v.de[0]) * e, y: v.de[1] + (v.but[1] - v.de[1]) * e + h, z: v.de[2] + (v.but[2] - v.de[2]) * e }, true); if (k >= 1) { x.vol = null; x.b.setBodyType(RA.RigidBodyType.Dynamic, true); x.b.setLinvel({ x: 0, y: -4, z: 0 }, true); if (v.fin) v.fin(x); } }); }
+
+/* couper : un plan qui passe par la lame. Seuls les morceaux que le trait traverse sont coupés. */
+function trancher(a, b, o) {
+  o = o || {}; const N = o.normale || new T3.Vector3(b.x - a.x, 0, b.z - a.z).cross(new T3.Vector3(0, 1, 0)).normalize(), p0 = o.point || a; let n = 0; const d0 = new T3.Vector3(b.x - a.x, 0, b.z - a.z), L = d0.length() || 1; d0.divideScalar(L);
+  morceaux.filter(x => x.lieu === 'planche' && !x.vol && (!o.id || x.id === o.id)).forEach(x => {
+    if (x.m.volume < .22 || morceaux.length > 150) return; const t = x.b.translation(), q = x.b.rotation(), qi = new T3.Quaternion(q.x, q.y, q.z, q.w), c = x.m.centre, pos = new T3.Vector3(t.x, t.y, t.z);
+    if (!o.normale) { const s = pos.clone().sub(a).dot(d0), r = x.me.geometry.boundingSphere.radius; if (s < -r * .4 || s > L + r * .4) return; }
+    const nl = N.clone().applyQuaternion(qi.clone().invert()), d = N.dot(p0) - N.dot(pos) + nl.x * c[0] + nl.y * c[1] + nl.z * c[2], r = K.trancher(x.solide, [nl.x, nl.y, nl.z], d); if (!r) return; const ma = K.mesurer(r.a), mb = K.mesurer(r.b); if (ma.volume < .03 || mb.volume < .03) return;
+    [[r.a, ma, 1], [r.b, mb, -1]].forEach(([s, m, sg]) => { const e = new T3.Vector3(m.centre[0] - c[0], m.centre[1] - c[1], m.centre[2] - c[2]).applyQuaternion(qi).add(pos).addScaledVector(N, sg * (o.ecart == null ? .012 : o.ecart)); const y = poser(x.id, s, [e.x, e.y, e.z], q, { amorti: 3, coupe: 1 }); y.lieu = 'planche'; if (o.fige) y.b.setBodyType(RA.RigidBodyType.Fixed, false); else y.b.setLinvel({ x: N.x * sg * 1.6, y: 0, z: N.z * sg * 1.6 }, true); }); enlever(x); n++;
+  });
+  if (n) { son('coupe', .5); $('aide').classList.add('vu'); } return n;
+}
+/* la suite de coups de couteau d'un cuisinier : on tranche, puis on recoupe en travers */
+function plans(id) {
+  const X = surPlanche(id); if (!X.length) return []; const L = [];
+  X.forEach(x => { const t = x.b.translation(), q = new T3.Quaternion().copy(x.b.rotation()), b = new T3.Box3().setFromObject(x.me), c = b.getCenter(new T3.Vector3()), s = b.getSize(new T3.Vector3()), v = (ax, f) => { const p = c.clone(); p[ax] = b.min[ax] + s[ax] * f; return p; }, coup = (ax, f, plat) => L.push({ id, x: v(ax, f), axe: ax, s, c });
+    if (id === 'tomate') { coup('y', .52); [.3, .5, .7].forEach(f => coup('x', f)); [.28, .5, .72].forEach(f => coup('z', f)); }
+    if (id === 'oignon') { coup('x', .5); (E.recette === 'cari' ? [.14, .26, .38, .5, .62, .74, .86] : [.08, .16, .24, .32, .4, .48, .56, .64, .72, .8, .88]).forEach(f => coup('z', f)); if (E.recette === 'cari') { coup('y', .45); [.25, .75].forEach(f => coup('x', f)); } }
+    if (id === 'carotte') { [.27, .5, .72].forEach(f => coup('x', f)); coup('y', .52); [.36, .64].forEach(f => coup('z', f)); }
+    if (id === 'chou') { [.1, .2, .3, .4, .5, .6, .7, .82].forEach(f => coup('x', f)); coup('y', .5); [.35, .68].forEach(f => coup('z', f)); } });
+  return L;
+}
+function decouper(id, net) {
+  preparer(id); const go = () => { surPlanche(id).forEach(x => x.b.setBodyType(RA.RigidBodyType.Fixed, false)); const L = plans(id), un = c => { const n = new T3.Vector3(c.axe === 'x' ? 1 : 0, c.axe === 'y' ? 1 : 0, c.axe === 'z' ? 1 : 0); trancher(c.x, c.x.clone().add(new T3.Vector3(1, 0, 0)), { normale: n, point: c.x, id, fige: 1, ecart: .006 }); }, fin = () => { surPlanche(id).forEach(x => { x.b.setBodyType(RA.RigidBodyType.Dynamic, true); x.b.setLinvel({ x: (alea() - .5) * 2.4, y: 1, z: (alea() - .5) * 2.4 }, true); }); lame = null; verifier(); };
+    if (net) { L.forEach(un); fin(); return; } L.forEach((c, i) => file.push({ d: .2, a: () => { lame = { c, t: 0 }; un(c); } })); file.push({ d: .3, a: fin }); };
+  if (net) { avancerPhysique(.4); go(); } else file.unshift({ d: .55, a: () => {} }, { d: .05, a: go });
+}
+let lame = null, trait = null;
+function couteau(dt) {
+  const L = O.couteau; let p, r = 0, plat = 0; const repos = new T3.Vector3(PLX + 1.55, PY + .02, PLZ + 1.12);
+  if (trait) { const a = trait.a, b = trait.b; p = b.clone(); p.y = PY + .03; r = Math.atan2(-(b.z - a.z), b.x - a.x) + (Math.hypot(b.x - a.x, b.z - a.z) < .1 ? 0 : 0); if (!isFinite(r)) r = 0; L.position.copy(p).addScaledVector(new T3.Vector3(Math.cos(r), 0, -Math.sin(r)), -1.1); L.rotation.set(0, r, 0); return; }
+  if (lame) { lame.t += dt; const c = lame.c, k = Math.min(1, lame.t / .16), y = c.axe === 'y' ? c.x.y - .24 : PY + .03 + (1 - k) * .75; if (c.axe === 'x') { r = 1.5708; L.position.set(c.x.x, y, c.c.z + 1.25 - k * .35); } else if (c.axe === 'z') { r = 0; L.position.set(c.c.x - 1.25 + k * .3, y, c.x.z); } else { plat = 1.5708; L.position.set(c.c.x - 1.3 + k * .5, c.x.y, c.c.z - .24); } L.rotation.set(plat, r, 0, 'YXZ'); return; }
+  L.position.lerp(repos, Math.min(1, dt * 7)); L.rotation.set(-1.5708, 0, -.42, 'YXZ');
+}
+
+/* ---------- le pilon ---------- */
+const IMG = { ail: 'ail', gingembre: 'gingembre', piment: 'piment' }; let dansPilon = [], coupT = 9, pate = null;
+function garnir() { const e = etapes()[idEtape('piler')]; if (!e || dansPilon.length) return; P = K.pilon(); Object.entries(e.dans).forEach(([id, g]) => { P.mettre(id, g); const n = { ail: 4, gingembre: 1, piment: 3 }[id]; if (n) for (let i = 0; i < n; i++) { const m = new T3.Mesh(K.geometrie(T3, solide(IMG[id]), K.mesurer(solide(IMG[id])).centre), matiere(id)); m.castShadow = m.receiveShadow = true; const a = dansPilon.length * 2.4; m.userData = { id, b: [Math.cos(a) * .2, .62 + dansPilon.length * .035, Math.sin(a) * .2], e: id === 'gingembre' ? .62 : id === 'piment' ? .62 : 1, r: a }; sc.add(m); dansPilon.push(m); } }); sel.visible = true; imagePilon(); }
+let sel = null;
+function imagePilon() { const e = P.etat(), k = 1 - e.pate; dansPilon.forEach((m, i) => { const u = m.userData, s = u.e * Math.pow(Math.max(0, k), .55) * .95; m.visible = s > .16; m.scale.setScalar(Math.max(.01, s)); const a = u.r + e.coups * 1.3, d = Math.hypot(u.b[0], u.b[2]) * (.6 + .6 * k); m.position.set(PIL[0] + Math.cos(a) * d, PIL[1] + u.b[1] - .1 * e.pate, PIL[2] + Math.sin(a) * d); m.rotation.set(u.r * 2 + e.coups * .7, u.r + e.coups, u.r); }); if (pate) { const f = Math.min(1, e.pate * 1.15); pate.visible = f > .03; pate.scale.set(.2 + .27 * f, .1 + .19 * f, .2 + .27 * f); pate.position.set(PIL[0], PIL[1] + .5, PIL[2]); } if (sel) sel.material.opacity = Math.max(0, 1 - e.pate * 1.6), sel.visible = sel.material.opacity > .02 && dansPilon.length > 0; }
+function piler(f) { if (!dansPilon.length) garnir(); if (!dansPilon.length) return P.etat(); P.coup(f == null ? 1 : f); coupT = 0; son('pilon', .55); imagePilon(); verifier(); return P.etat(); }
+function kalou(dt) { coupT += dt; const k = O.kalou, t = coupT, haut = 1.55, y = t < .09 ? haut - (haut - .62) * (t / .09) ** 2 : t < .16 ? .62 : Math.min(haut, .62 + (t - .16) * 5); const actif = E.vue === 'pilon' || t < 1; k.position.set(PIL[0] + (actif ? Math.sin(E.t * .9) * .1 : .1), PIL[1] + (actif ? y : .6), PIL[2] + (actif ? Math.cos(E.t * .7) * .08 : 0)); k.rotation.set(actif ? .16 : .3, 0, actif ? -.2 : -.42); }
+
+/* ---------- la marmite ---------- */
+const FORME = [['poulet-pilon', .98], ['poulet-haut', .92], ['poulet-aile', .98], ['poulet-blanc', .95]];
+function lacher(x, i, lieu, c, r) { x.lieu = lieu; x.me.material = matiere(x.id, lieu); const a = i * 2.39996, d = Math.sqrt(((i * 7) % 11) / 11) * r; vol(x, [c[0] + Math.cos(a) * d, c[1] + 2.0 + (i % 6) * .16, c[2] + Math.sin(a) * d], .55, i * .035, () => { if (i % 4 === 0) son(lieu === 'marmite' ? 'friture' : 'pose', .3); }); }
+function boulettes(id, n, lieu, c, r) { for (let i = 0; i < n; i++) { const s = solide('ail'), x = poser('epices', s, [PIL[0], PIL[1] + 1.2 + i * .05, PIL[2]], { x: alea(), y: alea(), z: alea(), w: 1 }, { amorti: 6 }); x.taille = .8 + alea() * .5; lacher(x, i, lieu, c, r); } dansPilon.forEach(m => sc.remove(m)); dansPilon = []; if (pate) pate.visible = false; if (sel) sel.visible = false; }
+const mettreM = {
+  huile: () => { M.huile(40); son('versement', .4); },
+  poulet: () => { if (M.etat().huile < 5) mettreM.huile(); let masse = 0, n = 0; FORME.forEach(([nom, e], j) => { for (let k = 0; k < 2; k++) { const g = O[nom].geometry.clone(); g.scale(e, e, e); const s = K.solideDe(g); s.o = K.solideDe(O[nom].geometry).o; const x = poser('poulet', s, [4.6 + (n % 2) * .8, 1 + n * .3, 1.6], { x: alea() - .5, y: alea() - .5, z: alea() - .5, w: 1 }, { amorti: 5 }); if (nom === 'poulet-pilon') { const os = O.os.clone(); os.visible = true; os.scale.multiplyScalar(e); const gr = new T3.Group(); gr.add(os); gr.position.set(-x.m.centre[0], -x.m.centre[1], -x.m.centre[2]); x.me.add(gr); } masse += x.m.masse * 1.05; lacher(x, n++, 'marmite', MAR, .7); } }); M.mettre('poulet', { masse, morceaux: n }); },
+  epices: () => { if (M.etat().huile < 5) mettreM.huile(); M.mettre('epices', Math.max(20, P.etat().masse)); boulettes('epices', 12, 'marmite', MAR, .8); if (E.recette === 'achard') safran(); },
+  legumes: () => { const L = morceaux.filter(x => (x.id === 'carotte' || x.id === 'chou') && x.coupe && x.lieu !== 'marmite'); ['carotte', 'chou'].forEach(id => { const q = L.filter(x => x.id === id); if (q.length) M.mettre(id, { masse: q.reduce((a, x) => a + x.m.masse, 0), morceaux: q.length }); }); L.forEach((x, i) => lacher(x, i, 'marmite', MAR, .8)); for (let i = 0; i < 9; i++) { const x = poser('haricot', solide('haricot'), [3.5, 1 + i * .1, 1.5], { x: 0, y: alea(), z: 0, w: 1 }, { amorti: 5 }); lacher(x, 40 + i, 'marmite', MAR, .5); } M.mettre('haricot', { masse: 45, morceaux: 9 }); },
+  eau: () => { safran(); M.eau(700); son('versement', .6); }, vinaigre: () => { M.vinaigre(45); M.feu(0); $('feu').value = 0; ecrire(); son('versement', .5); }
+};
+['oignon', 'tomate'].forEach(id => { mettreM[id] = () => { const L = morceaux.filter(x => x.id === id && x.coupe && x.lieu !== 'marmite'); M.mettre(id, { masse: Math.max(40, L.reduce((a, x) => a + x.m.masse, 0)), morceaux: L.length }); L.forEach((x, i) => lacher(x, i, 'marmite', MAR, .8)); if (id === 'tomate' && E.recette === 'cari') { M.thym(); O.thym.visible = true; } son('friture', .6); }; });
+function safran() { M.curcuma(3); }
+function remuer(v) { E.remue = v ? 1.6 : E.remue; M.remuer(); }
+let angleC = 0;
+function cuillere(dt) {
+  const c = O.cuillere; E.remue = Math.max(0, E.remue - dt); const bol = E.vue === 'bol' && etapes()[E.etape] && etapes()[E.etape].ou === 'bol', on = E.remue > 0 && !e_couvert(); if (on) angleC += dt * 4.6; const C = bol ? BOL : MAR, r = on ? (bol ? .55 : .85) : 1.12, a = on ? angleC : .7, x = C[0] + Math.cos(a) * r, z = C[2] + Math.sin(a) * r, y = C[1] + (on ? (bol ? .62 : .62) : (bol ? .75 : 1.0));
+  c.visible = !e_couvert() || bol; c.position.set(x, y, z); c.rotation.set(0, 0, 0); const incl = on ? .3 : .75; c.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), new T3.Vector3(Math.cos(a) * incl, 1, Math.sin(a) * incl).normalize());
+  if (on) morceaux.forEach(m => { if (m.lieu !== (bol ? 'bol' : 'marmite') || m.vol) return; const p = m.b.translation(), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < .62) { const k = (1 - d / .62) * dt * 60 * m.b.mass(); m.b.applyImpulse({ x: (-Math.sin(a) * 1.1 + dx / (d + .05) * .5) * k, y: .75 * k, z: (Math.cos(a) * 1.1 + dz / (d + .05) * .5) * k }, true); } });
+}
+const e_couvert = () => M.etat().couvercle;
+function couvrir(v) { M.couvrir(v == null ? !e_couvert() : v); $('bCouvrir').setAttribute('aria-pressed', e_couvert()); son('couvercle', .4); }
+
+/* ce que la chaleur fait à l'image : la couleur suit le brunissement calculé, la tomate fond, l'oignon rétrécit */
+function imageMarmite(dt) {
+  const e = M.etat(), par = {}; e.aliments.forEach(a => { par[a.id] = par[a.id] || a; }); const ja = Math.min(1, e.curcuma / 2.5), sa = Math.min(1, e.eau / 120);
+  Object.keys(MAT).forEach(k => { const [id, l] = k.split('/'); if (l !== 'marmite') return; const a = par[id], u = MAT[k].userData.u; if (!a) return; u.uBrun.value = a.brun; u.uCuit.value = Math.max(0, Math.min(1, ((id === 'poulet' ? a.T : a.coeur) - 45) / 30)); u.uJaune.value = ja * (id === 'epices' ? .4 : .85); u.uSauce.value = Math.max(0, Math.min(.85, sa * (id === 'poulet' ? .45 : .7))) * (e.eau > 30 ? 1 : 0); u.uTeinte.value.setRGB(.36 + .08 * ja, .11 + .12 * ja, .018); });
+  morceaux.forEach(x => { if (x.lieu !== 'marmite') return; const a = par[x.id]; if (!a) return; let b = x.taille || 1; if (x.id === 'tomate') b = 1 - .62 * a.fondu; if (x.id === 'oignon') b = .72 + .28 * a.eau - .18 * a.fondu; if (x.id === 'epices') b *= 1 - .75 * Math.min(1, a.t / 90); if (x.id === 'poulet') b = .95 + .05 * a.eau; if (x.id === 'chou') b = .8 + .2 * a.eau; x.ech += (b - x.ech) * Math.min(1, dt * 3); x.me.scale.setScalar(x.ech); });
+  SA.maj(dt, e); plein = SA.niveau(); O.thym.position.set(MAR[0] + .35, MAR[1] + Math.max(.45, plein) + .02, MAR[2] + .3); if (F) { F.regler(e.feu * 1.0); F.maj(dt); } if (NU) { NU.regler(e.couvercle ? .12 * e.ebullition : Math.min(1, e.vapeur * 1500)); NU.maj(dt); } const c = O.couvercle, but = e.couvercle ? [MAR[0], MAR[1] + 1.27 + (e.ebullition > .3 ? Math.abs(Math.sin(E.t * 21)) * .012 : 0), MAR[2]] : [MAR[0] + 2.35, -1.12, MAR[2] + 1.15]; c.position.lerp(new T3.Vector3(...but), Math.min(1, dt * 6));
+}
+function flotter() { if (!SA || !SA.objet.visible) return; const e = M.etat(); if (e.eau < 80) return; const y = MAR[1] + plein; morceaux.forEach(x => { if (x.lieu !== 'marmite' || x.vol) return; const p = x.b.translation(), s = y - p.y; if (s > -.2) { const k = Math.min(1, (s + .2) * 2), v = x.b.linvel(), m = x.b.mass(), leger = x.id === 'poulet' ? .82 : 1.03; x.b.applyImpulse({ x: (-v.x * .1 + (alea() - .5) * e.ebullition * 3.2) * m * k, y: (98.1 / 60 * leger - v.y * .12 + (alea() - .4) * e.ebullition * 1.6) * m * k, z: (-v.z * .1 + (alea() - .5) * e.ebullition * 3.2) * m * k }, true); } }); }
+
+/* ---------- la recette ---------- */
+const etapes = () => K.recettes[E.recette].etapes, idEtape = id => etapes().findIndex(e => e.id === id);
+let debutEtape = 0, faitMarmite = {};
+function fait(e) {
+  if (e.ou === 'planche') return morceaux.filter(x => x.id === e.aliment && x.coupe).length >= e.morceaux; if (e.ou === 'pilon') return P.etat().pate >= e.pate; if (e.ou === 'bol') return !!faitMarmite.meler; const m = M.etat();
+  if (e.mettre && !faitMarmite[e.id]) return false; if (e.dore) { const a = m.aliments.find(x => x.id === 'poulet'); return a && a.brun >= e.dore; } if (e.bout) return m.sauce >= 99; if (e.duree && m.t - debutEtape < e.duree) return false; if (e.coeur && !(m.coeur >= e.coeur)) return false; return true;
+}
+function entrer(i, net) {
+  E.etape = i; const e = etapes()[i]; lister(); if (!e) { $('aide').classList.add('vu'); dire(FIN[E.recette], 7000); emettre('fin', { recette: E.recette }); return; }
+  if (e.ou === 'planche') preparer(e.aliment); if (e.ou === 'pilon') garnir(); if (e.ou === 'marmite') { morceaux.filter(x => x.lieu === 'planche').forEach(ranger); debutEtape = M.etat().t; } if (e.id === 'mijoter') { $('feu').value = .5; reglerFeu(); }
+  $('aide').textContent = AIDE[e.ou]; $('aide').classList.remove('vu'); if (!net) vue(e.ou); if (E.vue !== 'marmite' && e.ou === 'marmite' && net) vue('marmite'); dire(e.texte);
+}
+const AIDE = { planche: 'Trace un trait sur la planche pour couper.', pilon: 'Touche le pilon pour donner un coup de kalou.', marmite: 'Touche la marmite : ajoute l\'aliment, puis remue.', bol: 'Touche le bol pour tout y mettre, puis tourne.' };
+const FIN = { rougail: 'Le rougail est prêt. Laisse-le reposer un moment : le sel fait sortir le jus.', cari: 'Le cari est prêt. On le sert avec du riz, des grains et un rougail.', achard: 'Les achards sont prêts. Ils seront meilleurs demain.' };
+function verifier() { const e = etapes()[E.etape]; if (e && fait(e)) { emettre('etape', { id: e.id }); entrer(E.etape + 1); } infos(); }
+function geste() {   /* ce que fait un toucher sur la marmite ou le bol */
+  const e = etapes()[E.etape]; if (!e) return; if (e.ou === 'bol') { if (!morceaux.some(x => x.lieu === 'bol')) { const L = morceaux.filter(x => x.coupe && (x.id === 'tomate' || x.id === 'oignon')); L.forEach((x, i) => lacher(x, i, 'bol', [BOL[0], BOL[1] - .6, BOL[2]], .5)); boulettes('epices', 8, 'bol', [BOL[0], BOL[1] - .6, BOL[2]], .5); } else { E.remue = 1.4; tourne += 1; if (tourne >= 5) { faitMarmite.meler = 1; verifier(); } } return; }
+  if (e.ou !== 'marmite') return; if (e.mettre && !faitMarmite[e.id]) { if (E.recette === 'cari' && e.id === 'dorer' || E.recette === 'achard' && e.id === 'epices') { if (M.etat().huile < 5) { mettreM.huile(); if (lire('feu') < .3) { $('feu').value = 1; reglerFeu(); } dire('L\'huile chauffe. Mets l\'aliment quand elle est bien chaude.'); return; } if (M.etat().fond < 150 && !E.auto) { dire('Attends encore un peu : l\'huile n\'est pas assez chaude.'); return; } } if (e_couvert()) couvrir(false); mettreM[e.mettre](); faitMarmite[e.id] = 1; debutEtape = M.etat().t; $('aide').textContent = 'Remue pour que rien n\'attache.'; infos(); return; }
+  remuer(1);
+}
+let tourne = 0;
+function recette(id, net) {
+  E.recette = id; morceaux.slice().forEach(enlever); dansPilon.forEach(m => sc.remove(m)); dansPilon = []; if (pate) pate.visible = false; Object.keys(MAT).forEach(k => { MAT[k].dispose(); delete MAT[k]; }); if (sel) sel.visible = false; P = K.pilon(); M = K.marmite(); courbe = []; file = []; lame = trait = null; tourne = 0; rangs = 0; faitMarmite = {}; O.thym.visible = false; E.remue = 0; $('feu').value = 0; ecrire(); $('bCouvrir').setAttribute('aria-pressed', false);
+  M.sur('chaude', () => dire('L\'huile est chaude : c\'est le moment.')).sur('attache', () => dire('Ça attache au fond : remue !')).sur('bout', () => dire('Ça bout. Baisse le feu.')).sur('fume', () => dire('L\'huile commence à fumer : baisse un peu le feu.')).sur('dore', a => { if (a.id === 'poulet') dire('Le poulet est bien doré.'); }).sur('brule', () => dire('Ça commence à brûler. Baisse le feu et remue.'));
+  marque('[data-re]', 're', id); $('titre').textContent = K.recettes[id].titre; $('outilsMarmite').hidden = id === 'rougail'; $('sources').textContent = 'Sources : ' + K.recettes[id].source + ' ; marmite de 28 cm en fonte d\'aluminium de 5 mm (Rougail Factory) ; chaleur entre le fond et l\'aliment mesurée par Viné et al., 2019 (INRAE) ; cuisines séparées et foyers de Bourbon, Albert Jauze, 2009. Force du feu, vitesse à laquelle ça roussit et force du kalou sont des repères. Le décor est inventé.';
+  E.auto = false; bouton(); garnirVan(); entrer(0, net); infos(); code();
+}
+function garnirVan() { const L = { rougail: ['tomate-1', 'oignon', 'gingembre', 'piment', 'piment'], cari: ['tomate-2', 'oignon', 'ail', 'ail', 'gingembre'], achard: ['carotte', 'carotte', 'haricot', 'haricot', 'gingembre', 'piment'] }[E.recette]; L.forEach((n, i) => { const id = n.split('-')[0], a = i * 2.4, x = poser(id, solide(n), [VAN[0] + Math.cos(a) * .75, .55 + i * .12, VAN[2] + Math.sin(a) * .45], { x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) }, { amorti: 9 }); x.lieu = 'van'; }); }
+function lister() { const o = $('etapes'); o.textContent = ''; etapes().forEach((e, i) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = i < E.etape ? '✓' : i + 1; s.textContent = e.texte; li.append(b, s); li.className = i < E.etape ? 'fait' : i === E.etape ? 'ici' : ''; o.append(li); }); bouton(); }
+function bouton() { $('bVoir').textContent = E.auto ? 'Arrêter' : E.etape >= etapes().length ? 'Refaire la recette' : 'Fais-le pour moi'; }
+
+/* le cuisinier fait toute la recette ; un toucher sur la scène rend la main */
+let attente = 0;
+function cuisinier(dt) {
+  if (!E.auto || file.length) return; attente -= dt; if (attente > 0) return; const e = etapes()[E.etape]; if (!e) { E.auto = false; bouton(); return; } if (morceaux.some(x => x.vol)) return;
+  if (e.ou === 'planche') { decouper(e.aliment); attente = 1.2; } else if (e.ou === 'pilon') { piler(1); attente = .3; } else if (e.ou === 'bol') { geste(); attente = .9; }
+  else { const m = M.etat(); if (e.mettre && !faitMarmite[e.id]) { if (m.huile < 5) { geste(); attente = .5; return; } if ((e.id === 'dorer' || E.recette === 'achard' && e.id === 'epices') && m.fond < 160) { attente = .2; return; } geste(); attente = .8; if (e.id === 'mouiller') { $('feu').value = 1; reglerFeu(); } } else { if (e.id !== 'mijoter' && m.fond > 215 && lire('feu') > .7) { $('feu').value = .65; reglerFeu(); } if (m.remue > (e.id === 'mijoter' ? 120 : 22)) remuer(1); attente = .25; } }
+}
+
+/* ---------- l'image ---------- */
+function vue(n) {
+  E.vue = n; marque('[data-vue]', 'vue', n); if (!cam) return; const v = cam.aspect < 1, P = { ensemble: [[-.6, 7.6, 25], [.4, .1, -1.5]], planche: [[PLX - .2, 5.6, PLZ + 5.2], [PLX, .4, PLZ - .1]], pilon: [[PIL[0] - .6, 4.3, PIL[2] + 3.9], [PIL[0], .85, PIL[2]]], bol: [[BOL[0] - .8, 5.0, BOL[2] + 3.4], [BOL[0], .5, BOL[2]]], marmite: [[MAR[0] - 1.5, 5.1, 4.3], [MAR[0], .55, MAR[2]]], dedans: [[E.etape < 3 ? PLX - .3 : MAR[0] - .6, 2.9, E.etape < 3 ? PLZ + 2 : 2.4], [E.etape < 3 ? PLX - .3 : MAR[0], .45, E.etape < 3 ? PLZ - .1 : MAR[2]]] }[n], k = n === 'ensemble' ? Math.max(1, 1.62 / cam.aspect) * .86 : v ? 1.28 : 1;
+  vueBut = { p: new T3.Vector3(P[1][0] + (P[0][0] - P[1][0]) * k, P[1][1] + (P[0][1] - P[1][1]) * k, P[1][2] + (P[0][2] - P[1][2]) * k), c: new T3.Vector3(...P[1]) }; if (E.pause || !E.pret) { ctrl.target.copy(vueBut.c); cam.position.copy(vueBut.p); ctrl.update(); vueBut = null; }
+}
+let vueBut = null;
+async function modeles() {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = 'blender/cuisine.glb';
+  const s = await new Promise((ok, ko) => ld.load(u, g => ok(g.scene), undefined, () => { fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko); }));
+  s.traverse(o => { O[o.name] = o; if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); const dec = O['groupe-decor']; sc.add(dec); O.toit.castShadow = true;
+  const place = (n, p, r) => { const o = O[n]; sc.add(o); if (p) o.position.set(p[0], p[1], p[2]); if (r) o.rotation.set(...r); return o; };
+  place('planche', [PLX, .15, PLZ]); place('van', VAN, [0, .1, 0]); place('marmite', MAR); place('couvercle', [MAR[0] + 2.35, -1.12, MAR[2] + 1.15]); place('pilon', PIL, [0, .3, 0]); ['bol', 'bol-bord', 'bol-dedans'].forEach(n => place(n, BOL)); ['assiette', 'assiette-bord', 'assiette-dedans'].forEach(n => place(n, ASS)); place('kalou'); place('cuillere'); place('thym'); O.thym.visible = false; O.thym.scale.setScalar(1.1);
+  const c = new T3.Group(); ['couteau-lame', 'couteau-manche', 'couteau-rivets'].forEach(n => c.add(O[n])); sc.add(c); O.couteau = c; ['bol-bord', 'bol-dedans', 'assiette-bord', 'assiette-dedans'].forEach(n => O[n].castShadow = false);
+}
+async function monter() {
+  T3 = await import('three'); const [{ OrbitControls }, mod, feu] = await Promise.all([import('three/addons/controls/OrbitControls.js'), import('../commun/vendor/rapier.mjs'), import('../labos-pei/etabli-feu.js')]); RA = mod.default || mod; if (RA.init) await RA.init(); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5)); sc = new T3.Scene(); sc.background = new T3.Color('#a9c3d3'); cam = new T3.PerspectiveCamera(32, 1.6, .1, 900);
+  const ciel = new T3.HemisphereLight('#d6e4f0', '#6a5238', .8), soleil = new T3.DirectionalLight('#fff1dc', 2.6); soleil.position.set(-7, 9, 13); sc.add(ciel, soleil);
+  if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: 9.5, lumieres: [ciel, soleil], sol: false, soleil: { direction: [-.47, .5, .73] }, soleilForce: 11, vouteForce: .28, environnementForce: .16, rayon: 13, biaisNormal: .02, brume: [60, 420], nuages: .35, exposition: .22, profil: ['bas', 'moyen', 'haut'][qualite()], cadence: 33.3, image: { aoRayon: .5, rayons: 0, reflets: false } }); } catch (e) { console.warn('[labo cuisine] chaîne de rendu indisponible', e); R = null; } }
+  if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 1; r3.shadowMap.enabled = true; soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 }); soleil.shadow.normalBias = .02; }
+  /* le jour qui rebondit sur le sol et les planches du boucan */ sc.add(new T3.HemisphereLight('#ffe9cc', '#8a6240', R ? 2.6 : .5)); const rebond = new T3.PointLight('#ffd9a8', R ? 230 : 30, 40, 1.6); rebond.position.set(-3, 7.5, 8.5); sc.add(rebond);
+  await modeles(); monde(); SA = K.sauce(T3, { rayon: 1.33 }); SA.objet.position.set(MAR[0], 0, MAR[2]); const gs = new T3.Group(); gs.position.set(MAR[0], MAR[1], MAR[2]); SA.objet.position.set(0, 0, 0); gs.add(SA.objet); sc.add(gs); SA.objet.receiveShadow = true;
+  F = feu.flamme(T3, { large: 2.3, haut: 1.5, plans: 4, braises: 34, rayon: 1.05, lumiere: R ? 60 : 16, portee: 11 }); F.groupe.position.set(MAR[0], -1.16, MAR[2]); sc.add(F.groupe);
+  NU = feu.nuee(T3, { n: 70, taille: 1.0, duree: 2.6, opacite: .16, grossit: 2.4, eclat: R ? 2.2 : 1, naitre: (i, h) => ({ p: new T3.Vector3(MAR[0] + (h() - .5) * 1.7, MAR[1] + 1.15, MAR[2] + (h() - .5) * 1.7), v: new T3.Vector3((h() - .5) * .25, 1.5 + h() * .8, (h() - .5) * .25) }) }); sc.add(NU.points);
+  const gp = new T3.SphereGeometry(1, 40, 20, 0, 6.2832, 0, 1.75); { const p = gp.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + .1 * Math.sin(p.getX(i) * 7 + p.getZ(i) * 5) + .07 * Math.sin(p.getZ(i) * 13 - p.getX(i) * 9); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } gp.computeVertexNormals(); const o = new Float32Array(p.count * 3), c = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { o[i * 3] = p.getX(i) * .45; o[i * 3 + 1] = p.getY(i) * .3; o[i * 3 + 2] = p.getZ(i) * .45; } gp.setAttribute('aO', new T3.BufferAttribute(o, 3)); gp.setAttribute('aCap', new T3.BufferAttribute(c, 1)); }
+  pate = new T3.Mesh(gp, K.matiere(T3, 'epices', { rouge: .5 })); pate.visible = false; pate.receiveShadow = true; sc.add(pate);
+  { const n = 150, g = new T3.BoxGeometry(.028, .024, .03), m = new T3.MeshStandardMaterial({ color: '#f1efe8', roughness: .35, transparent: true }); sel = new T3.InstancedMesh(g, m, n); const o = new T3.Object3D(); for (let i = 0; i < n; i++) { const a = i * 2.39996, d = Math.sqrt(i / n) * .4; o.position.set(PIL[0] + Math.cos(a) * d, PIL[1] + .52 + d * d * 1.15 + alea() * .05, PIL[2] + Math.sin(a) * d); o.rotation.set(alea() * 6, alea() * 6, 0); o.scale.setScalar(.6 + alea()); o.updateMatrix(); sel.setMatrixAt(i, o.matrix); } sel.visible = false; sc.add(sel); }
+  ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = .09; ctrl.maxPolarAngle = Math.PI * .47; ctrl.minDistance = 1.8; ctrl.maxDistance = 60; ctrl.enablePan = false; ctrl.addEventListener('start', () => { vueBut = null; }); taille();
+}
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400, av = cam.aspect; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (ctrl && (av < 1) !== (cam.aspect < 1)) vue(E.vue); }
+
+/* le doigt */
+const doigts = new Set(); let geste1 = null;
+function rayon(e) { const r = $('scene').getBoundingClientRect(), ray = new T3.Raycaster(); ray.setFromCamera(new T3.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)), cam); return ray.ray; }
+function surPlan(e, y) { const p = new T3.Vector3(); return rayon(e).intersectPlane(new T3.Plane(new T3.Vector3(0, 1, 0), -y), p) ? p : null; }
+const pres = (p, c, r) => p && Math.hypot(p.x - c[0], p.z - c[2]) < r;
+$('scene').addEventListener('pointerdown', e => {
+  doigts.add(e.pointerId); if (!ctrl) return; if (doigts.size > 1) { trait = null; geste1 = null; ctrl.enabled = true; return; } const p = surPlan(e, PY + .2);
+  if (p && Math.abs(p.x - PLX) < 2.6 && Math.abs(p.z - PLZ) < 1.8 && morceaux.some(x => x.lieu === 'planche')) { arreter(); ctrl.enabled = false; trait = { id: e.pointerId, a: p, b: p.clone() }; return; }
+  const h = surPlan(e, 1.0); if (pres(h, PIL, 1.05)) { arreter(); geste1 = 'pilon'; ctrl.enabled = false; if (dansPilon.length || idEtape('piler') === E.etape) piler(1); return; } if (pres(h, MAR, 1.5) || pres(h, BOL, 1.3) && etapes()[E.etape] && etapes()[E.etape].ou === 'bol') { arreter(); geste1 = 'marmite'; ctrl.enabled = false; geste(); return; }
+}, true);
+$('scene').addEventListener('pointermove', e => { if (trait && e.pointerId === trait.id) { const p = surPlan(e, PY + .2); if (p) trait.b = p; } else if (geste1 === 'marmite' && E.remue < .5) { remuer(1); } });
+const lache = e => { doigts.delete(e.pointerId); if (trait && e.pointerId === trait.id) { const t = trait; trait = null; if (t.a.distanceTo(t.b) > .25) { trancher(t.a, t.b); setTimeout(verifier, 60); } } geste1 = null; if (!doigts.size && ctrl) ctrl.enabled = true; };
+addEventListener('pointerup', lache); addEventListener('pointercancel', lache);
+function arreter() { if (E.auto) { E.auto = false; file = []; lame = null; morceaux.forEach(x => { if (x.b.bodyType() === RA.RigidBodyType.Fixed) x.b.setBodyType(RA.RigidBodyType.Dynamic, true); }); bouton(); } }
+
+/* ---------- les réglages et les chiffres ---------- */
+function ecrire() { $('vFeu').textContent = Math.round(lire('feu') * 100) + ' %'; $('vTemps').textContent = '× ' + lire('temps'); }
+function reglerFeu() { M.feu(lire('feu')); ecrire(); }
+function infos() {
+  const t = [], e = M.etat(), c = etapes()[E.etape], pl = {}; morceaux.forEach(x => { if (x.coupe && x.id !== 'epices') (pl[x.id] = pl[x.id] || []).push(x.m); });
+  Object.keys(pl).forEach(id => { const L = pl[id], v = L.reduce((a, m) => a + m.volume, 0); if (L.length > 1) t.push(K.aliments[id].nom + ' : ' + L.length + ' morceaux de ' + nb(Math.cbrt(v / L.length), 1) + ' cm, ' + Math.round(v * .97) + ' g.'); });
+  const p = P.etat(); if (p.coups) t.push('Pilon : ' + p.coups + ' coups, ' + Math.round(p.pate * 100) + ' % en pâte.');
+  if (e.t > 1) { t.push('Marmite : ' + Math.floor(e.t / 60) + ' min ' + String(Math.floor(e.t % 60)).padStart(2, '0') + ' s, fond à ' + Math.round(e.fond) + ' °C' + (e.sauce ? ', sauce à ' + Math.round(e.sauce) + ' °C (' + Math.round(e.eau) + ' g d\'eau)' : '') + '.'); if (e.coeur != null) t.push('Cœur du poulet : ' + Math.round(e.coeur) + ' °C' + (e.cuit ? ', il est cuit.' : '.')); if (e.attache > .3) t.push('Ça attache au fond.'); }
+  if (!t.length) t.push(K.recettes[E.recette].texte); $('etat').textContent = t.join('\n'); if (c && c.duree && c.ou === 'marmite' && e.t > debutEtape) { const r = Math.max(0, c.duree - (e.t - debutEtape)); if (r > 0 && (!c.mettre || faitMarmite[c.id])) $('etat').textContent += '\nEncore ' + (r > 90 ? Math.ceil(r / 60) + ' minutes' : Math.ceil(r) + ' secondes') + ' de cuisson.'; }
+}
+function dessinerCourbe() {
+  const c = $('courbe'), d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w) return; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); const tm = Math.max(300, courbe.length ? courbe[courbe.length - 1][0] : 0), X = t => 40 + (w - 50) * t / tm, Y = v => h - 22 - (h - 34) * Math.min(1, v / 260);
+  x.font = '12px system-ui, sans-serif'; x.fillStyle = '#a9a8a0'; x.strokeStyle = '#262b2d'; x.lineWidth = 1; [0, 100, 200].forEach(v => { x.beginPath(); x.moveTo(40, Y(v) + .5); x.lineTo(w - 8, Y(v) + .5); x.stroke(); x.fillText(v + '°', 8, Y(v) + 4); }); x.textAlign = 'right'; x.fillText(Math.round(tm / 60) + ' min', w - 10, h - 6); x.textAlign = 'left';
+  [['#f0954a', 1], ['#58b0e8', 2], ['#e9e1cf', 3]].forEach(([k, i]) => { x.strokeStyle = k; x.lineWidth = 2; x.beginPath(); let on = false; courbe.forEach(p => { if (p[i] == null) { on = false; return; } on ? x.lineTo(X(p[0]), Y(p[i])) : x.moveTo(X(p[0]), Y(p[i])); on = true; }); x.stroke(); });
+}
+function code() { $('code').textContent = ['// kwelafe-fx-cuisson.js chargé (option « cuisson » du Cœur)', 'const K = KwFX_CUISSON;', 'const s = K.solideDe(tomate.geometry);              // un modèle fermé', 'const { a, b } = K.trancher(s, [1, 0, 0], 0);       // deux morceaux pleins', 'const m = new THREE.Mesh(K.geometrie(THREE, a), K.matiere(THREE, \'tomate\'));', '', 'const P = K.pilon(); P.mettre(\'ail\', 12).mettre(\'sel\', 5); P.coup(1); P.etat().pate;', '', 'const M = K.marmite(); M.feu(1).huile(40);', 'M.mettre(\'poulet\', { masse: 1200, morceaux: 9 });', 'M.pas(dt); M.remuer(); M.etat();                    // fond, sauce, cœur, roux…', 'const S = K.sauce(THREE); S.maj(dt, M.etat());      // niveau, bulles, couleur', 'K.recettes.' + E.recette + '.etapes;'].join('\n'); }
+
+/* ---------- la boucle ---------- */
+let acc = 0, tC = 0, tI = 0;
+function avancerPhysique(dt) { acc = Math.min(acc + dt, .1); if (dt > .1) acc = dt; while (acc >= 1 / 60) { volMaj(1 / 60); flotter(); W.step(); acc -= 1 / 60; } morceaux.slice().forEach(x => { const p = x.b.translation(), q = x.b.rotation(); x.me.position.set(p.x, p.y, p.z); x.me.quaternion.set(q.x, q.y, q.z, q.w); if (p.y < -9) enlever(x); }); }
+function avancer(dt) {
+  E.t += dt; if (file.length) { file[0].d -= dt; if (file[0].d <= 0) { const f = file.shift(); f.a(); } } cuisinier(dt); avancerPhysique(dt); const v = lire('temps'), e0 = M.etat(); if (e0.feu > 0 || e0.fond > 30) { M.pas(dt * v); tC += dt * v; if (tC > 6) { tC = 0; const e = M.etat(); courbe.push([e.t, e.fond, e.sauce, e.coeur]); if (courbe.length > 900) courbe = courbe.filter((_, i) => i % 2); } }
+  imageMarmite(dt); couteau(dt); kalou(dt); cuillere(dt); if (vueBut) { const k = 1 - Math.exp(-dt * 3.4); cam.position.lerp(vueBut.p, k); ctrl.target.lerp(vueBut.c, k); if (cam.position.distanceTo(vueBut.p) < .02) vueBut = null; } tI += dt; if (tI > .4) { tI = 0; verifier(); dessinerCourbe(); }
+}
+function dessiner(dt) { ctrl.update(); if (R) { R.maj(dt || 0); R.rendre(); } else r3.render(sc, cam); E.images++; }
+function boucle(t) { requestAnimationFrame(boucle); if (E.pause) { der = 0; return; } const dt = der ? Math.min(.05, (t - der) / 1000) : .016; der = t; avancer(dt); dessiner(dt); }
+
+document.querySelectorAll('[data-re]').forEach(b => b.addEventListener('click', () => recette(b.dataset.re)));
+document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue)));
+$('bVoir').addEventListener('click', () => { if (E.auto) return arreter(); if (E.etape >= etapes().length) recette(E.recette); E.auto = true; attente = .3; bouton(); $('aide').classList.add('vu'); }); $('bRecommencer').addEventListener('click', () => recette(E.recette));
+$('feu').addEventListener('input', reglerFeu); $('temps').addEventListener('input', ecrire); $('bRemuer').addEventListener('click', () => { vue('marmite'); remuer(1); }); $('bCouvrir').addEventListener('click', () => couvrir()); $('bHuile').addEventListener('click', () => { M.huile(15); son('versement', .4); infos(); }); $('bEau').addEventListener('click', () => { M.eau(150); son('versement', .4); infos(); });
+$('bCopier').addEventListener('click', () => { const b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($('code').textContent).then(ok, ok); else ok(); });
+$('qualite').value = E.qualite; $('qualite').addEventListener('change', e => { const u = new URL(location.href); u.searchParams.set('qualite', e.target.value); u.searchParams.set('recette', E.recette); location.href = u.toString(); });
+new ResizeObserver(taille).observe($('scene'));
+/* aller droit à une étape : tout ce qui précède est fait d'un coup (tests, captures, Directeur) */
+function aller(n) { const i = typeof n === 'number' ? n : n === 'fin' ? etapes().length : idEtape(n); let g = 0; E.pret || (E.pret = true); const t = $('temps').value; while (E.etape < i && g++ < 6000) { const e = etapes()[E.etape]; if (!e) break; if (e.ou === 'planche') { decouper(e.aliment, true); avancerPhysique(.6); } else if (e.ou === 'pilon') piler(1); else if (e.ou === 'bol') { geste(); avancerPhysique(1); } else { E.auto = true; attente = 0; const p = file.length; cuisinier(1); volMaj(2); avancerPhysique(.12); M.pas(2); if (g % 4 === 0) { const m = M.etat(); courbe.push([m.t, m.fond, m.sauce, m.coeur]); } imageMarmite(.2); cuillere(.1); verifier(); } } E.auto = false; bouton(); $('temps').value = t; for (let k = 0; k < 20; k++) { avancerPhysique(.05); imageMarmite(.1); } dessinerCourbe(); infos(); return E.etape; }
+(async () => {
+  $('titre').textContent = K.recettes[E.recette].titre; try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); console.error(e); $('etat').textContent = 'La cuisine 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwCuisineLabo = { pret: () => false, erreur: () => E.erreur }; return; }
+  E.pause = Q.get('pause') === '1'; recette(E.recette, true); if (Q.get('etape')) aller(isNaN(+Q.get('etape')) ? Q.get('etape') : +Q.get('etape')); vue(Q.get('vue') || (E.pause ? 'ensemble' : 'planche')); avancer(.016); dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+})();
+/* le Directeur d'effets et les tests pilotent le labo par ici ; les sons sont demandés par l'événement « son », le labo n'en joue pas */
+window.KwCuisineLabo = { pret: () => E.pret, recette: id => recette(id), vue, aller, avancer, dessiner, decouper: (id, net) => decouper(id, net), couper: (a, b) => { const n = trancher(new T3.Vector3(PLX + a[0], PY, PLZ + a[1]), new T3.Vector3(PLX + b[0], PY, PLZ + b[1])); verifier(); return n; }, piler, geste, remuer: () => remuer(1), couvrir, feu: f => { $('feu').value = f; reglerFeu(); }, auto: v => { if (!!v !== E.auto) $('bVoir').click(); }, pause: v => { E.pause = !!v; }, sur: (n, f) => { (ecoute[n] = ecoute[n] || []).push(f); }, camera: () => cam, marmite: () => M,
+  etat: () => ({ recette: E.recette, etape: E.etape, nbEtapes: etapes().length, vue: E.vue, auto: E.auto, images: E.images, chaine: !!R, morceaux: morceaux.length, planche: morceaux.filter(x => x.lieu === 'planche').length, dansMarmite: morceaux.filter(x => x.lieu === 'marmite').length, coupes: morceaux.filter(x => x.coupe).length, volume: morceaux.filter(x => x.coupe).reduce((a, x) => a + x.m.volume, 0), pilon: P.etat(), marmite: M.etat() }) };
+
+</script>
+</body>
+</html>
