@@ -4,7 +4,7 @@ Labo `jeux/bestiaire-reunion/`, module `kwelafe-fx-bestiaire.js` (`KwFX_BESTIAIR
 
 **Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.** Outil de création et d'école, pas un jeu : aucun score, aucune récompense, aucune voix.
 
-## Ce qui est fait : le lot 1
+## Le lot 1
 
 | Animal | Variantes | Statut | Ce que lui seul fait |
 |---|---|---|---|
@@ -12,7 +12,36 @@ Labo `jeux/bestiaire-reunion/`, module `kwelafe-fx-bestiaire.js` (`KwFX_BESTIAIR
 | Endormi (*Furcifer pardalis*) | mâle, femelle, jeune | introduit, gardé pour sa place dans la culture péi | le tir de la langue |
 | Tortue verte (*Chelonia mydas*) | femelle, mâle, petite tortue à l'émergence | indigène | brouter l'herbier |
 
-Lots 2, 3 et 4 : voir « Reste à faire ».
+## Le lot 2 : treize oiseaux (version 1.2)
+
+Module `kwelafe-fx-bestiaire-oiseaux.js` (`KwFX_BESTIAIRE_OISEAUX`, option `bestiaire-oiseaux` du Cœur, à charger après `kwelafe-fx-bestiaire.js`), fiches `jeux/bestiaire-reunion/fiches-oiseaux.js`, décors `scenes-oiseaux.js`.
+
+| Oiseau | Variantes | Statut | Décor | Ce qu'il montre de lui |
+|---|---|---|---|---|
+| Tec-tec (*Saxicola tectes*) | mâle, femelle | endémique | forêt | il vient voir la personne |
+| Zoizo la vierge (*Terpsiphone bourbonnensis bourbonnensis*) | mâle, femelle | endémique | forêt | il gobe en plein vol |
+| Tuit-tuit (*Lalage newtoni*) | mâle, femelle | endémique | forêt | l'affût actif, branche après branche |
+| Merle péi (*Hypsipetes borbonicus*) | adulte | endémique | forêt | son miaulement |
+| Zoizo blanc (*Zosterops borbonicus*) | forme grise, forme brune | endémique | forêt | il se pend la tête en bas |
+| Zoizo vert (*Zosterops olivaceus*) | adulte | endémique | forêt | il sonde les fleurs |
+| Hirondelle de Bourbon (*Phedina borbonica*) | adulte | indigène | falaise | les brins portés au nid |
+| Salangane (*Aerodramus francicus*) | adulte | indigène | falaise | la grotte et le nid collé |
+| Paille-en-queue (*Phaethon lepturus*) | adulte, jeune | indigène | falaise | le plongeon |
+| Pétrel de Barau (*Pterodroma baraui*) | adulte | endémique | falaise | le vol sur les vagues |
+| Timize (*Pseudobulweria aterrima*) | adulte | endémique | falaise | les cris depuis le sol |
+| Butor (*Butorides striata*) | adulte, jeune | indigène | étang | l'affût et le harpon |
+| Poule d'eau (*Gallinula chloropus pyrrhorrhoa*) | adulte, jeune | indigène | étang | la marche sur les plantes flottantes |
+
+- « Timize » : pour la SEOR, c'est le pétrel noir de Bourbon.
+- Vingt modèles faits dans Blender (`outils/bestiaire-blender/avifaune.py`, `gabarit.py`, `oiseau.py`, `gestes_oiseau.py`), environ cent dix os et 15 000 triangles au plus près. Trois décors et quatre proies, eux aussi dans Blender (`decor_oiseaux.py`). Reconstruire : `bash outils/bestiaire-blender/tout2.sh <sortie> <blend>`, `python3 decor_oiseaux.py <sortie> <blend>`, `node alleger.cjs <dossier>`.
+- Mesures : SEOR, plans nationaux d'actions, AVONET. Quand deux sources se contredisent, la fiche donne les deux : le timize pèse 284,5 g en moyenne sur 78 adultes dans le plan 2021-2030, et 170 à 270 g pour la SEOR ; le modèle suit la première, qui repose sur plus d'oiseaux.
+- **Les battements d'ailes de ces treize oiseaux sont calculés (Pennycuick 1996), aucun n'a été relevé sur vidéo.** Les vitesses de vol et les longueurs de saut sont des repères.
+- Photos regardées : 16 à 24 par espèce, sept seulement pour le timize, toutes dans des documents publiés. Aucune n'est une texture.
+- La falaise rapproche deux lieux réels : les pétrels de Barau nichent entre 2 200 et 2 800 m d'altitude, pas au-dessus de la mer. La fiche le dit.
+- Voix : fabriquées avec ElevenLabs d'après les mots des sources (« tec tec », « oaou », miaulement), sans mesure d'enregistrement, contrairement au papangue. **Ne pas s'en servir pour apprendre à reconnaître un chant.** Le cri du butor et les éclaboussures viennent de la sonothèque.
+- Seulement deux des formes de couleur du zoizo blanc sont modelées.
+
+Lots 3 (lézards verts, chauves-souris, tangue) et 4 (mer et rivière) : pas encore faits.
 
 ## Le corps
 
@@ -60,7 +89,9 @@ monde.maj(dt, camera, hauteurDeLEcran);
 oiseau.demander('chasse'); monde.bruit([x, y, z], 1);
 ```
 
-Adresses du labo : `?animal=papangue|endormi|tortue-verte`, `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
+Pour un oiseau du lot 2, charger aussi `kwelafe-fx-bestiaire-oiseaux.js` et `fiches-oiseaux.js`, puis donner au monde ce qui lui sert : `perches[].genre` (branche, corniche, mur, berge, terrier), `insecte`, `petite`, `poisson`, `terres`, `eau`, `nenuphars`, `paroi` pour une falaise (liste complète en tête du module). Un comportement impossible dans le décor s'arrête tout seul.
+
+Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
 
 ## Silhouette
 
@@ -70,6 +101,7 @@ Note de `KwFX_OBJETS.comparer` contre trois photos de papangue sur ciel, pose et
 
 - `node --test tests/kwfx-bestiaire.test.cjs` : fiches, sources, modèles, licences.
 - `node tests/bestiaire-reunion-browser.cjs` : sept minutes de vie par animal, chasse, passe de proie, langue, marche au sol, ponte complète, dérangement, coupe, signal sonore, nuit, bruit, mise en page en paysage, portrait et téléphone, aucune erreur. Captures dans `tests/captures-bestiaire/`.
+- `node tests/bestiaire-oiseaux-browser.cjs [espèce,espèce] [--vite]` : trois minutes de vie par oiseau, chaque comportement de la fiche joué à la demande, déplacement continu, pied à l'appui, jamais sous l'eau hors du plongeon, réaction à quelqu'un qui approche, mise en page.
 - `python3 tests/directeur-animaux-browser.py <paquet>` : le labo dans le Directeur.
 
 ## Ce qui n'est pas encore sûr
@@ -82,4 +114,6 @@ Chaque fiche du labo porte sa liste « Ce qui n'est pas encore sûr », et chaqu
 - Le papangue marche seulement dans une clairière ouverte.
 - Les sons sont fabriqués et n'ont pas été écoutés par une personne.
 - L'éclosion des petites tortues n'est pas montrée.
-- Les décors sont inventés : pente des Hauts, jardin et lagon ne copient pas un lieu précis.
+- Les décors sont inventés : pente des Hauts, jardin, lagon, forêt, falaise et étang ne copient pas un lieu précis.
+- Les gestes des oiseaux du lot 2 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
+- Dans l'artefact, les modèles partent en texte par lots d'environ 5 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.

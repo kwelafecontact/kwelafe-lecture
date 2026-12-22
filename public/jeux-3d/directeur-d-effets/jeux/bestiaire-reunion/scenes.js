@@ -180,4 +180,5 @@ export async function plage(X) {
       tn -= dt; const cle = [etat.cavite, etat.puits, etat.rebouche, etat.camoufle].map(v => v.toFixed(3)).join(); if (tn < 0) { tn = .07; ['position', 'normal', 'color'].forEach(n => geo.attributes[n].clearUpdateRanges()); if (cle !== memo) { memo = cle; refaire(nid.x - 1.6, nid.x + 1.6, nid.z - 1.7, nid.z + 3.1); if (tranche.visible) trancher(); } if (z4[1] > z4[0]) { refaire(z4[0], z4[1], z4[2], z4[3]); z4[0] = z4[2] = 9; z4[1] = z4[3] = -9; } }
     }, liberer() { scene.remove(G); geo.dispose(); } };
 }
+export { hasard, lisse, trouver, maillages, a_plat, semer, pose, pluie };
 export const SCENES = { vol: remparts, branche: branche, nage: lagon, sable: plage };
