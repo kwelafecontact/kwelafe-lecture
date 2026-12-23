@@ -1,5 +1,6 @@
 import * as PH from './plantes-photo.js';
 import * as BP from './betes-photo.js';
+import * as ARP from './arbres-photo.js';
 import { reparerCommandes } from './stability.js';
 import * as Persist from './persistence.js';
 import * as Mobile from './mobile.js';
@@ -225,7 +226,9 @@ const DECOR = [
 (() => { // règle d'espace : pas de décor sur un bâtiment, un champ, une emprise, ni sur un autre arbre
   const ok = [], surBat = (x, y) => { for (const id in BAT) { const b = BAT[id]; if (Math.abs(x - b.x) < b.w / 2 + 30 && y > b.y - b.h - 20 && y < b.y + 40) return true; } return false; };
   const surChamp = (x, y) => CHAMPS_VIVRIERS.some(f => x > f.x0 - 30 && x < f.x1 + 30 && y > f.y0 - 50 && y < f.y1 + 30) || CHAMPS_CANNE.some(f => x > f.x0 - 40 && x < f.x1 + 40 && y > f.y0 - 70 && y < f.y1 + 40) || PARC_ZONES.some(z => x > z.x0 - 60 && x < z.x0 + 3 * PARC.dx + 60 && y > z.y0 - 50 && y < z.y0 + 2 * PARC.dy + 50);
-  for (const d of DECOR) { if (dansEmprise(d.x, d.y, d.t === 'buisson' ? 20 : 70) || surBat(d.x, d.y) || surChamp(d.x, d.y)) continue; const pt = d.t === 'buisson' ? 40 : 75; if (ok.some(o => Math.hypot(o.x - d.x, (o.y - d.y) * 1.4) < (o.t === 'buisson' || d.t === 'buisson' ? 40 : pt))) continue; ok.push(d); }
+  // en vue isométrique, un arbre planté devant un bâtiment le cache : on compare leurs places à l'écran
+  const LARGE = { flamboyant: 95, manguier: 80, cocotier: 45, filao: 45, tamarin: 60, eucalyptus: 55 }, cache = d => ARP.actif && LARGE[d.t] && Object.values(BAT).some(b => { const v = ((d.x + d.y) - (b.x + b.y)) * 0.354; return v > 0 && v < 95 * d.s && Math.abs((d.x - d.y) - (b.x - b.y)) * 0.707 < LARGE[d.t] * d.s + b.w * 0.3; });
+  for (const d of DECOR) { if (dansEmprise(d.x, d.y, d.t === 'buisson' ? 20 : 70) || surBat(d.x, d.y) || surChamp(d.x, d.y) || cache(d)) continue; if (ARP.actif && d.t === 'flamboyant' && ok.some(o => o.t === 'flamboyant' && Math.hypot(o.x - d.x, o.y - d.y) < 420)) continue; const pt = d.t === 'buisson' ? 40 : 75; if (ok.some(o => Math.hypot(o.x - d.x, (o.y - d.y) * 1.4) < (o.t === 'buisson' || d.t === 'buisson' ? 40 : pt))) continue; ok.push(d); }
   DECOR.length = 0; DECOR.push(...ok); })();
 const VAGUES = []; for (let i = 0; i < 420 && VAGUES.length < 130; i++) { const x = 2100 + D.bruit(i * 2.3) * 1500, y = 1000 + D.bruit(i * 4.1 + 3) * 1600; if (dansMer(x - 40, y) && dansMer(x + 40, y)) VAGUES.push([x, y]); }
 
@@ -726,7 +729,7 @@ function majHud() {
   majPuces(); $('nbPieces').textContent = S.coins; $('nbStock').textContent = total() + '/' + cap(); $('pastGrenier').classList.toggle('plein', total() >= cap() * 0.92);
 }
 function majGraines() {
-  if (!S) return; let h = ''; PH.preparer(ORDRE_CULTURES.filter(id => CULTURES[id].niv <= S.niv + 1)); BP.preparer(ORDRE_ENCLOS.filter(id => ENCLOS[id].niv <= S.niv + 1).map(id => ENCLOS[id].bete)); BP.preparerKaz();
+  if (!S) return; let h = ''; PH.preparer(ORDRE_CULTURES.filter(id => CULTURES[id].niv <= S.niv + 1)); if (S.niv) ARP.preparer(); BP.preparer(ORDRE_ENCLOS.filter(id => ENCLOS[id].niv <= S.niv + 1).map(id => ENCLOS[id].bete)); BP.preparerKaz();
   for (const id of ORDRE_CULTURES) {
     const c = CULTURES[id], ok = c.niv <= S.niv;
     h += `<${ok ? 'button' : 'div'} class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" ${ok ? `aria-pressed="${graine === id}"` : 'aria-disabled="true"'}><img src="${D.icone(id, 46)}" alt="" draggable="false"><span class="nom-graine">${ITEMS[id].nom}</span><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</${ok ? 'button' : 'div'}>`;
@@ -909,7 +912,7 @@ function redimensionner() {
 // vue 3D (lot 1) : couche three.js sous le dessin 2D, même caméra ; ?vue=2d la coupe
 let V3 = null, V3off = null;
 const vueVoulue = () => { const p = new URLSearchParams(location.search).get('vue'); if (p) return p; try { return localStorage.getItem('kw_ferme_vue') || '3d'; } catch (e) { return '3d'; } };
-function vueDemarrer() { if (V3off) { V3 = V3off; V3.canvas.style.display = ''; document.body.classList.add('vue3d'); return; } import('./vue3d.js').then(m => { V3 = m.creer({ parent: $('scene'), avant: toile, MW, MH, fond, decor: DECOR, iso: ISO, HOR }); window.__V3 = V3; V3.taille(W, H, DPR); document.body.classList.add('vue3d'); window.__kaz3d = i => !!(V3 && V3.kazPret(i)); { const kz = new URLSearchParams(location.search).get('kaz'); if (kz !== '2d' && kz !== '3d') { const TYPES_KAZ = ['bois', 'lambrequins', 'pavillon', 'tapenac', 'tomi', 'villa', 'pignon']; V3.chargerKazBlender(new URL('modeles/blender/', import.meta.url).href, KAZ_X.map((_, i) => TYPES_KAZ[i % TYPES_KAZ.length]), KAZ_X.map((x, i) => ({ x, y: KAZ_Y + 6, W: D.KAZ_STYLES[i % D.KAZ_STYLES.length].W * 1.15 })), KAZ_X.map((_, i) => D.KAZ_STYLES[i % D.KAZ_STYLES.length])).then(m => console.info('kaz-blender', JSON.stringify(m))).catch(e => console.warn('Kaz Blender indisponibles, dessin 2D gardé', e)); } } if (new URLSearchParams(location.search).get('kaz') === '3d') V3.chargerKaz(new URL('modeles/Kaz-Creole-Photorealistic-V3.glb', import.meta.url).href, KAZ_X.map((x, i) => ({ x, y: KAZ_Y + 6, W: D.KAZ_STYLES[i % D.KAZ_STYLES.length].W * 1.15 }))).then(m => console.info('kaz3d', JSON.stringify(m))).catch(e => console.warn('Kaz 3D indisponible, dessin 2D gardé', e)); }).catch(e => { console.warn('Vue 3D indisponible, vue 2D gardée', e); V3 = null; }); }
+function vueDemarrer() { if (V3off) { V3 = V3off; V3.canvas.style.display = ''; document.body.classList.add('vue3d'); return; } import('./vue3d.js').then(m => { V3 = m.creer({ parent: $('scene'), avant: toile, MW, MH, fond, decor: DECOR, arbres: !ARP.actif, iso: ISO, HOR }); window.__V3 = V3; V3.taille(W, H, DPR); document.body.classList.add('vue3d'); window.__kaz3d = i => !!(V3 && V3.kazPret(i)); { const kz = new URLSearchParams(location.search).get('kaz'); if (kz !== '2d' && kz !== '3d') { const TYPES_KAZ = ['bois', 'lambrequins', 'pavillon', 'tapenac', 'tomi', 'villa', 'pignon']; V3.chargerKazBlender(new URL('modeles/blender/', import.meta.url).href, KAZ_X.map((_, i) => TYPES_KAZ[i % TYPES_KAZ.length]), KAZ_X.map((x, i) => ({ x, y: KAZ_Y + 6, W: D.KAZ_STYLES[i % D.KAZ_STYLES.length].W * 1.15 })), KAZ_X.map((_, i) => D.KAZ_STYLES[i % D.KAZ_STYLES.length])).then(m => console.info('kaz-blender', JSON.stringify(m))).catch(e => console.warn('Kaz Blender indisponibles, dessin 2D gardé', e)); } } if (new URLSearchParams(location.search).get('kaz') === '3d') V3.chargerKaz(new URL('modeles/Kaz-Creole-Photorealistic-V3.glb', import.meta.url).href, KAZ_X.map((x, i) => ({ x, y: KAZ_Y + 6, W: D.KAZ_STYLES[i % D.KAZ_STYLES.length].W * 1.15 }))).then(m => console.info('kaz3d', JSON.stringify(m))).catch(e => console.warn('Kaz 3D indisponible, dessin 2D gardé', e)); }).catch(e => { console.warn('Vue 3D indisponible, vue 2D gardée', e); V3 = null; }); }
 function vueBasculer() { const on = !V3; try { localStorage.setItem('kw_ferme_vue', on ? '3d' : '2d'); } catch (e) {} if (on) vueDemarrer(); else { V3off = V3; V3.canvas.style.display = 'none'; V3 = null; document.body.classList.remove('vue3d'); } return on; }
 if (ISO) $('scene').style.background = 'linear-gradient(#bddcc4, #7fae78 60%)';
 if (vueVoulue() !== '2d') vueDemarrer();
@@ -1075,7 +1078,7 @@ function dessiner(ts) {
       if (!canneIso) canneIso = CHAMPS_CANNE.flatMap(f => D.champCanneIso(f.x0, f.y0, f.x1, f.y1, KI, 1.5, 100));
       for (const b of canneIso) { const sx = ox + E * b.minX, sy = oy + E * b.minY; if (sx + E * b.w > 0 && sx < W && sy + E * b.h > 0 && sy < H) objets.push({ x: 0, y: 0, k: b.k, f: () => { ctx.setTransform(DPR * E / 1.5, 0, 0, DPR * E / 1.5, DPR * sx, DPR * sy); ctx.drawImage(b.cv, 0, 0); } }); }
     }
-    if (!V3) for (const d of DECOR) ajout(d.x, d.y, () => { ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(Imm.vent(t,d.x,meteo,reduit)+(reduit?0:Math.sin(t*30)*0.05*(d.sec||0))); ctx.translate(-d.x,-d.y); D.dessinerArbre(ctx,d.t,d.x,d.y,d.s,reduit?0:t); ctx.restore(); });
+    if (!V3 || ARP.actif) for (const d of DECOR) ajout(d.x, d.y, () => { ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(Imm.vent(t,d.x,meteo,reduit)+(reduit?0:Math.sin(t*30)*0.05*(d.sec||0))); ctx.translate(-d.x,-d.y); D.dessinerArbre(ctx,d.t,d.x,d.y,d.s,reduit?0:t,!!V3); ctx.restore(); });
     for (const id of ORDRE_ENCLOS) { const b = BAT[id], verrou = ENCLOS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y, 'Niv ' + ENCLOS[id].niv, 40); });
       if (!verrou && S.enclos[id].bati !== false) (betes[id] || []).forEach((a, nb) => ajout(a.x, a.y + (id === 'mare' ? 70 : 0), () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1), nb))); }
     for (const id of ORDRE_ATELIERS) { const b = BAT[id], verrou = ATELIERS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t, { actif: S.ateliers[id].file.length > 0 }); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y, 'Niv ' + ATELIERS[id].niv, 40); }); }
@@ -1506,7 +1509,7 @@ window.FermeAPI = {
   jouerSon: (k, vol, v) => { try { return jouer(k, vol, v); } catch (x) { return false; } },
   fx: () => fx, EV, FX,
   /* Passerelle pour kwfx-ferme-simple.js : le doigt qui montre, le but du moment, le panier surprise. */
-  guide, majTuto, ecran, sousEcran, loc, get iso() { return ISO; }, parcPos, allerA, prog, nbParcelles: () => nbParcelles(S.niv), bat: id => BAT[id], gagnerPieces, gagnerXP, ajouter, avoir, xpNiveau: () => xpPourNiveau(S.niv), nouveautes, CULTURES, ITEMS, ORDRE_CULTURES, zoom: () => E, zoomFerme: () => EF, glisse: () => !!drag, graine: () => graine, sauver,
+  guide, majTuto, ecran, sousEcran, loc, get iso() { return ISO; }, parcPos, allerA, prog, nbParcelles: () => nbParcelles(S.niv), bat: id => BAT[id], decor: () => DECOR, gagnerPieces, gagnerXP, ajouter, avoir, xpNiveau: () => xpPourNiveau(S.niv), nouveautes, CULTURES, ITEMS, ORDRE_CULTURES, zoom: () => E, zoomFerme: () => EF, glisse: () => !!drag, graine: () => graine, sauver,
 };
 $('bandeau').onclick = () => SG.bandeauClic();
 $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclick = () => { audio(); SG.ouvrirPrevisions(); }; $('btnDomaine').onclick = () => { audio(); SG.ouvrirDomaine(); };

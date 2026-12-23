@@ -9,6 +9,7 @@
 import * as PH from './plantes-photo.js';
 import * as BP from './betes-photo.js';
 import * as BAP from './batiments-photo.js';
+import * as ARP from './arbres-photo.js';
 import { CULTURES, ITEMS } from './donnees.js';
 const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
@@ -589,9 +590,10 @@ export function champCanneIso(x0, y0, x1, y1, KI, SC = 1.5, bande = 170) {
 }
 
 // ------------------------------------------------------------ décor
-export function dessinerArbre(c, type, x, y, s = 1, t = 0) {
+export function dessinerArbre(c, type, x, y, s = 1, t = 0, sansOmbre = false) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  ombre(c, 0, 3, 34, 8, 0.25);
+  if (!sansOmbre) { const petit = type === 'pousse' || type === 'souche'; ombre(c, 0, 3, petit ? 16 : 34, petit ? 6 : ARP.actif ? 15 : 8, 0.25); }
+  if (ARP.arbre(c, type, x, y)) { c.restore(); return; }
   if (VEG.size) { const sp = VEG.get('a:' + type + ':' + variante(x, y)) || VEG.get('a:' + type + ':0'); if (sp) { poser(c, sp, 100); c.restore(); return; } }
   if (ARBRES_PLUS[type]) { ARBRES_PLUS[type](c, t, x); }
   else if (type === 'cocotier') { const v = Math.floor(hz(x, y) * 4); poserSprite(c, spriteArbre('cocotier', v, dessinerCocotierSprite)); }
