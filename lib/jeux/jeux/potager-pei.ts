@@ -7,6 +7,7 @@ import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine,
 import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
 import { chargerPlantes, chargerVivants, photoCulture, photoPapillon, photoRecolte } from "../commun/potager-photos";
 import { chargerTerre, photoArrachee, photoBois, photoGratte, photoHerbe, photoPaille, photoSol, photoTas, photoTrou, quelleHerbe, terrePrete } from "../commun/potager-terre";
+import { chargerFond } from "../commun/potager-fond";
 import { cadencePrecieux } from "../commun/cadence-precieux";
 import { REEL, MOIS, saisonDuMois, nomSaison, facteurSaison, facteurRotation, ajouterHist, jourReel, secheresse } from "../commun/potager-reel";
 import { QUESTIONS_JARDIN, type QuestionJardin } from "../commun/potager-questions";
@@ -254,7 +255,7 @@ class Potager implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme"; this.niveau = niveau;
     this.rnd = graine(niveau * 7919 + (this.pb ? 13 : 0));
     this.dispo = CULTURES.map((cu, i) => (cu.niveau <= niveau ? i : -1)).filter((i) => i >= 0);
-    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants(); chargerTerre();
+    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants(); chargerTerre(); chargerFond();
     this.graineSel = this.dispo[0];
     this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10) && (o.id !== "loupe" || niveau >= 3)).map((o) => o.id);
     try { c.sons.prechargerFichiers(Object.values(FICHIERS)); } catch { /* jamais bloquant */ }

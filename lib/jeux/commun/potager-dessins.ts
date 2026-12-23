@@ -4,6 +4,7 @@
 import { montagnes } from "./action-pei";
 
 import { photoAbeille, photoCoccinelle, photoDecor, photoMerle, photoPucerons, photoVer } from "./potager-photos";
+import { horizonFond, photoFond } from "./potager-fond";
 
 function mix(a: string, b: string, t: number) {
   const f = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = f(a), y = f(b), u = Math.max(0, Math.min(1, t));
@@ -203,6 +204,8 @@ export type ParamDecor = { L: number; H: number; t: number; nuit: number; vent: 
 export function dessinDecor(ctx: CanvasRenderingContext2D, p: ParamDecor) {
   const { L, H, t, nuit, vent, couvert, soleil } = p;
   const nt = Math.max(nuit / 0.4, soleil * 0.55), u = Math.min(L, H), paysage = L > H * 1.15, horizon = H * (paysage ? 0.2 : 0.3);
+  const vrai = photoFond(ctx, p);   // le vrai paysage ; sinon le dessin d'avant
+  if (!vrai) {
   // ciel : bleu du matin, doré en fin de journée, violet la nuit
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, mix(mix("#a6dcff", "#ffc98a", soleil * 0.7), "#4a3f8a", Math.min(1, nuit / 0.4)));
@@ -246,15 +249,17 @@ export function dessinDecor(ctx: CanvasRenderingContext2D, p: ParamDecor) {
     ctx.strokeStyle = mix("#4a8a3a", "#1f3a2a", nuit / 0.4 * 0.6); ctx.lineWidth = 1.5;
     for (let r = 0; r < 6; r++) { ctx.beginPath(); ctx.moveTo(L * (0.08 + r * 0.16), y1); ctx.lineTo(L * (0.2 + r * 0.12), y0 + H * 0.01); ctx.stroke(); }
   }
-  // la kaz créole, loin, sur sa colline
-  kaz(ctx, L * (paysage ? 0.5 : 0.2), horizon + H * (paysage ? 0.05 : 0.13), u * (paysage ? 0.03 : 0.032), Math.min(1, nuit / 0.4), t);
+  }
+  // la kaz créole : au bord des cannes dans le vrai paysage, loin sur sa colline dans l'ancien
+  if (vrai) kaz(ctx, L * (paysage ? 0.57 : 0.2), H * (horizonFond(paysage) + (paysage ? 0.045 : 0.05)), u * (paysage ? 0.045 : 0.05), Math.min(1, nuit / 0.4), t);
+  else kaz(ctx, L * (paysage ? 0.5 : 0.2), horizon + H * (paysage ? 0.05 : 0.13), u * (paysage ? 0.03 : 0.032), Math.min(1, nuit / 0.4), t);
   // arbres sur les bords, derrière l'interface
   const sol = horizon + H * (paysage ? 0.12 : 0.2), sombre = mix("#2a6a3a", "#13242a", nuit / 0.4 * 0.7);
-  flamboyant(ctx, L * (paysage ? 0.6 : 0.8), sol - H * (paysage ? 0.01 : 0.025), u * (paysage ? 0.17 : 0.2), t, vent, Math.min(1, nuit / 0.4));
+  flamboyant(ctx, L * (paysage ? (vrai ? 0.66 : 0.6) : 0.8), sol - H * (paysage ? 0.01 : 0.025), u * (paysage ? 0.17 : 0.2), t, vent, Math.min(1, nuit / 0.4));
   palmier(ctx, L * 0.03, sol + H * 0.04, u * 0.34, t, vent, sombre, 1, Math.min(1, nuit / 0.4)); palmier(ctx, L * 0.97, sol + H * 0.05, u * 0.3, t + 2, vent, sombre, -1, Math.min(1, nuit / 0.4));
   bananier(ctx, L * (paysage ? 0.4 : 0.23), sol + H * (paysage ? 0.04 : 0.055), u * (paysage ? 0.17 : 0.14), t, vent, Math.min(1, nuit / 0.4)); bananier(ctx, L * (paysage ? 0.68 : 0.78), sol + H * (paysage ? 0.045 : 0.06), u * (paysage ? 0.15 : 0.13), t + 1, vent, Math.min(1, nuit / 0.4));
   // chemin de terre rouge qui descend vers le premier plan
-  ctx.fillStyle = mix("#b8744a", "#4a3040", nuit / 0.4 * 0.6); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(L * 0.42, sol + H * 0.02); ctx.lineTo(L * 0.5, sol + H * 0.02); ctx.lineTo(L * 0.64, H); ctx.lineTo(L * 0.3, H); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  if (!vrai) { ctx.fillStyle = mix("#b8744a", "#4a3040", nuit / 0.4 * 0.6); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(L * 0.42, sol + H * 0.02); ctx.lineTo(L * 0.5, sol + H * 0.02); ctx.lineTo(L * 0.64, H); ctx.lineTo(L * 0.3, H); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
 }
 
 /** Papillon : deux ailes qui battent. */
