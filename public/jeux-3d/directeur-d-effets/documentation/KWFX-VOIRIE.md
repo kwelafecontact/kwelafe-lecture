@@ -1,13 +1,13 @@
 # KwFX Voirie : les vraies routes de La Réunion (23 décembre 2026)
 
 Demande de KWélafé : un labo « Voirie péi » qui reproduit les vraies routes de l'île à partir de données mesurées. Un atelier, pas un jeu : ni score, ni niveaux, ni récompenses.
-Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.2), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.3), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
 
 ## Où on en est
 | Étape | État |
 |---|---|
 | 1. Inventaire et sources | fait |
-| 2. Zone pilote du Barachois (500 m) | boulevard, rues qui débouchent et parkings (lot 2), trottoirs, voie partagée et piste (lot 3) ; **pas encore complète** : voir « Ce qui manque » |
+| 2. Zone pilote du Barachois (500 m) | boulevard, rues qui débouchent et parkings (lot 2), trottoirs, voie partagée et piste (lot 3), façades et palmiers (lot 4) ; **pas encore complète** : voir « Ce qui manque » |
 | 3 à 6 (rond-point, parking, piste cyclable, Tamarins, Cilaos, Hauts, communes) | pas commencées |
 
 ## Inventaire de l'existant (23 décembre 2026)
@@ -86,14 +86,30 @@ Niveau C : joints de la voie partagée (tous les 5 m), plots, nervures, grain de
 Fabrication : `barachois_trottoirs.py` (relevé) et `trottoirs.py` (ajustement, mur), appelés par `rues.py`.
 Le modèle de terrain portait les vagues du jour du vol comme des îlots : hors de la terre ferme, c'est maintenant la mer.
 
+## Lot 4 : les façades et les palmiers (23 décembre 2026)
+1 724 volumes de bâtiments (pans de toit et murs), 36 façades sur rue, 93 palmiers.
+
+| Exigence | Seuil | Mesuré | Verdict |
+|---|---|---|---|
+| Altitude des toits, écart médian | 10 cm | 3,6 cm sur 59 532 points gardés à part | tenu |
+| Altitude des toits, 95 % des points | 20 cm | 25,6 cm, bords de toits compris ; 1,2 % des points tombent hors d'un volume | **pas tenu** |
+| Place des ouvertures | pas de seuil dans le cahier des charges | ± 0,3 à 1,5 m selon la façade, écrit dans sa fiche | à vérifier sur place |
+| Palmiers | 1 m pour les objets | cime ± 0,5 m ; **pied mesuré pour 12 palmiers sur 93**, les autres à ± 2 m | **pas tenu pour 81 pieds** |
+
+**Les bâtiments.** Chaque pan de toit est un plan ajusté sur les points du laser, dans une zone d'un seul tenant. La teinte du toit vient de l'orthophoto. Un mur non relevé reste d'une teinte neutre.
+**Les façades.** Les photos 360 de Panoramax sont à 3 m près. Chacune est recalée sur la ligne du ciel calculée depuis le laser, puis la façade est redressée à l'échelle sur le plan de son mur. Les ouvertures sont lues dessus. Menuiseries, profondeurs et matières : niveau C. Trois façades ont un rythme repris (niveau C, masquables). Enseignes, marques et fresques ne sont pas reproduites.
+**Le contrôle a servi.** 32 façades ont été projetées sur une photo pour voir si les ouvertures tombent à leur place. Huit étaient fausses de 0,7 à 3 m et ont été relues : le plan avait été posé au bord du toit ou du balcon, et non sur le mur. Ce n'est pas un contrôle à l'aveugle : il se fait sur les photos de la même source, parfois la même photo. Entre deux photos d'une même façade, l'écart le long de la rue atteint encore 1 m.
+**Les palmiers.** Cime isolée dans le laser, famille reconnue sur photo (cocotier, éventail, royal, dattier, petit palmier) ; le genre des éventails et des petits palmiers est à confirmer par un botaniste. Un pied n'est dit mesuré que si les échos du tronc s'alignent mieux que vingt tirages au sort. Le laser date de 2023 : sur les photos de 2026 un cocotier du front de mer n'a plus que trois palmes.
+Fabrication, dans l'ordre, sur un `nuage.json` d'avant ce lot : `volumes.py`, `batiments.py`, `palmiers.py` (relevés `barachois_facades.py`, `barachois_faces.json`, `barachois_palmiers.py`), puis `outils/voirie-blender/facades.py` et `palmiers.py` (`.blend` gardés, `facades.glb`, `palmiers.glb`). Contrôle : `extraction/controle_toutes.py`, `relire_facade.py`, `comparer_photo.py`.
+
 ## Ce qui manque pour dire « zone finie »
 - Places cachées par les arbres, places en long de la contre-allée et de la rue Juliette Dodu, lignes de l'avenue de la Victoire à l'ombre, sas vélos, mâts des rues, phases des feux ; les rues s'arrêtent au bout du relevé.
 - Sols non relevés (terrasses, jardins privés, parc au-delà des bords, avenue de la Victoire à l'ombre) : encore habillés par l'orthophoto, leur fiche dit « Sol non relevé ».
 - Potelets, croix de Lorraine, mobilier de la promenade, regards des trottoirs ; suite de la piste rue de Nice.
 - Fissures, rapiéçages, plaques d'égout relevés un par un ; usure des roues en niveau C.
 - Barrières côté ville, abri-bus côté ville, chaînes rouges et blanches, jardinières, canons, bancs.
-- Palmiers et arbres : houppiers mesurés, ni troncs ni espèces ; un palmier ressemble à un arbre rond.
-- Façades : enveloppes de la BD TOPO seulement.
+- Arbres à feuilles et vacoas : houppiers mesurés, ni troncs ni espèces.
+- Façades sur cour, rues de l'arrière et parties cachées par les arbres : murs unis, aucune ouverture dessinée. Clôtures, climatiseurs, enseignes : non placés.
 - La liste « à relever sur le terrain » est dans le fichier de zone et dans l'onglet Rapport.
 
 ## Niveaux de confiance
@@ -118,4 +134,4 @@ A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une
 - Un grain fin calculé loin de l'origine fait des rayures avec le hachage habituel : prendre un hachage qui tient à 200 m.
 - `Z.trottoir(x, z)` dit sur quel trottoir ou quel bord planté on est.
 
-Tests : `tests/kwfx-voirie.test.cjs` (23), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
+Tests : `tests/kwfx-voirie.test.cjs` (25), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
