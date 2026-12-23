@@ -1,4 +1,4 @@
-/*! KwFX Conduite 1.1 (Kwélafé Production, 23 décembre 2026)
+/*! KwFX Conduite 1.2 (Kwélafé Production, 23 décembre 2026)
  * Conduire pour de vrai : chaque roue a son ressort, son pneu, sa vitesse de rotation. Calcul pur, sans image, testé sous Node.
  *   K.fiche(id)                       le moteur, la boîte, les pneus, les freins d'un véhicule du parc
  *   K.voiture({ id, monde, x, z, cap, aide })   un véhicule à conduire : quatre roues et plus, moto, camion et sa remorque
@@ -13,7 +13,7 @@
  * Les réglages de chaque catégorie sont des repères (masse et puissance du parc, le reste choisi) : contrôlés par K.mesurer. */
 (function (global) {
   'use strict';
-  var VERSION = '1.1', G = 9.81, PAS = 1 / 400, KV = function () { return global.KwFX_VEHICULES || (typeof require === 'function' ? require('./kwelafe-fx-vehicules.js') : null); };
+  var VERSION = '1.2', G = 9.81, PAS = 1 / 400, KV = function () { return global.KwFX_VEHICULES || (typeof require === 'function' ? require('./kwelafe-fx-vehicules.js') : null); };
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; } function lisse(a, b, x) { x = borne((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); } function vers(a, b, t) { return a + (b - a) * t; } function angle(d) { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 
   /* ==================== les réglages, par forme ====================
@@ -39,6 +39,8 @@
     fpt: { t: 'ar', h: 1.28, av: .36, mu: .78, f: 1.75, am: .5, anti: 0.97, scx: 5.0, reg: [600, 1200, 1900, 2400], n: 8, v1: 12, vm: 108, chg: .40, bra: .70, pl: 1, deb: .22 },
     ccf: { t: '4', h: 1.40, av: .47, mu: .76, f: 1.55, am: .48, anti: 0.84, scx: 5.2, reg: [600, 1200, 1900, 2400], n: 8, v1: 10, vm: 94, chg: .42, bra: .68, pl: 1, deb: .32, tout: 1 },
     car: { t: 'ar', h: 1.22, av: .36, mu: .76, f: 1.35, am: .5, anti: 0.92, scx: 5.0, reg: [600, 1200, 1900, 2400], n: 8, v1: 11, vm: 103, chg: .45, bra: .80, pl: 1, deb: .22 },
+    'car-courant-dair': { t: 'ar', h: 1.12, av: .36, mu: .70, f: 1.45, am: .40, anti: .60, scx: 4.6, reg: [450, 1300, 2600, 3100], n: 4, v1: 14, vm: 66, chg: .70, bra: .66, pl: 1, deb: .22 },
+    charrette: { att: 1, t: 'ar', h: .9, av: .5, mu: .8, f: 2, am: .5, scx: 3, reg: [600, 1200, 1900, 2400], n: 2, v1: 3, vm: 4.3, chg: .2, bra: .74, pl: 1 },
     'moto-roadster': { h: .70, av: .49, mu: 1.12, f: 2.2, am: .45, scx: .42, reg: [1300, 6500, 9000, 10500], n: 6, v1: 92, vm: 208, chg: .10, rot: 5.4, inc: .92 },
     'moto-sport': { h: .67, av: .52, mu: 1.28, f: 2.6, am: .5, scx: .30, reg: [1400, 10500, 13200, 14400], n: 6, v1: 135, vm: 292, chg: .06, rot: 6.4, inc: 1.02 },
     'moto-trail': { h: .77, av: .48, mu: 1.04, f: 1.7, am: .42, scx: .52, reg: [1200, 5200, 7800, 9200], n: 6, v1: 84, vm: 200, chg: .12, rot: 4.4, inc: .84, deb: .24, tout: 1 } };
@@ -53,7 +55,7 @@
     var h = K.habitacle(id), p = K.brut(v.base), rem = v.remorque ? K.brut(v.remorque) : null, m = rem ? 8200 : v.masse, mr = rem ? v.masse - 8200 : 0, R = p.roues.map(function (r, i) { var Dr = p.Dv && i === 0 ? p.Dv : p.D; return { x: r[0], y: r[1], z: r[2], R: Dr / 2, l: r[4] || p.l || .2, av: r[2] > 0, jum: r[3] ? 1 : 0 }; });
     var W = v.kw * 1000, wp = b.reg[2] * Math.PI / 30, cm = W / wp / .84, Rm = R.filter(function (r) { return b.t === 'av' ? r.av : b.t === 'ar' || v.moto ? !r.av : true; }), rr = Rm[0].R, k1 = b.reg[3] * Math.PI / 30 * rr / (b.v1 / 3.6), kn = b.reg[2] * 1.01 * Math.PI / 30 * rr / (b.vm / 3.6), rap = [], i, n = b.n;
     for (i = 0; i < n; i++) { var u = i / (n - 1); rap.push(k1 * Math.pow(kn / k1, Math.pow(u, .82))); }
-    return { id: id, base: v.base, nom: v.nom, moto: !!v.moto, pl: !!b.pl, sport: !!b.sp, tout: !!b.tout, t: v.moto ? 'ar' : b.t, m: m + (v.moto ? 78 : 80), mr: mr, h: b.h, partAv: b.av, mu: b.mu, f: b.f, am: b.am, anti: b.anti || 0, scx: b.scx, app: b.app || 0, reg: b.reg, chg: b.chg, braquage: b.bra || .5, deb: b.deb || .17, rot: b.rot, inc: b.inc, vm: b.vm / 3.6, watts: W, couple: cm, rapports: rap, recul: k1 * .95, rend: b.pl ? .88 : b.t === '4' ? .87 : .91, E: c.empattement, L: c.longueur, W: c.largeur, H: c.hauteur, nez: c.avant + c.empattement / 2, roues: R, places: h.places.length, volant: h.volant, oeil: oeil(h, b.pl), remorque: rem ? { id: v.remorque, E: rem.E, pivot: K.attelage(id), hors: rem.L - rem.xc, L: rem.L } : null };
+    return { id: id, base: v.base, nom: v.nom, attelage: b.att ? v.attelage : null, bete: b.att ? p.boeufs[0][1] : 0, moto: !!v.moto, pl: !!b.pl, sport: !!b.sp, tout: !!b.tout, t: v.moto ? 'ar' : b.t, m: m + (v.moto ? 78 : 80), mr: mr, h: b.h, partAv: b.av, mu: b.mu, f: b.f, am: b.am, anti: b.anti || 0, scx: b.scx, app: b.app || 0, reg: b.reg, chg: b.chg, braquage: b.bra || .5, deb: b.deb || .17, rot: b.rot, inc: b.inc, vm: b.vm / 3.6, watts: W, couple: cm, rapports: rap, recul: k1 * .95, rend: b.pl ? .88 : b.t === '4' ? .87 : .91, E: c.empattement, L: c.longueur, W: c.largeur, H: c.hauteur, nez: c.avant + c.empattement / 2, roues: R, places: h.places.length, volant: h.volant, oeil: oeil(h, b.pl), remorque: rem ? { id: v.remorque, E: rem.E, pivot: K.attelage(id), hors: rem.L - rem.xc, L: rem.L } : null };
   }
 
   /* ==================== le pneu ====================
@@ -83,7 +85,7 @@
 
   /* ==================== un véhicule à quatre roues ou plus ==================== */
   function voiture(o) {
-    var F = typeof o.id === 'string' ? fiche(o.id) : o.id; if (F.moto) return moto(F, o); var M = o.monde || SOL0, m = F.m, mt = m + F.mr, n = F.roues.length, zcg, i;
+    var F = typeof o.id === 'string' ? fiche(o.id) : o.id; if (F.moto) return moto(F, o); if (F.attelage) return attelee(F, o); var M = o.monde || SOL0, m = F.m, mt = m + F.mr, n = F.roues.length, zcg, i;
     /* le centre de gravité est sur l'axe, à la place que donne la part de l'avant */
     var za = 0, zr = 0, na = 0, nr = 0; F.roues.forEach(function (r) { if (r.av) { za += r.z; na++; } else { zr += r.z; nr++; } }); za /= na; zr /= nr; zcg = zr + (za - zr) * F.partAv; var charge = F.mr ? F.mr * .32 : 0;
     var Ix = m * (F.L * F.L * .80 + F.H * F.H) / 12, Iy = m * (F.L * F.L * .82 + F.W * F.W) / 12, Iz = m * (F.W * F.W + F.H * F.H * .8) / 12, trac = F.t;
@@ -173,6 +175,26 @@
     C.centre = function () { return [C.p[0] - Math.sin(C.psi) * zcg, C.p[1] - C.h, C.p[2] - Math.cos(C.psi) * zcg]; }; C.placer(C.p[0], C.p[2], o.cap || 0, o.v || 0); return C;
   }
 
+  /* ==================== la charrette à bœufs ====================
+     Pas de moteur ni de pneu qui glisse : deux bœufs au pas (environ 4 km/h), qui prennent leur temps pour partir, ralentissent dans la montée et tournent la charrette autour de son essieu. */
+  function attelee(F, o) {
+    var M = o.monde || SOL0, S = { y: 0, nx: 0, ny: 1, nz: 0, mu: 1, freine: 0, mou: 0 }, r0 = F.roues[0], za = r0.z, zb = F.bete, C = { fiche: F, commande: { gaz: 0, frein: 0, volant: 0, main: 0, marche: null }, doux: { gaz: 0, frein: 0, volant: 0, main: 0 }, aide: o.aide == null ? .7 : o.aide, boite: 'auto', monde: M, p: [o.x || 0, 0, o.z || 0], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], t: 0, tarr: 0, moto: false, contact: 0, retourne: 0, zcg: 0, psi: o.cap || 0, vf: 0, dl: 0, y: 0, th: 0, ph: 0 };
+    C.roues = F.roues.map(function (r) { return { x: r.x, z: r.z, R: r.R, l: r.l, av: false, w: 0, rot: 0, glis: 0, mou: 0, sol: true, Fz: F.m * G / 2, comp: 0, st: 0, px: 0, py: 0, pz: 0 }; });
+    C.etat = { v: 0, vl: 0, vt: 0, kmh: 0, regime: 0, rapport: 1, arriere: false, couple: 0, charge: 0, braquage: 0, patine: 0, derive: 0, acc: 0, lat: 0, air: 0, frein: 0, choc: 0, sol: 2 };
+    function haut(dx, dz) { M.sol(C.p[0] + Math.sin(C.psi) * dz + Math.cos(C.psi) * dx, C.p[2] + Math.cos(C.psi) * dz - Math.sin(C.psi) * dx, S); return S.y; }
+    function asseoir(k) { /* les bœufs portent l'avant, l'essieu l'arrière */ var a = (haut(.42, zb) + haut(-.42, zb)) / 2, g = haut(Math.abs(r0.x), za), mo = S.mou, d = haut(-Math.abs(r0.x), za), b = (g + d) / 2, th = Math.atan2(a - b, zb - za), y = b + (a - b) * (0 - za) / (zb - za), ph = Math.atan2(g - d, 2 * Math.abs(r0.x)) * .7; C.y += (y - C.y) * k; C.th += (th - C.th) * k; C.ph += (ph - C.ph) * k; C.p[1] = C.y + F.h; C.q = capQuat(C.psi, C.th, C.ph); C.roues.forEach(function (r) { var x = r.x > 0 ? 1 : -1; r.mou = Math.max(mo, S.mou); r.px = C.p[0] + Math.sin(C.psi) * r.z + Math.cos(C.psi) * r.x; r.pz = C.p[2] + Math.cos(C.psi) * r.z - Math.sin(C.psi) * r.x; r.py = x > 0 ? g : d; }); }
+    C.pas = function (dt) {
+      var e = C.etat, c = C.commande, d = C.doux; dt = Math.min(dt, .12); C.contact *= Math.exp(-dt * 6); e.choc *= Math.exp(-dt * 5); doser(C, dt); if (c.marche === -1 || (c.marche == null && c.frein > .3 && c.gaz < .1 && C.vf < .05)) { C.tarr += dt; if (C.tarr > .35) e.arriere = true; } else { C.tarr = 0; if (c.gaz > .1 || c.marche === 1) e.arriere = false; }
+      var pe = C.th, tire = e.arriere ? d.frein : d.gaz, arret = e.arriere ? d.gaz : d.frein, but = tire * (e.arriere ? -.35 : 1.18 * borne(1 - 2.4 * Math.max(0, pe) + .4 * Math.max(0, -pe), .35, 1.1)) * (1 - .35 * Math.abs(d.volant)), acc = arret > .05 || d.main > .3 ? 1.6 : but === 0 ? .7 : .55; if (arret > .05 || d.main > .3) but = 0; var av = C.vf; C.vf += borne(but - C.vf, -acc * dt, acc * dt); C.dl += (d.volant * F.braquage - C.dl) * Math.min(1, dt * 2.2);
+      var pas = C.vf * dt, dpsi = pas * Math.tan(C.dl) / (F.E * .82); /* l'essieu avance droit, l'avant tourne autour */ var s = Math.sin(C.psi), k = Math.cos(C.psi), ex = C.p[0] + s * za, ez = C.p[2] + k * za; C.psi += dpsi; ex += Math.sin(C.psi) * pas; ez += Math.cos(C.psi) * pas; C.p[0] = ex - Math.sin(C.psi) * za; C.p[2] = ez - Math.cos(C.psi) * za; C.w[1] = dt > 0 ? dpsi / dt : 0; asseoir(1 - Math.exp(-dt * 7)); C.v[0] = Math.sin(C.psi) * C.vf; C.v[1] = 0; C.v[2] = Math.cos(C.psi) * C.vf;
+      C.roues.forEach(function (r) { r.w = (C.vf - C.w[1] * r.x) / r.R; r.rot += r.w * dt; }); e.vl = C.vf; e.v = Math.abs(C.vf); e.kmh = e.v * 3.6; e.acc = dt > 0 ? (C.vf - av) / dt : 0; e.lat = C.vf * C.w[1]; e.charge = tire; e.frein = arret; e.braquage = C.dl; C.t += dt;
+      heurter(C); C.vf = C.v[0] * Math.sin(C.psi) + C.v[2] * Math.cos(C.psi); if (Math.abs(C.vf) > 1.4) C.vf = 1.4 * Math.sign(C.vf); return C; };
+    C.cap = function () { return C.psi; }; C.centre = function () { return [C.p[0], C.y, C.p[2]]; }; C.redresser = function () { return C.placer(C.p[0], C.p[2], C.psi, 0); };
+    C.placer = function (x, z, cap, v) { C.p[0] = x; C.p[2] = z; C.psi = cap; C.vf = Math.min(v || 0, 1.2); C.dl = 0; asseoir(1); C.v = [Math.sin(cap) * C.vf, 0, Math.cos(cap) * C.vf]; C.w = [0, 0, 0]; return C; };
+    C.poser = function (v, Quat) { v.x = C.p[0]; v.y = C.y; v.z = C.p[2]; v.cap = C.psi; if (Quat) { v.quat = v.quat || new Quat(); v.quat.set(C.q[0], C.q[1], C.q[2], C.q[3]); } v.susp = C.roues.map(function () { return 0; }); v.rot = C.roues.map(function (r) { return r.rot; }); v.braquage = 0; v.frein = 0; v.tangage = v.roulis = v.pente = v.devers = 0; M.sol(v.x, v.z, S); v.sol = S.y; return v; };
+    return C.placer(C.p[0], C.p[2], o.cap || 0, o.v || 0);
+  }
+
   /* ==================== les chocs, dans le plan du sol ====================
      Boîte contre poteau ou boîte contre boîte (axes séparateurs) ; on se sépare, puis une impulsion avec un peu de rebond. Personne n'est blessé : un choc arrête, il ne casse pas. */
   function coins(x, z, cap, l, L) { var s = Math.sin(cap), c = Math.cos(cap); return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(function (k) { return [x + c * l * k[0] + s * L * k[1], z - s * l * k[0] + c * L * k[1]]; }); }
@@ -211,7 +233,7 @@
     var vi = (F.pl ? 40 : 70) / 3.6; C = voiture({ id: id, v: vi }); var lat = 0, s = 0; for (t = 0; t < 9; t += 1 / 60) { C.commande.volant = Math.min(1, t / 7); C.commande.gaz = borne((vi - C.etat.vl) * .6 + .1, 0, 1); C.pas(1 / 60); s += (Math.abs(C.etat.lat) - s) * .08; lat = Math.max(lat, s); } o.virage = { g: lat / G, a: vi * 3.6 };
     C = voiture({ id: id, v: F.vm * .8 }); C.commande.gaz = 1; for (t = 0; t < 70; t += 1 / 30) C.pas(1 / 30); o.pointe = C.etat.kmh; return o; }
 
-  var SAVOIR = { sujet: 'conduite : ressorts, pneus, moteur, boîte, moto, chocs', version: VERSION, date: '2026-12-23', moduleNom: 'kwelafe-fx-conduite.js', resume: 'La conduite des trente véhicules du parc, calculée 400 fois par seconde : chaque roue a son ressort et son pneu, le moteur a sa courbe et sa boîte ; la moto penche et se cabre ; le camion tire sa remorque ; caméra de poursuite.', quand: ['un jeu où l\'on conduit une voiture, une moto, un camion ou un car'], sources: ['Pacejka, Bakker et Nyborg 1987 (forme de la courbe du pneu)', 'documentation/KWFX-VEHICULES.md'],
+  var SAVOIR = { sujet: 'conduite : ressorts, pneus, moteur, boîte, moto, chocs', version: VERSION, date: '2026-12-23', moduleNom: 'kwelafe-fx-conduite.js', resume: 'La conduite des trente-deux véhicules du parc, calculée 400 fois par seconde : chaque roue a son ressort et son pneu, le moteur a sa courbe et sa boîte ; la moto penche et se cabre ; le camion tire sa remorque ; la charrette suit le pas de ses bœufs ; caméra de poursuite.', quand: ['un jeu où l\'on conduit une voiture, une moto, un camion ou un car'], sources: ['Pacejka, Bakker et Nyborg 1987 (forme de la courbe du pneu)', 'documentation/KWFX-VEHICULES.md'],
     pieges: ['Charger cotes.js et kwelafe-fx-vehicules.js avant.', 'Le monde donne la hauteur ET la pente du sol : un sol en marches fait sauter la voiture.', 'Fluidité non mesurée sur iPhone ou iPad.'], regles: [
       'On ne règle jamais une vitesse au goût : on change la puissance, la masse ou le pneu, puis on relit K.mesurer(id).', 'Un pneu a un seul cercle d\'adhérence : ce qu\'on prend pour tourner, on ne l\'a plus pour freiner.', 'L\'aide va de 0 (rien) à 1 (tout) : 0,9 pour les petits, 0,7 au départ, 0 pour glisser.', 'Le conducteur d\'une moto ne tombe pas, un choc arrête sans rien casser ni blesser.', 'Le sol du jeu et le sol du calcul sont la même fonction, sinon les roues flottent.', 'La caméra suit la direction où l\'on va, pas seulement le capot : c\'est ce qui rend une glisse lisible.'] };
   var API = { version: VERSION, REGLAGES: B, fiche: fiche, courbe: courbe, voiture: voiture, camera: camera, mesurer: mesurer, glisser: glisser, boites: boites, rond: rond, tourner: tourner, savoir: SAVOIR };
