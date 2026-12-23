@@ -38,7 +38,14 @@ Demande de KWélafé : « comme pour Papang, l'île d'aujourd'hui », les bâtim
 **Hauteurs.** Le relevé de 2023 a une finesse réelle de 4 m. Comparé à 3 636 bâtiments dont OpenStreetMap donne les étages, il était trop haut sur les maisons basses et sur les tours : une courbe le corrige (`CAL`). Écart moyen après correction, sur ces mêmes bâtiments, donc pas un contrôle à l'aveugle : 1,8 m sous 4 m, 2,5 m de 4 à 7 m, 3,4 m de 7 à 12 m, 5,7 m de 12 à 25 m, 10 m au-delà. Une maison d'un étage peut donc en montrer deux. Quand OpenStreetMap donne la hauteur ou les étages, c'est lui qui compte.
 
 Règles : une rue ne passe pas sous une maison, sa largeur tient entre les murs relevés ; le sol affiché reste celui de la carte (maille de 78 m), tout se pose dessus avec la même fonction ; juger une hauteur sur un groupe de maisons, pas sur une seule. Test : `tests/carte-3d-maurice-ville-browser.py` (captures dans `tests/captures-maurice/`).
-Pas fait : monuments modelés un par un (Champ de Mars, Marché central, Citadelle, cathédrale, tour de la Banque de Maurice), murs et clôtures, fils électriques, ponts vus de près, voitures sur les ponts.
+
+### Les monuments de Port-Louis (23 décembre 2026)
+Citadelle (Fort Adélaïde), cathédrale Saint-Louis et Marché central, modelés dans Blender 5.3 : `python3 outils/carte-maurice/monuments.py <dossier>` puis `ranger_monuments.py <dossier>` (`monuments.png`, 0,6 Mo, `.blend` gardés). `monuments.js` les pose, retire les bâtiments simples de leur place, tient les murs et les paliers où l'on marche. Menu « Descendre dans une ville… », groupe « Monuments ».
+- **Relevé** : le plan (OpenStreetMap, ramené à ses axes). **D'après photos** (`outils/carte-maurice/monuments-references.json`, regardées et jamais copiées) : façades, arcs, horloges, pilastres, casemates, porte « VR », grilles au chiffre de Victoria, persiennes vertes.
+- **Repère ou simplifié** : hauteurs (photo de face mise à l'échelle du plan : tours de la cathédrale à 17 m), galeries et canons de la Citadelle, côtés et chevet de la cathédrale, halles du marché toutes du même dessin et sans marchandises, halle des fruits et légumes sans son étage refait en 2004, rampe de la Citadelle (le terrain de la carte est trop bas à cet endroit).
+- Règles : assembler les pièces à la main dans Blender et ne créer qu'un objet (une seconde au lieu de dix minutes avec un opérateur par pièce) ; le nom d'une matière dit au moteur quoi dessiner (`f_`, `b_`, `l_`, `t_`, `d_`, `o_`) ; changer un mur dans `monuments.py` et dans `MONU` ensemble ; vérifier le lieu d'une photo (une « Citadelle de Port-Louis » de Wikimedia Commons est en Bretagne). Test : `tests/carte-3d-maurice-monuments-browser.py`.
+
+Pas fait : autres monuments (Champ de Mars, tour de la Banque de Maurice, théâtre, mosquée Jummah), murs et clôtures, fils électriques, ponts vus de près, voitures sur les ponts.
 
 ## Limites
 - Relief à 30 m, affiché avec une maille de 78 m : les pointes très fines (Pieter Both et son rocher) sont arrondies. C'est un relief de surface, qui compte un peu les arbres et les bâtiments. Sommet mesuré : 819 m, contre 828 m connus.

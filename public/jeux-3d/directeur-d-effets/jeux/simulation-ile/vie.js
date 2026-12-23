@@ -20,6 +20,18 @@ export const ESPECES = {
   bichique: { hab: q => q.mer ? 0 : q.riv * trap(q.alt, -9, -1, 300, 700), r: 4, voir: ['riviere', 'male', 4] }, 'anguille-marbree': { hab: q => q.mer ? 0 : q.riv * trap(q.alt, -9, -1, 500, 1000), r: .7, vie: 'nuit', voir: ['riviere', 'adulte', 1] }, chevrette: { hab: q => q.mer ? 0 : Math.max(q.etang * .6, q.riv * trap(q.alt, -9, -1, 300, 700)), r: 4, vie: 'nuit', voir: ['riviere', 'male', 2] },
   'tortue-verte': { hab: q => q.lagon, r: .5, voir: ['nage', 'femelle', 1] }, 'tortue-imbriquee': { hab: q => q.lagon * .7, r: .5, voir: ['nage', 'juvenile', 1] }, 'dauphin-long-bec': { hab: q => q.mer && q.x < 5 ? trap(q.cote, .3, 1, 5, 9) : 0, r: .4, voir: ['large', 'femelle', 5] }, 'grand-dauphin': { hab: q => q.mer ? trap(q.cote, .1, .4, 2, 5) : 0, r: .4, voir: ['cote', 'adulte', 3] }, 'baleine-a-bosse': { hab: q => q.mer ? trap(q.cote, .4, 1, 6, 11) : 0, r: .3, present: [6, 9], voir: ['large', 'femelle', 1, 'petit', 1] }
 };
+/* Les nids des insectes (KwFX_ECOSYSTEME.NIDS_INSECTES) : où ils peuvent être, de 0 à 1, et quand ils commencent. groupe : le vivant de la chaîne dont le milieu doit être peuplé.
+ * hab : le milieu vient des fiches (sous les varangues, dans les remparts, au soleil...), les altitudes sont des repères. saison : premier jour de l'année et étalement (jours) ; sans saison, un nid peut commencer toute l'année.
+ * reste : combien de jours la colonie garde son nid une fois grande (repère). stades : ce que montre chaque étape du calcul, b : en construction, p : avec des petits, s : les jeunes sortent, g : une grande colonie installée. */
+export const NIDS_PETITS = {
+  'guepe-jaune': { groupe: 'guepes', hab: terre(-1, 5, 900, 1500), saison: [213, 80], reste: 0, stades: 'bbppps' },
+  'guepe-maconne': { groupe: 'guepes', hab: q => terre(-1, 5, 900, 1500)(q) * (q.ville ? 1 : Math.max(.12, .4 * q.falaise)), reste: 0, stades: 'bbbpss' },
+  abeille: { groupe: 'abeilles', hab: q => terre(-1, 50, 1500, 2200)(q) * Math.max(.15, q.falaise), reste: 240, stades: 'bbpppg' },
+  'mouche-charbon': { groupe: 'abeilles', hab: terre(-1, 5, 600, 1100), reste: 0, stades: 'bbbpps' },
+  'mante-brune': { groupe: 'mantes', hab: terre(-1, 5, 700, 1300), reste: 0, stades: 'bppss' },
+  'fourmi-feu': { groupe: 'fourmis', hab: q => terre(-1, 5, 500, 1000)(q) * (q.x > 0 ? 1 : .5) * (1 - q.falaise), reste: 240, stades: 'bbpppg' },
+  grillon: { groupe: 'sauteurs', hab: q => terre(-1, 5, 700, 1300)(q) * (1 - q.falaise), reste: 0, stades: 'bbppss' }
+};
 export const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dedans = (m, [a, b]) => a <= b ? m >= a && m <= b : m >= a || m <= b;
 export function present(id, mois) { const e = ESPECES[id]; return !e.present || dedans(mois, e.present); }          // mois de 1 à 12
@@ -70,6 +82,14 @@ export function creer(E, G, graine) {
     return nidsDe[id] = o;
   }
   V.nids = id => { const N = E.nid(id); if (!N || V.nidSecret(id)) return []; const s0 = (N.mois[0] - 1) * 365 / 12, j = V.jourT % 365; return emplacements(id).map(p => { if (p.u > n[id][p.i]) return null; const e = E.etapeNid(id, ((j - s0 - p.debut) % 365 + 730) % 365, p.oeufs); return e ? Object.assign({ cle: p.cle, id, x: p.x, z: p.z, alt: p.alt }, e) : null; }).filter(Boolean); };
+  /* les nids des insectes : même règle que ceux des oiseaux (lieux calculés, place gardée, vide si le milieu est trop abîmé). jour : l'âge du nid, celui que KwFX_ECOSYSTEME sait bâtir. */
+  const petitsDe = {}; V.nidsPetits = Object.keys(NIDS_PETITS).filter(id => E.nidInsecte && E.nidInsecte(id));
+  function placesPetits(id) {
+    if (petitsDe[id]) return petitsDe[id]; const P = NIDS_PETITS[id], N = E.nidInsecte(id).batir({}), q = hasard(4211 + 53 * Object.keys(NIDS_PETITS).indexOf(id)), c = [], o = []; let s = 0; for (let i = 0; i < G.length; i++) { const v = G[i].mer ? 0 : P.hab(G[i]) * K[P.groupe][i]; s += v < .08 ? 0 : v; c.push(s); }
+    if (s) for (let j = 0; j < 110; j++) { const t = q() * s; let a = 0, b = c.length - 1; while (a < b) { const m = (a + b) >> 1; if (c[m] < t) a = m + 1; else b = m; } let m = null; for (let k = 0; k < 14; k++) { const x = G[a].x + (q() - .5) * G.pas, z = G[a].z + (q() - .5) * G.pas, f = G.fin(x, z, G[a]), v = f.mer ? 0 : P.hab(f); if (v > .1 && (!m || v > m.v)) m = { v, x, z, alt: f.alt }; } const u = q(), d = q(), g = q(); if (m) o.push({ cle: 'ni:' + id + j, i: a, x: m.x, z: m.z, alt: m.alt, u, d, forme: g < .5 ? 'bouteille' : 'vanne' }); }
+    return petitsDe[id] = { P, N, l: o };
+  }
+  V.nidsInsecte = id => { if (!V.nidsPetits.includes(id)) return []; const { P, N, l } = placesPetits(id), vie = N.duree + P.reste, tour = P.saison ? 365 : vie * 1.25; return l.map(p => { if (p.u > n[P.groupe][p.i]) return null; const age = P.saison ? ((V.jourT - P.saison[0] - p.d * P.saison[1]) % 365 + 365) % 365 : (V.jourT + p.d * tour) % tour; if (age > vie) return null; const jour = Math.min(age, N.duree); let e = 0; N.etapes.forEach((x, i) => { if (jour >= x[0]) e = i; }); return { cle: p.cle, id, x: p.x, z: p.z, alt: p.alt, forme: p.forme, jour, etape: e, nom: N.etapes[e][1], stade: { b: 'batir', p: 'petits', s: 'sortie', g: 'grande' }[P.stades[e]] }; }).filter(Boolean); };
   /* où aller le voir : une bonne case ; pour une espèce au lieu sensible, une case prise au hasard dans un milieu semblable, jamais présentée comme son vrai lieu */
   V.aller = (id, q) => { const l = []; q = q || r; for (let i = 0; i < G.length; i++) if (V.densite(id, i) > .25) l.push(i); const c = G[l.length ? l[Math.floor(q() * l.length)] : 0]; return { x: c.x, z: c.z, alt: c.alt, mer: c.mer, secret: !!ESPECES[id].secret, part: n[id][G.indexOf(c)] }; };
   return V;

@@ -2,8 +2,9 @@
 // Le personnage est celui de Papang (copie identique de jeux/papang-aujourdhui/lib/humain.js).
 import {creerHumain} from './lib/humain.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-export function creerMarche({T,sc,cam,dom,sol,ville,bandeau,manche}){
+export function creerMarche({T,sc,cam,dom,sol:solNu,ville,bandeau,manche}){
   const E={x:0,z:0,y:0,cap:0,tangage:0,roulis:0,vit:0,distance:0},ent={x:0,y:0},touches=new Set();let on=false,ptr=null,ox=0,oy=0,ok=false,tb=0;
+  const sol=ville.solPied||solNu; // la cour de la Citadelle et le perron de la cathédrale sont plus hauts que le terrain
   const mur=(x,z)=>ville.toitEn(x,z)>sol(x,z)+.0018;
   const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:29.8,z:39.8},obstacle:mur});
   const RAY=62,cP=new T.Vector3(),cT=new T.Vector3(),cR=new T.Vector3();
@@ -18,6 +19,6 @@ export function creerMarche({T,sc,cam,dom,sol,ville,bandeau,manche}){
     const s=Math.sin(E.cap),c=Math.cos(E.cap);cT.set(E.x+s*.006,E.y+.0016,E.z+c*.006);cP.set(E.x-s*.0062,E.y+.0028,E.z-c*.0062);
     for(let i=1;i<=6;i++){const f=i/6,x=E.x+(cP.x-E.x)*f,z=E.z+(cP.z-E.z)*f,y=E.y+.0016+(cP.y-E.y-.0016)*f;if(ville.toitEn(x,z)>y-.0004){const g=Math.max(.3,(i-1.2)/6);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*.0010,E.z+(cP.z-E.z)*g);break}}
     cP.y=Math.max(cP.y,sol(cP.x,cP.z)+.0012);if(!ok){cam.position.copy(cP);cR.copy(cT);ok=true}else{const k=1-Math.exp(-dt*9);cam.position.lerp(cP,k);cR.lerp(cT,k)}cam.up.set(0,1,0);cam.lookAt(cR);
-    if((tb-=dt)<0){tb=.4;const n=ville.rue(E.x,E.z);bandeau.hidden=false;const t=n||'Rue sans nom';if(bandeau.textContent!==t)bandeau.textContent=t}}
+    if((tb-=dt)<0){tb=.4;const n=ville.MO&&ville.MO.nom(E.x,E.z)||ville.rue(E.x,E.z);bandeau.hidden=false;const t=n||'Rue sans nom';if(bandeau.textContent!==t)bandeau.textContent=t}}
   return{E,HM,commencer,finir,pas,actif:()=>on};
 }
