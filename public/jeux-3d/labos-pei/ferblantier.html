@@ -1,87 +1,13 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Le ferblantier · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
-<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
-<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le ferblantier<small>De la tôle à l’objet lontan</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
-<main class="lab">
-<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
-<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
-<div class="volet on" id="v1">
-
-<div class="etapes" id="etapes"><button data-e="1">1 Découpe</button><button data-e="2">2 Martelage</button><button data-e="3">3 Pliage</button><button data-e="4">4 Soudure</button><button data-e="5">5 Finition</button><button data-e="6">6 Bilan</button></div>
-<div id="e1"><h2>Choisir et découper la tôle</h2><p>Le ferblantier découpe la tôle aux cisailles. Choisis son épaisseur et la taille de l’objet.</p><div id="e1c"></div><div id="e1j"></div></div>
-<div id="e2"><h2>Marteler et assouplir</h2><p>Le martelage durcit le métal. Si on frappe trop, il faut le chauffer un peu pour qu’il ne se fissure pas.</p><div id="e2c"></div><div id="e2j"></div></div>
-<div id="e3"><h2>Tracer, plier, rabattre</h2><p>On trace le patron à la pointe, puis on plie la tôle sur l’arête d’un établi ou d’un fer plat. Un tracé précis donne des pliures franches. Plus l’objet a de pliures, plus il demande de soin.</p><div id="e3c"></div><div id="e3j"></div></div>
-<div id="e4"><h2>Assembler à la soudure</h2><p>Les pièces sont réunies par une soudure à l’étain avec un fer chauffé. Puis les bords sont rabattus pour ne pas blesser. Le fer ne doit être ni trop froid, ni trop chaud.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Protéger et finir</h2><p>Le fer-blanc est de l’acier doux couvert d’étain : c’est l’étain qui retient la rouille. Une fois la soudure faite, on nettoie le flux qui reste et on rattrape les endroits où l’étain est parti, pour que l’objet dure longtemps.</p><div id="e5c"></div><div id="e5j"></div></div>
-<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
-<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
-</div>
-<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Sources : Réunion Tourisme, MADOI, Institut national des métiers d’art, OQLF, Vikidia, INRS.</p></div>
-<div class="volet" id="v3"><h2>Le défi</h2><p>Fabrique un objet solide, net et sans danger.</p><div id="defi"></div></div>
-</aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-ferblantier.js"></script>
-<script>
-(function(){
-var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
-var cv=L.fit($('cv'));
-function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
-function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
-
-var Ep=L.curseur($('e1c'),{id:'Ep',label:'Épaisseur de la tôle',min:1,max:10,step:1,val:8,fmt:function(v){return v<=3?'fine':v<=6?'moyenne':'épaisse'},aide:'Fine, elle se découpe en dentelle. Épaisse, elle résiste mais se plie difficilement.'});
-var Ta=L.curseur($('e1c'),{id:'Ta',label:'Taille de l’objet',min:10,max:40,step:2,val:30,fmt:function(v){return v+' cm'},aide:'Un grand objet demande plus de tôle et de soin.'});
-var bPl=L.barre($('e1j'),{label:'Facilité à plier',min:0,max:100,zones:[[0,40,'mal'],[40,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bPo=L.barre($('e1j'),{label:'Poids de l’objet',min:0,max:100,zones:[[0,70,'ok'],[70,100,'warn']],fmt:function(v){return Math.round(v)+' %'}});
-var Co=L.curseur($('e2c'),{id:'Co',label:'Coups de marteau',min:0,max:80,step:2,val:70,fmt:function(v){return v+' coups'},aide:'Le martelage durcit le métal, mais trop de coups le fatigue.'});
-var Re=L.curseur($('e2c'),{id:'Re',label:'Recuit (chauffer pour assouplir)',min:0,max:3,step:1,val:0,fmt:function(v){return v+(v>1?' passes':' passe')},aide:'Chauffer la pièce lui rend de la souplesse avant de la marteler encore.'});
-var bDu=L.barre($('e2j'),{label:'Dureté du métal',min:0,max:100,zones:[[0,35,'warn'],[35,90,'ok'],[90,100,'warn']],fmt:function(v){return Math.round(v)+' %'}});
-var bFi=L.barre($('e2j'),{label:'Risque de fissure',min:0,max:100,zones:[[0,30,'ok'],[30,60,'warn'],[60,100,'mal']],fmt:function(v){return Math.round(v)+' %'}});
-var So=L.curseur($('e4c'),{id:'So',label:'Chaleur du fer à souder',min:0,max:100,step:1,val:85,fmt:function(v){return v+' %'},aide:'Trop froid, l’étain ne prend pas. Trop chaud, il coule et brûle la pièce.'});
-var Ra=L.curseur($('e4c'),{id:'Ra',label:'Soin du rabattage des bords',min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:'Des bords bien rabattus rendent l’objet sûr au toucher.'});
-var bSd=L.barre($('e4j'),{label:'Qualité de la soudure',min:0,max:100,zones:[[0,45,'mal'],[45,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bBo=L.barre($('e4j'),{label:'Bords sans danger',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var Ga=L.curseur($('e3c'),{id:'Ga',label:'Précision du tracé',min:0,max:100,step:1,val:40,fmt:function(v){return v+' %'},aide:'Un patron bien tracé et bien mesuré évite les angles de travers.'});
-var Pl=L.curseur($('e3c'),{id:'Pl',label:'Nombre de pliures',min:1,max:8,step:1,val:4,fmt:function(v){return v+(v>1?' pliures':' pliure')},aide:'Une boîte demande en général quatre pliures de base.'});
-var bPg=L.barre($('e3j'),{label:'Netteté des pliures',min:0,max:100,zones:[[0,45,'mal'],[45,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var Et=L.curseur($('e5c'),{id:'Et',label:'Couche d’étain qui protège',min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:'Sans étain, l’acier rouille. On rattrape les endroits abîmés.'});
-var Fl=L.curseur($('e5c'),{id:'Fl',label:'Nettoyage du flux',min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:'Le flux qui reste mange le métal si on ne le lave pas.'});
-var bRo=L.barre($('e5j'),{label:'Tenue contre la rouille',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-function regul(){return clamp((.4+.6*Ga.get()/100)*plat(Pl.get(),2,6,3),0,1)}
-function protect(){return clamp(Et.get()/100*(.5+.5*Fl.get()/100),0,1)}
-function facile(){return plat(Ep.get(),2,5,3)}
-function poids(){return clamp(Ep.get()*Ta.get()/300,0,1)}
-function dureteV(){return clamp(Co.get()/60,0,1.3)}
-function risque(){return clamp(Co.get()/60-.6-Re.get()*.35,0,1)}
-function soud(){return plat(So.get(),45,70,22)}
-function bords(){return Ra.get()/100}
-function objet(){return Ep.get()<=3?'un lambrequin découpé':Ta.get()>=28?'un grand moule':'une boîte à gâteaux'}
-function note(){return .12*facile()+.2*(1-risque())+.1*plat(dureteV(),.4,.9,.3)+.2*soud()+.15*bords()+.13*regul()+.1*protect()}
-function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
-function reset(){Ep.set(8);Ta.set(30);Co.set(70);Re.set(0);Ga.set(40);Pl.set(4);So.set(85);Ra.set(30);Et.set(30);Fl.set(30)}
-function maj(){bPl.set(facile()*100);bPo.set(poids()*100);bDu.set(Math.min(1,dureteV())*100);bFi.set(risque()*100);bSd.set(soud()*100);bBo.set(bords()*100);bPg.set(regul()*100);bRo.set(protect()*100);
- $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Objet <b>'+objet()+'</b></span>';var et=etoiles();
- $('defi').innerHTML=lg(et>=1,'Un objet assemblé sans fissure')+lg(et>=2,'Une soudure propre et des bords sûrs')+lg(et>=3,'Un objet solide, net et bien fini')+'<p class="src">Astuce : tôle moyenne, une quarantaine de coups avec un recuit, tracé à 80 %, quatre pliures, fer à 55 %, bords rabattus, étain et nettoyage à 90 %.</p>'}
-function bilan(){var et=etoiles();
- var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Objet fabriqué</td><td style="text-align:right"><b>'+objet()+'</b></td></tr><tr><td>Risque de fissure</td><td style="text-align:right">'+Math.round(risque()*100)+' %</td></tr><tr><td>Soudure</td><td style="text-align:right">'+Math.round(soud()*100)+' %</td></tr><tr><td>Pliures</td><td style="text-align:right">'+Math.round(regul()*100)+' %</td></tr><tr><td>Tenue contre la rouille</td><td style="text-align:right">'+Math.round(protect()*100)+' %</td></tr><tr><td>Bords</td><td style="text-align:right">'+Math.round(bords()*100)+' %</td></tr></table>';
- h+='<p>'+(et>=3?'Superbe : un objet net, solide et agréable à tenir.':et>=1?'Bon travail. Regarde la soudure et les bords pour progresser.':'La pièce a fissuré ou la soudure n’a pas pris : ajoute un recuit et règle le fer.')+'</p><p class="src">Modèle pédagogique : les seuils sont simplifiés pour montrer le rôle de chaque réglage.</p>';
- $('e6t').innerHTML=h;if(et>0)L.gagner('ferblantier',et,'ouvrage de ferblantier')}
-function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,k=wz.cur();
- L.fond(c,w,h,'#e4e7ea','#9aa1a8');c.fillStyle='#c9ced4';L.rr(c,w*.2,h*.28,w*.6,h*.4,6);c.fill();c.strokeStyle='#6a7078';c.lineWidth=3;c.strokeRect(w*.2,h*.28,w*.6,h*.4);
- c.fillStyle='#8a6a3a';c.fillRect(w*.58,h*.12,w*.05,h*.22);c.fillStyle='#4a4f56';c.fillRect(w*.52,h*.08,w*.17,h*.08);
- L.etiq(c,'tôle de fer-blanc',w/2,h*.86,'#fff')}
-
-var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
-$('bRej').onclick=function(){reset();wz.go(1);maj()};
-[Ep,Ta,Co,Re,Ga,Pl,So,Ra,Et,Fl].forEach(function(c){c.inp.addEventListener('input',maj)});
-function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-wz.go(1);maj();
-L.pourquoi($('pq'),[{"q": "Qui est le ferblantier ?", "r": "C’est l’artisan qui fabrique des objets en fer-blanc. À La Réunion, la ferblanterie transforme aussi le zinc, le cuivre ou la tôle en objets traditionnels.", "src": "Réunion Tourisme (IRT) ; Copeps, guide de l’artisanat réunionnais"}, {"q": "Quels gestes le ferblantier montre-t-il ?", "r": "Lors d’un atelier du Musée des arts décoratifs de l’océan Indien (MADOI), à Saint-Louis, le ferblantier présente la découpe, le martelage et le pilage du métal, et fait découvrir des objets lontan.", "src": "Annonce de l’atelier du ferblantier au MADOI, Saint-Louis"}, {"q": "Quel lien avec les cases créoles ?", "r": "Le ferblantier et le lambrequin, ce bord découpé qui orne les toits et les varangues, figurent parmi les métiers et éléments du décor des cases créoles.", "src": "Guide « Cases créoles de La Réunion » (Habiter La Réunion)"}, {"q": "Pourquoi marteler le métal ?", "r": "C’est un principe général du travail du métal : le martelage durcit la pièce et lui donne plus de résistance. Un chauffage appelé recuit lui rend ensuite sa souplesse. Ces gestes ne sont pas propres à La Réunion.", "src": "Institut national des métiers d’art, fiche du dinandier"}, {"q": "Faut-il vraiment un fer chaud pour assembler ?", "r": "Pour assembler des pièces de tôle, on les soude avec un métal d’apport. L’étain, par exemple, s’utilise avec un fer assez chaud pour couler sans brûler la pièce. Le labo en donne une version simplifiée.", "src": "Principe général de la soudure à l’étain (modèle pédagogique)"}, {"q": "Qu’est-ce que le fer-blanc ?", "r": "C’est une tôle mince d’acier doux recouverte d’une couche d’étain sur ses deux faces. L’étain empêche la rouille de s’installer, et c’est de là que vient le nom : fer blanc.", "src": "Office québécois de la langue française (Grand dictionnaire terminologique) ; Vikidia"}, {"q": "Quels outils utilise le ferblantier ?", "r": "Les feuilles sont mises à dimension aux cisailles. Un marteau à fer plat sert à aplanir, un marteau à tête ronde sert à arrondir. Le ferblantier utilise aussi des fers à souder pour assembler les pièces.", "src": "Vikidia (Fer-blanc)"}, {"q": "Quels objets fait-on à La Réunion ?", "r": "L’atelier du MADOI présente des objets traditionnels : lampe à pétrole, arrosoir, grègue et bougeoir. Le ferblantier montre aussi le pliage en plus de la découpe, du martelage et du pilage.", "src": "Annonce de l’atelier du ferblantier au MADOI, Saint-Louis"}, {"q": "Un métier qui voyageait ?", "r": "Le métier est souvent itinérant : le ferblantier va de village en village pour réparer les ustensiles percés ou cassés, ou en fabriquer à la demande. Réparer plutôt que jeter faisait partie du métier.", "src": "Vikidia (Fer-blanc)"}, {"q": "Pourquoi faut-il aérer en soudant ?", "r": "Avec un fer électrique et un alliage d’étain, le risque vient surtout des fumées du flux (la colophane). Les ateliers soudent dans un endroit aéré. Dans le labo, on ne chauffe rien : ce sont de simples réglages.", "src": "INRS, brochure sur le brasage et la soudure à l’étain"}]);
-L.init({jeu:'ferblantier',onMode:function(){maj()}});
-L.liens([{"de": "Épaisseur de la tôle", "ca": "Tôle", "vers": "Facilité à plier", "ve": "Pliage", "s": -1, "pq": "Tôle épaisse : plus dure à plier."}, {"de": "Épaisseur de la tôle", "ca": "Tôle", "vers": "Poids de l", "ve": "Poids", "s": 1, "pq": "Tôle épaisse : objet plus lourd."}, {"de": "Coups de marteau", "ca": "Marteau", "vers": "Dureté du métal", "ve": "Dureté", "s": 1, "pq": "Plus de coups : le métal durcit."}, {"de": "Recuit", "ca": "Recuit", "vers": "Dureté du métal", "ve": "Dureté", "s": -1, "pq": "Chauffer rend de la souplesse."}, {"de": "Soin du rabattage", "ca": "Bords", "vers": "Bords sans danger", "ve": "Sûrs", "s": 1, "pq": "Bords rabattus : sans danger au toucher."}, {"de": "Couche d", "ca": "Étain", "vers": "Tenue contre la rouille", "ve": "Rouille", "s": 1, "pq": "Plus d'étain : moins de rouille."}, {"de": "Précision du tracé", "ca": "Tracé", "vers": "Netteté des pliures", "ve": "Pliures", "s": 1, "pq": "Tracé précis : pliures nettes."}]);
-L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:'ferblantier',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Ga:Ga.get(),Pl:Pl.get(),Et:Et.get(),Fl:Fl.get(),Ep:Ep.get(),Ta:Ta.get(),Co:Co.get(),Re:Re.get(),So:So.get(),Ra:Ra.get()}}}});
-window.__fe={wz:wz,go:wz.go,etoiles:etoiles,note:note};
-
-})();
-</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>Le ferblantier · Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css"></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Le ferblantier<small>Du bac de saindoux à l’arrosoir</small></h1><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’objet arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script>
+<script src="kwelafe-fx-plateau.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-chaine.js"></script>
+<script type="module">import{ouvrir}from'./etabli.js';import fiche from'./fiches/ferblantier.js';ouvrir(fiche);</script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
 </body></html>
