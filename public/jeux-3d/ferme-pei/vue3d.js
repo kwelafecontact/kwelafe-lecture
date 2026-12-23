@@ -29,7 +29,7 @@ const ESPECES = {
 };
 const CELLULE = 500, RANG = 250;
 
-export function creer({ parent, avant, MW, MH, fond, decor, iso = false, HOR = 0 }) {
+export function creer({ parent, avant, MW, MH, fond, decor, arbres = true, iso = false, HOR = 0 }) {
   // iso : vraie vue isométrique 2:1 (caméra orthographique à 30°, 45° d'azimut) ; sinon l'ancienne projection oblique
   const KI = Math.SQRT1_2, RG = iso ? 400 : RANG, prof = (x, y) => iso ? x + y : y;
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -55,6 +55,7 @@ export function creer({ parent, avant, MW, MH, fond, decor, iso = false, HOR = 0
   const gde = (k, nom) => { const c = k + nom; if (!geos.has(c)) geos.set(c, geo((k === 'a' ? ARBRES3D : FLEURS3D)[nom])); return geos.get(c); };
   const groupes = new Map(); let nb = 0;
   for (const d of decor) {
+    if (!arbres) { ombres.push({ x: d.x, y: d.y, r: 36 * d.s * (d.t === 'buisson' ? 0.45 : 1) }); continue; } // les arbres sont des images, seule leur ombre reste ici
     const e = ESPECES[d.t] || ESPECES.manguier, g = gde(e[0], e[1]), H = (e[0] === 'a' ? ARBRES3D : FLEURS3D)[e[1]].H || 1;
     const cle = e[0] + e[1] + ':' + Math.floor(d.x / CELLULE) + ':' + Math.floor(prof(d.x, d.y) / RG);
     if (!groupes.has(cle)) groupes.set(cle, { g, liste: [], rang: Math.floor(prof(d.x, d.y) / RG) });
