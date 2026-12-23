@@ -145,7 +145,7 @@
     },
     finir: function (s, dt) {
       if (s.mode === 'pose') { var but = s.geste || s.sommeil ? null : s.regardBut; s.tete(['cou1', 'tete'], but, [.95, .6], .09, dt, 0); } else { s.regL = vers(s.regL, 0, .1, dt); s.regT = vers(s.regT, 0, .1, dt); }
-      if (s.mode === 'vol' && s.niveau !== 'loin') { rotM(s.corps, qa); z1.set(0, 0, 1).applyQuaternion(qa); tournerMonde(s.os.cou1, qb.setFromAxisAngle(z1, s.roulis * .45)); tournerMonde(s.os.tete, qb.setFromAxisAngle(z1, s.roulis * .35)); }          // la tête reste presque droite dans le virage
+      s.droit = vers(s.droit || 0, s.mode === 'vol' ? s.roulis : 0, .05, dt); if (Math.abs(s.droit) > 1e-3) { rotM(s.corps, qa); z1.set(0, 0, 1).applyQuaternion(qa); tournerMonde(s.os.cou1, qb.setFromAxisAngle(z1, s.droit * .45)); tournerMonde(s.os.tete, qb.setFromAxisAngle(z1, s.droit * .35)); }          // la tête reste presque droite dans le virage, et y revient sans saut
       if (s.tient && !s.tient.mangee) { posM(s.os.tete, z1); rotM(s.os.tete, qa); s.tient.p.copy(z1).add(z2.set(0, -.28, 1).applyQuaternion(qa).multiplyScalar(s.fiche.vol.bouche * s.k)); }
     }
   };
