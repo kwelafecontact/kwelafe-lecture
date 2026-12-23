@@ -20,4 +20,8 @@ for (const f of voulus) {
 }
 for (const f of liste(dst)) if (!voulus.has(f) && !GARDES.has(f)) { fs.rmSync(path.join(dst, f)); retires++; }
 for (const f of COMMUN) { const y = path.join("public", "jeux-3d", "commun", f); if (!fs.existsSync(y)) { fs.mkdirSync(path.dirname(y), { recursive: true }); fs.copyFileSync(path.join(jeux, "commun", f), y); ajoutes++; } }
+// La réserve péi (fruits, légumes et bêtes communs) : toujours à jour, les ateliers la lisent dans commun/reserve/.
+{ const de = path.join(jeux, "commun", "reserve"), vers = path.join("public", "jeux-3d", "commun", "reserve"), noms = liste(de);
+  for (const f of noms) { const b = fs.readFileSync(path.join(de, f)), y = path.join(vers, f); if (fs.existsSync(y) && fs.readFileSync(y).equals(b)) continue; fs.mkdirSync(path.dirname(y), { recursive: true }); fs.writeFileSync(y, b); ajoutes++; }
+  for (const f of liste(vers)) if (!noms.includes(f)) { fs.rmSync(path.join(vers, f)); retires++; } }
 console.log(`Labos péi : ${copies} fichier(s) mis à jour, ${retires} retiré(s), ${ajoutes} ajouté(s) dans commun/.`);

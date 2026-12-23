@@ -1,0 +1,98 @@
+/*!
+ * KwFX Réserve v1.0 : les mêmes fruits, légumes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Avant, chaque labo dessinait sa tomate (une boule rouge) ou son paille-en-queue (trois boîtes blanches). Maintenant une tomate est celle du Potager péi, un paille-en-queue
+ * celui du Bestiaire, à leur vraie taille, partout. La réserve ne modèle rien : jeux/commun/reserve/ est recopié des modèles Blender du Directeur par outils/reserve/fabriquer.cjs.
+ *
+ *   const R = KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' });      // charge catalogue.js avant, ou catalogue: {...}
+ *   const t = await R.piece('tomate');                    // t.info.taille en mètres, t.matiere, t.geometrie({ mur: .6, leger: true })  (mur 0 vert .. 1 mûr)
+ *   scene.add(t.maille({ echelle: 10 }));                 // un seul fruit
+ *   KwFX_RESERVE.disposer(12, { rx: .8, rz: .5, taille: [.6, .7, .6] })      // des places sans que rien ne se traverse (angle d'or, puis on empile)
+ *   const o = await R.animal('paille-en-queue');  scene.add(o.objet);  o.geste('battement', .3);  o.maj(dt);      // les gestes du Bestiaire, sans son cerveau
+ *
+ * Pour un animal qui pense, chasse et se pose : KwFX_BESTIAIRE. Ici, ce sont les bêtes d'un décor. Pour une plante qui pousse : KwFX_POTAGER ou KwFX_PLANTES.
+ * Unités : le mètre, haut = +Y, avant d'un animal = +Z. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+ */
+(function (global) {
+  'use strict';
+  if (global.KwFX_RESERVE) return;
+  var VERSION = '1.0', OR = 2.399963229728653;
+  function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function hach(n, g) { var x = Math.sin(n * 127.1 + (g || 0) * 311.7) * 43758.5453; return x - Math.floor(x); }
+  /* couleur d'un fruit selon sa maturité (0 vert, 1 mûr, au-delà trop mûr) : le dégradé de la fiche du Potager, en lumière linéaire */
+  function teinte(l, m) { if (!l || !l.length) return [1, 1, 1]; if (m <= l[0][0]) return l[0].slice(1); for (var i = 1; i < l.length; i++) if (m <= l[i][0]) { var a = l[i - 1], b = l[i], t = (m - a[0]) / (b[0] - a[0] || 1); return [1, 2, 3].map(function (k) { return a[k] + (b[k] - a[k]) * t; }); } return l[l.length - 1].slice(1); }
+  /* Des places pour n objets dans un ovale rx × rz : l'angle d'or les écarte, puis chacun descend jusqu'à toucher ce qui est dessous. Rien ne se traverse, et le tas grandit par le haut.
+   * o : { x, y, z, rx, rz, taille: [l, h, p], pose: 'couche' | 'debout', graine, creux (un bol : le bord est plus haut que le fond) } */
+  function disposer(n, o) {
+    var L = o.taille, r = (L[0] + L[2]) / 4, h = L[1] / 2, long = L[0] > L[2] * 1.7, res = [], g = o.graine || 1, rx = Math.max(1e-6, o.rx - r * .55), rz = Math.max(1e-6, o.rz - r * .55), tour = Math.max(1, Math.floor(Math.PI * o.rx * o.rz / (Math.PI * r * r) * .72));
+    for (var i = 0; i < n; i++) {
+      var j = i % tour, et = Math.floor(i / tour), u = Math.sqrt((j + .5) / Math.min(n, tour)) * (1 - et * .16), a = j * OR + g * 1.7 + et * 1.1, x = Math.cos(a) * u * rx, z = Math.sin(a) * u * rz, s = .92 + .16 * hach(i, g), y = h * s + (o.creux ? o.creux * u * u : 0), cap = long ? a * .5 + (hach(i, g + 3) - .5) * 1.4 : hach(i, g + 3) * 6.283, pente = 0;
+      for (var k = 0; k < res.length; k++) { var q = res[k], dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), m = (r * s + q.r) * (long ? .62 : .96); if (d < m) { var haut = q.y + (h * s + q.h) * Math.sqrt(1 - d * d / (m * m)); if (haut > y) { y = haut; pente = .12 + .25 * hach(i, g + 5); } } }
+      res.push({ x: x, y: y, z: z, s: s, r: r * s, h: h * s, cap: cap, penche: o.pose === 'couche' ? (hach(i, g + 7) - .5) * .2 + pente * .5 : (hach(i, g + 7) - .5) * .7 + pente, roule: o.pose === 'couche' ? (hach(i, g + 9) - .5) * .9 : (hach(i, g + 9) - .5) * .6 });
+    }
+    return res.map(function (q) { return { p: [(o.x || 0) + q.x, (o.y || 0) + q.y, (o.z || 0) + q.z], s: q.s, cap: q.cap, penche: q.penche, roule: q.roule }; });
+  }
+  function lire(o, url) {      // un .glb ; là où il n'est pas servi (artefact), le même en texte : <fichier>.glb.json
+    function analyser(b) { return new Promise(function (ok, ko) { new o.GLTFLoader().parse(b, '', ok, ko); }); }
+    function texte(j) { var b = atob(j.glb), n = b.length, t = new Uint8Array(n); for (var i = 0; i < n; i++) t[i] = b.charCodeAt(i); if (t[0] === 31 && t[1] === 139) return new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return t.buffer; }
+    function repli() { return fetch(url + '.json').then(function (r) { if (!r.ok) throw new Error('introuvable : ' + url); return r.json(); }).then(texte); }
+    return (lire.texte ? repli() : fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(function (b) { if (new DataView(b).getUint32(0, true) !== 0x46546C67) throw new Error(url); return b; }).catch(function () { return repli().then(function (b) { lire.texte = true; return b; }); })).then(analyser);
+  }
+  /* copie d'un modèle à os : chaque bête a son squelette, les formes et les images sont partagées */
+  function copier(src) { var d = src.clone(true), A = [], B = [], m = new Map(); src.traverse(function (x) { A.push(x); }); d.traverse(function (x) { B.push(x); }); A.forEach(function (x, i) { m.set(x, B[i]); }); A.forEach(function (x, i) { if (x.isSkinnedMesh) { var s = x.skeleton.clone(); s.bones = x.skeleton.bones.map(function (b) { return m.get(b); }); B[i].bind(s, x.bindMatrix); } }); return d; }
+
+  function creer(o) {
+    var T = o.THREE, C = o.catalogue || global.KwReserveCatalogue || { vivres: {}, animaux: {} }, base = o.base || 'reserve/', piecesC = {}, animauxC = {};
+    function piece(id) {
+      var I = C.vivres[id]; if (!I) return Promise.reject(new Error('la réserve n\'a pas : ' + id)); if (piecesC[id]) return piecesC[id];
+      return piecesC[id] = lire(o, base + I.fichier).then(function (g) {
+        var h = g.scene.getObjectByName('piece'), b = g.scene.getObjectByName('leger') || h, m0 = h.material, m = m0, geos = {};
+        if (I.vernis) { m = new T.MeshPhysicalMaterial({ map: m0.map, normalMap: m0.normalMap, vertexColors: true, roughness: m0.roughness, metalness: 0, side: m0.side, clearcoat: I.vernis, clearcoatRoughness: .16 }); m.normalScale.copy(m0.normalScale); } m.name = 'réserve ' + id; [m.map, m.normalMap].forEach(function (t) { if (t) t.anisotropy = 4; });
+        function socle(me) { me.updateWorldMatrix(true, false); var q = me.geometry.clone(); q.applyMatrix4(me.matrixWorld); return q; } var G = { h: socle(h), b: null }; G.b = b === h ? G.h : socle(b);
+        function geometrie(p) {
+          p = p || {}; var mur = I.couleurs ? Math.round(borne(p.mur == null ? (I.mur == null ? 1 : I.mur) : p.mur, 0, 1.4) * 14) / 14 : 0, k = (p.leger ? 'b' : 'h') + mur; if (geos[k]) return geos[k];
+          var s = G[p.leger ? 'b' : 'h'], q = new T.BufferGeometry(), c = s.attributes.color, n = c.count, t = teinte(I.couleurs, mur), A = new Float32Array(n * 3); ['position', 'normal', 'uv'].forEach(function (a) { q.setAttribute(a, s.attributes[a]); }); q.setIndex(s.index);
+          for (var i = 0; i < n; i++) { var pig = I.couleurs ? c.getW(i) : 0, v = [c.getX(i), c.getY(i), c.getZ(i)]; for (var a = 0; a < 3; a++) A[i * 3 + a] = v[a] * (1 - pig + pig * t[a]); } q.setAttribute('color', new T.BufferAttribute(A, 3)); s.computeBoundingSphere(); q.boundingSphere = s.boundingSphere; s.computeBoundingBox(); q.boundingBox = s.boundingBox; return geos[k] = q;
+        }
+        return { id: id, info: I, matiere: m, geometrie: geometrie, maille: function (p) { p = p || {}; var me = new T.Mesh(geometrie(p), m); me.castShadow = me.receiveShadow = true; me.name = id; if (p.echelle) me.scale.setScalar(p.echelle); return me; } };
+      });
+    }
+    function animal(id, p) {
+      p = p || {}; var I = C.animaux[id]; if (!I) return Promise.reject(new Error('la réserve n\'a pas : ' + id));
+      return (animauxC[id] = animauxC[id] || lire(o, base + I.fichier).then(function (g) {
+        g.scene.traverse(function (x) { if (!x.isMesh) return; x.frustumCulled = false; var m = x.material; if (m.name === 'plumes') { m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; } if (m.name === 'oeil') m.roughness = .1; }); return g;
+      })).then(function (g) {
+        var obj = copier(g.scene), niveau = p.niveau && I.niveaux.indexOf(p.niveau) >= 0 ? p.niveau : I.niveaux[0], M = new T.AnimationMixer(obj), actes = {}, joue = null, S = { id: id, info: I, objet: obj, melangeur: M };
+        obj.traverse(function (x) { if (x.isMesh) { var n = x; while (n && I.niveaux.indexOf(n.name) < 0) n = n.parent; x.visible = !n || n.name === niveau; x.castShadow = p.ombre !== false; x.receiveShadow = true; if (p.simple) x.material = simple(x.material); } }); obj.name = id;
+        g.animations.forEach(function (a) { actes[a.name] = M.clipAction(a); }); if (I.papillon) obj = S.objet = papillon(S, obj, I, p);
+        S.gestes = Object.keys(actes); S.geste = function (n, fondu) { var a = actes[n]; if (!a || a === joue) return S; a.reset().play(); if (joue) joue.crossFadeTo(a, fondu == null ? .3 : fondu, false); joue = a; S.actuel = n; if (n === 'battement' && I.battement) a.timeScale = I.battement * (p.rythme || 1); return S; };
+        var maj0 = S.maj; S.maj = function (dt) { if (maj0) maj0(dt); else M.update(dt); return S; }; S.pieds = function () { if (I._pieds == null) { var s = obj.scale.clone(), v = obj.position.clone(), r = obj.quaternion.clone(), pa = obj.parent; if (pa) pa.remove(obj); obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.set(1, 1, 1); obj.updateMatrixWorld(true); var b = new T.Box3(); obj.traverse(function (x) { if (x.isSkinnedMesh && x.visible) { x.skeleton.update(); x.computeBoundingBox(); b.union(x.boundingBox.clone().applyMatrix4(x.matrixWorld)); } }); I._pieds = b.min.y; obj.position.copy(v); obj.quaternion.copy(r); obj.scale.copy(s); if (pa) pa.add(obj); } return I._pieds; };      // hauteur des pattes sous le corps, dans la pose du moment
+        S.liberer = function () { M.stopAllAction(); if (obj.parent) obj.parent.remove(obj); }; S.geste(p.geste || (actes.battement ? 'battement' : S.gestes[0]), 0); S.maj((p.decalage || 0) + .001); return S;
+      });
+    }
+    /* un papillon : les deux ailes de chaque côté tournent autour du corps ; le vol est une suite de battements coupée de courts planés */
+    function papillon(S, obj, I, p) {
+      var G = new T.Group(), A = [], z = new T.Vector3(0, 0, 1), axe = new T.Vector3(), q = new T.Quaternion(), qp = new T.Quaternion(), t = 0; obj.scale.setScalar(.01); G.add(obj); G.name = obj.name; G.updateMatrixWorld(true); axe.copy(z);
+      obj.traverse(function (b) { var m = /^aile[12]_([DG])$/.exec(b.name); if (m) { b.parent.getWorldQuaternion(qp); A.push({ b: b, s: m[1] === 'G' ? 1 : -1, q0: b.quaternion.clone(), p: qp.clone(), i: qp.clone().invert(), r: /2/.test(b.name) ? .35 : 0 }); } });
+      S.maj = function (dt) { t += dt; var c = .5 + .5 * Math.sin(t * 1.7 + (p.decalage || 0) * 9), vol = c > .16 ? 1 : c / .16, f = t * I.battement * 6.283; A.forEach(function (a) { q.setFromAxisAngle(axe, a.s * (.28 + (.30 + .72 * Math.sin(f - a.r)) * vol)); a.b.quaternion.copy(a.i).multiply(q).multiply(a.p).multiply(a.q0); }); return S; }; return G;
+    }
+    /* scènes sans lumière (les cartes de l'île) : la même image, posée sur une matière qui n'attend pas de lampe */
+    var sans = new Map(); function simple(m) { if (Array.isArray(m)) return m.map(simple); if (!sans.has(m)) sans.set(m, new T.MeshBasicMaterial({ name: m.name, map: m.map, color: m.color, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors })); return sans.get(m); }
+    /* La cour d'une kaz (labo des kaz, faite dans Blender ou par KwFX_KAZ) : ses bêtes de fortune, nommées anim_oiseau, anim_poule_0.., anim_papillon_0.., cèdent la place aux vraies, à leur vraie taille.
+     * Les noeuds continuent d'être déplacés par la page ; leur avant est +X. o2 : { poule: i => 'marche' } impose un geste. Rend { maj(dt), betes }. */
+    function habiller(racine, o2) {
+      o2 = o2 || {}; var H = { betes: [], maj: function (dt) { H.t += dt; H.betes.forEach(function (b) { if (!b.noeud.visible) return; if (b.poule != null) { var g = o2.poule && o2.poule(b.poule), c = (H.t * .11 + b.poule * .37) % 1; b.a.geste(g || (c < .42 ? 'picorer' : c < .55 ? 'gratter' : 'debout'), .35); } else if (b.plane) b.a.geste(Math.sin(H.t * .6) > .35 ? 'plane' : 'battement', .5); b.a.maj(dt); }); }, t: 0 }, l = [], PAP = ['papillon-pature', 'eurema', 'monarque-africain'];
+      racine.traverse(function (n) { var m = /^anim_(oiseau|poule|papillon)(?:_(\d+))?$/.exec(n.name); if (m && !n.userData.reserve) l.push([n, m[1], +(m[2] || 0)]); });
+      return Promise.all(l.map(function (q) { var n = q[0], id = q[1] === 'oiseau' ? 'paille-en-queue' : q[1] === 'poule' ? 'poule-pei' : PAP[q[2] % 3]; n.userData.reserve = id; return animal(id, { decalage: q[2] * 1.3 + .4, geste: q[1] === 'poule' ? 'debout' : undefined }).then(function (a) {
+        var b0 = null; if (q[1] === 'poule') { n.updateWorldMatrix(true, true); var inv = new T.Matrix4().copy(n.matrixWorld).invert(); b0 = new T.Box3(); n.traverse(function (x) { if (x.isMesh) { x.geometry.computeBoundingBox(); b0.union(x.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, x.matrixWorld))); } }); }
+        n.children.forEach(function (c) { c.visible = false; }); if (n.isMesh) { n.geometry = new T.BufferGeometry(); n.castShadow = false; } var g = new T.Group(), k = new T.Vector3(); g.add(a.objet); g.rotation.y = Math.PI / 2; n.updateWorldMatrix(true, false); n.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), k); g.scale.setScalar((q[1] === 'papillon' ? 1.6 : 1) / (k.x || 1)); g.position.y = b0 ? b0.min.y - a.pieds() * g.scale.y : 0; n.add(g);
+        H.betes.push({ noeud: n, a: a, poule: q[1] === 'poule' ? q[2] : null, plane: q[1] === 'oiseau' }); }); })).then(function () { return H; });
+    }
+    return { piece: piece, animal: animal, habiller: habiller, pieces: function () { return Object.keys(C.vivres); }, animaux: function () { return Object.keys(C.animaux); }, info: function (id) { return C.vivres[id] || C.animaux[id] || null; }, simple: simple };
+  }
+  var REGLES = ['Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
+  global.KwFX_RESERVE = { VERSION: VERSION, creer: creer, disposer: disposer, teinte: teinte, regles: REGLES };
+  if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter({ sujet: 'reserve', version: VERSION, moduleNom: 'kwelafe-fx-reserve.js', titre: 'La réserve péi : les mêmes objets partout', resume: 'Les fruits, légumes, graines et animaux communs à tous les labos et bientôt à tous les jeux, recopiés des modèles Blender du Directeur, à leur vraie taille.', regles: REGLES, limites: ['Les modèles n\'ont pas de dedans : pour couper un fruit, KwFX_CUISSON.', 'Tailles des compagnons (bibasse, cacao, raisin, thé, ylang, houblon...) en repères, à faire relire.', 'Mesuré dans Chromium (rendu logiciel) seulement.'] }, global.KwFX_RESERVE); } catch (e) { /* iakwfx absent */ } }
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_RESERVE;
+})(typeof window !== 'undefined' ? window : globalThis);

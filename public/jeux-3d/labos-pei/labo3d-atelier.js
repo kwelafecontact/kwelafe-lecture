@@ -102,7 +102,7 @@ if(lieu){
     if(lieu[0]==='salazie'||lieu[0]==='cacao'){
       for(var j=0;j<5;j++){var xx=x-SP/2+.6+j*SP/5;box(.1,2.4,.1,pierre,xx,.65,-4.4);if(lieu[0]==='salazie')box(SP/5,.06,.12,bois2,xx+.4,1.8,-4.4);
       for(var k=0;k<6;k++){var leaf=new T.Mesh(new T.SphereGeometry(.42,9,6),poste);leaf.position.set(xx+Math.sin(k*2)*.45,1.4+Math.cos(k)*.35,-4.4+Math.sin(k)*.35);leaf.scale.set(1,.25,.75);leaf.rotation.z=k*.6;sc.add(leaf)}
-      if(lieu[0]==='cacao'){var pod=new T.Mesh(new T.SphereGeometry(.22,12,8),M(0xa97b38));pod.scale.set(.65,1.5,.65);pod.position.set(xx+.1,.63,-4.2);sc.add(pod)}}
+      if(lieu[0]==='cacao'){(function(px,cj){Promise.resolve().then(function(){K.vivre('cacao',{x:px,y:.2,z:-4.15,e:4,renverse:1,cap:cj})})})(xx+.12,j*2.4)}}
       continue;
     }
     if(outdoor){
@@ -246,7 +246,54 @@ K.four=function(x,z){var g=new T.Group();g.position.set(x,0,z);sc.add(g);
 K.sechoir=function(x,z,l,n){l=l||3.2;n=n||3;var g=new T.Group();g.position.set(x,0,z);sc.add(g);
   var bois2=M(0x7a5230,{r:.9});[-1,1].forEach(function(s){g.add(L3.boite(.12,2.6,.12,bois2,s*l/2,1.3,0))});
   for(var i=0;i<n;i++)g.add(L3.boite(l,.06,1.1,M(0xd8b878,{r:.9}),0,.5+i*.7,0));return{g:g,l:l,n:n}};
-K.morceaux=function(o){var geo={cube:new T.BoxGeometry(1,1,1),sphere:new T.SphereGeometry(1,12,10),disc:new T.CylinderGeometry(1,1,.3,20),stick:new T.CylinderGeometry(.25,.25,2,10)}[o.geo||'cube'];
+/* ---------- la réserve péi : les fruits, les légumes et les bêtes communs à tous les labos (jeux/commun/reserve/) ---------- */
+var E10=10,VL=(window.KwVivresLabos||{})[nom]||{};
+function reserve(){return L3.reserve||(L3.reserve=(function(){
+  function script(s){return new Promise(function(ok,ko){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=function(){e.remove();ko(new Error(s))};document.head.appendChild(e)})}
+  var base='../commun/reserve/';
+  return script(base+'catalogue.js').catch(function(){base='commun/reserve/';return script(base+'catalogue.js')}).then(function(){return window.KwFX_RESERVE?0:script('kwelafe-fx-reserve.js')}).then(function(){return import('../commun/GLTFLoader.js').catch(function(){return import('./commun/GLTFLoader.js')})}).then(function(m){return KwFX_RESERVE.creer({THREE:T,GLTFLoader:m.GLTFLoader,base:base})})})())}
+function rate(e){if(window.console)console.warn('Labos péi, réserve :',e&&e.message)}
+var eul=new T.Euler(0,0,0,'YXZ');
+function lin(c){return new T.Color().setRGB(c[0]/255,c[1]/255,c[2]/255,T.SRGBColorSpace)}
+function teindre(m,rgb,ref){var a=lin(rgb),b=lin(ref);m.color.setRGB(Math.min(1.25,a.r/b.r),Math.min(1.25,a.g/b.g),Math.min(1.25,a.b/b.b))}
+/* un seul objet, posé à la hauteur y : K.vivre('ananas',{x:..,y:..,z:..,e:10,mur:.8,cap:..,penche:..,couche:1,dans:groupe}) */
+K.vivre=function(id,o){o=o||{};var g=new T.Group(),mur=o.mur,pc=null,me=null,col=o.t?lin(o.t):null;g.position.set(o.x||0,o.y||0,o.z||0);(o.dans||sc).add(g);
+  var s={g:g,mur:function(m){m=Math.round(m*14)/14;if(m===mur)return;mur=m;if(me)me.geometry=pc.geometrie({mur:mur})},teint:function(a){col=col||new T.Color();col.copy(a);if(me)me.material.color.copy(col)}};
+  reserve().then(function(R){return R.piece(id)}).then(function(p){var e=o.e||E10,d=p.info.taille;pc=p;me=new T.Mesh(p.geometrie({mur:mur}),p.matiere.clone());if(col)me.material.color.copy(col);me.castShadow=me.receiveShadow=true;me.scale.setScalar(e);var h=o.couche?Math.min(d[0],d[2]):o.renverse?d[0]:d[1];
+    eul.set(o.couche?Math.PI/2:o.roule||0,o.cap||0,o.renverse?Math.PI/2:o.penche||0);me.quaternion.setFromEuler(eul);if(!o.pend)me.position.y=h/2*e;else me.position.y=-d[1]/2*e;g.add(me);s.maille=me;if(o.pret)o.pret(s)}).catch(rate);return s};
+/* une bête : K.bete('capucin'…) passe par K.vivre pour un poisson posé ; ici les animaux qui bougent */
+K.bete=function(id,o){var g=new T.Group();g.position.set(o.x,o.y||0,o.z||0);g.rotation.y=o.cap||0;g.scale.setScalar(o.e||E10);sc.add(g);var a=null,der=0;reserve().then(function(R){return R.animal(id,{geste:o.geste,niveau:o.niveau})}).then(function(b){a=b;g.add(b.objet)}).catch(rate);K.ticks.push({tick:function(t){if(a){a.maj(Math.min(.1,Math.max(0,t-der)));}der=t}});return g};
+/* une branche chargée, à la place d'un arbre de boules : bois, feuilles à l'angle d'or, fruits pendus. set(combien 0..1, maturité 0..1) */
+K.branche=function(o){var g=new T.Group();g.position.set(o.x,o.y||.05,o.z||0);sc.add(g);var bois=M(o.bois||0x6b4e34,{r:.95}),OR=2.39996,noeuds=[],axe=[[0,0,0],[.10,.7,.02],[-.05,1.35,.05],[.12,1.95,0],[.3,2.45,-.05]];g.add(L3.tube(axe,.075,bois,30));
+  var tr=[[.55,.95,.15,1.0],[-.75,1.15,.2,1.15],[.85,1.55,-.1,1.1],[-.6,1.8,-.15,.95],[.2,2.3,.25,.7],[-.25,2.05,.35,.75]];
+  tr.forEach(function(q,i){var y0=.55+i*.32,b=[[.04,y0,.02],[q[0]*.5,y0+.32,q[2]*.6],[q[0]*q[3],q[1]+.35,q[2]]];g.add(L3.tube(b,.036,bois,14));for(var k=0;k<=5;k++){var u=.3+k*.14,A=b[0],B=b[1],C=b[2],w=1-u;noeuds.push([w*w*A[0]+2*w*u*B[0]+u*u*C[0],w*w*A[1]+2*w*u*B[1]+u*u*C[1],w*w*A[2]+2*w*u*B[2]+u*u*C[2],Math.atan2(q[2],q[0]),i,k])}});
+  var fruits=null,pc=null,N=o.n||14,etat=[1,1],s={g:g,set:function(q,m){m=Math.round(m*14)/14;etat=[q,m];if(!fruits)return;fruits.count=Math.max(1,Math.round(N*clamp(q,0,1)));fruits.geometry=pc.geometrie({mur:m})}};
+  reserve().then(function(R){return Promise.all([R.piece(o.feuille),R.piece(o.fruit)])}).then(function(p){var F=p[0],mx=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),v=new T.Vector3(),dir=new T.Vector3(),haut=new T.Vector3(),x=new T.Vector3(),r=L3.graine(61),nf=o.nf||4,ef=o.ef||E10,L=noeuds.length*nf,me=new T.InstancedMesh(F.geometrie({leger:true}),F.matiere,L),d=F.info.taille,lg=Math.max(d[1],d[2]);
+    noeuds.forEach(function(n,i){for(var j=0;j<nf;j++){var a=(i*nf+j)*OR,inc=.15+.75*r();dir.set(Math.cos(a),inc-.35,Math.sin(a)).normalize();haut.set(0,1,0);x.crossVectors(dir,haut).normalize();haut.crossVectors(x,dir);
+        /* une feuille faite pour la réserve pousse vers -Z, une feuille du Potager vers +Y */
+        if(o.axe==='y')mx.makeBasis(x,dir,haut.clone().negate());else mx.makeBasis(x,haut,dir.clone().negate());q.setFromRotationMatrix(mx);var k=ef*(.72+.4*r());v.set(n[0],n[1],n[2]).addScaledVector(dir,lg*k*.5);mx.compose(v,q,new T.Vector3(k,k,k));me.setMatrixAt(i*nf+j,mx)}});
+    me.castShadow=me.receiveShadow=true;me.frustumCulled=false;g.add(me);pc=p[1];var e=o.e||E10,h=pc.info.taille[1]*e;fruits=new T.InstancedMesh(pc.geometrie({mur:1}),pc.matiere,N);
+    for(var i=0;i<N;i++){var n=noeuds[(i*(o.pasF||7)+4)%noeuds.length],a=i*OR,ec=.09+.10*r();q2.setFromEuler(eul.set((r()-.5)*.35,a,(r()-.5)*.35));var k=e*(.9+.2*r());v.set(n[0]+Math.cos(a)*ec*1.6,n[1]-h*.5-.03,n[2]+Math.sin(a)*ec*1.6+.08);mx.compose(v,q2,new T.Vector3(k,k,k));fruits.setMatrixAt(i,mx)}
+    fruits.castShadow=true;fruits.frustumCulled=false;g.add(fruits);s.set(etat[0],etat[1])}).catch(rate);return s};
+/* un tas de vraies pièces : même contrat que K.morceaux (mesh, set(combien, couleur, grossissement)) */
+function tas(o,V){if(V.y==null)V=Object.assign({},V,{y:o.y||0});var g=new T.Group(),L=[],etat=[0,null,1],cl='',mur=V.mur;sc.add(g);
+  var s={mesh:g,vivre:true,mur:function(m){m=Math.round(m*14)/14;if(m===mur)return;mur=m;L.forEach(function(q){q.me.geometry=q.p.geometrie({mur:m,leger:q.leger})})},set:function(n,rgb,k){etat=[n,rgb||etat[1],k||1];poser()}};
+  function poser(){if(!L.length)return;var c=V.c||etat[1];if(V.t&&c)L.forEach(function(q){teindre(q.me.material,c,V.t)});var N=V.n,n=Math.round(clamp(etat[0]/o.n,0,1)*N),k=etat[2],cle=n+'|'+k;if(etat[0]>0&&!n)n=1;if(cle===cl)return;cl=cle;var e=(V.e||E10)*k,big=[0,0,0],ps;
+    L.forEach(function(q){q.p.info.taille.forEach(function(x,i){big[i]=Math.max(big[i],x)})});var ta=big.map(function(x){return x*e}),X=(o.x||0)+(V.x||0),Z=(o.z||0)+(V.z||0),rx=V.rx||o.rx,rz=V.rz||o.rz,mx=new T.Matrix4(),q4=new T.Quaternion(),v=new T.Vector3(),vs=new T.Vector3();
+    if(V.libre){var rg=L3.graine(o.seed||7);ps=[];for(var i=0;i<N;i++){var a=rg()*6.283,r=Math.sqrt(rg()),z0=rg()*6;rg();ps.push({p:[X+Math.cos(a)*r*o.rx,(o.y||0)+rg()*(o.eps||.06),Z+Math.sin(a)*r*o.rz],s:1,cap:z0,penche:0,roule:0})}}
+    else if(V.range){ps=[];var ep=Math.min(ta[1],ta[2])*1.04,pl=Math.max(1,Math.floor(rz*2/Math.max(ep,ta[2]*.62)));for(var i=0;i<N;i++){var j=i%pl,et=Math.floor(i/pl),h1=Math.sin(i*12.9898)*43758.5453,h2=h1-Math.floor(h1);ps.push({p:[X+(h2-.5)*rx*.5,V.y+ta[1]/2+et*ta[1]*.86,Z-rz+(j+.5+(et%2)*.5)*rz*2/(pl+.5)],s:.95+.1*h2,cap:(h2-.5)*.16+(i%2?Math.PI:0),penche:0,roule:(h2-.5)*.6})}}
+    else if(V.bord){ps=[];for(var i=0;i<N;i++){var a=i*2.39996,u=(i+.5)/N;ps.push({p:[X+Math.cos(a)*rx,V.y+u*V.haut,Z+Math.sin(a)*rz],s:1,cap:Math.PI/2-a+(i%5-2)*.12,penche:(i%7-3)*.2,roule:i})}}
+    else if(V.plat||!V.debout&&!V.couche&&!V.creux&&!V.etages&&!V.serre&&N*Math.pow((ta[0]+ta[2])/4,2)<rx*rz*.74){      /* assez de place : tout à plat, on écarte jusqu'à ce que rien ne se touche */
+      var ra=(ta[0]+ta[2])/4,ax=Math.max(.001,rx-ra*.6),az=Math.max(.001,rz-ra*.6);ps=[];for(var i=0;i<N;i++){var a=i*2.39996+(o.seed||3),r=Math.sqrt((i+.5)/N);ps.push({x:Math.cos(a)*r*ax,z:Math.sin(a)*r*az})}
+      for(var it=0;it<60;it++)for(var i=0;i<N;i++)for(var j=0;j<i;j++){var A=ps[i],B=ps[j],dx=A.x-B.x,dz=A.z-B.z,d=Math.hypot(dx,dz)||1e-4,m=ra*2.02;if(d<m){var w=(m-d)/d*.5;A.x=clamp(A.x+dx*w,-ax,ax);A.z=clamp(A.z+dz*w,-az,az);B.x=clamp(B.x-dx*w,-ax,ax);B.z=clamp(B.z-dz*w,-az,az)}}
+      var rq=L3.graine((o.seed||3)*7+1);ps=ps.map(function(q){return{p:[X+q.x,V.y+ta[1]/2,Z+q.z],s:.93+.12*rq(),cap:rq()*6.283,penche:0,roule:0}})}
+    else{var serre=function(x,i){return i===1?x:x*(V.serre||1)},E=V.etages||[0],par=Math.ceil(N/E.length);ps=[];E.forEach(function(dy,i){KwFX_RESERVE.disposer(par,{x:X,y:V.y+dy,z:Z,rx:rx,rz:rz,taille:V.couche?[ta[0],Math.min(ta[0],ta[2]),Math.max(ta[1],ta[2])].map(serre):ta.map(serre),pose:V.debout?'debout':L[0].p.info.pose||'debout',graine:(o.seed||3)%17+i*3,creux:V.creux?.42:0}).forEach(function(q,j){q.o=j*E.length+i;ps.push(q)})});ps.sort(function(a,b){return a.o-b.o})}
+    if(V.haut&&!V.bord)ps.forEach(function(q,i){q.p[1]=V.y+ta[1]/2+(i+.5)/N*V.haut});
+    L.forEach(function(q){q.i=0});for(var i=0;i<N;i++){var q=L[i%L.length],b=ps[i];if(!b||i>=n)vs.set(0,0,0);else vs.setScalar(e*b.s);if(b){eul.set(b.roule||0,b.cap||0,b.penche||0);if(V.couche)eul.set(Math.PI/2+(b.penche||0)*.4,b.cap||0,0);if(V.debout&&L[0].p.info.pose==='couche')eul.set(0,b.cap||0,Math.PI/2-.14+(b.penche||0)*.1);q4.setFromEuler(eul);v.set(b.p[0],b.p[1],b.p[2])}mx.compose(v,q4,vs);q.me.setMatrixAt(q.i++,mx)}L.forEach(function(q){q.me.instanceMatrix.needsUpdate=true})}
+  reserve().then(function(R){return Promise.all(V.v.map(function(i){return R.piece(i)}))}).then(function(ps){ps.forEach(function(p){var par=Math.ceil(V.n/ps.length),leger=par*p.info.tri[0]>70000,me=new T.InstancedMesh(p.geometrie({mur:mur,leger:leger}),V.t?p.matiere.clone():p.matiere,par);me.castShadow=me.receiveShadow=true;me.frustumCulled=false;g.add(me);L.push({p:p,me:me,leger:leger,i:0})});poser()}).catch(rate);
+  return s}
+K.morceaux=function(o){if(VL[o.seed]){var tv=tas(o,VL[o.seed]);if(o.geste)K.geste(tv.mesh,o.geste[0],o.geste[1],o.geste[2],o.geste[3]);return tv}
+  var geo={cube:new T.BoxGeometry(1,1,1),sphere:new T.SphereGeometry(1,12,10),disc:new T.CylinderGeometry(1,1,.3,20),stick:new T.CylinderGeometry(.25,.25,2,10)}[o.geo||'cube'];
   var special={
     samoussas:{7:'triangle',9:'triangle',11:'triangle',41:'triangle'},
     bouchons:{9:'bouchon',11:'bouchon',301:'bouchon'},
