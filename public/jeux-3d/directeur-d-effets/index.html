@@ -2032,6 +2032,7 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
     <button class="b or" id="p3Hasard" type="button">Au hasard</button>
     <button class="b bl" id="p3Fleurs" type="button" aria-pressed="false">Fleurs</button>
     <button class="b bl" id="p3Paysage" type="button">Paysage</button>
+    <button class="b bl" id="p3Loin" type="button">Beaucoup de pieds</button>
     <button class="b ko" id="p3Vent" type="button">Coup de vent</button>
   </div>
   <p id="p3Etat" class="note" style="margin:0 0 8px" aria-live="polite"></p>
@@ -14561,6 +14562,7 @@ document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.tar
   const vivante = () => { const d = doc(); return !!(d && d.defaultView.KwPlantesLabo && d.defaultView.KwPlantesLabo.actif); };
   document.getElementById('p3Fleurs').addEventListener('click', e => { if (vivante()) { ctl('bFruit').click(); etat.textContent = 'Gros plan sur une fleur ou un fruit, s\'il y en a ce mois-ci.'; return; } const f = ctl('fl'); if (!f) return; f.checked = !f.checked; decl(f, 'change'); e.currentTarget.setAttribute('aria-pressed', String(f.checked)); e.currentTarget.classList.toggle('on', f.checked); });
   document.getElementById('p3Paysage').addEventListener('click', () => { const b = ctl('b2'); if (b) { b.click(); etat.textContent = 'Paysage par secteurs : marche dedans et regarde les niveaux de détail.'; } });
+  document.getElementById('p3Loin').addEventListener('click', () => { const b = ctl('bForet'); if (!vivante() || !b || ctl('rLoin').style.display === 'none') { etat.textContent = 'Choisis d\'abord un arbre ou un arbuste vivant, comme le letchi ou le flamboyant.'; return; } b.click(); etat.textContent = 'Je photographie la plante sous 64 angles, puis j\'en pose plusieurs centaines autour d\'elle, en version très légère.'; });
   document.getElementById('p3Vent').addEventListener('click', () => { if (vivante()) { ctl('bVent').click(); etat.textContent = 'Coup de vent : les feuilles arrachées sont comptées dans le labo.'; return; } const v = ctl('vent'); if (!v) return; const avant = v.value; v.value = 1.8; decl(v, 'input'); etat.textContent = 'Le vent se lève…'; setTimeout(() => { v.value = avant; decl(v, 'input'); etat.textContent = 'Le vent retombe.'; }, 3500); });
 })();
 
