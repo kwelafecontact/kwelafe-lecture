@@ -3,15 +3,20 @@
  *   await I.choisir('guepe-jaune', { forme: 'bouteille' }); I.aller(60); I.maj(dt); I.dessiner(dt);
  * Unité : le centimètre. Pièces modelées dans Blender (outils/ecosysteme-blender/nids_insectes.py), une scène à part : rien n'est ajouté aux décors des oiseaux. */
 import { creer } from '../bestiaire-labo/kwelafe-bestiaire.js';
-export const ORDRE = ['guepe-jaune', 'guepe-maconne', 'abeille', 'mouche-charbon', 'mante-brune'];
+import { nidsTerre } from './terre3d.js';
+export const ORDRE = ['guepe-jaune', 'guepe-maconne', 'abeille', 'mouche-charbon', 'mante-brune', 'fourmi-feu', 'grillon'];
 const TAU = Math.PI * 2, OR = 2.399963, borne = (x, a, b) => Math.max(a, Math.min(b, x)), doux = t => (t = borne(t, 0, 1), t * t * (3 - 2 * t)), mel = (a, b, t) => a + (b - a) * t;
 export function nidsInsectes({ THREE, GLTFLoader, renderer, E, cam, qualite, ciel }) {
   const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1), _m = new M4(), _p = new V3(), _q = new Q4(), _s = new V3(), _a = new V3(), _b = new V3(), _c = new V3(), COL = new THREE.Color();
   const scene = new THREE.Scene(), G = new THREE.Group(); scene.add(G); const hemi = new THREE.HemisphereLight(0xfff4e2, 0xe8b98a, 1.5), sol = new THREE.Mesh(new THREE.CircleGeometry(3000, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5c6b3c, roughness: 1 })); sol.receiveShadow = true;
   const etat = { id: null, N: null, jour: 0, vu: -1, A: null, dedans: false, devant: 3, bestioles: [], jeton: 0, cible: new V3(), vue: null }; let P = null, RC = null, lots = {}, K = null, temps = 0, porteeV = 0;
-  async function charger() {
-    if (P) return P; const g = await new GLTFLoader().loadAsync(new URL('modeles/nids-insectes.glb', import.meta.url).href), p = {}; g.scene.updateMatrixWorld(true);
-    g.scene.traverse(o => { if (!o.isMesh) return; const h = o.parent && o.parent !== g.scene && !/^(Scene)?$/.test(o.parent.name) ? o.parent.name : o.name; o.material.side = o.material.side; if (o.material.map) o.material.map.anisotropy = 8; (p[h] = p[h] || []).push({ geometry: o.geometry, material: o.material }); }); return P = p;
+  const charge = {};
+  async function charger(terre) {
+    if (!charge.nids) charge.nids = lire('nids-insectes.glb'); if (terre && !charge.terre) charge.terre = lire('nids-terre.glb'); const p = await charge.nids; if (terre) Object.assign(p, await charge.terre); return P = p;
+  }
+  async function lire(nom) {
+    const g = await new GLTFLoader().loadAsync(new URL('modeles/' + nom, import.meta.url).href), p = {}; g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o => { if (!o.isMesh) return; const h = o.parent && o.parent !== g.scene && !/^(Scene)?$/.test(o.parent.name) ? o.parent.name : o.name; o.material.side = o.material.side; if (o.material.map) o.material.map.anisotropy = 8; (p[h] = p[h] || []).push({ geometry: o.geometry, material: o.material }); }); return p;
   }
   /* la roche est plaquée selon les trois axes, dans le shader : rien ne s'étire sur les côtés de la fente */
   function roche(m) {
@@ -27,13 +32,13 @@ export function nidsInsectes({ THREE, GLTFLoader, renderer, E, cam, qualite, cie
     o = o || {}; const l = P[nom].map(x => { const m = new THREE.InstancedMesh(x.geometry, o.mat ? o.mat(x.material) : x.material, n); m.castShadow = o.ombre !== false; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; G.add(m); return m; });
     return lots[cle] = { l, n: 0, max: n, vide() { this.n = 0; }, met(m, c) { if (this.n >= n) return; for (const x of l) { x.setMatrixAt(this.n, m); if (c) x.setColorAt(this.n, c); } this.n++; }, fini() { for (const x of l) { x.count = this.n; x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; } } };
   }
-  const compose = (p, q, sx, sy, sz) => _m.compose(p, q, _s.set(sx, sy == null ? sx : sy, sz == null ? sx : sz)), vider = () => { for (const k in lots) lots[k].vide(); }, finir = () => { for (const k in lots) lots[k].fini(); };
+  const compose = (p, q, sx, sy, sz) => _m.compose(p, q, _s.set(sx, sy == null ? sx : sy, sz == null ? sx : sz)), vider = () => { for (const k in lots) if (!lots[k].fixe) lots[k].vide(); }, finir = () => { for (const k in lots) if (!lots[k].fixe) lots[k].fini(); };
   const alea = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   /* ---------------------------------------------------------------- un insecte au travail : posé sur une surface donnée par le nid, ou en vol */
   class Bete {
     constructor(id, i, o) {
-      o = o || {}; const b = this.b = creer(id, { graine: 3 + i * 7, niveau: i < 4 && qualite > 0 ? 'haut' : 'moyen', echelle: o.echelle || 1 }); this.i = i; this.k = o.echelle || 1; this.L = b.spec.L.v * this.k; this.s = new V3(); this.n = new V3(0, 1, 0); this.av = new V3(1, 0, 0); this.c = new V3(); this.t = i * 1.7; this.vol = false; this.surface = o.surface; this.h = .3 * this.L; this.pret = false; this.o = o;
+      o = o || {}; const b = this.b = creer(id, { sexe: o.sexe, graine: 3 + i * 7, niveau: i < 4 && qualite > 0 ? 'haut' : 'moyen', echelle: o.echelle || 1 }); this.i = i; this.k = o.echelle || 1; this.L = b.spec.L.v * this.k; this.s = new V3(); this.n = new V3(0, 1, 0); this.av = new V3(1, 0, 0); this.c = new V3(); this.t = i * 1.7; this.vol = false; this.surface = o.surface; this.h = .3 * this.L; this.pret = false; this.o = o;
       b.vie = this; b.objet.visible = false; b.fVol = 0; b.auSol = true; b.etat = 'pose'; b.vMarche = o.marche || 3; b.contact = (p, n) => { const h = this.surface(p); p.copy(h.p); n.copy(h.n); return true; }; b.tete = { x: 0, y: 0, z: 0 }; G.add(b.objet); this.it = null; this.fait = null;
       b.pret.then(M => { this.h = M ? M.hauteur * this.k : this.h; if (M && o.sansAile) for (const w of M.ailes) w.a.o.scale.setScalar(.001); b.objet.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); this.pret = true; });
     }
@@ -260,19 +265,19 @@ export function nidsInsectes({ THREE, GLTFLoader, renderer, E, cam, qualite, cie
   }
 
   /* ---------------------------------------------------------------- la scène, la lumière, le temps */
-  const FAIRE = { 'guepe-jaune': guepe, abeille, 'mouche-charbon': charbon, 'mante-brune': mante, 'guepe-maconne': maconne };
+  const FAIRE = { 'guepe-jaune': guepe, abeille, 'mouche-charbon': charbon, 'mante-brune': mante, 'guepe-maconne': maconne, ...nidsTerre({ THREE, G, etat, qualite, lot, get lots() { return lots; }, objet, matiere, Bete, vider, finir, compose, alea, mel, doux, borne, OR, pieces: () => P }) }, DANS_TERRE = ['fourmi-feu', 'grillon'];
   function vide() { etat.bestioles.forEach(b => b.liberer()); etat.bestioles = []; for (const k in lots) lots[k].l.forEach(m => m.dispose()); lots = {}; G.clear(); if (RC) { RC.liberer(); RC = null; } K = null; renderer.localClippingEnabled = false; }
   function eclairer() {
     scene.remove(sol); hemi.intensity = K.lumiere || 3.2; scene.add(hemi); porteeV = 0; const y = K.sol != null ? K.sol : -120; sol.position.y = y; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; scene.add(sol);
     if (window.KwFX_CHAINE && KwFX_CHAINE.voulu()) RC = KwFX_CHAINE.creer({ THREE, renderer, scene, camera: cam, Sky: ciel.Sky, SunLight: ciel.SunLight, cascades: { portee: 160 }, heure: K.heure, profil: new URLSearchParams(location.search).get('profil') || undefined, lumieres: [], sol: { objet: sol, nom: 'litiere', taille: 6000, maille: 16, teinte: [.80, .92, .62] }, brume: [700, 2800], nuages: .3, exposition: K.exposition, environnementForce: .20, image: { aoRayon: .9, ouverture: 1.1, flouMax: 10, flou: 1, rayons: 0 } }); if (RC && RC.plateau && RC.plateau.sol) RC.plateau.sol.position.y = y; if (!RC) { scene.background = new THREE.Color(0xbfd9ea); const s = new THREE.DirectionalLight(0xfff1d8, 3); s.position.set(30, 60, 50); G.add(s); }
   }
-  async function choisir(id, o) { o = o || {}; const j = ++etat.jeton; await charger(); if (j !== etat.jeton) return false; vide(); etat.id = id; etat.forme = o.forme; etat.dedans = false; etat.devant = o.devant == null ? 3 : o.devant; etat.N = E.nidInsecte(id).batir({ forme: o.forme }); etat.vu = -1; etat.A = etat.N.a(o.jour || 0); K = FAIRE[id](etat.N); etat.vue = K; eclairer(); aller(o.jour || 0); return true; }
-  function aller(t) { if (!K) return; etat.jour = borne(t, 0, etat.N.duree); const pas = etat.id === 'mante-brune' ? (etat.jour < 1 ? .004 : .05) : etat.id === 'mouche-charbon' ? .04 : etat.id === 'guepe-maconne' ? .008 : .12; if (Math.abs(etat.jour - etat.vu) < pas && etat.jour < etat.N.duree) return; const saut = Math.abs(etat.jour - etat.vu) > (etat.id === 'guepe-maconne' ? .35 : 2); etat.vu = etat.jour; etat.A = etat.N.a(etat.jour); K.montrer(etat.A); if (etat.id === 'mante-brune' && etat.bestioles.length && !!etat.bestioles[0].mere !== etat.jour < .7) equipe(0); equipe(K.combien(etat.A)); if (saut || etat.jour < etat.N.duree) K.resserrer(saut); }
+  async function choisir(id, o) { o = o || {}; const j = ++etat.jeton; await charger(DANS_TERRE.includes(id)); if (j !== etat.jeton) return false; vide(); etat.id = id; etat.forme = o.forme; etat.dedans = false; etat.devant = o.devant == null ? 3 : o.devant; etat.N = E.nidInsecte(id).batir({ forme: o.forme }); etat.vu = -1; etat.A = etat.N.a(o.jour || 0); K = FAIRE[id](etat.N); etat.vue = K; eclairer(); aller(o.jour || 0); return true; }
+  function aller(t) { if (!K) return; etat.jour = borne(t, 0, etat.N.duree); const pas = etat.id === 'mante-brune' ? (etat.jour < 1 ? .004 : .05) : etat.id === 'mouche-charbon' ? .04 : etat.id === 'guepe-maconne' ? .008 : etat.id === 'grillon' ? .004 : etat.id === 'fourmi-feu' ? (etat.jour < 2 ? .01 : .12) : .12; if (Math.abs(etat.jour - etat.vu) < pas && etat.jour < etat.N.duree) return; const saut = Math.abs(etat.jour - etat.vu) > (etat.id === 'guepe-maconne' || etat.id === 'grillon' ? .35 : 2); etat.vu = etat.jour; etat.A = etat.N.a(etat.jour); K.montrer(etat.A); if (etat.id === 'mante-brune' && etat.bestioles.length && !!etat.bestioles[0].mere !== etat.jour < .7) equipe(0); equipe(K.combien(etat.A)); if (saut || etat.jour < etat.N.duree) K.resserrer(saut); }
   function dedans(oui) { etat.dedans = !!oui; K.dedans(etat.dedans); K.montrer(etat.A); }
   function rayon(n) { etat.devant = n; K.montrer(etat.A); K.resserrer(); }
   /* chacune garde sa place : deux insectes posés trop près s'écartent doucement */
   function ecarter(dt) { if (!K.foule) return; const l = etat.bestioles; for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) { const a = l[i], b = l[j]; if (a.vol || b.vol) continue; _a.copy(a.s).sub(b.s); const d = _a.length() || 1e-3, m = a.L * .85; if (d > m) continue; _a.multiplyScalar(Math.min(.06, (m - d) * 1.6 * dt) / d); for (const [w, k] of [[a, 1], [b, -1]]) { w.s.addScaledVector(_a, k); const h = w.surface(w.s); w.s.copy(h.p); } } }
   function maj(dt) { if (!K) return; temps += dt; ecarter(dt); for (const w of etat.bestioles) { w.b.maj(dt); if (w.pret && !w.apparu) { w.apparu = 1; w.b.objet.visible = true; } } if (K.anime) K.anime(dt); etat.cible.copy(K.cible()); }
   function dessiner(dt) { if (!K) return; if (RC) { RC.maj(dt); const d = cam.position.distanceTo(etat.cible); RC.mise(d); if (Math.abs(d - porteeV) > porteeV * .12) { porteeV = d; RC.regler({ portee: Math.max(30, d * 5) }); } RC.rendre(); } else renderer.render(scene, cam); }
-  return { scene, etat, choisir, aller, dedans, rayon, maj, dessiner, fermer: () => { etat.jeton++; vide(); etat.id = null; }, taille: (w, h) => { if (RC && RC.taille) RC.taille(w, h); }, cadre: () => K && K.cadre, recul: () => K ? K.recul() : 20, sol: () => K && K.sol != null ? K.sol : -110, pretes: () => etat.bestioles.every(b => b.pret), rendu: () => RC };
+  return { scene, etat, vues: () => (K && K.vues || []).map(v => [v[0], v[1], !K.possible || K.possible(v[0])]), vueT: () => K && K.voirVue ? K.voirVue() : null, viser(z) { if (K && K.viser) K.viser(z); }, outil: () => K, choisir, aller, dedans, rayon, maj, dessiner, fermer: () => { etat.jeton++; vide(); etat.id = null; }, taille: (w, h) => { if (RC && RC.taille) RC.taille(w, h); }, cadre: () => K && K.cadre, recul: () => K ? K.recul() : 20, sol: () => K && K.sol != null ? K.sol : -110, pretes: () => etat.bestioles.every(b => b.pret), rendu: () => RC };
 }
