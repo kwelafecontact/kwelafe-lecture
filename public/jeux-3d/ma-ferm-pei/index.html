@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7bbf4a">
+<link rel="icon" href="data:,">
+<title>Ma fèrm péi · Kwélafé Production</title>
+<style>
+:root{--creme:#fff6e0;--creme2:#f3e2b8;--brun:#4a2e18;--brun2:#7a5232;--vert:#4a9a32;--or:#f2b632;--rouge:#d8402a;--bleu:#2f86d0;
+  --ombre:0 5px 14px rgba(40,24,8,.32);--haut:max(8px,env(safe-area-inset-top));--bas:max(8px,env(safe-area-inset-bottom));--gch:max(8px,env(safe-area-inset-left));--drt:max(8px,env(safe-area-inset-right))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7ec7ee;font-family:"Baloo 2",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--brun);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+.pastille{background:rgba(255,246,224,.96);border:2px solid #d8b878;border-radius:22px;box-shadow:var(--ombre)}
+.cache{display:none!important}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;z-index:10;left:var(--gch);right:var(--drt);top:var(--haut);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#hud>*{pointer-events:auto}
+#profil{display:flex;align-items:center;gap:0;height:54px;padding:0 14px 0 0;min-width:170px}
+#avatar{width:58px;height:58px;margin:-4px 8px -4px -6px;border-radius:50%;border:3px solid #fff6e0;background:radial-gradient(circle at 35% 30%,#ffe6a8,#f0a060);box-shadow:var(--ombre);position:relative;display:grid;place-items:center;flex:none}
+#avatar svg{width:38px;height:38px}
+#niv{position:absolute;left:-2px;bottom:-6px;min-width:34px;padding:0 6px;height:20px;border-radius:10px;background:linear-gradient(#5aa8f0,#2a6ab8);color:#fff;font-weight:800;font-size:13px;line-height:20px;text-align:center;border:2px solid #fff6e0}
+#nom{font-weight:800;font-size:15px;line-height:1.1;white-space:nowrap}
+#xpBar{height:12px;margin-top:3px;width:min(34vw,150px);border-radius:7px;background:#e4d3ad;border:1.5px solid rgba(122,82,50,.4);overflow:hidden}
+#xpFill{height:100%;width:0;background:linear-gradient(#9ae25a,#3f9a32);transition:width .5s}
+#xpTxt{font-size:11px;font-weight:700;color:var(--brun2);line-height:1.2;margin-top:1px}
+#droite{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pasti{display:flex;align-items:center;gap:6px;height:44px;padding:0 6px 0 8px;font-weight:800;font-size:18px}
+.pasti .ic{width:30px;height:30px;flex:none}
+.pasti .plus{width:30px;height:30px;border-radius:9px;background:linear-gradient(#8ede58,#3f9a32);color:#fff;font-weight:800;font-size:22px;line-height:28px;text-align:center;border:2px solid #fff6e0}
+#meteo{height:44px;padding:0 12px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;line-height:1.05}
+#meteo small{display:block;font-size:11px;color:var(--brun2);font-weight:700}
+#meteoIc{font-size:24px}
+.rond{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800}
+
+/* ---------- boutons latéraux ---------- */
+#gauche{position:fixed;z-index:9;left:var(--gch);top:calc(var(--haut) + 78px);display:flex;flex-direction:column;gap:8px}
+.lat{width:64px;padding:5px 2px 4px;border-radius:16px;text-align:center;font-weight:800;font-size:10.5px;letter-spacing:-.2px;line-height:1.05;position:relative;background:rgba(255,246,224,.96);border:2px solid #d8b878;box-shadow:var(--ombre)}
+.lat svg{width:34px;height:34px;display:block;margin:0 auto 1px}
+.lat .pt{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;border-radius:10px;background:#e8402a;color:#fff;font-size:12px;line-height:20px;border:2px solid #fff6e0;padding:0 4px;display:none}
+.lat.alerte .pt{display:block;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.25)}}
+
+/* ---------- consigne ---------- */
+#aide{position:fixed;z-index:8;left:50%;top:calc(var(--haut) + 66px);transform:translateX(-50%);max-width:min(86vw,520px);text-align:center;padding:7px 16px;font-weight:800;font-size:15px;line-height:1.2;pointer-events:none;transition:opacity .4s}
+#aide.cache{display:block!important;opacity:0}
+
+/* ---------- barre du bas ---------- */
+#barre{position:fixed;z-index:9;left:50%;bottom:var(--bas);transform:translateX(-50%);width:min(calc(100vw - 150px),640px);display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:26px}
+#outils{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;touch-action:pan-x;padding:6px 2px 2px;margin-top:-6px}
+#outils::-webkit-scrollbar{display:none}
+.outil{position:relative;flex:none;width:62px;height:66px;border-radius:15px;background:linear-gradient(#fff9ea,#f3e2b8);border:2px solid #d8b878;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 3px;touch-action:none}
+.outil img{width:42px;height:42px;pointer-events:none;margin-bottom:-1px}
+.outil .n{font-size:12px;font-weight:800;line-height:1;color:var(--brun);display:flex;align-items:center;gap:2px;pointer-events:none}
+.outil .b{position:absolute;right:-4px;top:-7px;min-width:22px;height:22px;border-radius:11px;background:#2f86d0;color:#fff;font-size:12px;font-weight:800;line-height:18px;border:2px solid #fff6e0;padding:0 4px;pointer-events:none}
+.outil.sel{border-color:#3f9a32;background:linear-gradient(#f0ffe0,#c8eca0);box-shadow:0 0 0 3px rgba(106,214,70,.6),0 0 16px rgba(160,255,120,.7);transform:translateY(-4px)}
+.outil.ver{opacity:.5;filter:grayscale(.6)}
+.outil.ver .n{font-size:11px}
+.pi{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2a8,#f2b632 60%,#c8861a);border:1px solid #a8681a;vertical-align:-2px}
+#sacBtn{position:fixed;z-index:9;right:var(--drt);bottom:var(--bas);width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#e0a860,#a86a30);border:3px solid #fff6e0;box-shadow:var(--ombre);color:#fff;font-weight:800;font-size:11px}
+#sacBtn svg{width:42px;height:42px;display:block}
+#sacBtn span{position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#fantome{position:fixed;z-index:40;width:70px;height:70px;margin:-35px 0 0 -35px;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));transform:scale(1.15)}
+
+/* ---------- panneaux ---------- */
+#voile{position:fixed;inset:0;z-index:20;background:rgba(30,18,6,.45);display:flex;align-items:center;justify-content:center;padding:calc(var(--haut) + 6px) var(--drt) var(--bas) var(--gch)}
+#panneau{width:min(94vw,560px);max-height:calc(100dvh - var(--haut) - var(--bas) - 16px);overflow:auto;border-radius:24px;padding:16px 16px 14px;background:var(--creme);border:3px solid #d8b878;box-shadow:0 14px 40px rgba(0,0,0,.45);touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#panneau h2{margin:0 0 2px;font-size:22px;line-height:1.1}
+#panneau .sous{font-size:13px;font-weight:700;color:var(--brun2);margin-bottom:10px}
+.ligne{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;border-radius:16px;background:#fff;border:2px solid #ecd9a8;font-weight:800;font-size:15px}
+.ligne img{width:46px;height:46px;flex:none}
+.ligne .t{flex:1;min-width:0;line-height:1.15}
+.ligne .t small{display:block;font-size:12px;color:var(--brun2);font-weight:700}
+.ligne.ok{border-color:#6ab840;background:#f0fbe4}
+.btn{min-height:44px;padding:8px 16px;border-radius:15px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(#7ad94c,#3f9a32);border:2px solid #2f7a24;box-shadow:0 3px 0 #2a6a20;white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #2a6a20}
+.btn[disabled]{background:#cfc6b0;border-color:#b0a78e;box-shadow:none;color:#fff;opacity:.85}
+.btn.or{background:linear-gradient(#ffd45a,#f09a1a);border-color:#b86a10;box-shadow:0 3px 0 #a85a0a}
+.btn.gris{background:linear-gradient(#e8dcc0,#cdbf9c);border-color:#b0a078;color:var(--brun);box-shadow:0 3px 0 #a09068}
+.fermer{position:sticky;float:right;top:0;margin:-6px -6px 0 0;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid #d8b878;font-size:22px;font-weight:800;z-index:2}
+.savoir{margin:10px 0 2px;padding:10px 12px;border-radius:16px;background:#e8f6ff;border:2px solid #9ccdea;font-size:14px;font-weight:700;line-height:1.3}
+.savoir b{display:block;color:#2a6a98;font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+.barreP{height:10px;border-radius:6px;background:#e4d3ad;overflow:hidden;margin-top:4px}.barreP i{display:block;height:100%;background:linear-gradient(#9ae25a,#3f9a32)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tuile{padding:8px;border-radius:16px;background:#fff;border:2px solid #ecd9a8;text-align:center;font-weight:800;font-size:14px}
+.tuile img{width:52px;height:52px}.tuile small{display:block;font-size:12px;color:var(--brun2)}
+
+/* ---------- affiche (titre) ---------- */
+#titre{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:20px 18px calc(var(--bas) + 28px);background:linear-gradient(to bottom,rgba(10,40,70,.55) 0%,rgba(10,40,70,0) 24%,rgba(10,30,12,0) 40%,rgba(10,30,12,.78) 100%);text-align:center}
+#titre h1{margin:0;font-size:clamp(40px,10vw,76px);line-height:.95;color:#fff;text-shadow:0 3px 0 #2f6a22,0 6px 18px rgba(0,0,0,.6),0 0 2px #000;letter-spacing:.5px}
+#titre h1 span{display:block;font-size:.42em;color:#ffe8a0;letter-spacing:2px;text-shadow:0 2px 0 #7a4a10,0 4px 12px rgba(0,0,0,.6)}
+#titre .jouer{font-size:24px;padding:14px 46px;min-height:58px;border-radius:32px}
+#titre p{margin:0;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+#titre small{color:#ffe8a0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#marque{position:fixed;z-index:6;right:calc(var(--drt) + 90px);bottom:calc(var(--bas) + 2px);font-size:11px;font-weight:800;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;opacity:.95}
+#marque b{display:inline-block;padding:2px 8px;border-radius:9px;background:rgba(255,236,150,.16);box-shadow:0 0 10px #ffd060,0 0 22px #ff9a30;animation:flamme 1.6s ease-in-out infinite}
+@keyframes flamme{50%{box-shadow:0 0 14px #fff090,0 0 30px #ff7a20}}
+#toast{position:fixed;z-index:35;left:50%;top:38%;transform:translate(-50%,0);padding:10px 20px;border-radius:20px;background:rgba(40,24,8,.88);color:#fff;font-weight:800;font-size:17px;text-align:center;max-width:86vw;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,-14px)}
+#alerte{position:fixed;z-index:9;left:50%;top:calc(var(--haut) + 112px);transform:translateX(-50%);padding:8px 18px;border-radius:18px;background:linear-gradient(#ff7a50,#d8302a);color:#fff;font-weight:800;font-size:16px;border:2px solid #fff6e0;box-shadow:var(--ombre);text-align:center;pointer-events:none}
+#menuListe{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+#drap{display:flex;justify-content:center;margin:2px 0 8px}
+@media (max-width:520px){
+  #aide{top:calc(var(--haut) + 124px);left:calc(50% + 34px);max-width:calc(100vw - 104px)}
+  #xpBar{max-width:98px}
+  .pasti{font-size:16px;padding:0 4px 0 6px}.pasti .plus{width:26px;height:26px;line-height:24px;font-size:20px}
+  #meteo{padding:0 8px}
+  #barre{width:calc(100vw - 108px)}#sacBtn{width:64px;height:64px}#sacBtn svg{width:34px;height:34px}
+  #marque{display:none}
+}
+@media (max-height:500px){
+  #gauche{top:calc(var(--haut) + 66px);gap:4px}.lat{width:52px}.lat svg{width:26px;height:26px}
+  #aide{top:calc(var(--haut) + 56px)}
+}
+body:not(.en-jeu) #hud,body:not(.en-jeu) #gauche,body:not(.en-jeu) #barre,body:not(.en-jeu) #sacBtn,body:not(.en-jeu) #marque{visibility:hidden}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Ma ferme péi en 3D"></canvas>
+<div id="fx"></div>
+
+<div id="hud">
+  <div id="profil" class="pastille">
+    <div id="avatar" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="9" ry="7" fill="#fbf8f2"/><circle cx="27" cy="16" r="6" fill="#fbf8f2"/><path d="M33 15 40 14 34 18z" fill="#e83a30"/><path d="M12 24 1 33 14 28z" fill="#e83a30"/><circle cx="29" cy="14.5" r="1.4" fill="#161616"/><path d="M14 20 6 12 17 17z" fill="#fbf8f2" stroke="#d8d0c0" stroke-width=".6"/></svg><div id="niv">1</div></div>
+    <div><div id="nom">Ma fèrm péi</div><div id="xpBar"><div id="xpFill"></div></div><div id="xpTxt">Marché 1 sur 70</div></div>
+  </div>
+  <div id="droite">
+    <div class="pasti pastille" id="pastPieces"><svg class="ic" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#f2b632" stroke="#a8681a" stroke-width="2"/><circle cx="15" cy="15" r="8.5" fill="none" stroke="#fff2a8" stroke-width="2"/></svg><span id="nbPieces">40</span></div>
+    <div class="pasti pastille" id="pastLetchis"><svg class="ic" viewBox="0 0 30 30"><path d="M15 5c-5 0-9 4-9 9.5S10 26 15 26s9-6 9-11.5S20 5 15 5z" fill="#e0284a" stroke="#8a1430" stroke-width="1.6"/><path d="M11 9l2 3-3 1zM19 9l-2 3 3 1zM15 16l2 3-4 0z" fill="#ff8aa0"/><path d="M15 5c1-2 3-3 5-3" stroke="#e8b030" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span id="nbLetchis">0</span></div>
+    <div id="meteo" class="pastille"><span id="meteoIc">☀️</span><div><span id="meteoHeure">08:00</span><small id="meteoJour">Jour 1 · été austral</small></div></div>
+    <button class="rond pastille" id="menuBtn" aria-label="Menu">☰</button>
+  </div>
+</div>
+
+<div id="gauche">
+  <button class="lat" id="bCommande" aria-label="Commande du marché"><svg viewBox="0 0 40 40"><rect x="5" y="14" width="30" height="20" rx="3" fill="#d8402a"/><path d="M3 14l4-9h26l4 9z" fill="#fff6e0" stroke="#d8402a" stroke-width="2"/><path d="M11 5v9M20 5v9M29 5v9" stroke="#d8402a" stroke-width="3"/><rect x="14" y="22" width="12" height="12" fill="#fff6e0"/></svg>Marché<i class="pt">!</i></button>
+  <button class="lat" id="bTaches" aria-label="Tâches"><svg viewBox="0 0 40 40"><rect x="7" y="4" width="26" height="33" rx="4" fill="#fff" stroke="#6a8a5a" stroke-width="2.5"/><path d="M12 13l3 3 6-6M12 23l3 3 6-6" stroke="#3f9a32" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 14h6M24 24h6" stroke="#aaa" stroke-width="3" stroke-linecap="round"/></svg>Tâches<i class="pt">!</i></button>
+  <button class="lat" id="bAtelier" aria-label="Atelier"><svg viewBox="0 0 40 40"><rect x="6" y="16" width="26" height="20" fill="#c87a58"/><rect x="26" y="4" width="7" height="14" fill="#b0583c"/><path d="M4 16l15-8 15 8z" fill="#5a5a62"/><rect x="15" y="24" width="8" height="12" fill="#6a3a20"/></svg>Atelier<i class="pt">!</i></button>
+  <button class="lat" id="bBoutique" aria-label="Construire et acheter"><svg viewBox="0 0 40 40"><path d="M6 34 26 14l4 4L10 38z" fill="#a8743a"/><path d="M24 6c4-3 9-1 10 3l-5 1-2 4-4 1c-2-3-2-6 1-9z" fill="#9aa0a8" stroke="#6a7078" stroke-width="1.5"/></svg>Construire</button>
+</div>
+
+<div id="aide" class="pastille cache"></div>
+<div id="alerte" class="cache"></div>
+
+<div id="barre" class="pastille"><div id="outils"></div></div>
+<button id="sacBtn" aria-label="Sac"><svg viewBox="0 0 40 40"><path d="M10 14h20l3 22H7z" fill="#c89050" stroke="#7a4a20" stroke-width="2"/><path d="M14 14c0-8 12-8 12 0" fill="none" stroke="#7a4a20" stroke-width="3"/><rect x="13" y="24" width="14" height="8" rx="2" fill="#e8b070" stroke="#7a4a20" stroke-width="1.5"/></svg><span>Sac</span></button>
+<div id="marque"><b>kwelafeproduction.com</b></div>
+<img id="fantome" class="cache" alt="">
+<div id="toast"></div>
+
+<div id="voile" class="cache"><div id="panneau" role="dialog" aria-modal="true"></div></div>
+
+<div id="titre">
+  <h1><span>Kwélafé Production</span>Ma fèrm péi</h1>
+  <p>Plante, arrose, récolte et vends.</p>
+  <button class="btn or jouer" id="jouer">Jouer</button>
+  <small id="reprise"></small>
+</div>
+
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../commun/letchis-pont-studio.js" data-jeu="ma-ferm-pei"></script>
+<script src="kwelafe-fx-sonotheque.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="kwelafe-fx-reserve.js"></script>
+<script type="module" src="jeu.js?v=2"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script>
+</body>
+</html>

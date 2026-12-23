@@ -127,7 +127,10 @@
     "eurema": {"nom":"Petit papillon jaune (Eurema)","genre":"animal","labo":"Bestiaire","fichier":"eurema.glb","niveaux":["eurema-loin"],"gestes":[],"tri":960,"battement":11,"papillon":1},
     "monarque-africain": {"nom":"Monarque africain","genre":"animal","labo":"Bestiaire","fichier":"monarque-africain.glb","niveaux":["monarque-africain-loin"],"gestes":[],"tri":972,"battement":8,"papillon":1},
     "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1},
-    "merle-pei": {"nom":"Merle péi","genre":"animal","labo":"Bestiaire","fichier":"merle-pei.glb","niveaux":["moyen"],"gestes":["pose"],"tri":5110,"envergure":0.3,"long":0.2}
+    "merle-pei": {"nom":"Merle péi","genre":"animal","labo":"Bestiaire","fichier":"merle-pei.glb","niveaux":["moyen"],"gestes":["pose"],"tri":5110,"envergure":0.3,"long":0.2},
+    "canard-barbarie": {"nom":"Kanar (canard de Barbarie)","genre":"animal","labo":"Basse-cour","fichier":"canard-barbarie.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","remuer"],"tri":11832,"long":0.7,"vitesses":{"marche":0.22,"trotte":0.42}},
+    "chevre": {"nom":"Cabri péi (chèvre)","genre":"animal","labo":"Basse-cour","fichier":"chevre.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":19986,"long":0.95,"vitesses":{"marche":0.414,"trotte":1.014}},
+    "vache": {"nom":"Vache Prim'Holstein","genre":"animal","labo":"Basse-cour","fichier":"vache.glb","niveaux":["moyen","loin"],"gestes":["marche","allonge","debout","brouter"],"tri":10040,"long":2.4,"vitesses":{"marche":0.6,"allonge":1.021}}
   },
   dedans: {
     "ail": {"fichier":"ail-dedans.glb","de":"8c94068db32e","o":[-0.000066,-0.009952,0.007331],"n":[0,1,0],"tige":[-1,0]},
@@ -233,6 +236,9 @@
     "bestiaire-reunion/modeles/merle-maurice.glb": "c50feec1bda95071",
     "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
     "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "8f01b3335dae706f",
+    "basse-cour-labo/modeles/kanar-male.glb": "732e743502adf8ff",
+    "basse-cour-labo/modeles/cabri-chevre.glb": "0e9c3098f4c1db45",
+    "basse-cour-labo/modeles/vache-holstein.glb": "b5e491220445e723",
     "bestiaire-reunion/modeles/tangue-male.glb": "7024eae18b1098b5",
     "bestiaire-labo/modeles/papillons.glb": "c4f3c702600005a6"
   }

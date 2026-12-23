@@ -57,8 +57,32 @@ Choix de KWélafé. Un carré de 48 km autour des Grands et des Petits Tsingy, p
 
 Règles retenues : contrôler le sens des triangles sortis de `marching_cubes` avant tout réglage de lumière ; pour un relief fin par le shader, relire la hauteur aux points voisins au lieu d'en prendre la dérivée, sinon l'image scintille ; calculer les ombres à part avec ce qui est hors de l'image ; jouer aussi le test au format téléphone, lui seul replie le panneau au démarrage.
 
+## L'Isalo (23 décembre 2026, troisième zone)
+Choix de KWélafé. Un carré de 48 km autour de Ranohira, puis une scène à taille réelle en trois lieux (`jeux/carte-3d-madagascar/isalo.js`, bouton « Entrer dans l'Isalo », `?isalo=haut|canyon|piscine`, `KwMadagascar.entrer(vue, 'isalo')`) : devant la falaise, dans le canyon, à la piscine naturelle.
+
+**Ce qui est réel**
+- Relief Copernicus à 40 m et image Sentinel-2 à 16 m sur la carte, comme pour les tsingy. Le grès sort bleu gris du composite : ramené au gris chaud. Routes, 160 bouts de sentier, hameaux : OpenStreetMap par Overture.
+- Dans la scène : la falaise de l'est à l'entrée du canyon des Makis, à sa vraie place et à sa vraie hauteur (environ 150 à 280 m de dénivelé entre la plaine et le plateau), l'horizon jusqu'à 17 km, le soleil, et la forêt devant l'entrée : un arbre est posé là où le satellite voit du vert (NDVI).
+- La piscine est posée à la mare d'OpenStreetMap, au bout du sentier venu de Ranohira (22,5663° S, 45,3642° E).
+
+**Ce qui est imaginé**
+- La forme de chaque rocher, tout l'intérieur du canyon et son ruisseau, la piscine, sa cascade et son surplomb, la place et l'espèce des plantes. La mesure satellite étale une falaise sur une centaine de mètres : elle est redressée par le calcul (`isalo/volume.py`, `relief`), sa pente exacte n'est donc pas connue.
+- Aucun animal, aucune tombe. **Les tombes traditionnelles de l'Isalo ne sont ni montrées ni situées** ; la fiche du canyon des Rats demande le respect.
+
+**Fabrication** : `isalo_zone.py`, `isalo_s2.py`, `isalo_carte.py`, `isalo_donnees.py` pour la carte ; `isalo/volume.c` et `volume.py` (canyon et piscine en volume plein), `isalo/matieres.py`, `isalo/modeles.py` (Blender, `blend/isalo.blend` gardé, écrit aussi `isalo-plan.json`, la place de chaque plante), `isalo/alleger.cjs`. Le feuillage des arbres reprend `tsingy-rameau.webp`.
+
+**Photos observées, jamais copiées ni mises dans le dépôt** (Wikimedia Commons) : Isalo - Namaza - piscine naturelle ; IsaloSwimmingPool ; Natural Swiming Pool, Isalo National Park ; Cascade des Nymphes ; Isalo canyons ; Isalo - Massif ; Isalo - rock formations ; Isalo - view from massif ; Canyon des Makis & Canyon des Rats ; Sandstone Cliffs ; Rock 'chimneys' ; Isalo - Pachypodium rosulatum ; Elephants foot plant 1 ; Isalo National Park 2013 05, 14, 25.
+
+**Mesures** : de 0,2 à 1 million de triangles, 21 à 67 appels de dessin ; environ 11,5 Mo de plus à charger, seulement si l'on va à l'Isalo. Fluidité sur tablette non mesurée.
+
+**À relire par une personne de la région** : toutes les fiches de l'Isalo, surtout celle du canyon des Rats.
+
+**Sources** : R. Randrianarimanana et al. 2024, Plant Ecology and Evolution 157 (1), 3-19 (grès du Trias et du début du Jurassique déposé par des rivières, canyons jusqu'à 200 m, ruisseau permanent, pandanus, fougères) ; Wikipédia (création en 1962, *Pachypodium rosulatum*) ; GIA 2013 (saphirs d'Ilakaka, 1998) ; Lonely Planet (tombes du canyon des Rats).
+
+Règles retenues : une seule zone fine est gardée par la carte graphique à la fois, en changer rend la mémoire de l'autre (`chargerZone`) ; un chemin de caméra se calcule dans l'air libre du volume, une hauteur prise d'en haut tombe sur les surplombs ; une nappe d'eau qui sort d'un canyon ne doit pas flotter au-dessus du terrain ; regarder le début et la fin du parcours, pas seulement le milieu.
+
 ## Technique réutilisable
-Terrain en arbre de carrés (un seul maillage de 32 × 32 répété, plus fin près de l'œil), hauteurs lues dans une texture par la carte graphique, et une **zone détaillée** qui se fond dans la grande : pour ajouter une zone (tsingy, Antananarivo, Isalo, Sainte-Marie), refaire `relief.py` et `sol.py` sur son cadre. Deux zones existent : Nosy Be et les tsingy (chargée seulement quand on s'en approche).
+Terrain en arbre de carrés (un seul maillage de 32 × 32 répété, plus fin près de l'œil), hauteurs lues dans une texture par la carte graphique, et une **zone détaillée** qui se fond dans la grande : pour ajouter une zone (Antananarivo, Sainte-Marie), l'inscrire dans `ZONES` de `page.html`, et dans `SCENES` si l'on peut y entrer. Trois zones existent : Nosy Be, les tsingy et l'Isalo (ces deux-là chargées seulement quand on s'en approche).
 
 ## Refaire la carte
 Dans un dossier de travail avec `src/` et `out/` : `overturemaps download` (division, division_area, water, segment), `relief.py nb`, `relief.py`, fonds marins, `sol.py`, `emballe.py`, `sites.py`, puis `node outils/carte-madagascar/fabriquer.cjs`. On modifie `outils/carte-madagascar/page.html`, jamais `index.html`.

@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.8, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 8 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.9, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 9 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -111,10 +111,23 @@ Takamaka (*Calophyllum tacamahaca*), bois jaune (*Ochrosia borbonica*), bois de 
 - Rien ne se traverse (`KwFX_CONTACTS`) : sur quatre âges et sept plantes, 30 781 croisements avant le démêlage, 388 après, surtout sur le mahot tantan.
 - Le mahot tantan est blanc ou rose selon la graine. Trois plantes changent de feuille en grandissant : bois de sable, mahot tantan, bois de chenille.
 
+## Lot 9 : quatre arbres et arbustes de la forêt de bois de couleurs (23 décembre 2026)
+
+Bois maigre (*Nuxia verticillata*), bois de bombarde ou bois de tambour (*Tambourissa elliptica*), bois de raisin (*Bertiera rufa*), bois de lait (*Tabernaemontana mauritiana*). Ils viennent d'un lot préparé en même temps que le lot 8 dans une autre conversation ; les trois plantes en double (takamaka, bois jaune, bois de pomme rouge) sont restées celles du lot 8, sans changement.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-9.glb` (3,8 Mo), organes `outils/fleurs-blender/organes9.py` (`.blend` gardé), même commande que les autres lots.
+- `c.vieux: { n, m, r, bas }` : fleurs et fruits par petits groupes sur l'écorce du tronc et des grosses branches (n groupes par mètre de bois, m fleurs au plus, r les épaisseurs de bois, bas la hauteur où commencer). Un groupe s'ouvre ensemble. `c.tronc` (lot 8) reste pour une fleur de loin en loin. Dans les deux cas, « Voir la fleur » regarde du côté où l'organe sort du bois.
+- `mur: [mois]` : un fruit qui grossit fermé (organe `vert`), puis s'ouvre à ces mois-là. Celui du bois de bombarde se fend d'août à octobre sur des noyaux orange vif.
+- Bois de bombarde : la feuille de jeunesse est dentée, à queue et nervure rouges. La fleur montrée est la fleur mâle.
+- Le bois de lait est quasi menacé et considéré comme toxique : sa fiche le dit, sans aucun lieu.
+- Les grands arbres sont montrés encore jeunes (bois maigre et bois de bombarde, un peu plus de 6 m) et la fiche le dit.
+- Les plantes des lots 1 à 8 sont calculées exactement comme avant (684 plans comparés, aucune différence).
+- Contacts : avant le démêlage, 14 029 feuilles sur 62 592 touchaient autre chose (22 %) ; après, 130 (0,2 %). Quatre âges, graine 1.
+
 ## Usage dans un jeu three.js (WebGLRenderer)
 
 ```js
-const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lots 2, 3 et 4 : fleurs-pei-2.glb, fleurs-pei-3.glb, fleurs-pei-4.glb
+const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lots 2 à 9 : fleurs-pei-2.glb à fleurs-pei-9.glb
 const F = KwFX_FLEURS.creer({ THREE, scene, organes: g.scene });         // ou organes: [lot1.scene, lot2.scene, lot3.scene]
 F.planter('fleur-jaune', { graine: 3, age: 1, mois: 12.5 });
 F.vent(0.3);                    // dans la boucle : F.maj(dt, camera)
@@ -168,18 +181,22 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Bois de pomme rouge : Mascarin met un point d'interrogation sur la disposition des feuilles ; le modèle les pose par deux.
 - Bois de sable : la forme étroite de la feuille de jeunesse vient d'une photo et d'une étude d'Adansonia lue en extrait, ses tailles sont des repères.
 - Mahot tantan : une seule couleur de fleur par pied reste à confirmer ; la sous-espèce de Maurice (*rosea*) n'est pas celle qui est montrée.
+- Lot 9. Bois de raisin : aucune source trouvée pour ses mois de floraison ; le Cirad donne novembre à mai pour sa cousine *Bertiera borbonica*, des photos montrent des fleurs de septembre à mai ; affiché « à confirmer ».
+- Bois maigre : nombre de fleurs par bouquet relevé sur photos ; la couleur va du blanc au mauve selon les pieds.
+- Bois de bombarde : nombre de fleurs sur le tronc et âge où la feuille change en repères ; les fruits viennent des fleurs femelles, petites et fermées, non montrées.
+- Bois de lait : la Liste rouge 2023 sépare deux espèces que la Flore des Mascareignes réunit, ses mesures valent pour les deux ; toxicité dite par le Cirad, sans détail.
 
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
-- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près). Au lot 6, la fougère mariée approche 290 000 triangles, les autres restent sous 75 000.
+- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près). Au lot 6, la fougère mariée approche 290 000 triangles, les autres restent sous 75 000. Au lot 9, le bois maigre approche 300 000 en entier et 470 000 de près.
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces quarante-trois plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante et une plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Les lots 1 à 8 sont faits. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères, et d'autres arbres de la forêt sèche (bois de quivi, bois maigre, bois de lait ; latanier rouge déjà vivant dans `KwFX_PLANTES`) : choisir la suite avec KWélafé, et vérifier d'abord qu'une plante n'existe pas déjà dans `KwFX_PLANTES` ou le potager.
+Les lots 1 à 9 sont faits. Il reste sur la page beaucoup d'arbres de la forêt de bois de couleurs (bois de rongue, bois de nèfles, bois de balai, bois de senteur bleu, bois noir des Hauts, corce blanc, petit et grand natte, bois de merle, figuiers, bois de poivre, bois de fer, tan Georges, bois de pintade, bois de source, bois d'éponge, bois de perroquet, patte poule, bois de violon, peau gris...), d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*) et d'autres fougères. Avant de commencer : regarder les branches et les demandes ouvertes (le lot 8 a été fait deux fois le même soir), puis vérifier qu'une plante n'existe pas déjà dans `KwFX_PLANTES`, le potager ou les labos Reverdir, Sous-bois, Envahissantes et Voyages. Écartés : bois de quivi (sources confuses), mahot rempart (règle « pas d'hibiscus »).
 
 ## Version 1.7 : contacts (23 décembre 2026)
 
@@ -202,6 +219,6 @@ Mesure (`node tests/contacts-fleurs.cjs - avant`, puis `apres`) : cinquante plan
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 39 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node --test tests/kwfx-fleurs.test.cjs` : 45 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
 - `node tests/contacts-fleurs.cjs [plantes|-] [avant|apres]` : ce qui se traverse, mesuré sur les vrais organes.
-- `node tests/plante3d-fleurs-browser.cjs` : les cinquante-sept plantes (`--lot 8` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node tests/plante3d-fleurs-browser.cjs` : les soixante et une plantes (`--lot 9` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
