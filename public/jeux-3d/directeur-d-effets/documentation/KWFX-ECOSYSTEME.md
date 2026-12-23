@@ -48,7 +48,7 @@ Un nid d'insecte se calcule loge par loge avant d'être dessiné (`E.nidInsecte(
 
 Contrôles qui n'ont pas servi au réglage : la première guêpe naît au jour 49 (environ 50 dans l'étude), le nid mesure de 72 à 85 mm (24 à 152 mm, 76 en moyenne). La vie d'une ouvrière (trois semaines), le remplissage de la fente par les abeilles et la date de fondation (20 septembre, prise dans la saison de juin à novembre) sont réglés par nous.
 
-Photos regardées, jamais copiées : deux nids de La Réunion (B. Navez, 27 mai 2007, Wikimedia Commons, CC BY-SA). GBIF n'a pas pu être ouvert.
+Photos regardées, jamais copiées : deux nids de La Réunion (B. Navez, 27 mai 2007, Wikimedia Commons, CC BY-SA). GBIF n'avait pas pu être ouvert ce jour-là ; la guêpe maçonne y a été vérifiée depuis (23 décembre 2026).
 
 Limites : on montre onze guêpes et dix-huit abeilles au plus, la page dit combien il y en a vraiment ; la roche et la branche sont ouvertes pour voir dedans ; les nids ne sont pas sur la Simulation de l'île ; pas de son. Pas encore fait : la guêpe maçonne (*Sceliphron fuscum*, relevée à La Réunion dans GBIF), les fourmis, les grillons.
 

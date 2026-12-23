@@ -1806,11 +1806,63 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
   <iframe id="vieCadre" data-src="jeux/ecosysteme-labo/index.html" title="La chaîne de la vie" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12302f"></iframe>
   <p class="sous"><a href="jeux/ecosysteme-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-ECOSYSTEME.md">Mode d’emploi, sources et limites</a></p>
 </section>
+<section class="band" id="basseCour">
+  <h2>La basse-cour : les bêtes de la kour</h2>
+  <p class="sous">Coq, poule, poussins, canard de Barbarie, oie, dindon, pintade, pigeon et lapin, modelés dans Blender à partir de leurs mesures. Aucune marche n’est enregistrée à l’avance : le module <code>KwFX_BASSE_COUR</code> calcule la foulée, l’appui, le balancement et la tête tenue immobile d’après le poids et la hauteur de hanche. Le pied posé ne glisse pas et le bec va chercher le vrai grain. Touche le sol pour jeter du maïs. Chaque chiffre dit s’il vient d’une source, d’un calcul ou d’un repère à valider.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-bc="poule-rousse">Poule</button>
+    <button class="b" type="button" data-bc="coq-pei">Coq</button>
+    <button class="b" type="button" data-bc="poussin-jaune">Poussin</button>
+    <button class="b" type="button" data-bc="kanar-male">Canard</button>
+    <button class="b" type="button" data-bc="zwa-blanche">Oie</button>
+    <button class="b" type="button" data-bc="dinde-male">Dindon</button>
+    <button class="b" type="button" data-bc="pintade-perlee">Pintade</button>
+    <button class="b" type="button" data-bc="pigeon-biset">Pigeon</button>
+    <button class="b" type="button" data-bc="lapin-gris">Lapin</button>
+    <button class="b" type="button" data-bc-g="kour">Toute la kour</button>
+    <button class="b" type="button" data-bc-g="grains">Jeter du maïs</button>
+    <button class="b" type="button" data-bc-g="os">Le squelette</button>
+    <span id="basseCourEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="basseCourCadre" data-src="jeux/basse-cour-labo/index.html" title="Labo La basse-cour" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#2d1d14"></iframe>
+  <p class="sous"><a href="jeux/basse-cour-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-BASSE-COUR.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="basseCourCode">// kwelafe-fx-basse-cour.js (option « basse-cour » du Cœur), anatomie.js et fiches.js chargés
+const B = KwFX_BASSE_COUR, M = B.monde({ THREE, zone: { x: 0, z: 0, r: 3 } });   // la kour : zone, eau, perchoirs, nids, obstacles
+const mod = await B.charger({ THREE, GLTFLoader, base: 'modeles/' }, 'poule-rousse');
+const poule = B.creer(mod, { monde: M, SkeletonUtils, x: 0, z: 0 }); scene.add(poule.objet);
+M.poignee(.5, .4, 30, .3);              // une poignée de maïs : elle va la chercher
+poule.demander('gratter');              // un geste précis ; demander(null) la laisse vivre
+M.nuit = 1;                             // le soir, elle monte sur la plus haute barre
+M.maj(dt, camera, hauteurEcran);        // dans la boucle
+B.allure({ m: 2.1, h: .257 }, .48);     // foulée, durée du pas, part d’appui : calcul pur, sans image</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('basseCourCadre'), et = document.getElementById('basseCourEtat');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwBasseCourLabo; return L && L.etat().pret ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'La kour se prépare…'; return; }
+      var e = L.etat(), kour = e.mode === 'kour', f = L.E.fiche; et.textContent = kour ? e.nombre + ' bêtes dans la kour' : f.nom;
+      document.querySelectorAll('#basseCour [data-bc]').forEach(function (x) { x.classList.toggle('ok', !kour && f.variantes.some(function (v) { return v.fichier === x.dataset.bc; })); });
+      document.querySelectorAll('#basseCour [data-bc-g]').forEach(function (x) { x.classList.toggle('ok', x.dataset.bcG === 'kour' ? kour : x.dataset.bcG === 'os' ? !!L.E.os && !kour : false); });
+    }
+    document.querySelectorAll('#basseCour .pad button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        var g = b.dataset.bcG; if (b.dataset.bc) Promise.resolve(L.choisir(b.dataset.bc)).then(dire); else if (g === 'kour') Promise.resolve(L.toute()).then(dire); else if (g === 'grains') L.grains(); else if (L.etat().mode === 'une') L.montrerOs(!L.E.os);
+        setTimeout(dire, 60);
+      });
+    });
+    setInterval(function () { if (fr.offsetParent) dire(); }, 1500);
+    window.KwDirecteurBasseCour = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="bestiaire">
   <h2>Bestiaire des insectes de La Réunion</h2>
-  <p class="sous">45 insectes de La Réunion modelés dans Blender, phasmes, mantes et sauteurs compris. Chacun se pose vraiment sur sa plante, marche, se nettoie, décolle, et vit sa vie selon l’heure, le temps et ta présence. Demande-lui un geste, regarde-le par-dessous, ralentis ses ailes, compare deux insectes à la même échelle. Chaque valeur est une « source », un « calcul » ou un « repère » à valider.</p>
+  <p class="sous">57 insectes de La Réunion modelés dans Blender, phasmes, mantes et sauteurs compris. Chacun se pose vraiment sur sa plante, marche, se nettoie, décolle, et vit sa vie selon l’heure, le temps et ta présence. Demande-lui un geste, regarde-le par-dessous, ralentis ses ailes, compare deux insectes à la même échelle. Chaque valeur est une « source », un « calcul » ou un « repère » à valider.</p>
   <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-be="papillon-pature-m">Papillon la pâture</button><button class="b" type="button" data-be="anax-imperator">Libellule</button><button class="b" type="button" data-be="guepe-jaune">Guêpe jaune</button><button class="b" type="button" data-be="guepe-maconne">Guêpe maçonne</button><button class="b" type="button" data-be="moustique-tigre">Moustique tigre</button><button class="b" type="button" data-be="mouche-domestique">Mouche</button><button class="b" type="button" data-be="bebete-largent">Bébête l'argent</button><button class="b" type="button" data-be="mante-verte">Chipèque pardon</button><button class="b" type="button" data-be="phasme-epineux">Phasme épineux</button><button class="b" type="button" data-be="sphinx-tete-de-mort">Sphinx tête de mort</button><button class="b" type="button" data-be="grillon">Grillon</button><button class="b" type="button" data-be="criquet">Criquet</button><button class="b" type="button" data-be="cigale">Cigale</button>
+    <button class="b ok" type="button" data-be="papillon-pature-m">Papillon la pâture</button><button class="b" type="button" data-be="anax-imperator">Libellule</button><button class="b" type="button" data-be="guepe-jaune">Guêpe jaune</button><button class="b" type="button" data-be="guepe-maconne">Guêpe maçonne</button><button class="b" type="button" data-be="moustique-tigre">Moustique tigre</button><button class="b" type="button" data-be="mouche-domestique">Mouche</button><button class="b" type="button" data-be="bebete-largent">Bébête l'argent</button><button class="b" type="button" data-be="mante-verte">Chipèque pardon</button><button class="b" type="button" data-be="phasme-epineux">Phasme épineux</button><button class="b" type="button" data-be="sphinx-tete-de-mort">Sphinx tête de mort</button><button class="b" type="button" data-be="grillon">Grillon</button><button class="b" type="button" data-be="criquet">Criquet</button><button class="b" type="button" data-be="cigale">Cigale</button><button class="b" type="button" data-be="bebete-coco">Bébête coco</button><button class="b" type="button" data-be="ton-jacques">Ton jacques</button><button class="b" type="button" data-be="bebete-tortue">Bébête tortue</button><button class="b" type="button" data-be="rhadama">Papillon bleu</button><button class="b" type="button" data-be="punaise-rouge">Punaise rouge</button>
     <button class="b or" id="beHasard" type="button">Au hasard</button>
   </div>
   <iframe id="bestiaireCadre" data-src="jeux/bestiaire-labo/index.html" title="Bestiaire des insectes" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#efe8d5"></iframe>
@@ -1958,6 +2010,46 @@ V.maj(dt, camera);                                                     // dans l
       });
     });
     window.KwDirecteurPierre = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+<section class="band" id="sables">
+  <h2>Pierre : les roches et les sables de l’île</h2>
+  <p class="sous">Le module <code>KwFX_ROCHES</code> ouvre six roches de La Réunion pour montrer leur cassure : océanite pleine d’olivine, roche bleue, roche pintade, basalte à zéolites, gabbro de Salazie et scorie rouge. Puis il regarde quatre sables à la loupe, grain par grain : le noir de l’Étang-Salé, le vert du Tremblet né de la lave de 2007, le blanc de l’Hermitage fait de récif, et le sable mêlé. Les vagues trient : le grain lourd reste, le léger repart. Touche un grain pour savoir ce que c’est. Les parts de chaque grain sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-rs="oceanite">Océanite</button>
+    <button class="b" type="button" data-rs="bleue">Roche bleue</button>
+    <button class="b" type="button" data-rs="pintade">Roche pintade</button>
+    <button class="b" type="button" data-rs="zeolite">Zéolites</button>
+    <button class="b" type="button" data-rs="gabbro">Gabbro</button>
+    <button class="b" type="button" data-rs="scorie">Scorie</button>
+    <button class="b" type="button" data-rs="noir">Sable noir</button>
+    <button class="b" type="button" data-rs="vert">Sable vert</button>
+    <button class="b" type="button" data-rs="blanc">Sable blanc</button>
+    <button class="b" type="button" data-rs="mele">Sable mêlé</button>
+    <button class="b" type="button" id="sablesTrier">Laisser la mer trier</button>
+    <span id="sablesEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="sablesCadre" data-src="jeux/kwfx-pierre-labo/roches.html" title="Labo des roches et des sables" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0f1112"></iframe>
+  <p class="sous"><a href="jeux/kwfx-pierre-labo/roches.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-ROCHES.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="sablesCode">// kwelafe-fx-roches.js chargé (option « roches » du Cœur), jeu three.js
+const V = KwFX_ROCHES.creer({ THREE, scene, modele });       // modeles/roches.glb ; null si ?roches=0
+V.roche('oceanite'); V.ouvrir(1);                            // la cassure (1 unité = 1 cm)
+const S = KwFX_ROCHES.sable('vert');                         // calcul pur, sans image
+S.vague(0.7); S.part();                                      // la mer trie : la part de chaque grain
+V.sable(S); V.actualiser(); V.maj(dt);                       // les grains (1 unité = 1 mm)</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('sablesCadre'), et = document.getElementById('sablesEtat'), bt = document.getElementById('sablesTrier');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwRochesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(), K = fr.contentWindow.KwFX_ROCHES, F = K.roches[e.id] || K.sables[e.id];
+      et.textContent = (e.rendu ? '' : 'Rendu coupé sur cet appareil · ') + F.nom + ' · ' + F.lieu + (e.mode === 'sable' ? ' · ' + e.vagues + (e.vagues > 1 ? ' vagues' : ' vague') + ' (repères)' : '');
+      document.querySelectorAll('#sables [data-rs]').forEach(function (x) { x.classList.toggle('ok', x.dataset.rs === e.id); }); bt.textContent = e.trie ? 'Arrêter la mer' : 'Laisser la mer trier'; bt.classList.toggle('ok', e.trie);
+    }
+    document.querySelectorAll('#sables .pad button').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } if (b.dataset.rs) L.aller(b.dataset.rs, true); else { if (L.etat().mode !== 'sable') L.sable('vert'); L.trier(!L.etat().trie); } setTimeout(dire, 60); }); });
+    fr.addEventListener('load', function () { var n = 0, h = setInterval(function () { if (labo() || ++n > 120) { clearInterval(h); dire(); } }, 500); });
+    window.KwDirecteurSables = { labo: labo, dire: dire };
   })();
   </script>
 </section>
@@ -2320,7 +2412,7 @@ V.rendre();</pre>
 </section>
 <section class="band" id="lave">
   <h2>Volcan et lave : la coulée sur le vrai relief du Piton de la Fournaise</h2>
-  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Touche le relief dans le cadre pour ouvrir une bouche. Tous les chiffres sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. Touche le relief dans le cadre pour ouvrir une bouche. Tous les chiffres sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-lv="fissure">Fissure dans l’Enclos</button>
     <button class="b" type="button" data-lv="fontaine">Fontaine de lave</button>
@@ -2328,6 +2420,9 @@ V.rendre();</pre>
     <button class="b" type="button" data-lv="nuit">Nuit rouge</button>
     <button class="b" type="button" data-lv="pluie">Sous la pluie</button>
     <button class="b" type="button" data-lv="fige">La coulée fige</button>
+    <button class="b" type="button" data-lv="tunnels">Tunnels de lave</button>
+    <button class="b" type="button" data-lv-t="0">Entrer dans un tunnel</button>
+    <button class="b" type="button" data-lv-t="1">Le tunnel vide</button>
     <button class="b" type="button" data-lv-v="ensemble">Vue : le volcan</button>
     <button class="b" type="button" data-lv-v="bouche">Vue : la bouche</button>
     <button class="b" type="button" data-lv-v="front">Vue : le front</button>
@@ -2352,18 +2447,22 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwLaveLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
     function dire() {
       var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var u = L.tunnel(); if (u) { et.textContent = 'Dans un tunnel de lave : ' + KwAges(u.etape); return; }
       var e = L.etat(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
-      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
+      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
     }
-    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a]').forEach(function (b) {
+    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.lvT) { var fin = b.dataset.lvT === '1'; L.entrer().then(function () { L.age(fin ? 1 : 0); L.vueTunnel(fin ? 'regard' : 'coupe'); dire(); }); return; }
+        if (L.tunnel()) L.sortir();
         if (b.dataset.lv) { L.scenario(b.dataset.lv); document.querySelectorAll('#lave [data-lv]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }
         else if (b.dataset.lvV) L.vue(b.dataset.lvV);
         else L[b.dataset.lvA]();
         setTimeout(dire, 400);
       });
     });
+    function KwAges(id) { return { chenal: 'le chenal ouvert', toit: 'le toit se ferme', plein: 'la lave passe dessous', banquettes: 'le niveau baisse', vide: 'le tunnel vide' }[id] || id; }
     window.KwDirecteurLave = { labo: labo, dire: dire };
   })();
   </script>
@@ -13700,7 +13799,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
