@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.3, 23 décembre 2026 (lots 1, 2 et 3 le 22, lot 4 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.4, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 et 5 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -52,6 +52,16 @@ Patate à Durand (*Ipomoea pes-caprae*), manioc marron bord de mer (*Scaevola ta
 - Une grosse branche passe en détail fin avant un rameau proche : elle se voit de plus loin.
 - Autres réglages nouveaux : `c.argent` (duvet qui renvoie la lumière avant la feuille : veloutier, collier pope), `c.ras` (une plante rampante se couche sans entrer dans le sol), `c.souche` (la racine en navet du lavangère, dont le sommet dépasse), tiges rampantes qui serpentent (`sinue`, `tas`, `fil`).
 - La vue « plante entière » regarde de plus haut les plantes couchées (`vuePlante`).
+
+## Lot 5 : sept fleurs des Hauts et des sommets (23 décembre 2026)
+
+Branle vert (*Erica reunionensis*), branle blanc (*Stoebe passerinoides*), petite ambaville (*Hubertia tomentosa* var. *conyzoides*), velours blanc (*Helichrysum heliotropifolium*), thym marron (*Erica galioides*), ananas marron (*Astelia hemichrysa*), paille sabre (*Machaerina iridifolia*). Les deux dernières vivent surtout dans les forêts mouillées des Hauts.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-5.glb` (5,7 Mo), organes `outils/fleurs-blender/organes5.py` (`.blend` gardé), même commande que les autres lots.
+- **Ramille** (`c.gerbe`) : une bruyère porte des centaines de milliers de feuilles de 2 à 4 mm. L'organe posé est un petit bout de rameau modelé avec toutes ses feuilles, et le compte affiché est celui des vraies feuilles (114, 34 ou 52 par ramille).
+- **Jupe** (`c.jupe`) : les feuilles mortes du velours blanc restent pendues au rameau. Elles ne font plus d'ombre et ne comptent plus.
+- **Trois rangs** (`c.trio`) pour l'ananas marron, **feu** (`c.feu`) pour le thym marron dont une partie du feuillage vire à l'orange et au rouge en plein soleil, `cadre` pour reculer un peu la vue d'une plante étalée.
+- Le sol est une roche noire pour les quatre plantes qui poussent sur la lave.
 
 ## Méthode : les vraies règles, de vraies données, puis l'image obéit au calcul
 
@@ -111,19 +121,25 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Lavangère : aucune taille de feuille ni de fleur publiée, et beaucoup de plantes vendues sous ce nom sont une autre espèce (*Delosperma bosseranum*). La seule photo sûre trouvée est celle d'une plante cultivée.
 - Veloutier : deux séries de tailles de feuille selon les sources, le modèle prend leur zone commune.
 
+- Lot 5. Mois de floraison à La Réunion : prouvé pour le thym marron seulement (mai à juillet ; des photos de septembre et octobre montrent encore des fleurs). Les six autres viennent de photos datées et sont affichés « à confirmer ».
+- Paille sabre : hauteur, longueur et largeur des feuilles relevées sur photo. Mascarine la dit endémique de La Réunion et de Maurice avec un point d'interrogation, Kew la cite aussi à Madagascar et aux Seychelles.
+- Ananas marron : pieds mâles et femelles séparés dans la nature ; le modèle montre des fleurs puis des baies sur le même pied.
+- Velours blanc : 1 à 3 m selon Cadet, 1 m au plus selon Randopitons.
+- Branle vert : le vieil arbre couvert de mousse de la forêt n'est pas montré, seulement l'arbuste.
+
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
-- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près.
+- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près).
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces vingt-neuf plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces trente-six plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Lot 5 proposé, les fleurs des sommets : branle vert, branle blanc, petite ambaville, velours blanc, thym marron, ananas marron, paille sabre. L'hibiscus reste exclu (règle de KWélafé).
+Le lot 5, proposé ici, est fait. Il reste sur la page des plantes sans grandes fleurs (fougères, mousses, orchidées discrètes) et des arbres de la forêt sèche : choisir le lot 6 avec KWélafé. L'hibiscus reste exclu (règle de KWélafé).
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 27 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les vingt-neuf plantes (`--lot 4` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node --test tests/kwfx-fleurs.test.cjs` : 30 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node tests/plante3d-fleurs-browser.cjs` : les trente-six plantes (`--lot 5` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.

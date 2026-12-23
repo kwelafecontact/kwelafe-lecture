@@ -79,6 +79,7 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../commun/reserve/catalogue.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
@@ -88,7 +89,7 @@
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), K = window.KwFX_CAMERA;
 const E = { pret: false, pause: false, plan: 'moyen', vers: 'coupe', sujet: 'poule', format: 'ecran', focale: 0, reperes: true, scene: false, profil: Q.get('profil') || 'auto', kaz: 'attente', images: 0, t: 21, erreur: null };   /* t = 21 s : la poule passe devant la kaz, le labo s'ouvre sur une image qui parle */
 const FORMATS = { ecran: null, paysage: 16 / 9, portrait: 9 / 16, carre: 1 };
-let THREE, r3, sc, cam, hemi, sun, R = null, C = null, kaz = null, anims = [], poules = [], oiseau = null, der = 0, pieds = [];
+let THREE, r3, sc, cam, hemi, sun, R = null, C = null, kaz = null, anims = [], poules = [], oiseau = null, der = 0, pieds = [], betes = null;
 
 /* ---- les sujets. La poule fait le tour de la kaz, loin des murs et des plates-bandes ; une seconde poule la suit ; le paille-en-queue tourne au-dessus du toit ---- */
 const TOUR = [[-11.5, -6], [-7, -9.3], [1, -9.6], [9, -9], [14.2, -5], [14.8, 3], [14, 11], [9, 15.6], [0, 16.2], [-8, 15.4], [-11.6, 10], [-12, 2]].map(p => [p[0], 0, p[1]]);
@@ -97,14 +98,14 @@ function surTour(s) { s = ((s % LTOUR) + LTOUR) % LTOUR; let a = 0, b = LONG.len
 function marcheur(s, v) { const p = surTour(s), q = surTour(s + 0.25), cap = Math.atan2(q[0] - p[0], q[2] - p[2]); return { p, cap, v: [Math.sin(cap) * v, 0, Math.cos(cap) * v] }; }
 /* le rail du travelling : le même tour, 3,6 m plus au large, à hauteur de poule */
 const RAIL = (() => { const r = []; for (let i = 0; i < 48; i++) { const s = i / 48 * LTOUR, m = marcheur(s, 1), g = [Math.cos(m.cap), 0, -Math.sin(m.cap)]; r.push([m.p[0] + g[0] * 3.6, 0.62, m.p[2] + g[2] * 3.6]); } return r; })();
-const VPOULE = 0.9, ECART = 2.3;
+const VPOULE = 0.65, ECART = 2.3;
 const SUJETS = {
-  poule: { nom: 'La poule', r: 0.42, de: () => { const m = marcheur(E.t * VPOULE, VPOULE); return { p: [m.p[0], 0.3, m.p[2]], r: 0.42, cap: m.cap, v: m.v }; }, autre: () => { const m = marcheur(E.t * VPOULE - ECART, VPOULE); return { p: [m.p[0], 0.3, m.p[2]], r: 0.42 }; },
+  poule: { nom: 'La poule', r: 0.34, de: () => { const m = marcheur(E.t * VPOULE, VPOULE); return { p: [m.p[0], 0.21, m.p[2]], r: 0.34, cap: m.cap, v: m.v }; }, autre: () => { const m = marcheur(E.t * VPOULE - ECART, VPOULE); return { p: [m.p[0], 0.21, m.p[2]], r: 0.34 }; },
     /* la caméra se tient à la gauche de la poule, hors de son tour : la kaz reste derrière elle, dans l'image */
     plans: { ensemble: { monde: false, azimut: 62, derive: 0, taille: 0.1, place: [0.36, -0.36] }, moyen: { azimut: 68 }, gros: { azimut: 62 }, contre: { azimut: 56 }, compense: { azimut: 74 }, grue: { azimut: 66 }, epaule: { azimut: 72, place: [0.2, -0.08] }, orbite: { derive: 14 }, travelling: { rail: RAIL, ferme: true, taille: 0.4 }, deux: { taille: 0.6 } } },
-  oiseau: { nom: 'Le paille-en-queue', r: 1.15, de: () => { const a = E.t * 0.36, y = 8.2 + Math.sin(E.t * 0.5) * 0.7; return { p: [Math.sin(a) * 10.5, y, 0.6 + Math.cos(a) * 10.5], r: 1.15, cap: a + Math.PI / 2, v: [Math.cos(a) * 3.8, 0, -Math.sin(a) * 3.8] }; }, autre: () => ({ p: [0, 2.2, 0.6], r: 5.2 }),
+  oiseau: { nom: 'Le paille-en-queue', r: .62, de: () => { const a = E.t * 0.36, y = 8.2 + Math.sin(E.t * 0.5) * 0.7; return { p: [Math.sin(a) * 10.5, y, 0.6 + Math.cos(a) * 10.5], r: .62, cap: a + Math.PI / 2, v: [Math.cos(a) * 3.8, 0, -Math.sin(a) * 3.8] }; }, autre: () => ({ p: [0, 2.2, 0.6], r: 5.2 }),
     plans: { ensemble: { taille: 0.12 }, grue: { bas: 3, haut: 13 }, contre: { elevation: -24, taille: 0.5 }, deux: { taille: 0.8 } } },
-  kaz: { nom: 'La kaz', r: 5.2, de: () => ({ p: [0, 2.1, 0.6], r: 5.2, cap: 0, v: [0, 0, 0] }), autre: () => { const m = marcheur(E.t * VPOULE, VPOULE); return { p: [m.p[0], 0.3, m.p[2]], r: 0.42 }; },
+  kaz: { nom: 'La kaz', r: 5.2, de: () => ({ p: [0, 2.1, 0.6], r: 5.2, cap: 0, v: [0, 0, 0] }), autre: () => { const m = marcheur(E.t * VPOULE, VPOULE); return { p: [m.p[0], 0.21, m.p[2]], r: 0.34 }; },
     plans: { ensemble: { taille: 0.28 }, moyen: { taille: 0.62 }, gros: { taille: 0.95, place: [-0.12, 0.05] }, suivi: { taille: 0.5 }, contre: { taille: 0.8, place: [0, 0.05], azimut: -50 }, grue: { taille: 0.5, haut: 12 }, travelling: { taille: 0.6 }, deux: { taille: 0.82 } } }
 };
 const PETITE_SCENE = [{ plan: 'ensemble', duree: 5 }, { plan: 'grue', duree: 6, vers: 'fondu', fondu: 1.4 }, { plan: 'suivi', duree: 6, vers: 'fondu', fondu: 1.2 }, { plan: 'gros', duree: 4.5 }, { plan: 'travelling', duree: 7, vers: 'fondu', fondu: 1.2 }];
@@ -146,11 +147,11 @@ async function chargerKaz() {
       else if (n === 'anim_hamac') anims.push(t => { o.rotation.z = r0.z + Math.sin(t * 0.8) * 0.05; });
       else if ((m = /^anim_linge_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.6 + i * 0.9) * 0.07; }); }
       else if ((m = /^anim_poule_(\d+)$/.exec(n))) { const i = +m[1]; poules[i] = { o, p0, r0 }; if (i === 2) anims.push(t => { o.position.x = p0.x + Math.sin(t * 0.4 + 4) * 0.25; o.position.z = p0.z + Math.cos(t * 0.33 + 6) * 0.2; o.rotation.y = r0.y + Math.sin(t * 0.4 + 4) * 0.8; }); }
-      else if ((m = /^cou_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.rotation.x = r0.x + (i === 2 ? Math.max(0, Math.sin(t * 2 + i)) * 0.8 : Math.sin(t * 9 + i * 2) * 0.12); }); }   /* la troisième picore, les deux qui marchent balancent la tête */
       else if (n === 'anim_oiseau') { oiseau = { o, p0, r0 }; o.rotation.order = 'YXZ'; }
-      else if ((m = /^anim_papillon_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.position.set(p0.x + Math.cos(t * 0.7 + i * 2) * 0.9, p0.y + Math.sin(t * 1.9 + i) * 0.2, p0.z + Math.sin(t * 0.7 + i * 2) * 0.9); o.rotation.y = r0.y - t * 0.7; }); }
-      else if ((m = /^aile_([gd])_/.exec(n))) { const sg = m[1] === 'g' ? 1 : -1, ois = /oiseau/.test(o.parent && o.parent.name); anims.push(t => { o.rotation.z = r0.z + sg * Math.sin(t * (ois ? 7 : 9)) * (ois ? 0.45 : 0.7); }); } });
+      else if ((m = /^anim_papillon_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.position.set(p0.x + Math.cos(t * 0.7 + i * 2) * 0.9, p0.y + Math.sin(t * 1.9 + i) * 0.2, p0.z + Math.sin(t * 0.7 + i * 2) * 0.9); o.rotation.y = r0.y - t * 0.7; }); } });
     g.name = 'kaz-blender'; kaz = g; sc.add(g); E.kaz = 'ok'; majSol(); ombresDePieds();
+    /* les bêtes de la cour : la poule péi, le paille-en-queue et les papillons de la réserve commune ; les deux premières poules marchent, la troisième picore */
+    if (window.KwFX_RESERVE) try { betes = await KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }).habiller(g, { poule: i => i < 2 ? 'marche' : 'picorer' }); E.betes = betes.betes.length; } catch (e) { console.warn('[labo caméra] réserve', e); }
   } catch (e) { kaz = null; E.kaz = 'absente'; console.warn('[labo caméra] kaz Blender indisponible', e); }
 }
 /* l'ombre de contact : les pattes des poules sont trop fines pour la carte d'ombres, et sans une tache sombre sous elles les poules ont l'air de flotter */
@@ -183,7 +184,7 @@ function reperes() {
 }
 
 /* ---- une image ---- */
-function avancer(dt) { E.t += dt; animer(E.t); C.maj(dt, cam.aspect); C.appliquer(cam); const p = C.pose(); if (R) { if (R.mise) R.mise(p.mise); if (R.maj) R.maj(dt); } }
+function avancer(dt) { E.t += dt; animer(E.t); if (betes) betes.maj(dt); C.maj(dt, cam.aspect); C.appliquer(cam); const p = C.pose(); if (R) { if (R.mise) R.mise(p.mise); if (R.maj) R.maj(dt); } }
 function rendre() { if (R) R.rendre(); else r3.render(sc, cam); E.images++; reperes(); }
 function dessiner(dt) { dt = dt == null ? 0 : dt; let reste = dt; if (reste <= 0) avancer(0); while (reste > 1e-6) { const pas = Math.min(reste, 1 / 30); avancer(pas); reste -= pas; } rendre(); majEtat(); return etat(); }
 function boucle(t) {

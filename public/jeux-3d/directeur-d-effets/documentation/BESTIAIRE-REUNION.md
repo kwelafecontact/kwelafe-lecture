@@ -99,6 +99,21 @@ Trois animaux amenés par l'homme, ajoutés pour que les chasses de la chaîne d
 - **Sons** : bruitages déjà présents dans le Bestiaire, plus six voix ajoutées le 23 décembre 2026 (ElevenLabs, sept fichiers, découpés et réglés avec ffmpeg) : cri du rat coincé, petit cri de la souris qui prend peur, feulement, ronronnement pendant la toilette, miaulement de la mère, petits cris des chatons. Ce sont des sons fabriqués, mesurés et pas écoutés, jamais présentés comme des enregistrements ; le moment du miaulement et des chatons est un repère. `fiche.voix.en` accepte maintenant `'comportement:variante'` (la mère et les chatons n'ont pas la même voix).
 - Le nouveau-né nu n'est pas modelé.
 
+## Les requins, les raies et les araignées (23 décembre 2026)
+
+Demande de KWélafé : compléter les labos existants. Les poissons du récif ont leur labo à eux (« Le lagon de La Réunion »), ils ne sont pas refaits ici.
+
+**Requins et raies** (`kwelafe-fx-bestiaire-requins.js`, `fiches-requins.js`, neuf modèles de `outils/bestiaire-blender/requin.py`) : requin bouledogue et requin tigre (adulte et jeune), requin marteau halicorne, requin corail, raie aigle, raie pastenague, raie manta. Ils se servent du moteur de nage du lot 4, avec une différence : la queue d'un requin bat de gauche à droite, jamais de haut en bas. La raie aigle et la manta volent avec leurs ailes, la pastenague ondule du bord de son disque et se couvre de sable. Tailles à maturité, portées et nourriture : programmes CHARC et ECORECO-RUN, Soria et coll. 2019. Le ton reste doux : aucune attaque n'est montrée, et la fiche rappelle de regarder les drapeaux et les zones surveillées avant de se baigner. La plupart des gestes sont des repères, connus de l'espèce ailleurs : la fiche le dit.
+
+**Araignées** (`kwelafe-fx-bestiaire-araignees.js`, `fiches-araignees.js`, `scenes-araignees.js`, six modèles de `araignee.py`) : babouk (femelle et mâle), bibe rouge, araignée cerf-volant, bibe verte, gobemouche gris. La grande bibe reste dans « La chaîne de la vie ».
+
+- Moteur « araignee » : huit pattes de trois segments, calculées à chaque image. Un pied posé ne glisse pas ; deux pattes voisines ne se lèvent pas ensemble. Mesuré sur trois minutes de vie : le pied reste à moins de 1,5 mm de son appui, sauf 24 images sur 5 400 pour le babouk, qui court vite.
+- `KwFX_BESTIAIRE_ARAIGNEES.toile({ R, rayons, tours, moyeu, graine })` : la toile en roue, fil par fil, dans l'ordre où l'araignée les pose (cadre, rayons, moyeu, puis la spirale qui colle, du bord vers le milieu).
+- Le monde donne `plan` (le mur ou la toile), `fente`, `toile`, `nouvelleProie()` et `fil()` ; `scenes-araignees.js` montre un exemple complet.
+- Liste des espèces : Cazanove 2022 (Bulletin de l'AsFrA n° 8). La bibe rouge ne vit qu'à La Réunion et elle est classée en danger : sa fiche et ses crédits ne donnent aucun lieu, un test le contrôle.
+- Presque tous les gestes des araignées sont des repères : ils sont connus de leur famille ailleurs, pas décrits sur l'île. Le tissage est accéléré. L'origine de l'araignée cerf-volant et du gobemouche gris n'est pas connue, la fiche le dit. Le mâle de la bibe rouge, minuscule, n'est pas montré.
+- Pas de son : ces animaux n'ont pas de voix.
+
 ## Le merle Maurice (22 décembre 2026)
 
 Quatorzième oiseau, ajouté pour le labo Plantes : *Pycnonotus jocosus*, bulbul orphée. Modelé dans Blender (`outils/bestiaire-blender/avifaune.py`, `merle_maurice`) d'après neuf photos prises à La Réunion, créditées dans `references.json`. Sa fiche dit qu'il a été introduit depuis l'île Maurice en 1972, qu'il est envahissant et qu'il menace le merle péi. Trois gestes de plus : manger des fruits sur l'arbre, manger les fruits tombés, emporter une graine plus loin (`monde.semer`). Il prend des oisillons, d'après la SEOR : la fiche le dit, le labo ne le montre pas. Il n'a pas de voix : aucun son n'a été fabriqué pour lui. Aile, queue et attitude de la huppe sont des repères à valider.
@@ -165,7 +180,7 @@ Pour un lézard, une chauve-souris ou le tangue, charger `kwelafe-fx-bestiaire-t
 
 Pour le lot 4, charger `kwelafe-fx-bestiaire-mer.js` et `fiches-mer.js`, puis donner au monde `surface`, `vague`, `fond`, `banc` et `souffler` pour les cétacés, `coraux` pour la tortue imbriquée, et `niveau`, `hauteurSol`, `pentes`, `dalle`, `pierres`, `charogne` pour la rivière (`scenes-mer.js` montre un exemple complet).
 
-Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`, `lezard-bourbon`, `lezard-manapany`, `petit-molosse`, `taphien`, `roussette-noire`, `tangue`, `baleine-a-bosse`, `dauphin-long-bec`, `grand-dauphin`, `tortue-imbriquee`, `bichique`, `anguille-marbree`, `chevrette`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
+Adresses du labo : `?animal=` suivi du nom court de la fiche (`papangue`, `endormi`, `tortue-verte`, `tectec`, `vierge`, `tuit-tuit`, `merle`, `oiseau-blanc`, `oiseau-vert`, `hirondelle`, `salangane`, `paille-en-queue`, `petrel-barau`, `timize`, `butor`, `poule-d-eau`, `lezard-bourbon`, `lezard-manapany`, `petit-molosse`, `taphien`, `roussette-noire`, `tangue`, `baleine-a-bosse`, `dauphin-long-bec`, `grand-dauphin`, `tortue-imbriquee`, `bichique`, `anguille-marbree`, `chevrette`, `requin-bouledogue`, `requin-tigre`, `requin-marteau`, `requin-corail`, `raie-aigle`, `raie-pastenague`, `raie-manta`, `babouk`, `bibe-rouge`, `cerf-volant`, `bibe-verte`, `gobemouche`), `&variante=`, `&q=0|1|2` (densité du décor), `&vie=1`. Pour les tests : `window.KwBestiaireLabo`.
 
 ## Silhouette
 
@@ -178,6 +193,7 @@ Note de `KwFX_OBJETS.comparer` contre trois photos de papangue sur ciel, pose et
 - `node tests/bestiaire-oiseaux-browser.cjs [espèce,espèce] [--vite]` : trois minutes de vie par oiseau, chaque comportement de la fiche joué à la demande, déplacement continu, pied à l'appui, jamais sous l'eau hors du plongeon, réaction à quelqu'un qui approche, mise en page.
 - `node tests/bestiaire-terre-browser.cjs [espèce,espèce] [--vite]` : le même contrôle pour le lot 3, avec le pied à l'appui mesuré à chaque image.
 - `node tests/bestiaire-mer-browser.cjs [espèce,espèce] [--vite]` : le même contrôle pour le lot 4.
+- `node tests/bestiaire-mer-browser.cjs requin-tigre,raie-manta` : les requins et les raies ; `node tests/bestiaire-araignees-browser.cjs` : les araignées, l'appui de leurs pieds et la toile tissée dans l'ordre.
 - `python3 tests/directeur-animaux-browser.py <paquet>` : le labo dans le Directeur.
 
 ## Ce qui n'est pas encore sûr

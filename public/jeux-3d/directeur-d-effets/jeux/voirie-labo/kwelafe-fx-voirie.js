@@ -1,0 +1,247 @@
+/*!
+ * KwFX Voirie v1.0 : les vraies routes de La Réunion, d'après des mesures (23 décembre 2026)
+ * Kwélafé Production · kwelafeproduction.com
+ *
+ * Une zone est un fichier fabriqué hors ligne (outils/kwfx-voirie/) à partir du LiDAR HD de l'IGN, de la BD ORTHO, d'OpenStreetMap et de Panoramax.
+ * Chaque objet porte sa fiche : source, date, méthode, précision, confiance (A mesuré, B observé, C déduit d'une norme).
+ *
+ *   var Z = KwFX_VOIRIE.lire(zoneJson)      // calcul pur, testé sous Node
+ *     Z.point(s, o) -> [x, y, z]            // s : mètres le long de l'axe ; o : mètres à gauche de l'axe ; x = est, y = altitude, z = sud
+ *     Z.sonde(x, z) -> { s, o, surface, y } // l'inverse ; surface : 'chaussee' | 'mer' | 'ville' | null
+ *     Z.coupe(s) -> profil en travers ; Z.pente(s), Z.devers(s), Z.largeur(s) ; Z.marquage(s, o) ; Z.creux (flaques)
+ *   var V = KwFX_VOIRIE.creer({ THREE, scene, renderer, zone: Z, nuage, mobilier: gltf.scene, images: { ortho, enrobe, enrobeN, ... }, qualite: 0..2 })
+ *     V.calque(nom, oui) ; V.niveauC(oui) ; V.regler({ mouille, eau, nuit }) ; V.maj(camera) ; V.fiche(raycaster) ; V.liberer()
+ *
+ * Règles : ne jamais inventer un objet ; le niveau C est signalé et se masque ; une donnée absente va dans zone.a_relever ; ne jamais afficher une
+ * précision meilleure que celle de la source. WebGLRenderer seulement. ?voirie=0 coupe le rendu. Aucun moteur KwFX modifié.
+ * Honnêteté : mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.
+ */
+(function (global) {
+  'use strict';
+  if (global.KwFX_VOIRIE) return;
+  var VERSION = '1.0', DEMI = 10, TUILE = 125;
+  function octets(b) { if (typeof Buffer !== 'undefined' && Buffer.from) { var q = Buffer.from(b, 'base64'); return q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength); } var t = atob(b), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; }
+  function mix(a, b, t) { return a + (b - a) * t; }
+  function ligne(P, s) { if (s <= P[0][0]) return P[0][1]; for (var i = 1; i < P.length; i++) if (s <= P[i][0]) return mix(P[i - 1][1], P[i][1], (s - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1)); return P[P.length - 1][1]; }
+  /* nuage rangé par différences (outils/kwfx-voirie/zone.py) : rend les centimètres x, y, z de chaque point */
+  function points(A) { var b = new Uint8Array(octets(A.p)), n = A.n, P = new Int16Array(n * 3); for (var a = 0; a < 3; a++) { var v = 0, d = a * 2 * n; for (var i = 0; i < n; i++) { v = (v + (b[d + i] | b[d + n + i] << 8)) << 16 >> 16; P[i * 3 + a] = v; } } return P; }
+  var TRAITS = { T1: [3, 10], T2: [3, 3.5], T3: [3, 1.33], "T'2": [0.5, 0.5], cont: null };
+
+  function lire(D) {
+    var n = D.n, nb = D.chaussee.nb, nc = D.abords.nb, zr = new Int16Array(octets(D.chaussee.z)), zn = new Int16Array(octets(D.abords.nord)), zs = new Int16Array(octets(D.abords.sud)), ec = D.abords.ecart, fin = D.s0 + (n - 1) * D.pas;
+    function iden(s) { var q = Math.min(Math.max((s - D.s0) / D.pas, 0), n - 1.0001), i = Math.floor(q); return [i, q - i]; }
+    function bord(c, s) { var q = iden(s), B = D.bords[c].o; return mix(B[q[0]], B[q[0] + 1], q[1]); }
+    function sol(s, o) { var q = iden(s), A = D.axe, N = D.normale, i = q[0], f = q[1]; return [mix(A[i][0], A[i + 1][0], f) + o * mix(N[i][0], N[i + 1][0], f), mix(A[i][1], A[i + 1][1], f) + o * mix(N[i][1], N[i + 1][1], f)]; }
+    function table(T, k, s, u) { var q = iden(s), j = Math.min(Math.floor(u), k - 2), g = u - j, i = q[0]; return mix(mix(T[i * k + j], T[i * k + j + 1], g), mix(T[(i + 1) * k + j], T[(i + 1) * k + j + 1], g), q[1]) / 1000; }
+    function altitude(s, o) {
+      var a = bord('sud', s), b = bord('nord', s);
+      if (o >= a && o <= b) return table(zr, nb, s, (o - a) / (b - a) * (nb - 1));
+      var d = o > b ? o - b : a - o, T = o > b ? zn : zs; if (d > ec[nc - 1]) return null; if (d <= ec[0]) return table(T, nc, s, 0);
+      for (var j = 1; j < nc; j++) if (d <= ec[j]) return table(T, nc, s, j - 1 + (d - ec[j - 1]) / (ec[j] - ec[j - 1])); return null;
+    }
+    function point(s, o) { var p = sol(s, o), y = altitude(s, o); return [p[0], y == null ? altitude(s, o > 0 ? bord('nord', s) + ec[nc - 1] : bord('sud', s) - ec[nc - 1]) : y, p[1]]; }
+    function sonde(x, z) {
+      var best = 1e9, k = 0, A = D.axe, i, dx, dz, d; for (i = 0; i < n; i += 4) { dx = x - A[i][0]; dz = z - A[i][1]; d = dx * dx + dz * dz; if (d < best) { best = d; k = i; } }
+      for (i = Math.max(0, k - 5); i < Math.min(n, k + 6); i++) { dx = x - A[i][0]; dz = z - A[i][1]; d = dx * dx + dz * dz; if (d < best) { best = d; k = i; } }
+      dx = x - A[k][0]; dz = z - A[k][1]; var N = D.normale[k], s = D.s0 + k * D.pas + dx * -N[1] + dz * N[0], o = dx * N[0] + dz * N[1]; s = Math.min(fin, Math.max(D.s0, s));
+      if (best > 900) return null; var a = bord('sud', s), b = bord('nord', s);
+      return { s: s, o: o, surface: o < a ? (a - o < ec[nc - 1] ? 'ville' : null) : o > b ? (o - b < ec[nc - 1] ? 'mer' : null) : 'chaussee', y: altitude(s, o) };
+    }
+    function coupe(s) {
+      var P = [], j, a = bord('sud', s), b = bord('nord', s);
+      for (j = nc - 1; j >= 0; j--) P.push({ o: a - ec[j], y: altitude(s, a - ec[j]), sol: 'ville' });
+      for (j = 0; j < nb; j++) { var o = a + (b - a) * j / (nb - 1); P.push({ o: o, y: altitude(s, o), sol: 'chaussee' }); }
+      for (j = 0; j < nc; j++) P.push({ o: b + ec[j], y: altitude(s, b + ec[j]), sol: 'mer' });
+      var q = iden(s)[0]; return { s: s, points: P, largeur: b - a, nord: { h: D.bords.nord.h[q], mesure: D.bords.nord.mesure[q] === '1' }, sud: { h: D.bords.sud.h[q], mesure: D.bords.sud.mesure[q] === '1' } };
+    }
+    function milieu(s) { return (bord('nord', s) + bord('sud', s)) / 2; }
+    function pente(s) { var a = Math.max(D.s0, s - 10), b = Math.min(fin, s + 10); return (altitude(b, milieu(b)) - altitude(a, milieu(a))) / (b - a); }
+    function devers(s) { var a = bord('sud', s) + 0.4, b = bord('nord', s) - 0.4, m = milieu(s), y = altitude(s, m); return { mer: (altitude(s, b) - y) / (b - m), ville: (altitude(s, a) - y) / (m - a) }; }
+    /* les vrais creux de la chaussée : on remplit d'eau la surface mesurée (parcours par priorité), l'eau sort par les bouts et par les bordures abaissées */
+    function creux() {
+      var H = new Float32Array(n * nb), W = new Float32Array(n * nb), vu = new Uint8Array(n * nb), T = [], i, j, k;
+      for (k = 0; k < H.length; k++) H[k] = zr[k] / 1000;
+      function pousser(k, h) { var a = T.length; T.push([h, k]); while (a) { var p = (a - 1) >> 1; if (T[p][0] <= T[a][0]) break; var t = T[p]; T[p] = T[a]; T[a] = t; a = p; } }
+      function tirer() { var r = T[0], q = T.pop(); if (T.length) { T[0] = q; var a = 0; for (;;) { var l = 2 * a + 1, m = a; if (l < T.length && T[l][0] < T[m][0]) m = l; if (l + 1 < T.length && T[l + 1][0] < T[m][0]) m = l + 1; if (m === a) break; var t = T[m]; T[m] = T[a]; T[a] = t; a = m; } } return r; }
+      for (i = 0; i < n; i++) for (j = 0; j < nb; j++) { var sortie = i === 0 || i === n - 1 || (j === 0 && !(D.bords.sud.h[i] > 0.05)) || (j === nb - 1 && !(D.bords.nord.h[i] > 0.05)); if (sortie) { k = i * nb + j; vu[k] = 1; pousser(k, H[k]); } }
+      while (T.length) { var q = tirer(); k = q[1]; W[k] = Math.max(0, q[0] - H[k]); i = (k / nb) | 0; j = k % nb; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var a = i + d[0], b = j + d[1], c = a * nb + b; if (a < 0 || b < 0 || a >= n || b >= nb || vu[c]) return; vu[c] = 1; pousser(c, Math.max(H[c], q[0])); }); }
+      return W;
+    }
+    function dansLigne(m, s, o) { if (s < m.p[0][0] || s > m.p[m.p.length - 1][0] || Math.abs(o - ligne(m.p, s)) > Math.max(0.2, m.l)) return false; var t = TRAITS[m.type]; return !t || ((s - m.p[0][0]) % (t[0] + t[1])) <= t[0]; }
+    function dansPassage(m, s, o) { if (s < m.s[0] || s > m.s[1]) return false; var c = limitesPave(s); return m.cote === 'mer' ? o > c[1] && o < bord('nord', s) : m.cote === 'ville' ? o < c[0] && o > bord('sud', s) : o > bord('sud', s) && o < bord('nord', s); }
+    function limitesPave(s) { for (var i = 0; i < D.marquages.length; i++) { var m = D.marquages[i]; if (m.genre === 'pave' && s > m.b[0][0] - 14 && s < m.n[m.n.length - 1][0] + 14) return [ligne(m.b, s), ligne(m.n, s)]; } return [0, 0]; }
+    function dansPave(m, s, o) { var a = ligne(m.b, s), b = ligne(m.n, s), g = (b - o) / ((b - a) || 1), d = mix(m.n[0][0], m.b[0][0], g), f = mix(m.n[m.n.length - 1][0], m.b[m.b.length - 1][0], g); return o > a && o < b && s >= d && s <= f; }
+    var ORDRE = ['ligne', 'transversale', 'fleche', 'pieton', 'zigzag', 'pave', 'plateau'];
+    function marquage(s, o) {
+      var r = null, rang = 99; D.marquages.forEach(function (m) {
+        var g = m.genre, d = g === 'ligne' || g === 'transversale' ? dansLigne(m, s, o) : g === 'fleche' ? s > m.s[0] && s < m.s[1] && Math.abs(o - m.o) < 0.9 : g === 'pieton' ? dansPassage(m, s, o) : g === 'zigzag' ? s > m.s[0] && s < m.s[1] && o > Math.min(m.o[0], m.o[1]) && o < Math.max(m.o[0], m.o[1]) : g === 'pave' ? dansPave(m, s, o) : g === 'plateau' ? s > m.s[0] && s < m.s[1] && o > bord('sud', s) && o < bord('nord', s) : false;
+        if (d && ORDRE.indexOf(g) < rang) { r = m; rang = ORDRE.indexOf(g); } }); return r;
+    }
+    var W = null;
+    return { D: D, n: n, nb: nb, nc: nc, debut: D.s0, fin: fin, bord: bord, sol: sol, altitude: altitude, point: point, sonde: sonde, coupe: coupe, pente: pente, devers: devers, largeur: function (s) { return bord('nord', s) - bord('sud', s); }, marquage: marquage, limitesPave: limitesPave, zr: zr, zn: zn, zs: zs, get creux() { return W || (W = creux()); } };
+  }
+
+  /* ---- le plan des marquages, dessiné en mètres dans une image par tuile de 125 m : rouge = blanc de peinture, vert = jaune, bleu = matière (0 enrobé, 128 pavage, 255 dalle) ---- */
+  function dessinerTuile(Z, k, L, H, sansC) {
+    var c = global.document.createElement('canvas'); c.width = L; c.height = H; var x = c.getContext('2d'), s0 = Z.debut + k * TUILE, fx = L / TUILE, fy = H / (2 * DEMI), D = Z.D;
+    x.fillStyle = '#000'; x.fillRect(0, 0, L, H); x.setTransform(fx, 0, 0, -fy, -s0 * fx, H / 2);
+    function poly(P, col) { x.fillStyle = col; x.beginPath(); P.forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); x.fill(); }
+    function bande(m, a, b, col) { var P = [], Q = [], s, N = Math.max(2, Math.ceil((b - a) / 1.5)); for (var i = 0; i <= N; i++) { s = mix(a, b, i / N); var o = ligne(m.p, s); P.push([s, o - m.l / 2]); Q.unshift([s, o + m.l / 2]); } poly(P.concat(Q), col); }
+    D.marquages.forEach(function (m) { if (m.genre === 'plateau') poly([[m.s[0], -DEMI], [m.s[1], -DEMI], [m.s[1], DEMI], [m.s[0], DEMI]], '#0000ff'); });
+    D.marquages.forEach(function (m) { if (m.genre === 'pave') poly(m.b.concat(m.n.slice().reverse()), '#000080'); });
+    D.marquages.forEach(function (m) { if (m.genre === 'plateau') { var q = Z.limitesPave((m.s[0] + m.s[1]) / 2); poly([[m.s[0], q[0] - .05], [m.s[1], q[0] - .05], [m.s[1], q[1] + .05], [m.s[0], q[1] + .05]], '#0000ff'); } });
+    x.globalCompositeOperation = 'lighter';
+    D.marquages.forEach(function (m) {
+      var W = '#ff0000', s, o;
+      if (m.genre === 'ligne' || m.genre === 'transversale') { var a = m.p[0][0], b = m.p[m.p.length - 1][0], t = TRAITS[m.type]; if (!t) bande(m, a, b, W); else for (s = a; s < b; s += t[0] + t[1]) bande(m, s, Math.min(b, s + t[0]), W); }
+      else if (m.genre === 'pieton') { var q = Z.limitesPave((m.s[0] + m.s[1]) / 2), e0 = Z.bord('sud', m.s[0]) + .3, e1 = Z.bord('nord', m.s[0]) - .3; if (m.cote === 'mer') e0 = q[1] + .25; if (m.cote === 'ville') e1 = q[0] - .25; var nb = Math.max(1, Math.floor((e1 - e0 + .6) / 1.1)), pas = nb > 1 ? (e1 - e0 - .5) / (nb - 1) : 0; for (var i = 0; i < nb; i++) { o = e0 + i * pas; poly([[m.s[0], o], [m.s[1], o], [m.s[1], o + .5], [m.s[0], o + .5]], W); } }
+      else if (m.genre === 'fleche') { x.save(); x.translate((m.s[0] + m.s[1]) / 2, m.o); if (m.sens < 0) x.rotate(Math.PI); /* repère de la flèche : +x devant, +y à gauche */
+        poly([[-2, -.08], [m.type === 'gauche' ? .5 : .7, -.08], [m.type === 'gauche' ? .5 : .7, .08], [-2, .08]], W);
+        if (m.type === 'gauche') { poly([[.5, -.08], [.66, -.08], [.66, .3], [.5, .3]], W); poly([[.1, .3], [1.06, .3], [.58, .95]], W); }
+        else if (m.type === 'rabattement') { poly([[.7, -.08], [1.4, -.52], [1.4, -.36], [.7, .08]], W); poly([[1.1, -.12], [1.35, -.86], [2, -.78]], W); }
+        else { poly([[.7, -.35], [2, 0], [.7, .35]], W); if (m.type === 'droit+droite') { poly([[-.6, -.08], [-.44, -.08], [-.44, -.34], [-.6, -.34]], W); poly([[-1., -.34], [-.04, -.34], [-.52, -.95]], W); } } x.restore(); }
+      else if (m.genre === 'zigzag') { var J = '#00ff00', a2 = m.s[0], b2 = m.s[1], y0 = m.o[0], y1 = m.o[1], P = []; x.strokeStyle = J; x.lineWidth = .16; x.lineJoin = 'miter'; x.beginPath(); for (i = 0; i <= 2 * m.n; i++) { P = [mix(a2, b2, i / (2 * m.n)), i % 2 ? mix(y0, y1, .12) + (y1 - y0) * .72 : y0]; if (i) x.lineTo(P[0], P[1]); else x.moveTo(P[0], P[1]); } x.stroke(); poly([[a2, y1 - Math.sign(y1 - y0) * .55], [b2, y1 - Math.sign(y1 - y0) * .55], [b2, y1], [a2, y1]], J); }
+    });
+    x.globalCompositeOperation = 'source-over'; return c;
+  }
+
+  function creer(q) {
+    var T = q.THREE, Z = q.zone, D = Z.D, I = q.images, ql = q.qualite == null ? 1 : q.qualite, param = global.location ? new URLSearchParams(global.location.search) : null; if (param && param.get('voirie') === '0') return null;
+    var G = new T.Group(), calques = {}, jeter = [], n = Z.n, nb = Z.nb, nc = Z.nc; G.name = 'kwfx-voirie'; q.scene.add(G);
+    function groupe(nom) { var g = new T.Group(); g.name = nom; G.add(g); calques[nom] = g; return g; }
+    var U = { uMouille: { value: 0 }, uEau: { value: 0 }, uMarques: { value: 1 }, uC: { value: 1 }, uEcart: { value: 0 }, uConf: { value: 0 }, uT: { value: 0 }, uPluie: { value: 0 }, uOrthoMel: { value: 0 } };
+    function rep(t, coul) { t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = coul ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = ql > 1 ? 8 : 4; t.needsUpdate = true; return t; }
+    ['enrobe', 'pavage', 'dalle'].forEach(function (k) { rep(I[k], true); rep(I[k + 'N'], false); }); I.ortho.colorSpace = T.SRGBColorSpace; I.ortho.anisotropy = 4; I.ortho.needsUpdate = true;
+    var OR = D.ortho; function uvOrtho(x, z) { return [(x - OR.x0) / (OR.x1 - OR.x0), 1 - (z - OR.z0) / (OR.z1 - OR.z0)]; }
+    var BRUIT = 'float vh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vb(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y);}\n';
+
+    /* chaussée : une bande par tuile de 125 m, 15 points mesurés en travers tous les 0,5 m */
+    var W = Z.creux, chaussee = groupe('chaussee'), nt = Math.ceil((Z.fin - Z.debut) / TUILE), LX = ql > 0 ? 4096 : 2048, LY = ql > 0 ? 512 : 256, pasS = ql > 0 ? 1 : 2;
+    var sensL = D.sens.map(function (v) { return v.o; });
+    function matChaussee(plan, k) {
+      var m = new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 1 });
+      m.onBeforeCompile = function (s) {
+        Object.assign(s.uniforms, U, { tPlan: { value: plan }, tE: { value: I.enrobe }, tEN: { value: I.enrobeN }, tP: { value: I.pavage }, tPN: { value: I.pavageN }, tD: { value: I.dalle }, tDN: { value: I.dalleN }, tO: { value: I.ortho }, uS0: { value: Z.debut + k * TUILE } });
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSO;attribute vec2 aUO;varying vec4 vSO;varying vec2 vUO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSO=aSO;vUO=aUO;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSO;varying vec2 vUO;uniform sampler2D tPlan,tE,tEN,tP,tPN,tD,tDN,tO;uniform float uS0,uMouille,uEau,uMarques,uC,uConf,uT,uPluie,uOrthoMel;vec3 kN;float kR,kFl;\n' + BRUIT)
+          .replace('#include <map_fragment>', [
+            'vec2 so=vSO.xy;vec4 pl=texture2D(tPlan,vec2((so.x-uS0)/' + TUILE + '.,so.y/' + (2 * DEMI) + '.+.5));float dalle=smoothstep(.7,.85,pl.b),pave=smoothstep(.25,.42,pl.b)*(1.-dalle);',
+            'vec2 r2=mat2(.829,.559,-.559,.829)*so;float mel=smoothstep(.35,.65,vb(so*.35));vec3 cE=mix(texture2D(tE,so).rgb,texture2D(tE,r2*.83).rgb,mel);vec3 nE=mix(texture2D(tEN,so).rgb,texture2D(tEN,r2*.83).rgb,mel);',
+            'float usure=vSO.z*uC;cE*=.90+.22*vb(so*vec2(.05,.6))+.08*(vb(so*1.7)-.5);cE=mix(cE,cE*1.17+.012,usure*.55);nE.xy=mix(nE.xy,vec2(.5),usure*.45);',
+            'float jt=min(abs(fract((so.x+.0)/2.2)-.5)*2.2,1.);vec3 cD=texture2D(tD,so*.5).rgb*(.82+.2*vb(so*.4));vec3 nD=texture2D(tDN,so*.5).rgb;cD*=1.-.18*usure;',
+            'vec3 cP=texture2D(tP,so/3.).rgb*(.80+.3*vb(so*.23));vec3 nP=texture2D(tPN,so/3.).rgb;',
+            'vec3 c=mix(mix(cE,cP,pave),cD,dalle);vec3 nn=mix(mix(nE,nP,pave),nD,dalle);',
+            'float ab=vb(so*9.)*.55+vb(so*31.)*.45;float bl=pl.r*uMarques*smoothstep(.05,.34,ab+.34-.28*usure);float ja=pl.g*uMarques*smoothstep(.05,.36,ab+.3);',
+            'c=mix(c,vec3(.68,.68,.65)*(.86+.2*ab),bl*.93);c=mix(c,vec3(.62,.40,.10)*(.8+.3*ab),ja*.9);nn.xy=mix(nn.xy,vec2(.5),max(bl,ja)*.5);',
+            'float bo=smoothstep(.0,.38,vSO.w);c*=mix(.80,1.,bo);c*=mix(vec3(1.62,1.50,1.34),vec3(1.34,1.30,1.22),max(max(pave,dalle),max(bl,ja)));',
+            'c=mix(c,texture2D(tO,vUO).rgb*vec3(1.42,1.,.80)*.8,uOrthoMel);if(uConf>.5){vec3 q=vec3(.12,.55,.28);if(max(bl,ja)>.3||pl.b>.25)q=vec3(.95,.62,.10);c=mix(c,q,.62);}',
+            'kFl=smoothstep(1.02-uEau*.55,1.2-uEau*.55,clamp(vUO.x*0.+' + 'vCreux' + '*28.,0.,1.)+.35*vb(so*2.3)*step(.004,vCreux));kFl*=step(.01,uEau);',
+            'float hu=uMouille*(.72+.28*vb(so*1.3));c*=mix(1.,.52,hu*(1.-.35*max(bl,ja)));c=mix(c,c*.72,kFl);kR=mix(nn.b,mix(.42,.30,vb(so*3.)),hu);kR=mix(kR,.035,kFl);kN=nn*2.-1.;kN.xy*=mix(1.,.55,hu)*(1.-kFl);',
+            'if(uPluie>.01&&kFl>.1){vec2 g=so*7.;vec2 id=floor(g);float t=fract(uT*1.4+vh(id)*7.);vec2 d=fract(g)-.5;float r=length(d);kN.xy+=d/max(r,.05)*sin((r-t*.5)*42.)*smoothstep(.06,.0,abs(r-t*.5))*(1.-t)*.5*uPluie;}',
+            'diffuseColor.rgb=c;'].join('\n'))
+          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kR;')
+          .replace('#include <normal_fragment_maps>', 'vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 a0=dFdx(vSO.xy),a1=dFdy(vSO.xy);vec3 qT=normalize(cross(q1,normal)*a0.x+cross(normal,q0)*a1.x),qB=normalize(cross(q1,normal)*a0.y+cross(normal,q0)*a1.y);float loin=clamp(1.-length(vViewPosition)/70.,.12,1.);normal=normalize(normal*max(kN.z,.2)+(qT*kN.x+qB*kN.y)*loin);');
+        s.vertexShader = s.vertexShader.replace('varying vec2 vUO;', 'varying vec2 vUO;attribute float aCreux;varying float vCreux;').replace('vSO=aSO;', 'vSO=aSO;vCreux=aCreux;'); s.fragmentShader = s.fragmentShader.replace('varying vec2 vUO;', 'varying vec2 vUO;varying float vCreux;');
+      }; m.customProgramCacheKey = function () { return 'kwfx-voirie-chaussee'; }; return m;
+    }
+    function trace(s, o) { var u = 0; sensL.forEach(function (L) { var c = ligne(L, s); [-.75, .75].forEach(function (d) { var e = (o - c - d) / .3; u = Math.max(u, Math.exp(-e * e)); }); }); return u; }
+    var plans = [];
+    for (var k = 0; k < nt; k++) (function (k) {
+      var i0 = Math.round(k * TUILE / D.pas), i1 = Math.min(n - 1, i0 + TUILE / D.pas), P = [], SO = [], CR = [], UO = [], IX = [], r = 0, i, j, sub = 3;
+      for (i = i0; ; i = Math.min(i1, i + pasS)) {
+        var s = Z.debut + i * D.pas, a = D.bords.sud.o[i], b = D.bords.nord.o[i];
+        for (j = 0; j <= (nb - 1) * sub; j++) { var f = j / sub, j0 = Math.min(nb - 2, Math.floor(f)), g = f - j0, o = a + (b - a) * f / (nb - 1), p = Z.sol(s, o), uo = uvOrtho(p[0], p[1]); P.push(p[0], mix(Z.zr[i * nb + j0], Z.zr[i * nb + j0 + 1], g) / 1000, p[1]); SO.push(s, o, trace(s, o), Math.min(o - a, b - o)); CR.push(mix(W[i * nb + j0], W[i * nb + j0 + 1], g)); UO.push(uo[0], uo[1]); }
+        if (r) for (j = 0; j < (nb - 1) * sub; j++) { var w = (nb - 1) * sub + 1, e = (r - 1) * w + j; IX.push(e, e + w, e + 1, e + 1, e + w, e + w + 1); } r++; if (i === i1) break;
+      }
+      var g3 = new T.BufferGeometry(); g3.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g3.setAttribute('aSO', new T.Float32BufferAttribute(SO, 4)); g3.setAttribute('aCreux', new T.Float32BufferAttribute(CR, 1)); g3.setAttribute('aUO', new T.Float32BufferAttribute(UO, 2)); g3.setIndex(IX); g3.computeVertexNormals();
+      var plan = new T.CanvasTexture(dessinerTuile(Z, k, LX, LY)); plan.anisotropy = ql > 1 ? 16 : 8; plan.colorSpace = T.NoColorSpace; plans.push(plan); var M = new T.Mesh(g3, matChaussee(plan, k)); M.receiveShadow = true; M.userData.voirie = 'chaussee'; chaussee.add(M); jeter.push(g3, plan, M.material);
+    })(k);
+
+    /* bordures et abords : la marche mesurée, puis le sol mesuré habillé par l'orthophoto */
+    var abords = groupe('abords');
+    function matSol(fort) {
+      var m = new T.MeshStandardMaterial({ map: I.ortho, roughness: .95 });
+      m.onBeforeCompile = function (s) { Object.assign(s.uniforms, U, { tE: { value: I.enrobe }, tEN: { value: I.enrobeN } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform sampler2D tE,tEN;uniform float uMouille,uConf;\n' + BRUIT).replace('#include <map_fragment>', '#include <map_fragment>\nvec3 oc=diffuseColor.rgb*vec3(1.27,1.0,.80)*.74;float ve=smoothstep(-.004,.035,oc.g-max(oc.r,oc.b));oc=mix(mix(vec3(dot(oc,vec3(.3,.6,.1))),oc,.72),oc*vec3(.95,1.35,.62),ve);float dt=texture2D(tE,vP.xz*.7).g/.21;float hb=vb(vP.xz*38.)*.6+vb(vP.xz*vec2(97.,71.))*.4;oc*=mix(mix(1.,dt,.38),.62+.76*hb,ve)*.92;oc=mix(oc,oc*vec3(.92,1.02,.8),ve*.4);oc*=1.-.42*uMouille*(1.-ve*.5);if(uConf>.5)oc=mix(oc,vec3(.12,.55,.28),.45);diffuseColor.rgb=oc;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.45,uMouille*(1.-ve*.7));'); };
+      m.customProgramCacheKey = function () { return 'kwfx-voirie-sol'; }; jeter.push(m); return m;
+    }
+    var mSol = matSol(), mBord = new T.MeshStandardMaterial({ map: I.dalle, color: 0x8f8b84, roughness: .9, side: T.DoubleSide }), mMur = new T.MeshStandardMaterial({ map: I.dalle, color: 0x6f6a64, roughness: .95, side: T.DoubleSide }); jeter.push(mBord, mMur);
+    [['nord', Z.zn, 1], ['sud', Z.zs, -1]].forEach(function (c) {
+      var B = D.bords[c[0]], P = [], UV = [], IX = [], BP = [], BU = [], BI = [], MP = [], MU = [], MI = [], i, j, r = 0, ec = D.abords.ecart, sg = c[2], larg = nc + 1;
+      for (i = 0; i < n; i += pasS) {
+        var s = Z.debut + i * D.pas, e = B.o[i];
+        for (j = -1; j < nc; j++) { var d = j < 0 ? .16 : ec[j] + (j ? 0 : .01), p = Z.sol(s, e + sg * (j < 0 ? .15 : d)), u = uvOrtho(p[0], p[1]); P.push(p[0], c[1][i * nc + Math.max(0, j)] / 1000, p[1]); UV.push(u[0], u[1]); }
+        if (r) for (j = 0; j < nc; j++) { var a = (r - 1) * larg + j; if (sg > 0) IX.push(a, a + larg, a + 1, a + 1, a + larg, a + larg + 1); else IX.push(a, a + 1, a + larg, a + 1, a + larg + 1, a + larg); }
+        var yr = Z.zr[i * nb + (sg > 0 ? nb - 1 : 0)] / 1000, yh = c[1][i * nc] / 1000, pa = Z.sol(s, e), pb = Z.sol(s, e + sg * .02), pc = Z.sol(s, e + sg * .16); [[pa, yr - .06], [pb, Math.max(yr, yh)], [pc, yh + .002]].forEach(function (v, t) { BP.push(v[0][0], v[1], v[0][1]); BU.push(s / 1, t * .16); });
+        if (r) for (j = 0; j < 2; j++) { a = (r - 1) * 3 + j; BI.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+        /* muret de pierre mesuré derrière la bordure */
+        var h = B.mur[i] || 0, m0 = Z.sol(s, e + sg * .2), m1 = Z.sol(s, e + sg * .5); [[m0, yr], [m0, yr + h], [m1, yr + h], [m1, yr]].forEach(function (v, t) { MP.push(v[0][0], v[1], v[0][1]); MU.push(s, t * .4); }); if (r && h > .28 && (B.mur[i - pasS] || 0) > .28) for (j = 0; j < 3; j++) { a = (r - 1) * 4 + j; MI.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
+        r++;
+      }
+      [[P, UV, IX, mSol, 'abords'], [BP, BU, BI, mBord, 'bordure'], [MP, MU, MI, mMur, 'muret']].forEach(function (q3) { var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q3[0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute(q3[1], 2)); g.setIndex(q3[2]); g.computeVertexNormals(); var m = new T.Mesh(g, q3[3]); m.receiveShadow = true; m.castShadow = q3[4] === 'muret'; m.userData.voirie = q3[4]; abords.add(m); jeter.push(g); });
+    });
+
+    /* terrain autour (MNT LiDAR HD) et enveloppes des bâtiments (BD TOPO) */
+    var decor = groupe('decor'), R = D.terrain, zt = new Int16Array(octets(R.z)), gt = new T.PlaneGeometry(1, 1, R.l - 1, R.h - 1), pt = gt.attributes.position, ut = gt.attributes.uv;
+    for (var v = 0; v < R.h; v++) for (var h = 0; h < R.l; h++) { var id = v * R.l + h, xx = R.x0 + h * R.pas, zz = R.z0 + v * R.pas, uu = uvOrtho(xx, zz); pt.setXYZ(id, xx, zt[id] < 12 ? -2.5 : zt[id] / 100, zz); ut.setXY(id, uu[0], uu[1]); } gt.computeVertexNormals(); var mt = new T.Mesh(gt, mSol); mt.receiveShadow = true; mt.userData.voirie = 'terrain'; decor.add(mt); jeter.push(gt);
+    var mb = new T.MeshStandardMaterial({ color: 0xa79f8e, roughness: .95 }), bat = groupe('batiments'); jeter.push(mb);
+    D.batiments.forEach(function (b) { var f = new T.Shape(b.p.map(function (p) { return new T.Vector2(p[0], -p[1]); })), g = new T.ExtrudeGeometry(f, { depth: b.h + 1, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, b.z - 1, 0); var m = new T.Mesh(g, mb); m.castShadow = m.receiveShadow = true; m.userData.bat = b; bat.add(m); jeter.push(g); });
+
+    /* objets en instances, deux niveaux de détail */
+    var CAL = { mat: 'eclairage', panneau: 'panneaux', barriere: 'mobilier', potelet: 'mobilier', abribus: 'mobilier', arret: 'mobilier', borne: 'mobilier' }; ['eclairage', 'panneaux', 'mobilier'].forEach(groupe);
+    var modeles = {}, lots = [], mv = new T.Matrix4(), qv = new T.Quaternion(), up = new T.Vector3(0, 1, 0), un = new T.Vector3(1, 1, 1), lampes = [];
+    if (q.mobilier) { q.mobilier.updateMatrixWorld(true); q.mobilier.children.forEach(function (o) { modeles[o.name] = o; }); }
+    var parModele = {}; D.objets.forEach(function (o) { (parModele[o.modele] = parModele[o.modele] || []).push(o); });
+    Object.keys(parModele).forEach(function (nom) {
+      var L = parModele[nom], hm = { ocre: 6, gris: 8.15, 'gris-rue': 9.0, camera: 6 }[nom];
+      var mats = L.map(function (o) { var i = Math.max(0, Math.min(n - 1, Math.round((o.s - Z.debut) / D.pas))), N = D.normale[i], sg = o.o > 0 ? 1 : -1, p = Z.point(o.s, o.o), dir = o.sens ? [N[1] * -o.sens, N[0] * o.sens] : [-N[0] * sg, -N[1] * sg]; /* face avant du modèle : +z */ qv.setFromAxisAngle(up, Math.atan2(dir[0], dir[1])); var ec = un.clone(); if (hm) ec.y = o.h / hm; o._p = p; if (nom === 'pieton-velo') { p = [p[0] + dir[0] * .02, p[1], p[2] + dir[1] * .02]; } return new T.Matrix4().compose(new T.Vector3(p[0], p[1], p[2]), qv.clone(), ec); });
+      [0, 1].forEach(function (niv) {
+        var src = modeles[nom + (niv ? '_L1' : '')]; if (!src) return; var ms = []; src.traverse(function (o) { if (o.isMesh) ms.push(o); });
+        ms.forEach(function (o) { var im = new T.InstancedMesh(o.geometry, o.material, L.length); im.castShadow = !niv || nom !== 'barriere'; im.receiveShadow = true; im.frustumCulled = false; im.userData.objets = L; im.userData.ids = []; G.getObjectByName(CAL[L[0].genre]).add(im); lots.push({ im: im, mats: mats, L: L, niv: niv }); if (o.material.name === 'lampe') { o.material.emissiveIntensity = 0; lampes.push(o.material); } });
+      });
+    });
+    var dernier = null, loinB = [28, 55, 90][ql], loinM = [140, 220, 400][ql];
+    function maj(cam, t) {
+      if (t != null) U.uT.value = t; var c = cam.position; if (dernier && dernier.distanceTo(c) < 1.5) return; dernier = c.clone();
+      lots.forEach(function (l) { var k = 0; l.im.userData.ids.length = 0; for (var i = 0; i < l.L.length; i++) { var p = l.L[i]._p, d = Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z); if ((d < loinB) === (l.niv === 0) && d < loinM * (l.L[i].genre === 'barriere' ? .6 : 2)) { l.im.setMatrixAt(k, l.mats[i]); l.im.userData.ids[k++] = i; } } l.im.count = k; l.im.instanceMatrix.needsUpdate = true; l.im.boundingSphere = null; });
+    }
+
+    /* sens de circulation : flèches de lecture posées au-dessus des voies (aide de lecture, pas un marquage réel) */
+    var gs = groupe('sens'), fg = new T.ShapeGeometry(new T.Shape([[-1.2, -.18], [.3, -.18], [.3, -.6], [1.4, 0], [.3, .6], [.3, .18], [-1.2, .18]].map(function (p) { return new T.Vector2(p[0], p[1]); }))); fg.rotateX(-Math.PI / 2); jeter.push(fg);
+    D.sens.forEach(function (v, i) { var m = new T.MeshBasicMaterial({ color: i ? 0x35c0ff : 0xffb020, transparent: true, opacity: .88 }), N = Math.floor((Z.fin - Z.debut) / 20), im = new T.InstancedMesh(fg, m, N); for (var k = 0; k < N; k++) { var s = Z.debut + 10 + k * 20, p = Z.point(s, ligne(v.o, s)), nn = D.normale[Math.round((s - Z.debut) / D.pas)]; qv.setFromAxisAngle(up, Math.atan2(-(nn[0] * v.sens), -nn[1] * v.sens)); mv.compose(new T.Vector3(p[0], p[1] + .35, p[2]), qv, un); im.setMatrixAt(k, mv); } im.userData.sens = v; gs.add(im); jeter.push(m); }); gs.visible = false;
+
+    /* nuage de points et carte des écarts ; feuillage : un point laser = une touffe */
+    var gn = groupe('nuage'), ge = groupe('ecarts'), gf = groupe('feuillage'); gn.visible = ge.visible = false;
+    if (q.nuage) {
+      var N = q.nuage, nuageDe = function (A, taille, coul) { var p = points(A), c = new Uint8Array(octets(A.c)), n0 = A.n, P = new Float32Array(p.length), C = new Float32Array(p.length), e = A.e ? new Int8Array(octets(A.e)) : null, col = new T.Color(); for (var i = 0; i < A.n; i++) { P[i * 3] = p[i * 3] / 100; P[i * 3 + 1] = p[i * 3 + 1] / 100 + .01; P[i * 3 + 2] = p[i * 3 + 2] / 100; if (coul) coul(e[i] / 500, col); else col.setRGB(c[i] / 255, c[n0 + i] / 255, c[2 * n0 + i] / 255, T.SRGBColorSpace); C[i * 3] = col.r; C[i * 3 + 1] = col.g; C[i * 3 + 2] = col.b; } var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); var m = new T.PointsMaterial({ size: taille, vertexColors: true, sizeAttenuation: true, toneMapped: !coul }); jeter.push(g, m); return new T.Points(g, m); };
+      gn.add(nuageDe(N.chaussee, .09), nuageDe(N.decor, .14)); ge.add(nuageDe(N.chaussee, .3, couleurEcart));
+      var A = N.feuillage, p5 = points(A), c5 = new Uint8Array(octets(A.c)), nf = Math.floor(A.n * [.45, .8, 1][ql]), fe = new T.PlaneGeometry(1, 1), mf = new T.MeshStandardMaterial({ roughness: .9, side: T.DoubleSide, alphaTest: .5, map: touffe(T) }), im = new T.InstancedMesh(fe, mf, nf), eu = new T.Euler(), cc = new T.Color(); jeter.push(fe, mf);
+      for (var i = 0; i < nf; i++) { var j5 = Math.floor(i * A.n / nf), w5 = i * 2.39996; eu.set(-.6 + .9 * Math.sin(i * 1.7), w5, .5 * Math.sin(i * 3.1)); qv.setFromEuler(eu); var t5 = 1.05 + .6 * Math.abs(Math.sin(i * 7.3)); mv.compose(new T.Vector3(p5[j5 * 3] / 100, p5[j5 * 3 + 1] / 100, p5[j5 * 3 + 2] / 100), qv, new T.Vector3(t5, t5, t5)); im.setMatrixAt(i, mv); var gr = c5[A.n + j5] / 255; cc.setRGB(.16 + .30 * gr, .24 + .36 * gr, .08 + .12 * gr, T.SRGBColorSpace); im.setColorAt(i, cc); } im.castShadow = ql > 0; im.receiveShadow = true; gf.add(im);
+    }
+    function regler(r) { if (r.mouille != null) U.uMouille.value = r.mouille; if (r.eau != null) U.uEau.value = r.eau; if (r.pluie != null) U.uPluie.value = r.pluie; if (r.marques != null) U.uMarques.value = r.marques ? 1 : 0; if (r.ortho != null) U.uOrthoMel.value = r.ortho; if (r.nuit != null) lampes.forEach(function (m) { m.emissiveIntensity = r.nuit * 14; }); }
+    function calque(nom, oui) { if (nom === 'marquages') { regler({ marques: oui }); return; } if (nom === 'confiance') { U.uConf.value = oui ? 1 : 0; return; } if (calques[nom]) calques[nom].visible = !!oui; }
+    function fiche(ray) {
+      var hits = ray.intersectObjects([calques.chaussee, calques.abords, calques.eclairage, calques.panneaux, calques.mobilier, calques.batiments, calques.sens].filter(function (g) { return g.visible; }), true); if (!hits.length) return null; var t = hits[0], o = t.object, x = Z.sonde(t.point.x, t.point.z);
+      if (o.userData.objets) return Object.assign({ point: t.point }, o.userData.objets[o.userData.ids[t.instanceId]]); if (o.userData.sens) return Object.assign({ point: t.point, genre: 'sens' }, o.userData.sens, { nom: 'Sens : ' + o.userData.sens.nom + ', vers ' + o.userData.sens.vers });
+      if (o.userData.bat) return { point: t.point, genre: 'batiment', nom: 'Bâtiment (enveloppe)', dims: 'hauteur ' + o.userData.bat.h.toFixed(1) + ' m', source: 'IGN BD TOPO, ' + o.userData.bat.id, date: '2026', methode: 'Emprise et hauteur de la base ; façade non modélisée', precision: '± ' + (o.userData.bat.prec || 2.5) + ' m', confiance: 'B' };
+      if (!x) return { point: t.point, genre: 'terrain', nom: 'Terrain', source: 'IGN LiDAR HD, MNT', confiance: 'A' }; if (o.userData.voirie === 'chaussee' || o.userData.voirie === 'abords') { var m = x.surface === 'chaussee' ? Z.marquage(x.s, x.o) : null; if (m) return Object.assign({ point: t.point }, m, { sSonde: x.s, oSonde: x.o }); }
+      var c = Z.coupe(x.s), cote = x.o > 0 ? 'nord' : 'sud', LI = 'IGN LiDAR HD (vol du 14/08 au 14/09/2023)';
+      if (o.userData.voirie === 'bordure') return { point: t.point, genre: 'bordure', nom: 'Bordure de trottoir', dims: c[cote].mesure ? 'hauteur mesurée ' + Math.round(c[cote].h * 100) + ' cm' : 'pas de marche mesurée ici', source: LI, date: '2023', methode: c[cote].mesure ? 'Marche entre points sol de part et d’autre' : 'Bord interpolé entre deux mesures ou lu sur orthophoto', precision: c[cote].mesure ? '± 0,2 m en plan, ± 3 cm en hauteur' : '± 0,5 m', confiance: c[cote].mesure ? 'A' : 'B' };
+      if (o.userData.voirie === 'muret') return { point: t.point, genre: 'muret', nom: 'Muret', dims: 'hauteur ' + Math.round((D.bords[cote].mur[Math.round((x.s - Z.debut) / D.pas)] || 0) * 100) + ' cm ; épaisseur : niveau C', source: LI, date: '2023', methode: 'Hauteur prise sur les points sol', precision: '± 0,1 m', confiance: 'A' };
+      return { point: t.point, genre: x.surface === 'chaussee' ? 'chaussee' : 'abords', nom: x.surface === 'chaussee' ? 'Chaussée, enrobé' : 'Trottoir et abords', dims: x.surface === 'chaussee' ? 'largeur ' + c.largeur.toFixed(2).replace('.', ',') + ' m ; pente ' + (Z.pente(x.s) * 100).toFixed(1).replace('.', ',') + ' %' : 'altitude ' + t.point.y.toFixed(2) + ' m', source: LI + ' ; teinte : BD ORTHO et Panoramax', date: '2023', methode: 'Surface moyennée sur les points sol ; grain et usure du bitume : niveau C', precision: 'altitude : écart médian ' + (D.controle.chaussee_temoin.median * 100).toFixed(1) + ' cm', confiance: 'A' };
+    }
+    return { version: VERSION, groupe: G, calques: calques, calque: calque, niveauC: function (oui) { U.uC.value = oui ? 1 : 0; calques.mobilier.children.forEach(function (o) { if (o.userData.objets && o.userData.objets[0].genre === 'barriere') o.visible = !!oui; }); }, regler: regler, maj: maj, fiche: fiche, uniforms: U, etat: function () { var ca = 0; lots.forEach(function (l) { ca += l.im.count; }); return { actif: true, version: VERSION, tuiles: nt, instances: ca, lampes: D.objets.filter(function (o) { return o.genre === 'mat' && o.modele !== 'camera'; }).length }; }, liberer: function () { q.scene.remove(G); jeter.forEach(function (o) { o.dispose && o.dispose(); }); } };
+  }
+  function couleurEcart(e, c) { var a = Math.min(1, Math.abs(e) / .1); if (a < .5) c.setRGB(mix(.05, .9, a * 2), mix(.62, .8, a * 2), mix(.3, .1, a * 2)); else c.setRGB(.95, mix(.8, .1, a * 2 - 1), .06); return c; }
+  function touffe(T) { var c = global.document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); for (var i = 0; i < 46; i++) { var a = i * 2.39996, r = 52 * Math.sqrt((i + .5) / 46), v = 150 + (i * 37) % 100; x.save(); x.translate(64 + r * Math.cos(a), 64 + r * Math.sin(a)); x.rotate(a * 1.7); x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.beginPath(); x.ellipse(0, 0, 10, 4.6, 0, 0, 7); x.fill(); x.restore(); } var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
+
+  var regles = ['Jamais inventer : chaque objet a sa fiche (source, date, méthode, précision, confiance).', 'Garder 10 % des points LiDAR hors du calcul et contrôler dessus.', 'La marche d’une bordure se voit dans le LiDAR HD : la mesurer avant de prendre une norme.', 'Un mât fin ne renvoie qu’un à trois points : le placer sur l’écho, sinon par deux photos, et dire ± 1,5 m.', 'L’orthophoto ne dit pas la nature d’un revêtement : la vérifier sur une photo de rue.', 'Les marquages vont dans une image en mètres, jamais en plaques posées sur la route : pas de scintillement.', 'Le sens de circulation se tranche avec une photo, pas avec une seule base.', 'Afficher les crédits : IGN, OpenStreetMap (ODbL), Panoramax.'];
+  var savoir = { sujet: 'voirie : les vraies routes de La Réunion d’après des mesures', version: VERSION, date: '2026-12-23', moduleNom: 'kwelafe-fx-voirie.js',
+    resume: 'Une route réelle reconstruite depuis le LiDAR HD (chaussée, dévers, bordures), l’orthophoto (marquages) et des photos de rue libres (mobilier), avec une fiche et un niveau de confiance par objet, des flaques dans les vrais creux et un contrôle sur des points gardés à part.',
+    quand: ['jeu ou atelier qui se passe sur une vraie rue de l’île', 'rouler, marcher ou traverser à un endroit précis', 'montrer une route mouillée, la nuit ou en coupe'], regles: regles,
+    sources: ['IGN LiDAR HD, BD ORTHO, BD TOPO (Licence Ouverte 2.0)', 'OpenStreetMap (ODbL)', 'Panoramax, photos regardées et jamais copiées', 'IISR, 7e partie, version consolidée du 4 avril 2025'],
+    limites: ['Une seule zone : le Barachois.', 'Cotes fines du mobilier et usure en niveau C.', 'Fluidité sur iPhone et iPad non mesurée.'] };
+  global.KwFX_VOIRIE = { version: VERSION, lire: lire, points: points, creer: creer, couleurEcart: couleurEcart, TRAITS: TRAITS, dessinerTuile: dessinerTuile, regles: regles, savoir: savoir };
+  if (global.KwFX_SAVOIRS && global.KwFX_SAVOIRS.ajouter) global.KwFX_SAVOIRS.ajouter(savoir, global.KwFX_VOIRIE);
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_VOIRIE;
+})(typeof window !== 'undefined' ? window : globalThis);

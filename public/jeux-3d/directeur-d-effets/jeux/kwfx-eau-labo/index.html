@@ -30,12 +30,14 @@
   pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
   a { color: var(--braise); }
   @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } .onglets a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border: 1px solid var(--trait); border-radius: 11px; background: #172a38; color: var(--texte); text-decoration: none; padding: 6px 8px; } .onglets a[aria-current] { background: #0f4a3c; border-color: var(--feu); } [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="scene"><canvas id="c3"></canvas><div id="bandeau" aria-live="polite"></div><div id="aide">Touche l'eau. Glisse pour tourner, pince ou roule pour t'approcher.</div></div>
   <div id="panneau">
+    <nav class="onglets" id="onglets"><a href="index.html" aria-current="page">Rivière et lagon</a><a href="etang.html">Étangs et embouchures</a></nav>
     <h1>Eau claire et alevins</h1>
     <p class="intro">Un bassin de rivière, une petite cascade et un coin de lagon. Le courant, la lumière sous l'eau et les bancs de poissons sont calculés. Les bichiques reviennent de la mer et grimpent la cascade.</p>
     <div class="grille" id="scenarios">
@@ -64,6 +66,7 @@
     <pre id="code"></pre>
   </div>
 </div>
+<script>if (window.top !== window) document.getElementById('onglets').hidden = true;</script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
