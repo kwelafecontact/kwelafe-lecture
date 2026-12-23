@@ -2,6 +2,34 @@
 
 Statut : version 2.4, 57 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
 
+## Version 2.5 : les insectes ne traversent plus rien (23 décembre 2026)
+
+Demande de KWélafé, comme pour les animaux, la basse-cour, le lagon, le potager et les fleurs : ce qui se touche ne se traverse pas.
+
+- **Se poser** : avant d'arriver, l'insecte cherche sur son support une place où ses ailes, son corps et ses antennes tiennent (il tourne, se décale, fait le tour de la tige), avec de l'espace au-dessus pour repartir. Il arrive par un côté dégagé.
+- **Posé ou en marche** : le corps se soulève ou se penche juste assez pour ne rien traverser ; devant un obstacle il s'arrête et tourne. Coincé, il se décale.
+- **Pattes** : la cheville reste au-dessus de ce que touche le pied, le genou s'écarte si la patte passerait à travers une feuille, un pied ne se pose pas de l'autre côté d'un bord. La hanche du cafard était sous le sol : son corps est un peu plus haut.
+- **Antennes** : celle qui rencontre une feuille ou la terre se lève et reste dessus.
+- **Vol** : il contourne feuilles, troncs et murs ; un pas qui entrerait dans la matière glisse le long. Bloqué derrière un mur, il cherche par où passer.
+- **Caméra** : elle n'entre plus dans un mur, un tronc ou une pierre.
+- **Monarque africain** : ses ailes gauche et droite portaient des noms croisés dans le modèle, il les repliait sous lui, à travers la fleur. Il les referme maintenant au-dessus du dos.
+- **Plantes** (refaites dans Blender, `outils/insectes-blender/supports.py`, `pied()` et `serrer()`) : liane patte poule, bois d'ortie, citronnier, letchi, palme et vigne marronne étaient des rameaux coupés suspendus en l'air ; leur tige descend maintenant jusque dans la terre. Les letchis se touchent sans entrer l'un dans l'autre, les folioles de la liane sont écartées.
+
+Mesure `tests/contacts-insectes-browser.cjs` (57 insectes, tous leurs gestes, cinq secondes chacun ; un point compte quand il est passé à travers de plus de 2 % de la longueur du corps). `avant` se rejoue avec l'argument du même nom (`?contacts=0`) ; les plantes sont alors déjà les nouvelles.
+
+| Passé à travers le décor | Avant | Après |
+|---|---|---|
+| Pattes, posé | 8,99 % | 0,44 % |
+| Corps, posé | 0,34 % | 0,02 % |
+| Ailes, posé | 0,86 % | 0,09 % |
+| Antennes, posé | 0,56 % | 0,11 % |
+| Corps, en vol | 0,05 % | 0,01 % |
+| Ailes, en vol | 0,22 % | 0,17 % |
+| Images de vol qui traversent une surface | 99 sur 26 469 | 8 sur 27 098 |
+| Corps des larves et des jeunes | 0,76 % | moins de 0,01 % |
+
+Reste : l'aile arrière d'une libellule dans la touffe de joncs, l'antenne très longue de la sauterelle quand elle saute, une patte de guêpe au bord d'une alvéole, les ailes en plein battement près d'une feuille, et des pattes repliées contre le ventre quand un coléoptère fait le mort. Le grillon qui s'enterre, la femelle qui pond ou perce entrent dans la terre ou la plante exprès. Le temps de calcul baisse : chaque pied cherche son appui dans une grille au lieu de regarder tous les triangles du support (`toucherVite`, même point trouvé sur les 864 essais comparés). La mesure des 57 insectes passe de sept minutes et demie à une minute seize sur la même machine, en rendu logiciel ; la fluidité sur iPhone et iPad n'est pas mesurée. `?contacts=0` coupe. `creer()` n'est changé que pour les ailes du monarque et la hauteur du cafard ; les copies des jeux restent en version 1.
+
 ## Version 2.4 : douze insectes de plus (23 décembre 2026)
 - **Demande de KWélafé** : au moins dix de plus, la bébête coco d'abord. Bébête coco (*Oryctes rhinoceros*, mâle, femelle, larve), ton jacques (*Batocera rufomaculata*), bébête tortue (*Aspidimorpha quinquefasciata*), charançon *Cratopus sumptuosus* (vert ou cuivré), henotesia de Bourbon (*Heteropsis narcissus borbonica*), rhadama (*Junonia rhadama*, mâle et femelle), sphinx du liseron (*Agrius convolvuli*) et sa chenille, criquet arboricole (*Anacridium melanorhodon*), petite guêpe verte (*Trichrysis lusca*), mouche des fleurs (*Allograpta borbonica*), punaise rouge (*Dysdercus fasciatus*) et son jeune, demoiselle à queue bleue (*Ischnura senegalensis*, mâle et femelle).
 - **Présence à La Réunion** : vérifiée une par une dans GBIF le 23 décembre 2026, plus les publications citées dans chaque fiche. Dix ont des photos prises dans l'île. **Bébête coco et petite guêpe verte : aucune photo libre de l'île**, modèles faits d'après des photos d'ailleurs ; la fiche le dit.

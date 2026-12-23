@@ -81,8 +81,33 @@ Choix de KWélafé. Un carré de 48 km autour de Ranohira, puis une scène à ta
 
 Règles retenues : une seule zone fine est gardée par la carte graphique à la fois, en changer rend la mémoire de l'autre (`chargerZone`) ; un chemin de caméra se calcule dans l'air libre du volume, une hauteur prise d'en haut tombe sur les surplombs ; une nappe d'eau qui sort d'un canyon ne doit pas flotter au-dessus du terrain ; regarder le début et la fin du parcours, pas seulement le milieu.
 
+## Sainte-Marie, Nosy Boraha (23 décembre 2026, quatrième zone)
+Choix de KWélafé. Un carré de 60 km (l'île ne tient pas dans 48), puis une scène à taille réelle en trois lieux (`jeux/carte-3d-madagascar/saintemarie.js`, bouton « Entrer dans le lagon de Sainte-Marie », `?saintemarie=plage|pirogue|baleines`, `KwMadagascar.entrer(vue, 'saintemarie')`) : la plage de l'île aux Nattes, la passe en pirogue, le canal avec les baleines à bosse.
+
+**Ce qui est réel**
+- Sur la carte : relief Copernicus à 50 m, image Sentinel-2 à 15 m avec le lagon, le récif et l'écume. Le composite n'a pas d'image du grand large (carrés vides ou voilés) : là, c'est la couleur de mer de la carte.
+- Dans la passe (2,5 km de côté) : le trait de côte, les plages, le chenal, les taches sombres du fond, la place des arbres (Sentinel-2, 10 m) et 211 maisons à leur place, leur taille et leur sens (Overture : Google Open Buildings, Microsoft, OpenStreetMap). L'horizon et le soleil.
+
+**Ce qui est estimé** : la profondeur, d'après la couleur de l'eau (`saintemarie/lieu.py`). Environ 2 m dans la passe. Aucune mesure ne la confirme : **ce n'est pas une carte marine**. La pente de la plage est un repère.
+
+**Ce qui est imaginé**
+- La forme de chaque arbre, case, pirogue et de la vedette ; le fond vu de près ; l'espèce des arbres (cocotier, badamier, takamaka, vacoa sont des repères). Pas de personnage.
+- La rencontre avec les baleines. Modèles et gestes de la baleine à bosse et du baleineau du Bestiaire de La Réunion (allégés, l'original n'est pas modifié) ; le trajet, le souffle, la plongée et les sauts sont calculés (`geste` dans `saintemarie.js`), pas relevés. Le bateau tourne lentement avec elles. Elles restent toujours à plus de 100 m, un test le contrôle ; la barre sert de jumelles.
+
+**Ce que disent les sources** : première naissance de baleine à bosse observée dans ce canal ; mères et petits surtout par moins de 20 m de fond et à moins de 6 km de la côte (Trudelle et al. 2018, African Journal of Marine Science 40, 75-86) ; canal d'environ 7 km de large, jusqu'à 60 m de fond (fiche IMMA Madagascar centre-est) ; 100 m au moins et une heure au plus auprès d'une baleine adulte (L'Express de Madagascar, février 2024 : **à vérifier sur l'arrêté lui-même**).
+
+**À relire par une personne de l'île** : toutes les fiches, surtout celles des pirates, de la forêt d'Ikalalao (place lue sur l'image) et de la baie d'Ampanihy.
+
+**Fabrication** (`outils/carte-madagascar/`) : `saintemarie_zone.py`, `saintemarie_s2.py`, `saintemarie_carte.py`, `saintemarie_donnees.py` pour la carte ; `saintemarie/lieu.py` (la vraie passe), `saintemarie/matieres.py`, `saintemarie/modeles.py` et `aides.py` (Blender, `blend/saintemarie.blend` gardé, écrit aussi `saintemarie-plan.json`), `saintemarie/alleger.cjs`.
+
+**Photos observées, jamais copiées ni mises dans le dépôt** (Wikimedia Commons) : Beach Ile Aux Nattes ; Ile aux nattes, Madagascar (26043399856) ; Nosy Natto (4990200369) ; Pirogue Île aux Nattes Madagascar ; Wooden pontoon - Île aux Nattes - 2006 ; Île aux Nattes - 2006 - 3, 10, 14, 18.
+
+**Mesures** : de 0,2 à 1,1 million de triangles, 9 à 121 appels de dessin ; environ 4,5 Mo de plus à charger, seulement si l'on va à Sainte-Marie. Fluidité sur tablette non mesurée. Pas de son.
+
+Règles retenues : l'eau d'un bateau ouvert se découpe à la forme de sa coque ; une réflexion qui part vers le bas se ramène à l'horizon, ne pas prendre sa valeur absolue (plaques bleues) ; pour un saut, le centre du corps part près de la surface avec sa vitesse, l'élan se prend avant ; un sable blanc sous peu d'eau ressemble à de l'écume, ne garder l'écume que loin de la côte.
+
 ## Technique réutilisable
-Terrain en arbre de carrés (un seul maillage de 32 × 32 répété, plus fin près de l'œil), hauteurs lues dans une texture par la carte graphique, et une **zone détaillée** qui se fond dans la grande : pour ajouter une zone (Antananarivo, Sainte-Marie), l'inscrire dans `ZONES` de `page.html`, et dans `SCENES` si l'on peut y entrer. Trois zones existent : Nosy Be, les tsingy et l'Isalo (ces deux-là chargées seulement quand on s'en approche).
+Terrain en arbre de carrés (un seul maillage de 32 × 32 répété, plus fin près de l'œil), hauteurs lues dans une texture par la carte graphique, et une **zone détaillée** qui se fond dans la grande : pour ajouter une zone (Antananarivo), l'inscrire dans `ZONES` de `page.html`, et dans `SCENES` si l'on peut y entrer. Quatre zones existent : Nosy Be, les tsingy, l'Isalo et Sainte-Marie (les trois dernières chargées seulement quand on s'en approche).
 
 ## Refaire la carte
 Dans un dossier de travail avec `src/` et `out/` : `overturemaps download` (division, division_area, water, segment), `relief.py nb`, `relief.py`, fonds marins, `sol.py`, `emballe.py`, `sites.py`, puis `node outils/carte-madagascar/fabriquer.cjs`. On modifie `outils/carte-madagascar/page.html`, jamais `index.html`.
