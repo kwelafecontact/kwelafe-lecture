@@ -57,5 +57,7 @@ export async function creerBords({sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ
   // ---------- fils entre les poteaux
   function fils(L){if(!L.length)return null;const P=[],N=[],K=[],V=[],I=[];let v=0;const ox=L[0][0],oz=L[0][2];for(const[ax,ay,az,bx,by,bz]of L)for(const[h,e]of[[.0074,-.00035],[.0074,.00035],[.0066,0]]){const l=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/l,nz=(bx-ax)/l;for(let s=0;s<=6;s++){const f=s/6,y=ay+(by-ay)*f+h-.0009*4*f*(1-f),x=ax+(bx-ax)*f+nx*e-ox,z=az+(bz-az)*f+nz*e-oz;for(const g of[-.000012,.000012]){P.push(x,y+g,z);N.push(0,1,0);K.push(.02,.02,.022);V.push(0,0,7);v++}if(s)I.push(v-4,v-3,v-2,v-3,v-1,v-2)}}
     const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setAttribute('aK',new T.Float32BufferAttribute(K,3));G.setAttribute('aV',new T.Float32BufferAttribute(V,3));G.setIndex(I);G.computeBoundingSphere();const o=new T.Mesh(G,m);o.position.set(ox,0,oz);return o}
-  return{murs,autos,autosProches,bute,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
+  const garees=k=>Array.from({length:VO[k][1]},(_,q)=>garee(k,q));
+  function gare(x,z){const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);if(i<0||j<0||i>=DX||j>=DZ)return true;const k=j*DX+i;for(let q=0;q<VO[k][1];q++){const g=garee(k,q);if(Math.hypot(g.x-x,g.z-z)<.0022)return true}return false}
+  return{garees,gare,murs,autos,autosProches,bute,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
 }

@@ -113,7 +113,7 @@ function bandeau(){const h=E.y-sol(E.x,E.z),v=ville.dans(E.x,E.z),r=v&&h<.14?vil
 // ---------- boucle
 let horl=0,av=performance.now(),im=0;const perf=window.KwFX_PERF&&!ARRET?window.KwFX_PERF.installer({nom:'papang-aujourdhui',renderer:ren,min:.6,max:1,cibleMs:17,pixelRatioMax:prMax}):null;
 function pasJeu(dt){horl+=dt;ville.U.uT.value=horl;ville.U.uJ.value.set(E.x,E.y,E.z);if(jeu==='vol'){voler(dt);letchi(dt);if(tF>0&&(tF-=dt)<=0)$('fiche').hidden=true}else if(!humain){pap.anime(dt,{bat:.4});pap.o.position.set(E.x,E.y,E.z);pap.o.rotation.set(0,E.cap,0,'YXZ')}
-  camera(dt);const proche=ville.dans(E.x,E.z)&&E.y-sol(E.x,E.z)<.5;if(proche){ville.circuler(dt,E.x,E.z);ville.arbresProches(E.x,E.z,E.y-sol(E.x,E.z))}ombre(false);NU.position.x=-((horl*.004)%6);ile.tick(horl,cam,Math.max(3,(E.y-sol(E.x,E.z))*12))}
+  camera(dt);const proche=ville.dans(E.x,E.z)&&E.y-sol(E.x,E.z)<.5;if(proche){ville.circuler(dt,E.x,E.z,humain);ville.arbresProches(E.x,E.z,E.y-sol(E.x,E.z))}ombre(false);NU.position.x=-((horl*.004)%6);ile.tick(horl,cam,Math.max(3,(E.y-sol(E.x,E.z))*12))}
 function image(){const n=performance.now(),dt=Math.min(.06,(n-av)/1000);av=n;pasJeu(dt);ville.dalles(E.x+Math.sin(E.cap)*.12,E.z+Math.cos(E.cap)*.12,E.y-sol(E.x,E.z));ren.render(sc,cam);if(perf)perf.image(n);im++;if(jeu==='vol'){if(im%2===0)noms();if(im%6===0){mini();bandeau()}if(im%12===0)decouvrir()}}
 progres(.9,'Le quartier du Barachois');let g=0;while(ville.dalles(E.x,E.z+.3,.08)&&g++<(ARRET?400:petit?16:26))if(g%3===0){progres(.9+.09*Math.min(1,g/26),'Le quartier du Barachois');await new Promise(r=>setTimeout(r))}
 camera(1);$('load').hidden=true;$('titre').hidden=false;
