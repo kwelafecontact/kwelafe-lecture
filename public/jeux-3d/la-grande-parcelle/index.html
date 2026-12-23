@@ -70,7 +70,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2f8cf0;font-family:"T
  #title .card h1{font-size:26px}
  #title .card p{font-size:14px}
  #lead{top:calc(52px + var(--sa));min-height:0;width:200px}
- #tools{top:calc(52px + var(--sa))}
+ #tools{top:calc(48px + var(--sa));gap:4px}#tools button{width:36px;height:36px;font-size:18px;border-radius:12px}
  #bn{left:auto;right:calc(64px + var(--sr));width:min(calc(52% - 90px),380px);top:calc(8px + var(--sa));min-height:38px;padding:4px 10px;font-size:12px}
  #top{right:auto;width:min(48%,380px)}
  #dock{right:auto;width:min(360px,calc(100% - 340px))}
@@ -80,7 +80,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2f8cf0;font-family:"T
  #info{left:auto;right:calc(70px + var(--sr));bottom:calc(10px + var(--sb));width:min(250px,calc(100% - 420px))}
 }
 </style></head><body class="intro">
-<canvas id="cv"></canvas>
+<canvas id="cv"></canvas><div id="fx" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9"></div>
 <div id="top"><div class="pill" id="jour">Journée 1</div><div class="pill" id="meteo">Soleil</div><div class="pill" id="spect">0 en direct</div></div>
 <div id="bn" class="pill"></div>
 <div id="lead" class="pill"><h3>Top planteurs</h3><div>En attente de spectateurs</div></div>
@@ -221,11 +221,17 @@ const towns=D.towns.map(t=>({name:t[0],x:t[1],y:t[2]}));
 global.KwCarte={data:D,coast,bounds:{x0:bx0,x1:bx1,y0:by0,y1:by1},pxPerKm:PS,towns,markets:D.mk,onLand,roadAt,nearNode,route,project,unproject,draw,canvas:ensure,build:buildStatic};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
+<script src="kwelafe-fx.js"></script><script src="kwelafe-fx-sonotheque.js"></script>
 <script>
 (function(){
 'use strict';
 const K=window.KwCarte;
 const $=id=>document.getElementById(id);
+/* KwFX : échos et récompenses (le jeu marche pareil sans le moteur) */
+let FXM=null;try{FXM=KwFX.init({theme:'reunion',public:'enfant',mode:'trankil',support:'web',jeu:'la-grande-parcelle',manga:0,conteneur:document.getElementById('fx'),sonotheque:'kwfx-sons/biblio/'})}catch(e){FXM=null}
+const FXE={ev(t,x,y){if(!FXM)return;try{FXM.evenement(t,{x:x,y:y})}catch(e){}},j(n,x,y,i){if(!FXM)return;try{FXM.joue(n,{x:x,y:y,intensite:i||.6})}catch(e){}}};
+var _tapN=0,_tapK=['clic','pop','ding','pouf','tic','brille'];document.addEventListener('pointerdown',e=>FXE.ev(_tapK[_tapN++%_tapK.length],e.clientX,e.clientY),true);
+let PSC=1,PRES=null,PTRIED=0;
 const cv=$('cv'),g=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 const DAY=150,WILT=75,SAVEKEY='kw-grande-parcelle-v1';
@@ -347,30 +353,31 @@ function pickCell(ci){
 }
 function say(txt){S.feed.push({txt,t:S.t});if(S.feed.length>12)S.feed.shift();feedDirty=true}
 let feedDirty=true;
+function fxAt(ev,i,j){if(!FXM||!cell[i])return;const p=w2s(cell[i].cx,cell[i].cy);if(p[0]<0||p[1]<0||p[0]>W||p[1]>H)return;FXE.ev(ev,p[0],p[1]);if(j)FXE.j(j,p[0],p[1],.5)}
 function plant(u,cid,at){
  const ci=typeof cid==='number'?cid:CI[cid];if(ci===undefined||ci<0)return false;
  let i=at===undefined?pickCell(ci):at;if(i<0||crop[i]>=0)return false;
  crop[i]=ci;prog[i]=0;st[i]=1;owner[i]=uidx(u);ripeAge[i]=0;water[i]=0;
  u.pl++;u.last=S.t;u.cd=S.t;S.dayActors.add(u.name);
  say(u.name+' a planté '+CROPS[ci].art+' à '+cell[i].town);
- fx('pop',cell[i].cx,cell[i].cy,{txt:'+ graine',col:CROPS[ci].col});fx('ring',cell[i].cx,cell[i].cy,{col:'#fff'});
+ fx('pop',cell[i].cx,cell[i].cy,{txt:'+ graine',col:CROPS[ci].col});fx('ring',cell[i].cx,cell[i].cy,{col:'#fff'});fxAt('bonne',i,'eclat');
  S.focus.push({x:cell[i].cx,y:cell[i].cy,t:S.t});if(S.focus.length>6)S.focus.shift();
  save.dirty=true;return true;
 }
 function arroser(u){let n=0;const id=uidx(u);for(let i=0;i<N;i++)if(owner[i]===id&&st[i]===1){water[i]=45;n++}
  if(n){u.last=S.t;S.dayActors.add(u.name);say(u.name+' arrose ses parcelles');}return n}
-function arroserTout(){for(let i=0;i<N;i++)if(st[i]===1)water[i]=45;say('Les villageois arrosent toute la parcelle')}
+function arroserTout(){FXE.ev('coupe',W/2,H/2);for(let i=0;i<N;i++)if(st[i]===1)water[i]=45;say('Les villageois arrosent toute la parcelle')}
 function harvest(i,byUser){
  if(st[i]!==2)return false;const ci=crop[i],cr=CROPS[ci];
  S.barn[cr.id]+=cr.cs;S.total+=cr.cs;S.dayCaisses+=cr.cs;
  const o=S.users[owner[i]];if(o){o.ha+=cr.cs;S.dayActors.add(o.name);S.dayOwn.set(o.name,(S.dayOwn.get(o.name)||0)+cr.cs)}
- fx('pop',cell[i].cx,cell[i].cy,{txt:'+'+cr.cs,col:cr.col});fx('ring',cell[i].cx,cell[i].cy,{col:cr.col});fly(cell[i].cx,cell[i].cy,cr.col);
+ fx('pop',cell[i].cx,cell[i].cy,{txt:'+'+cr.cs,col:cr.col});fx('ring',cell[i].cx,cell[i].cy,{col:cr.col});fly(cell[i].cx,cell[i].cy,cr.col);fxAt((S.total%3===0)?'pepite':'trouve',i,'etoiles');
  crop[i]=-1;st[i]=0;prog[i]=0;owner[i]=-1;ripeAge[i]=0;water[i]=0;
  if(byUser){byUser.last=S.t;S.dayActors.add(byUser.name)}
  checkGoal();save.dirty=true;return true;
 }
 function checkGoal(){
- while(true){const g=nextGoal();if(S.total<g[0])break;S.goal++;banner('<b>Palier atteint : '+g[1]+'.</b> '+g[2],7000);burst();say('Palier : '+g[1])}
+ while(true){const g=nextGoal();if(S.total<g[0])break;S.goal++;banner('<b>Palier atteint : '+g[1]+'.</b> '+g[2],7000);burst();FXE.ev('niveau',W/2,H/2);FXE.ev('victoire',W/2,H/2);say('Palier : '+g[1])}
 }
 function nextGoal(){if(S.goal<GOALS.length)return GOALS[S.goal];const k=S.goal-GOALS.length+1;return [GOALS[GOALS.length-1][0]+600*k,'Nouvelle fête de l\'île','Encore une belle récolte partagée.']}
 function endDay(){
@@ -445,7 +452,7 @@ function burst(){for(let i=0;i<46;i++){const c=CROPS[i%CROPS.length];PA.push({k:
 const cam={x:-1,y:1,s:6},tc={x:-1,y:1,s:6};
 let s0=6,cxS=0,cyS=0,land=false,mode={m:'over',t:0},userUntil=0,sMax=150;
 function layout(){
- W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+ W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1)*PSC;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
  land=W>H*1.1&&H<=520;
  const wk=LX1-LX0+4,hk=LY1-LY0+4;
  if(land){s0=(H*.8)/hk;cxS=W*.64;cyS=H*.565}else{s0=Math.min((W-76)/wk,(H*.62)/hk);cxS=8+(W-70)/2;cyS=H*.47}
@@ -555,6 +562,7 @@ function draw(dt,now){
  if(S.weather==='pluie'){g.fillStyle='rgba(30,70,140,.14)';g.fillRect(0,0,W,H);g.strokeStyle='rgba(220,235,255,.65)';g.lineWidth=1.2;g.beginPath();
   for(const d of rain){d[1]=(d[1]+dt*d[2]*1.4)%1;const x=((d[0]-d[1]*.12+1)%1)*W,y=d[1]*H;g.moveTo(x,y);g.lineTo(x-4,y+14)}g.stroke()}
  else if(S.weather==='chaleur'){g.fillStyle='rgba(255,170,40,.09)';g.fillRect(0,0,W,H)}
+ {const tt=now/1000,al=S.weather==='pluie'?.14:.4;g.save();for(let k=0;k<2;k++){const lx=((tt*85+k*(W+700)/2)%(W+700))-350,ly=H*(.38+.2*Math.sin(tt*.31+k*2)),lr=Math.max(W,H)*.42,lg=g.createRadialGradient(lx,ly,lr*.05,lx,ly,lr);lg.addColorStop(0,'rgba(255,238,190,'+al+')');lg.addColorStop(1,'rgba(255,238,190,0)');g.fillStyle=lg;g.fillRect(0,0,W,H)}g.restore()}
  const ph=S.dayT/DAY;let na=ph<.72?0:ph<.86?(ph-.72)/.14:(1-ph)/.14;if(na>0){g.fillStyle='rgba(15,25,70,'+(na*.3).toFixed(3)+')';g.fillRect(0,0,W,H)}
 }
 
@@ -687,7 +695,8 @@ function frame(now){
   if(mode.m==='over'&&mode.t>14&&S.focus.length){const f=S.focus[S.focus.length-1];tc.x=f.x;tc.y=f.y;tc.s=Math.min(sMax,Math.max(s0*5,40));mode={m:'zoom',t:0}}
   else if(mode.m==='zoom'&&mode.t>6){const o=overview();tc.x=o.x;tc.y=o.y;tc.s=o.s;mode={m:'over',t:0}}}
  const k=1-Math.exp(-dd*2.6);cam.x+=(tc.x-cam.x)*k;cam.y+=(tc.y-cam.y)*k;cam.s+=(tc.s-cam.s)*k;
- draw(dd,now);
+ if(!PRES&&!PTRIED&&window.KwFX_PERF){PTRIED=1;try{if(!/[?&]perf=(0|off)/.test(location.search)&&KwFX_PERF.resolution)PRES=KwFX_PERF.resolution({min:.7,max:1,cibleMs:24,appliquer:e=>{const n=Math.round(e*20)/20;if(n!==PSC){PSC=n;layout()}}})}catch(e){}}
+ const _t0=performance.now();draw(dd,now);if(PRES&&PRES.image)try{PRES.image(performance.now()-_t0+dt*0)}catch(e){}
  hudT+=dd;if(hudT>.25){hudT=0;hud()}
  if(save.dirty&&S.t-save.t>5){save.t=S.t;doSave()}
  requestAnimationFrame(frame);
@@ -701,6 +710,7 @@ layout();
 if(/[?&]auto=1/.test(location.search)){start(hasSave())}
 window.KwParcelle={debug:{info:i=>showInfo(i),set:(i,c,p,s)=>{crop[i]=c;prog[i]=p;st[i]=s;owner[i]=0;ripeAge[i]=0},near:(x,y,n)=>cell.map((a,i)=>[Math.hypot(a.cx-x,a.cy-y),i]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]).sort((a,b)=>a-b)},vue:(x,y,s)=>{cam.x=tc.x=x;cam.y=tc.y=y;cam.s=tc.s=s;userUntil=performance.now()+600000},cellule:i=>cell[i],plant:(n,c)=>plant(user(cleanName(n),false),c>=0||typeof c==='number'?c:cropFrom(c)),recevoir,simulate,state:S,connect,cells:N,reglages:(o)=>{if(o.rate!==undefined)S.rate=o.rate;if(o.speed!==undefined)S.speed=o.speed},demarrer:()=>start(false),
  stats:()=>{let p=0,r=0;for(let i=0;i<N;i++){if(st[i]===1)p++;if(st[i]===2)r++}return{parcelles:N,pousse:p,murs:r,caisses:S.total,jour:S.day,perdues:S.lost}}};
+window.__dbg={get fx(){return FXM},get running(){return S.running},S:S,tapCell:i=>{const p=w2s(cell[i].cx,cell[i].cy);return p},st:()=>st,crop:()=>crop,cell:()=>cell,pickCell:ci=>pickCell(ci)};
 requestAnimationFrame(frame);
 })();
 </script><script src="kwelafe-fx-plaisir.js"></script>
@@ -710,5 +720,6 @@ requestAnimationFrame(frame);
 <script src="kwelafe-quiz-agriculture.js"></script>
 <script>(function(){var b=document.getElementById("bquiz");if(b)b.onclick=function(){KwFX_QUIZ.ouvrir({jeu:"la-grande-parcelle",banques:["agriculture"],titre:"Quiz du jardin et du marché",n:5})}})();</script>
 <script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="../commun/credits-lien.js" data-ou="#title .card"></script>
 <script type="module" src="../commun/letchi-precieux-flottant.js" data-jeu="la-grande-parcelle"></script>
 </body></html>
