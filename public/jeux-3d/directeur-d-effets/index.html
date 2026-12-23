@@ -1316,6 +1316,7 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
     <button class="b" type="button" data-lg="nuit">La nuit</button>
     <button class="b" type="button" id="lagonNourrir">Le courant apporte du plancton</button>
     <button class="b" type="button" id="lagonMange">Suivre un poisson qui mange</button>
+    <button class="b" type="button" id="lagonRobe">Un jeune ou une femelle au hasard</button>
     <button class="b" type="button" id="lagonHasard">Un poisson au hasard</button>
     <button class="b" type="button" id="lagonPeur">Une ombre passe</button>
     <button class="b" type="button" id="lagonTemps">Arrêter le temps</button>
@@ -1324,7 +1325,7 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
   <iframe id="lagonCadre" data-src="jeux/lagon-labo/index.html" title="Labo du lagon de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06101a"></iframe>
   <p class="sous"><a href="jeux/lagon-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-LAGON.md">Mode d’emploi, sources et limites</a></p>
   <pre id="lagonCode">// kwelafe-fx-eau-vive.js, kwelafe-fx-lagon.js (option « lagon » du Cœur) et poissons.js chargés, jeu three.js
-const L = KwFX_LAGON.creer({ THREE, scene, camera, renderer, fiches: KwLagonPoissons, modeles: { coraux, fond, habitants, cote }, qualite: 1, vent: 4, heure: 10.5 });
+const L = KwFX_LAGON.creer({ THREE, scene, camera, renderer, fiches: KwLagonPoissons.concat(KwLagonFormes), modeles: { coraux, fond, habitants, cote }, qualite: 1, vent: 4, heure: 10.5 });
 L.grains(image);                                              // grains.webp, le relief fin des coraux
 L.poissons(await (await fetch('modeles/poissons-chirurgiens.glb')).arrayBuffer());   // un fichier par famille
 // dans la boucle, juste avant le dessin :
@@ -1344,6 +1345,7 @@ KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements 
     document.querySelectorAll('#lagon [data-lg]').forEach(function (b) {
       b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.lg); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); });
     });
+    document.getElementById('lagonRobe').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bForme').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
     document.getElementById('lagonHasard').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bHasard').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
     document.getElementById('lagonNourrir').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.nourrir(); dire(); });
     document.getElementById('lagonMange').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } if (L.manger() >= 0) document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
