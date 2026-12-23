@@ -202,7 +202,7 @@ export function dessinDecor(ctx: CanvasRenderingContext2D, p: ParamDecor) {
   bg.addColorStop(0, mix(mix("#a6dcff", "#ffc98a", soleil * 0.7), "#4a3f8a", Math.min(1, nuit / 0.4)));
   bg.addColorStop(0.32, mix(mix("#eaf6d0", "#ffd9a0", soleil * 0.7), "#f6b47a", Math.min(1, nuit / 0.4)));
   bg.addColorStop(1, mix(mix("#6fb458", "#7aa850", soleil * 0.5), "#3d7a42", Math.min(1, nuit / 0.4)));
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, L, H);
+  ctx.fillStyle = bg; ctx.fillRect(0, -80, L, H + 80);   // le ciel monte jusque sous le bandeau du score
   // soleil : il monte puis descend sur un arc, ses rayons tournent doucement
   {
     const arc = 0.12 + soleil * 0.5, sx = L * (0.86 - soleil * 0.18), sy = H * (0.07 + 0.2 * Math.pow(Math.abs(soleil - 0.25) * 1.3, 1.4) + nt * 0.1), sr = u * 0.045;

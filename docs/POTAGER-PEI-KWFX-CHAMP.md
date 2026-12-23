@@ -17,3 +17,11 @@ DAAF, Cirad, Météo-France, KwFX Champ v4.5 à v4.9 (Studio). Les « repères �
 ## Tests
 - `tests/potager-reel.test.ts` (7), `tests/captures-potager-pei.cjs` (cartes, paysage et portrait), `tests/potager-pei-robot.cjs` (partie jouée avec de vrais touchers), `tests/iakwfx-potager-pei.cjs` (Maître de jeu).
 - Maître de jeu : 100/100 en paysage, 98 à 99/100 en portrait (rapports `certification/iakwfx-potager-pei-*.txt`).
+
+# Les vraies plantes du Directeur d'effets (23 décembre 2026)
+- Les dix cultures sont celles du labo « Potager péi » (modèles Blender), photographiées à huit âges, plus une image de chaque légume cueilli : `public/jeux/potager/` (20 images, 1,4 Mo), affichées par `lib/jeux/commun/potager-photos.ts`. Fabriquées par `outils/plantes-jeux/` dans `kwelafe-game-studio`, jamais retouchées à la main. Si une image manque, l'ancien dessin revient.
+- La carotte n'est pas une plante du labo : ses fanes ont été modelées pour ce jeu, sa racine vient de la Réserve péi. Le « chou » devient « chou de Chine », la brède du labo.
+- La récolte ne tranche plus le légume en deux : il sort de terre entier et saute au panier (plus de jus ni de son de coupe). Les confettis de la vente sont remplacés par quelques étoiles.
+- Le ciel monte jusqu'en haut de l'écran en paysage (une bande verte de 64 points restait visible).
+- Restent dessinés par le code : le décor (palmiers, arbre, kaz), les insectes, le merle, les outils en emojis.
+- Test : `node tests/banc-coulee/construire.cjs && node tests/captures-potager-plantes.cjs`. Chromium, rendu logiciel seulement, non testé sur iPhone ni iPad.
