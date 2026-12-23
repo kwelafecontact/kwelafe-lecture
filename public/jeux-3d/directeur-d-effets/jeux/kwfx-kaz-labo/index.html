@@ -121,12 +121,11 @@ function blAnimer(root){const fs=[];root.traverse(o=>{const n=o.name,p0=o.positi
  else if(n==='anim_hamac')fs.push(t=>{o.rotation.z=r0.z+Math.sin(t*.8)*.05});
  else if(m=/^anim_linge_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.rotation.z=r0.z+Math.sin(t*1.6+i*.9)*.07})}
  else if(m=/^anim_fumee_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{const f=(t*.35+i/6)%1;o.position.y=p0.y+f*1.4;o.position.x=p0.x+Math.sin(t+i)*.12*f;const k=.6+f*1.4;o.scale.set(s0.x*k,s0.y*k,s0.z*k)})}
- else if(m=/^anim_poule_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.position.x=p0.x+Math.sin(t*.4+i*2)*.25;o.position.z=p0.z+Math.cos(t*.33+i*3)*.2;o.rotation.y=r0.y+Math.sin(t*.4+i*2)*.8})}
  else if(n==='anim_oiseau')fs.push(t=>{o.position.set(p0.x+Math.cos(t*.5)*1.6,p0.y+Math.sin(t*1.3)*.25,p0.z+Math.sin(t*.5)*1.6);o.rotation.y=r0.y-t*.5});
  else if(m=/^anim_papillon_(\d+)$/.exec(n)){const i=+m[1];fs.push(t=>{o.position.set(p0.x+Math.cos(t*.7+i*2)*.9,p0.y+Math.sin(t*1.9+i)*.2,p0.z+Math.sin(t*.7+i*2)*.9);o.rotation.y=r0.y-t*.7})}});return fs}
-// les bêtes de la cour sont celles de la réserve commune : paille-en-queue et papillons du Bestiaire, poule péi, à leur vraie taille
+// les bêtes de la cour sont celles de la réserve commune : paille-en-queue et papillons du Bestiaire, poule rousse de la Basse-cour, à leur vraie taille
 const RES=window.KwFX_RESERVE?KwFX_RESERVE.creer({THREE:T,GLTFLoader,base:'../commun/reserve/'}):null;let tBet=0;
-function betes(root){if(!RES||root.userData.betes||P.life===0)return;root.userData.betes={maj(){}};RES.habiller(root).then(h=>{root.userData.betes=h;h.maj(.01)}).catch(e=>console.warn('réserve',e))}
+function betes(root){if(!RES||root.userData.betes||P.life===0)return;root.userData.betes={maj(){}};RES.habiller(root,{promener:true}).then(h=>{root.userData.betes=h;h.maj(.01)}).catch(e=>console.warn('réserve',e))}
 function blRetirer(){if(cur&&cur.userData.bl){sc.remove(cur);cur=null}}
 function rebuildBlender(){const t=P.type;blPret=false;blCharger(t).then(root=>{if(!BL||P.type!==t)return;if(cur&&cur!==root){sc.remove(cur);if(!cur.userData.bl)cur.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
  cur=root;blAppliquer(root);if(!root.userData.anim){root.userData.anim=blAnimer(root);root.userData.bl=1}sc.add(cur);oc.target.set(0,2+(P.lv||1)*.4,0);blPret=true}).catch(e=>{console.warn('Blender : repli sur le modèle procédural',e);BL=false;blEtat();rebuild()})}

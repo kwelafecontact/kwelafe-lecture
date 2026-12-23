@@ -109,7 +109,7 @@
     "eurema": {"nom":"Petit papillon jaune (Eurema)","genre":"animal","labo":"Bestiaire","fichier":"eurema.glb","niveaux":["eurema-loin"],"gestes":[],"tri":960,"battement":11,"papillon":1},
     "monarque-africain": {"nom":"Monarque africain","genre":"animal","labo":"Bestiaire","fichier":"monarque-africain.glb","niveaux":["monarque-africain-loin"],"gestes":[],"tri":972,"battement":8,"papillon":1},
     "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1},
-    "poule-pei": {"nom":"Poule péi","genre":"animal","labo":"Réserve","fichier":"poule-pei.glb","niveaux":["moyen","loin"],"gestes":["debout","marche","picorer","gratter"],"tri":6904,"long":0.445}
+    "poule-rousse": {"nom":"Poule rousse","genre":"animal","labo":"Basse-cour","fichier":"poule-rousse.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","gratter"],"tri":12704,"long":0.397,"vitesses":{"marche":0.35,"trotte":0.65}}
   },
   sources: {
     "potager-labo/modeles/potager-lisiere.glb": "b388ab9976fe9e76",
@@ -137,7 +137,8 @@
     "bestiaire-reunion/modeles/tectec-male.glb": "6076d067a29f7c08",
     "bestiaire-reunion/modeles/vierge-male.glb": "4f49a1c1514902b8",
     "bestiaire-reunion/modeles/merle-maurice.glb": "ae2bed943a707351",
-    "../outils/reserve/brut/poule-pei.glb": "d9cc07782a9858fd",
+    "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
+    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "ed981a0159e6d8ab",
     "bestiaire-reunion/modeles/tangue-male.glb": "7024eae18b1098b5",
     "bestiaire-labo/modeles/papillons.glb": "c4f3c702600005a6"
   }

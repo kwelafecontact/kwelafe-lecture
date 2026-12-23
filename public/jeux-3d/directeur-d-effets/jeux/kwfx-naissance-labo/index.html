@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Naissance : l'île et ses cirques</title>
+<style>
+  :root { color-scheme: dark; --fond: #08121a; --carte: #0f1d28; --trait: #23394a; --texte: #eef6fa; --doux: #a9c0cd; --feu: #c9662b; --braise: #f3b27a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06101a; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 14px; font-size: 14.5px; border-radius: 999px; background: rgba(6, 16, 24, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #5a2c14; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 66px minmax(0, 1fr) 82px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8aa3b1; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } .onglets a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border: 1px solid var(--trait); border-radius: 11px; background: #172a38; color: var(--texte); text-decoration: none; padding: 6px 8px; } .onglets a[aria-current] { background: #5a2c14; border-color: var(--feu); } [hidden] { display: none !important; }
+  #courbe { width: 100%; height: 132px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 10px 0 4px; }
+  #etape { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 14px; } #etape b { display: block; font-size: 15.5px; margin-bottom: 3px; }
+  .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  #noms span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: rgba(6,16,24,.72); border: 1px solid rgba(255,255,255,.18); font-size: 12.5px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  #age { position: absolute; left: 14px; top: 12px; z-index: 5; padding: 8px 13px; border-radius: 12px; background: rgba(6,16,24,.80); border: 1px solid var(--trait); pointer-events: none; max-width: calc(100% - 28px); } #age b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; } #age span { color: var(--doux); font-size: 13px; }
+  .frise { margin: 4px 0 10px; } .frise input { width: 100%; } .frise .bornes { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--doux); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--trait); } th:first-child, td:first-child { text-align: left; } th { color: var(--doux); font-weight: 500; }
+  #legende { display: grid; gap: 5px; margin: 8px 0 12px; font-size: 13.5px; } #legende i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; } h2 { font-size: 15.5px; margin: 16px 0 6px; } details { margin: 10px 0; font-size: 13.5px; color: var(--doux); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } #graphe { width: 100%; height: 140px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="noms"></div><div id="age"><b id="ageN">…</b><span id="ageT"></span></div><div id="aide">Glisse pour tourner, pince ou roule pour t'approcher.</div></div>
+  <div id="panneau">
+    <h1>La naissance de l'île et des cirques</h1>
+    <p class="intro">Un volcan sort de la mer, un autre pousse à côté, puis l'eau creuse Mafate, Cilaos et Salazie. Fais glisser le temps.</p>
+    <div class="frise"><input id="temps" type="range" min="0" max="111" step="0.05" value="0" aria-label="Le temps, du fond de la mer à aujourd'hui"><div class="bornes"><span>2,6 millions d'années</span><span>aujourd'hui</span></div></div>
+    <div class="grille"><button type="button" id="bJouer" aria-pressed="false">Faire passer le temps</button><button type="button" id="bCoupe" aria-pressed="false">Trancher l'île</button></div>
+    <div id="etape" aria-live="polite"></div>
+    <div class="reg" id="lCoupe" hidden><label for="coupe">Coupe</label><input id="coupe" type="range" min="-22" max="24" step="0.25" value="-1"><output id="vCoupe"></output></div>
+    <div class="grille" id="moments"></div>
+    <h2>Pourquoi des entonnoirs ?</h2>
+    <p class="intro">Refais toute l'histoire en changeant une seule chose, puis compare.</p>
+    <div class="grille" id="essais"><button type="button" data-es="avec">Avec les brèches tendres</button><button type="button" data-es="sans">Sans les brèches</button><button type="button" data-es="sec">Deux fois moins de pluie</button><button type="button" data-es="mesure">Le relief mesuré</button></div>
+    <canvas id="graphe" width="608" height="280" role="img" aria-label="Volume de roche enlevé dans les trois cirques, au fil du temps"></canvas>
+    <table><thead><tr><th>Creusé, en km³</th><th>calcul</th><th>rebâti</th><th>publié</th></tr></thead><tbody id="tab"></tbody></table>
+    <h2>Regarder</h2>
+    <div class="grille"><button type="button" data-vue="ile">Toute l'île</button><button type="button" data-vue="cirques">Les trois cirques</button><button type="button" data-vue="mafate">Mafate</button><button type="button" data-vue="cilaos">Cilaos</button><button type="button" data-vue="salazie">Salazie</button><button type="button" data-vue="fournaise">La Fournaise</button></div>
+    <label class="coche"><input type="checkbox" id="roches"> Voir les roches en couleurs</label>
+    <div id="legende" hidden><span><i style="background:#8f98a6"></i>Laves jeunes, dures</span><span><i style="background:#b9672a"></i>Brèches tendres (débris d'effondrements)</span><span><i style="background:#7c6350"></i>Vieilles laves altérées</span></div>
+    <div class="reg"><label for="heure">Lumière</label><input id="heure" type="range" min="6" max="18" step="0.25" value="8.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="relief">Relief</label><input id="relief" type="range" min="1" max="2.4" step="0.1" value="1.6"><output id="vRelief"></output></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">Chargement de l'île…</div>
+    <details><summary>D'où ça vient, et ce qui n'est pas sûr</summary>
+      <p><b>Publié.</b> Les dates des phases, le volume creusé à Mafate et à Cilaos (Salvany et ses collègues, 2012), les brèches tendres au cœur du volcan et l'absence de failles autour des cirques (Paquez et ses collègues, 2020), l'histoire de Mafate (Michon, Université de La Réunion, 2017).</p>
+      <p><b>Rebâti.</b> Le volcan d'avant les cirques est refait en prolongeant les planèzes qui restent. La différence avec le relief d'aujourd'hui donne la colonne « rebâti ».</p>
+      <p><b>Donné au calcul.</b> Le tracé des grandes vallées (9 % de leur creux) et la forme de l'Enclos sont lus sur la carte. La place et l'épaisseur des brèches, la dureté des roches et la pluie d'autrefois sont des repères.</p>
+      <p><b>En débat.</b> Il n'y a pas encore d'accord sur l'origine des cirques. Des chercheurs voient surtout de grands glissements de flanc (Oehler, 2004), d'autres surtout l'érosion (Salvany, 2012). Ce labo montre l'idée de 2020.</p>
+      <p><b>Le hasard compte.</b> En rejouant avec d'autres tirages, Mafate et Cilaos changent peu, Salazie va de 54 à 88 km³. Le labo ne montre qu'un tirage. Ce n'est pas un outil de prévision.</p></details>
+    <button type="button" id="bCopier" style="width:100%">Copier le code</button>
+    <pre id="code"></pre>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-naissance.js"></script>
+<script src="donnees.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

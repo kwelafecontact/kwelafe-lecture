@@ -76,6 +76,8 @@
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script src="kwelafe-fx-vitre.js"></script>
 <script type="module">
 /* Labo de KwFX Vitre : un décor vivant derrière la vitre, des scénarios, et le doigt pour essuyer.
@@ -123,7 +125,10 @@ async function monter3d() {
     g.traverse(o => { let m; const r0 = o.rotation.clone();
       if ((m = /^anim_palm_(\d+)$/.exec(o.name))) { const i = +m[1]; anim.push((t, v) => { o.rotation.z = r0.z + Math.sin(t * (1.1 + v) + i * 1.7) * (.03 + .09 * v); o.rotation.x = r0.x + Math.sin(t * .9 + i) * (.02 + .05 * v); }); }
       else if ((m = /^anim_linge_(\d+)$/.exec(o.name))) { const i = +m[1]; anim.push((t, v) => { o.rotation.z = r0.z + Math.sin(t * (1.6 + 2 * v) + i * .9) * (.07 + .2 * v); }); } });
-    kaz = g; sc.add(g); taille3(); return true;
+    kaz = g; sc.add(g); taille3();
+    /* les bêtes de la cour : la poule de la Basse-cour, le paille-en-queue et les papillons du Bestiaire (réserve commune) */
+    if (window.KwFX_RESERVE) KwFX_RESERVE.creer({ THREE: T3, GLTFLoader, base: '../commun/reserve/' }).habiller(g, { promener: true }).then(h => { let d = 0; anim.push(t => { h.maj(Math.max(0, Math.min(.1, t - d))); d = t; }); }).catch(e => console.warn('réserve', e));
+    return true;
   } catch (e) { console.warn('[labo vitre] décor 3D indisponible, le tableau peint le remplace', e); T3 = null; return false; }
 }
 function taille3() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
