@@ -5,6 +5,7 @@
 // Garde la vignette.webp et les autres fichiers déjà présents. Déclarer le jeu dans lib/jeux/jeux3d.ts reste à faire s'il est nouveau.
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const [dossier, studio = "../kwelafe-game-studio"] = process.argv.slice(2);
 if (!dossier) { console.error("Usage : node scripts/publier-jeu-studio.mjs <dossier> [chemin-du-Studio]"); process.exit(1); }
@@ -21,6 +22,18 @@ const copier = (a, b) => {
   }
 };
 copier(src, dst);
+// Un jeu qui se sert de fichiers de labos voisins (plongée des îles Éparses) les donne dans outils/<dossier>/voisins.cjs : ils sont
+// rangés dans <dossier>/voisins/ et ses pages les y cherchent, sans dépendre du Directeur, réservé à l'éditeur.
+const emprunts = path.resolve(studio, "outils", dossier, "voisins.cjs");
+if (fs.existsSync(emprunts)) {
+  const L = createRequire(import.meta.url)(emprunts)(path.resolve(studio)), noms = [...new Set(L.map((f) => f.split("/")[0]))];
+  fs.rmSync(path.join(dst, "voisins"), { recursive: true, force: true });
+  for (const f of L) { const y = path.join(dst, "voisins", f); fs.mkdirSync(path.dirname(y), { recursive: true }); fs.copyFileSync(path.join(studio, "jeux", f), y); n++; }
+  for (const f of fs.readdirSync(dst).filter((f) => /\.(html|js)$/.test(f))) {
+    const y = path.join(dst, f), a = fs.readFileSync(y, "utf8"), b = noms.reduce((t, d) => t.replaceAll(`../${d}/`, `voisins/${d}/`), a);
+    if (a !== b) fs.writeFileSync(y, b);
+  }
+}
 
 const cle = `3d:${dossier}`;
 const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" }).format(new Date()).replace(" ", "T") + ":00";

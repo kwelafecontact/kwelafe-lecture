@@ -162,7 +162,27 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 
 Les lots 1 à 7 sont faits. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères, et d'autres arbres de la forêt sèche (mahot tantan, bois de sable, latanier rouge déjà vivant dans `KwFX_PLANTES`) : choisir la suite avec KWélafé, et vérifier d'abord qu'une plante n'existe pas déjà dans `KwFX_PLANTES` ou le potager.
 
+## Version 1.7 : contacts (23 décembre 2026)
+
+Demande de KWélafé : ce qui se touche ne se traverse pas. `KwFX_FLEURS` se sert du démêleur de `KwFX_CONTACTS` (à charger avant). Une feuille, une fleur ou un fruit qui traverse un voisin, une tige, un poteau, la branche moussue ou la terre tourne autour de son attache, du plus petit angle qui le libère. Rien n'est retiré, l'attache ne bouge pas, et l'organe garde sa place quand la plante vieillit ou change de mois.
+
+Mesure (`node tests/contacts-fleurs.cjs - avant`, puis `apres`) : cinquante plantes, quatre âges, graine 1, au mois de la floraison.
+
+| | Avant | Après |
+|---|---|---|
+| Feuilles qui touchent une autre feuille, une fleur, un fruit ou une tige | 127 329 sur 431 797 (29,5 %) | 4 782 (1,1 %) |
+| Feuille dans une feuille | 81 587 | 1 235 |
+| Feuille dans une tige | 37 286 | 1 706 |
+| Fleur ou bouton dans une feuille | 13 448 | 620 |
+| Fruit dans une feuille | 3 334 | 183 |
+| Organes enfoncés dans la terre de plus de 4 mm | 212 | 31 |
+
+- `F.demeler(ms, presse)` avance le calcul (`F.maj` l'appelle à chaque image), `F.ecartes()` change quand des organes ont bougé, `F.oeil(p, marge)` garde la caméra hors du bois et de la terre. Sans image : `KwFX_FLEURS.demeler(plan, forme, ecarts)`, puis redonner `ecarts` à `plan`. `?contacts=0` coupe.
+- Les feuilles tombées sèchent à plat : elles n'entrent plus dans la terre.
+- Restent : le manioc marron, le petit mahot, la saliette et le thym marron, très serrés, gardent le plus de croisements ; le vent peut faire frôler deux feuilles ; sur une grande plante, les feuilles se rangent quelques secondes après l'ouverture ou à la fin de la pousse ; une feuille d'orchidée touche l'écorce à sa base, c'est son attache.
+
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 33 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node --test tests/kwfx-fleurs.test.cjs` : 39 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
 - `node tests/plante3d-fleurs-browser.cjs` : les cinquante plantes (`--lot 7` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node tests/contacts-fleurs.cjs [plantes|-] [avant|apres]` : ce qui se traverse, mesuré sur les vrais organes.
