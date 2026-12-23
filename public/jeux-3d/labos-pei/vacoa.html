@@ -1,89 +1,13 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tresse du vacoa · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
-<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
-<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Tresse du vacoa<small>Des feuilles de vacoa à la bertel</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
-<main class="lab">
-<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
-<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
-<div class="volet on" id="v1">
-
-<div class="etapes" id="etapes"><button data-e="1">1 Récolte</button><button data-e="2">2 Séchage</button><button data-e="3">3 Tressage</button><button data-e="4">4 Montage</button><button data-e="5">5 Transmettre</button><button data-e="6">6 Bilan</button></div>
-<div id="e1"><h2>Couper les feuilles</h2><p>Le vacoa donne ses feuilles longues comme des rubans. Il faut en couper assez pour tresser, sans épuiser le pied.</p><div id="e1c"></div><div id="e1j"></div></div>
-<div id="e2"><h2>Sécher et préparer</h2><p>Les feuilles sèchent au soleil, on retire les épines puis on les fend en lanières souples.</p><div id="e2c"></div><div id="e2j"></div></div>
-<div id="e3"><h2>Tresser</h2><p>Les lanières sont tressées en biais pour faire un chapeau, un panier ou une bertel. Règle la largeur et le serrage.</p><div id="e3c"></div><div id="e3j"></div></div>
-<div id="e4"><h2>Monter l’anse et renforcer</h2><p>Un sac bertel se porte à la bretelle : on tresse une anse à la bonne longueur et on renforce le fond, là où l’objet souffre le plus. Un fond bien serré garde la forme et supporte la charge.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Apprendre et transmettre</h2><p>La tresse de vacoa se transmet des granmoun aux plus jeunes : on regarde, on essaie, puis on tresse chaque semaine. Des associations et des écoles font revivre ce savoir-faire.</p><div id="e5c"></div><div id="e5j"></div></div>
-<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
-<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
-</div>
-<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les durées sont simplifiées. Source du savoir-faire : Ministère de la Culture, fiche « La vannerie du vacoa à La Réunion ».</p></div>
-<div class="volet" id="v3"><h2>Le défi</h2><p>Tresse un bel objet sans abîmer le vacoa.</p><div id="defi"></div></div>
-</aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-vacoa.js"></script>
-<script>
-(function(){
-var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
-var cv=L.fit($('cv'));
-function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
-function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
-
-var Fe=L.curseur($('e1c'),{id:'Fe',label:'Part des feuilles coupées sur le pied',min:10,max:100,step:5,val:85,fmt:function(v){return v+' %'},aide:'Un pied qu’on dépouille trop ne repousse pas bien : laisse-lui des feuilles.'});
-var Lo=L.curseur($('e1c'),{id:'Lo',label:'Longueur des feuilles choisies',min:40,max:200,step:10,val:80,fmt:function(v){return v+' cm'},aide:'Les longues feuilles donnent de longues lanières, mais elles sont plus rares.'});
-var bPi=L.barre($('e1j'),{label:'Santé du pied de vacoa',min:0,max:100,zones:[[0,40,'mal'],[40,70,'warn'],[70,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bMa=L.barre($('e1j'),{label:'Matière récoltée',min:0,max:100,zones:[[0,35,'warn'],[35,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var Js=L.curseur($('e2c'),{id:'Js',label:'Jours de séchage au soleil',min:1,max:12,step:1,val:9,fmt:function(v){return v+(v>1?' jours':' jour')},aide:'Trop frais, la feuille moisit. Trop sec, elle casse.'});
-var Ep=L.curseur($('e2c'),{id:'Ep',label:'Épines et nervure retirées',min:0,max:100,step:5,val:40,fmt:function(v){return v+' %'},aide:'On enlève les épines des bords pour ne pas se piquer, puis on fend en lanières.'});
-var bSo=L.barre($('e2j'),{label:'Souplesse des lanières',min:0,max:100,zones:[[0,45,'mal'],[45,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bPr=L.barre($('e2j'),{label:'Propreté des lanières',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var La=L.curseur($('e3c'),{id:'La',label:'Largeur des lanières',min:3,max:20,step:1,val:16,fmt:function(v){return v+' mm'},aide:'Fines pour un chapeau, larges pour un panier ou une bertel.'});
-var Se=L.curseur($('e3c'),{id:'Se',label:'Serrage du tressage',min:0,max:100,step:1,val:85,fmt:function(v){return v+' %'},aide:'Trop lâche, l’objet se déforme. Trop serré, la fibre casse.'});
-var bSl=L.barre($('e3j'),{label:'Solidité',min:0,max:100,zones:[[0,45,'mal'],[45,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bFn=L.barre($('e3j'),{label:'Finesse du tressage',min:0,max:100,zones:[[0,35,'warn'],[35,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-function pied(){return plat(Fe.get(),20,60,30)}
-function matiere(){return clamp(Fe.get()/100*(.5+Lo.get()/240),0,1)}
-function souple(){return plat(Js.get(),3,7,3)}
-function propre(){return Ep.get()/100}
-function solide(){return plat(Se.get(),45,75,25)*clamp(.6+La.get()/25,.6,1)}
-function fin(){return clamp((20-La.get())/17,0,1)}
-function objet(){var l=La.get();return l<=7?'un chapeau fin':l<=12?'un panier':'un sac bertel'}
-var Br=L.curseur($('e4c'),{id:'Br',label:'Longueur des bretelles',min:20,max:80,step:2,val:30,fmt:function(v){return v+' cm'},aide:'Une bretelle de 40 à 60 cm se porte confortablement à l’épaule.'});
-var Rf=L.curseur($('e4c'),{id:'Rf',label:'Renfort du fond',min:0,max:100,step:1,val:15,fmt:function(v){return v+' %'},aide:'Le fond reçoit le poids : on le tresse plus serré.'});
-var bMo=L.barre($('e4j'),{label:'Confort et solidité du montage',min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Hp=L.curseur($('e5c'),{id:'Hp',label:'Heures de tressage par semaine',min:0,max:10,step:1,val:0,fmt:function(v){return v+(v>1?' heures':' heure')},aide:'Deux à six heures par semaine font progresser sans fatiguer.'});
-var Gm=L.curseur($('e5c'),{id:'Gm',label:'Temps passé avec une granmoun',min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:'Regarder les mains d’une ancienne enseigne beaucoup.'});
-var bTr=L.barre($('e5j'),{label:'Savoir transmis',min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function monta(){return clamp((.35+.65*plat(Br.get(),40,60,18)/1)*(.4+.6*Rf.get()/100),0,1)}
-function trans(){return clamp(.2+.5*plat(Hp.get(),2,6,3)+.3*Gm.get()/100,0,1)}
-function note(){var b=(.25*pied()+.25*souple()+.1*propre()+.25*solide()+.15*fin());return b*0.8+(.5*monta()+.5*trans())*0.2}
-function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
-function reset(){Fe.set(85);Lo.set(80);Js.set(9);Ep.set(40);La.set(16);Se.set(85);Br.set(30);Rf.set(15);Hp.set(0);Gm.set(10);}
-function maj(){bMo.set(monta()*100);bTr.set(trans()*100);bPi.set(pied()*100);bMa.set(matiere()*100);bSo.set(souple()*100);bPr.set(propre()*100);bSl.set(solide()*100);bFn.set(fin()*100);
- $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Objet <b>'+objet()+'</b></span>';var et=etoiles();
- $('defi').innerHTML=lg(et>=1,'Un objet solide et un pied en bonne santé')+lg(et>=2,'Des lanières souples et propres')+lg(et>=3,'Un tressage fin, solide, sans abîmer le vacoa')+'<p class="src">Astuce : coupe la moitié des feuilles, sèche quelques jours, fends en lanières régulières.</p>'}
-function bilan(){var et=etoiles();
- var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Objet tressé</td><td style="text-align:right"><b>'+objet()+'</b></td></tr><tr><td>Santé du pied</td><td style="text-align:right">'+Math.round(pied()*100)+' %</td></tr><tr><td>Souplesse des lanières</td><td style="text-align:right">'+Math.round(souple()*100)+' %</td></tr><tr><td>Solidité</td><td style="text-align:right">'+Math.round(solide()*100)+' %</td></tr></table>';
- h+='<p>'+(et>=3?'Superbe : un tressage régulier et un vacoa respecté.':et>=1?'Bel objet. Regarde le séchage et le serrage pour progresser.':'La fibre a cassé ou le pied est épuisé : coupe moins de feuilles et règle le séchage.')+'</p><p class="src">Modèle pédagogique : les durées et seuils sont simplifiés pour montrer le rôle de chaque réglage.</p>';
- $('e6t').innerHTML=h;if(et>0)L.gagner('vacoa',et,'tresse de vacoa')}
-function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,k=wz.cur();
- L.fond(c,w,h,'#dfe8c4','#a89a62');c.strokeStyle='#4a7a2a';c.lineWidth=7;
- for(var i=0;i<9;i++){c.beginPath();c.moveTo(w*.3,h*.55);c.quadraticCurveTo(w*(.2+i*.07),h*.2,w*(.1+i*.1),h*(.35+(i%3)*.08));c.stroke()}
- c.fillStyle='#6a4a2a';c.fillRect(w*.28,h*.5,w*.04,h*.3);c.fillStyle=k>=2?'#d6be78':'#6a9a3a';
- for(var j=0;j<10;j++)c.fillRect(w*.5+j*w*.04,h*.3+(j%2)*10,w*.025,h*.4);
- L.etiq(c,'vacoa (Pandanus utilis)',w/2,h*.9,'#fff')}
-
-var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
-$('bRej').onclick=function(){reset();wz.go(1);maj()};
-[Fe,Lo,Js,Ep,La,Se].concat([Br,Rf,Hp,Gm]).forEach(function(c){c.inp.addEventListener('input',maj)});
-function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-wz.go(1);maj();
-L.pourquoi($('pq'),[{"q": "Quelle plante donne la fibre ?", "r": "Le vacoa, de son nom scientifique Pandanus utilis Bory, de la grande famille des Pandanus. Ses feuilles en ruban se terminent en pointe.", "src": "Ministère de la Culture, fiche « La vannerie du vacoa à La Réunion » ; fiche du collège Adam de Villiers"}, {"q": "Qu’est-ce qu’une bertel ?", "r": "C’est un sac à bretelles que portaient autrefois les écoliers. Il est réalisé grâce à un tressage en biais, réuni en tube puis cousu à sa base avec une aiguille.", "src": "Ministère de la Culture, fiche d’inventaire ; Lonely Planet"}, {"q": "Que fabrique-t-on avec le vacoa ?", "r": "Des paniers, des chapeaux, des sets de table et des bertels. La fiche cite aussi des ceintures, des coffres à bijoux et des sacoches.", "src": "Ministère de la Culture ; Lonely Planet (Maison de la Tresse et du Terroir)"}, {"q": "Comment cultivait-on le vacoa autrefois ?", "r": "En 1804, le naturaliste Bory de Saint-Vincent notait que le vacoa se plantait en bordure, lié à la culture du café, et que l’on coupait les feuilles au ras des tiges quand elles étaient prêtes.", "src": "Copeps, article sur l’artisanat du vacoa (qui cite Bory)"}, {"q": "Où apprendre cet art ?", "r": "Des associations comme Bertel Péï transmettent le tressage, y compris dans des projets scolaires comme « Du vacoa au potager ». Dans le sud, la Maison de la Tresse et du Terroir en fait aussi la démonstration.", "src": "Collège de Mille Roches, projet « Du vacoa au potager » ; Lonely Planet"}, {"q": "Pourquoi cette vannerie est-elle reconnue ?", "r": "La vannerie du vacoa à La Réunion, aussi appelée la tresse vacoa, a été inscrite à l’inventaire national du patrimoine culturel immatériel en 2017.", "src": "Ministère de la Culture (territoires ultramarins et patrimoine culturel immatériel)"}, {"q": "Que fabrique-t-on avec la fibre ?", "r": "On fait des contenants et des accessoires du quotidien : sacs, ballots, paniers, nattes. Aujourd’hui, la pratique donne aussi des ceintures, des coffres à bijoux et des sacoches pour ordinateur ou tablette.", "src": "Ministère de la Culture (fiche d’inventaire)"}, {"q": "Où trouve-t-on le vacoa ?", "r": "Le vacoa pousse souvent près de la côte, notamment à Saint-Philippe, dans le sud. Une artisane explique que c’est un arbre qui peut atteindre environ dix mètres de haut. La fibre se retrouve un peu partout dans l’île.", "src": "Esprit parc national (témoignage d’une artisane) ; Ministère de la Culture"}, {"q": "Qui garde ce savoir-faire vivant ?", "r": "À Saint-Philippe, l’association La Bertelle propose des objets en vacoa tressé : sacs bertel traditionnels, besaces, bijoux et maniques. C’est un exemple de transmission locale.", "src": "Réunion Tourisme (La Bertelle, Saint-Philippe)"}]);
-L.init({jeu:'vacoa',onMode:function(){maj()}});
-L.liens([{"de": "Épines et nervure", "ca": "Tri", "vers": "Propreté des lanières", "ve": "Propreté", "s": 1, "pq": "Épines retirées : lanières plus propres."}, {"de": "Heures de tressage", "ca": "Heures", "vers": "Savoir transmis", "ve": "Savoir", "s": 1, "pq": "Plus d'heures : plus de savoir transmis."}]);
-L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:'vacoa',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Br:Br.get(),Rf:Rf.get(),Hp:Hp.get(),Gm:Gm.get(),Fe:Fe.get(),Lo:Lo.get(),Js:Js.get(),Ep:Ep.get(),La:La.get(),Se:Se.get()}}},surTouche:function(i){var input;if(i===0&&wz.cur()===1){input=Fe;input.set(Math.min(100,input.get()+5));L.toast('Une feuille de plus est récoltée.',1200)}else if(i===1&&wz.cur()===3){input=Se;input.set(Math.min(100,input.get()+5));L.toast('Les lanières sont resserrées.',1200)}else return;input.inp.dispatchEvent(new Event('input',{bubbles:true}))}});
-window.__va={wz:wz,go:wz.go,etoiles:etoiles,note:note};
-
-})();
-</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>La tresse du vacoa · Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css"></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>La tresse du vacoa<small>De la feuille épineuse au bertel, à Saint-Philippe</small></h1><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’objet arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script>
+<script src="kwelafe-fx-plateau.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-chaine.js"></script>
+<script type="module">import{ouvrir}from'./etabli.js';import fiche from'./fiches/vacoa.js';ouvrir(fiche);</script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
 </body></html>
