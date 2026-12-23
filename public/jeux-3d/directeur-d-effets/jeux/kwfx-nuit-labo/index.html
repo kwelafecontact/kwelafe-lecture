@@ -70,6 +70,8 @@
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script src="kwelafe-fx-nuit.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), N = window.KwFX_NUIT;
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -198,6 +200,8 @@ async function chargerKaz() {
     fanal = new T3.PointLight(0xffa64d, 0, 22, 1.8); fanal.position.set(0.3, 2.35, 3.5); g.add(fanal);                    /* le fanal sous la varangue */
     g.updateMatrixWorld(true); const w = fanal.getWorldPosition(new T3.Vector3()), lp = lampes.geometry.attributes.position; lp.setXYZ(lp.count - 1, w.x, w.y, w.z); lp.needsUpdate = true;
     E.kaz = 'blender'; eclairer();
+    /* le jardin : les vraies plantes du labo (réserve commune) */
+    if (window.KwFX_RESERVE) KwFX_RESERVE.creer({ THREE: T3, GLTFLoader, base: '../commun/reserve/' }).jardiner(g).then(eclairer).catch(e => console.warn('réserve', e));
   } catch (e) { E.kaz = 'absente'; console.warn('[labo nuit] kaz Blender indisponible, le paysage reste sans kaz', e); sansFanal(); }
 }
 /* la lumière de la nuit sur le paysage */

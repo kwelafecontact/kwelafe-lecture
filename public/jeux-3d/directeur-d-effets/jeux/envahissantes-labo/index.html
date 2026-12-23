@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Envahissantes : les plantes qui gagnent la forêt</title>
+<style>
+  :root { color-scheme: dark; --fond: #08121a; --carte: #0f1d28; --trait: #23394a; --texte: #eef6fa; --doux: #a9c0cd; --feu: #6f9b34; --braise: #c5dd86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0b120c; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 14px; font-size: 14.5px; border-radius: 999px; background: rgba(6, 16, 24, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2f4a1c; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 66px minmax(0, 1fr) 82px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8aa3b1; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } .onglets a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border: 1px solid var(--trait); border-radius: 11px; background: #172a38; color: var(--texte); text-decoration: none; padding: 6px 8px; } .onglets a[aria-current] { background: #2f4a1c; border-color: var(--feu); } [hidden] { display: none !important; }
+  #courbe { width: 100%; height: 132px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 10px 0 4px; }
+  #etape { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 14px; } #etape b { display: block; font-size: 15.5px; margin-bottom: 3px; }
+  .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  #noms span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: rgba(6,16,24,.72); border: 1px solid rgba(255,255,255,.18); font-size: 12.5px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  #lieu { position: absolute; left: 14px; top: 12px; z-index: 5; padding: 8px 13px; border-radius: 12px; background: rgba(6,16,24,.80); border: 1px solid var(--trait); pointer-events: none; max-width: calc(100% - 28px); } #lieu b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; } #lieu span { color: var(--doux); font-size: 13px; }
+  .frise { margin: 4px 0 10px; } .frise input { width: 100%; } .frise .bornes { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--doux); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--trait); } th:first-child, td:first-child { text-align: left; } th { color: var(--doux); font-weight: 500; }
+  #legende { display: grid; gap: 5px; margin: 8px 0 12px; font-size: 13.5px; } #legende i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; } h2 { font-size: 15.5px; margin: 16px 0 6px; } details { margin: 10px 0; font-size: 13.5px; color: var(--doux); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } #graphe { width: 100%; height: 140px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  small { font-size: 12.5px; }
+  .carte { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--feu); font-size: 14px; } .carte b { display: block; font-size: 15.5px; } .carte i { color: var(--doux); display: block; margin-bottom: 4px; }
+  td.oui { color: #b9dc7c; } td.non { color: #f0b27a; }
+  #voile { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 14, 10, .55); z-index: 6; font-weight: 600; pointer-events: none; transition: opacity .4s; opacity: 0; } #voile.vu { opacity: 1; }
+  #marche { position: absolute; right: 14px; bottom: 58px; z-index: 5; display: grid; gap: 10px; } #marche button { min-width: 92px; background: rgba(6,16,24,.80); }
+  #profil { width: 100%; height: auto; aspect-ratio: 304 / 230; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  .trois { grid-template-columns: 1fr; }
+  @media (max-width: 760px), (orientation: portrait) { #marche { bottom: 14px; } #aide { left: 14px; transform: none; max-width: calc(100% - 134px); border-radius: 14px; text-align: left; } }
+  #ans { display: flex; gap: 8px; align-items: center; } #ans button { min-width: 96px; } #ans input { flex: 1; min-width: 0; }
+  #carte { width: 100%; aspect-ratio: 1; display: block; border-radius: 11px; background: #14210f; border: 1px solid var(--trait); margin: 8px 0; }
+  .cles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--doux); margin-bottom: 8px; } .cles i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+  .chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; } .chiffres div { padding: 9px 11px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13px; color: var(--doux); } .chiffres b { display: block; font-size: 20px; color: var(--texte); font-variant-numeric: tabular-nums; }
+  #courbes { width: 100%; height: auto; aspect-ratio: 304 / 170; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  .choix { display: grid; gap: 8px; margin-bottom: 12px; } .choix button { text-align: left; padding: 9px 12px; } .choix small { display: block; color: var(--doux); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="lieu"><b id="lieuN">…</b><span id="lieuT"></span></div><div id="voile" class="vu">La forêt pousse…</div><div id="marche"><button type="button" id="bAvance">Avancer</button><button type="button" id="bRecule">Reculer</button></div><div id="aide">Glisse pour regarder, touche une plante pour la reconnaître.</div></div>
+  <div id="panneau">
+    <h1>Les plantes envahissantes</h1>
+    <p class="intro">Soixante ans dans un carré de forêt. Regarde le goyavier, le longose et la vigne marronne s'installer, puis choisis ce qu'on fait.</p>
+    <div class="grille" id="lieux"></div>
+    <p id="dit" class="intro"></p>
+    <div id="ans"><button type="button" id="bJouer" aria-pressed="false">Avancer le temps</button><input id="an" type="range" min="0" max="60" step="1" value="20" aria-label="Année"></div>
+    <div id="fiche" class="carte" hidden aria-live="polite"></div>
+    <div class="chiffres"><div><b id="nCouvert"></b>du sol sous les envahissantes</div><div><b id="nPlant"></b>plantules de l'île par m²</div><div><b id="nJeunes"></b>jeunes arbres par hectare</div><div><b id="nSol"></b>de la lumière du ciel au sol</div></div>
+    <h2>Que fait-on ?</h2>
+    <div class="choix" id="actions"></div>
+    <div class="reg" id="rQuand"><label for="quand">Chantier</label><input id="quand" type="range" min="3" max="45" step="1" value="25"><output id="vQuand"></output></div>
+    <div id="etat">Chargement de la forêt…</div>
+    <h2>Avec et sans le chantier</h2>
+    <canvas id="courbes" width="608" height="340" role="img" aria-label="Part du sol envahie et plantules de l'île, année après année"></canvas>
+    <h2>Le carré vu du ciel</h2>
+    <canvas id="carte" width="640" height="640" role="img" aria-label="Carte de trente-deux mètres de côté : où sont les envahissantes et les arbres"></canvas>
+    <div class="cles" id="cles"></div>
+    <h2>Regarder</h2>
+    <div class="grille" id="vues"></div>
+    <label class="coche"><input type="checkbox" id="cyclone" checked> Un cyclone ouvre une trouée la sixième année</label>
+    <label class="coche" id="lMouche"><input type="checkbox" id="mouche" checked> La mouche bleue mange la vigne marronne</label>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5.75" max="18.5" step="0.25" value="10"><output id="vHeure"></output></div>
+    <div class="reg"><label for="brume">Nuage</label><input id="brume" type="range" min="0" max="1" step="0.05" value="0.05"><output id="vBrume"></output></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <h2>Le calcul et les relevés</h2>
+    <p class="intro">Les lignes « réglage » ont servi à régler le calcul. Les lignes « contrôle » ont été regardées après.</p>
+    <table><thead><tr><th>Mesure</th><th>terrain</th><th>calcul</th></tr></thead><tbody id="tab"></tbody></table>
+    <details><summary>D'où ça vient, et ce qui n'est pas sûr</summary>
+      <p><b>Mesuré à La Réunion.</b> Aux Makes, on a arraché 70 tonnes de longose par hectare, en 230 jours de travail d'une personne, et ses feuilles prenaient neuf dixièmes de la lumière (2004). À Mare Longue, la vigne marronne ne lève que dans les trouées d'au moins 5 m², et les trouées couvraient 5,6 % de la forêt (Baret et ses collègues). Après l'arrivée de la mouche bleue, la vigne est passée d'environ la moitié du sol à un cinquième en cinq ans, sur les taches suivies.</p>
+      <p><b>Mesuré ailleurs.</b> La vitesse à laquelle le goyavier se multiplie et le nombre de ses tiges viennent d'Hawaï. La baisse des plantules sous le longose vient de Nouvelle-Zélande.</p>
+      <p><b>Repères.</b> La vitesse de pousse des jeunes arbres, le nombre de graines apportées par les oiseaux, la part oubliée à chaque passage et les jours de travail pour le goyavier et la vigne sont des ordres de grandeur. Ils sont à faire relire par l'ONF, le Parc national ou le Conservatoire botanique.</p>
+      <p><b>Simplifié.</b> Trois plantes seulement : le tabac bœuf, le troène ou le jamrosat ne sont pas dans le calcul. Un autre tirage donnerait une autre forêt. Ce n'est pas une prévision, ni le devis d'un vrai chantier.</p>
+      <p><b>Le carré.</b> Le calcul porte sur 32 mètres de côté. Au-delà, le même carré se répète.</p></details>
+    <p class="intro">On n'arrache pas seul en forêt : les chantiers se font avec l'ONF, le Parc national et les associations. Avant de marcher, brosse tes chaussures, elles portent des graines.</p>
+    <button type="button" id="bCopier" style="width:100%">Copier le code</button>
+    <pre id="code"></pre>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-sousbois.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-envahissantes.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>
