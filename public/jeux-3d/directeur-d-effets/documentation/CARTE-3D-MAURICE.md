@@ -10,9 +10,13 @@ Outil de visite, **pas un jeu** : ni niveaux, ni score. Page `jeux/carte-3d-maur
 | Couleurs du sol et du lagon, 10 m | ESA WorldCover, composite Sentinel-2 2021 | CC BY 4.0 (écrit dans le fichier) | `esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/` |
 | Arbres | ESA WorldCover 2021 | CC BY 4.0 | `esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/` |
 | Côte, routes, métro, rivières, noms, ouvrages, limites | OpenStreetMap | ODbL | `download.openstreetmap.fr/extracts/africa/mauritius-latest.osm.pbf` |
+| Contour de 437 288 bâtiments | Overture Maps, version de décembre 2026 (OpenStreetMap, Microsoft, Google Open Buildings) | ODbL | `overturemaps download --bbox=57.25,-20.56,57.85,-19.78 -t building -f geoparquet` |
+| Hauteur des bâtiments, 2023 | Google Open Buildings 2.5D Temporal | CC BY 4.0 | `storage.googleapis.com/open-buildings-temporal-data/v1/`, manifestes 21 et 23, EPSG 32740 |
+| Place et hauteur des arbres, 1 m | canopée version 2, Meta et World Resources Institute | CC BY 4.0 | `dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/3010322*.tif` |
+| Rues détaillées, 660 km² de champs de canne, thé, quartiers, plages, parkings | OpenStreetMap | ODbL | le même extrait |
 | Population des districts (2021) | Statistics Mauritius | CC BY-SA 4.0 | `data.govmu.org` |
 
-Les mentions sont dans la page (« Données et crédits »). Ne pas les retirer. L'ODbL demande de proposer sous la même licence une base de données tirée d'OpenStreetMap si on la diffuse : ce sont `roads.json`, `rivers.json`, `infra.json`, `lieux.json` et `districts.json`.
+Les mentions sont dans la page (« Données et crédits »). Ne pas les retirer. L'ODbL demande de proposer sous la même licence une base de données tirée d'OpenStreetMap si on la diffuse : ce sont `roads.json`, `rivers.json`, `infra.json`, `lieux.json`, `districts.json` et les carrés de `ville/`.
 
 **Pas utilisé, faute d'autorisation claire :** le relief laser à 1 m de la Land Drainage Authority (`lda.govmu.org`, téléchargement public mais aucune licence écrite) et l'Allen Coral Atlas (sa FAQ dit CC BY 4.0, ses conditions générales réservent le site à un usage non commercial).
 
@@ -20,10 +24,25 @@ Les mentions sont dans la page (« Données et crédits »). Ne pas les retirer.
 `python3 outils/carte-maurice/fabriquer.py <dossier-des-sources>`. Le jour où le relief laser est autorisé : `--relief MNT_2021.tif`, rien d'autre ne change (augmenter alors `HL` et `HH`).
 Cadre : 60 km sur 80 km, UTM 40 sud, coin nord-ouest 528000, 7806000, pour garder le Coin de Mire, l'île Plate et l'île Ronde.
 
+## La ville : bâtiments, rues, arbres et promenade (23 décembre 2026)
+Demande de KWélafé : « comme pour Papang, l'île d'aujourd'hui », les bâtiments et les rues. Toute l'île est couverte, pas une seule ville.
+- `python3 outils/carte-maurice/ville.py <dossier-des-sources> [i_j ...]` (environ quatre minutes) écrit `ville/<i>_<j>.png` : 111 fichiers, 26 Mo, un par carré de 5 km, chacun découpé en cent dalles de 500 m. Le format est décrit en tête du script.
+- `ville.js` construit autour de l'endroit regardé : boîtes simples jusqu'à 9,5 km, vraies constructions à moins de 1,8 km (0,9 sur téléphone), rues à 1 km, arbres à 1,7 km, cannes à 200 m. Une construction lourde par image au plus. Rien ne se charge tant qu'on regarde l'île entière.
+- `marche.js` : bouton « Marcher ici » dès qu'on est à moins de 1,6 km du sol, on glisse le doigt pour avancer ; le nom de la rue s'affiche. Personnage de Papang, non modifié. `circulation.js` et `flore.js` sont des copies adaptées de celles de Papang : à Maurice **on roule à gauche**.
+- Repris de Papang : dessin des façades et des rues, voiture, car, lampadaire (`modeles-rue.json`, Blender), quarante plantes du labo. Papang n'est pas modifié ; `flore/` et `lib/humain.js` sont des copies identiques des siens, à recopier s'ils changent (le paquet du Directeur ne suit pas les fichiers d'un autre jeu).
+- Réglages : « Descendre dans une ville », cases « Bâtiments et rues » et « Arbres ». `?ville=0` rend la carte d'avant.
+
+**Relevé** : place, contour et hauteur des bâtiments, tracé, nom et sens des rues, place et hauteur des arbres (un par maille de 10 m), champs de canne et de thé, plages, parkings.
+**Imaginé, dit à l'écran** : couleur et dessin des façades, balcons, pente des toits, espèce des arbres, plantes de cour, voitures, trottoirs et lampadaires là où OpenStreetMap ne les note pas, hauteur de la canne.
+
+**Hauteurs.** Le relevé de 2023 a une finesse réelle de 4 m. Comparé à 3 636 bâtiments dont OpenStreetMap donne les étages, il était trop haut sur les maisons basses et sur les tours : une courbe le corrige (`CAL`). Écart moyen après correction, sur ces mêmes bâtiments, donc pas un contrôle à l'aveugle : 1,8 m sous 4 m, 2,5 m de 4 à 7 m, 3,4 m de 7 à 12 m, 5,7 m de 12 à 25 m, 10 m au-delà. Une maison d'un étage peut donc en montrer deux. Quand OpenStreetMap donne la hauteur ou les étages, c'est lui qui compte.
+
+Règles : une rue ne passe pas sous une maison, sa largeur tient entre les murs relevés ; le sol affiché reste celui de la carte (maille de 78 m), tout se pose dessus avec la même fonction ; juger une hauteur sur un groupe de maisons, pas sur une seule. Test : `tests/carte-3d-maurice-ville-browser.py` (captures dans `tests/captures-maurice/`).
+Pas fait : monuments modelés un par un (Champ de Mars, Marché central, Citadelle, cathédrale, tour de la Banque de Maurice), murs et clôtures, fils électriques, ponts vus de près, voitures sur les ponts.
+
 ## Limites
 - Relief à 30 m, affiché avec une maille de 78 m : les pointes très fines (Pieter Both et son rocher) sont arrondies. C'est un relief de surface, qui compte un peu les arbres et les bâtiments. Sommet mesuré : 819 m, contre 828 m connus.
-- L'image du sol fait 20 m par point : elle est juste vue du ciel, floue au ras du sol. Les arbres et les toits vus de près sont une texture, pas un relevé.
-- Les chemins de terre ne sont pas dessinés ; OpenStreetMap ne contient pas tous les bâtiments. Les ponts ont une hauteur estimée, le métro est posé sur le sol même là où il passe en viaduc.
+- L'image du sol fait 20 m par point : de près, la page dessine l'herbe, la terre ou le béton d'après l'occupation du sol relevée, pas d'après une photo. Une partie des contours vient d'un relevé automatique sur satellite : quelques maisons manquent, d'autres sont réunies. Les ponts ont une hauteur estimée, le métro est posé sur le sol même là où il passe en viaduc.
 - Quelques noms communs anglais sont traduits (« Mount » en « Mont », « Reservoir » en « Réservoir ») ; les noms propres ne le sont pas.
 - Le soleil est celui de La Réunion décalé de 8 minutes. Voitures, avions, bateaux, baleines et paille-en-queue sont simulés et agrandis.
 - Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
