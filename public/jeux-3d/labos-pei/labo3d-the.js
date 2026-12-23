@@ -10,8 +10,7 @@ Labo3D.atelier('the',{mur:0xe4f0d4,bande:0x4a8a3a,n:7,build:function(K){
   var q6g=K.morceaux({x:q6a,z:0,y:.4,rx:1.1,rz:.6,n:22,geo:'sphere',s:.12,col:0x6a9a4a,seed:301,pile:.3}),q6e=K.etiq('',q6a,3.0,.6,4.2,.5);
   var q6h=K.morceaux({x:q6b,z:0,y:.4,rx:1.1,rz:.6,n:14,geo:'cube',s:.14,col:0xa8c878,seed:302,plat:true,eps:.02}),q6f=K.etiq('',q6b,3.0,.6,4.2,.5);
   // Rameau de théier sur la table, feuilles fines et nervure centrale.
-  var T=K.T,L=K.L3,M=K.M,branch=new T.Group();branch.position.set(K.sx(0)+1.6,.15,.45);K.sc.add(branch);branch.add(L.tube([[0,0,0],[.1,.2,0],[.3,.6,0]],.025,M(0x6a5132),12));
-  for(var j=0;j<5;j++){var side=j%2?1:-1;var leaf=new T.Mesh(new T.SphereGeometry(1,16,8),M(0x4f823e,{r:.7}));leaf.scale.set(.24,.035,.09);leaf.position.set(.13+side*.15,.15+j*.10,.03);leaf.rotation.z=side*.4;branch.add(leaf)}
+  var T=K.T,L=K.L3,M=K.M,branch=new T.Group();branch.position.set(K.sx(0)+1.6,.15,.45);K.sc.add(branch);for(var j=0;j<3;j++)K.vivre('the-rameau',{dans:branch,x:j*.45-.1,z:-j*.3,cap:j*2.4,penche:-.5,roule:.25*(j-1)});
   K.inspect(branch,1,'Le théier porte des feuilles et de jeunes bourgeons.');K.geste(sh.g,2,'Hf',1,'Observer une heure de flétrissage supplémentaire');K.geste(fo.g,4,'Ts',1,'Ajuster le séchage simulé');
   return{maj:function(v){
     q6g.set(Math.round(c((v.Zv+v.Zw)/200)*20)+4,null,1);q6e.set('altitude '+v.Zv+' % · plants '+v.Zw+' %');q6h.set(Math.round(c((v.Zx+v.Zy)/200)*20)+4,null,1);q6f.set('géranium '+v.Zx+' % · blanc '+v.Zy+' %');

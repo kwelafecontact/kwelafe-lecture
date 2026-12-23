@@ -89,9 +89,11 @@ header .drap{width:30px;height:20px;border-radius:3px;flex:none;box-shadow:0 0 0
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../commun/reserve/catalogue.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from '../commun/three.module.js';
+import { GLTFLoader } from '../commun/addons/loaders/GLTFLoader.js';
 
 /* ---------- petits outils ---------- */
 const rnd = s => { let a = s >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); };
@@ -613,15 +615,21 @@ function rendu(m) { if (RENDUS.some(r => r[0] === m)) { etat.rendu = m; monterRe
 function heure(h) { etat.heure = +h; if (RC) RC.regler({ heure: etat.heure }); majRendu(); }
 document.getElementById('bRendu').onclick = () => rendu(RENDUS[(RENDUS.findIndex(r => r[0] === etat.rendu) + 1) % RENDUS.length][0]);
 document.getElementById('bHeure').onclick = () => heure(HEURES[(HEURES.findIndex(h => h[0] === etat.heure) + 1) % HEURES.length][0]);
+/* La réserve péi (23 déc. 2026) : quand le fruit existe en vrai modèle dans le Directeur, c'est lui qu'on montre, le même que dans tous les autres labos.
+   La coupe garde la forme calculée de l'atelier : les modèles de la réserve n'ont pas de dedans. */
+const RESERVE = { letchi: 'letchi', ananas: 'ananas', banane: 'bananes', bibasse: 'bibasse', bringelle: 'bringelle', carotte: 'carotte', chouchou: 'chouchou', citron: 'citron-galet', coco: 'coco', giraumon: 'citrouille', goyave: 'goyave', goyavier: 'goyavier', 'haricot-vert': 'haricot', ail: 'ail', mangue: 'mangue', manioc: 'manioc', oignon: 'oignon', papaye: 'papaye', passion: 'grenadelle', 'patate-douce': 'patate', piment: 'piment', songe: 'songe', tomate: 'tomate' };
+const RES = window.KwFX_RESERVE ? KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }) : null, vraies = {};
+const vraie = id => { if (!RES || !RESERVE[id] || vraies[id] === false) return null; if (!vraies[id]) { vraies[id] = 1; RES.piece(RESERVE[id]).then(p => { vraies[id] = p; if (cur === id && !etat.estPhoto && !etat.coupe) monter(id); }).catch(() => { vraies[id] = false; if (cur === id) monter(id); }); } return vraies[id]; };
 function monter(id, cible) {
-  const sp = S[id]; planCoupe = groupeCoupe = null; if (objet) { pivot.remove(objet); objet.traverse(o => { if (o.geometry && !o.userData.p) o.geometry.dispose?.(); }); }
+  const sp = S[id]; planCoupe = groupeCoupe = null; if (objet) { pivot.remove(objet); objet.traverse(o => { if (o.geometry && !o.userData.p && !(o.name && RES)) o.geometry.dispose?.(); }); }
   if (etat.photo && PHOTO[id]) { const g = construirePhoto(id, etat.coupe); const holder = new THREE.Group(); holder.add(g); objet = holder; pivot.add(holder); ombre.scale.set(3.4, 3.4, 1); ombre.position.y = -1.2; pivot.position.y = 0; cur = id; etat.tiltCible = 0; etat.estPhoto = true; if (RC) monterRendu(); else majRendu(); return; }
   const etaitPhoto = etat.estPhoto; etat.estPhoto = false;
-  const { group, plan } = construire(sp, etat.coupe, etat.gouttes); if (etat.coupe) { planCoupe = plan; groupeCoupe = group;
+  const v = etat.coupe ? null : vraie(id); let fait; if (v) { fait = { group: new THREE.Group() }; if (v !== 1) { const me = v.maille(); me.scale.setScalar(10); fait.group.add(me); } } else fait = construire(sp, etat.coupe, etat.gouttes);
+  const { group, plan } = fait; if (etat.coupe) { planCoupe = plan; groupeCoupe = group;
     /* la queue, la couronne et les feuilles du haut restaient en l'air au-dessus de la moitié coupée */
     group.children.forEach(c => { if (c.isMesh && !(c.material.clippingPlanes && c.material.clippingPlanes.length) && new THREE.Box3().setFromObject(c).min.y > .01) c.visible = false; }); }
   const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  const k = 2.3 / Math.max(size.x, size.y, size.z * .9);
+  if (v === 1) { size.set(2, 2, 2); ctr.set(0, 0, 0); } const k = 2.3 / Math.max(size.x, size.y, size.z * .9);
   const holder = new THREE.Group(); group.position.sub(ctr); holder.add(group); holder.scale.setScalar(k); objet = holder; pivot.add(holder);
   ombre.scale.set(size.x * k * 1.6 + .6, size.x * k * 1.6 + .6, 1); ombre.position.y = -size.y * k / 2 - .02; if (etat.coupe) ombre.position.y = -size.y * k / 4 - .02;
   pivot.position.y = etat.coupe ? size.y * k / 4 : 0; if (etat.coupe) { ombre.position.y = -size.y * k / 4 + size.y * k / 4 - .0; ombre.position.y = -size.y * k / 4 - .02 + 0; ombre.position.y = pivot.position.y - size.y * k / 4 - .0; }
@@ -691,7 +699,7 @@ async function miniatures() {
   if (chaineLa) { try { Sky = (await import('../commun/addons/objects/Sky.js')).Sky; } catch (e) { Sky = null; } }
   { const m = /[?&]rendu=(studio|pleinair|macro)/.exec(location.search); if (m) etat.rendu = m[1]; }
   liste(); choisir(ids[0]); document.getElementById('attente').remove(); requestAnimationFrame(boucle); })();
-window.__atelier = { rendu, heure, sol: () => solY, photo: id => !!PHOTO[id], surPlante: () => surPlante, total: () => ids.length, courant: () => cur, choisir, etat, ids: () => ids.slice() };
+window.__atelier = { rendu, heure, sol: () => solY, photo: id => !!PHOTO[id], vraie: id => RESERVE[id] ? (vraies[id] && vraies[id] !== 1 ? RESERVE[id] : 'attente') : null, surPlante: () => surPlante, total: () => ids.length, courant: () => cur, choisir, etat, ids: () => ids.slice() };
 </script>
 </body>
 </html>

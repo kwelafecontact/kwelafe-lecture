@@ -14,7 +14,7 @@ Labo3D.atelier('bichique',{mur:0xe6f1f2,bande:0x2e7a8a,n:6,build:function(K){
   vv.forEach(function(m){m.visible=false});var cages=[];
   for(var i=0;i<6;i++){var cage=K.group(x2-1.5+i*.55,.57,-.2);cage.rotation.x=Math.PI/2;for(var j=0;j<7;j++)K.torus(cage,.19-j*.013,.012,0,0,-.32+j*.10,0x8c7852,false);
     for(var j=0;j<12;j++){var a=j*Math.PI/6;K.fil(cage,[[Math.cos(a)*.19,Math.sin(a)*.19,-.32],[Math.cos(a)*.11,Math.sin(a)*.11,.28]],.009,0xc0ad7b)}cages.push(cage);K.inspect(cage,3,'Vouve : nasse traditionnelle. La migration des cabots dépend de passages libres.');}
-  var school=K.group(s3,.49,0);for(var i=0;i<18;i++){var x=-1.5+(i%6)*.49,z=-.48+Math.floor(i/6)*.45;K.ell(school,x,0,z,.13,.025,.035,0xb6c9c4);var tail=K.ell(school,x-.13,0,z,.045,.017,.065,0x869d99)}
+  var school=K.group(s3,.49,0);for(var i=0;i<18;i++)K.vivre('bichique',{dans:school,x:-1.5+(i%6)*.49+(i%4)*.05,y:-.15,z:-.48+Math.floor(i/6)*.45,cap:Math.PI+(i%5-2)*.08});
   K.ticks.push({tick:function(t){school.position.x=s3+Math.sin(t*.8)*.16}});
   K.inspect(school,4,'Les alevins remontent vers les rivières. Le maintien de leur migration protège ces espèces menacées.');K.geste(eau4,5,'Eq',5,'Améliorer la qualité de l’eau dans la simulation.');
   return{maj:function(v){

@@ -54,7 +54,7 @@
       if (s.yBut != null) s.v.y += borne((s.yBut - s.p.y) * 1.1, -.9 * s.vm, .9 * s.vm); s.p.addScaledVector(s.v, dt);
       var bas = M.fond(s.p.x, s.p.z) + f.ventre * s.L + Math.abs(Math.sin(s.tangage)) * (s.auFond ? .43 : .30) * s.L; if (s.p.y < bas) s.p.y = vers(s.p.y, bas, .12, dt); var ha = su - s.dos * (s.sort == null ? 1.25 : s.sort); if (s.p.y > ha && !s.perce) s.p.y = vers(s.p.y, ha, .10, dt);
       // battements de queue
-      s.effort = vers(s.effort, s.posture || s.planer ? 0 : s.vBut > s.allure + .1 * s.vm ? 1 : Math.sin(s.t * f.serie + 5 * s.taille) > -.25 ? 1 : .12, .5, dt); s.freq = battement(s.L, Math.max(s.allure, .45 * s.vm)); s.ph = (s.ph + s.freq * (.35 + .65 * s.effort) * dt) % 1; var A = s.action('nage'); A.timeScale = 0; A.time = s.ph * A.getClip().duration;
+      s.effort = vers(s.effort, s.posture || s.planer ? 0 : s.vBut > s.allure + .1 * s.vm ? 1 : Math.sin(s.t * f.serie + 5 * s.taille) > -.25 ? 1 : .12, .5, dt); s.freq = f.freq ? f.freq * Math.pow(s.k, -.5) * Math.max(.45, s.allure / s.vm) : battement(s.L, Math.max(s.allure, .45 * s.vm)); s.ph = (s.ph + s.freq * (.35 + .65 * s.effort) * dt) % 1; var A = s.action('nage'); A.timeScale = 0; A.time = s.ph * A.getClip().duration;
       if (s.posture && s.clips[s.posture]) { var po = s.mele == null ? 1 : s.mele; w[s.posture] = po; w.nage = 1 - po; } else { w.nage = s.effort; w.plane = 1 - s.effort; }
       if (s.geste) { var g = s.geste, z = Math.max(.001, Math.min(1, g.t / (g.d * .12), (g.d - g.t) / (g.d * .14))); for (var n in w) w[n] *= 1 - z; w[g.n] = (w[g.n] || 0) + z; }
       CETACE.orienter(s, dt); s.melanger(w, .16, dt);
@@ -246,9 +246,9 @@
 
   /* sons : niveau, distance (m) où le son garde sa force, variation de hauteur */
   var G = { 'baleine-souffle': [.85, 24, .05], 'baleine-chant': [.62, 40, .02], 'baleine-plouf': [1, 34, .05], 'baleine-claque': [.95, 30, .06], 'baleine-sonde': [.55, 22, .05], 'dauphin-souffle': [.55, 6, .07], 'dauphin-sort': [.40, 7, .08], 'dauphin-plouf': [.62, 8, .08], 'dauphin-clics': [.42, 7, .05], 'dauphin-siffle': [.44, 9, .05], 'anguille-mord': [.42, 1.2, .08], 'chevrette-pince': [.30, .5, .12], 'riviere-plouf': [.5, 1.6, .12], 'imbriquee-broute': [.50, 1.8, .14] }, F = {}; Object.keys(G).forEach(function (k) { F[k] = [k]; }); F['baleine-chant'] = ['baleine-chant', 'baleine-chant-2']; F['baleine-souffle'] = ['baleine-souffle', 'baleine-souffle-2']; F['imbriquee-broute'] = ['tortue-broute']; F['dauphin-siffle'] = ['dauphin-siffle', 'dauphin-siffle-2']; B.ajouterSons(F, G);
-  var API = { version: '1.0', especes: Object.keys(C), CETACE: CETACE, RIVIERE: RIVIERE, battement: battement, STROUHAL: ST };
+  var API = { version: '1.1', aide: { mar: mar, large: large, accompagner: accompagner, finCap: finCap, dansZone: dansZone, voir: voir, fuite: fuiteC, saute: saute, peur: peur, tour: tour }, especes: Object.keys(C), CETACE: CETACE, RIVIERE: RIVIERE, battement: battement, STROUHAL: ST };
   var SAVOIR = {
-    sujet: 'baleine, dauphins, tortue imbriquée et animaux de la rivière vivants', version: '1.0', date: '2026-12-22', moduleNom: 'kwelafe-fx-bestiaire-mer.js',
+    sujet: 'baleine, dauphins, tortue imbriquée et animaux de la rivière vivants', version: '1.1', date: '2026-12-22', moduleNom: 'kwelafe-fx-bestiaire-mer.js',
     resume: 'Nager par la queue, souffler, sauter hors de l\'eau en chute libre, tourner en vrille ; et, dans la rivière, marcher, ramper ou grimper sur la roche mouillée : deux moteurs de déplacement pour KwFX_BESTIAIRE et les façons de vivre de sept animaux de La Réunion.',
     types: [
       { id: 'cetace', nom: 'Nage de cétacé', regle: 'La queue monte et descend, l\'onde grandit vers l\'arrière, la tête contrebalance. La fréquence se calcule : 0,25 fois la vitesse divisée par un cinquième de la longueur. Une baleine de 13,6 m bat une fois toutes les huit secondes, un dauphin de 2 m plus d\'une fois par seconde.' },

@@ -6,11 +6,11 @@
  * Usage :
  *   const pied = KwFX_POTAGER.semer('margoze', { altitude: 200, mois: 9, graine: 3 }); pied.avancer(60); pied.arroser(8); pied.recolter();
  *   const R = KwFX_POTAGER.creer({ THREE, scene, organes: { treille: gltf.scene } }); R.poser(pied, { x: 0, z: 0 }); R.maj(dt, camera);
- * Demande kwelafe-fx-plantes.js (climat et couleur des feuilles). Les fiches sont dans jeux/potager-labo/potager-fiches.js (KwFX_POTAGER.inscrire).
+ * Demande kwelafe-fx-plantes.js (climat et couleur des feuilles). Les fiches sont dans jeux/potager-labo/potager-fiches.js et potager-fiches-2.js (KwFX_POTAGER.inscrire).
  * Preuves : 'source' (publiée, avec son lien), 'calcul', 'repere' (choisi ou relevé sur photo, à valider). Statut et limites : documentation/KWFX-POTAGER.md */
 (function (g) {
   'use strict';
-  var VERSION = '1.3', PI = Math.PI, TAU = 2 * PI, OR = 137.50776 * PI / 180, HAUT = [0, 1, 0], ESPECES = {}, ORDRE = [], INVENTAIRE = [], SOURCES = {};
+  var VERSION = '1.4', PI = Math.PI, TAU = 2 * PI, OR = 137.50776 * PI / 180, HAUT = [0, 1, 0], ESPECES = {}, ORDRE = [], INVENTAIRE = [], SOURCES = {};
   var K = g.KwFX_PLANTES || (typeof require !== 'undefined' ? require('./kwelafe-fx-plantes.js') : null);
   var borne = function (x, a, b) { return x < a ? a : x > b ? b : x; }, lisse = function (x) { x = borne(x, 0, 1); return x * x * (3 - 2 * x); };
   function hach(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -59,9 +59,9 @@
   Pied.prototype.q = function (a, b) { b = Math.min(b, this.tv); return b - a < .05 ? 1 : borne((this.cumul(b) - this.cumul(a)) / (b - a) / .95, .05, 1.05); };
   Pied.prototype.jourDe = function (tv) { for (var i = 0; i < this.TV.length; i++) if (this.TV[i] >= tv) return i; return null; };
   Pied.prototype.etape = function () {
-    var E = this.E, J = E.jours, t = this.tv; if (this.mort != null) return this.cause === 'la fin de sa vie' ? 'La plante a fini sa vie' : 'Morte : ' + this.cause; if (t < J.levee) return E.naissance.type === 'graine' ? 'Graine en terre' : 'Reprise'; if (E.naissance.coty && t < J.levee + 7) return 'Levée';
+    var E = this.E, J = E.jours, t = this.tv; if (this.mort != null) return this.cause === 'la fin de sa vie' ? 'La plante a fini sa vie' : 'Morte : ' + this.cause; if (E.dit) { var mot = E.dit(this); if (mot) return mot; } if (t < J.levee) return E.naissance.type === 'graine' ? 'Graine en terre' : 'Reprise'; if (E.naissance.coty && t < J.levee + 7) return 'Levée';
     if (E.vivace) { if (t < J.levee + 150) return 'Jeune plant'; var P = this.plan(); if (E.recolteDe === 'fruit' ? P.bons.length : P.murs) return E.recolteDe === 'fruit' ? 'En récolte' : 'En fruit'; if (P.fleurs > 2) return 'En fleur'; if (P.fruits) return 'Les fruits grossissent'; if (E.recolteDe === 'feuilles' && t >= J.recolte) return 'Bon à cueillir'; if (P.boutons) return 'En bouton'; return t < J.fleur ? 'Il grandit' : 'Il se repose'; }
-    if (t < J.fleur * .45) return 'Jeune plant'; if (E.recolteDe === 'feuilles' && t >= J.recolte && t < J.fleur) return 'Bonne à cueillir'; if (t < J.fleur) return 'Elle grandit'; if (E.recolteDe === 'racine') return t >= J.recolte ? 'Prête à arracher' : 'Les racines gonflent'; if (t < J.recolte) return 'En fleur'; return E.jours.fin && t > E.jours.fin * .88 ? 'Elle s\'épuise' : 'En récolte';
+    if (t < J.fleur * .45) return 'Jeune plant'; if (E.recolteDe === 'feuilles' && t >= J.recolte && t < J.fleur) return 'Bonne à cueillir'; if (t < J.fleur) return 'Elle grandit'; if (E.recolteDe === 'racine') return t >= J.recolte ? 'Prête à arracher' : E.gonfle || 'Les racines gonflent'; if (E.recolteDe === 'feuilles' && E.monte) return 'Elle monte en fleurs'; if (t < J.recolte) return 'En fleur'; return E.jours.fin && t > E.jours.fin * .88 ? 'Elle s\'épuise' : 'En récolte';
   };
   Pied.prototype.plan = function () { if (this._v !== this.version) { this._p = plan(this); this._v = this.version; var a = this.E.surface || .5; this.couvert = borne(this._p.surface / a * .55, .02, 1); } return this._p; };
   /* les dates d'un arbre, en jours : elles viennent de ses vraies poussées, pas d'un nombre fixe */
@@ -70,7 +70,7 @@
   };
   /* les jours où l'on voit des fleurs ou des fruits mûrs sur cet arbre, poussée par poussée */
   Pied.prototype.moments = function (quoi) {
-    var E = this.E, fl = E.fleur, FR = E.fruit, m = (fl.a === 'bout' ? E.arch.nu * .9 : ((fl.n1 || 0) + Math.min(fl.n2, E.arch.nu)) / 2) * E.arch.phyl, moi = this; return this.ar.F.filter(function (x) { return x.fl > .05; }).map(function (x) { return moi.jourDe(x.tv + fl.dFl + m + (quoi === 'fleur' ? fl.dur * .5 : fl.dur * .75 + (FR.cueilliVert ? Math.max(FR.dR * 1.15, FR.dF * .92) : FR.dM * .98))); }).filter(function (j) { return j != null; });
+    var E = this.E, fl = E.fleur, FR = E.fruit, m = fl.tronc ? fl.tronc.etale * .4 : (fl.a === 'bout' ? E.arch.nu * .9 : ((fl.n1 || 0) + Math.min(fl.n2, E.arch.nu)) / 2) * E.arch.phyl, moi = this; return this.ar.F.filter(function (x) { return x.fl > .05; }).map(function (x) { return moi.jourDe(x.tv + fl.dFl + m + (quoi === 'fleur' ? fl.dur * .5 : fl.dur * .75 + (FR.cueilliVert ? Math.max(FR.dR * 1.15, FR.dF * .92) : FR.dM * .98))); }).filter(function (j) { return j != null; });
   };
   /* récolte : les fruits bons à cueillir, ou les feuilles, ou la racine (qui arrache la plante) ; rend { nombre, grammes, quoi } */
   Pied.prototype.recolter = function () {
@@ -130,7 +130,7 @@
         var p = n.p, yf = R.port === 'pend' ? norm([(hh - .5) * .22, -1, (hach(i, n.cle) - .5) * .22]) : R.port === 'dresse' ? norm(plus(y, HAUT, .9)) : R.port === 'suit' ? y : y;
         if (R.grappe) { var u = (i + 1) / nb, L = R.grappe.L; if (R.grappe.port === 'bout') { p = plus(n.p, y, L); var ab = n.cle * 1.7 + i * PI; var eb = R.grappe.ecart == null ? .42 : R.grappe.ecart; yf = norm([Math.cos(ab) * eb, -.90 + .25 * hh, Math.sin(ab) * eb]); } else if (R.grappe.port === 'pend') { p = plus(plus(n.p, y, L * .45 * Math.min(1, u * 1.6)), [0, -1, 0], L * .75 * u * u); yf = R.grappe.ecart ? norm([Math.cos(i * 2.6 + n.cle) * R.grappe.ecart, -1, Math.sin(i * 2.6 + n.cle) * R.grappe.ecart]) : norm([Math.cos(i * 2.6 + n.cle) * .75, -.75, Math.sin(i * 2.6 + n.cle) * .75]); } else if (R.grappe.port === 'corymbe') { var ec = .15 + 1.05 * Math.sqrt((i + .3) / nb), pc = tourner(perp(y), y, i * OR + n.cle), c0 = plus(n.p, y, .016); yf = norm(plus([y[0] * Math.cos(ec), y[1] * Math.cos(ec), y[2] * Math.cos(ec)], pc, Math.sin(ec))); p = plus(c0, yf, L * (.75 + .25 * hh)); P.tronc('commun.tige', c0, p, .0009, .0007, lin(E.arch.vert || '#93ad58')); } else { p = plus(n.p, y, L * (.35 + .65 * u)); yf = norm(plus([Math.cos(i * OR + n.cle) * .8, R.grappe.leve || -.2, Math.sin(i * OR + n.cle) * .8], y, .25)); } }
         var pf2 = plus(p, yf, (R.ped || 0) * k), c = degrade(R.couleurs, m), zf = [Math.cos(n.cle * 2.1 + i), .1, Math.sin(n.cle * 2.1 + i)];
-        if (E.vivace && R.port === 'pend' && !R.grappe) { var lh = Math.hypot(y[0], y[2]) || 1, dh = [y[0] / lh, 0, y[2] / lh], ec2 = R.long * k * .24 + .004; yf = norm([dh[0] * .42 + (hh - .5) * .25, -1, dh[2] * .42 + (h - .5) * .25]); pf2 = plus(plus(p, dh, ec2), yf, (R.ped || 0) * k + .004); P.tronc('commun.tige', p, pf2, .0011, .0011, lin(E.arch.vert || '#93ad58')); }   /* le fruit pend à côté du rameau, il ne le traverse pas */
+        if (E.vivace && R.port === 'pend' && !R.grappe) { var lh = Math.hypot(y[0], y[2]) || 1, dh = [y[0] / lh, 0, y[2] / lh], ec2 = R.long * k * .24 + .004; yf = norm([dh[0] * .42 + (hh - .5) * .25, -1, dh[2] * .42 + (h - .5) * .25]); pf2 = plus(plus(p, dh, ec2), yf, (R.ped || 0) * k + .004); P.tronc(R.tq > .003 ? 'commun.bois' : 'commun.tige', p, pf2, R.tq || .0011, R.tq || .0011, lin(R.tc || E.arch.vert || '#93ad58')); }   /* le fruit pend à côté du rameau, il ne le traverse pas */
         if (R.port === 'sol') { yf = norm([.10 * Math.cos(n.cle), -1, .10 * Math.sin(n.cle)]); pf2 = [n.p[0] + .02, (R.haut || .16) * k, n.p[2]]; }
         if (fini) c = melange(c, lin('#6a4a2a'), Math.min(.8, fini / 20)); var or = m > (R.sec || 9) ? '.sec' : '.fruit'; P.pose(E.id + or, pf2, yf, zf, k, c); P.fruits++; var g_ = R.g * Math.pow(k / R.k, 3), bon = ai >= R.dR && (!R.dP || ai <= R.dP); if (m >= 1) P.murs++; if (bon) P.bons.push({ cle: cle, g: g_ }); P.vue.fruit.push({ p: pf2, y: yf, k: k, g: g_, mur: m, bon: bon });
         if (R.suite) R.suite(P, pf2, yf, k, m, S);
@@ -269,6 +269,10 @@
       }
       if (q.fl && tv > q.fl - fl.dB && tv < q.fl + fl.dur + (FR ? FR.dM + (FR.dT || 40) * 1.4 + 20 : 9)) { var nb = fl.n || 1, r2 = tourner(q.ref, q.d, opp ? q.K * PI / 2 : q.K * (A.div || OR)); for (w = 0; w < nb; w++) { var rw = opp && w % 2 ? [-r2[0], -r2[1], -r2[2]] : opp ? r2 : tourner(r2, q.d, (w - (nb - 1) / 2) * .9), yf = fl.a === 'bout' ? norm(plus(q.d, HAUT, .5)) : norm(plus(plus(rw, q.d, .55 + .35 * w), HAUT, fl.leve || 0)); cand.push({ t: q.fl + w * 1.7, p: plus(p, rw, ray(i) * (fl.a === 'bout' ? 0 : .9)), y: yf, z: q.d, cle: 500000 + i * 8 + w }); } }
     }
+    if (fl && fl.tronc) R.F.forEach(function (x, j) {   /* les fleurs sortent du vieux bois : jaque, bilimbi */
+      if (!(x.fl > 0) || tv < x.tv + fl.dFl - fl.dB || FR && tv > x.tv + fl.dFl + fl.tronc.etale + fl.dur + FR.dM + (FR.dT || 40) * 1.4 + 20) return; var vx = [], b; for (b = 0; b < n && N[b].t < x.tv - (fl.tronc.age || 150); b++) if (N[b].ord <= fl.tronc.ord && N[b].p[1] > fl.tronc.bas && N[b].p[1] < fl.tronc.haut && V[b]) vx.push(b); if (vx.length < 3) return;
+      for (b = 0; b < fl.tronc.n * x.fl; b++) { var kv = vx[Math.floor(hach(b * 3.7 + 1, x.j + G) * vx.length)], qv = N[kv], az = tourner(qv.ref, qv.d, hach(b, x.j * 1.3) * TAU), yv = norm(plus(az, HAUT, fl.leve || .2)); if (az[1] < -.5) az = [-az[0], -az[1], -az[2]]; cand.push({ t: x.tv + fl.dFl + fl.tronc.etale * b / (fl.tronc.n * x.fl), p: plus(V[kv], az, ray(kv) * .92), y: yv, z: HAUT, cle: 900000 + j * 100 + b }); }
+    });
     fructifier(E, S, P, cand);
   }
 
@@ -303,7 +307,7 @@
       if (piv) P.fil([O(0, -pr, 0), O(.006, -bout * .35, .004), O(-.004, -bout * .7, 0), O(.004, -bout, .004)], E.arch.r ? Math.max(.0012, E.arch.r * .7 * cr) : .002, .0006, rr);
       for (i = 0; i < n; i++) { var h = hach(i, G + .3), q = lisse((tv - J.levee * .6 - i * 1.6) / (J.fleur * .7)); if (q <= .02) continue; var a = i * OR, dep = piv ? -pr - bout * .75 * (i / n) : -pr * .6, L = zr * (piv ? .75 : 1.05) * (.6 + .6 * h) * q, ou2 = piv ? 1.15 : .35 + .9 * h, p = [Math.cos(a) * .004, dep, Math.sin(a) * .004], pts = [O(p[0], p[1], p[2])]; for (var s = 1; s <= 4; s++) { var u = s / 4, w = ou2 * (1 - .45 * u); pts.push(O(p[0] + Math.cos(a + .35 * Math.sin(s * 2.1 + i)) * L * u * Math.sin(w), dep - L * u * Math.cos(w), p[2] + Math.sin(a + .35 * Math.sin(s * 2.1 + i)) * L * u * Math.sin(w))); } P.fil(pts, E.vivace ? Math.max(.0013, (P.r0 || 0) * .42 * (.6 + .6 * h)) : .0013, .0004, rr); }
     }
-    var R = E.racine; if (R) for (i = 0; i < R.n; i++) { var t1 = R.de + i * (R.pas || 0), g_ = lisse((tv - t1) / R.dG); if (g_ <= .01) continue; var hh = hach(i * 2.7, G + 1.1), q2 = S.q(t1, t1 + R.dG), k = R.k * (.10 + .90 * Math.pow(g_, .8)) * (.45 + .55 * q2) * (.82 + .36 * hh), a3 = i * OR + G, or = R.organe2 && i % 2 ? E.id + '.racine2' : E.id + '.racine', y3 = R.axe || norm([Math.cos(a3) * Math.sin(R.ouv), -Math.cos(R.ouv), Math.sin(a3) * Math.sin(R.ouv)]), y3b = S.coupe ? (y3 = [y3[0], y3[1], Math.abs(y3[2]) * .6]) : y3, p3 = O(Math.cos(a3) * (R.r0 || 0), -(R.prof || .03), Math.sin(a3) * (R.r0 || 0)); P.pose(or, p3, y3, [-Math.sin(a3), .1, Math.cos(a3)], k, R.couleur ? lin(R.couleur) : [1, 1, 1]); var gr = R.g * Math.pow(k / R.k, 3); P.racines.push({ g: gr }); P.vue.racine.push({ p: p3, y: y3, k: k, g: gr }); }
+    var R = E.racine; if (R) for (i = 0; i < R.n; i++) { var t1 = R.de + i * (R.pas || 0), g_ = lisse((tv - t1) / R.dG); if (g_ <= .01) continue; var hh = hach(i * 2.7, G + 1.1), q2 = S.q(t1, t1 + R.dG), k = R.k * (.10 + .90 * Math.pow(g_, .8)) * (.45 + .55 * q2) * (.82 + .36 * hh), a3 = i * OR + G, or = (R.mere ? i > 0 : R.organe2 && i % 2) ? E.id + '.racine2' : E.id + '.racine', y3 = R.mere && !i ? [.02, -1, .02] : R.axe || norm([Math.cos(a3) * Math.sin(R.ouv), -Math.cos(R.ouv), Math.sin(a3) * Math.sin(R.ouv)]), y3b = S.coupe ? (y3 = [y3[0], y3[1], Math.abs(y3[2]) * .6]) : y3, r3 = (R.mere && !i ? 0 : R.r0 || 0) * (R.epars ? 1 - R.epars + 2 * R.epars * hach(i * 1.9, G + 4.4) : 1), p3 = O(Math.cos(a3) * r3, -(R.mere && !i ? .015 : R.prof == null ? .03 : R.prof), Math.sin(a3) * r3);   /* epars : les gousses de l'arachide ne sont pas toutes à la même distance du pied */ P.pose(or, p3, y3, [-Math.sin(a3), .1, Math.cos(a3)], k, R.couleur ? lin(R.couleur) : [1, 1, 1]); var gr = (R.mere && i ? R.g2 : R.g) * Math.pow(k / R.k, 3); P.racines.push({ g: gr }); P.vue.racine.push({ p: p3, y: y3, k: k, g: gr }); }
   }
   var OUTILS = { lisse: lisse, lin: lin, melange: melange, degrade: degrade, hach: hach, norm: norm, plus: plus, tourner: tourner, crx: crx, OR: OR, HAUT: HAUT, optique: optique, teinte: teinte, fructifier: fructifier };
   function plan(S) { var E = S.E, P = new Plan(); if (S.mort != null) P.sec = lisse((S.j - S.mort) / 12); if (!S.arrache) { if (E.arch.type === 'liane') liane(E, S, P); else if (E.arch.type === 'touffe') touffe(E, S, P); else if (E.arch.type === 'arbuste') arbuste(E, S, P); else dresse(E, S, P); } else if (E.arch.type === 'liane') support(P, E.arch, S.sq.S); dessous(E, S, P); if (P.haut < .03) P.haut = .03; return P; }
@@ -368,14 +372,15 @@
     }; return R;
   }
 
-  var SAVOIR = { sujet: 'potager', module: 'KwFX_POTAGER', moduleNom: 'kwelafe-fx-potager.js', version: VERSION, date: '2026-12-22',
-    resume: 'Quarante-deux fruits et légumes du potager et de la kour de La Réunion, vivants de la graine à la fin : chaleur, eau, pousse, fleurs, fruits, racines, récolte.', regles: [
+  var SAVOIR = { sujet: 'potager', module: 'KwFX_POTAGER', moduleNom: 'kwelafe-fx-potager.js', version: VERSION, date: '2026-12-23',
+    resume: 'Soixante-quatorze fruits et légumes du potager et de la kour de La Réunion, vivants de la graine à la fin : chaleur, eau, pousse, fleurs, fruits, racines, récolte.', regles: [
     'Une plante du potager naît d\'une graine, d\'une bouture, d\'un rhizome, d\'un rejet ou du fruit entier (chouchou), et sa vie se calcule jour après jour avant toute image.',
     'La vitesse vient de la chaleur reçue : la même plante pousse plus lentement dans les Hauts ; ne jamais écrire une durée sans dire à quelle altitude.',
     'Pas assez d\'eau : elle ralentit, ses feuilles pendent, les fleurs coulent ; ce qui est né pendant la soif reste petit.',
     'Chaque plante a son port : liane sur treille, claie ou tipi de gaulettes, tige dressée, touffe de tiges sortie d\'un rhizome, rameaux qui se couchent ; choisir le vrai port avant de modeler.',
     'Un arbre de la kour pousse par poussées : des pousses neuves sortent ensemble, puis il se repose ; les fleurs viennent avec certaines poussées, à certains mois. Ne pas le faire pousser nœud après nœud comme un légume.',
     'Dans un arbre, un bourgeon qui n\'a plus de lumière sèche et tombe : c\'est ce qui vide le dedans et garnit le dehors.',
+    'Le jaque et le bilimbi fleurissent sur le tronc et les grosses branches (fleur.tronc) ; la pitaya n\'a pas de feuilles et fleurit une seule nuit, par vagues.',
     'Une liane cherche la lumière sur sa treille, elle ne tourne pas au hasard ; le fruit pend sous la treille.',
     'Ne pas refaire ici une plante qui vit déjà dans un autre labo (letchi, vanille, bananier, manguier, canne, café, géranium...) : KwFX_POTAGER.INVENTAIRE dit où elle est.',
     'Une valeur sans source reste un « repère à valider ».'] };

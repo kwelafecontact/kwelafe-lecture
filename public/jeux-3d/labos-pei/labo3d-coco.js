@@ -9,7 +9,7 @@ Labo3D.atelier('coco',{mur:0xf8f0dc,bande:0xe8a8b8,n:6,build:function(K){
   var cols={};
   var sx4=K.sx(4);K.planche(sx4,0,3.8,2.2);var bte=K.bol(sx4,0,1.2),cb=K.morceaux({x:sx4,z:0,y:.35,rx:.6,rz:.6,n:12,geo:'sphere',s:.15,col:0xf8f0dc,seed:71,pile:.3}),e5=K.etiq('',sx4,3.0,.6,4.2,.5);
   K.geste(pl.g,1,'Co',5,'Râper davantage de noix de coco');K.geste(m1.g,2,'Mi',1,'Cuire le sirop un peu plus longtemps');K.geste(p3.g,4,'Re',5,'Laisser les bonbons reposer');
-  var shell=K.L3.tour([[0,.02],[.32,.08],[.48,.24],[.53,.48],[.44,.48],[.39,.24],[.25,.13],[0,.1]],K.M(0x70462c,{r:1,dbl:true}),32);shell.position.set(K.sx(0)-1.15,.1,.45);K.sc.add(shell);shell.add(K.L3.tour([[0,.12],[.28,.15],[.4,.3],[.44,.47]],K.M(0xfff3dc,{r:.8,dbl:true}),32));K.geste(shell,1,'Co',5,'Râper la chair blanche');
+  var shell=K.vivre('coco-moitie',{x:K.sx(0)-1.15,y:.12,z:.3,penche:.16}).g;K.vivre('coco-moitie',{x:K.sx(0)+1.3,y:.12,z:-.35,penche:-.2,cap:1});K.geste(shell,1,'Co',5,'Râper la chair blanche');
   return{maj:function(v){
     cb.set(12,null,1);e5.set('boîte '+v.Bh+' % · '+v.Jc+' j');
     var ccol=K.mix([250,246,236],[232,150,170],.6);

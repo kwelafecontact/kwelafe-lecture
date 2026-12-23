@@ -123,3 +123,4 @@ export async function sousbois(X) {
     maj(dt, cam, e) { u.t.value += dt; u.vent.value = e.vent; ple(dt, cam, e.pluie, e.vent); }, liberer() { scene.remove(G); } };
 }
 Object.assign(SCENES, { tronc, vacoa, gites, verger, sousbois });
+export { fond, herbe, installer };

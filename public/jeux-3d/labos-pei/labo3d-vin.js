@@ -10,8 +10,8 @@ Labo3D.atelier('vin',{mur:0xf0e0e0,bande:0x6a1a3a,n:7,build:function(K){
   var q6g=K.morceaux({x:q6a,z:0,y:.4,rx:1.1,rz:.6,n:22,geo:'sphere',s:.12,col:0x8a2a4a,seed:301,pile:.3}),q6e=K.etiq('',q6a,3.0,.6,4.2,.5);
   var q6h=K.morceaux({x:q6b,z:0,y:.4,rx:1.1,rz:.6,n:14,geo:'cube',s:.14,col:0xb04a6a,seed:302,plat:true,eps:.02}),q6f=K.etiq('',q6b,3.0,.6,4.2,.5);
   // Grappe de raisin et pressoir à vis, décor de vigne de montagne.
-  var T=K.T,L=K.L3,M=K.M,grappe=new T.Group();grappe.position.set(K.sx(0)-1.25,.25,.65);K.sc.add(grappe);
-  for(var row=0;row<5;row++)for(var j=0;j<5-row;j++){var a=j*2.399;var berry=new T.Mesh(new T.SphereGeometry(.12,12,8),M(0x643b66,{r:.65}));berry.position.set(Math.sin(a)*(.34-row*.055),.65-row*.13,Math.cos(a)*(.34-row*.055));grappe.add(berry)}grappe.add(L.tube([[0,.65,0],[.02,.85,0],[.13,.97,0]],.025,M(0x617c3c),10));
+  var T=K.T,L=K.L3,M=K.M,grappe=new T.Group();grappe.position.set(K.sx(0)-1.05,.12,.35);K.sc.add(grappe);
+  K.vivre('raisin',{dans:grappe,cap:-.5});
   K.geste(grappe,1,'Jv',1,'Observer les raisins au jour suivant');K.inspect(to.g,4,'Fût de bois : douelles maintenues par des cercles.');
   return{maj:function(v){
     q6g.set(Math.round(c((v.Zr+v.Zs)/200)*20)+4,null,1);q6e.set('cépages '+v.Zr+' % · abri '+v.Zs+' %');q6h.set(Math.round(c((v.Zt+v.Zu)/200)*20)+4,null,1);q6f.set('cave '+v.Zt+' % · froid '+v.Zu+' %');
