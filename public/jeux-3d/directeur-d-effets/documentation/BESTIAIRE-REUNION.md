@@ -114,6 +114,25 @@ Demande de KWélafé : compléter les labos existants. Les poissons du récif on
 - Presque tous les gestes des araignées sont des repères : ils sont connus de leur famille ailleurs, pas décrits sur l'île. Le tissage est accéléré. L'origine de l'araignée cerf-volant et du gobemouche gris n'est pas connue, la fiche le dit. Le mâle de la bibe rouge, minuscule, n'est pas montré.
 - Pas de son : ces animaux n'ont pas de voix.
 
+## Cardinal, agame et grenouille (23 décembre 2026, modules terre 1.2 et oiseaux 1.1)
+
+Demande de KWélafé : montrer en 3D trois animaux qui comptaient déjà dans la chaîne de la vie. Tous les trois ont été amenés par l'homme ; leur fiche le dit, sans en faire des méchants.
+
+| Animal | Modèles | Ce qui le fait reconnaître |
+|---|---|---|
+| Cardinal (*Foudia madagascariensis*) | mâle rouge, femelle | trait noir autour de l'œil ; le mâle tisse, chante, picore |
+| Agame arlequin (*Calotes versicolor*), appelé « caméléon » | mâle, femelle, jeune | gorge rouge du mâle en saison, crête, longue queue |
+| Grenouille des Mascareignes (*Ptychadena mascareniensis*) | femelle, mâle, têtard | bande claire du dos, plis, museau pointu, deux sacs vocaux |
+
+- Blender : `avifaune.py` (cardinal), `agame.py`, `grenouille.py`, `decor_jardin.py` (barrière et petit goyavier) ; `.blend` gardés. Trente photos prises à La Réunion regardées pour chacun, créditées, jamais copiées.
+- **Moteur « saut »** (`KwFX_BESTIAIRE_TERRE`, `SAUT`) : la grenouille pousse, vole en chute libre (hauteur et durée calculées d'après la longueur du bond), amortit, entre dans l'eau, nage des deux jambes ensemble, flotte les yeux dehors. Le têtard ondule. `M.berge` : le coin de rive où elle revient.
+- **Course de l'agame** : `sprint` dans la fiche (le temps d'appui diminue avec la vitesse, la foulée s'allonge).
+- Décor « jardin des Bas » : manguier, barrière, quatre roches sur lesquelles on marche (`relief`, dessus relevé triangle par triangle, pente limitée), un coin de terre meuble, un petit goyavier. Berge fine à l'étang. Le sol y reçoit un grain calculé (`grenerSol`).
+- Huit sons fabriqués avec ElevenLabs et dits fabriqués ; le chant de la grenouille et du cardinal ne servent pas à apprendre un vrai chant.
+- Corrigé au passage : la capture d'un insecte par les chauves-souris ne se déclenchait plus (un commentaire avalait la fin de la ligne).
+- Mesures (Chromium) : pied de l'agame à moins de 4 mm de son appui sauf 22 images sur 5 400 (17 mm au plus) ; grenouille, aucune. Contacts avec le sol et les pierres : 16 mm au plus.
+- Repères : fréquence d'aile du cardinal (calculée), vitesse de nage du têtard, durée des gestes, couleurs. L'eau de l'étang s'éclaircit quand on suit la grenouille sous l'eau : c'est un choix d'image.
+
 ## Le merle Maurice (22 décembre 2026)
 
 Quatorzième oiseau, ajouté pour le labo Plantes : *Pycnonotus jocosus*, bulbul orphée. Modelé dans Blender (`outils/bestiaire-blender/avifaune.py`, `merle_maurice`) d'après neuf photos prises à La Réunion, créditées dans `references.json`. Sa fiche dit qu'il a été introduit depuis l'île Maurice en 1972, qu'il est envahissant et qu'il menace le merle péi. Trois gestes de plus : manger des fruits sur l'arbre, manger les fruits tombés, emporter une graine plus loin (`monde.semer`). Il prend des oisillons, d'après la SEOR : la fiche le dit, le labo ne le montre pas. Il n'a pas de voix : aucun son n'a été fabriqué pour lui. Aile, queue et attitude de la huppe sont des repères à valider.
