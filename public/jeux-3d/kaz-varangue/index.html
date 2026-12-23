@@ -113,8 +113,7 @@ const charger = u => new Promise((ok, ko) => gltf.load(u, g => ok(g.scene), unde
 const placer = (o, x, z, ry = 0, s = 1) => { o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
 
 async function monter() {
-  const [kaz, arrosoir, rose, hort, parad] = await Promise.all(
-    ['kaz', 'arrosoir', 'rose', 'hortensia', 'oiseau-de-paradis'].map(n => charger(`modeles/${n}.glb`)));
+  const [kaz, arrosoir] = await Promise.all(['kaz', 'arrosoir'].map(n => charger(`modeles/${n}.glb`)));
 
   // La kaz : le modèle contient déjà le décor (palmiers, poulailler, linge, hamac, fumée, papillons, poules)
   kaz.traverse(n => { if (n.name && n.name.startsWith('anim_')) anims[n.name] = n; });
@@ -127,16 +126,17 @@ async function monter() {
   zone('anim_poule', 'poule'); zone('anim_fumee', 'fumee'); zone('anim_linge', 'linge'); zone('anim_hamac', 'hamac'); zone('anim_chaise', 'hamac');
   kaz.userData.id = 'kaz';
   // Les poules de la Basse-cour, le paille-en-queue et les papillons du Bestiaire (réserve commune) prennent la place des bêtes de fortune du modèle ; elles gardent leur fiche au toucher
-  if (window.KwFX_RESERVE) KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }).habiller(kaz, { promener: true }).then(h => { h.betes.forEach(b => { if (b.poule != null) b.a.objet.traverse(m => { if (m.isMesh) m.userData.groupe = b.noeud; }); }); betes = h; }).catch(e => console.warn('réserve', e));
+  const RES = window.KwFX_RESERVE ? KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }) : null;
+  if (RES) RES.habiller(kaz, { promener: true }).then(h => { h.betes.forEach(b => { if (b.poule != null) b.a.objet.traverse(m => { if (m.isMesh) m.userData.groupe = b.noeud; }); }); betes = h; }).catch(e => console.warn('réserve', e));
 
   // Massif à droite de l'allée, angle d'or (137,5°), rayon en racine
   const cx = 8.5, cz = 9.5;
-  const fleurs = [[rose, 'rose', 1.5], [hort, 'hortensia', 1.5], [parad, 'paradis', 1.0]];
-  for (let i = 0; i < 6; i++) {
-    const [src, id, sc] = fleurs[i % 3];
-    const r = 1.1 * Math.sqrt(i + 1), a = i * ANGLE_OR;
-    const o = src.clone(true); placer(o, cx + r * Math.cos(a), cz + r * Math.sin(a), a, sc * (0.85 + 0.15 * ((i * PHI) % 1))); marquer(o, id);
-  }
+  // Les fleurs sont celles du labo des plantes (réserve commune), un peu plus petites que des pieds adultes
+  const fleurs = [['rose-edouard', 'rose', .8], ['hortensia', 'hortensia', .8], ['oiseau-de-paradis', 'paradis', .85]];
+  if (RES) await Promise.all(fleurs.map(([plante, id, sc], k) => RES.plante(plante).then(P => { for (let i = k; i < 6; i += 3) {
+    const r = 1.15 * Math.sqrt(i + 1), a = i * ANGLE_OR, o = P.objet();
+    placer(o, cx + r * Math.cos(a), cz + r * Math.sin(a), a, sc * (0.85 + 0.15 * ((i * PHI) % 1))); marquer(o, id);
+  } }))).catch(e => console.warn('réserve, fleurs', e));
   const terre = new THREE.Mesh(new THREE.CircleGeometry(3.6, 40), new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: 1 }));
   terre.rotation.x = -Math.PI / 2; terre.position.set(cx, 0.015, cz); terre.receiveShadow = true; scene.add(terre);
   const ar = placer(arrosoir.clone(true), -5.2, 8.4, -0.5, 2.3); marquer(ar, 'arrosoir');
