@@ -12,7 +12,7 @@ export default {
     fosse: { cachee: true, oeil: [-48, 38, 84], cible: [-66, 18, 22], large: 1.45 },
     fleurs: { cachee: true, oeil: [34, 58, 86], cible: [0, 42, -46], large: 1.45 },
     grappe: { nom: 'Au bout du rameau', oeil: [3, 26.5, 21], cible: [-3.2, 24, -4], large: 1.3 },
-    cueille: { cachee: true, oeil: [16, 27, 72], cible: [7, 14, 4], large: 1.5 },
+    cueille: { cachee: true, oeil: [16, 27, 72], cible: [7, 11.5, 4], large: 1.6 },
     fruit: { cachee: true, oeil: [.3, 18.5, 39.2], cible: [.25, 16.3, 34.9], large: 1.4 },
     pres: { nom: 'De tout près', oeil: [-.6, 17.3, 37.9], cible: [-.05, 16.38, 35], large: 1.3 },
     table: { cachee: true, oeil: [1.2, 26.5, 51], cible: [.3, 16.2, 34], large: 1.75 }
