@@ -1674,6 +1674,60 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
   </script>
 </section>
 
+<section class="band" id="kann">
+  <h2>Karo de kann : un champ de canne, jour après jour</h2>
+  <p class="sous">Choisis un endroit de l’île, une variété et une date : la kann lève, talle, ferme ses rangs, monte et fait son sucre avec le climat mesuré par Météo-France à cet endroit. La hauteur, le nombre de tiges, les feuilles sèches et l’eau de la terre viennent du calcul, écrit d’après les équations publiées par le Cirad et comparé à vingt et un karos d’essai. Puis on coupe, et la souche repart sous la paille. Le module <code>KwFX_KANN</code> donne tout cela à un jeu. C’est le tonnage possible quand tout va bien : la moyenne de l’île est bien plus basse. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-kl="la-mare">La Mare</button>
+    <button class="b" type="button" data-kl="saint-benoit">Saint-Benoît</button>
+    <button class="b" type="button" data-kl="petite-ile">Petite-Île</button>
+    <button class="b" type="button" data-kl="les-avirons">Les Avirons</button>
+    <button class="b" type="button" data-kl="saint-leu">Saint-Leu, 429 m</button>
+    <button class="b" type="button" data-kl="colimacons">Les Colimaçons, 798 m</button>
+  </div>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-kv="chemin">Le bord du karo</button>
+    <button class="b" type="button" data-kv="rang">Dans le rang</button>
+    <button class="b" type="button" data-kv="fosse">Sous la terre</button>
+    <button class="b" type="button" data-kv="ciel">D’en haut</button>
+    <button class="b or" type="button" id="kaPousser">Laisser pousser</button>
+    <button class="b" type="button" id="kaCouper">Couper</button>
+    <button class="b" type="button" id="kaSon" aria-pressed="false">Son</button>
+    <span id="kaEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="kannCadre" data-src="jeux/kwfx-kann-labo/index.html" title="Karo de kann : un champ de canne, jour après jour" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e140a"></iframe>
+  <p class="sous"><a href="jeux/kwfx-kann-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-KANN.md">Mode d’emploi et limites</a></p>
+  <pre id="kannCode">// kwelafe-fx-kann.js chargé (option « kann » du Cœur) ; modeles : les maillages de kwfx-kann-labo/kann.glb, par nom
+const C = KwFX_KANN.culture({ lieu: 'la-mare', variete: 'R570', debut: KwFX_KANN.jourDe(9, 1), repousse: 1, arrose: 15, jours: 540 });
+const jour = C.jours[329];                    // 330e jour : jour.frais (t/ha), jour.richesse (% de sucre), jour.eau
+const V = KwFX_KANN.creer({ THREE, scene, modeles, rangs: 36, longueur: 60, qualite: 1 });
+V.regler(jour, C, { vent: [1, 0], force: .35 });
+V.couper(.4);                                 // la coupe, de 0 à 1
+V.maj(dt, camera);                            // dans la boucle, avant le rendu
+// lieux : la-mare, saint-benoit, petite-ile, les-avirons, saint-leu, colimacons ; variétés : R570, R579, R585</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('kannCadre'), et = document.getElementById('kaEtat'), po = document.getElementById('kaPousser'), co = document.getElementById('kaCouper'), so = document.getElementById('kaSon'), fx = null, A = null, son = false, joue = false;
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwKannLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function vir(x, n) { return x.toFixed(n || 0).replace('.', ','); }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(); document.querySelectorAll('#kann [data-kl]').forEach(function (b) { b.classList.toggle('ok', b.dataset.kl === e.lieu); }); document.querySelectorAll('#kann [data-kv]').forEach(function (b) { b.classList.toggle('ok', b.dataset.kv === e.vue); });
+      po.textContent = e.temps ? 'Arrêter' : 'Laisser pousser'; co.textContent = e.coupe ? 'Laisser repousser' : 'Couper';
+      et.textContent = !e.actif ? 'Rendu coupé sur cet appareil' : e.date + ' · jour ' + e.jour + ' · ' + vir(e.frais) + ' t de cannes par hectare · ' + vir(e.longueur, 1) + ' m';
+    }
+    document.querySelectorAll('#kann [data-kl]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.lieu(b.dataset.kl); dire(); }); });
+    document.querySelectorAll('#kann [data-kv]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.vue(b.dataset.kv); dire(); }); });
+    po.addEventListener('click', function () { var L = labo(); if (L) L.pousser(); dire(); }); co.addEventListener('click', function () { var L = labo(); if (L) L.couper(); dire(); });
+    /* le son : l'ambiance « champ » de la table de mixage (KwFX_AMBIANCE), avec l'heure et le vent du labo */
+    function taire() { if (A && joue) { A.arreter(.6); joue = false; } }
+    so.addEventListener('click', function () { son = !son; so.setAttribute('aria-pressed', son); so.classList.toggle('ok', son); if (son && !fx && window.KwFX && window.KwFX_AMBIANCE) { fx = KwFX.init({ conteneur: document.getElementById('kann'), theme: 'reunion', public: 'enfant', sons: true, bloquerPropagation: false }); A = KwFX_AMBIANCE.creer({ lecteur: KwFX_AMBIANCE.lecteurFx(fx), lieu: 'champ', volume: .6 }); } if (!son) taire(); });
+    var av = Date.now(); setInterval(function () { var n = Date.now(), dt = Math.min(1.5, (n - av) / 1000), s = document.getElementById('kann'); av = n; if (!s || !s.offsetParent) { taire(); return; } var L = labo(); if (!L) return; dire(); if (son && A) { var e = L.etat(); A.regler({ heure: e.heure, vent: e.vent, pluie: 0 }); if (!joue) { A.lancer(); joue = true; } A.maj(dt); } }, 500);
+    window.KwDirecteurKann = { labo: labo, dire: dire, son: function () { return joue; } };
+  })();
+  </script>
+</section>
+
 <section class="band" id="champ">
   <h2>Champ : récolte et plantation</h2>
   <p class="note" style="margin:0 0 10px">Chaque récolte a son geste : trait de sabre à travers les cannes (au ras du sol, la souche repousse mieux), faucille pour les brèdes, main pour cueillir les fruits bien mûrs ou arracher carottes et songe en tirant vers le haut. Bêche, graines et arrosoir pour replanter. Les cannes tombées se ramassent dans la charrette (ou d'un coup avec « Tout ramasser »). La terre se fatigue si on replante la même chose : alterne les cultures ou étale du compost. Le calendrier avance avec les saisons de La Réunion : certaines cultures poussent moins vite hors de leur saison, et la Loupe montre le jour de culture réel. Choisis l'altitude (littoral, mi-pentes, Hauts) : certaines cultures ne montent pas ou ne descendent pas partout. Alterne les familles de plantes pour garder une terre en forme, et réponds aux questions pour la classe. Change d'altitude : le décor change aussi. Aux Hautes Plaines, une gelée blanche demande un voile ; de novembre à avril, un cyclone se prépare avec des tuteurs. Le mode Enseignant lance une série de questions et fait le bilan de la classe. Sur la côte ouest, une sécheresse demande un paillage ; en saison des pluies, une crue de ravine demande un fossé devant les parcelles du bas. Des fiches de classe s'impriment depuis le mode Enseignant. Une averse passe de temps en temps. Au marché, on vend sa récolte et on rachète des graines.</p>
