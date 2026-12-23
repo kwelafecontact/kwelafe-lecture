@@ -261,3 +261,17 @@ Dans la case « Vie sauvage » de `promenade.html`, une partie « Les nids des i
 Ce qui vient des sources : la guêpe maçonne sous les varangues, l'abeille dans les remparts, la fourmi de feu au soleil et surtout dans l'Est, la saison de la guêpe jaune. Repères : les altitudes, le nombre de nids, la durée des grandes colonies. Aucun lieu n'est un vrai nid relevé, et l'écran le dit.
 
 Limites : la terre, la roche ou la branche ouverte est un décor posé devant l'île, pas creusé dans le relief de la carte ; le chant du grillon n'est pas joué ici. Test : `tests/simulation-nids-insectes-browser.py`, `tests/vie-ile.test.cjs`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## Les animaux sur le vrai sol de la carte (23 décembre 2026)
+
+Quand on descend voir un animal ou un nid d'oiseau dans `promenade.html`, le sol n'est plus une colline inventée : c'est celui de la carte à cet endroit, avec sa pente et son altitude, et on voit de là la vraie montagne, la vraie côte et la mer. L'altitude est écrite à côté du nom.
+
+- `../bestiaire-reunion/vrai-sol.js` (calcul pur) : `reliefAutour` lit le relief autour du lieu, `relier` pose le décor dessus (replat de 3 à 13 m sous l'animal, puis la pente), `bord` efface le sol du décor pour laisser voir celui de la carte. Les décors du Bestiaire l'emploient seulement quand on leur donne `relief` : les labos ne changent pas.
+- Le fond est peint par `KwFX_PAYSAGES.carte()` (remparts, forêts, lits de galets, mer, ciel) avec le vrai soleil de l'heure et du jour ; l'ombre de l'animal suit ce soleil. La carte vue de haut garde son aspect. `?paysages=0` rend l'ancien fond.
+- `foretLoin`, dans le même fichier : la forêt continue jusqu'à 420 m, avec des photos prises dans la page des arbres Blender du Bestiaire (`lieux()` est du calcul pur : pas d'arbre en mer, sur une route ni sur un à-pic).
+- `vie.js` : `V.coin` choisit dans la case un endroit qui ressemble au milieu de l'animal, pas trop en pente et loin d'une route ; les animaux dont le décor a des manguiers se visitent sous 700 m.
+- Vus d'ici, les cars, bateaux, phares et repères agrandis pour la carte sont cachés : ils ne sont pas à l'échelle.
+
+**Jamais de vrai sol pour une espèce au lieu secret** (tuit-tuit, pétrel de Barau, timize, lézard de Manapany, roussette noire…) : son décor reste inventé et la page le dit. La falaise, la côte, la rivière et la mer gardent aussi leur décor, dont la forme compte.
+
+Limites : le relief a un point tous les 36 m, l'affichage un tous les 100 m environ, donc un petit ressaut n'y est pas ; les arbres du décor et leur place sont inventés ; l'étang du butor et de la poule d'eau est posé près des vrais étangs, pas dessiné d'après eux ; le grain fin du fond est coupé à moins de 400 m, où il faisait des points. Les nids d'insectes gardent leur socle de terre. Tests : `tests/vrai-sol.test.cjs`, `tests/vie-ile.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
