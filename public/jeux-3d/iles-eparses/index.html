@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Îles Éparses en 3D</title>
+<style>
+  :root { color-scheme: dark; --nuit: #0b2230; --carte: #0e2a3a; --trait: #24505f; --texte: #f1f7f5; --doux: #a9c7cb; --lagon: #4fc7c1; --sable: #f0dfb8; }
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--texte); font: 15px/1.42 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; height: 100dvh; }
+  #scene { position: relative; overflow: hidden; min-height: 0; touch-action: none; background: #0b2230; } #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #iles { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 6px; z-index: 6; pointer-events: none; } #iles button { pointer-events: auto; } #iles button:not([aria-pressed="true"]) { background: rgba(8, 30, 42, .78); }
+  button { font: inherit; color: var(--texte); background: #153a4b; border: 1px solid var(--trait); border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer; } button:hover { border-color: var(--lagon); } button[aria-pressed="true"] { background: var(--sable); border-color: var(--sable); color: #16303b; font-weight: 600; } button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--sable); outline-offset: 2px; }
+  #noms span { position: absolute; left: 0; top: 0; padding: 1px 7px; border-radius: 6px; background: rgba(8, 30, 42, .72); font-size: 13px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  #pas { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; z-index: 6; } #pas button { background: rgba(8, 30, 42, .86); min-width: 92px; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #attente { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: var(--nuit); z-index: 9; transition: opacity .5s; gap: 10px; padding: 24px; } #attente.fini { opacity: 0; pointer-events: none; } #attente b { font-size: 22px; } #attente i { display: block; width: 220px; height: 4px; border-radius: 2px; background: var(--trait); overflow: hidden; margin: auto; } #attente i::after { content: ""; display: block; height: 100%; width: var(--p, 5%); background: var(--lagon); transition: width .3s; }
+  #panneau { overflow: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 23px; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; } h2 { font-size: 15px; margin: 18px 0 7px; } p { margin: 0 0 10px; } .doux { color: var(--doux); font-size: 13.5px; }
+  .vues { display: flex; flex-wrap: wrap; gap: 7px; }
+  .reg { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: baseline; margin-top: 12px; } .reg label { font-weight: 600; } .reg output { font-variant-numeric: tabular-nums; color: var(--sable); } .reg input { grid-column: 1 / -1; } input[type=range] { width: 100%; min-height: 40px; margin: 0; accent-color: var(--lagon); }
+  .ligne { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  #surf { font-size: 14px; } #surf b { font-size: 20px; color: var(--sable); font-variant-numeric: tabular-nums; }
+  ul { margin: 0; padding: 0; list-style: none; } #faits li { padding: 7px 0; border-top: 1px solid var(--trait); } #faits small { color: var(--doux); }
+  .coches { display: grid; grid-template-columns: 1fr 1fr; } .coches label { display: flex; align-items: center; gap: 8px; min-height: 44px; } .coches input { width: 20px; height: 20px; accent-color: var(--lagon); }
+  #ou { width: 100%; height: auto; display: block; border-radius: 10px; background: #0a2431; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; } details li { padding: 4px 0; font-size: 13px; color: var(--doux); } a { color: var(--sable); } .site { display: block; margin-top: 14px; text-align: center; padding: 10px; }
+  @media (max-width: 820px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); } #panneau { border-left: 0; border-top: 1px solid var(--trait); } #iles button { padding: 6px 10px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3" aria-label="Vue 3D de l'île"></canvas><div id="noms"></div><div id="iles" role="group" aria-label="Choisir une île"></div>
+    <div id="pas" hidden><button type="button" id="bAvancer">Avancer</button><button type="button" id="bRemonter">Remonter</button></div>
+    <div id="attente"><b id="atN">Îles Éparses</b><span class="doux" id="atT">Chargement du relief…</span><i></i></div></div>
+  <div id="panneau">
+    <h1 id="titre"></h1><p id="dit"></p>
+    <div class="vues" id="vues" role="group" aria-label="Points de vue"></div>
+    <div class="reg"><label for="mer">La marée</label><output id="merO"></output><input id="mer" type="range" min="0" max="1" step="0.005"></div>
+    <p id="surf"></p>
+    <div class="reg"><label for="heure">Le soleil</label><output id="heureO"></output><input id="heure" type="range" min="4.5" max="19.5" step="0.05" value="9.5"></div>
+    <div class="ligne"><button type="button" id="bMaree" aria-pressed="false">Faire vivre la marée</button><button type="button" id="bPied">Marcher sur la plage</button></div>
+    <h2>À savoir</h2><ul id="faits"></ul>
+    <h2>Où est-elle ?</h2><svg id="ou" viewBox="0 0 308 270" role="img" aria-label="Place de l'île dans l'océan Indien"></svg><p class="doux" id="loin"></p>
+    <div class="coches"><label><input type="checkbox" id="cNoms" checked>Noms</label><label><input type="checkbox" id="cVie" checked>Animaux</label></div>
+    <p class="doux">Ces îles sont protégées et leur accès est réglementé. Ici, on les visite sans rien déranger.</p>
+    <details><summary>Ce qui est mesuré, ce qui ne l'est pas</summary><ul id="limites"></ul></details>
+    <details><summary>Sources</summary><ul id="sources"></ul></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script src="iles.js"></script>
+<script src="cotes.js"></script>
+<script src="kwelafe-fx-atoll.js"></script>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js"}}</script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>
