@@ -86,7 +86,7 @@ ambiance(params.get('soir') ? 'soir' : 'jour');
 const sol = new THREE.Mesh(new THREE.CircleGeometry(160, 48), new THREE.MeshStandardMaterial({ color: 0x5f8a3e, roughness: 1 }));
 sol.rotation.x = -Math.PI / 2; sol.position.y = -0.02; sol.receiveShadow = true; scene.add(sol);
 
-let betes = null; const cliquables = [];     // groupes qui répondent au toucher
+let betes = null, merle = null; const cliquables = [];     // groupes qui répondent au toucher
 const anims = {};          // nœuds animés par le code
 function marquer(obj, id) {
   obj.userData.id = id; obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.userData.groupe = obj; } });
@@ -99,8 +99,8 @@ const charger = u => new Promise((ok, ko) => gltf.load(u, g => ok(g.scene), unde
 const placer = (o, x, z, ry = 0, s = 1) => { o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
 
 async function monter() {
-  const [kaz, brouette, arrosoir, pelle, rateau, rose, hort, parad, merle] = await Promise.all(
-    ['kaz', 'brouette', 'arrosoir', 'pelle', 'rateau', 'rose', 'hortensia', 'oiseau-de-paradis', 'merle-pei'].map(n => charger(`modeles/${n}.glb`)));
+  const [kaz, brouette, arrosoir, pelle, rateau] = await Promise.all(
+    ['kaz', 'brouette', 'arrosoir', 'pelle', 'rateau'].map(n => charger(`modeles/${n}.glb`)));
 
   // La kaz : le modèle contient déjà le décor (palmiers, poulailler, linge, hamac, fumée, papillons, poules)
   kaz.traverse(n => { if (n.name && n.name.startsWith('anim_')) anims[n.name] = n; });
@@ -113,18 +113,17 @@ async function monter() {
   zone('anim_poule', 'poule'); zone('anim_fumee', 'fumee'); zone('anim_linge', 'linge'); zone('anim_hamac', 'hamac'); zone('anim_chaise', 'hamac');
   kaz.userData.id = 'kaz';
   // Les poules de la Basse-cour, le paille-en-queue et les papillons du Bestiaire (réserve commune) prennent la place des bêtes de fortune du modèle ; elles gardent leur fiche au toucher
-  if (window.KwFX_RESERVE) KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }).habiller(kaz, { promener: true }).then(h => { h.betes.forEach(b => { if (b.poule != null) b.a.objet.traverse(m => { if (m.isMesh) m.userData.groupe = b.noeud; }); }); betes = h; }).catch(e => console.warn('réserve', e));
+  const RES = window.KwFX_RESERVE ? KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }) : null;
+  if (RES) RES.habiller(kaz, { promener: true }).then(h => { h.betes.forEach(b => { if (b.poule != null) b.a.objet.traverse(m => { if (m.isMesh) m.userData.groupe = b.noeud; }); }); betes = h; }).catch(e => console.warn('réserve', e));
 
   // Jardin devant la kaz, disposé selon l'angle d'or (137,5°) autour d'un point, rayon en racine pour un étalement régulier
   const cx = 9.5, cz = 8.5;   // massif sur la pelouse à droite de l'allée (le disque de la kaz fait 16 de rayon)
-  const fleurs = [[rose, 'rose', 1.5], [hort, 'hortensia', 1.5], [parad, 'paradis', 1.0]];
-  for (let i = 0; i < 9; i++) {
-    const [src, id, s] = fleurs[i % 3];
-    const r = 1.25 * Math.sqrt(i + 1), a = i * ANGLE_OR;
-    const o = src.clone(true); o.userData.base = s;
-    placer(o, cx + r * Math.cos(a), cz + r * Math.sin(a), a, s * (0.85 + 0.15 * ((i * PHI) % 1)));
-    marquer(o, id);
-  }
+  // Les fleurs sont celles du labo des plantes (réserve commune), un peu plus petites que des pieds adultes
+  const fleurs = [['rose-edouard', 'rose', .8], ['hortensia', 'hortensia', .8], ['oiseau-de-paradis', 'paradis', .85]];
+  if (RES) await Promise.all(fleurs.map(([plante, id, s], k) => RES.plante(plante).then(P => { for (let i = k; i < 9; i += 3) {
+    const r = 1.3 * Math.sqrt(i + 1), a = i * ANGLE_OR, o = P.objet(); o.userData.base = s;
+    placer(o, cx + r * Math.cos(a), cz + r * Math.sin(a), a, s * (0.85 + 0.15 * ((i * PHI) % 1))); marquer(o, id);
+  } }))).catch(e => console.warn('réserve, fleurs', e));
   // Outils : proportions réelles du modèle (en mètres), mises à l'échelle de la kaz (×1,6)
   const T = 2.3, ox = -8, oz = 10.5;   // coin outils sur la pelouse à gauche
   const b = placer(brouette.clone(true), ox, oz, 0.7, T); marquer(b, 'brouette');
@@ -136,8 +135,7 @@ async function monter() {
   const terre = new THREE.Mesh(new THREE.CircleGeometry(4.6, 40), new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 1 }));
   terre.rotation.x = -Math.PI / 2; terre.position.set(cx, 0.015, cz); terre.receiveShadow = true; scene.add(terre);
   // Merle péi : perché sur le toit de la brouette, bouge doucement
-  merle.userData.id = 'merle';
-  const m = merle.clone(true); m.scale.setScalar(6); m.position.set(ox, 1.9, oz); scene.add(m); marquer(m, 'merle'); anims.merle = m;
+  if (RES) await RES.animal('merle-pei', { geste: 'pose' }).then(a => { const m = new THREE.Group(); m.add(a.objet); m.scale.setScalar(2.3); m.position.set(ox, 1.9, oz); scene.add(m); marquer(m, 'merle'); anims.merle = m; merle = a; }).catch(e => console.warn('réserve, merle', e));
 
   document.getElementById('chargement').classList.add('fin');
 }
@@ -197,7 +195,7 @@ addEventListener('resize', taille); taille();
 // Animations : palmes, fumée, linge, poules, hamac, papillons, merle (les mouvements sont discrets, sans minuteur)
 const t0 = performance.now(); let tb = 0;
 function boucle() {
-  const t = (performance.now() - t0) / 1000; if (betes) betes.maj(Math.min(.1, t - tb)); tb = t;
+  const t = (performance.now() - t0) / 1000; if (betes) betes.maj(Math.min(.1, t - tb)); if (merle) merle.maj(Math.min(.1, t - tb)); tb = t;
   for (const k in anims) { const n = anims[k]; if (!n.userData.r) n.userData.r = { p: n.position.clone(), q: n.rotation.clone(), s: n.scale.clone() }; const r = n.userData.r;
     if (k.startsWith('anim_palm')) n.rotation.z = r.q.z + Math.sin(t * 0.8 + k.length) * 0.015;
     else if (k.startsWith('anim_fumee')) { const i = +k.split('_')[2], ph = ((t * 0.18 + i / 6) % 1); n.position.y = r.p.y + ph * 3.2; n.scale.setScalar(r.s.x * (0.5 + ph)); n.visible = ph < 0.95; }

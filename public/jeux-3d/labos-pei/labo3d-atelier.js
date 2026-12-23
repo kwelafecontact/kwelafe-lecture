@@ -80,6 +80,11 @@ if(lieu){
     box(LON+25,.12,18,M(0x266b91,{r:.27,m:.12}),mid,-.7,-14);
     for(var r=0;r<3;r++)for(var j=0;j<NS*10;j++){var rock=new T.Mesh(new T.IcosahedronGeometry(.25+rng()*.3,0),M(0x454746,{r:1}));rock.position.set(-5+j*.9,-.45,-3-r*1.1);rock.scale.set(1.3,.5,1.1);sc.add(rock)}
   }
+  /* les plantes du fond sont celles des labos (réserve commune) : [plante, échelle, écart, rangs]. Le théier, la vigne, le cacaoyer et l'ylang n'existent pas encore en entier dans le Directeur. */
+  var FOND={letchi:['letchi',.42,2.25,2],ylang:['manguier',.36,2.25,2],bibasse:['bibasse',1.1,2.25,1],goyavier:['goyavier',.95,2.25,1],curcuma:['safran',1.35,.9,3],jus:['canne-a-sucre',.46,.6,3],tisane:['citronnelle',1.05,1.5,1]}[nom];
+  if(FOND)Promise.resolve().then(reserve).then(function(R){return Promise.all([R.plante(FOND[0]),nom==='tisane'?R.plante('geranium-rosat'):null])}).then(function(P){
+    for(var st=0;st<NS;st++){var A=[],B=[],n=Math.floor(SP/FOND[2]);for(var r=0;r<FOND[3];r++)for(var i=0;i<n;i++){var u=L3.graine(st*97+r*31+i+5);u();var pl=[K.sx(st)-SP/2+(i+.5+(r%2)*.5)*FOND[2]+(u()-.5)*.2,nom==='tisane'?-.1:-.52,-(nom==='tisane'?3.9:4.4)-r*(nom==='jus'||nom==='curcuma'?.8:1.9)+(u()-.5)*.25,FOND[1]*(.88+u()*.24),u()*6.28];(P[1]&&i%2?B:A).push(pl)}
+      sc.add(P[0].rang(A,FOND[3]===1&&!B.length?'a':'b'));if(B.length)sc.add(P[1].rang(B.map(function(p){p[3]*=.75;return p}),'b'))}}).catch(rate);
   for(var station=0;station<NS;station++){
     var x=K.sx(station);
     if(lieu[0]==='salines')continue;
@@ -95,7 +100,7 @@ if(lieu){
       for(var j=0;j<12;j++){var pl=new T.Mesh(new T.SphereGeometry(.21,8,6),poste);pl.position.set(x-SP/2+.3+j*SP/12,.15+r*.38,-4.2-r*1.7);pl.scale.set(1,.75,1);sc.add(pl)}}continue;
     }
     if(lieu[0]==='tisanerie'){
-      for(var j=0;j<6;j++){var xx=x-SP/2+.6+j*SP/6;box(.8,.3,.85,pierre,xx,-.25,-3.9);
+      for(var j=0;j<6;j++){var xx=x-SP/2+(j+.5)*SP/6;box(.8,.3,.85,pierre,xx,-.25,-3.9);if(FOND)continue;
       for(var k=0;k<8;k++){var leaf=new T.Mesh(new T.SphereGeometry(.24,10,7),M(k%2?0x718e4f:0x4f773f));leaf.position.set(xx+.16*Math.cos(k*2),.12+k*.05,-3.9+.20*Math.sin(k));leaf.scale.set(.4,.13,1.3);leaf.rotation.y=k*1.7;leaf.rotation.z=.45;sc.add(leaf)}}
       continue;
     }
@@ -105,7 +110,7 @@ if(lieu){
       if(lieu[0]==='cacao'){(function(px,cj){Promise.resolve().then(function(){K.vivre('cacao',{x:px,y:.2,z:-4.15,e:4,renverse:1,cap:cj})})})(xx+.12,j*2.4)}}
       continue;
     }
-    if(outdoor){
+    if(outdoor){if(FOND)continue;
       for(var row=0;row<2;row++)for(var p=0;p<6;p++){
         var px=x-3.5+p*1.25,pz=-4.5-row*2,dy=.6+rng()*.45;
         if(lieu[0]==='the'||lieu[0]==='vigne'){
@@ -252,6 +257,7 @@ function reserve(){return L3.reserve||(L3.reserve=(function(){
   function script(s){return new Promise(function(ok,ko){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=function(){e.remove();ko(new Error(s))};document.head.appendChild(e)})}
   var base='../commun/reserve/';
   return script(base+'catalogue.js').catch(function(){base='commun/reserve/';return script(base+'catalogue.js')}).then(function(){return window.KwFX_RESERVE?0:script('kwelafe-fx-reserve.js')}).then(function(){return import('../commun/GLTFLoader.js').catch(function(){return import('./commun/GLTFLoader.js')})}).then(function(m){return KwFX_RESERVE.creer({THREE:T,GLTFLoader:m.GLTFLoader,base:base})})})())}
+K.reserve=reserve;
 function rate(e){if(window.console)console.warn('Labos péi, réserve :',e&&e.message)}
 var eul=new T.Euler(0,0,0,'YXZ');
 function lin(c){return new T.Color().setRGB(c[0]/255,c[1]/255,c[2]/255,T.SRGBColorSpace)}
