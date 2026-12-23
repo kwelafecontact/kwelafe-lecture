@@ -245,3 +245,7 @@ Demande de KWélafé, après la basse-cour : les ailes ne doivent pas traverser 
 - **Mesurer** : `python3 outils/bestiaire-blender/ailes.py [noms] [--avant] [--detail]` sur les poses, `node tests/bestiaire-ailes-browser.cjs [espèces]` dans le labo en marche, décollage et atterrissage compris : au plus 1,1 % des points visibles d'une aile dans le tronc (le tuit-tuit endormi), 0 % chez huit espèces sur quinze ; la limite du test est 1,5 %.
 
 Le corps n'est pas un vrai plumage souple : une plume repose dessus, elle ne s'y enfonce pas. Sur la poule d'eau, au dos très rond, les pointes des ailes dépassent donc un peu au-dessus du croupion. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad, à faire regarder par la SEOR.
+
+## Sa propre page (23 décembre 2026)
+
+Le Bestiaire n'est plus dans l'artefact du Directeur d'effets, qui était plein : il a le sien, « Bestiaire de La Réunion », avec quatre onglets (Animaux, Chaîne de la vie, Insectes, Sur l'île). Le quatrième est la promenade de la Simulation de l'île, case « Vie sauvage » ouverte : 62 vivants, leurs lieux calculés et leurs nids. Adresses : `#animaux`, `#vie`, `#insectes`, `#ile`, `#ile-nids`, `#ile-insectes`. Chaque animal garde son fichier, lu seulement quand on le regarde. L'application Studio et le site gardent le Bestiaire dans le Directeur.

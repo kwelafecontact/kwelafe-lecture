@@ -69,7 +69,8 @@ body.ancienne .vif{display:none!important}body:not(.ancienne) .vieux{display:non
  <section class="vif"><h2>Regarder</h2>
   <div class="rang"><button id="bPlante" type="button">La plante</button><button id="bFeuille" type="button">Voir la feuille</button><button id="bFruit" type="button">Fleur ou fruit</button><button id="bCalcul" type="button">Voir le calcul</button></div>
   <div id="legende" style="display:none"><span><i style="background:#2f9bff"></i>eau qui monte</span><span><i style="background:#ffb020"></i>sucre qui descend</span><span><i style="background:#1e2a6e"></i>feuilles à l'ombre</span><span><i style="background:#fad73c"></i>en plein soleil</span></div>
-  <dl id="bilan"></dl></section>
+  <dl id="bilan"></dl>
+  <div id="rLoin"><h3>Vu de loin</h3><div class="rang"><button id="bForet" type="button">Beaucoup de pieds</button><button id="bComparer" type="button">Comparer</button><button id="bSeule" type="button" style="display:none">Revenir à une seule</button></div></div></section>
  <section class="vif"><h2>Le temps qu'il fait</h2>
   <div class="rang"><button id="bPluie" type="button">Faire pleuvoir</button><button id="bVent" type="button">Coup de vent</button><button id="bSec" type="button">Sécheresse</button><button id="bCyclone" type="button">Cyclone</button></div>
   <label class="regle" style="margin-top:8px">Pluie <input id="pluieMm" type="range" min="0" max="40" step="1" value="0"><output id="vPluie">0 mm par heure</output></label>
@@ -110,6 +111,7 @@ body.ancienne .vif{display:none!important}body:not(.ancienne) .vieux{display:non
 <script src="plantes-references.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-contacts.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-fleurs.js"></script>
 <script src="fleurs-pei.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -313,11 +315,11 @@ document.getElementById('cCopier').onclick = async () => {
 };
 document.getElementById('o1').onclick = () => onglet('voir'); document.getElementById('o2').onclick = () => onglet('copie');
 /* vérificateur : rendu de la plante sur fond uni (sans sol ni brouillard), pour la mesurer (flore3d-verif.js) */
-function capturer(azimut, elev, recul) {
+function capturer(azimut, elev, recul, taille, uni) {
   if (mode !== 'plante' || (!plante && !vif())) return null;
   if (R) R.pause(true); else if (P0) P0.pause(true);
-  const T = 480, h = hauteurEsp(), fond = scene.background, brume = scene.fog, ancienne = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), ca = cam.aspect;
-  scene.background = new THREE.Color(0xff00ff); scene.fog = null; sol.visible = false; herbes.forEach(x => x.objet.visible = false); r.setPixelRatio(1); r.setSize(T, T, false); cam.aspect = 1; cam.updateProjectionMatrix();
+  const T = taille || 480, h = hauteurEsp(), fond = scene.background, brume = scene.fog, ancienne = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), ca = cam.aspect;
+  scene.background = new THREE.Color(uni == null ? 0xff00ff : uni); scene.fog = null; sol.visible = false; herbes.forEach(x => x.objet.visible = false); r.setPixelRatio(1); r.setSize(T, T, false); cam.aspect = 1; cam.updateProjectionMatrix();
   const d = h * (recul || 1.75); cam.near = .3; cam.position.set(Math.cos(azimut) * Math.cos(elev) * d, h * 0.45 + Math.sin(elev) * d, Math.sin(azimut) * Math.cos(elev) * d); cam.lookAt(0, h * 0.45, 0); cam.updateMatrixWorld(); if (vif()) { const s = W.session(); [s.V, s.VH].forEach(v => { if (v) { v.tenir = false; v.regler({ budget: 60000 }); v.maj(.001, cam); } }); }
   r.render(scene, cam);
   const c = document.createElement('canvas'); c.width = T; c.height = T; c.getContext('2d').drawImage(cv, 0, 0, T, T);
@@ -325,5 +327,5 @@ function capturer(azimut, elev, recul) {
   if (R) R.pause(false); else if (P0) P0.pause(false);
   return { canvas: c };
 }
-window.__flore = { capturer, anciens: ANCIENS,  onglet, texteCopie: () => texte.value, etat: () => ({ images, mode, sol: solPose, stats: pays ? pays.stats() : null, plante: !!plante, chaine: R ? R.etat() : null, herbe: herbes.reduce((n, h) => n + h.objet.count, 0), herbePaysage: [dalles.size, [...dalles.values()].reduce((n, h) => n + h.objet.count, 0)], ombresPaysage: pays ? [pays.objet.children.filter(c => c.castShadow).length, pays.objet.children.length] : null }), passer, flore };
+window.__flore = { capturer, fov: () => cam.fov, anciens: ANCIENS,  onglet, texteCopie: () => texte.value, etat: () => ({ images, mode, sol: solPose, stats: pays ? pays.stats() : null, plante: !!plante, chaine: R ? R.etat() : null, herbe: herbes.reduce((n, h) => n + h.objet.count, 0), herbePaysage: [dalles.size, [...dalles.values()].reduce((n, h) => n + h.objet.count, 0)], ombresPaysage: pays ? [pays.objet.children.filter(c => c.castShadow).length, pays.objet.children.length] : null }), passer, flore };
 </script><script src="flore3d-verif.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script></body></html>
