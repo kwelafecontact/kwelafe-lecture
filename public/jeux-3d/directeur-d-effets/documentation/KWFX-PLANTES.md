@@ -130,6 +130,10 @@ Les captures « une par étape de vie », en paysage et en portrait, ont été r
 - **Coup de vent** : les feuilles qui jaunissent se détachent dès une rafale ordinaire ; avant, à 80 km/h, rien ne tombait si aucune branche ne cassait (seuils en repères).
 - **Étapes** : manguier en fleurs en août, hortensia avec ses têtes fanées, puis en saison fraîche. Le bouton de l'étape la plus proche s'allume, et le texte annonce les fleurs même quand l'arbre porte déjà des fruits.
 
+## Des feuilles qui ne se croisent plus (23 décembre 2026)
+
+Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse une autre tourne un peu autour de son attache et garde ce réglage toute sa vie (`f.ecart`). Le calcul attend que la plante cesse de changer et avance de six millisecondes par image. `V.croisements()` compte les paires, `V.demeler(ms)` force le calcul. Letchi : de 8 085 à 585 ; badamier : de 1 794 à 148 ; plantes à grandes feuilles : de 0 à 2. `V.horsBois(point, marge)` garde la caméra hors du tronc et des branches. En mode Paysage, le sentier reste libre d'arbres. Test : `tests/plantes-feuilles-browser.cjs`.
+
 ## Contrôles
 
 - Lots 2 à 5 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-tiges.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs`, `tests/kwfx-plantes-arbres-fleurs.test.cjs`, `tests/kwfx-plantes-vieux.test.cjs` (plus de cinquante tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.

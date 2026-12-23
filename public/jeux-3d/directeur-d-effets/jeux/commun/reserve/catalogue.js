@@ -94,7 +94,8 @@
     "safran-rondelle": {"nom":"Tranche de safran péi","genre":"coupe","labo":"Réserve","fichier":"safran-rondelle.glb","taille":[0.02,0.0028,0.0193],"pose":"couche","tri":[600,240]},
     "zourit-morceau": {"nom":"Zourit coupé","genre":"poisson","labo":"Réserve","fichier":"zourit-morceau.glb","taille":[0.036,0.0162,0.0187],"pose":"couche","tri":[1320,532]},
     "saucisse": {"nom":"Saucisse","genre":"viande","labo":"Réserve","fichier":"saucisse.glb","taille":[0.135,0.0275,0.041],"pose":"couche","tri":[832,160]},
-    "lentille-plant": {"nom":"Pied de lentille","genre":"plante","labo":"Réserve","fichier":"lentille-plant.glb","taille":[0.1889,0.247,0.2365],"pose":"debout","tri":[5432,2480]}
+    "lentille-plant": {"nom":"Pied de lentille","genre":"plante","labo":"Réserve","fichier":"lentille-plant.glb","taille":[0.1889,0.247,0.2365],"pose":"debout","tri":[5432,2480]},
+    "fraise": {"nom":"Fraise des Hauts","genre":"fruit","labo":"Potager péi","fichier":"fraise.glb","taille":[0.0313,0.056,0.0317],"pose":"debout","tri":[6710,190],"couleurs":[[0,0.3372,0.4564,0.1441],[0.45,0.7913,0.7379,0.4793],[0.75,0.7605,0.0976,0.0423],[1,0.5776,0.0103,0.007],[1.3,0.305,0.0052,0.0044]],"vernis":0.45}
   },
   animaux: {
     "paille-en-queue": {"nom":"Paille-en-queue","genre":"animal","labo":"Bestiaire","fichier":"paille-en-queue.glb","niveaux":["moyen","loin"],"gestes":["battement","plane","freinage","pose"],"tri":6768,"envergure":0.925,"long":0.75,"battement":3.56},
@@ -111,6 +112,7 @@
     "poule-pei": {"nom":"Poule péi","genre":"animal","labo":"Réserve","fichier":"poule-pei.glb","niveaux":["moyen","loin"],"gestes":["debout","marche","picorer","gratter"],"tri":6904,"long":0.445}
   },
   sources: {
+    "potager-labo/modeles/potager-lisiere.glb": "b388ab9976fe9e76",
     "potager-labo/modeles/potager-carre.glb": "abb6a639bf22af24",
     "potager-labo/modeles/potager-kour.glb": "0b9cb397f9282b4d",
     "kwfx-boucan-labo/modeles/vivres.glb": "66facaa6e14f7047",

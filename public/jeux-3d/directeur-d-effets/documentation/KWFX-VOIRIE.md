@@ -1,13 +1,13 @@
 # KwFX Voirie : les vraies routes de La Réunion (23 décembre 2026)
 
 Demande de KWélafé : un labo « Voirie péi » qui reproduit les vraies routes de l'île à partir de données mesurées. Un atelier, pas un jeu : ni score, ni niveaux, ni récompenses.
-Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.0), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.1), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
 
 ## Où on en est
 | Étape | État |
 |---|---|
 | 1. Inventaire et sources | fait |
-| 2. Zone pilote du Barachois (500 m) | **en ligne, pas encore complète** : voir « Ce qui manque » |
+| 2. Zone pilote du Barachois (500 m) | boulevard, puis rues qui débouchent et parkings (lot 2) ; **pas encore complète** : voir « Ce qui manque » |
 | 3 à 6 (rond-point, parking, piste cyclable, Tamarins, Cilaos, Hauts, communes) | pas commencées |
 
 ## Inventaire de l'existant (23 décembre 2026)
@@ -47,13 +47,30 @@ Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.0
 | Largeur | 30 cm | médiane 16 cm, **maximum 60 cm** (9 relevés) | **pas tenu partout** |
 | Mâts | 1 m | 15 mâts et 1 caméra sur écho laser ; **6 mâts à ± 1,5 m** | **pas tenu pour 6 mâts** |
 | Panneaux | 1 m | ± 1,5 m | **pas tenu** |
-| Sens de circulation | 100 % vérifié | boulevard vérifié sur photo ; rues qui débouchent non modélisées | partiel |
+| Sens de circulation | 100 % vérifié | boulevard et rues qui débouchent vérifiés sur photo, OpenStreetMap et flèches au sol | tenu dans l'emprise |
 | Bordures | mesurer si possible | hauteur médiane 16 cm ; marche mesurée sur 82 % côté mer, 69 % côté ville | tenu |
 
 Le contrôle de l'altitude compare le modèle au même vol laser : il prouve que le modèle suit le LiDAR, pas que le LiDAR est exact. Un écart commun à tout le vol ne se verrait pas. Les bords viennent du laser et l'orthophoto a une lecture de 1 à 2 pixels (20 à 40 cm) : une partie de l'écart vient d'elle.
 
+## Lot 2 : les rues qui débouchent et les parkings (23 décembre 2026)
+Treize rues et parkings : place Général de Gaulle et son parking, rue du Gouvernement, avenue de la Victoire, son parking et ses places en retrait, place Sarda Garriga, amorce de la rue Doret, parking du front de mer, rue Jean Chatel, contre-allée, suite du boulevard Gabriel Macé, rue Juliette Dodu. Environ 7 020 m² de rues, 2 890 m² de parkings, 81 places lues, 1 160 m de bordures, quatre feux tricolores.
+
+| Exigence | Seuil | Mesuré | Verdict |
+|---|---|---|---|
+| Altitude, écart médian | 10 cm | 2,0 cm sur 9 907 points gardés à part | tenu |
+| Altitude, 95 % des points | 20 cm | 6,2 cm en tout ; 7,7 cm au plus par rue, **sauf l'amorce de la rue Doret : 24,8 cm (43 points)** | **pas tenu rue Doret** |
+| Bords, face à l'orthophoto | 30 cm | 11 bords lus à l'aveugle sur 20 tirés au sort : médiane 30 cm, maximum 2,18 m ; ce maximum est une lecture du mauvais bord (autre côté du terre-plein) ; sans elle, médiane 29 cm, maximum 55 cm | **pas tenu** : 5 bords sur 11 |
+| Feux et panneaux des rues | 1 m | ± 1,5 m | **pas tenu** |
+
+La marche de la bordure ne se voit franchement au laser que sur 30 % du contour des rues ; ailleurs le bord vient de l'orthophoto.
+Fabrication : `outils/kwfx-voirie/barachois_rues.py` (relevé) puis `rues.py` (maillage, contrôle, fiches), qui **repart de la zone du boulevard seul** : remettre d'abord les deux fichiers `zone/` d'avant ce lot (commit `3b7cddaa`), sinon les rues s'ajoutent deux fois.
+- **Feux.** L'ancienne fiche disait « aucun feu dans la zone ». C'était faux : quatre feux au carrefour de la place Général de Gaulle et de l'avenue de la Victoire. Ils sont dessinés éteints, leurs phases ne sont pas relevées.
+- **Sol du parking.** Pavés à trous sur les places de la place Général de Gaulle, vus sur photo ; l'orthophoto ne le dit pas.
+- **Azimut des photos.** Certaines séries Panoramax sont tournées de 180° : vérifier chaque image avec un bâtiment connu.
+
 ## Ce qui manque pour dire « zone finie »
-- Rues qui débouchent, parkings, piste cyclable du trottoir et trottoirs : habillés par l'orthophoto, pas modélisés (les voitures garées du jour du vol y restent imprimées).
+- Places cachées par les arbres, places en long de la contre-allée et de la rue Juliette Dodu, lignes de l'avenue de la Victoire à l'ombre, sas vélos, mâts des rues, phases des feux ; les rues s'arrêtent au bout du relevé.
+- Piste cyclable du trottoir et trottoirs : habillés par l'orthophoto, pas modélisés (les voitures garées du jour du vol y restent imprimées).
 - Fissures, rapiéçages, plaques d'égout relevés un par un ; usure des roues en niveau C.
 - Barrières côté ville, abri-bus côté ville, chaînes rouges et blanches, jardinières, canons, bancs.
 - Palmiers et arbres : houppiers mesurés, ni troncs ni espèces ; un palmier ressemble à un arbre rond.
@@ -76,4 +93,7 @@ A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une
 - Les marquages vont dans une image en mètres lue par la matière de la route : aucune plaque posée, donc pas de scintillement.
 - Contre la bordure, le laser voit des creux de 8 à 23 cm : avaloirs possibles, notés à vérifier, pas dessinés.
 
-Tests : `tests/kwfx-voirie.test.cjs` (12), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
+- Une lecture à l'aveugle se note avant de dévoiler le décalage et ne se corrige plus ; une lecture ratée reste dans le compte, avec sa raison.
+- `KwVoirieLabo.rue(id)` mène à une rue, `Z.lieu(x, z)` dit sur quoi on est.
+
+Tests : `tests/kwfx-voirie.test.cjs` (18), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
