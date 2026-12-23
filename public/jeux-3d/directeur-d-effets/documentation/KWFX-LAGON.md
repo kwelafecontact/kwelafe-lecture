@@ -78,6 +78,8 @@ Adresses utiles : `?sc=abri`, `?poisson=rhinecanthus-aculeatus`, `?qualite=0|1|2
 
 Règle apprise : contrôler que les faces regardent vers le dehors avant de calculer l'ombre des creux. Les roches étaient retournées, on ne le voyait pas dans Blender (il montre les deux côtés), seulement dans le navigateur. Le test le vérifie maintenant.
 
+Après `lointain.cjs`, passer `detaches.cjs` avant `ranger.cjs` : la réduction des modèles vus de loin coupe parfois une branche de son tronc. `--voir` montre sans rien changer.
+
 ## Coût
 
 Triangles dessinés par image, toutes passes comprises, dans la scène la plus lourde (le jardin) : 1,3 million en légère, 1,8 en moyenne, 3,2 en belle ; 105 à 146 appels de dessin. 546, 784 ou 968 poissons selon la qualité. Chaque planche de poisson est ouverte en 256 pixels ; la grande (1024) seulement pour les quatre à quatorze espèces les plus proches. Aucune cadence n'a été mesurée sur un iPhone ou un iPad.
@@ -99,6 +101,15 @@ Environ 150 espèces de coraux durs sont recensées dans l'île (Faure 1982 ; Bi
 Parts de chacun : au plus près des relevés (*Montipora circumvallata* 58 % et *Porites rus* 19 % du corail vivant à Planch'Alizés, *Acropora muricata* 52 % au Toboggan, 1993-2002), sans les reproduire. Repères : tailles, couleurs. *Pavona divaricata*, *Montipora circumvallata* et *Goniastrea retiformis* sont modelés d'après une seule photo libre, prise ailleurs. Liste rouge (UICN France, 2020) : *Acropora abrotanoides* et *hyacinthus* en danger ; *A. muricata*, *A. tenuis* et *Pavona decussata* quasi menacés.
 
 Après `coraux.py`, `lointain.cjs` et `ranger.cjs` réécrivent aussi les autres modèles : remettre ceux qu'on n'a pas refaits (`git checkout`).
+
+## Des coraux qui tiennent (23 décembre 2026)
+KWélafé a vu des coraux flotter. Mesuré sur les triangles, avant correction :
+- environ 650 petites pièces (débris de branches, algues, oursins, vers sapins) étaient en l'air, jusqu'à 60 cm : elles se posaient sur une demi-boule imaginaire et non sur le vrai corail ;
+- des bourgeons ou des branches étaient détachés de leur corail dans douze modèles, surtout à moyenne distance (27 % des triangles de *Pocillopora damicornis*), et un bloc de roche avait un morceau à part ;
+- le pied du corail table ne touchait son plateau que d'un coin (corrigé dans Blender) ;
+- les coraux à branches sortaient du sable nu, sans support ni ombre : plantés, mais l'œil les voyait flotter.
+
+Maintenant `D.asseoir(mailles, sol)` pose chaque pièce sur le modèle dessiné, `detaches.cjs` ramène les morceaux au contact (ou les retire au-delà de 2 cm), chaque corail, hors gros massifs et coraux champignons, a un socle de roche morte (`D.socles()`), et `D.contact(pas)` donne au sable l'ombre des pieds. Le bas des branches est brun. La forme des socles et leur teinte sont un choix d'image, pas un relevé.
 
 ## Sources
 
