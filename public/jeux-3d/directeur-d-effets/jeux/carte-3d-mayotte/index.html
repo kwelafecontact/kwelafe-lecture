@@ -35,7 +35,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d3157;font-family:sy
 <label class="cu">Niveau de la mer <b id="nivT">aujourd’hui</b><input type="range" id="niv" min="0" max="145" step="1" value="0"></label><p id="dit"></p>
 <label class="cu">Heure à Mayotte <b id="hT"></b><input type="range" id="heure" min="0" max="24" step="0.25" value="9"></label>
 <div class="li"><button id="now">Maintenant</button><select id="temps" aria-label="Le temps qu’il fait"><option value="0">Beau temps</option><option value="1">Nuageux</option><option value="2">Pluie</option></select><button id="anim">Animations : oui</button></div>
-<div class="li"><button id="plonge">Plonger dans le lagon</button></div>
+<div class="li"><a id="plonge" href="../lagon-mayotte/index.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border-radius:10px;background:#17699f;color:#fff;font-weight:600;text-decoration:none">Plonger dans le lagon</a></div>
 <div class="li"><label><input type="checkbox" id="kR" checked>Routes</label><label><input type="checkbox" id="kE" checked>Rivières</label><label><input type="checkbox" id="kB" checked>Bâtiments</label><label><input type="checkbox" id="kC" checked>Communes</label><label><input type="checkbox" id="kN" checked>Noms</label><label><input type="checkbox" id="kV" checked>Vie</label></div>
 <details id="src"><summary>D’où viennent ces données</summary>Relief : relevé laser IGN, 2008 à 2010. Lagon : Litto3D 2012 et modèle de façade 2016 (Shom, IGN). Couleurs : photos aériennes IGN d’octobre et novembre 2023. Routes, bâtiments, noms : BD TOPO IGN. Licence Ouverte.</details></div>
 <div id="fiche" role="status"></div>
