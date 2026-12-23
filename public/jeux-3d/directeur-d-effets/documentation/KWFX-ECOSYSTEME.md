@@ -2,14 +2,15 @@
 
 Demande de KWélafé, 22 décembre 2026 : chaque oiseau sait faire son nid, a son habitat et son lieu de sommeil ; l'araignée tisse sa toile ; les animaux mangent, chassent et ont des prédateurs ; les oiseaux pondent et nourrissent leurs petits, pour que tout ce monde vive un jour seul sur l'île.
 
-Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.1, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
+Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.3, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
 
 ## Ce qu'on voit
 
 1. **Le nid et les petits.** Tec-tec, zoizo la vierge, tuit-tuit, merle péi, zoizo blanc et zoizo vert vivent leur cycle seuls dans la forêt des Hauts : le couple va chercher un brin, le rapporte au bec, le pose et le tasse ; il pond ; il se relaie pour couver ; il attrape des chenilles et donne au petit le plus affamé ; les jeunes partent et suivent leurs parents. Les nids du papangue, de l'hirondelle, de la salangane et de la poule d'eau sont montrés de près, **hors de leur vrai décor** (l'écran le dit).
 2. **La toile de la bibe** (*Trichonephila inaurata*) : pont, cadre, rayons, spirale sèche, spirale collante, dans cet ordre, attachée à de vraies branches du décor. Elle attend tête en bas, court sur la proie, la mord, la rapporte, la mange et range les restes au-dessus d'elle.
 3. **Qui mange qui** : 62 vivants, 150 liens (97 avec une source, les autres marqués « repère »), et ce qui arriverait si l'un disparaissait.
-4. **La forêt vit seule** : 20 hectares, jour après jour pendant dix ans, avec ou sans lutte contre les rats.
+4. **Les nids des insectes** (23 décembre 2026) : voir plus bas.
+5. **La forêt vit seule** : 20 hectares, jour après jour pendant dix ans, avec ou sans lutte contre les rats.
 
 ## Se servir du module
 
@@ -25,6 +26,23 @@ const V = E.vivre({ graine: 7, rats: 'proteges' }); V.jours(3650); V.bilan();
 ```
 
 Sans `foyer`, les oiseaux du Bestiaire vivent comme avant. Aucun jeu n'est branché.
+
+## Les nids des insectes (version 1.3)
+
+Un nid d'insecte se calcule loge par loge avant d'être dessiné (`E.nidInsecte(id).batir({ graine, forme }).a(jour)`), puis `jeux/ecosysteme-labo/insectes3d.js` le montre et y fait travailler les insectes du Bestiaire. Pièces modelées dans Blender : `outils/ecosysteme-blender/nids_insectes.py` (`blend/nids-insectes.blend` gardé, `jeux/ecosysteme-labo/modeles/nids-insectes.glb`).
+
+| Nid | Ce qui est calculé | D'où viennent les chiffres |
+|---|---|---|
+| Guêpe jaune (gèp) | pétiole, loges une à une, œuf, larve, nymphe, capuchons gris ou blancs, nombre de guêpes, forme en bouteille ou en vanne | forme, saison et couleurs : « Rod lo gèp » (La Réunion) ; mesures et durées : même espèce au Vietnam (34 nids) |
+| Abeille de l'île | cinq rayons, couvain au centre, pollen autour, miel en haut | temps sous le couvercle : 280 h mesurées à La Réunion ; rangement : Camazine 1991 ; largeur de loge, œuf et larve : repères |
+| Mouche charbon | entrée, virage, galerie, pain de pollen, cloisons, naissances | Pakistan et Inde pour la même espèce ; vitesse de creusement et partage œuf, larve, nymphe : repères |
+| Chipèque pardon | mousse rang après rang, éclosion | éleveurs ; ce n'est pas vraiment un nid, la page le dit |
+
+Contrôles qui n'ont pas servi au réglage : la première guêpe naît au jour 49 (environ 50 dans l'étude), le nid mesure de 72 à 85 mm (24 à 152 mm, 76 en moyenne). La vie d'une ouvrière (trois semaines), le remplissage de la fente par les abeilles et la date de fondation (20 septembre, prise dans la saison de juin à novembre) sont réglés par nous.
+
+Photos regardées, jamais copiées : deux nids de La Réunion (B. Navez, 27 mai 2007, Wikimedia Commons, CC BY-SA). GBIF n'a pas pu être ouvert.
+
+Limites : on montre onze guêpes et dix-huit abeilles au plus, la page dit combien il y en a vraiment ; la roche et la branche sont ouvertes pour voir dedans ; les nids ne sont pas sur la Simulation de l'île ; pas de son. Pas encore fait : la guêpe maçonne (*Sceliphron fuscum*, relevée à La Réunion dans GBIF), les fourmis, les grillons.
 
 ## Ce que valent les chiffres
 
