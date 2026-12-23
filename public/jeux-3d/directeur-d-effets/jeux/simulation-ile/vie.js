@@ -72,7 +72,7 @@ export function creer(E, G, graine) {
   /* moyenne pondérée par le milieu : quelle part de la place est occupée */
   V.part = id => { let s = 0, w = 0; const a = n[id], k = K[id]; for (let i = 0; i < a.length; i++) { s += a[i] * k[i]; w += k[i]; } return w ? s / w : 0; };
   V.surface = id => { let s = 0; K[id].forEach(k => { if (k > .1) s += G.pas * G.pas; }); return Math.round(s); };
-  V.densite = (id, i) => n[id][i] * K[id][i]; V.secret = id => !!ESPECES[id].secret;
+  V.milieu = (id, i) => K[id][i]; V.occupe = (id, i) => n[id][i]; V.moisDe = j => Math.floor((((j % 365) + 365) % 365) / 30.42) % 12 + 1; V.densite = (id, i) => n[id][i] * K[id][i]; V.secret = id => !!ESPECES[id].secret;
   /* des points tirés selon la densité ; rien pour une espèce au lieu sensible */
   V.points = (id, nb) => { if (ESPECES[id].secret || !present(id, mois())) return []; const c = []; let s = 0; for (let i = 0; i < G.length; i++) { s += V.densite(id, i); c.push(s); } if (!s) return []; const o = [], q = hasard(77); for (let j = 0; j < nb; j++) { const t = q() * s; let a = 0, b = c.length - 1; while (a < b) { const m = (a + b) >> 1; if (c[m] < t) a = m + 1; else b = m; } o.push([G[a].x + (q() - .5) * G.pas, G[a].z + (q() - .5) * G.pas]); } return o; };
   /* les nids du jour. Chaque emplacement est tiré du milieu favorable et garde sa place ; il n'est occupé que si le milieu est assez peuplé (cyclone, lave, rats), et seulement pendant la durée d'un nid.
