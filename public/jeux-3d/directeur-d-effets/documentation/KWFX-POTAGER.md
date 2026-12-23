@@ -14,16 +14,17 @@ C'est un labo, pas un jeu : ni score, ni récompense, ni minuteur, ni voix.
 | Kour | manioc, safran péi, oignon péi, papayer, ananas Victoria |
 | Légumes lontan (lot 2) | patole, antaque, voème, cambare, conflore, gingembre |
 | Petits arbres de la kour (lot 3) | citron galet, combava, goyavier, goyave, mouroungue, caloupilé |
+| Jardin de tous les jours (lot 4) | concombre péi, haricot kilomètre, pois carré, ail péi, thym péi, citronnelle |
 
 Déjà vivantes ailleurs, donc pas refaites : letchi, vanille, géranium rosat, bananier, manguier, cocotier, badamier, palmiste, vacoa, canne, café. L'inventaire complet (`KwFX_POTAGER.INVENTAIRE`, affiché dans le labo) dit pour chaque nom s'il est ici, ailleurs ou à venir.
 
 ## Fichiers
 
-- `jeux/paille-en-queue/lib/commun/kwelafe-fx-potager.js` : le module `KwFX_POTAGER` 1.2 (calcul pur, puis rendu three.js, WebGLRenderer). Option `potager` du Cœur, qui demande `plantes`.
-- `jeux/potager-labo/potager-fiches.js` : les 36 fiches, les sources, l'inventaire.
-- `jeux/potager-labo/modeles/potager-{treille,carre,bredes,kour,lontan,arbres}.glb` : les organes, en deux finesses.
+- `jeux/paille-en-queue/lib/commun/kwelafe-fx-potager.js` : le module `KwFX_POTAGER` 1.3 (calcul pur, puis rendu three.js, WebGLRenderer). Option `potager` du Cœur, qui demande `plantes`.
+- `jeux/potager-labo/potager-fiches.js` : les 42 fiches, les sources, l'inventaire.
+- `jeux/potager-labo/modeles/potager-{treille,carre,bredes,kour,lontan,arbres,jardin}.glb` : les organes, en deux finesses.
 - `jeux/potager-labo/index.html` et `labo.js` : le labo. `vignettes.jpg` : la planche des plantes. `references.json` : les photos regardées.
-- `outils/potager-blender/` : les scripts Blender (`base.py`, `treille.py`, `carre.py`, `bredes.py`, `kour.py`, `lontan.py`, `arbres.py`), les `.blend` gardés, `planche.cjs` (photographie des organes), `vignettes.cjs`.
+- `outils/potager-blender/` : les scripts Blender (`base.py`, `treille.py`, `carre.py`, `bredes.py`, `kour.py`, `lontan.py`, `arbres.py`, `jardin.py`), les `.blend` gardés, `planche.cjs` (photographie des organes), `vignettes.cjs`.
 - Directeur d'effets : labo « Potager péi », famille « Ateliers péi », section `#potager`, cadre `potagerCadre` gelé hors écran, `KwDirecteurPotager`.
 
 ## La vie d'une plante
@@ -58,6 +59,13 @@ Nouveau dans le lot 3 (1.2), le port `arbuste` et les plantes qui vivent des ann
 - le citron galet et le combava se cueillent verts (`cueilliVert`) ; du mouroungue et du caloupilé, on cueille quelques feuilles à la fois (`cueille`) ;
 - vu de près, seules les feuilles les plus proches prennent leur forme fine (`fins`), pour ne pas alourdir l'image.
 
+Nouveau dans le lot 4 (1.3), le jardin de tous les jours :
+
+- l'ail naît d'un caïeu, la citronnelle d'un éclat de touffe, le thym d'un petit rameau feuillé (`naissance.feuilles`) ;
+- la citronnelle remplit sa touffe du centre vers le bord (`rejets.plein`) ; le thym coupé repousse sur les mêmes rameaux et refleurit au bout (`fleur.cycle`) ;
+- les gousses pendent plus ou moins droit selon la plante (`grappe.ecart`) ; sur une grappe dressée, la fleur regarde dehors (`fleur.face`) ;
+- le pois carré attend les jours courts : semé de novembre à janvier, il fleurit à l'automne. C'est la durée de sa fiche qui le donne, le module ne calcule pas la longueur du jour.
+
 ## Dans le labo
 
 Choisir une plante, faire pousser à la vitesse voulue, aller à un jour ou à une étape, ressemer (une autre graine donne une autre plante), récolter, arroser soi-même, pluie, altitude, mois du semis, vent, heure. Vues : la plante, la feuille, la fleur, le fruit (la caméra cherche l'angle où rien ne passe devant ; s'il n'y a pas de fleur ce jour-là, elle va au jour où il y en a une), sous la terre (le sol est coupé, les racines sont ramenées devant la coupe pour qu'on les voie), tout le potager (29 pieds, chacun à son âge). Pour un arbre, l'âge s'écrit en années et la vitesse compte dix fois plus. Pour le cambare, « La boule » montre les petites ignames qui mûrissent dans l'air : les feuilles s'écartent pour les laisser voir.
@@ -66,7 +74,7 @@ Adresses : `?plante=tomate&jour=60`, `?vue=terre`, `?qualite=bas|moyen|haut|cine
 
 ## Modèles
 
-Les organes sont modelés dans Blender 5.3 d'après 475 photos regardées une à une sur iNaturalist, dont 183 prises à La Réunion. Aucune photo n'est copiée, ni comme image ni comme texture. Pour la pipangaille, la calebasse, le pois du Cap, la citrouille, le lalo, le chou de Chine et l'oignon, le patole et le gingembre, aucune photo de l'île n'a été trouvée : les modèles viennent de photos d'ailleurs. Les photos rangées sous « chou de Chine » montrent des choux voisins ; ses côtes blanches viennent des descriptions.
+Les organes sont modelés dans Blender 5.3 d'après 626 photos regardées une à une sur iNaturalist, dont 189 prises à La Réunion. Aucune photo n'est copiée, ni comme image ni comme texture. Pour la pipangaille, la calebasse, le pois du Cap, la citrouille, le lalo, le chou de Chine et l'oignon, le patole et le gingembre, aucune photo de l'île n'a été trouvée : les modèles viennent de photos d'ailleurs. Les photos rangées sous « chou de Chine » montrent des choux voisins ; ses côtes blanches viennent des descriptions.
 
 ## Preuves
 
@@ -76,14 +84,15 @@ Sources de La Réunion : *Les légumes oubliés de l'île de La Réunion* (Chamb
 
 ## Limites
 
-- Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad, fluidité non mesurée. Une plante fait de 10 000 à 140 000 triangles, un arbre de 85 000 à 380 000 et jusqu'à 780 000 de près ; tout le potager environ 1,25 million.
+- Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad, fluidité non mesurée. Une plante fait de 10 000 à 140 000 triangles, un arbre de 85 000 à 380 000 et jusqu'à 780 000 de près ; tout le potager environ 1,45 million (38 pieds). Le thym porte à lui seul plus de 4 000 feuilles.
 - Ressemblance jugée à l'œil sur captures, contre les photos.
 - La durée des étapes, la ramification, le nombre de fruits, la force de la soif et le moment où la plante meurt sont en partie des repères, à faire relire par un maraîcher de l'île.
 - Lot 2 : une source dit que le cambare n'est plus cultivé dans l'île, mais on l'y photographie encore ; le « gingembre mangue » des livres péi est un curcuma, une autre plante ; l'altitude et le mois de semis des six légumes lontan sont en partie à valider. Flora of China et PROTA lus par extraits pour ces six plantes.
 - Lot 3 : les mois de floraison du combava, de la goyave, du mouroungue et du caloupilé à La Réunion n'ont pas été trouvés ; ils viennent d'ailleurs ou sont des repères, la fiche le dit. Le nombre de fruits par arbre et la hauteur selon l'âge sont des repères. Le goyavier envahit la forêt : la fiche demande de le garder dans la kour.
+- Lot 4 : très peu de photos de ces six plantes viennent de l'île, et la forme exacte du concombre, des gousses et des têtes d'ail péi est à faire valider. La fiche du concombre s'appuie sur un semencier suisse qui vend un « concombre de La Réunion ». Les mois de semis du pois carré, du thym et de la citronnelle sont des repères. Plusieurs citronnelles poussent sur l'île ; le modèle montre *Cymbopogon citratus*.
 - Pas de maladie, d'insecte ni d'oiseau. Pas d'engrais au choix (un compost moyen est compté). Le vent ne casse rien.
 - Aucun jeu branché. La kaz du fond est celle du labo des kaz, les montagnes au loin sont inventées.
 
 ## Tests
 
-`node --test tests/kwfx-potager.test.cjs` (16), `tests/potager-labo-browser.cjs` (36 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
+`node --test tests/kwfx-potager.test.cjs` (17), `tests/potager-labo-browser.cjs` (42 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
