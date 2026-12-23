@@ -1180,6 +1180,57 @@ const S = K.sauce(THREE); S.maj(dt, M.etat());                // niveau, bulles 
   </script>
 </section>
 
+<section class="band" id="imaz">
+  <h2>Imaz vivan : la gravure de Salazie se met à vivre</h2>
+  <p class="sous">En 1851, Antoine Roussin dessine le Piton des Neiges depuis la Mare à Poule-d’Eau, et Charles Merme le grave sur la pierre. Le module <code>KwFX_IMAZ</code> pose cette gravure sur le vrai relief de Salazie : la crête dessinée suit la vraie, alors le soleil, l’ombre, les nuages et les étoiles tombent au bon endroit. La mare suit les règles de l’eau et répond au doigt. Le même outil fait vivre tes propres images et fabrique une page de livre sans JavaScript. La place exacte du dessinateur reste approchée. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-im="origine">Comme en 1851</button>
+    <button class="b" type="button" data-im="brume">Matin de brume</button>
+    <button class="b" type="button" data-im="nuages">Les nuages montent</button>
+    <button class="b" type="button" data-im="averse">Averse</button>
+    <button class="b" type="button" data-im="soir">Dernier soleil</button>
+    <button class="b" type="button" data-im="nuit">Nuit étoilée</button>
+  </div>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b or" type="button" id="imCouleurs" aria-pressed="false">En couleurs</button>
+    <button class="b" type="button" id="imToi">Une autre gravure</button>
+    <button class="b" type="button" id="imSon" aria-pressed="false">Son</button>
+    <span id="imEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="imazCadre" data-src="jeux/kwfx-imaz-labo/index.html" title="Imaz vivan : la gravure de Salazie se met à vivre" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#2a241d"></iframe>
+  <p class="sous"><a href="jeux/kwfx-imaz-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-IMAZ.md">Mode d’emploi et limites</a></p>
+  <pre id="imazCode">// kwelafe-fx-imaz.js chargé (option « imaz » du Cœur) et salazie.js (la gravure posée sur le relief)
+const V = await KwFX_IMAZ.creer({ canvas, scene: KwImazSalazie, dossier: 'img/', qualite: 1 });
+V.regler({ mois: 6, heure: 17, vent: 12, brume: .2, pluie: 0, couleur: 0 });
+V.maj(dt); V.rendre();                        // dans la boucle
+V.toucher(x, y);                              // un doigt sur la mare : un rond dans l'eau
+// ton image à toi : zones = une valeur par point (0 ciel, 1 loin, 2 eau, 3 tout près)
+const scene = KwFX_IMAZ.sceneDe(image, zones, largeur, hauteur);
+// pour un livre, sans JavaScript :
+const html = KwFX_IMAZ.page({ images: [{ nom: 'Matin', src: 'matin.jpg' }, { nom: 'Soir', src: 'soir.jpg' }], alt: 'La mare' });</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('imazCadre'), et = document.getElementById('imEtat'), co = document.getElementById('imCouleurs'), to = document.getElementById('imToi'), so = document.getElementById('imSon'), fx = null, A = null, son = false, joue = false, MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwImazLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function heure(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + ('0' + m % 60).slice(-2); }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), r = e.reglages || {}; document.querySelectorAll('#imaz [data-im]').forEach(function (b) { b.classList.toggle('ok', b.dataset.im === e.moment); });
+      co.textContent = r.couleur > .5 ? 'Encre et papier' : 'En couleurs'; co.setAttribute('aria-pressed', r.couleur > .5); to.textContent = e.image === 'toi' ? 'La gravure de la mare' : 'Une autre gravure';
+      et.textContent = !e.reglages ? 'Rendu coupé sur cet appareil' : heure(r.heure) + ', ' + MOIS[r.mois - 1] + (r.pluie > .05 ? ' · il pleut' : r.brume > .2 ? ' · brume' : '');
+    }
+    document.querySelectorAll('#imaz [data-im]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.moment(b.dataset.im); dire(); }); });
+    co.addEventListener('click', function () { var L = labo(); if (L) L.regler({ couleur: L.etat().reglages.couleur > .5 ? 0 : 1 }); dire(); });
+    to.addEventListener('click', function () { var L = labo(); if (!L) return; if (L.etat().image === 'toi') L.gravure(); else L.exemple().then(L.vivre).then(dire); dire(); });
+    /* le son : l'ambiance « forêt des Hauts » de la table de mixage (KwFX_AMBIANCE), avec l'heure, la pluie et le vent du labo */
+    function taire() { if (A && joue) { A.arreter(.6); joue = false; } }
+    so.addEventListener('click', function () { son = !son; so.setAttribute('aria-pressed', son); so.classList.toggle('ok', son); if (son && !fx && window.KwFX && window.KwFX_AMBIANCE) { fx = KwFX.init({ conteneur: document.getElementById('imaz'), theme: 'reunion', public: 'enfant', sons: true, bloquerPropagation: false }); A = KwFX_AMBIANCE.creer({ lecteur: KwFX_AMBIANCE.lecteurFx(fx), lieu: 'foret', volume: .55 }); } if (!son) taire(); });
+    var av = Date.now(); setInterval(function () { var n = Date.now(), dt = Math.min(1.5, (n - av) / 1000), s = document.getElementById('imaz'); av = n; if (!s || !s.offsetParent) { taire(); return; } var L = labo(); if (!L) return; dire(); if (son && A) { var r = L.etat().reglages; if (!r) return; A.regler({ heure: r.heure, vent: Math.min(1, r.vent / 60), pluie: r.pluie }); if (!joue) { A.lancer(); joue = true; } A.maj(dt); } }, 500);
+    window.KwDirecteurImaz = { labo: labo, dire: dire, son: function () { return joue; } };
+  })();
+  </script>
+</section>
+
 <section class="band" id="illustration">
   <h2>Illustrations vivantes : touche l'image, elle s'anime</h2>
   <p class="note" style="margin:0 0 10px">On pose des zones sur une illustration qui existe déjà. Chaque zone découpe son propre morceau de l'image : ce sont les persiennes peintes qui pivotent en 3D sur leurs gonds, la porte peinte qui s'ouvre vers l'intérieur, le cocotier peint qui se balance. Derrière, la pièce sombre ou éclairée apparaît. Le feu éteint s'allume avec la vraie flamme de KwFX (braises, fumée, crépitement), le fanal éclaire le mur. Toucher encore referme, éteint, arrête. Le même HTML marche sans JavaScript dans les EPUB (cases à cocher et CSS).</p>
@@ -1759,6 +1810,10 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
     <button class="b" data-p3="fp:fleur-jaune">Fleur jaune</button><button class="b" data-p3="fp:ambaville">Ambaville</button><button class="b" data-p3="fp:mahot-rouge">Mahot rouge</button><button class="b" data-p3="fp:petit-tamarin">Petit tamarin des Hauts</button><button class="b" data-p3="fp:petit-rempart">Petit bois de rempart</button><button class="b" data-p3="fp:losto-cafe">Losto café</button><button class="b" data-p3="fp:calanthe">Calanthe</button><button class="b" data-p3="fp:longose-jaune">Longose jaune</button>
     <button class="b" data-p3="fp:bois-corail">Bois de corail</button><button class="b" data-p3="fp:laurent-martin">Bois de Laurent Martin</button><button class="b" data-p3="fp:quinquina-pays">Quinquina pays</button><button class="b" data-p3="fp:mahot-blanc">Mahot blanc</button><button class="b" data-p3="fp:petit-mahot">Petit mahot</button><button class="b" data-p3="fp:joli-coeur">Joli cœur</button><button class="b" data-p3="fp:change-ecorce">Change écorce</button>
   </div>
+  <p class="sous" style="margin:8px 0 4px"><b>Fleurs des Hauts et des sommets</b> : de la forêt mouillée à la lave du volcan. Certaines feuilles ne font que 3 mm : approche-toi.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" data-p3="fp:branle-vert">Branle vert</button><button class="b" data-p3="fp:branle-blanc">Branle blanc</button><button class="b" data-p3="fp:petite-ambaville">Petite ambaville</button><button class="b" data-p3="fp:velours-blanc">Velours blanc</button><button class="b" data-p3="fp:thym-marron">Thym marron</button><button class="b" data-p3="fp:ananas-marron">Ananas marron</button><button class="b" data-p3="fp:paille-sabre">Paille sabre</button>
+  </div>
   <p class="sous" style="margin:8px 0 4px"><b>Fleurs du littoral</b> : du sable du lagon à la roche noire battue par les embruns. Quatre sont rares ou protégées : on les regarde, on n'y touche pas.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b" data-p3="fp:patate-durand">Patate à Durand</button><button class="b" data-p3="fp:manioc-marron">Manioc marron</button><button class="b" data-p3="fp:veloutier">Veloutier</button><button class="b" data-p3="fp:saliette">Saliette</button><button class="b" data-p3="fp:lysimaque">Lysimaque</button><button class="b" data-p3="fp:lavangere">Lavangère</button><button class="b" data-p3="fp:collierpope">Collier pope jaune</button>
@@ -1791,7 +1846,7 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
   <h2>Bestiaire de La Réunion : les animaux</h2>
   <p class="sous">Des animaux qui vivent à La Réunion, modelés dans Blender. Chacun a sa faim, sa fatigue, sa peur et sa curiosité : il chasse, se pose, dort, et réagit à l’heure, à la pluie et à toi. Touche un geste pour le lui demander. Chaque valeur de la fiche porte sa source, ou « repère » si elle reste à valider.</p>
   <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-an="papangue">Papangue</button><button class="b" type="button" data-an="endormi">Endormi</button><button class="b" type="button" data-an="tortue-verte">Tortue verte</button><button class="b" type="button" data-an="tectec">Tec-tec</button><button class="b" type="button" data-an="vierge">Zoizo la vierge</button><button class="b" type="button" data-an="paille-en-queue">Paille-en-queue</button><button class="b" type="button" data-an="petrel-barau">Pétrel de Barau</button><button class="b" type="button" data-an="poule-d-eau">Poule d’eau</button><button class="b" type="button" data-an="lezard-bourbon">Lézard vert de Bourbon</button><button class="b" type="button" data-an="petit-molosse">Petit molosse</button><button class="b" type="button" data-an="roussette-noire">Roussette noire</button><button class="b" type="button" data-an="tangue">Tangue</button><button class="b" type="button" data-an="rat">Rat</button><button class="b" type="button" data-an="souris">Souris</button><button class="b" type="button" data-an="chat">Chat haret</button><button class="b" type="button" data-an="baleine-a-bosse">Baleine à bosse</button><button class="b" type="button" data-an="dauphin-long-bec">Dauphin long bec</button><button class="b" type="button" data-an="grand-dauphin">Grand dauphin</button><button class="b" type="button" data-an="tortue-imbriquee">Tortue imbriquée</button><button class="b" type="button" data-an="bichique">Bichique</button><button class="b" type="button" data-an="anguille-marbree">Anguille marbrée</button><button class="b" type="button" data-an="chevrette">Chevrette</button>
+    <button class="b ok" type="button" data-an="papangue">Papangue</button><button class="b" type="button" data-an="endormi">Endormi</button><button class="b" type="button" data-an="tortue-verte">Tortue verte</button><button class="b" type="button" data-an="tectec">Tec-tec</button><button class="b" type="button" data-an="vierge">Zoizo la vierge</button><button class="b" type="button" data-an="paille-en-queue">Paille-en-queue</button><button class="b" type="button" data-an="petrel-barau">Pétrel de Barau</button><button class="b" type="button" data-an="poule-d-eau">Poule d’eau</button><button class="b" type="button" data-an="lezard-bourbon">Lézard vert de Bourbon</button><button class="b" type="button" data-an="petit-molosse">Petit molosse</button><button class="b" type="button" data-an="roussette-noire">Roussette noire</button><button class="b" type="button" data-an="tangue">Tangue</button><button class="b" type="button" data-an="rat">Rat</button><button class="b" type="button" data-an="souris">Souris</button><button class="b" type="button" data-an="chat">Chat haret</button><button class="b" type="button" data-an="baleine-a-bosse">Baleine à bosse</button><button class="b" type="button" data-an="dauphin-long-bec">Dauphin long bec</button><button class="b" type="button" data-an="grand-dauphin">Grand dauphin</button><button class="b" type="button" data-an="tortue-imbriquee">Tortue imbriquée</button><button class="b" type="button" data-an="bichique">Bichique</button><button class="b" type="button" data-an="anguille-marbree">Anguille marbrée</button><button class="b" type="button" data-an="chevrette">Chevrette</button><button class="b" type="button" data-an="requin-bouledogue">Requin bouledogue</button><button class="b" type="button" data-an="requin-tigre">Requin tigre</button><button class="b" type="button" data-an="requin-marteau">Requin marteau</button><button class="b" type="button" data-an="requin-corail">Requin corail</button><button class="b" type="button" data-an="raie-aigle">Raie aigle</button><button class="b" type="button" data-an="raie-pastenague">Raie pastenague</button><button class="b" type="button" data-an="raie-manta">Raie manta</button><button class="b" type="button" data-an="babouk">Babouk</button><button class="b" type="button" data-an="bibe-rouge">Bibe rouge</button><button class="b" type="button" data-an="cerf-volant">Araignée cerf-volant</button><button class="b" type="button" data-an="bibe-verte">Bibe verte</button><button class="b" type="button" data-an="gobemouche">Gobemouche gris</button>
     <button class="b or" id="anSilhouette" type="button">Qui est-ce ? (silhouette)</button>
   </div>
   <iframe id="animauxCadre" data-src="jeux/bestiaire-reunion/index.html" title="Bestiaire de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12302f"></iframe>
@@ -13799,7 +13854,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre', 'kannCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

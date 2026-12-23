@@ -402,7 +402,7 @@
         // poulailler et poules
         { var gpo = new T.Group(); gpo.position.set(kx, 0, kz - 2.9); [-.45, .45].forEach(function (sx) { [-.3, .3].forEach(function (sz) { box(.06, .4, .06, sx, .2, sz, woodC, gpo); }); }); box(1.1, .6, .8, 0, .7, 0, M(P.wc), gpo); var rf = box(1.3, .06, 1.05, 0, 1.08, 0, roofMat(P), gpo); rf.rotation.z = .12; box(.35, .4, .04, .1, .65, .41, M('#2a1f18'), gpo); var rp = box(.3, .04, .5, .1, .12, .65, woodC, gpo); rp.rotation.x = .45; root.add(gpo); }
         var hen = function (x, z, ry, c, ph) {
-          var g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; var b = sh1(new T.Mesh(new T.SphereGeometry(.17, 10, 8), M(c))); b.scale.set(1.2, .9, .9); b.position.y = .3; g.add(b);
+          var g = new T.Group(); g.name = 'anim_poule_' + (root.userData.poules = (root.userData.poules == null ? -1 : root.userData.poules) + 1); g.position.set(x, 0, z); g.rotation.y = ry; var b = sh1(new T.Mesh(new T.SphereGeometry(.17, 10, 8), M(c))); b.scale.set(1.2, .9, .9); b.position.y = .3; g.add(b);
           var tl = sh1(new T.Mesh(new T.ConeGeometry(.1, .25, 6), M(c))); tl.rotation.z = 1.1; tl.position.set(-.2, .4, 0); g.add(tl);
           var nk = new T.Group(); nk.position.set(.14, .36, 0); var nc = sh1(new T.Mesh(new T.CylinderGeometry(.045, .06, .2, 6), M(c))); nc.position.y = .08; nk.add(nc); var hd = sh1(new T.Mesh(new T.SphereGeometry(.065, 8, 6), M(c))); hd.position.set(.03, .2, 0); nk.add(hd);
           box(.07, .05, .025, .03, .27, 0, M('#d8352f'), nk); var bk = sh1(new T.Mesh(new T.ConeGeometry(.02, .07, 5), M('#f2a516'))); bk.rotation.z = -Math.PI / 2; bk.position.set(.1, .2, 0); nk.add(bk); g.add(nk);
@@ -440,7 +440,7 @@
             if (P.tod > 0) { var pl = new T.PointLight(0xffb060, P.tod == 2 ? 22 : 12, 12, 2); pl.position.set(lx, ly, lz); root.add(pl); } }
         } else chair(-Math.min(W * .3, 1.9), y0, D / 2 + 1.0);
         // paille-en-queue qui plane au-dessus de la kaz
-        { var pv2 = new T.Group(), bird = new T.Group(), wm = M('#ffffff'); pv2.add(bird); bird.scale.setScalar(1.3);
+        { var pv2 = new T.Group(), bird = new T.Group(), wm = M('#ffffff'); pv2.name = 'anim_oiseau'; pv2.add(bird); bird.scale.setScalar(1.3);
           var bd = sh1(new T.Mesh(new T.SphereGeometry(.2, 10, 8), wm)); bd.scale.set(2, .65, .65); bird.add(bd); var hd3 = sh1(new T.Mesh(new T.SphereGeometry(.1, 8, 6), wm)); hd3.position.set(.36, .03, 0); bird.add(hd3);
           var bk2 = sh1(new T.Mesh(new T.ConeGeometry(.03, .14, 6), M('#f2a516'))); bk2.rotation.z = -Math.PI / 2; bk2.position.set(.5, .02, 0); bird.add(bk2);
           [-.012, .012].forEach(function (z) { box(1.4, .012, .02, -1.1, .02, z, wm, bird); });
@@ -448,7 +448,7 @@
           root.add(pv2); var RR = Math.max(W, D) + 4; AN.push(function (t) { var a = t * .22; pv2.position.set(Math.cos(a) * RR, 10.5 + Math.sin(t * .4) * .8, Math.sin(a) * RR); pv2.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); bird.rotation.x = -.2; wg.forEach(function (q) { q[0].rotation.x = q[1] * Math.sin(t * 5) * .45; }); }); }
         // papillons
         for (var ip = 0; ip < 3; ip++) (function (i) {
-          var g = new T.Group(), c = ['#f28c1e', '#f7d117', '#ffffff'][i], wl = []; [-1, 1].forEach(function (s) { var w = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(.16, .14), new T.MeshStandardMaterial({ color: c, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.z = s * .07; w.add(m); g.add(w); wl.push([w, s]); }); root.add(g);
+          var g = new T.Group(), c = ['#f28c1e', '#f7d117', '#ffffff'][i], wl = []; [-1, 1].forEach(function (s) { var w = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(.16, .14), new T.MeshStandardMaterial({ color: c, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.z = s * .07; w.add(m); g.add(w); wl.push([w, s]); }); g.name = 'anim_papillon_' + i; root.add(g);
           AN.push(function (t) { var a = t * (.6 + i * .15) + i * 2; g.position.set(Math.sin(a) * 2.2 + (i - 1) * 1.6, 1.1 + Math.sin(a * 2.3) * .35, D / 2 + vd2 + 3 + Math.cos(a * .8) * 1.5); g.rotation.y = a; wl.forEach(function (q) { q[0].rotation.x = q[1] * Math.sin(t * 14 + i) * .9; }); });
         })(ip);
       }
