@@ -1,14 +1,15 @@
 # KwFX Voirie : les vraies routes de La Réunion (23 décembre 2026)
 
 Demande de KWélafé : un labo « Voirie péi » qui reproduit les vraies routes de l'île à partir de données mesurées. Un atelier, pas un jeu : ni score, ni niveaux, ni récompenses.
-Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.3), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.6), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
 
 ## Où on en est
 | Étape | État |
 |---|---|
 | 1. Inventaire et sources | fait |
 | 2. Zone pilote du Barachois (500 m) | boulevard, rues qui débouchent et parkings (lot 2), trottoirs, voie partagée et piste (lot 3), façades et palmiers (lot 4), arbres et vacoas, sources vendables (lot 5) ; **pas encore complète** : voir « Ce qui manque » |
-| 3 à 6 (rond-point, parking, piste cyclable, Tamarins, Cilaos, Hauts, communes) | pas commencées |
+| 3. Rond-point, parking et piste cyclable : boulevard Jean Jaurès, Saint-Denis | lot 1 fait (sol, marquages, piste, 34 places, murs, mâts, panneaux) ; façades et arbres à faire |
+| 4 à 6 (Tamarins, Cilaos, Hauts, communes) | pas commencées |
 
 ## Inventaire de l'existant (23 décembre 2026)
 | Élément | Où | État avant ce labo |
@@ -143,7 +144,24 @@ Fabrication, après `palmiers.py` : `houppiers.py`, `arbres.py` (relevé `barach
 **Ce qui n'est pas dessiné, exprès.** Aucune fissure n'a été vue sur le boulevard de s = 260 à 625 m. Les avaloirs que le laser laisse deviner, les palissades de chantier et les objets sur lesquels les photos ne s'accordent pas restent dans « à relever ». Profils des grilles, tampons et lanternes : niveau C.
 Fabrication, sur la zone du lot 5 : `batiments.py`, `finitions.py` (relevé `barachois_finitions.py`), puis `outils/voirie-blender/facades.py`, `clotures.py` et `mobilier.py` (`.blend` gardés, `clotures.glb`).
 
-## Ce qui manque pour dire « zone finie »
+## Étape 3, lot 1 : le rond-point du boulevard Jean Jaurès (23 décembre 2026)
+Choix : les trois objets demandés (rond-point, parking, piste cyclable) y sont côte à côte, avec un laser dense, une orthophoto à 10 cm et des photos libres de 2026. `?zone=jaures`, bouton « Choisir une zone ».
+| Ce qui est mesuré | Résultat | Seuil | Tenu |
+|---|---|---|---|
+| Anneau (cercle ajusté au laser) | rayon 20,42 m, résidu 5 cm | | |
+| Altitude chaussée et parking, 6 294 points gardés à part | médiane 2,1 cm, 95 % sous 6,6 cm | 10 et 20 cm | oui |
+| Altitude trottoirs, 1 759 points | médiane 2,3 cm, 95 % sous 9,0 cm, maximum 61 cm | 10 et 20 cm | oui |
+| Altitude pelouses, 2 429 points | médiane 1,8 cm, 95 % sous 7,3 cm | 10 et 20 cm | oui |
+| Bords relus à l'aveugle sur l'orthophoto | 14 bords lisibles sur 20 tirés : médiane 30 cm, 7 sous 30 cm, maximum 1,62 m | 30 cm | **la moitié seulement** |
+| Panneaux | ± 1,5 m | 50 cm | **non** |
+Une partie des lectures à l'aveugle a pu suivre une ligne peinte ou l'arrière du trottoir au lieu de la bordure ; les bords n'ont pas été retouchés d'après cette lecture. Confiance : 33 fiches A, 94 B, aucune C seule ; bordures mesurées sur 49 % de leur longueur, le reste est prolongé.
+4 369 m² de chaussée, 1 058 m² de parking, 34 places, 189 m² d'enrobé ocre, 85 m² refaits depuis le vol laser (arrêts de bus, altitude prolongée, niveau C).
+**Murs** (`jaures_murs.py`, pièces Blender `outils/voirie-blender/murs_jaures.py`) : grand mur de moellons à huit paliers avec sa grille de 1,75 m ; le long du parking, muret de pierre, bande plantée, panneaux de béton à cinq paliers, poteaux tous les 4,4 m, quatre piliers à tête ronde et l'arche du passage piéton ; mur sud-est de panneaux clairs. Laissés de côté : la sculpture, les reliefs, les textes et images peints (œuvres), le bâtiment masqué par l'IGN et son parking.
+**Fabriquer** : `jaures_caler.py` (tirets), `jaures.py` (zone), `murs_jaures.py` et `mobilier_jaures.py` (Blender). Données hors dépôt, `VOIRIE_DONNEES`. Bords à l'aveugle : `extraction/aveugle_jaures.py`.
+**Place** : cette zone (environ 3,5 Mo) ne part pas dans l'artefact du Directeur, presque plein ; elle est dans l'artefact « Voirie péi », dans Studio et sur le site. Le Directeur le dit quand on la choisit.
+Tests : `tests/kwfx-voirie-jaures.test.cjs`, `tests/voirie-jaures-browser.cjs`.
+
+## Ce qui manque pour dire « zone finie » (Barachois)
 Ce qui se relève depuis des sources libres est fait. Le reste demande d'aller sur place ou d'autres photos :
 - Potelets et mâts à plus de 1 m près ; un mât gris de la rue Juliette Dodu, devant la longue maison, vu sur photo mais pas encore placé.
 - Pieds de 660 arbres et de 81 palmiers, espèces à confirmer par un botaniste.
@@ -177,3 +195,6 @@ A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une
 - `Z.trottoir(x, z)` dit sur quel trottoir ou quel bord planté on est.
 
 Tests : `tests/kwfx-voirie.test.cjs` (33), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
+- Ne pas lisser le dessus d'un mur : un filtre a transformé une arche, des paliers et des piliers en une colline de pierre. Tracer d'abord le profil des points, puis regarder une photo.
+- Au pied d'un mur, un point de trottoir prend l'altitude du trottoir, pas celle de la paroi ; contrôler l'altitude la plus basse et la plus haute de la zone, un seul point à zéro fausse tout le reste.
+- Une ligne de 4 à 5 points par poteau suffit à trouver le pas d'un mur : chercher les surhauteurs de 15 à 35 cm.
