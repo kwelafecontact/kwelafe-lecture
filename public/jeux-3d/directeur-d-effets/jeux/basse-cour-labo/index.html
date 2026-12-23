@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La basse-cour de La Réunion</title>
+<style>
+:root{--terre:#2d1d14;--brique:#a5452a;--paille:#f6efdf;--clair:#fffaf0;--ligne:#dccfb4;--encre:#2b2018;--doux:#6f5d4c;--or:#c98a1d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--terre);color:var(--encre);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 388px}
+#vue{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--terre)}
+#vue canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#titre{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));right:20px;pointer-events:none;color:#fff;text-shadow:0 1px 12px #000b}
+#titre b{display:block;font-size:34px;line-height:1.05;letter-spacing:-.4px}#titre span{display:block;font-size:15px;margin-top:3px}
+#barre{position:absolute;left:max(16px,env(safe-area-inset-left));right:16px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+#barre button{pointer-events:auto;border:0;border-radius:10px;background:#2d1d14d9;color:#fff;min-height:44px;padding:9px 15px;font-size:14.5px;cursor:pointer}
+#barre button.on{background:var(--brique)}#barre button:focus-visible,.c:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+#attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--terre);color:#f3e7d2;font-size:16px;text-align:center;padding:20px}#attente[hidden]{display:none}
+aside{background:var(--paille);overflow:auto;padding:16px 18px calc(24px + env(safe-area-inset-bottom));min-height:0;overscroll-behavior:contain}
+h2{font-size:16px;margin:22px 0 9px;color:var(--brique)}h2:first-child{margin-top:0}h3{font-size:13px;font-weight:600;color:var(--doux);margin:11px 0 6px}
+.rang{display:flex;flex-wrap:wrap;gap:8px}.gestes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c{border:1px solid var(--ligne);background:var(--clair);border-radius:9px;padding:9px 13px;min-height:44px;cursor:pointer;font-size:14px;line-height:1.2;text-align:left}
+.c.on{background:var(--brique);border-color:var(--brique);color:#fff}.c.grand{flex:1;text-align:center;font-weight:600}.gestes .propre{border-color:var(--or);border-width:2px;padding:8px 12px}
+p{margin:7px 0;font-size:14px;line-height:1.5}.petit{font-size:13px;color:var(--doux)}
+label.curseur{display:block;font-size:14px;margin:12px 0 2px}label.curseur output{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--brique);height:44px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 0;vertical-align:top;border-bottom:1px solid var(--ligne)}td:first-child{width:46%;color:var(--doux);padding-right:10px}td:last-child{font-variant-numeric:tabular-nums}td small{display:block;color:var(--doux);font-size:12.5px;line-height:1.4;margin-top:2px}
+.p{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;background:#dcebd6;color:#22502a}.p.repere{background:#fbe5bd;color:#6f4500}.p.calcul{background:#d9e6f2;color:#1d4568}
+details{margin-top:22px;font-size:14px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--brique);cursor:pointer}summary::before{content:'+';width:20px;font-size:18px}details[open] summary::before{content:'–'}details ul{margin:6px 0;padding-left:18px;line-height:1.55;font-size:13px}
+footer{margin-top:20px;font-size:13px;color:var(--doux);line-height:1.5}a{color:var(--brique);font-weight:600}
+.kour .seul{display:none}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:56% minmax(0,1fr)}#titre b{font-size:26px}#titre span{font-size:13.5px}#barre button{padding:9px 12px;font-size:14px}aside{padding:14px 14px 26px}}
+@media (max-height:480px) and (min-width:600px){.app{grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:none}#titre b{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div id="vue">
+  <div id="titre"><b id="n1"></b><span id="n2"></span></div>
+  <div id="barre"><button id="grains">Jeter du maïs</button><button id="visite">Approcher</button><button id="son">Écouter la kour</button></div>
+  <div id="attente">La kour se prépare…</div>
+ </div>
+ <aside>
+  <h2>Les bêtes de la kour</h2>
+  <div id="especes"></div>
+  <div class="seul">
+   <div class="rang" id="variantes" style="margin-top:10px"></div>
+   <p id="intro"></p>
+   <h2>Ses gestes</h2>
+   <div class="gestes" id="gestes"></div>
+   <p class="petit" id="geste-src"></p>
+   <div class="rang"><button class="c" id="libre">Laisser vivre</button></div>
+  </div>
+  <h2>Regarder</h2>
+  <div class="rang seul" id="plans"><button class="c on" data-p="corps">Entière</button><button class="c" data-p="tete">La tête</button><button class="c" data-p="pattes">Les pattes</button><button class="c" id="os">Le squelette</button></div>
+  <div class="rang" id="temps" style="margin-top:8px"><button class="c on" data-t="1">Vitesse vraie</button><button class="c" data-t="0.25">Ralenti</button><button class="c" data-t="0">Arrêt</button></div>
+  <label class="curseur" for="heure">Heure <output id="heure-v"></output></label><input type="range" id="heure" min="5" max="20" step="0.25" value="9">
+  <p class="petit">La nuit, les poules montent sur la plus haute barre et les petits se glissent sous leur mère.</p>
+  <div class="seul">
+   <div id="pas-bloc">
+    <h2>Le calcul, en direct</h2>
+    <table>
+     <tr><td>Vitesse</td><td id="c-v">–</td></tr>
+     <tr><td>Vitesse relative<small>v / √(g × hanche)</small></td><td id="c-fr">–</td></tr>
+     <tr><td>Longueur de foulée</td><td id="c-s">–</td></tr>
+     <tr><td>Pas par seconde</td><td id="c-p">–</td></tr>
+     <tr><td>Part du temps au sol</td><td id="c-a">–</td></tr>
+     <tr><td>Balancement de côté</td><td id="c-b">–</td></tr>
+     <tr><td>Corps penché de</td><td id="c-t">–</td></tr>
+     <tr><td>Glissement du pied posé</td><td id="c-g">–</td></tr>
+     <tr><td>Écart entre le bec et le grain</td><td id="c-c">–</td></tr>
+    </table>
+    <p class="petit">La foulée, la durée du pas et l'appui viennent de la masse et de la hauteur de hanche, d'après 21 espèces d'oiseaux mesurées. Rien n'est enregistré à l'avance, rien n'est tiré au sort.</p>
+   </div>
+   <h2>Ses mesures</h2>
+   <table id="mesures"></table>
+  </div>
+  <details><summary>Photos observées</summary><p class="petit">Regardées pour les formes et les couleurs. Aucune n'est copiée ni utilisée comme texture.</p><ul id="credits"></ul></details>
+  <footer>Chaque valeur est une <span class="p">source</span> publiée, un <span class="p calcul">calcul</span> ou un <span class="p repere">repère</span> à faire valider. Labo du Directeur d'effets KwFX, version 1.0 non stable, non testé sur iPhone ni iPad. <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
+ </aside>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js"></script>
+<script src="anatomie.js"></script>
+<script src="fiches.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

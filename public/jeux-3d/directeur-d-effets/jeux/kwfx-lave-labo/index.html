@@ -28,7 +28,9 @@
   #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #15100e; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
   #repere { font-size: 12.5px; color: #a8958a; margin: 6px 0 10px; }
   pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0d0a09; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
-  a { color: var(--braise); }
+  a { color: var(--braise); } [hidden] { display: none !important; }
+  .note { font-size: 12.5px; color: #a8958a; margin: 8px 0 0; } #legende { font-size: 13px; color: var(--doux); margin: 0 0 8px; } #legende i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin: 0 6px 0 2px; vertical-align: -1px; } #legende i + i, #legende i:nth-of-type(2) { margin-left: 12px; }
+  #ditTunnel { padding: 10px 12px; border-radius: 11px; background: #15100e; border: 1px solid var(--trait); font-size: 14px; } #ditTunnel b { display: block; color: var(--braise); margin-bottom: 3px; }
   @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
 </style>
 </head>
@@ -45,7 +47,24 @@
       <button type="button" data-sc="nuit">Nuit rouge</button>
       <button type="button" data-sc="pluie">Sous la pluie</button>
       <button type="button" data-sc="fige">Après l'éruption</button>
+      <button type="button" data-sc="tunnels">Tunnels de lave</button>
+      <button type="button" id="bTunnel">Entrer dans un tunnel</button>
     </div>
+    <div id="pTunnel" hidden>
+      <p class="intro">Une coupe de tunnel. Fais avancer le temps : le chenal se couvre d'un toit, la lave passe dessous, puis s'en va.</p>
+      <div class="reg"><label for="age">Âge</label><input id="age" type="range" min="0" max="1" step="0.005" value="0"><output id="vAge"></output></div>
+      <div class="grille" id="ages"></div>
+      <div class="grille">
+        <button type="button" data-vt="coupe" aria-pressed="true">En coupe</button>
+        <button type="button" data-vt="dedans">Dedans</button>
+        <button type="button" data-vt="regard">Sous le regard</button>
+        <button type="button" id="bJouer">Laisser faire</button>
+        <button type="button" id="bRetour" style="grid-column: 1 / 3">Retour au volcan</button>
+      </div>
+      <div id="ditTunnel" aria-live="polite"></div>
+      <p class="note">Mesures : tunnel du Brûlé des Citrons Galets, à Saint-Philippe : 1,5 m de haut en moyenne, jusqu'à 4 m de diamètre (L. Michon, Université de La Réunion). Largeur des marches, longueur des gouttes et épaisseur du toit : repères. On n'entre jamais seul dans un vrai tunnel : il faut un guide, un casque et une météo sans pluie.</p>
+    </div>
+    <div id="pVolcan">
     <div class="reg"><label for="debit">Débit</label><input id="debit" type="range" min="0" max="150" step="5" value="45"><output id="vDebit"></output></div>
     <div class="reg"><label for="fluidite">Fluidité</label><input id="fluidite" type="range" min="0.3" max="1" step="0.05" value="0.7"><output id="vFluidite"></output></div>
     <div class="reg"><label for="pluie">Pluie</label><input id="pluie" type="range" min="0" max="1" step="0.05" value="0"><output id="vPluie"></output></div>
@@ -60,11 +79,15 @@
       <button type="button" id="bCopier">Copier le code</button>
     </div>
     <label class="coche"><input type="checkbox" id="panache" checked> Panache de gaz et de cendres</label>
+    <label class="coche"><input type="checkbox" id="tunnels"> La croûte peut devenir un toit (tunnels)</label>
+    <label class="coche"><input type="checkbox" id="sousToit"> Voir sous le toit (couleurs codées)</label>
+    <div id="legende" hidden><i style="background:#ff8a2a"></i>la lave passe dessous <i style="background:#4aa3e8"></i>tunnel vide</div>
     <label class="coche"><input type="checkbox" id="vitre"> Vitre de l'écran : cendre, chaleur, pluie</label>
     <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
     <div id="etat">Chargement du relief…</div>
     <p id="repere">Repères seulement : débits, vitesses et refroidissement ne sont calés sur aucune éruption réelle. Ce n'est pas un outil de prévision. En cas d'éruption, seules les consignes de la préfecture et de l'Observatoire volcanologique comptent.</p>
     <pre id="code"></pre>
+    </div>
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
@@ -86,7 +109,8 @@ const SC = {
   mer:      { x: 292, y: 158, fissure: { dx: 0.3, dy: 1, n: 4 }, debit: 110, fluidite: 0.85, pluie: 0, heure: 17.3, temps: 120, vue: 'ensemble', avance: 22 },
   nuit:     { x: 196, y: 132, fissure: { dx: 0.6, dy: 1, n: 5 }, debit: 70, fluidite: 0.75, pluie: 0, heure: 20.5, temps: 90, vue: 'ensemble', avance: 16 },
   pluie:    { x: 182, y: 164, fissure: { dx: 0.5, dy: 1, n: 5 }, debit: 50, fluidite: 0.7, pluie: 0.8, heure: 14.5, temps: 90, vue: 'ensemble', avance: 12, vitre: true },
-  fige:     { x: 180, y: 146, fissure: { dx: 0.5, dy: 1, n: 6 }, debit: 60, fluidite: 0.75, pluie: 0, heure: 9.5, temps: 120, vue: 'front', recul: 2.1, avance: 18, arret: 30 }
+  fige:     { x: 180, y: 146, fissure: { dx: 0.5, dy: 1, n: 6 }, debit: 60, fluidite: 0.75, pluie: 0, heure: 9.5, temps: 120, vue: 'front', recul: 2.1, avance: 18, arret: 30 },
+  tunnels:  { x: 236, y: 206, fissure: { dx: 0.5, dy: 1, n: 3 }, debit: 14, fluidite: 1, pluie: 0, heure: 16.75, temps: 240, vue: 'coulee', avance: 150, tunnels: true, sousToit: true }
 };
 let T3, r3, sc, cam, ctrl, R = null, LV = null, V = null, der = 0, lampeCiel = null, lampeSoleil = null;
 const RL = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE), S = KwFX_LAVE.simulation({ relief: RL });
@@ -108,13 +132,13 @@ function lumiere() {
   if (LV) { if (jour > 0.02) LV.soleil(s.direction, s.couleur, 2.9 * s.intensite * couvert); else LV.soleil([-0.45, 0.62, 0.5], [0.55, 0.66, 0.95], 0.16);   /* clair de lune : repère */
   const c = [0.3 * jour + 0.02, 0.4 * jour + 0.028, 0.56 * jour + 0.05].map(v => v * (0.75 + 0.25 * couvert));
   LV.ambiance(c, [0.1 * jour + 0.004, 0.085 * jour + 0.004, 0.07 * jour + 0.004]);
-  LV.regler({ gain: (R ? 2.6 : 1) * (1 + 2.2 * (1 - jour)), nuit: 1 - jour, lueur: 0.55 + 0.75 * (1 - jour), mouille: pl, panache: $('panache').checked ? 1 : 0, fumee: [0.5 * jour + 0.05, 0.48 * jour + 0.05, 0.46 * jour + 0.055] }); }
+  LV.regler({ sousToit: $('sousToit').checked ? 1 : 0, gain: (R ? 2.6 : 1) * (1 + 2.2 * (1 - jour)), nuit: 1 - jour, lueur: 0.55 + 0.75 * (1 - jour), mouille: pl, panache: $('panache').checked ? 1 : 0, fumee: [0.5 * jour + 0.05, 0.48 * jour + 0.05, 0.46 * jour + 0.055] }); }
   if (R) R.regler({ heure: h, nuages: 0.25 + 0.7 * pl });
   else { sc.background.setRGB(0.32 * jour + 0.01, 0.5 * jour + 0.014, 0.74 * jour + 0.03); if (sc.fog) sc.fog.color.copy(sc.background); lampeSoleil.intensity = 2.6 * s.intensite; lampeSoleil.position.set(s.direction[0] * 300, s.direction[1] * 300, s.direction[2] * 300); lampeCiel.intensity = 0.2 + 1.1 * jour; }
 }
 function regler(q) {
   if (q) REG.forEach(k => { if (q[k] != null) $(k).value = q[k]; });
-  S.debit(lire('debit')); S.regler({ fluidite: lire('fluidite'), pluie: lire('pluie') }); if (LV) lumiere(); ecrire(); code(); vitre();
+  S.debit(lire('debit')); S.regler({ fluidite: lire('fluidite'), pluie: lire('pluie'), tunnels: $('tunnels').checked ? 1 : 0, epMin: $('tunnels').checked ? 0.4 : 1 }); $('legende').hidden = !$('sousToit').checked; if (LV) lumiere(); ecrire(); code(); vitre();
 }
 function front() { const C = S.champs, b = S.etat().boite, b0 = S.bouches()[0] || E.bouche; if (b[1] < 0 || !b0) return null; let m = -1, fx = b0.x, fy = b0.y; for (let y = b[2]; y <= b[3]; y++) for (let x = b[0]; x <= b[1]; x++) { const i = y * RL.l + x; if (C.ep[i] > 0.4) { const d = Math.hypot(x - b0.x, y - b0.y); if (d > m) { m = d; fx = x; fy = y; } } } return { x: fx, y: fy }; }
 function vue(n, recul) {
@@ -123,12 +147,14 @@ function vue(n, recul) {
   const b = S.bouches()[0] || E.bouche || { x: 176, y: 152 }; let cible, oeil;
   if (n === 'bouche') { cible = LV.monde(b.x, b.y, 40); oeil = LV.monde(b.x + 26, b.y + 15, 0); oeil.y = cible.y + 4.2; }
   else if (n === 'front') { const f = front() || b; cible = LV.monde(f.x - 4 * recul, f.y, 10); oeil = LV.monde(f.x + 30 * recul, f.y + 14 * recul, 0); oeil.y = cible.y + 5.5 * recul; }
+  else if (n === 'coulee') { const f = front() || b; cible = LV.monde((f.x + b.x) / 2, (f.y + b.y) / 2, 0); const d = Math.max(60, Math.hypot(f.x - b.x, f.y - b.y)); oeil = LV.monde((f.x + b.x) / 2 + d * 0.95, (f.y + b.y) / 2 + d * 0.75, 0); oeil.y = cible.y + d * 0.26; }
   else { cible = LV.monde(244, 150, 0); cible.y = 6; oeil = LV.monde(540, 262, 0); oeil.y = 40; }
   ctrl.target.copy(cible); cam.position.copy(oeil); ctrl.update();
 }
 function scenario(n) {
   const s = SC[n]; if (!s) return; E.sc = n; E.muet = true; S.recommencer(); E.acc = 0;      /* muet : l'avance rapide du scénario ne pose pas de bandeau */
   document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === n));
+  $('tunnels').checked = !!s.tunnels; $('sousToit').checked = !!s.sousToit;
   regler({ debit: s.debit, fluidite: s.fluidite, pluie: s.pluie, heure: s.heure, temps: s.temps });
   E.bouche = S.ouvrir({ x: s.x, y: s.y, debit: s.debit, fissure: s.fissure }); if (s.avance) S.avancer(s.avance);
   if (s.arret) { S.fermer(); S.avancer(s.arret); $('debit').value = 0; ecrire(); }
@@ -137,7 +163,7 @@ function scenario(n) {
   vue(s.vue, s.recul); code(); vitre(); infos();
 }
 function code() {
-  const s = SC[E.sc] || {}, l = ['const R = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE);              // le vrai relief ; KwFX_LAVE.cone() pour un volcan inventé', 'const S = KwFX_LAVE.simulation({ relief: R, fluidite: ' + lire('fluidite') + (lire('pluie') ? ', pluie: ' + lire('pluie') : '') + ' });'];
+  const s = SC[E.sc] || {}, l = ['const R = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE);              // le vrai relief ; KwFX_LAVE.cone() pour un volcan inventé', 'const S = KwFX_LAVE.simulation({ relief: R, fluidite: ' + lire('fluidite') + ($('tunnels').checked ? ', tunnels: 1' : '') + (lire('pluie') ? ', pluie: ' + lire('pluie') : '') + ' });'];
   l.push('S.ouvrir({ x: ' + (s.x || 176) + ', y: ' + (s.y || 152) + ', debit: ' + lire('debit') + (s.fissure ? ', fissure: { dx: ' + s.fissure.dx + ', dy: ' + s.fissure.dy + ', n: ' + s.fissure.n + ' }' : '') + ' });');
   l.push('S.sur(\'route\', e => { /* la coulée coupe la route */ });', 'S.sur(\'mer\', e => { /* la lave arrive à la mer */ });');
   l.push('const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });', '// dans la boucle du jeu, avant le rendu :', 'S.pas(2);            // 2 minutes d\'éruption', 'V.maj(dt);');
@@ -148,6 +174,7 @@ function infos() {
   t.push(e.pas ? (e.heures < 48 ? Math.round(e.heures) + ' heures' : (e.heures / 24).toFixed(1).replace('.', ',') + ' jours') + ' d\'éruption' : 'Touche la pente pour ouvrir une bouche.');
   if (e.pas) t.push('Coulée : ' + (e.longueur / 1000).toFixed(1).replace('.', ',') + ' km de long, ' + Math.round(ha) + ' hectares, ' + (e.emis / 1e6).toFixed(1).replace('.', ',') + ' millions de m³ sortis');
   if (e.pas) t.push((e.bouches ? e.bouches + (e.bouches > 1 ? ' bouches actives' : ' bouche active') : 'Bouches fermées') + (e.route ? ' · route nationale coupée' : '') + (e.mer ? ' · lave à la mer' : ''));
+  if (e.tunnel > 0) t.push('Tunnels : la lave passe ou est passée sous un toit sur ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km' + (e.resurgences ? ', et ressort à l\'air libre plus bas' : ''));
   if (!LV) t.push('Rendu de la lave coupé (?lave=0) : la simulation tourne, sans image.');
   const r = LV && LV.etat(); if (r) t.push('Qualité ' + ['légère', 'moyenne', 'belle'][r.qualite] + (R ? ' · chaîne de rendu' : '') + (V && V.actif ? ' · vitre' : ''));
   $('etat').textContent = t.join('\n');
@@ -174,12 +201,12 @@ async function monter() {
   ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = 0.08; ctrl.maxPolarAngle = Math.PI * 0.487; ctrl.minDistance = 2.5; ctrl.maxDistance = 420; ctrl.zoomSpeed = 0.9;
   taille();
 }
-function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (LV) LV.regler({ hauteurEcran: h * r3.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)) }); }
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (TU.cam) { TU.cam.aspect = w / h; TU.cam.updateProjectionMatrix(); } if (LV) LV.regler({ hauteurEcran: h * r3.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)) }); }
 /* toucher la pente (sans glisser) ouvre une bouche à cet endroit ; quatre bouches au plus, la plus ancienne se ferme */
 let appui = null;
 $('scene').addEventListener('pointerdown', e => { appui = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 $('scene').addEventListener('pointerup', e => {
-  if (!appui || !LV) return; const d = Math.hypot(e.clientX - appui.x, e.clientY - appui.y), dt = performance.now() - appui.t; appui = null; if (d > 7 || dt > 450) return;
+  if (!appui || !LV || TU.actif) return; const d = Math.hypot(e.clientX - appui.x, e.clientY - appui.y), dt = performance.now() - appui.t; appui = null; if (d > 7 || dt > 450) return;
   const r = $('scene').getBoundingClientRect(), ndc = new T3.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)), ray = new T3.Raycaster(); ray.setFromCamera(ndc, cam);
   const p = LV.pointer(ray.ray.origin, ray.ray.direction); if (p) ouvrir(p.x, p.y, p.mer);
 });
@@ -190,10 +217,49 @@ function ouvrir(x, y, enMer) {
   const b = S.ouvrir({ x, y, debit: lire('debit') }); if (b) { E.bouche = b; $('aide').classList.add('vu'); E.sc = null; document.querySelectorAll('[data-sc]').forEach(q => q.setAttribute('aria-pressed', 'false')); code(); vitre(); } return b;
 }
 let tInfos = 0;
-function dessiner(dt) { dt = dt || 0; ctrl.update(); if (LV) LV.maj(dt); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); if (V) V.rendre(dt); E.images++; }
+/* ---- à l'intérieur d'un tunnel : une deuxième scène, sur la même toile ---- */
+const TU = { actif: false, scene: null, I: null, vue: 'coupe', jouer: false };
+async function entrer() {
+  if (!r3 || TU.charge) return; TU.charge = true;
+  try {
+    if (!TU.I) {
+      $('bTunnel').textContent = 'Ouverture…'; const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), g = await new GLTFLoader().loadAsync('modeles/tunnel.glb');
+      const s = TU.scene = new T3.Scene(); s.background = new T3.Color('#8fb4cf'); s.fog = new T3.Fog('#8fb4cf', 26, 60); TU.cam = new T3.PerspectiveCamera(46, 1.6, 0.05, 120);
+      TU.ciel = new T3.HemisphereLight('#c4dcf4', '#3a2c22', 1.5); TU.sol = new T3.DirectionalLight('#ffe9cc', 4.2); TU.sol.position.set(5.5, 15, -4); TU.sol.target.position.set(0.2, 0, -9.6); TU.sol.castShadow = true; TU.sol.shadow.mapSize.set(2048, 2048); TU.sol.shadow.bias = -0.0006; TU.sol.shadow.normalBias = 0.03; Object.assign(TU.sol.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 40 });
+      TU.lampe = new T3.SpotLight('#fff1d6', 0, 22, 0.62, 0.7, 1.5); TU.lampe.castShadow = false; s.add(TU.ciel, TU.sol, TU.sol.target, TU.lampe, TU.lampe.target);
+      TU.I = KwFX_LAVE.interieur({ THREE: T3, scene: s, modele: g }); if (!TU.I) throw new Error('rendu de la lave coupé');
+      /* le jour ne passe que par le regard : un rayon de poussière sous le trou */
+      const gr = new T3.CylinderGeometry(0.95, 1.2, 3.4, 28, 1, true); TU.rai = new T3.Mesh(gr, new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, uniforms: { f: { value: 0 } }, vertexShader: 'varying float y; varying float k; void main(){ y = uv.y; vec4 p = modelViewMatrix*vec4(position,1.); k = abs(dot(normalize(normalMatrix*normal), normalize(-p.xyz))); gl_Position = projectionMatrix*p; }', fragmentShader: 'uniform float f; varying float y; varying float k; void main(){ gl_FragColor = vec4(vec3(1.,.93,.8)*f*k*k*.2*smoothstep(0.,.5,y)*smoothstep(1.,.8,y), 1.); }' })); TU.rai.position.set(0.2, 1.75, -9.3); s.add(TU.rai);
+      TU.trou = new T3.Mesh(new T3.CircleGeometry(3, 24), new T3.MeshBasicMaterial({ color: '#cfe3f2', fog: false, side: T3.DoubleSide })); TU.trou.rotation.x = Math.PI / 2; TU.trou.position.set(0.2, 4.4, -9.3); s.add(TU.trou);      /* le ciel vu par le regard */
+      TU.ctrl = new (ctrl.constructor)(TU.cam, $('scene')); TU.ctrl.enableDamping = true; TU.ctrl.enablePan = false; TU.ctrl.maxDistance = 14; TU.ctrl.minDistance = 0.4;
+    }
+    TU.actif = true; ctrl.enabled = false; TU.ctrl.enabled = true; $('pVolcan').hidden = true; $('pTunnel').hidden = false; $('scenarios').hidden = true; $('aide').textContent = 'Glisse pour regarder autour. Avance le temps avec « Âge ».'; $('aide').classList.remove('vu'); if (V) { V.liberer(); V = null; }
+    taille(); ageTunnel(+$('age').value); vueTunnel(TU.vue);
+  } catch (e) { dire('Le tunnel ne s\'ouvre pas ici (' + (e && e.message || e) + ').'); console.warn('[labo lave] tunnel', e); }
+  $('bTunnel').textContent = 'Entrer dans un tunnel'; TU.charge = false;
+}
+function sortir() { TU.actif = false; TU.jouer = false; $('bJouer').setAttribute('aria-pressed', 'false'); ctrl.enabled = true; if (TU.ctrl) TU.ctrl.enabled = false; $('pVolcan').hidden = false; $('pTunnel').hidden = true; $('scenarios').hidden = false; $('aide').textContent = 'Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.'; vitre(); }
+function lumiereTunnel() {      /* dehors on voit de jour ; dedans, l'œil s'habitue au noir : lampe au casque, et la lave éclaire */
+  const F = TU.I.etat().formes, dedans = TU.vue !== 'coupe'; TU.ciel.intensity = dedans ? 0.05 + 0.03 * F.vide + F.ouvert * 1.1 : 2.6; TU.sol.intensity = dedans ? (F.puits > 0.5 || F.ouvert > 0.4 ? 9 : 0) : 5.5; TU.lampe.intensity = dedans ? 5 + 42 * F.vide : 0; TU.rai.visible = TU.trou.visible = dedans && F.puits > 0.5; TU.rai.material.uniforms.f.value = F.puits; TU.scene.background.set(dedans ? (F.ouvert > 0.4 ? '#8fb4cf' : '#030202') : '#8fb4cf'); TU.scene.fog.color.copy(TU.scene.background); TU.scene.fog.near = dedans ? 10 : 26; TU.scene.fog.far = dedans ? 30 : 60;
+}
+function ageTunnel(v) { $('age').value = v; TU.I.regler({ age: v }); const a = KwFX_LAVE.age(v); $('vAge').textContent = Math.round(v * 100) + ' %'; $('ditTunnel').innerHTML = ''; const b = document.createElement('b'); b.textContent = a.nom; $('ditTunnel').append(b, a.texte); document.querySelectorAll('[data-age]').forEach(x => x.setAttribute('aria-pressed', x.dataset.age === a.id)); if (TU.vue !== 'coupe') vueTunnel(TU.vue, true); lumiereTunnel(); }
+function vueTunnel(n, doux) { TU.vue = n; document.querySelectorAll('[data-vt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vt === n)); const N = TU.I.etat().formes.niveau, por = TU.cam.aspect < 1, c = TU.ctrl;
+  if (n === 'coupe') { c.target.set(0.15, 1.1, -0.6); TU.cam.position.set(por ? 1.9 : 2.7, por ? 4.4 : 3.9, por ? 9 : 6.2); c.maxPolarAngle = Math.PI * 0.55; TU.cam.fov = por ? 58 : 46; }
+  else { const h = Math.min(1.98, Math.max(1.45, N + 0.42)); if (!doux || Math.abs(TU.cam.position.y - h) > 0.3) { if (n === 'dedans') { TU.cam.position.set(0.1, h, -1.2); c.target.set(0.15, h - 0.12, -3.2); } else { TU.cam.position.set(0.45, h, -5.4); c.target.set(0.25, 1.25, -8.6); } } c.maxPolarAngle = Math.PI * 0.62; TU.cam.fov = por ? 78 : 64; }
+  TU.cam.updateProjectionMatrix(); c.update(); lumiereTunnel(); }
+function dessinerTunnel(dt) {
+  if (TU.jouer) { const v = Math.min(1, +$('age').value + dt / 34); ageTunnel(v); if (v >= 1) { TU.jouer = false; $('bJouer').setAttribute('aria-pressed', 'false'); } }
+  TU.ctrl.update(); TU.lampe.position.copy(TU.cam.position); TU.lampe.target.position.copy(TU.ctrl.target).sub(TU.cam.position).normalize().multiplyScalar(4).add(TU.cam.position); TU.I.maj(dt);
+  const m = [r3.toneMapping, r3.toneMappingExposure, r3.shadowMap.enabled, r3.shadowMap.type, r3.autoClear]; r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 0.95; r3.shadowMap.enabled = true; r3.shadowMap.type = T3.PCFShadowMap; r3.autoClear = true; r3.setRenderTarget(null); r3.render(TU.scene, TU.cam); [r3.toneMapping, r3.toneMappingExposure, r3.shadowMap.enabled, r3.shadowMap.type, r3.autoClear] = m; E.images++;
+}
+KwFX_LAVE.ages().forEach((a, i, L) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.age = a.id; b.textContent = a.nom; if (i === L.length - 1) b.style.gridColumn = '1 / 3'; b.addEventListener('click', () => { TU.jouer = false; ageTunnel([0, 0.3, 0.52, 0.72, 1][i]); }); $('ages').append(b); });
+$('bTunnel').addEventListener('click', entrer); $('bRetour').addEventListener('click', sortir); $('age').addEventListener('input', () => { TU.jouer = false; ageTunnel(+$('age').value); }); document.querySelectorAll('[data-vt]').forEach(b => b.addEventListener('click', () => vueTunnel(b.dataset.vt)));
+$('bJouer').addEventListener('click', () => { TU.jouer = !TU.jouer; if (TU.jouer && +$('age').value >= 1) ageTunnel(0); $('bJouer').setAttribute('aria-pressed', TU.jouer); });
+function dessiner(dt) { dt = dt || 0; if (TU.actif) return dessinerTunnel(dt); ctrl.update(); if (LV) LV.maj(dt); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); if (V) V.rendre(dt); E.images++; }
 function boucle(t) {
   requestAnimationFrame(boucle); if (E.pause) { der = 0; return; }      /* ?pause=1 : la boucle attend, un test ou une capture appelle dessiner() */
   const dt = der ? Math.min(0.05, (t - der) / 1000) : 0.016; der = t; E.t += dt;
+  if (TU.actif) { dessiner(dt); return; }
   E.acc += dt * lire('temps'); let n = Math.min(14, Math.floor(E.acc)); if (n > 0) { E.acc -= n; S.pas(n); } if (E.acc > 20) E.acc = 0;
   dessiner(dt);
   tInfos += dt; if (tInfos > 0.5) { tInfos = 0; infos(); }
@@ -204,18 +270,18 @@ document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click',
 $('bArreter').addEventListener('click', () => { S.fermer(); $('debit').value = 0; ecrire(); vitre(); dire('Les bouches se ferment. La lave continue un peu, puis fige.'); });
 $('bRecommencer').addEventListener('click', () => { if (E.sc) scenario(E.sc); else { S.recommencer(); E.bouche = null; infos(); } });
 $('bCopier').addEventListener('click', () => { const t = $('code').textContent, b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok(); });
-$('panache').addEventListener('change', () => lumiere()); $('vitre').addEventListener('change', () => vitre());
+$('tunnels').addEventListener('change', () => regler()); $('sousToit').addEventListener('change', () => regler()); $('panache').addEventListener('change', () => lumiere()); $('vitre').addEventListener('change', () => vitre());
 $('qualite').value = E.qualite; $('qualite').addEventListener('change', e => { const u = new URL(location.href); u.searchParams.set('qualite', e.target.value); if (E.sc) u.searchParams.set('sc', E.sc); location.href = u.toString(); });
 new ResizeObserver(taille).observe($('scene'));
 (async () => {
   try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwLaveLabo = { pret: () => false, erreur: () => E.erreur }; return; }
   ecrire(); const d = Q.get('sc') || 'fissure'; if (SC[d]) scenario(d); else { regler(); vue('ensemble'); }
   if (Q.get('vitre') === '1') { $('vitre').checked = true; vitre(); }
-  infos(); E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+  infos(); if (Q.get('tunnel') != null) { await entrer(); if (TU.I) ageTunnel(Math.max(0, Math.min(1, +Q.get('tunnel') || 0))); } E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
 })();
 /* le Directeur d'effets et les tests pilotent le labo par ici */
 window.KwLaveLabo = { pret: () => E.pret, sim: () => S, rendu: () => LV, vitre: () => V, scenario, regler, vue, ouvrir, front, dessiner, pause: v => { E.pause = !!v; },
-  arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { S.avancer(h); infos(); },
+  entrer, sortir, age: ageTunnel, vueTunnel, tunnel: () => TU.actif && TU.I ? Object.assign({ vue: TU.vue }, TU.I.etat()) : null, arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { S.avancer(h); infos(); },
   etat: () => Object.assign({ scenario: E.sc, vue: E.vue, heure: lire('heure'), temps: lire('temps'), chaine: !!R, images: E.images, rendu: LV && LV.etat(), vitre: !!(V && V.actif) }, S.etat()), scenarios: () => Object.keys(SC) };
 </script>
 </body>

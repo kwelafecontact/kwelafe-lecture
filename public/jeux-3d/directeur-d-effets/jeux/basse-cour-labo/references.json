@@ -1,0 +1,114 @@
+{
+ "note": "Photos regardées pour les formes, les proportions et les couleurs. Aucune n'est copiée ni utilisée comme texture.",
+ "photos": [
+  {
+   "titre": "Coqs au marché de Saint-Pierre, La Réunion",
+   "auteur": "Guallendra",
+   "licence": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:March%C3%A9_Saint-Pierre_La_R%C3%A9union_coqs.jpg",
+   "pour": "coq-pei"
+  },
+  {
+   "titre": "Coq sur les voies de la gare",
+   "auteur": "franek2",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Coq_sur_les_voies_de_la_gare_-_panoramio.jpg",
+   "pour": "coq-pei"
+  },
+  {
+   "titre": "Coq",
+   "auteur": "Fir0002",
+   "licence": "GFDL 1.2",
+   "page": "https://commons.wikimedia.org/wiki/File:Rooster04_adjusted.jpg",
+   "pour": "coq-pei"
+  },
+  {
+   "titre": "Poule",
+   "auteur": "Jörg Hempel",
+   "licence": "CC BY-SA 3.0 de",
+   "page": "https://commons.wikimedia.org/wiki/File:Gallus_gallus_domesticus_LC0262.jpg",
+   "pour": "poule-rousse"
+  },
+  {
+   "titre": "Canard de Barbarie",
+   "auteur": "Bernard Dupont",
+   "licence": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Muscovy_Duck_%28Cairina_moschata%29_%2848300658492%29.jpg",
+   "pour": "kanar-male"
+  },
+  {
+   "titre": "Oie domestique",
+   "auteur": "JJ Harrison",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Domestic_Goose.jpg",
+   "pour": "zwa-blanche"
+  },
+  {
+   "titre": "Dindon",
+   "auteur": "Lupin",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Male_north_american_turkey_supersaturated.jpg",
+   "pour": "dinde-male"
+  },
+  {
+   "titre": "Pintade",
+   "auteur": "Emőke Dénes",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Ma_-_Numida_meleagris_-_2.jpg",
+   "pour": "pintade-perlee"
+  },
+  {
+   "titre": "Poussin",
+   "auteur": "AbinashL",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Baby_chicken.jpg",
+   "pour": "poussin-jaune"
+  }
+ ],
+ "etudes": [
+  {
+   "sujet": "Marche de 21 espèces d'oiseaux au sol",
+   "ref": "Bishop et al. 2018"
+  },
+  {
+   "sujet": "Tête qui avance et se bloque",
+   "ref": "Necker 2007",
+   "doi": "10.1007/s00359-007-0281-3"
+  },
+  {
+   "sujet": "Tête du pigeon tenue pendant l'appui",
+   "ref": "Troje et Frost 2000",
+   "doi": "10.1242/jeb.203.5.935"
+  },
+  {
+   "sujet": "Appel du coq à la nourriture",
+   "ref": "Smith et Evans 2008",
+   "doi": "10.1242/jeb.017194"
+  },
+  {
+   "sujet": "Le premier coq chante d'abord",
+   "ref": "Shimmura et al. 2015",
+   "doi": "10.1038/srep11683"
+  },
+  {
+   "sujet": "Bain de poussière",
+   "ref": "Vestergaard et al. 1997",
+   "doi": "10.1016/s0031-9384(97)00041-3"
+  },
+  {
+   "sujet": "Perchoir le soir",
+   "ref": "Olsson et Keeling 2000",
+   "doi": "10.1016/s0168-1591(00)00097-6"
+  },
+  {
+   "sujet": "Parade du pigeon",
+   "ref": "Ware et al. 2017",
+   "doi": "10.1093/cz/zow066"
+  },
+  {
+   "sujet": "Le pigeon boit en aspirant",
+   "ref": "Bout et Zeigler 1994",
+   "doi": "10.1007/BF00191710"
+  }
+ ]
+}

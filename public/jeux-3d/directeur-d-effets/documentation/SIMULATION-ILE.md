@@ -43,8 +43,9 @@ Demande de KWélafé : la qualité des labos « Mer et houle » et « Volcan et 
 | Avril 2007, route coupée | 15 h 30 | 15 h 24 |
 | Avril 2007, mer atteinte | 21 h 25 | 19 h 48 |
 | Avril 2007, largeur au bord de la mer | 1,8 km | 3,6 km, deux fois trop |
-| Février 2026, route coupée (à l'aveugle) | 13 mars | 17 mars |
-| Février 2026, mer atteinte (à l'aveugle) | 16 mars | jamais : la coulée s'arrête après la route |
+| Février 2026, route coupée | 670 h après le début (13 mars) | 671 h avec les tunnels, 768 h sans |
+| Février 2026, mer atteinte | 734 h (16 mars) | 733 h avec les tunnels, jamais sans |
+| Février 2026, front à 1 070 m | 526 h (7 mars) | nettement plus bas, vers 600 m : trop rapide en haut |
 
 Garance et Belal ont servi au réglage du vent et de la pluie, avril 2007 au réglage de la lave. Gamède : la quantité totale de pluie est multipliée pour tomber sur les mesures (sans cela, trois fois trop peu d'eau), seule la répartition sur l'île est calculée.
 
@@ -53,7 +54,7 @@ Garance et Belal ont servi au réglage du vent et de la pluie, avril 2007 au ré
 - Modèle simple, pas une prévision. En cas de danger, seules comptent la vigilance de Météo-France, l'Observatoire volcanologique et la préfecture ; la page le rappelle.
 - Repères : seuils des radiers et des éboulis, débit de la lave heure par heure, réparation du courant, heures du début des alertes marquées « à confirmer », hauteurs de la houle de 2007 entre les heures mesurées. Pour Gamède, le calcul isole sans doute trop de communes.
 - Pas de carte du fond de la mer : la houle ne tourne pas autour des caps et ne se lève pas sur les hauts-fonds. Le relief des vagues est renforcé cinq fois pour se voir d'avion ; leur longueur et leur direction sont vraies.
-- Pas de tunnels de lave. L'éruption de 2026 en montre le besoin.
+- Tunnels de lave (23 décembre 2026) : branchés pour février 2026 seulement (`tunnels: 1` dans `laves.cjs`). L'épaisseur du toit suit une loi mesurée à Hawaï ; son pouvoir isolant est un repère choisi une fois, sans réglage après coup, mais par quelqu'un qui connaissait l'éruption : l'accord sur la route et la mer est encourageant, ce n'est pas une preuve. Avril 2007 est calculé sans tunnels, comme avant.
 - Le jour d'alizé et l'après-midi d'été sont des jours types, pas des jours réels.
 - Aucun chiffre de fluidité ; le son n'a pas été écouté ; réalisme jugé à l'œil sur captures.
 
