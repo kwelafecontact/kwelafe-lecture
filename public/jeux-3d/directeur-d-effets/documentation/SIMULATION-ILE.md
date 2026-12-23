@@ -292,3 +292,23 @@ Limites : le relief a un point tous les 36 m, l'affichage un tous les 100 m envi
 - Les lignes électriques, trop marquées vues de si loin, sont cachées dans cette vue.
 - La plage de ponte n'est pas montrée sur l'île : jamais de lieu de ponte.
 - Tests : `tests/vrai-sol.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## Toute la vie, vue de haut (23 décembre 2026)
+
+La carte entière, avec environ 150 bêtes de trente espèces qui vivent à l'heure de la page.
+
+| Ce qu'on voit | Preuve |
+|---|---|
+| Le dauphin long bec se repose le matin près de la côte ouest et chasse au large la nuit | source (fiche du Bestiaire) |
+| Le petit molosse sort en flux au crépuscule et descend vers la mer | source (fiche) |
+| Le paille-en-queue dort dans sa falaise | source (fiche) |
+| Rats, tangues, taphiens dorment le jour ; le tangue dort plusieurs mois en saison sèche | source (fiches) |
+| Les baleines sont là de juin à septembre | source (fiche) |
+| Distances, vitesses, nombres, minute de sortie, jour d'arrivée et chemin de chaque baleine, heures de pêche du paille-en-queue | repères |
+
+- **Lieux.** Ils sont tirés du milieu de chaque espèce (`vie.js`). Ce ne sont pas des animaux suivis ni un comptage. Un cyclone vide des places, comme pour les nids.
+- **Ce qu'on ne montre pas.** Tuit-tuit, pétrels, lézard de Manapany et roussette noire ne sont jamais sur cette carte. Le papangue, l'hirondelle et la salangane en disparaissent quand ils rentrent dormir.
+- **Taille.** Les animaux sont agrandis pour être vus, l'écran le dit.
+- **Temps.** Une heure par seconde (journée), cinq jours par seconde (année). La date et l'heure sont celles de la page : soleil, saisons et nids suivent.
+- **Images.** `vie-animaux.webp` : une colonne par espèce, quatre images du geste et une du repos, photographiées depuis les modèles Blender du Bestiaire. Aucun modèle 3D n'est chargé tant qu'on ne descend pas voir un animal.
+- **Limites.** Pas de chasse entre animaux sur cette vue, pas d'insectes, fluidité non mesurée sur iPhone et iPad.
