@@ -313,12 +313,12 @@ document.getElementById('cCopier').onclick = async () => {
 };
 document.getElementById('o1').onclick = () => onglet('voir'); document.getElementById('o2').onclick = () => onglet('copie');
 /* vérificateur : rendu de la plante sur fond uni (sans sol ni brouillard), pour la mesurer (flore3d-verif.js) */
-function capturer(azimut, elev) {
+function capturer(azimut, elev, recul) {
   if (mode !== 'plante' || (!plante && !vif())) return null;
   if (R) R.pause(true); else if (P0) P0.pause(true);
   const T = 480, h = hauteurEsp(), fond = scene.background, brume = scene.fog, ancienne = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), ca = cam.aspect;
   scene.background = new THREE.Color(0xff00ff); scene.fog = null; sol.visible = false; herbes.forEach(x => x.objet.visible = false); r.setPixelRatio(1); r.setSize(T, T, false); cam.aspect = 1; cam.updateProjectionMatrix();
-  const d = h * 1.75; cam.near = .3; cam.position.set(Math.cos(azimut) * Math.cos(elev) * d, h * 0.45 + Math.sin(elev) * d, Math.sin(azimut) * Math.cos(elev) * d); cam.lookAt(0, h * 0.45, 0); cam.updateMatrixWorld(); if (vif()) { const s = W.session(); [s.V, s.VH].forEach(v => { if (v) { v.tenir = false; v.regler({ budget: 60000 }); v.maj(.001, cam); } }); }
+  const d = h * (recul || 1.75); cam.near = .3; cam.position.set(Math.cos(azimut) * Math.cos(elev) * d, h * 0.45 + Math.sin(elev) * d, Math.sin(azimut) * Math.cos(elev) * d); cam.lookAt(0, h * 0.45, 0); cam.updateMatrixWorld(); if (vif()) { const s = W.session(); [s.V, s.VH].forEach(v => { if (v) { v.tenir = false; v.regler({ budget: 60000 }); v.maj(.001, cam); } }); }
   r.render(scene, cam);
   const c = document.createElement('canvas'); c.width = T; c.height = T; c.getContext('2d').drawImage(cv, 0, 0, T, T);
   scene.background = fond; scene.fog = brume; sol.visible = true; herbes.forEach(x => x.objet.visible = true); r.setPixelRatio(ratio); r.setSize(ancienne.x, ancienne.y, false); cam.aspect = ca; cam.updateProjectionMatrix();

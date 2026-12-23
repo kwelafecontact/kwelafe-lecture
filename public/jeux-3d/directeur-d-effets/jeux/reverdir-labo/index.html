@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Reverdir : la vie revient sur la lave</title>
+<style>
+  :root { color-scheme: dark; --fond: #08121a; --carte: #0f1d28; --trait: #23394a; --texte: #eef6fa; --doux: #a9c0cd; --feu: #6f9b34; --braise: #c5dd86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0b120c; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 14px; font-size: 14.5px; border-radius: 999px; background: rgba(6, 16, 24, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2f4a1c; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 66px minmax(0, 1fr) 82px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8aa3b1; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } .onglets a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border: 1px solid var(--trait); border-radius: 11px; background: #172a38; color: var(--texte); text-decoration: none; padding: 6px 8px; } .onglets a[aria-current] { background: #2f4a1c; border-color: var(--feu); } [hidden] { display: none !important; }
+  #courbe { width: 100%; height: 132px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 10px 0 4px; }
+  #etape { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 14px; } #etape b { display: block; font-size: 15.5px; margin-bottom: 3px; }
+  .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  #noms span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: rgba(6,16,24,.72); border: 1px solid rgba(255,255,255,.18); font-size: 12.5px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  #age { position: absolute; left: 14px; top: 12px; z-index: 5; padding: 8px 13px; border-radius: 12px; background: rgba(6,16,24,.80); border: 1px solid var(--trait); pointer-events: none; max-width: calc(100% - 28px); } #age b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; } #age span { color: var(--doux); font-size: 13px; }
+  .frise { margin: 4px 0 10px; } .frise input { width: 100%; } .frise .bornes { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--doux); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--trait); } th:first-child, td:first-child { text-align: left; } th { color: var(--doux); font-weight: 500; }
+  #legende { display: grid; gap: 5px; margin: 8px 0 12px; font-size: 13.5px; } #legende i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; } h2 { font-size: 15.5px; margin: 16px 0 6px; } details { margin: 10px 0; font-size: 13.5px; color: var(--doux); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } #graphe { width: 100%; height: 140px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  small { font-size: 12.5px; }
+  .carte { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--feu); font-size: 14px; } .carte b { display: block; font-size: 15.5px; } .carte i { color: var(--doux); display: block; margin-bottom: 4px; }
+  td.oui { color: #b9dc7c; } td.non { color: #f0b27a; }
+  #voile { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 14, 10, .55); z-index: 6; font-weight: 600; pointer-events: none; transition: opacity .4s; opacity: 0; } #voile.vu { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="age"><b id="ageN">…</b><span id="ageT"></span></div><div id="voile">Calcul de cinq cents ans…</div><div id="aide">Glisse pour regarder autour, touche une plante pour la reconnaître.</div></div>
+  <div id="panneau">
+    <h1>La vie revient sur la lave</h1>
+    <p class="intro">Un carré de lave du Grand Brûlé, au pied de la Fournaise. Fais glisser le temps : de la pierre nue à la grande forêt.</p>
+    <div class="frise"><input id="temps" type="range" min="0" max="500" step="1" value="0" aria-label="Années depuis la coulée"><div class="bornes"><span>la coulée</span><span>500 ans après</span></div></div>
+    <div class="grille"><button type="button" id="bJouer" aria-pressed="false">Faire passer le temps</button><button type="button" id="bRefaire">Refaire</button></div>
+    <div id="etape" aria-live="polite"></div>
+    <div id="fiche" class="carte" hidden></div>
+    <div class="grille" id="etapes"></div>
+    <h2>Change une seule chose</h2>
+    <div class="reg"><label for="roche">Lave</label><select id="roche" style="grid-column: 2 / 4"><option value="gratons">En gratons, rugueuse</option><option value="dalle">En dalle, lisse</option></select></div>
+    <div class="reg"><label for="distance">Forêt à</label><input id="distance" type="range" min="50" max="800" step="50" value="100"><output id="vDistance"></output></div>
+    <label class="coche"><input type="checkbox" id="oiseaux" checked> Les oiseaux apportent des graines</label>
+    <label class="coche"><input type="checkbox" id="filaos"> Des filaos poussent à côté</label>
+    <label class="coche" id="lArrache" hidden><input type="checkbox" id="arrache"> On arrache les jeunes filaos tous les cinq ans</label>
+    <p class="intro" id="dit"></p>
+    <canvas id="graphe" width="608" height="300" role="img" aria-label="Part du sol couverte par le lichen, les fougères et l'ombre des arbres au fil des années"></canvas>
+    <h2>Regarder</h2>
+    <div class="grille" id="vues"></div>
+    <div class="reg"><label for="heure">Lumière</label><input id="heure" type="range" min="6.5" max="17.5" step="0.25" value="8.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="1" step="0.05" value="0.3"><output id="vVent"></output></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">Chargement des plantes…</div>
+    <h2>Le calcul et les relevés</h2>
+    <p class="intro">Les botanistes ont compté les plantes sur des coulées dont on connaît l'âge. Les lignes « contrôle » n'ont pas servi à régler le calcul.</p>
+    <table><thead><tr><th>Relevé</th><th>terrain</th><th>calcul</th></tr></thead><tbody id="tab"></tbody></table>
+    <details><summary>D'où ça vient, et ce qui n'est pas sûr</summary>
+      <p><b>Publié.</b> L'ordre des plantes et l'âge des étapes viennent des travaux de Thérésien Cadet, repris par l'Académie de La Réunion, et du guide de restauration écologique (Cadet, 1980 ; Chevènement, 1990). Le lichen et la hauteur des arbres viennent de la thèse de Blard, qui a relevé six coulées, et de Meunier et ses collègues (2014). L'âge du bois de rempart : Albert et ses collègues (2020). La forêt de Mare Longue : Kirman (2007).</p>
+      <p><b>Le filao.</b> D'après Potgieter et ses collègues (2014), il couvrait 5 % des coulées étudiées en 1972 et 24 % en 2012, et il ferme la forêt en une soixantaine d'années.</p>
+      <p><b>Des sources qui ne sont pas d'accord.</b> Cadet décrit une coulée déjà grise de lichen vers huit ans ; Blard en mesure moins de 10 % sur une coulée de sept ans. Le calcul suit les mesures. Pour les coulées de cent ans, Blard voit les premiers arbres au-dessus de huit mètres, Cadet parle plutôt de cinq à huit. Le calcul reste en dessous.</p>
+      <p><b>Repères.</b> La vitesse de pousse, l'ombre, la pluie de graines, l'épaisseur d'humus et la distance que parcourent les graines sont des ordres de grandeur choisis pour ce labo. Ils sont à faire relire. La paille sabre et l'ambaville sont posées en décor.</p>
+      <p><b>Ce n'est pas une prévision.</b> Une vraie coulée dépend aussi de l'altitude, de la pluie, du feu, d'une autre coulée. Le labo ne montre qu'un tirage, pour le bas du Grand Brûlé.</p></details>
+    <p class="intro">Au Grand Brûlé, on reste sur les sentiers : un pas écrase un lichen qui a mis des années à pousser.</p>
+    <button type="button" id="bCopier" style="width:100%">Copier le code</button>
+    <pre id="code"></pre>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reverdir.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

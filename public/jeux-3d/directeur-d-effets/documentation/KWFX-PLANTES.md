@@ -159,9 +159,43 @@ Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse un
 ## Ce qui manque ou n'est pas sûr
 
 - Imposteur octaédrique, organes fanés, fruit piqué et peau de letchi au sol : non faits.
-- Silhouette contre trois photos : non mesurée, faute de photos d'arbres entiers bien séparés.
+- Silhouette : mesurée pour quatorze plantes (voir plus bas) ; pour les autres, pas assez de photos de la plante entière, bien séparée.
 - La thèse d'Evelyne Costes n'a pas pu être ouverte (page de contrôle de HAL) : seul son résumé a servi. La Flore des Mascareignes n'a pas été lue directement.
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
 - Beaucoup de réglages sont des « repères » : la fiche le dit valeur par valeur.
 - Vingt ans de letchi demandent plusieurs secondes de calcul ; le labo calcule par tranches et dit la vitesse tenue. Durée sur iPad inconnue.
 - Les plantes vivantes ne sont branchées dans aucun jeu, et le mode Paysage du labo montre encore les modèles de `flore3d`.
+
+## La silhouette contre des photos (23 décembre 2026)
+
+`outils/plantes-blender/silhouettes.cjs <dossier>` dessine le modèle sur fond uni (trois âges, quatre côtés, sans les feuilles tombées), puis `silhouettes.py <dossier>` le compare à 54 photos de plantes entières (GBIF, iNaturalist, Wikimedia Commons ; 17 prises à La Réunion). Adresses, auteurs, licences et contours suivis à la main : `silhouettes.json`. Les photos sont observées et mesurées, jamais copiées ni montrées. La note est celle de `KwFX_OBJETS.comparer` : surface commune divisée par surface totale, à la même taille.
+
+Une plante n'a pas la forme de sa voisine : on mesure donc aussi les vraies plantes entre elles. C'est ce chiffre qui sert de repère, pas 100.
+
+| Plante | Photos | Vraies entre elles | Modèle, trois âges | Modèle, âge le plus proche |
+|---|---|---|---|---|
+| Letchi | 4 | 58 % | 63 % | 65 % |
+| Vacoa | 5 | 57 % | 44 % | 57 % |
+| Frangipanier | 3 | 51 % | 56 % | 60 % |
+| Manguier | 5 | 66 % | 66 % | 71 % |
+| Flamboyant | 4 | 63 % | 55 % | 64 % |
+| Badamier | 4 | 68 % | 47 % | 69 % |
+| Filao | 4 | 62 % | 68 % | 69 % |
+| Tamarin des Hauts | 4 | 54 % | 62 % | 63 % |
+| Latanier rouge | 2 | 61 % | 59 % | 61 % |
+| Cocotier | 5 | 58 % | 52 % | 63 % |
+| Fanjan | 3 | 72 % | 38 % | 54 % |
+| Fanjan mâle | 3 | 56 % | 44 % | 52 % |
+| Bananier | 3 | 38 % | 37 % | 40 % |
+| Choca vert | 5 | 71 % | 69 % | 74 % |
+
+Corrigé grâce à cette mesure :
+
+- **Badamier** : il gardait toute sa vie la forme d'un sapin posé au sol. Sa flèche se divise maintenant entre 9,5 et 12 m et il perd ses branches basses (`releve`). Le vieil arbre passe de 48 à 69 %.
+- **Fanjans** : les jeunes frondes restaient droites comme un plumeau. Elles s'arquent dès qu'elles sont ouvertes et font un parasol.
+- **Frangipanier** : fourches plus serrées et plus dressées, tronc visible.
+- **Letchi** : tronc un peu dégagé en vieillissant.
+
+`releve: { age: [début, fin], part }` est une option de la vie : la couronne remonte, l'arbre se défait des branches qui restent sous cette part de sa hauteur. Sans elle, rien ne change.
+
+Reste à voir : letchi et vieux frangipanier trop larges, jeune badamier encore en flèche, fanjan de six ans trop étalé, vacoa de neuf ans trop maigre, latanier avec deux photos seulement. Le contour suivi à la main est une appréciation ; l'âge des plantes photographiées est inconnu.
