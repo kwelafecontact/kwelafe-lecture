@@ -19,7 +19,7 @@ C'est un labo, pas un jeu : ni score, ni récompense, ni minuteur, ni voix. Aucu
 | Pigeon | biset | roucouler, boire en aspirant, voler sur le toit |
 | Lapin | gris, blanc, lapereau | brouter, bondir, se dresser, se laver |
 
-Le cabri péi et le cochon ne sont pas là : ils vivent dans la kour mais ne sont pas de la basse-cour. Ce sera un autre lot, si KWélafé le veut.
+Depuis la version 1.2, le cabri péi (chèvre rouge, bouc pie, ti cabri) et le cochon (noir, rose, ti cochon) sont dans la kour : voir la fin de cette page.
 
 ## Ce qui est calculé
 
@@ -84,3 +84,31 @@ Demande de KWélafé : chaque animal a un squelette plus précis, et les ailes n
 - **Patte** : la cuisse suit les mesures faites sur la caille (31° sous l'horizontale au poser, 53° au départ, 59° au plus : Stoessel et Fischer, *Journal of Experimental Biology* 215, 4055, 2012) ; en fin d'appui le pied se déroule sur les doigts, dont le bout reste en place. Une volaille n'est pas une caille : c'est un repère. La part du pas au sol est bornée à 74 % (repère).
 - **Mesure.** `python3 outils/basse-cour-blender/collisions.py` (sans image) ; `node tests/basse-cour-ailes-browser.cjs` (dans le labo, tous les gestes) : aucune plume n'entre de plus d'un dixième de la largeur du corps, au pire 4 mm affleurants, et l'ancien coq y échoue avec 34 % des points. L'attache de l'épaule, cachée dans le plumage, est écartée ; les couvertures y entrent encore de 8 mm au plus chez le canard, une fois par battement.
 - **Limites.** La peau contrôlée est celle du corps, pas chaque petite plume de contour. Les oiseaux du Bestiaire de La Réunion ont leur propre code d'aile et n'ont pas été repris ici.
+
+## Version 1.2 : le cabri péi et le cochon (23 décembre 2026)
+
+Six bêtes de plus, faites dans Blender par `outils/basse-cour-blender/sabots.py` (`.blend` gardés), et un troisième mode de mouvement dans le module, à côté des oiseaux et du lapin : tout est calculé, le modèle ne contient aucune animation.
+
+| Bête | Gestes propres |
+| --- | --- |
+| Cabri péi (chèvre rouge, bouc pie) | brouter, se dresser vers les feuilles, se coucher et ruminer, bêler |
+| Ti cabri (un mois) | téter, cabrioler, suivre sa mère |
+| Cochon (noir, rose) | fouir du groin, se vautrer dans la boue, dormir sur le flanc, grogner |
+| Ti cochon | fouir, suivre sa mère |
+
+**Ce qui est calculé.**
+- Le pas : `allureQ({ h }, v)` donne foulée et temps au sol. La loi est réglée sur le porc filmé à six vitesses (Boakye 2020) : elle redonne les six foulées à 1,5 cm près et le temps au sol à 3,5 points près. Elle est portée à la taille de chaque bête par la vitesse relative (Alexander et Jayes 1983). **Ces six mesures ont servi au réglage, ce n'est pas un contrôle à l'aveugle.** Pour le cabri, c'est une extrapolation.
+- L'ordre des pieds : arrière, avant du même côté, puis l'autre côté ; au trot, les pattes vont par deux en diagonale. Quand une patte arrive au bout de sa course, toute la foulée se presse, l'ordre ne change pas. Dans un virage, la cadence suit aussi le chemin que font les pieds.
+- Chaque patte est pliée par cinématique inverse (quatre segments) ; l'omoplate glisse sur les côtes ; le sabot roule sur sa pince en fin d'appui.
+- Brouter, boire, fouir : l'avant du corps s'abaisse juste assez pour que le cou atteigne le but.
+- Le saut du ti cabri : la hauteur donne le temps en l'air.
+
+**Mesuré** par `tests/basse-cour-sabots-browser.cjs` (Chromium) : pied posé qui glisse de 0 mm, patte à 8 mm au plus du point visé (bouc, dans un virage serré), jamais plus de deux pieds en l'air au pas, ordre des pieds juste à 93 % ou plus en ligne droite, bouche à 0,1 mm du but.
+
+**Gabarits.** Chèvre péi : masses de la fiche Capgènes (femelle 25 à 40 kg, mâle 50 kg, 2,3 kg à la naissance, 5,3 kg à trente jours). Hauteur et tour de poitrine : chèvre locale de Maurice (Geerjanand 2010), agrandie selon la masse, faute de mesure publiée à La Réunion. Cochon noir : porcs de pays du Cameroun (notice AGRIS) ; l'élevage dehors à la Plaine des Cafres vient de palm.re.
+
+**À faire valider par un éleveur de l'île.** Aucune photo d'une vraie chèvre péi ni d'un cochon noir péi n'a été vue pour modeler : les photos regardées sont celles d'un bouc alpin, d'une chèvre du Nigeria, de porcs de Bigorre et d'une truie large white. Robes, forme des oreilles, masses du cochon et du ti cochon, trot, repas, sieste, bain de boue et tétée sont des repères.
+
+**La kour** gagne un bouquet de branches de mosa pendu à un poteau et une mare de boue. Les objets de `kour.glb` sont maintenant quantifiés : chacun porte son échelle dans son nœud, ne jamais écraser `scale` d'un objet lu dans ce fichier.
+
+Limites : seul le ti cabri tète à l'écran, le ti cochon non ; les cornes et les oreilles ne sont pas contrôlées contre le corps ; le cabri ne grimpe pas ; les cinq nouveaux sons sont des bruitages ElevenLabs, mesurés et pas écoutés ; coût non mesuré, non testé sur iPhone ni iPad.
