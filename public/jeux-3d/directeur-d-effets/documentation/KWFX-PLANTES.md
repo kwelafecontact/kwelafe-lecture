@@ -174,18 +174,18 @@ Une plante n'a pas la forme de sa voisine : on mesure donc aussi les vraies plan
 
 | Plante | Photos | Vraies entre elles | Modèle, trois âges | Modèle, âge le plus proche |
 |---|---|---|---|---|
-| Letchi | 4 | 58 % | 63 % | 65 % |
-| Vacoa | 5 | 57 % | 44 % | 57 % |
-| Frangipanier | 3 | 51 % | 56 % | 60 % |
+| Letchi | 4 | 58 % | 65 % | 68 % |
+| Vacoa | 5 | 57 % | 53 % | 59 % |
+| Frangipanier | 3 | 51 % | 60 % | 62 % |
 | Manguier | 5 | 66 % | 66 % | 71 % |
 | Flamboyant | 4 | 63 % | 55 % | 64 % |
-| Badamier | 4 | 68 % | 47 % | 69 % |
+| Badamier | 4 | 68 % | 51 % | 68 % |
 | Filao | 4 | 62 % | 68 % | 69 % |
 | Tamarin des Hauts | 4 | 54 % | 62 % | 63 % |
 | Latanier rouge | 2 | 61 % | 59 % | 61 % |
 | Cocotier | 5 | 58 % | 52 % | 63 % |
-| Fanjan | 3 | 72 % | 38 % | 54 % |
-| Fanjan mâle | 3 | 56 % | 44 % | 52 % |
+| Fanjan | 3 | 72 % | 44 % | 65 % |
+| Fanjan mâle | 3 | 56 % | 44 % | 53 % |
 | Bananier | 3 | 38 % | 37 % | 40 % |
 | Choca vert | 5 | 71 % | 69 % | 74 % |
 
@@ -198,4 +198,14 @@ Corrigé grâce à cette mesure :
 
 `releve: { age: [début, fin], part }` est une option de la vie : la couronne remonte, l'arbre se défait des branches qui restent sous cette part de sa hauteur. Sans elle, rien ne change.
 
-Reste à voir : letchi et vieux frangipanier trop larges, jeune badamier encore en flèche, fanjan de six ans trop étalé, vacoa de neuf ans trop maigre, latanier avec deux photos seulement. Le contour suivi à la main est une appréciation ; l'âge des plantes photographiées est inconnu.
+Deuxième passe, le même jour :
+
+- **Letchi** : la largeur pour un mètre de haut passe d'environ 1,3 à 1,0 chez l'arbre de huit ans et le vieil arbre (photos : de 0,54 à 0,98). L'arbre de trois ans est resté large (1,4), aucune photo de cet âge.
+- **Vieux frangipanier** : de 1,5 à 1,2 (photos : de 0,83 à 0,98) ; ses branches montent et la couronne se dégage du sol.
+- **Vacoa** : sa première fourche vient vers six ou sept ans au lieu de neuf, sa tête se remplit, et le vieil arbre garde un tronc visible. À neuf ans : 41 % au lieu de 24 %.
+- **Badamier** : la flèche se divise entre 7,5 et 9 m. À neuf ans : 58 % au lieu de 51 %.
+- **Fanjan** : frondes plus nombreuses et plus arquées. À treize ans : 65 % au lieu de 54 %.
+
+`cime` (et `cimeAge: [début, fin]`) est une option de la vie : largeur de la couronne pour un mètre de haut, arrondie en dôme. Au bord, une pousse se redresse au lieu de s'écarter encore, et un rameau seul très loin de la couronne tombe. Sans elle, rien ne change.
+
+Reste à voir : badamier de quatre ans en flèche (26 %) et fanjan de deux et six ans étalé (24 et 42 %) : les photos montrent des plantes adultes, ces âges n'ont donc pas de vrai repère. Latanier : deux photos seulement. Le contour suivi à la main est une appréciation ; l'âge des plantes photographiées est inconnu.
