@@ -1,7 +1,9 @@
 // Ma fèrm péi · Kwélafé Production : le monde 3D (terrain, bâtiments, parcelles, animaux, météo, jour et nuit)
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Champ, recolte, actif } from './cultures.js';
 import { Lot, modeleCulture, modeleObjet, modeleAnimal, modelePaille, alea, textureLueur,
-  decorKaz, decorCase, decorMagasin, decorUsine, decorMarche, decorGrenier, decorCloture, decorChemin, decorLampadaire,
+  decorKaz, decorCase, decorMagasin, decorUsine, decorMarche, fruitsEtal, decorGrenier, decorCloture, decorChemin, decorLampadaire,
   decorPalmier, decorBananier, decorArbreFeuillu, decorBuisson, decorRocher, decorPont, decorCheminee, decorMontagne, decorVoilier, modeleLampeLueur } from './modeles.js';
 import { NB_PARCELLES } from './donnees.js';
 import { Flore } from './flore.js';
@@ -143,6 +145,26 @@ export class Monde {
     this.flore.charger(base, ok => { if (!ok) { const g = this.kazSimple.fin(); const m = new THREE.Mesh(g, this.mat); m.castShadow = true; m.receiveShadow = true; this.scene.add(m); } }).catch(() => {});
   }
 
+  /** Les cultures en photos du Directeur ; sans elles (?photos=0 ou image absente), les anciennes plantes dessinées. */
+  chargerCultures() {
+    this.champ = new Champ(this.scene);
+    const vrai = actif && window.KwFX_RESERVE && window.KwReserveCatalogue, R = vrai && KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' });
+    this.arbresPrets = !vrai ? this.etal(null) : Promise.all([this.flore.vraisArbres(R).then(() => true, e => { console.warn('Arbres allégés (repli) : ' + (e && e.message)); return false; }), this.etal(R)]);
+    return this.champ.charger().catch(e => console.warn('Cultures dessinées (repli) : ' + (e && e.message))).then(() => { this.champLu = true; if (this.champ.pret) { this._ic = {}; this._bc = {}; } this.parcelles.forEach((o, i) => { if (o.culture) this.poserCulture(i, o.culture, o.stade); }); return this.champ.pret; });
+  }
+  /** Les fruits de l'étal du marché : ceux de la réserve commune, en tas ; des boules si elle manque. */
+  async etal(R) {
+    const G = new THREE.Group(); G.position.set(10.4, 0, -1.0); G.rotation.y = Math.PI / 2; this.scene.add(G);
+    try {
+      if (!R) throw new Error('réserve absente');
+      const T = [['tomate', 0.19, 1], ['mangue', 0.24, 1], ['chouchou', 0.23, 1], ['letchi', 0.13, 1]], O = new THREE.Object3D(), P = await Promise.all(T.map(t => R.piece(t[0])));
+      T.forEach(([nom, taille, mur], k) => {
+        const p = P[k], g = p.geometrie({ mur, leger: true }); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), e = taille / Math.max(...p.info.taille), h = (g.boundingBox.max.y - g.boundingBox.min.y) * e / 2, n = 9, im = new THREE.InstancedMesh(g, p.matiere, n);
+        for (let i = 0; i < n; i++) { const haut = i > 5, a = i * 2.39996, r = haut ? taille * 0.35 : taille * (i ? 0.85 : 0); O.rotation.set((i % 3 - 1) * 0.25, a, 0); O.scale.setScalar(e); O.position.copy(c).multiplyScalar(-e).applyEuler(O.rotation).add(new THREE.Vector3(-0.7 + k * 0.46 + Math.cos(a) * r, 0.66 + h + (haut ? h * 1.4 : 0), 0.1 + Math.sin(a) * r * 1.2)); O.updateMatrix(); im.setMatrixAt(i, O.matrix); }
+        im.castShadow = true; im.name = 'etal ' + nom; im.computeBoundingSphere(); G.add(im);
+      }); return true;
+    } catch (e) { G.clear(); const l = new Lot(); fruitsEtal(l); G.add(new THREE.Mesh(l.fin(), this.mat)); return false; }
+  }
   construireParcelles() {
     const sc = this.scene, sol = new THREE.BoxGeometry(TAILLE, 0.14, TAILLE).translate(0, 0.02, 0);
     this.sols = new THREE.InstancedMesh(sol, new THREE.MeshLambertMaterial({ color: 0xffffff }), NB_PARCELLES);
@@ -173,6 +195,8 @@ export class Monde {
   }
   poserCulture(i, id, stade, enterre = false) {
     const o = this.parcelles[i]; o.culture = id; o.stade = stade;
+    if (!this.champLu) { o.plante.visible = false; return; }          // les photos arrivent : elles seront posées à la fin du chargement
+    if (this.champ.pret) { this.champ.poser(i, id, stade, o.x, 0.09, o.z); return; }
     if (!id) { o.plante.visible = false; return; }
     o.plante.geometry = modeleCulture(id, stade); o.plante.visible = true; o.plante.scale.setScalar(1);
     o.plante.userData.pop = 0.35;
@@ -219,6 +243,7 @@ export class Monde {
   icone(id, px = 96) {
     this._ic = this._ic || {};
     const k = id + px; if (this._ic[k]) return this._ic[k];
+    const photo = recolte(id, px); if (photo) { photo.dataset.k = k + 'p'; photo.url = photo.toDataURL('image/png'); return (this._ic[k] = photo); }
     if (!this.iconeR) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 128;
       this.iconeR = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -245,7 +270,7 @@ export class Monde {
     if (type === 'eau') { x.fillStyle = '#3a9ae6'; x.beginPath(); x.moveTo(64, 26); x.bezierCurveTo(90, 58, 92, 84, 64, 90); x.bezierCurveTo(36, 84, 38, 58, 64, 26); x.fill(); x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(54, 66, 7, 0, 7); x.fill(); }
     else if (type === 'nourrir') { x.drawImage(this.icone(id, 128), 24, 20, 80, 80); }
     else x.drawImage(this.icone(id, 128), 22, 18, 84, 84);
-    c.dataset.k = k; return (this._bc[k] = c);
+    c.dataset.k = k + (this.champ && this.champ.pret ? 'p' : ''); return (this._bc[k] = c);
   }
   etiquette(texte, couleur = '#fff6e0') {
     const k = 'e-' + texte; this._ec = this._ec || {}; if (this._ec[k]) return this._ec[k];
@@ -333,6 +358,8 @@ export class Monde {
   // ---------------------------------------------------------------- boucle
   maj(dt) {
     this.t += dt; const t = this.t;
+    if (this.flore.reserve) this.flore.reserve.vent(t * (0.5 + this.vent));
+    if (this.champ && this.champ.pret) this.champ.maj(dt, t, this.az, this.el, this.vent);
     // parcelles : léger balancement, pop à la pousse
     for (const o of this.parcelles) if (o.plante.visible) {
       const m = o.plante; let pop = m.userData.pop || 0;
