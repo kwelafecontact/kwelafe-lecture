@@ -1018,7 +1018,7 @@ const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la 
 
 <section class="band" id="potager">
   <h2>Potager péi : de la graine à la récolte</h2>
-  <p class="sous">Quarante-deux fruits et légumes du potager et de la kour, dont six petits arbres qui vivent des années. Le module <code>KwFX_POTAGER</code> calcule leur vie jour après jour : la graine lève, la tige grandit nœud par nœud, la liane cherche la lumière sur sa treille, la fleur noue, le fruit grossit, mûrit, puis la plante sèche. L’altitude, le mois du semis et l’eau changent tout. Les organes sont modelés dans Blender d’après des photos, beaucoup prises sur l’île. Les plantes déjà faites ailleurs (letchi, vanille, bananier, manguier, canne…) ne sont pas refaites. Chaque chiffre de la fiche dit s’il est sourcé ou à valider.</p>
+  <p class="sous">Soixante-quatorze fruits et légumes du potager et de la kour, dont vingt-trois petits arbres qui vivent des années. Le module <code>KwFX_POTAGER</code> calcule leur vie jour après jour : la graine lève, la tige grandit nœud par nœud, la liane cherche la lumière sur sa treille, la fleur noue, le fruit grossit, mûrit, puis la plante sèche. L’altitude, le mois du semis et l’eau changent tout. Les organes sont modelés dans Blender d’après des photos, beaucoup prises sur l’île. Les plantes déjà faites ailleurs (letchi, vanille, bananier, manguier, canne…) ne sont pas refaites. Chaque chiffre de la fiche dit s’il est sourcé ou à valider.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-po="chouchou">Chouchou</button>
     <button class="b" type="button" data-po="grenadelle">Grenadelle</button>
@@ -1042,7 +1042,7 @@ const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la 
   </div>
   <iframe id="potagerCadre" data-src="jeux/potager-labo/index.html" title="Labo Potager péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e130c"></iframe>
   <p class="sous"><a href="jeux/potager-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-POTAGER.md">Mode d’emploi, sources et limites</a></p>
-  <pre id="potagerCode">// kwelafe-fx-plantes.js, kwelafe-fx-potager.js (option « potager » du Cœur) et potager-fiches.js chargés
+  <pre id="potagerCode">// kwelafe-fx-plantes.js, kwelafe-fx-potager.js (option « potager » du Cœur), potager-fiches.js et potager-fiches-2.js chargés
 const g = await new GLTFLoader().loadAsync('modeles/potager-treille.glb');       // un modèle par lot : treille, carre, bredes, kour, lontan, arbres, jardin
 const R = KwFX_POTAGER.creer({ THREE, scene, organes: { treille: g.scene } });
 const pied = KwFX_POTAGER.semer('chouchou', { altitude: 600, mois: 9, arrosage: 'moi' });
@@ -1388,6 +1388,41 @@ A.courant.sonde(x, z);                                        // hauteur d’eau
     document.getElementById('eauVivePeur').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.peur(); dire(); });
     bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var f = !L.etat().fige; L.figer(f); bt.textContent = f ? 'Relancer le temps' : 'Arrêter le temps'; bt.classList.toggle('ok', f); });
     window.KwDirecteurEau = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
+<section class="band" id="etang">
+  <h2>Étangs et embouchures : le cordon de galets, l’eau douce et la mer</h2>
+  <p class="sous">Le module <code>KwFX_EMBOUCHURE</code> calcule un étang de la côte derrière son cordon de galets. La pluie le remplit, on creuse une tranchée, l’eau l’élargit en brèche, l’étang se vide dans la mer, la marée rapporte du sel, puis la houle referme. Les niveaux se comparent aux seuils écrits de l’étang de Saint-Paul. Le lieu est inventé, le calcul est réglé sur Saint-Paul et ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-em="ferme">L’étang fermé</button>
+    <button class="b" type="button" data-em="pluie">La pluie le remplit</button>
+    <button class="b" type="button" data-em="ouvre">On ouvre le cordon</button>
+    <button class="b" type="button" data-em="vide">L’étang se vide</button>
+    <button class="b" type="button" data-em="maree">La mer entre</button>
+    <button class="b" type="button" data-em="houle">La houle referme</button>
+    <button class="b" type="button" id="etangTemps">Arrêter le temps</button>
+    <span id="etangEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="etangCadre" data-src="jeux/kwfx-eau-labo/etang.html" title="Labo des étangs et des embouchures" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06101a"></iframe>
+  <p class="sous"><a href="jeux/kwfx-eau-labo/etang.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-EAU-VIVE.md">Mode d’emploi et limites</a></p>
+  <pre id="etangCode">// kwelafe-fx-eau-vive.js puis kwelafe-fx-embouchure.js chargés (option « embouchure » du Cœur), jeu three.js
+const L = KwFX_EMBOUCHURE.lagune({ niveau: 1.6 });
+const E = KwFX_EMBOUCHURE.creer({ THREE, scene, camera, renderer, lagune: L, decor });
+L.regler({ apport: 12, houle: 1.4 });      // rivières en m³/s, houle en mètres
+L.ouvrir();                                // la tranchée ; l’eau fait le reste
+// dans la boucle :
+L.avancer(dt, 100, 14); E.maj(dt); renderer.render(scene, camera);   // le cordon va cent fois plus vite que le courant
+L.etat();                                  // niveau, largeur de la brèche, débit qui sort, sel</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('etangCadre'), et = document.getElementById('etangEtat'), bt = document.getElementById('etangTemps');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwEtangLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; } var e = L.etat(), v = function (x, n) { return x.toFixed(n).replace('.', ','); }; et.textContent = 'Étang à ' + v(e.niveau, 2) + ' m, mer à ' + v(e.mer, 2) + ' m' + (e.ouvert ? ' · brèche de ' + Math.round(e.largeur) + ' m' : ' · cordon fermé'); }
+    document.querySelectorAll('#etang [data-em]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.em); document.querySelectorAll('#etang [data-em]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); }); });
+    bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var f = !L.etat().fige; L.figer(f); bt.textContent = f ? 'Relancer le temps' : 'Arrêter le temps'; bt.classList.toggle('ok', f); });
+    window.KwDirecteurEtang = { labo: labo, dire: dire };
   })();
   </script>
 </section>
@@ -1860,6 +1895,37 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
   </div>
   <iframe id="vieCadre" data-src="jeux/ecosysteme-labo/index.html" title="La chaîne de la vie" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12302f"></iframe>
   <p class="sous"><a href="jeux/ecosysteme-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-ECOSYSTEME.md">Mode d’emploi, sources et limites</a></p>
+</section>
+<section class="band" id="voirie">
+  <h2>Voirie péi : les vraies routes de La Réunion</h2>
+  <p class="sous">La chaussée, ses dévers et ses bordures viennent des points laser de l’IGN. Les marquages sont lus sur la photo aérienne, le mobilier sur des photos de rue libres. Rien n’est inventé : chaque objet a sa fiche avec sa source, sa date, sa précision et son niveau de confiance (A mesuré, B observé, C déduit d’une norme). Première zone : le Barachois, à Saint-Denis.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-vo="aerienne">Vue aérienne</button>
+    <button class="b" type="button" data-vo="pieton">Piéton</button>
+    <button class="b" type="button" data-vo="conducteurE">Conducteur</button>
+    <button class="b" type="button" data-vo-t="beau">Sec</button>
+    <button class="b" type="button" data-vo-t="humide">Flaques</button>
+    <button class="b" type="button" data-vo-h="20.5">La nuit</button>
+    <button class="b" type="button" data-vo-h="16.2">Le jour</button>
+    <span id="voirieEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="voirieCadre" data-src="jeux/voirie-labo/index.html" title="Labo Voirie péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/voirie-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-VOIRIE.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="voirieCode">// kwelafe-fx-voirie.js (option « voirie » du Cœur)
+const Z = KwFX_VOIRIE.lire(await (await fetch('zone/barachois.json')).json());   // calcul pur
+Z.point(300, 2.5);        // [x, y, z] à 300 m sur l’axe, 2,5 m côté mer
+Z.sonde(x, z);            // où suis-je : { s, o, surface, y }
+Z.coupe(300);             // profil en travers mesuré
+const V = KwFX_VOIRIE.creer({ THREE, scene, renderer, zone: Z, nuage, mobilier: gltf.scene, images, qualite: 1 });
+V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la boucle</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('voirieCadre'), et = document.getElementById('voirieEtat');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVoirieLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    document.querySelectorAll('#voirie .pad button').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; et.textContent = 'La route se prépare…'; return; } et.textContent = ''; if (b.dataset.vo) L.vue(b.dataset.vo); else if (b.dataset.voT) L.meteo(b.dataset.voT); else L.heure(+b.dataset.voH); }); });
+    window.KwDirecteurVoirie = { labo: labo };
+  })();
+  </script>
 </section>
 <section class="band" id="basseCour">
   <h2>La basse-cour : les bêtes de la kour</h2>
@@ -13854,7 +13920,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre', 'kannCadre', 'imazCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

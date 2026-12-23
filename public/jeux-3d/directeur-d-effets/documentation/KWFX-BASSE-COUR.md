@@ -72,3 +72,15 @@ Repères à faire valider par un éleveur de l'île : queue de la poule, tarse e
 - La ressemblance est jugée à l'œil contre des photos, pas mesurée. Aucune photo n'est une texture.
 - Les cris sont des bruitages ElevenLabs, pas des enregistrements ; leur spectre a été regardé, ils n'ont pas été écoutés.
 - La kour, son abri et son nid sont inventés. Les bêtes ne se poussent pas du bec, ne pondent pas à l'écran, et la mue n'est pas faite.
+
+## Version 1.1 : ailes et pattes reprises d'après des mesures (23 décembre 2026)
+
+Demande de KWélafé : chaque animal a un squelette plus précis, et les ailes n'entrent jamais dans le corps. Les dix-sept bêtes ont un squelette (37 os pour un lapin, 97 pour un poussin, de 107 à 132 pour une volaille) ; c'est la façon de le conduire qui était fausse.
+
+- **Constat.** Au repos, jusqu'à 57 % des points des rémiges étaient dans le corps (21 mm chez le coq, 33 mm chez l'oie) ; en battant, jusqu'à 99 mm chez le dindon, et l'aile d'un côté passait de l'autre. La cuisse balayait 85° au lieu d'une trentaine.
+- **Aile rangée** (`gestes_volaille.py`, `rangees_`) : chaque rémige est posée par le calcul entre la peau et la coque de l'aile, plus courte quand elle est glissée sous les autres. Plus aucun point dans le corps.
+- **Battement** (`degager.py`) : le bras, puis chaque plume, est corrigé du plus petit angle qui le sort de la peau, du cou, de la cuisse et du plan de l'autre aile ; la correction est lissée dans le temps. L'aile s'arrête avant la verticale en haut, avant les cuisses et le sol en bas. La torsion est au poignet, plus à l'épaule.
+- **Geste « ouvrir »** : une aile entrouverte (danse, bain de poussière, fuite) est un moment de ce geste, plus un mélange entre l'aile rangée et le battement, qui passait par le milieu du corps.
+- **Patte** : la cuisse suit les mesures faites sur la caille (31° sous l'horizontale au poser, 53° au départ, 59° au plus : Stoessel et Fischer, *Journal of Experimental Biology* 215, 4055, 2012) ; en fin d'appui le pied se déroule sur les doigts, dont le bout reste en place. Une volaille n'est pas une caille : c'est un repère. La part du pas au sol est bornée à 74 % (repère).
+- **Mesure.** `python3 outils/basse-cour-blender/collisions.py` (sans image) ; `node tests/basse-cour-ailes-browser.cjs` (dans le labo, tous les gestes) : aucune plume n'entre de plus d'un dixième de la largeur du corps, au pire 4 mm affleurants, et l'ancien coq y échoue avec 34 % des points. L'attache de l'épaule, cachée dans le plumage, est écartée ; les couvertures y entrent encore de 8 mm au plus chez le canard, une fois par battement.
+- **Limites.** La peau contrôlée est celle du corps, pas chaque petite plume de contour. Les oiseaux du Bestiaire de La Réunion ont leur propre code d'aile et n'ont pas été repris ici.
