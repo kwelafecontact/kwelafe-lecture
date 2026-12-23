@@ -7,7 +7,7 @@ Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.3
 | Étape | État |
 |---|---|
 | 1. Inventaire et sources | fait |
-| 2. Zone pilote du Barachois (500 m) | boulevard, rues qui débouchent et parkings (lot 2), trottoirs, voie partagée et piste (lot 3), façades et palmiers (lot 4) ; **pas encore complète** : voir « Ce qui manque » |
+| 2. Zone pilote du Barachois (500 m) | boulevard, rues qui débouchent et parkings (lot 2), trottoirs, voie partagée et piste (lot 3), façades et palmiers (lot 4), arbres et vacoas, sources vendables (lot 5) ; **pas encore complète** : voir « Ce qui manque » |
 | 3 à 6 (rond-point, parking, piste cyclable, Tamarins, Cilaos, Hauts, communes) | pas commencées |
 
 ## Inventaire de l'existant (23 décembre 2026)
@@ -25,14 +25,15 @@ Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.3
 | IGN MNT LiDAR HD, 0,5 m | oui | même vol | Licence Ouverte 2.0 | terrain lointain seulement |
 | IGN BD ORTHO, 20 cm | oui | 24/07 et 03/08/2025 | Licence Ouverte 2.0 | décalage mesuré avec le LiDAR : environ 12 cm vers l'ouest et 12 cm vers le nord, corrigé |
 | IGN BD TOPO | oui | 2026 | Licence Ouverte 2.0 | ± 2,5 m annoncés pour les routes ; sert aux bâtiments |
-| OpenStreetMap | oui | 23/12/2026 | ODbL | arrêts, nature des voies |
-| Panoramax | oui, 2 062 photos dans l'emprise | 2023 à octobre 2026 | Licence Ouverte 2.0 ou CC BY-SA 4.0 | position des photos décalée d'environ 3 m : ne sert jamais de mesure seule |
+| OpenStreetMap | **retiré le 23/12/2026** | | ODbL, partage à l'identique | plus aucune donnée n'en vient (lot 5) |
+| Panoramax | oui, 2 062 photos dans l'emprise | 2023 à octobre 2026 | Licence Ouverte 2.0 seulement ; une série CC BY-SA 4.0 (28/03/2025) écartée au lot 5 | position des photos décalée d'environ 3 m : ne sert jamais de mesure seule |
 | IISR, 7e partie | sans objet | version consolidée du 04/04/2025 | texte officiel | dimensions de norme, niveau C |
 | Aménagements cyclables, open data Région, Département et communes | **non consultés** pour cette zone | | | à faire à l'étape 3 |
 | Google Street View | jamais utilisé | | | |
 
 ## Décisions quand les sources se contredisent
-- **Sens de circulation.** La BD TOPO dit « route à 2 chaussées », OpenStreetMap « une voie par sens ». Les photos Panoramax du 26/01/2026 et du 20/05/2026 montrent une seule chaussée, une voie par sens et une bande centrale pavée franchissable, avec des voies de tourne-à-gauche : OpenStreetMap est retenu.
+- **Sens de circulation.** La BD TOPO dit « route à 2 chaussées ». Les photos Panoramax du 26/01/2026 et du 20/05/2026 montrent une seule chaussée, une voie par sens et une bande centrale pavée franchissable, avec des voies de tourne-à-gauche : ce sont les photos qui sont retenues.
+- **Place du Général de Gaulle.** Le labo la disait à sens unique, la BD TOPO à double sens. Une voiture de relevé la remonte vers le boulevard le 16/04/2026, une autre la descend le 02/04/2026, de part et d'autre d'une ligne axiale : double sens retenu, la fiche était fausse jusqu'au lot 5.
 - **Bande centrale.** Sur l'orthophoto elle ressemble à du béton ; les photos montrent un pavage irrégulier. Pavage retenu.
 - **Mâts ocre.** La triangulation automatique confondait mâts et troncs : écartée. Position prise sur l'écho laser, sinon par lecture d'angles sur deux photos (± 1,5 m).
 
@@ -47,7 +48,7 @@ Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.3
 | Largeur | 30 cm | médiane 16 cm, **maximum 60 cm** (9 relevés) | **pas tenu partout** |
 | Mâts | 1 m | 15 mâts et 1 caméra sur écho laser ; **6 mâts à ± 1,5 m** | **pas tenu pour 6 mâts** |
 | Panneaux | 1 m | ± 1,5 m | **pas tenu** |
-| Sens de circulation | 100 % vérifié | boulevard et rues qui débouchent vérifiés sur photo, OpenStreetMap et flèches au sol | tenu dans l'emprise |
+| Sens de circulation | 100 % vérifié | boulevard et rues qui débouchent vérifiés par la BD TOPO, les photos, le trajet des voitures de relevé et les flèches au sol, deux preuves chacun ; **deux parkings sans preuve suffisante** | **pas tenu pour 2 parkings** |
 | Bordures | mesurer si possible | hauteur médiane 16 cm ; marche mesurée sur 82 % côté mer, 69 % côté ville | tenu |
 
 Le contrôle de l'altitude compare le modèle au même vol laser : il prouve que le modèle suit le LiDAR, pas que le LiDAR est exact. Un écart commun à tout le vol ne se verrait pas. Les bords viennent du laser et l'orthophoto a une lecture de 1 à 2 pixels (20 à 40 cm) : une partie de l'écart vient d'elle.
@@ -71,7 +72,7 @@ Fabrication : `outils/kwfx-voirie/barachois_rues.py` (relevé) puis `rues.py` (m
 ## Lot 3 : les trottoirs, la voie partagée et la piste cyclable (23 décembre 2026)
 Environ 4 130 m² de trottoirs, dont 705 m² de voie partagée côté mer ; 27 m de piste cyclable rue de Nice ; 3 740 m² de pelouses et de massifs ; 1 080 m² de terre rouge ; 222 m du mur du front de mer ; dix dalles podotactiles, dont huit placées.
 
-**Ce qu'on a trouvé.** Le long du boulevard il n'y a pas de piste cyclable : c'est une voie partagée entre piétons et vélos, en béton désactivé, avec des panneaux et sans aucun marquage au sol (photos de 2025 et 2026, OpenStreetMap). La vraie piste, en enrobé avec une ligne blanche, commence rue de Nice.
+**Ce qu'on a trouvé.** Le long du boulevard il n'y a pas de piste cyclable : c'est une voie partagée entre piétons et vélos, en béton désactivé, avec des panneaux et sans aucun marquage au sol (photos de 2026). La vraie piste, en enrobé avec une ligne blanche, commence rue de Nice.
 
 | Exigence | Seuil | Mesuré | Verdict |
 |---|---|---|---|
@@ -102,13 +103,33 @@ Le modèle de terrain portait les vagues du jour du vol comme des îlots : hors 
 **Les palmiers.** Cime isolée dans le laser, famille reconnue sur photo (cocotier, éventail, royal, dattier, petit palmier) ; le genre des éventails et des petits palmiers est à confirmer par un botaniste. Un pied n'est dit mesuré que si les échos du tronc s'alignent mieux que vingt tirages au sort. Le laser date de 2023 : sur les photos de 2026 un cocotier du front de mer n'a plus que trois palmes.
 Fabrication, dans l'ordre, sur un `nuage.json` d'avant ce lot : `volumes.py`, `batiments.py`, `palmiers.py` (relevés `barachois_facades.py`, `barachois_faces.json`, `barachois_palmiers.py`), puis `outils/voirie-blender/facades.py` et `palmiers.py` (`.blend` gardés, `facades.glb`, `palmiers.glb`). Contrôle : `extraction/controle_toutes.py`, `relire_facade.py`, `comparer_photo.py`.
 
+## Lot 5 : le tri des sources, les arbres et les vacoas (23 décembre 2026)
+**Le tri.** Pour pouvoir vendre un jeu avec cette route, il ne reste que des données en Licence Ouverte 2.0 (IGN, photos Panoramax « etalab-2.0 »). Retirés : OpenStreetMap (axe du boulevard, arrêts, sens) et une série de photos CC BY-SA 4.0, qui servait à six façades.
+- L'axe est maintenant le milieu des deux bords mesurés au laser. Les relevés ont été reportés point par point : le terrain n'a pas bougé (bords : 2 à 3 cm d'écart médian, 65 cm au plus à un bout), les contrôles d'altitude et de largeur sont les mêmes.
+- Les six façades ont été relues sur des photos ouvertes ; l'hôtel y gagne trois travées oubliées.
+- Les deux poteaux d'arrêt étaient mal placés, de 2,5 et 11 m : replacés en croisant des photos. Le toit de l'abri-bus est mesuré au laser (3,6 × 2,5 m visibles, 2,4 m de haut).
+- Un sens de circulation demande deux preuves. Le parking du front de mer et celui de la place Sarda Garriga n'en ont pas assez : sens « à relever ».
+
+Ceci est un tri de licences, pas un avis juridique ; les crédits IGN et Panoramax restent obligatoires dans un jeu. D'autres labos du dépôt (carte 3D, Simulation, ombres de l'île) se servent encore d'OpenStreetMap.
+
+**Les arbres.** 680 arbres, un par houppier isolé dans le nuage laser (`houppiers.py`), dont 43 vacoas, 45 figuiers, 18 flamboyants ou arbres en plumes et 3 filaos reconnus sur photo ; 530 restent « espèce non relevée ». 29 palmiers oubliés au lot 4 sont ajoutés (122 en tout).
+
+| Exigence | Seuil | Mesuré | Verdict |
+|---|---|---|---|
+| Cime et largeur du houppier | 1 m pour les objets | ± 0,5 m, laser de 2023 | tenu à la date du vol |
+| Pied des arbres | 1 m | **vu par le laser pour 20 arbres sur 680** ; les autres sont dessinés sous le houppier | **pas tenu** |
+| Espèce | pas de seuil | famille lue à l'œil sur photo | à confirmer par un botaniste |
+
+Le tronc et les branches sont en niveau C : ils poussent dans Blender (`outils/voirie-blender/arbres.py`) jusqu'à de vrais points de feuillage. Le feuillage est posé sur les points du laser, teinté par l'orthophoto, et complété par-dessous, là où un laser d'avion ne voit presque rien. Neuf pieds tombaient sur une chaussée et ont été ramenés à son bord. Deux houppiers qui se touchent peuvent être un seul arbre. Les mâts de projecteurs et les parasols pris pour des cimes sont écartés.
+Fabrication, après `palmiers.py` : `houppiers.py`, `arbres.py` (relevé `barachois_arbres.py`), puis `outils/voirie-blender/palmiers.py` et `arbres.py` (`arbres.glb`, `rameaux.webp`, `.blend` gardés). Planches de reconnaissance : `extraction/planche_arbres.py`.
+
 ## Ce qui manque pour dire « zone finie »
 - Places cachées par les arbres, places en long de la contre-allée et de la rue Juliette Dodu, lignes de l'avenue de la Victoire à l'ombre, sas vélos, mâts des rues, phases des feux ; les rues s'arrêtent au bout du relevé.
 - Sols non relevés (terrasses, jardins privés, parc au-delà des bords, avenue de la Victoire à l'ombre) : encore habillés par l'orthophoto, leur fiche dit « Sol non relevé ».
 - Potelets, croix de Lorraine, mobilier de la promenade, regards des trottoirs ; suite de la piste rue de Nice.
 - Fissures, rapiéçages, plaques d'égout relevés un par un ; usure des roues en niveau C.
 - Barrières côté ville, abri-bus côté ville, chaînes rouges et blanches, jardinières, canons, bancs.
-- Arbres à feuilles et vacoas : houppiers mesurés, ni troncs ni espèces.
+- Arbres : espèces à confirmer, pieds non vus par le laser pour la plupart.
 - Façades sur cour, rues de l'arrière et parties cachées par les arbres : murs unis, aucune ouverture dessinée. Clôtures, climatiseurs, enseignes : non placés.
 - La liste « à relever sur le terrain » est dans le fichier de zone et dans l'onglet Rapport.
 
@@ -116,8 +137,8 @@ Fabrication, dans l'ordre, sur un `nuage.json` d'avant ce lot : `volumes.py`, `b
 A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une norme ou à l'œil. Un objet B peut avoir des cotes C : sa fiche le dit. Le bouton « Niveau C » masque l'usure et les barrières.
 
 ## Refaire ou ajouter une zone
-1. Hors dépôt : lire le nuage avec `laspy.CopcReader` et une emprise (pas besoin de télécharger la dalle), l'orthophoto et le MNT par WMS, OSM et la BD TOPO. Dossier `VOIRIE_DONNEES`.
-2. `outils/kwfx-voirie/axe.py` (axe lissé et bande déroulée), `bords.py` (marche des bordures), `barachois_releve.py` (relevé des marquages et du mobilier), `zone.py` (fichier de zone, nuage allégé, contrôle).
+1. Hors dépôt : lire le nuage avec `laspy.CopcReader` et une emprise (pas besoin de télécharger la dalle), l'orthophoto et le MNT par WMS, et la BD TOPO. Dossier `VOIRIE_DONNEES`.
+2. `outils/kwfx-voirie/axe.py` (axe et bande déroulée ; l'axe est le milieu des bords mesurés, `barachois_axe.json`), `bords.py` (marche des bordures), `barachois_releve.py` (relevé des marquages et du mobilier), `zone.py` (fichier de zone, nuage allégé, contrôle).
 3. `outils/voirie-blender/planches.py` (matières, faces de panneaux) et `mobilier.py` (12 modèles, deux niveaux de détail, `.blend` gardé). Les cotes réelles passent avant le nombre d'or.
 `outils/kwfx-voirie/extraction/` garde les scripts d'extraction tels qu'ils ont servi (lecture du nuage, calage de l'orthophoto, bande déroulée, panoramas gradués, creux de caniveau). Leurs chemins et l'emprise du Barachois y sont écrits en dur : à paramétrer avant la zone suivante. `ocre.py` et `tri.py` sont l'essai de triangulation écarté.
 
