@@ -37,7 +37,7 @@ Demande de KWélafé : « continue de détailler l'île avec de vraies images co
 
 **La date compte** : les photos aériennes sont de 2023, la canopée est tirée d'images plus anciennes, donc avant le cyclone Chido (14 décembre 2024). Des maisons et des arbres montrés ici n'existent plus. À dire avant tout usage scolaire.
 
-Limites : pas de palétuvier dans le labo des plantes, la mangrove est faite d'autres arbres ; ombres et voitures déjà dans la photo du sol ; ponts posés sur le relief ; clôtures sans obstacle pour le marcheur ; quais de la barge et marché de Mamoudzou pas encore modelés ; fluidité non mesurée sur iPad ni iPhone. La page pèse 152 Mo en tout, mais ne lit que les carrés où l'on va.
+Limites : pas de palétuvier dans le labo des plantes, la mangrove est faite d'autres arbres ; ombres et voitures déjà dans la photo du sol ; ponts posés sur le relief ; clôtures sans obstacle pour le marcheur ; marché de Mamoudzou pas encore modelé ; fluidité non mesurée sur iPad ni iPhone. La page pèse 152 Mo en tout, mais ne lit que les carrés où l'on va.
 
 Refaire : `telecharger-ville.py <dossier>`, puis `ville.py <dossier> <dossier des premiers téléchargements>`, puis `photos-sol.py <dossier>` (toujours en dernier : il inscrit la liste des carrés fins dans `ville/index.json`). Test : `tests/carte-3d-mayotte-ville-browser.cjs`.
 
@@ -52,6 +52,14 @@ Premier monument de Mayotte, `monuments.js` et `monuments.png` (`outils/carte-ma
 **Voitures** : dans une ruelle, un toit ou un auvent dépasse souvent sur la rue. `circulation.js` mesure tous les 1,5 m la place libre sous le ciel (`profil`), la voiture se serre vers l'axe, et une rue entièrement couverte ne reçoit plus de voitures.
 Test : `tests/carte-3d-mayotte-monuments-browser.cjs`, et `tests/carte-3d-mayotte-ville-browser.cjs` pour les voitures.
 
+## Les quais de la barge et la traversée (23 décembre 2026)
+Trois quais (`monuments.js`, `monuments.png`, modèles `outils/carte-mayotte/monuments.py`) : gare maritime de Mamoudzou, quai Issoufali et quai Ballou à Dzaoudzi. Menu « Aller à ». Deux barges, une par quai de Petite-Terre. On marche sur les cales, la jetée, les passerelles et les pontons ; quand la barge est à quai, on monte par la rampe et on traverse à bord. À bord, le temps va cinq fois plus vite (environ trois minutes) ; sur un quai sans barge, l'attente est raccourcie de la même façon (trois minutes au plus). La grande barge arrive à Mamoudzou à l'ouverture de la page.
+- **Relevé** : contour des quais, des cales, des pontons et des bâtiments (BD TOPO, BD ORTHO à 20 cm), niveau du sol (relief de la carte, cales posées au-dessus). Longueur des barges : 67,10 m sur 13 m (GIPEAM, fiche des amphidromes), 39,50 m (Mayotte Hebdo, 2023). Plan du pont de la grande barge lu sur la photo aérienne.
+- **Estimé** : hauteurs des abris, mobilier, bittes, défenses, barques, largeur de la petite barge (11 m), hauts et couleurs des barges, vitesse (11 nœuds au plus), temps à quai. Aucun horaire réel, aucun nom ni logo de navire. Pas de marée : l'eau reste au niveau zéro.
+- **Pas reproduit, exprès** : les voiles tendues de la gare de Mamoudzou (Atelier Mahorais d'Architecture, livrée en 2014) sont remplacées par des abris courants. Même raison que pour le minaret de Tsingoni ; ce n'est pas un avis juridique.
+- **La date compte** : la photo du quai Issoufali est d'avant les travaux de 2025-2026. Le quai a rouvert le 1er février 2026, l'ancienne gare doit être rasée (Mayotte Hebdo, 3 février 2026) ; un abri et deux conteneurs tiennent sa place. Pas de photo de rue sous Licence Ouverte du quai Ballou : il ne vient que des vues du ciel.
+Test : `tests/carte-3d-mayotte-barge-browser.cjs`.
+
 ## Contrôles
 - Sommets lus sur le relief : Mlima Bénara 660 m, Mont Choungui 593 m, Mlima Mtsapéré 571 m.
 - Mer plus basse, calculé sur ce relief : Petite-Terre rejoint Grande-Terre entre 18 et 20 m, l'îlot Mbouzi vers 28 m, l'îlot Mtsamboro vers 46 m ; lagon vide, l'île fait 4,6 fois sa surface d'aujourd'hui (Mayotte Hebdo, d'après B. Thomassin et le BRGM, écrit « cinq fois »). Ces niveaux passent par le modèle à 111 m : ce sont des repères.
@@ -61,7 +69,7 @@ Test : `tests/carte-3d-mayotte-monuments-browser.cjs`, et `tests/carte-3d-mayott
 - Hauteurs exactes, jamais exagérées. Couleurs des toits tirées au sort ; bâtiments ramenés à un rectangle de même surface ; 4 430 bâtiments sans hauteur connue sont mis à 3 m.
 - L'éclairage des photos est retiré par calcul ; la mangrove est repeinte en vert sombre.
 - La mangrove est montrée à marée basse, 40 cm au-dessus de l'eau. La marée n'est pas simulée.
-- Barge et arbres faits dans Blender (`outils/carte-mayotte/modeles.py`, `.blend` gardé). La barge et la taille des arbres sont des repères, à comparer à des photos. Les arbres n'apparaissent que de près.
+- Barge vue de loin et arbres faits dans Blender (`outils/carte-mayotte/modeles.py`, `.blend` gardé). Cette barge et la taille des arbres sont des repères, à comparer à des photos. Les arbres n'apparaissent que de près.
 - La barge suit les deux lignes de la BD TOPO, sans horaires réels. Voitures simulées. Paille-en-queue et baleine viennent de la réserve commune ; les baleines ne passent que de juillet à octobre. Aucune tortue ni aucun maki pour l'instant : aucun modèle prêt.
 - Population : Insee 2017, la valeur que porte la BD TOPO ; un recensement plus récent est à reporter.
 - Noms de l'IGN, écrits tels quels ; à faire relire par une personne de Mayotte.

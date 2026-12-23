@@ -20,5 +20,7 @@ export function creerMarche({T,sc,cam,dom,sol:solNu,ville,bandeau,manche}){
     for(let i=1;i<=6;i++){const f=i/6,x=E.x+(cP.x-E.x)*f,z=E.z+(cP.z-E.z)*f,y=E.y+.0016+(cP.y-E.y-.0016)*f;if(ville.toitEn(x,z)>y-.0004){const g=Math.max(.3,(i-1.2)/6);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*.0010,E.z+(cP.z-E.z)*g);break}}
     cP.y=Math.max(cP.y,sol(cP.x,cP.z)+.0012);if(!ok){cam.position.copy(cP);cR.copy(cT);ok=true}else{const k=1-Math.exp(-dt*9);cam.position.lerp(cP,k);cR.lerp(cT,k)}cam.up.set(0,1,0);cam.lookAt(cR);
     if((tb-=dt)<0){tb=.4;const n=ville.MO&&ville.MO.nom(E.x,E.z)||ville.rue(E.x,E.z);bandeau.hidden=false;const t=n||'Rue sans nom';if(bandeau.textContent!==t)bandeau.textContent=t}}
-  return{E,HM,commencer,finir,pas,actif:()=>on};
+  // un sol qui avance (la barge) emporte le marcheur et la caméra
+  function porter(x,z,d){const dx=x-E.x,dz=z-E.z;E.x=HM.ex=x;E.z=HM.ez=z;E.cap+=d;HM.cap=E.cap;cR.x+=dx;cR.z+=dz;cam.position.x+=dx;cam.position.z+=dz}
+  return{E,HM,commencer,finir,pas,porter,actif:()=>on};
 }
