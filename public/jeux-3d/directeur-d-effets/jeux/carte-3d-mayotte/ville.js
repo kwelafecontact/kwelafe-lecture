@@ -7,6 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {creerFlore} from './flore.js';
 import {creerCirculation} from './circulation.js';
+import {creerMonuments} from './monuments.js';
 const CM5=5e-5,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 async function paquet(url){ // données rangées dans un PNG sans perte
@@ -131,10 +132,10 @@ export async function creerVille({ren,sc,UC,sol:sol0,petit,tablette,base='ville/
   const dalleEn=(x,z)=>DAL.get(cle(Math.floor((x+W2)/LX),Math.floor((z+H2)/LZ)));
   function toitEn(x,z){ // altitude (km) du toit au-dessus du point, ou -1
     const gi=Math.floor((x+W2)/LX),gj=Math.floor((z+H2)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const d=DAL.get(cle(gi+a,gj+b));if(!d||!d.GR)continue;const px=(x-d.x)*1000,pz=(z-d.z)*1000;if((a||b)&&(px<-90||pz<-90||px>590||pz>590))continue;const q=d.GR.get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const n of q){const B=d.bat[n];if(dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return Math.max(m,MO.haut(x,z))}
-  const LI=V.lieux,MO={haut:()=>-1,retire:()=>false,emprise:()=>false,montrer(){},palier:sol,nom:(x,z)=>{let n='',m=1e9;for(const l of LI){const d=Math.hypot(l[1]-x,l[2]-z);if(d<l[3]&&d<m){m=d;n=l[0]}}return n}};
+  const LI=V.lieux,MM=await creerMonuments({sc,gl:new GLTFLoader(),air,paquet,sol}),MO={...MM,palier:sol,nom:(x,z)=>{let n=MM.nom(x,z);if(n)return n;let m=1e9;for(const l of LI){const d=Math.hypot(l[1]-x,l[2]-z);if(d<l[3]&&d<m){m=d;n=l[0]}}return n}};
   // ---------- lecture d'un carré de 5 km
   const CARRES=new Map();let enVol=0,lus=0;
-  function lireCarre(i,j){const c={i,j,pret:false,x:i*5-W2,z:j*5-H2,loin:null};CARRES.set(i+'_'+j,c);enVol++;paquet(base+i+'_'+j+'.png').then(D=>{enVol--;c.D=D;decoder(c);c.pret=true;lus++}).catch(e=>{enVol--;CARRES.delete(i+'_'+j);console.warn('carré',i,j,e)})}
+  function lireCarre(i,j){const c={i,j,pret:false,x:i*5-W2,z:j*5-H2,loin:null};CARRES.set(i+'_'+j,c);enVol++;paquet(base+i+'_'+j+'.png').then(D=>{enVol--;c.D=D;decoder(c);MO.caler();c.pret=true;lus++}).catch(e=>{enVol--;CARRES.delete(i+'_'+j);console.warn('carré',i,j,e)})}
   function decoder(c){const D=c.D;let p=0;const LO=[];
     {const n=501*501,o=D.byteLength-2*n,H=new Float32Array(n);let deb=0;for(let v=0,k=0;v<501;v++){let h=0;for(let u=0;u<501;u++,k++){const z=D.getUint8(o+k)|D.getUint8(o+n+k)<<8,d=(z>>>1)^-(z&1);h=u?h+d:deb+d;if(!u)deb=h;H[k]=((h&65535)/20-200)/1000}}c.H=H;FIN[c.j*12+c.i]=H}
     for(let k=0;k<100;k++){const d=dalle(c.i*10+k%10,c.j*10+(k/10|0)),n=D.getUint16(p,true);p+=2;d.car=c;d.q=k;
@@ -225,7 +226,7 @@ export async function creerVille({ren,sc,UC,sol:sol0,petit,tablette,base='ville/
       // la photo : 50 cm par point dans les villages, 1 m ailleurs ; à demi-finesse un peu plus loin
       const m=d.ms.material,[cx,cz]=m.userData.c,E=Math.hypot(boite2(cx-W2,cz-H2,1,x,z),Math.max(0,h-.2)*.6),fin=FINES.has(cx+'_'+cz),nom=E<(petit?.35:tablette?.7:1.1)&&fin?'f'+cx+'_'+cz:(cx>>1)+'_'+(cz>>1),pl=nom[0]==='f'?!petit||E<.12:E<(petit?.12:tablette?.45:1),t=photo(nom,pl);if(t&&m.userData.u.uPh.value!==t){m.userData.u.uPh.value=t;if(nom[0]==='f')m.userData.u.uPc.value.set(cx-W2,cz-H2,1);else m.userData.u.uPc.value.set((cx>>1)*2-W2,(cz>>1)*2-H2,2)}else if(!t){const v=m.userData.u.uPh.value;for(const p of PHO.values())if(p.t===v)p.vu=performance.now()}}
     menage()}
-  const CI=creerCirculation({sc,MOD,mMod,sol,petit});CI.montrer(false);
+  const CI=creerCirculation({sc,MOD,mMod,sol,petit,toit:toitEn});CI.montrer(false);
   // ---------- ce qui existe autour de l'endroit regardé
   const RB=petit?.9:tablette?1.3:1.8,RA=petit?.8:tablette?1.2:1.7,RJ=petit?.16:.32,RD=petit?.16:.32,RR=petit?.75:1.0,RL=petit?.4:.62,RQ=petit?4.4:6.6,RS=petit?1.9:tablette?3:4;
   const VIFS=new Set(),ote=o=>{if(o&&o!==1){sc.remove(o);if(o.geometry)o.geometry.dispose()}};
