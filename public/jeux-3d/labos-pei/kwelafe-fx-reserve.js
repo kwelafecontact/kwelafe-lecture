@@ -1,5 +1,5 @@
 /*!
- * KwFX Réserve v1.0 : les mêmes fruits, légumes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
+ * KwFX Réserve v1.1 : les mêmes fruits, légumes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Avant, chaque labo dessinait sa tomate (une boule rouge) ou son paille-en-queue (trois boîtes blanches). Maintenant une tomate est celle du Potager péi, un paille-en-queue
@@ -11,13 +11,15 @@
  *   KwFX_RESERVE.disposer(12, { rx: .8, rz: .5, taille: [.6, .7, .6] })      // des places sans que rien ne se traverse (angle d'or, puis on empile)
  *   const o = await R.animal('paille-en-queue');  scene.add(o.objet);  o.geste('battement', .3);  o.maj(dt);      // les gestes du Bestiaire, sans son cerveau
  *
- * Pour un animal qui pense, chasse et se pose : KwFX_BESTIAIRE. Ici, ce sont les bêtes d'un décor. Pour une plante qui pousse : KwFX_POTAGER ou KwFX_PLANTES.
+ *   const p = await R.animal('poule-rousse');  p.marcher(.4);  p.maj(dt);      // la poule de la Basse-cour ; elle avance à .4 m/s, la page la déplace, le pied posé ne glisse pas
+ *
+ * Pour un animal qui pense, chasse et se pose : KwFX_BESTIAIRE ; pour une vraie basse-cour : KwFX_BASSE_COUR. Ici, ce sont les bêtes d'un décor. Pour une plante qui pousse : KwFX_POTAGER ou KwFX_PLANTES.
  * Unités : le mètre, haut = +Y, avant d'un animal = +Z. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
  */
 (function (global) {
   'use strict';
   if (global.KwFX_RESERVE) return;
-  var VERSION = '1.0', OR = 2.399963229728653;
+  var VERSION = '1.1', OR = 2.399963229728653;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function hach(n, g) { var x = Math.sin(n * 127.1 + (g || 0) * 311.7) * 43758.5453; return x - Math.floor(x); }
   /* couleur d'un fruit selon sa maturité (0 vert, 1 mûr, au-delà trop mûr) : le dégradé de la fiche du Potager, en lumière linéaire */
@@ -33,6 +35,8 @@
     }
     return res.map(function (q) { return { p: [(o.x || 0) + q.x, (o.y || 0) + q.y, (o.z || 0) + q.z], s: q.s, cap: q.cap, penche: q.penche, roule: q.roule }; });
   }
+  /* Une poule qui vit sa vie dans un coin de cour : elle fait un bout de chemin en rond, s'arrête, picore, gratte, repart. Rend { x, z, cap } autour de sa place (mètres, avant = cap). */
+  function promenade(i, t, r) { r = r || .32; var C = 13, W = 3.6, u = t / C + i * .381966, n = Math.floor(u), f = (u - n) * C, k = borne(f / W, 0, 1), s = k * k * (3 - 2 * k), sens = i % 2 ? -1 : 1, a = (n + s) * 2.4 * sens + i * OR; return { x: Math.cos(a) * r, z: Math.sin(a) * r, cap: Math.atan2(-Math.sin(a) * sens, Math.cos(a) * sens) }; }
   function lire(o, url) {      // un .glb ; là où il n'est pas servi (artefact), le même en texte : <fichier>.glb.json
     function analyser(b) { return new Promise(function (ok, ko) { new o.GLTFLoader().parse(b, '', ok, ko); }); }
     function texte(j) { var b = atob(j.glb), n = b.length, t = new Uint8Array(n); for (var i = 0; i < n; i++) t[i] = b.charCodeAt(i); if (t[0] === 31 && t[1] === 139) return new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return t.buffer; }
@@ -67,6 +71,8 @@
         obj.traverse(function (x) { if (x.isMesh) { var n = x; while (n && I.niveaux.indexOf(n.name) < 0) n = n.parent; x.visible = !n || n.name === niveau; x.castShadow = p.ombre !== false; x.receiveShadow = true; if (p.simple) x.material = simple(x.material); } }); obj.name = id;
         g.animations.forEach(function (a) { actes[a.name] = M.clipAction(a); }); if (I.papillon) obj = S.objet = papillon(S, obj, I, p);
         S.gestes = Object.keys(actes); S.geste = function (n, fondu) { var a = actes[n]; if (!a || a === joue) return S; a.reset().play(); if (joue) joue.crossFadeTo(a, fondu == null ? .3 : fondu, false); joue = a; S.actuel = n; if (n === 'battement' && I.battement) a.timeScale = I.battement * (p.rythme || 1); return S; };
+        /* une bête qui marche : le geste dont la vitesse est la plus proche, joué à la cadence juste */
+        S.marcher = function (v, fondu) { var V = I.vitesses, n = null, k; for (k in V) if (!n || Math.abs(V[k] - v) < Math.abs(V[n] - v)) n = k; if (!n) return S.geste('marche', fondu); if (S.actuel && V[S.actuel] && Math.abs(V[S.actuel] - v) < Math.abs(V[n] - v) + .06) n = S.actuel; S.geste(n, fondu == null ? .2 : fondu); actes[n].timeScale = borne(v / V[n], .4, 2); return S; };
         var maj0 = S.maj; S.maj = function (dt) { if (maj0) maj0(dt); else M.update(dt); return S; }; S.pieds = function () { if (I._pieds == null) { var s = obj.scale.clone(), v = obj.position.clone(), r = obj.quaternion.clone(), pa = obj.parent; if (pa) pa.remove(obj); obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.set(1, 1, 1); obj.updateMatrixWorld(true); var b = new T.Box3(); obj.traverse(function (x) { if (x.isSkinnedMesh && x.visible) { x.skeleton.update(); x.computeBoundingBox(); b.union(x.boundingBox.clone().applyMatrix4(x.matrixWorld)); } }); I._pieds = b.min.y; obj.position.copy(v); obj.quaternion.copy(r); obj.scale.copy(s); if (pa) pa.add(obj); } return I._pieds; };      // hauteur des pattes sous le corps, dans la pose du moment
         S.liberer = function () { M.stopAllAction(); if (obj.parent) obj.parent.remove(obj); }; S.geste(p.geste || (actes.battement ? 'battement' : S.gestes[0]), 0); S.maj((p.decalage || 0) + .001); return S;
       });
@@ -80,19 +86,25 @@
     /* scènes sans lumière (les cartes de l'île) : la même image, posée sur une matière qui n'attend pas de lampe */
     var sans = new Map(); function simple(m) { if (Array.isArray(m)) return m.map(simple); if (!sans.has(m)) sans.set(m, new T.MeshBasicMaterial({ name: m.name, map: m.map, color: m.color, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors })); return sans.get(m); }
     /* La cour d'une kaz (labo des kaz, faite dans Blender ou par KwFX_KAZ) : ses bêtes de fortune, nommées anim_oiseau, anim_poule_0.., anim_papillon_0.., cèdent la place aux vraies, à leur vraie taille.
-     * Les noeuds continuent d'être déplacés par la page ; leur avant est +X. o2 : { poule: i => 'marche' } impose un geste. Rend { maj(dt), betes }. */
+     * Les noeuds continuent d'être déplacés par la page ; leur avant est +X. o2 : { poule: i => 'picorer' } impose un geste, { promener: true } laisse la réserve promener les poules autour de leur place, { reduite: true } garde l'échelle d'une kaz rapetissée (décor lointain). Rend { maj(dt), betes }. */
     function habiller(racine, o2) {
-      o2 = o2 || {}; var H = { betes: [], maj: function (dt) { H.t += dt; H.betes.forEach(function (b) { if (!b.noeud.visible) return; if (b.poule != null) { var g = o2.poule && o2.poule(b.poule), c = (H.t * .11 + b.poule * .37) % 1; b.a.geste(g || (c < .42 ? 'picorer' : c < .55 ? 'gratter' : 'debout'), .35); } else if (b.plane) b.a.geste(Math.sin(H.t * .6) > .35 ? 'plane' : 'battement', .5); b.a.maj(dt); }); }, t: 0 }, l = [], PAP = ['papillon-pature', 'eurema', 'monarque-africain'];
+      o2 = o2 || {}; var w = new T.Vector3(), H = { betes: [], maj: function (dt) { H.t += dt; H.betes.forEach(function (b) {
+        if (!b.noeud.visible) return;
+        if (b.poule != null) { if (o2.promener) { var pr = promenade(b.poule, H.t), n0 = b.noeud; n0.position.x = b.p0.x + pr.x; n0.position.z = b.p0.z + pr.z; n0.rotation.y = pr.cap - Math.PI / 2; n0.updateWorldMatrix(true, false); }
+          /* elle marche si on la déplace (à sa vraie vitesse), sinon elle picore, gratte ou regarde */
+          b.noeud.getWorldPosition(w); if (dt > 1e-4) { var v = b.w ? Math.hypot(w.x - b.w.x, w.z - b.w.z) / dt : 0; b.v = b.v == null || v > 2.5 ? 0 : b.v + (v - b.v) * Math.min(1, dt * 14); } b.w = (b.w || new T.Vector3()).copy(w); var g = o2.poule && o2.poule(b.poule), c = (H.t * .06 + b.poule * .381966) % 1;
+          if (g && !b.a.info.vitesses[g]) b.a.geste(g, .35); else if (b.v > .05 || g) b.a.marcher(Math.max(.14, b.v)); else b.a.geste(c < .52 ? 'picorer' : c < .72 ? 'gratter' : 'debout', .35);
+        } else if (b.plane) b.a.geste(Math.sin(H.t * .6) > .35 ? 'plane' : 'battement', .5); b.a.maj(dt); }); }, t: 0 }, l = [], PAP = ['papillon-pature', 'eurema', 'monarque-africain'];
       racine.traverse(function (n) { var m = /^anim_(oiseau|poule|papillon)(?:_(\d+))?$/.exec(n.name); if (m && !n.userData.reserve) l.push([n, m[1], +(m[2] || 0)]); });
-      return Promise.all(l.map(function (q) { var n = q[0], id = q[1] === 'oiseau' ? 'paille-en-queue' : q[1] === 'poule' ? 'poule-pei' : PAP[q[2] % 3]; n.userData.reserve = id; return animal(id, { decalage: q[2] * 1.3 + .4, geste: q[1] === 'poule' ? 'debout' : undefined }).then(function (a) {
+      return Promise.all(l.map(function (q) { var n = q[0], id = q[1] === 'oiseau' ? 'paille-en-queue' : q[1] === 'poule' ? 'poule-rousse' : PAP[q[2] % 3]; n.userData.reserve = id; return animal(id, { decalage: q[2] * 1.3 + .4, geste: q[1] === 'poule' ? 'debout' : undefined }).then(function (a) {
         var b0 = null; if (q[1] === 'poule') { n.updateWorldMatrix(true, true); var inv = new T.Matrix4().copy(n.matrixWorld).invert(); b0 = new T.Box3(); n.traverse(function (x) { if (x.isMesh) { x.geometry.computeBoundingBox(); b0.union(x.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, x.matrixWorld))); } }); }
-        n.children.forEach(function (c) { c.visible = false; }); if (n.isMesh) { n.geometry = new T.BufferGeometry(); n.castShadow = false; } var g = new T.Group(), k = new T.Vector3(); g.add(a.objet); g.rotation.y = Math.PI / 2; n.updateWorldMatrix(true, false); n.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), k); g.scale.setScalar((q[1] === 'papillon' ? 1.6 : 1) / (k.x || 1)); g.position.y = b0 ? b0.min.y - a.pieds() * g.scale.y : 0; n.add(g);
-        H.betes.push({ noeud: n, a: a, poule: q[1] === 'poule' ? q[2] : null, plane: q[1] === 'oiseau' }); }); })).then(function () { return H; });
+        n.children.forEach(function (c) { c.visible = false; }); if (n.isMesh) { n.geometry = new T.BufferGeometry(); n.castShadow = false; } var g = new T.Group(), k = new T.Vector3(); g.add(a.objet); g.rotation.y = Math.PI / 2; n.updateWorldMatrix(true, false); n.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), k); if (o2.reduite) k.x = 1; g.scale.setScalar((q[1] === 'papillon' ? 1.6 : 1) / (k.x || 1)); g.position.y = b0 ? b0.min.y - a.pieds() * g.scale.y : 0; n.add(g);
+        H.betes.push({ noeud: n, a: a, p0: n.position.clone(), poule: q[1] === 'poule' ? q[2] : null, plane: q[1] === 'oiseau' }); }); })).then(function () { return H; });
     }
     return { piece: piece, animal: animal, habiller: habiller, pieces: function () { return Object.keys(C.vivres); }, animaux: function () { return Object.keys(C.animaux); }, info: function (id) { return C.vivres[id] || C.animaux[id] || null; }, simple: simple };
   }
-  var REGLES = ['Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
-  global.KwFX_RESERVE = { VERSION: VERSION, creer: creer, disposer: disposer, teinte: teinte, regles: REGLES };
+  var REGLES = ['Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une seule poule partout, celle de la Basse-cour : ses gestes viennent du calcul de KwFX_BASSE_COUR, enregistrés par outils/reserve/gestes.cjs ; une poule déplacée par la page marche à sa vraie vitesse (S.marcher), elle ne glisse pas.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
+  global.KwFX_RESERVE = { VERSION: VERSION, creer: creer, disposer: disposer, promenade: promenade, teinte: teinte, regles: REGLES };
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter({ sujet: 'reserve', version: VERSION, moduleNom: 'kwelafe-fx-reserve.js', titre: 'La réserve péi : les mêmes objets partout', resume: 'Les fruits, légumes, graines et animaux communs à tous les labos et bientôt à tous les jeux, recopiés des modèles Blender du Directeur, à leur vraie taille.', regles: REGLES, limites: ['Les modèles n\'ont pas de dedans : pour couper un fruit, KwFX_CUISSON.', 'Tailles des compagnons (bibasse, cacao, raisin, thé, ylang, houblon...) en repères, à faire relire.', 'Mesuré dans Chromium (rendu logiciel) seulement.'] }, global.KwFX_RESERVE); } catch (e) { /* iakwfx absent */ } }
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_RESERVE;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -121,8 +121,8 @@ Limites propres au lot : aucune planche d'herbier ne montre une feuille entière
 
 Les captures « une par étape de vie », en paysage et en portrait, ont été refaites pour les vingt-quatre plantes des lots 2 à 5 et le letchi, puis regardées une par une. Elles ont montré des défauts que les mesures ne voyaient pas :
 
-- **Letchi** : l'arbre portait peu de grappes et ses nouvelles feuilles les cachaient. Un arbre chargé retient maintenant ses pousses (`fleur.frein`), et un rameau moins éclairé peut fleurir (`fleur.clarte`) : à huit ans, la graine de départ porte 132 grappes au lieu de 40, et la mauvaise année reste possible. Les deux réglages sont des repères. Les grappes sortent de la couronne et pendent au dehors.
-- **Badamier et filao** : trop clairs. Les pousses portent plus de nœuds et le nombre de bourgeons suivis monte à 900 et à 600. À dix-huit ans, le badamier reste clairsemé.
+- **Letchi** : l'arbre portait peu de grappes et ses nouvelles feuilles les cachaient. Un arbre chargé retient maintenant ses pousses (`fleur.frein`), et un rameau moins éclairé peut fleurir (`fleur.clarte`) : la mauvaise année reste possible. Les deux réglages sont des repères. Les grappes sortent de la couronne et pendent au dehors.
+- **Badamier et filao** : trop clairs. Les pousses portent plus de nœuds et le nombre de bourgeons suivis monte à 900 et à 600.
 - **Touffes, palmiers et fougères** : la hauteur annoncée comptait des feuilles adultes ou pas encore sorties (69 cm pour une noix de coco à peine germée) ; elle suit maintenant la taille du moment (`hauteur()`).
 - **Anthurium** : la première hampe est à la taille des feuilles du jeune pied.
 - **Rose de porcelaine** : une seule touffe serrée, et non des tiges éparses.
@@ -130,6 +130,11 @@ Les captures « une par étape de vie », en paysage et en portrait, ont été r
 - **Coup de vent** : les feuilles qui jaunissent se détachent dès une rafale ordinaire ; avant, à 80 km/h, rien ne tombait si aucune branche ne cassait (seuils en repères).
 - **Étapes** : manguier en fleurs en août, hortensia avec ses têtes fanées, puis en saison fraîche. Le bouton de l'étape la plus proche s'allume, et le texte annonce les fleurs même quand l'arbre porte déjà des fruits.
 
+### Suite, le même jour
+
+- **Vieux letchi** : il s'épuisait après quinze ans parce qu'il refaisait des feuilles juste avant de fleurir. Il se repose maintenant au frais, d'avril à juin (`fleur.calme`, mois et part en repères ; sans l'option, rien ne change). Trois graines suivies jusqu'à vingt ans : de bonnes et de mauvaises récoltes, plus d'effondrement. Les étapes « Letchis mûrs » et « Vieil arbre » s'ouvrent à la mi-décembre, quand la plupart des fruits sont rouges.
+- **Vieux badamier** : il n'était pas clairsemé, l'étape le montrait peu après sa chute des feuilles. Elle est maintenant en mai.
+- **Palmes sur un appareil lent** : quand le budget de triangles baisse, une plante à soixante grandes feuilles au plus les garde toutes, avec leurs folioles (à partir de 3 500 triangles). Avant, sept palmes étaient tirées au sort et agrandies : le cocotier ressemblait à un bananier.
 ## Des feuilles qui ne se croisent plus (23 décembre 2026)
 
 Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse une autre tourne un peu autour de son attache et garde ce réglage toute sa vie (`f.ecart`). Le calcul attend que la plante cesse de changer et avance de six millisecondes par image. `V.croisements()` compte les paires, `V.demeler(ms)` force le calcul. Letchi : de 8 085 à 585 ; badamier : de 1 794 à 148 ; plantes à grandes feuilles : de 0 à 2. `V.horsBois(point, marge)` garde la caméra hors du tronc et des branches. En mode Paysage, le sentier reste libre d'arbres. Test : `tests/plantes-feuilles-browser.cjs`.
@@ -156,7 +161,6 @@ Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse un
 - Imposteur octaédrique, organes fanés, fruit piqué et peau de letchi au sol : non faits.
 - Silhouette contre trois photos : non mesurée, faute de photos d'arbres entiers bien séparés.
 - La thèse d'Evelyne Costes n'a pas pu être ouverte (page de contrôle de HAL) : seul son résumé a servi. La Flore des Mascareignes n'a pas été lue directement.
-- Letchi : passé quinze ans, l'arbre calculé s'épuise et porte de moins en moins (108 grappes à quatorze ans, moins de vingt à vingt ans), alors qu'un vrai letchi donne alors ses plus grosses récoltes. Le nombre de rameaux suivis est plafonné pendant que le bois, lui, grossit. Le labo s'arrête donc à quatorze ans dans ses étapes.
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
 - Beaucoup de réglages sont des « repères » : la fiche le dit valeur par valeur.
 - Vingt ans de letchi demandent plusieurs secondes de calcul ; le labo calcule par tranches et dit la vitesse tenue. Durée sur iPad inconnue.
