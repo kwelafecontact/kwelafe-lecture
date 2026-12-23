@@ -21,7 +21,7 @@ export default function BadgesPei({ livresFinis, serieServeur = 0 }: { livresFin
       { em: "/apprendre/badges/volcan.webp", nom: "Première étape de l'île", ok: ile > 0 },
       { em: "/apprendre/badges/coco.webp", nom: "7 jours de série", ok: serie >= 7 },
       { em: "/apprendre/badges/hibiscus.webp", nom: "15 étoiles de kréol", ok: kreol >= 15 },
-      { em: "/apprendre/badges/carte.webp", nom: "Le tour de l'île", ok: ile >= 8 },
+      { em: "/apprendre/badges/carte.webp", nom: "Le tour de l'île", ok: ile >= 24 },
     ]);
   }, [livresFinis, serieServeur]);
   if (!b) return null;

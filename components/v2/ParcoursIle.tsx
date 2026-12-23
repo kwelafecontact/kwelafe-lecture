@@ -24,14 +24,14 @@ export default function ParcoursIle({ etapes }: { etapes: Etape[] }) {
   const reussie = vue < franchies;
   return (
     <>
-      <p className="ce-consigne"><b>Fais le tour de l&apos;île !</b> Touche une étape, découvre le lieu, réponds à la question : la suivante s&apos;ouvre.</p>
+      <p className="ce-consigne"><b>Fais le tour de l&apos;île, commune par commune !</b> {Math.min(franchies, etapes.length)} / {etapes.length} étapes. Touche le numéro qui brille, découvre le lieu, réponds à la question : la suivante s&apos;ouvre.</p>
       <div className="ki-carte">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/kwelafe/carte-reunion.webp" alt="Carte de La Réunion" width={1000} height={862} />
         {etapes.map((e, i) => {
           const fait = i < franchies, ici = i === franchies, verrou = i > franchies;
           return (
-            <button key={e.id} className={`ki-pin${ici ? " ici" : ""}${verrou ? " verrou" : ""}`}
+            <button key={e.id} className={`ki-pin${ici ? " ici" : ""}${verrou ? " verrou" : ""}${i === vue ? " vue" : ""}`}
               style={{ left: `${e.x}%`, top: `${e.y}%`, ["--c" as never]: e.couleur }}
               onClick={() => !verrou && setVue(i)}
               aria-label={`Étape ${i + 1} : ${e.nom}${verrou ? ", à débloquer" : fait ? ", réussie" : ""}`}>
@@ -44,6 +44,10 @@ export default function ParcoursIle({ etapes }: { etapes: Etape[] }) {
         <div className="ki-photo" style={{ backgroundImage: `url(${l.photo})` }}><h3>{l.nom}</h3></div>
         <div className="ki-corps">
           <p>{l.texte}</p>
+          <details className="ki-zistoir">
+            <summary>📜 Zistoir lontan</summary>
+            <p>{l.zistoir}</p>
+          </details>
           {reussie ? (
             <p className="ki-reussi">{/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/apprendre/mascotte/applaudit.webp" alt="" width={46} height={46} />✓ Étape réussie. {vue + 1 < etapes.length ? "La suivante t'attend sur la carte !" : "Tu as fait le tour de l'île !"}</p>
