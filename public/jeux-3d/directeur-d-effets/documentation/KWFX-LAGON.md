@@ -180,9 +180,21 @@ Un test refuse toute photo mesurée dont la licence ne permet pas la vente.
 - Robes d'adultes seulement : ni jeunes, ni mâles et femelles à part. Fidélité jugée à l'œil sur des photos.
 - Territoires, distances, rythmes et vitesses de croisière : repères.
 - La houle ne déferle pas vraiment sur la barrière : une crête et de l'écume dessinées.
-- Pas de son.
+- Sons fabriqués, mesurés et pas écoutés ; les voix des soldats sont si graves que le haut-parleur d'un iPhone ou d'un iPad les rendra faiblement.
 - Coraux nommés au genre ou à une espèce type : ce n'est pas un guide d'identification des coraux.
 
 ## Tests
 
 `tests/kwfx-lagon.test.cjs` (calcul et modèles), `tests/contacts-lagon.cjs` (mesure des contacts), `tests/kwfx-lagon-labo-browser.cjs` (labo, paysage et portrait), `tests/directeur-lagon-browser.py`. Captures : `tests/captures-lagon/`.
+
+## Version 1.4 : un vrai fond (23 décembre 2026)
+`KwFX_LAGON.site({ H, dur, n, pas, mer, cap, x, z, coraux, couvre, halimede, habitants, anemones })` donne un relief mesuré à `creer({ site, eauDe })`. Le peuplement suit la profondeur ; sur une pente, la colonie se penche avec la roche (`c.inc`). Nouvelle conduite `banc` (pleine eau), fiche `anemone: true`, habitant `anemone0`. `KwFX_EAU_VIVE` accepte `eau: { absorbe, couleur }`. Sans ces options, le lagon de La Réunion est le même. Premier usage : la plongée aux îles Éparses.
+
+## Le son (23 décembre 2026)
+Dans la page du labo (`SON` dans `labo.js`), le module n'en a pas. Rien avant un toucher, aucune voix humaine, bouton « Son », `?son=0` coupe. Hors de l'écran, le son s'arrête avec les images.
+
+- Sous l'eau le récif crépite, plus fort près du corail et la nuit ; au-dessus, la plage et la houle, selon le vent et la barrière.
+- Chaque bouchée s'entend là où elle est (`V.evenements`) : le perroquet râpe, les autres broutent. Happer du plancton ne s'entend pas.
+- Voix, à moins de 2,60 m : les demoiselles le jour (*Dascyllus*, *Abudefduf*, *Stegastes* : claquements et trilles, Parmentier et coll., 2010), les soldats et écureuils surtout la nuit (80 à 130 Hz, 4 à 11 battements, Parmentier et coll., 2011, Frontiers in Zoology 8:12, espèces d'ailleurs). Pour les autres demoiselles du labo (*Chromis*, *Plectroglyphidodon*, poissons-clowns), et pour le rythme des appels partout : repère.
+- Quatre sons repris (récif et broutage de Mayotte, plage et nage du Bestiaire), trois prises ElevenLabs découpées en huit (`outils/lagon-sons/`). `python3 outils/lagon-sons/ranger.py` refait `sons/lagon.mp3` et la ligne `const SONS` de `labo.js`.
+- Aucun enregistrement de ce lagon : ces sons ne servent pas à apprendre la voix d'un poisson. Test : `tests/lagon-son-browser.cjs`.

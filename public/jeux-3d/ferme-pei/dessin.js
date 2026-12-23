@@ -8,6 +8,7 @@
 
 import * as PH from './plantes-photo.js';
 import * as BP from './betes-photo.js';
+import * as BAP from './batiments-photo.js';
 import { CULTURES, ITEMS } from './donnees.js';
 const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
@@ -236,9 +237,11 @@ function planches(c, x, y, w, h, coul, coul2) {
 function fenetre(c, x, y, w, h) { rr(c, x - w / 2, y - h / 2, w, h, 3, lg(c,x,y-h/2,x,y+h/2,'#d9eee8','#8caeb0'), true, 1.8); c.beginPath(); c.moveTo(x, y - h / 2); c.lineTo(x, y + h / 2); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineWidth = 1.4; c.strokeStyle = CONTOUR; c.stroke(); brillance(c, x - w * 0.2, y - h * 0.2, w * 0.12, h * 0.1, 0.6); }
 function porte(c, x, y, w, h, coul = '#9a5a2a') { rr(c, x - w / 2, y - h, w, h, [w / 2, w / 2, 2, 2], coul, true, 1.8); ell(c, x + w * 0.22, y - h * 0.45, 2, 2, '#f2d060', false); }
 
+const ENSEIGNES = { moulin: 'MOULIN', fournil: 'FOURNIL', fromagerie: 'FROMAGE', pressoir: 'PRESSOIR', rhumerie: 'RHUMERIE', kazcari: 'KAZ CARI', usine: 'USINE', moulinmayi: 'FARINE', sechoir: 'VANILLE', torrefaction: 'CAFÉ', distillerie: 'DISTILLERIE', scierie: 'SCIERIE', ebenisterie: 'ÉBÉNISTE' };
+function enseigne(c, id) { if (ENSEIGNES[id]) BAP.ecriteau(c, ENSEIGNES[id], ...({ rhumerie: [74, 53], distillerie: [-74, 12] }[id] || [])); }
 export function dessinerBatiment(c, id, x, y, t = 0, etat = {}) {
   c.save(); c.translate(x, y);
-  const B = BATIMENTS[id]; if (B) B(c, t, etat); else if (GEN[id]) batGen(c, t, etat, GEN[id]);
+  const B = BATIMENTS[id]; if (BAP.batiment(c, id, t, etat)) enseigne(c, id); else if (B) B(c, t, etat); else if (GEN[id]) batGen(c, t, etat, GEN[id]);
   c.restore();
 }
 const BATIMENTS = {
@@ -959,7 +962,8 @@ function batGen(c, t, e, d) {
 // points d'eau, forêt, pêche
 export function dessinerPoint(c, type, x, y, t = 0, plein = 1) {
   c.save(); c.translate(x, y);
-  if (type === 'puits') {
+  if (BAP.batiment(c, type, t)) { if (type === 'citerne') { rr(c, -20, 8, 40, 6, 3, 'rgba(40,60,70,.55)', false); rr(c, -19, 9, 38 * Math.max(.04, plein), 4, 2, '#6fc3e6', false); } }
+  else if (type === 'puits') {
     ombre(c, 0, 5, 40, 9, 0.25); rr(c, -26, -26, 52, 28, 6, lg(c, 0, -26, 0, 2, '#b8b0a0', '#807868'), true, 2);
     ell(c, 0, -26, 26, 9, '#3a6a8a', true, 2); rr(c, -30, -64, 5, 40, 1, '#8a5a30'); rr(c, 25, -64, 5, 40, 1, '#8a5a30'); poly(c, [[-38, -60], [0, -84], [38, -60]], '#a8502a');
     c.beginPath(); c.moveTo(0, -60); c.lineTo(0, -34); c.lineWidth = 2; c.strokeStyle = '#5a3418'; c.stroke(); rr(c, -6, -36, 12, 10, 3, '#c89050', true, 1.4);

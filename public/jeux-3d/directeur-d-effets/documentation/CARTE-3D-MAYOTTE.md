@@ -24,6 +24,34 @@ Licence Ouverte pour toutes. **À régler avant de vendre la carte** : la fiche 
 
 Le LiDAR HD à 50 cm n'existe pas encore pour Mayotte : aucune dalle le 23 décembre 2026. Quand il paraîtra, remplacer le relief et refaire tourner les scripts.
 
+## De près : photos aériennes, villages, rues, arbres et promenade (23 décembre 2026)
+Demande de KWélafé : « continue de détailler l'île avec de vraies images comme pour Papang ». Toute l'île est couverte, pas une seule ville. On s'approche, ou on choisit « Descendre dans un village », puis « Marcher ici ». `?ville=0` rend la carte d'avant.
+
+- `sol/` : photos aériennes de l'IGN, 171 carrés de 2 km à 1 m par point et 89 carrés de 1 km à 50 cm là où vivent 82 % des bâtiments (`photos-sol.py`). Le voile bleu de l'air est retiré, les ombres du matin sont un peu ouvertes, puis l'affichage réchauffe les ombres et ajoute un grain au ras du sol.
+- `ville/` : 40 carrés de 5 km, 15 Mo (`ville.py`, format en tête du script) : 74 048 bâtiments avec leur contour, 31 455 tronçons de rues, 3 960 noms de rue, 913 lieux nommés, 3,1 millions d'arbres, relief au pas de 10 m tiré du RGE ALTI à 5 m.
+- `ville.js` construit autour de l'endroit regardé, comme à Maurice ; `sol()` suit exactement les triangles affichés. `marche.js`, `circulation.js` (on roule à droite) et `flore.js` sont des copies adaptées de celles de Maurice, elles-mêmes tirées de Papang ; `flore/`, `lib/humain.js` et `modeles-rue.json` sont des copies identiques. Papang et Maurice ne sont pas modifiés.
+
+**Relevé** : place et contour des bâtiments, hauteur de 69 456 d'entre eux, couleur de chaque toit (lue dans la photo à 40 cm), toits à deux pans (13 085, quand un pan est nettement plus clair que l'autre sur la photo), tracé, largeur, sens et nom des rues, lieux, place et hauteur des arbres (un par maille de 10 m), occupation du sol.
+**Imaginé, dit à l'écran** : couleur et dessin des façades, galeries, balustrades, forme et place des minarets, clôtures, poteaux et fils, espèce des arbres, plantes des cours, voitures. Façades réglées sur des photos de rue de Panoramax (Licence Ouverte, 2024 à 2026), regardées et jamais copiées : parpaing nu, ocre, jaune, orange, bleu, vert, galeries à poteaux, tôle.
+**Repères** : 4 592 bâtiments sans hauteur (2,4 à 4,2 m selon leur surface) ; chaque lieu de culte musulman de la BD TOPO reçoit un minaret du même dessin, beaucoup n'en ont pas ou en ont un autre.
+
+**La date compte** : les photos aériennes sont de 2023, la canopée est tirée d'images plus anciennes, donc avant le cyclone Chido (14 décembre 2024). Des maisons et des arbres montrés ici n'existent plus. À dire avant tout usage scolaire.
+
+Limites : pas de palétuvier dans le labo des plantes, la mangrove est faite d'autres arbres ; ombres et voitures déjà dans la photo du sol ; ponts posés sur le relief ; clôtures sans obstacle pour le marcheur ; quais de la barge et marché de Mamoudzou pas encore modelés ; fluidité non mesurée sur iPad ni iPhone. La page pèse 152 Mo en tout, mais ne lit que les carrés où l'on va.
+
+Refaire : `telecharger-ville.py <dossier>`, puis `ville.py <dossier> <dossier des premiers téléchargements>`, puis `photos-sol.py <dossier>` (toujours en dernier : il inscrit la liste des carrés fins dans `ville/index.json`). Test : `tests/carte-3d-mayotte-ville-browser.cjs`.
+
+## La mosquée de Tsingoni (23 décembre 2026)
+Premier monument de Mayotte, `monuments.js` et `monuments.png` (`outils/carte-mayotte/monuments.py`, puis `ranger_monuments.py` ; `.blend` gardé). Menu « Aller à », « La mosquée de Tsingoni ».
+- **Mesuré** : place, contour et orientation (BD TOPO, photo aérienne à 20 cm), tour placée par recoupement de trois photos de rue. Hauteurs lues sur des photos de rue de juin 2025, à 50 cm près environ : murs 3,4 m, faîte 6,7 m, tour 19 m, grande salle 7,3 m (BD TOPO). Largeur ancienne : 5,40 m et deux couloirs de 2,40 m (Jégouzo et al. 2018).
+- **Estimé** : nombre exact et taille des ouvertures, couleurs, détails des mausolées (place et forme d'après le relevé 3D de l'Inrap, taille à la vue), façades de la grande salle.
+- **Pas reproduit, exprès** : le minaret de 1994 est l'œuvre d'un architecte. En France, la liberté de panorama ne couvre pas un usage commercial (Code de la propriété intellectuelle, article L122-5, 11°). Une tour simple, dessinée par nous, tient sa place. Pour montrer le vrai, il faudrait l'accord écrit de l'architecte, Léon Attila Cheyssial, ou de ses ayants droit. Ce n'est pas un avis juridique.
+- La salle de prière et le mihrab de 1538 ne sont pas montrés. L'édifice est montré comme avant 2024, avec son toit : il était découvert en juin 2025, pendant les travaux.
+- À faire relire par une personne de Tsingoni ou par la DAC de Mayotte.
+
+**Voitures** : dans une ruelle, un toit ou un auvent dépasse souvent sur la rue. `circulation.js` mesure tous les 1,5 m la place libre sous le ciel (`profil`), la voiture se serre vers l'axe, et une rue entièrement couverte ne reçoit plus de voitures.
+Test : `tests/carte-3d-mayotte-monuments-browser.cjs`, et `tests/carte-3d-mayotte-ville-browser.cjs` pour les voitures.
+
 ## Contrôles
 - Sommets lus sur le relief : Mlima Bénara 660 m, Mont Choungui 593 m, Mlima Mtsapéré 571 m.
 - Mer plus basse, calculé sur ce relief : Petite-Terre rejoint Grande-Terre entre 18 et 20 m, l'îlot Mbouzi vers 28 m, l'îlot Mtsamboro vers 46 m ; lagon vide, l'île fait 4,6 fois sa surface d'aujourd'hui (Mayotte Hebdo, d'après B. Thomassin et le BRGM, écrit « cinq fois »). Ces niveaux passent par le modèle à 111 m : ce sont des repères.
