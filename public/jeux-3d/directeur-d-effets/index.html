@@ -1896,6 +1896,37 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
   <iframe id="vieCadre" data-src="jeux/ecosysteme-labo/index.html" title="La chaîne de la vie" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12302f"></iframe>
   <p class="sous"><a href="jeux/ecosysteme-labo/index.html">Ouvrir en plein écran</a> · <a href="documentation/KWFX-ECOSYSTEME.md">Mode d’emploi, sources et limites</a></p>
 </section>
+<section class="band" id="voirie">
+  <h2>Voirie péi : les vraies routes de La Réunion</h2>
+  <p class="sous">La chaussée, ses dévers et ses bordures viennent des points laser de l’IGN. Les marquages sont lus sur la photo aérienne, le mobilier sur des photos de rue libres. Rien n’est inventé : chaque objet a sa fiche avec sa source, sa date, sa précision et son niveau de confiance (A mesuré, B observé, C déduit d’une norme). Première zone : le Barachois, à Saint-Denis.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-vo="aerienne">Vue aérienne</button>
+    <button class="b" type="button" data-vo="pieton">Piéton</button>
+    <button class="b" type="button" data-vo="conducteurE">Conducteur</button>
+    <button class="b" type="button" data-vo-t="beau">Sec</button>
+    <button class="b" type="button" data-vo-t="humide">Flaques</button>
+    <button class="b" type="button" data-vo-h="20.5">La nuit</button>
+    <button class="b" type="button" data-vo-h="16.2">Le jour</button>
+    <span id="voirieEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="voirieCadre" data-src="jeux/voirie-labo/index.html" title="Labo Voirie péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/voirie-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-VOIRIE.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="voirieCode">// kwelafe-fx-voirie.js (option « voirie » du Cœur)
+const Z = KwFX_VOIRIE.lire(await (await fetch('zone/barachois.json')).json());   // calcul pur
+Z.point(300, 2.5);        // [x, y, z] à 300 m sur l’axe, 2,5 m côté mer
+Z.sonde(x, z);            // où suis-je : { s, o, surface, y }
+Z.coupe(300);             // profil en travers mesuré
+const V = KwFX_VOIRIE.creer({ THREE, scene, renderer, zone: Z, nuage, mobilier: gltf.scene, images, qualite: 1 });
+V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la boucle</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('voirieCadre'), et = document.getElementById('voirieEtat');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVoirieLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    document.querySelectorAll('#voirie .pad button').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; et.textContent = 'La route se prépare…'; return; } et.textContent = ''; if (b.dataset.vo) L.vue(b.dataset.vo); else if (b.dataset.voT) L.meteo(b.dataset.voT); else L.heure(+b.dataset.voH); }); });
+    window.KwDirecteurVoirie = { labo: labo };
+  })();
+  </script>
+</section>
 <section class="band" id="basseCour">
   <h2>La basse-cour : les bêtes de la kour</h2>
   <p class="sous">Coq, poule, poussins, canard de Barbarie, oie, dindon, pintade, pigeon et lapin, modelés dans Blender à partir de leurs mesures. Aucune marche n’est enregistrée à l’avance : le module <code>KwFX_BASSE_COUR</code> calcule la foulée, l’appui, le balancement et la tête tenue immobile d’après le poids et la hauteur de hanche. Le pied posé ne glisse pas et le bec va chercher le vrai grain. Touche le sol pour jeter du maïs. Chaque chiffre dit s’il vient d’une source, d’un calcul ou d’un repère à valider.</p>
@@ -13889,7 +13920,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
