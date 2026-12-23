@@ -5,7 +5,7 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
 import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
-import { chargerPlantes, photoCulture, photoRecolte } from "../commun/potager-photos";
+import { chargerPlantes, chargerVivants, photoCulture, photoPapillon, photoRecolte } from "../commun/potager-photos";
 import { cadencePrecieux } from "../commun/cadence-precieux";
 import { REEL, MOIS, saisonDuMois, nomSaison, facteurSaison, facteurRotation, ajouterHist, jourReel, secheresse } from "../commun/potager-reel";
 import { QUESTIONS_JARDIN, type QuestionJardin } from "../commun/potager-questions";
@@ -95,7 +95,7 @@ const FAITS = [
   { titre: "Le tuteur et la treille", texte: "La tomate est attachée à un tuteur pour ne pas tomber sous le poids de ses fruits. Le chouchou grimpe sur une treille : cultiver en hauteur fait gagner de la place et de la lumière." },
   { titre: "Le ver de terre", texte: "Le ver de terre creuse de petites galeries : l'air et l'eau passent mieux et les racines respirent. Ses déjections nourrissent aussi la terre. Un sol qui a des vers est un sol vivant." },
   { titre: "Reboucher le trou", texte: "Une fois la graine déposée, on la recouvre de la terre sortie du trou, puis on tasse doucement. La graine reste au chaud, à l'abri des oiseaux, et la terre garde l'humidité." },
-  { titre: "Le merle de Maurice", texte: "Le merle de Maurice, ou martin triste, est un oiseau brun à la tête noire, au bec et au tour de l'œil jaunes. Il a été introduit dans les îles de l'océan Indien. Il picore volontiers graines et fruits : les jardiniers posent des filets, des rubans brillants ou des épouvantails." },
+  { titre: "Le merle Maurice", texte: "Le merle Maurice, ou bulbul orphée, a une huppe noire et une tache rouge sur la joue. Il vient d'Asie et il est arrivé à La Réunion en 1972. Il aime beaucoup les fruits, et il transporte les graines de plantes envahissantes. Au jardin, un filet protège les récoltes. Ne le confonds pas avec le merle péi, qui ne vit que sur notre île." },
   { titre: "Le filet et l'épouvantail", texte: "Un filet à mailles fines posé sur les plants empêche les oiseaux de picorer, sans leur faire de mal. Un épouvantail éloigne aussi les oiseaux, surtout si on le déplace de temps en temps : ils s'habituent vite." },
   { titre: "L'alerte cyclonique", texte: "À La Réunion, l'alerte cyclonique a plusieurs niveaux : pré-alerte jaune (je m'informe), alerte orange (je me prépare), alerte rouge (je me confine), puis alerte violette pour un danger exceptionnel. Au jardin, on récolte ce qui est mûr et on protège les plantes avant l'alerte rouge." },
   { titre: "Une commande, des légumes variés", texte: "Cultiver plusieurs légumes différents sur un jardin aide à garder une terre en bonne santé. Chaque plante a ses besoins." },
@@ -253,7 +253,7 @@ class Potager implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme"; this.niveau = niveau;
     this.rnd = graine(niveau * 7919 + (this.pb ? 13 : 0));
     this.dispo = CULTURES.map((cu, i) => (cu.niveau <= niveau ? i : -1)).filter((i) => i >= 0);
-    chargerPlantes(this.dispo.map((i) => IDS[i]));
+    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants();
     this.graineSel = this.dispo[0];
     this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10) && (o.id !== "loupe" || niveau >= 3)).map((o) => o.id);
     try { c.sons.prechargerFichiers(Object.values(FICHIERS)); } catch { /* jamais bloquant */ }
@@ -473,7 +473,7 @@ class Potager implements Jeu {
   }
 
 
-  // ------------------------------------------------------------ vers de terre, rebouchage, merle de Maurice
+  // ------------------------------------------------------------ vers de terre, rebouchage, merle Maurice
   /** Un ver de terre sort de la terre un instant : décor vivant, et petit merci quand on le touche. */
   versSortir(x: number, y: number) {
     if (this.vers.length >= 3) return;
@@ -528,7 +528,7 @@ class Potager implements Jeu {
       this.dire("Bravo, le merle s'enfuit ! Un filet ou un épouvantail protège aussi les graines.", 3.2);
     }
   }
-  /** Vers, abeilles du jardin et merle de Maurice. Les abeilles aident un peu ; le merle picore une plante, mais on peut toujours le chasser. */
+  /** Vers, abeilles du jardin et merle Maurice. Les abeilles aident un peu ; le merle picore une plante, mais on peut toujours le chasser. */
   vieBestioles(dt: number) {
     for (const v of this.vers) v.t += dt; this.vers = this.vers.filter((v) => v.t < v.vie);
     const jour = this.nuit < 0.2 && this.pluie <= 0, clock = this.t;
@@ -550,7 +550,7 @@ class Potager implements Jeu {
         if (k.e === "pousse") { k.age = Math.min(0.999, k.age + 0.015); this.c.kw.joue("poussiereOr", b.x, b.y, { intensite: 0.15 }); if (!this.abeilleDit) { this.abeilleDit = true; this.dire("Les abeilles butinent tes fleurs : elles aident les plantes à pousser.", 3); } }
       }
     });
-    // le merle de Maurice
+    // le merle Maurice
     this.prochainMerle -= dt;
     if (!this.merle && this.prochainMerle <= 0 && this.niveau >= 2) {
       const cand = this.cases.map((k, i) => (vivante(k) && !this.protegee(i) ? i : -1)).filter((i) => i >= 0);
@@ -560,7 +560,7 @@ class Potager implements Jeu {
         this.merle = { x: dir > 0 ? -60 : this.L + 60, y: Math.max(S, this.champ.y - S), tx: z.x + z.w * 0.5 - dir * z.w * 0.2, ty: z.y + z.h * 0.86 - S * 0.52, ph: "vol", t: 0, cible: ci, dir, coups: 0, pk: 0, vu: 0 };
         this.prochainMerle = 42 + this.rnd() * 24;
         this.fx("merle", 0.7, 1);
-        if (!this.merleDit) { this.merleDit = true; this.dire(this.outils.includes("filet") ? "Un merle de Maurice veut picorer une plante ! Chasse-le du doigt, ou protège tes plantes avec un filet." : "Un merle de Maurice veut picorer une plante ! Glisse vite le doigt sur lui pour le chasser.", 4.4); }
+        if (!this.merleDit) { this.merleDit = true; this.dire(this.outils.includes("filet") ? "Un merle Maurice veut picorer une plante ! Chasse-le du doigt, ou protège tes plantes avec un filet." : "Un merle Maurice veut picorer une plante ! Glisse vite le doigt sur lui pour le chasser.", 4.4); }
       } else this.prochainMerle = 6;
     }
     const m = this.merle; if (!m) return;
@@ -1330,7 +1330,7 @@ class Potager implements Jeu {
     if (gagne && e < 3) lignes.push("Pour plus d'étoiles : enlève vite les herbes et ne laisse pas la terre sécher.");
     if (this.precieuxPris > 0) lignes.push("Un letchi précieux ramassé");
     if (this.chaineMax >= 5) lignes.push(`Meilleur rythme : ${this.chaineMax} gestes de suite`);
-    if (this.merlesChasses > 0) lignes.push(`Tu as chassé ${this.merlesChasses} fois le merle de Maurice`);
+    if (this.merlesChasses > 0) lignes.push(`Tu as chassé ${this.merlesChasses} fois le merle Maurice`);
     if (this.cyclonesVus > 0) lignes.push(this.cycAbim === 0 && this.cycProt > 0 ? "Alerte cyclone : tes plantes étaient bien protégées" : "Alerte cyclone traversée : un filet ou du paillage protège mieux");
     if (this.abeillePrise > 0) lignes.push("Une abeille t'a aidé à polliniser");
     if (this.gd.alterne > 0) lignes.push(`Tu as alterné tes légumes ${this.gd.alterne} fois : la terre s'est reposée`);
@@ -1580,7 +1580,7 @@ class Potager implements Jeu {
     ctx.restore();
     if (jour) for (const b of this.papillons) {
       const ph = b.ph + t * b.vx * 6, x = L * (((b.ox + Math.sin(ph) * 0.3 + t * 0.01) % 1 + 1) % 1), y = H * (b.oy + 0.05 * Math.sin(ph * 2.3) + 0.12 * Math.sin(ph * 0.7 + 1));
-      papillon(ctx, x, y, Math.min(L, H) * 0.017, t + b.ph, b.c1, b.c2, Math.sin(ph) * 0.3);
+      if (!photoPapillon(ctx, x, y, Math.min(L, H) * 0.017, t + b.ph, Math.floor(b.ph * 7), Math.sin(ph) * 0.3)) papillon(ctx, x, y, Math.min(L, H) * 0.017, t + b.ph, b.c1, b.c2, Math.sin(ph) * 0.3);
     }
     if (this.rafale > 0) {   // l'alizé : quelques traits clairs qui traversent
       ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.28 * Math.min(1, this.rafale)})`; ctx.lineWidth = 2; ctx.lineCap = "round";
@@ -1597,7 +1597,7 @@ class Potager implements Jeu {
       }
     }
     const m = this.merle;
-    if (m) {   // le merle de Maurice
+    if (m) {   // le merle Maurice
       const S = this.tailleMerle(), bat = m.ph === "vol" || m.ph === "fuite";
       if (m.ph === "pique" || m.ph === "pose") { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.35 * Math.sin(t * 7)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, S * 0.95, 0, 7); ctx.stroke(); ctx.restore(); }   // un cercle montre où glisser le doigt
       merleMaurice(ctx, m.x, m.y + (bat ? Math.sin(t * 9) * 3 : 0), S, t, { pose: bat ? "vol" : m.ph === "pique" ? "pique" : "sol", dir: m.dir, p: m.pk, peur: m.ph === "fuite" ? 1 : 0 });
