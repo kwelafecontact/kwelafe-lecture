@@ -60,9 +60,9 @@ export default function HeroSection({ photo, ton = "brume", surtitre, titre, sou
         <img src={photo} alt="" fetchPriority="high" decoding="async" />
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="sec-brume sec-brume-1" src="/kwelafe/hero/fog-3.webp" alt="" aria-hidden="true" decoding="async" />
+      <img className="sec-nuee sec-nuee-1" src="/kwelafe/hero/fog-3.webp" alt="" aria-hidden="true" decoding="async" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="sec-brume sec-brume-2" src="/kwelafe/hero/fog-4.webp" alt="" aria-hidden="true" decoding="async" />
+      <img className="sec-nuee sec-nuee-2" src="/kwelafe/hero/fog-4.webp" alt="" aria-hidden="true" decoding="async" />
       {ton === "braise" && (
         <div className="sec-braises" aria-hidden="true">
           {BRAISES.map((b, i) => <i key={i} style={{ left: b.x + "%", animationDuration: b.d + "s", animationDelay: -b.r * 2 + "s", width: b.t, height: b.t }} />)}
