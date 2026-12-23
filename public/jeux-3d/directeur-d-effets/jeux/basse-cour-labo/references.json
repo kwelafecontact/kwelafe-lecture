@@ -63,6 +63,34 @@
    "licence": "CC BY-SA 3.0",
    "page": "https://commons.wikimedia.org/wiki/File:Baby_chicken.jpg",
    "pour": "poussin-jaune"
+  },
+  {
+   "titre": "Bouc alpin vu de côté",
+   "auteur": "X5DragonFire",
+   "licence": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/Category:Alpine_goat",
+   "pour": "cabri-bouc"
+  },
+  {
+   "titre": "A Goat at Monday Market Kaduna 04",
+   "auteur": "JoabJacob",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:A_Goat_at_Monday_Market_Kaduna_04.jpg",
+   "pour": "cabri-chevre"
+  },
+  {
+   "titre": "Noirs de Bigorre5",
+   "auteur": "Darreenvt",
+   "licence": "GFDL et CC BY-SA",
+   "page": "https://commons.wikimedia.org/wiki/File:Noirs_de_Bigorre5.jpg",
+   "pour": "cochon-noir"
+  },
+  {
+   "titre": "Truie large white",
+   "auteur": "Grimlock",
+   "licence": "GFDL et CC BY-SA",
+   "page": "https://commons.wikimedia.org/wiki/File:Truie-large-white.jpg",
+   "pour": "cochon-rose"
   }
  ],
  "etudes": [
@@ -109,6 +137,31 @@
    "sujet": "Le pigeon boit en aspirant",
    "ref": "Bout et Zeigler 1994",
    "doi": "10.1007/BF00191710"
+  },
+  {
+   "sujet": "Pas du porc à six vitesses",
+   "ref": "Boakye et al. 2020",
+   "doi": "10.1089/neu.2020.7050"
+  },
+  {
+   "sujet": "Appui du porc sur ses quatre pattes",
+   "ref": "Thorup et al. 2007",
+   "doi": "10.1017/S1751731107736753"
+  },
+  {
+   "sujet": "Des allures semblables à taille près",
+   "ref": "Alexander et Jayes 1983",
+   "doi": "10.1111/j.1469-7998.1983.tb04266.x"
+  },
+  {
+   "sujet": "Chèvre locale de Maurice, mesures",
+   "ref": "Geerjanand 2010",
+   "doi": "10.1017/S2040470010000221"
+  },
+  {
+   "sujet": "La chèvre péi, race reconnue",
+   "ref": "Rivière 2021",
+   "doi": "10.4000/essais.7734"
   }
  ]
 }
