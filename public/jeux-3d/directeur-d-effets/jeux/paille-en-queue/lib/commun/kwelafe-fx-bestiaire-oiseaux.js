@@ -2,7 +2,7 @@
  * KwFX Bestiaire, les oiseaux de La Réunion v1.0 (22 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
- * Les façons de vivre de treize oiseaux, à charger après kwelafe-fx-bestiaire.js : tec-tec, zoizo la vierge, tuit-tuit, merle péi,
+ * Les façons de vivre de treize oiseaux du pays et de deux oiseaux amenés (merle Maurice, cardinal), à charger après kwelafe-fx-bestiaire.js : tec-tec, zoizo la vierge, tuit-tuit, merle péi,
  * zoizo blanc, zoizo vert, hirondelle de Bourbon, salangane, paille-en-queue, pétrel de Barau, timize, butor, poule d'eau.
  * Chaque comportement est écrit d'après une source citée dans la fiche de l'espèce (jeux/bestiaire-reunion/fiches-oiseaux.js).
  *
@@ -110,6 +110,13 @@
   /* merle Maurice (introduit) : fruits sur l'arbre et au sol, insectes ; part avec une graine et la laisse plus loin (M.semer) */
   var semer = { debut: function (s) { rendre(s); s.et = { ph: 0, a: .3, pe: null }; }, tick: function (s, dt) { var e = s.et; if (e.ph === 0) { if (!e.pe) { e.pe = choix(s, libres(s).filter(function (p) { return p !== s.perche; }), function (p) { return Math.min(14, dist(s.p, p.p)); }); if (!e.pe) return 2; } if (!va(s, e.pe)) return 0; e.a -= dt; if (e.a > 0 || s.geste) return 0; s.jouer('secouer'); if (s.monde.semer) s.monde.semer(s.p.x, s.p.z); e.ph = 1; e.a = 1.6; return 0; } e.a -= dt; return e.a < 0 && !s.geste ? 1 : 0; }, fin: libre };
   C['merle-maurice'] = { fuite: fuite(), dormir: dormir, abri: abri, perche: perche, baies: C.merle.baies, affut: C.merle.affut, chant: C.merle.chant, sol: puis(auSol({})), semer: puis(semer) };
+  /* cardinal (introduit) : il picore des graines à terre, chante du sommet, et le mâle tisse : il cueille un brin et le rapporte au même rameau */
+  var tisse = { debut: function (s) { rendre(s); s.et = { ph: 0, n: 0, a: .4, t: 0, pe: choix(s, libres(s), function (p) { return -Math.abs(p.p[1] - 2) - .3 * dist(s.p, p.p); }) }; }, tick: function (s, dt) { var e = s.et, M = s.monde; e.t += dt; if (!e.pe || !M.brin || e.t > 80) return 2;
+    if (e.ph === 0) { if (!e.c) { var l = libres(s).filter(function (p) { var q = e.pe.p, d = Math.hypot(p.p[0] - q[0], p.p[1] - q[1], p.p[2] - q[2]); return p !== e.pe && d > .8 && d < 5; }); if (!l.length) return 2; e.c = l[Math.floor(s.r() * l.length)]; e.a = .3; } if (!va(s, e.c) || s.geste) return 0; e.a -= dt; if (e.a > 0) return 0; if (!e.g) { s.regardBut = null; s.jouer('picorer', 1.2); e.g = 1; e.a = dureeG(s) * .6; return 0; } var b = M.brin(s.p); b.prise = true; b.par = s; s.charge = b; e.ph = 1; e.g = 0; e.k = 0; return 0; }
+    if (!va(s, e.pe) || s.geste) return 0; e.a -= dt; if (e.a > 0) return 0; if (e.k < 4) { s.regardBut = null; s.jouer('picorer', 1.6); e.k++; e.a = dureeG(s) * .9; if (e.k === 4 && s.charge) { s.charge.mangee = true; s.charge = null; } return 0; } e.ph = 0; e.c = null; return ++e.n > 2 ? 1 : 0;
+  }, fin: rendre };
+  C.cardinal = { fuite: fuite(), dormir: dormir, abri: abri, perche: perche, graines: puis(auSol({ pas: [.12, .5] })), affut: puis(glaner({ geste: 'picorer', pause: [.4, 1.2], n: [3, 6], pas: 1.8, fois: 2 })), chant: puis(chant(0, [.8, 2.6])), tisse: puis(tisse), bande: puis(bande(3)) };
+  Q.cardinal = [peur(), NUIT, PLUIE, faim('graines', .5), ['affut', function (s) { return s.courant === 'affut' || (s.besoins.faim > .4 && !(s.repu > s.t) && s.r() < .01); }], ['bande', function (s) { return s.variante.id === 'femelle' && s.monde.animaux.length > 1 && (s.courant === 'bande' || s.besoins.curiosite > .75); }], ['chant', function (s) { return s.variante.id === 'male' && (s.courant === 'chant' || s.besoins.curiosite > .6); }], REPOS];
   Q['merle-maurice'] = [peur(), NUIT, PLUIE, ['semer', function (s) { return s.courant === 'semer' || (s.courant === 'baies' && s.besoins.faim < .12); }], faim('baies', .4), ['sol', function (s) { return !!(s.monde.terres && s.monde.terres.length) && (s.courant === 'sol' || s.besoins.curiosite > .7); }], envie('chant'), REPOS];
   /* zoizo blanc : jamais tranquille ; se pend tête en bas pour fouiller */
   var pendre = { debut: function (s) { rendre(s); s.et = { t: 0, n: 0, a: .5, pe: choix(s, libres(s).filter(function (p) { return p.dessous !== false; }), function (p) { return (p.fleur ? 3 : 0) - .3 * dist(s.p, p.p); }) }; }, tick: function (s, dt) { var e = s.et; if (!va(s, e.pe)) return 0; e.t += dt; s.renverse = e.t > .5 && e.n < 4 ? 1 : 0; e.a -= dt; if (e.t > 1 && e.a < 0 && !s.geste && e.n < 4) { s.regardBut = null; s.jouer('picorer', 1.2); e.n++; e.a = dureeG(s) + au(s, .2, .8); } if (e.n >= 4 && !s.geste) { e.z = (e.z || 0) + dt; return e.z > .8 ? 1 : 0; } return 0; }, fin: rendre };
@@ -189,11 +196,11 @@
   Object.keys(C).forEach(function (k) { B.ajouterComportements(k, C[k], Q[k]); });
   /* sons : un fichier par nom sauf deux reprises ; niveau, distance (m) où le son garde sa force, variation de hauteur */
   var F = { 'aile-moyenne': ['aile-grande'], saut: ['pas-oiseau'] }, G = { 'aile-petite': [.26, .8, .14], 'aile-moyenne': [.24, 1.2, .14], 'aile-grande': [.32, 2, .10], 'pas-oiseau': [.16, .7, .18], saut: [.14, .7, .18], 'petrel-terre': [.42, 1.4, .12], 'eau-bec': [.40, 1.8, .08], 'eau-nage': [.30, 1.4, .12], eclaboussure: [.6, 5, .08] };
-  ['tectec', 'vierge', 'tuittuit', 'merle', 'blanc', 'vert'].forEach(function (n) { G[n + '-chant'] = [.62, 2.6, .05]; G[n + '-cri'] = [.5, 2, .07]; }); ['hirondelle', 'salangane'].forEach(function (n) { G[n + '-cri'] = [.42, 3, .06]; }); G['salangane-clic'] = [.45, 1.6, .05]; ['paille', 'barau', 'timize'].forEach(function (n) { G[n + '-cri'] = [.62, 6, .05]; }); ['butor', 'poule'].forEach(function (n) { G[n + '-cri'] = [.55, 3, .05]; });
+  ['tectec', 'vierge', 'tuittuit', 'merle', 'blanc', 'vert', 'cardinal'].forEach(function (n) { G[n + '-chant'] = [.62, 2.6, .05]; G[n + '-cri'] = [.5, 2, .07]; }); ['hirondelle', 'salangane'].forEach(function (n) { G[n + '-cri'] = [.42, 3, .06]; }); G['salangane-clic'] = [.45, 1.6, .05]; ['paille', 'barau', 'timize'].forEach(function (n) { G[n + '-cri'] = [.62, 6, .05]; }); ['butor', 'poule'].forEach(function (n) { G[n + '-cri'] = [.55, 3, .05]; });
   ['aile-petite', 'aile-grande', 'pas-oiseau', 'petrel-terre', 'eau-bec', 'eau-nage', 'eclaboussure', 'salangane-clic'].concat(Object.keys(G).filter(function (k) { return /-(chant|cri)$/.test(k); })).forEach(function (k) { F[k] = [k]; }); B.ajouterSons(F, G);
-  var API = { version: '1.0', especes: Object.keys(C), va: va, vaSol: vaSol, vaEau: vaEau };
+  var API = { version: '1.1', especes: Object.keys(C), va: va, vaSol: vaSol, vaEau: vaEau };
   var SAVOIR = {
-    sujet: 'treize oiseaux de La Réunion vivants', version: '1.0', date: '2026-12-22', moduleNom: 'kwelafe-fx-bestiaire-oiseaux.js',
+    sujet: 'treize oiseaux de La Réunion vivants', version: '1.1', date: '2026-12-23', moduleNom: 'kwelafe-fx-bestiaire-oiseaux.js',
     resume: 'Les façons de vivre de treize oiseaux de La Réunion, écrites comportement par comportement d\'après la SEOR, l\'ONF, les plans nationaux d\'actions et Faune-Réunion, pour le module KwFX_BESTIAIRE.',
     types: [
       { id: 'bond', nom: 'Bond de branche en branche', regle: 'Sous deux ou trois mètres, un petit oiseau ne prend pas son vol : il saute, trois coups d\'aile, et se pose.' },

@@ -2,13 +2,13 @@
 
 Demande de KWélafé, 22 décembre 2026 : chaque oiseau sait faire son nid, a son habitat et son lieu de sommeil ; l'araignée tisse sa toile ; les animaux mangent, chassent et ont des prédateurs ; les oiseaux pondent et nourrissent leurs petits, pour que tout ce monde vive un jour seul sur l'île.
 
-Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.3, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
+Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.5, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
 
 ## Ce qu'on voit
 
 1. **Le nid et les petits.** Tec-tec, zoizo la vierge, tuit-tuit, merle péi, zoizo blanc et zoizo vert vivent leur cycle seuls dans la forêt des Hauts : le couple va chercher un brin, le rapporte au bec, le pose et le tasse ; il pond ; il se relaie pour couver ; il attrape des chenilles et donne au petit le plus affamé ; les jeunes partent et suivent leurs parents. Les nids du papangue, de l'hirondelle, de la salangane et de la poule d'eau sont montrés de près, **hors de leur vrai décor** (l'écran le dit).
 2. **La toile de la bibe** (*Trichonephila inaurata*) : pont, cadre, rayons, spirale sèche, spirale collante, dans cet ordre, attachée à de vraies branches du décor. Elle attend tête en bas, court sur la proie, la mord, la rapporte, la mange et range les restes au-dessus d'elle.
-3. **Qui mange qui** : 62 vivants, 150 liens (97 avec une source, les autres marqués « repère »), et ce qui arriverait si l'un disparaissait.
+3. **Qui mange qui** : 62 vivants, 164 liens (109 avec une source, les autres marqués « repère »), et ce qui arriverait si l'un disparaissait.
 4. **Les nids des insectes** (23 décembre 2026) : voir plus bas.
 5. **La forêt vit seule** : 20 hectares, jour après jour pendant dix ans, avec ou sans lutte contre les rats.
 
@@ -99,9 +99,19 @@ La falaise du Bestiaire ne se rechargeait pas une deuxième fois (la paroi sorta
 
 Une place n'a qu'un corps à la fois (`occupe` dans `kwelafe-fx-ecosysteme.js`) : l'arrivant attend, celui qui a fini s'en va, et le couveur réserve la coupe dès son départ. Corps relevés sur la peau : aucun chevauchement chez dix espèces ; paille-en-queue et pétrel de Barau peuvent se frôler en arrivant ensemble. Même module sur la Simulation de l'île. Voir `documentation/KWFX-CONTACTS.md`.
 
+## Cardinal, agame et grenouille (23 décembre 2026, `KwFX_ECOSYSTEME` 1.5)
+
+Demande de KWélafé. Ils comptaient dans le calcul sans qu'on les voie ; ils ont maintenant leur modèle, leur vie et leurs petits.
+
+- **Le cardinal** tisse sa boule d'herbe sous un rameau de goyavier : le mâle commence seul (l'anneau d'entrée d'abord), la femelle finit, couve et nourrit presque toujours (Madagascar, étude de Ranomafana). « Voir dedans » coupe le nid en deux. `FACONS.cardinal` : `debut`, `couve`, `nourrit`. Dans `nids3d.js`, `BOULE` range les nids fermés : l'entrée regarde vers le vide, le couple se tient au bord, celle qui couve a le bec vers la sortie ; `ouvrir(oui)` fait la coupe.
+- **L'agame et la grenouille** sont dans « Les gîtes » (douze familles) : ponte dans la terre meuble, jeunes dans l'herbe ; appel du mâle, têtards.
+- Le vivant `grenouilles` s'appelle maintenant `grenouille`, comme sa fiche.
+- `statut('cardinal')` rend « NA » : une espèce amenée par l'homme n'est pas évaluée dans une liste rouge régionale. Son nid se montre donc sur la Simulation de l'île.
+- Repères : durée de construction du nid, hauteur, bandes hors saison ; durées et mesures du nid relevées à Madagascar, pas à La Réunion.
+
 ## Pas encore fait
 
-- Cardinal, agame et grenouille n'ont pas de modèle 3D : ils comptent dans le calcul, on ne les voit pas.
+- Les douze insectes ajoutés le 23 décembre (bébête coco et les autres) ne sont pas encore dans « Qui mange qui ».
 - Les insectes ne nichent pas en 3D, sauf la bibe et sa toile.
 - Sur la Simulation, les animaux et les nids vus de près vivent dans leur décor, pas sur le sol exact de la carte.
 - Trois chasses seulement montrent deux animaux vivants (papangue et poule d'eau, chat et souris, chat et rat).
