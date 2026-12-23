@@ -68,3 +68,18 @@ Pas fait : autres monuments, chevaux sur la piste, murs et clôtures, fils élec
 - Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Test : `tests/carte-3d-maurice-browser.py`.
+
+## Les rues des villes, avec le labo de voirie (23 décembre 2026)
+Demande de KWélafé : chercher des images des villes et faire venir le labo « Voirie péi » pour les routes, les trottoirs et les façades.
+Module `jeux/carte-3d-maurice/rue.js`, pièces `rue.glb` faites dans Blender (`outils/carte-maurice/rue.py`, `blend/rue.blend` gardé), matières `rue-matieres.jpg` : enrobé, pavage et dalle du labo de voirie, réduits. `?rues=0` rend les rues d'avant.
+
+| Quoi | D'où cela vient | Confiance |
+|---|---|---|
+| Tracé, classe et largeur des rues, contour et hauteur des bâtiments, tracé du métro | OpenStreetMap et Overture, déjà dans la carte | relevé |
+| Forme des portes persiennes, balcons et consoles de fer, claustras, bandeaux de fenêtres, rideaux métalliques, garde-corps, poteaux ; doubles lignes jaunes, damiers, places tracées, caniveaux de pierre | quatorze photos libres de Wikimedia Commons (`outils/carte-maurice/rue-references.json`), regardées et jamais copiées | C (forme vue, cotes estimées) |
+| Quelle maison a quelle façade, sa couleur, la place exacte des marquages, des poteaux, des fils et des garde-corps ; trottoirs des centres serrés quand les données n'en disent rien | supposé | imaginé, l'écran le dit |
+
+Ce n'est **pas** un relevé de voirie comme au Barachois : le labo de La Réunion s'appuie sur le laser de l'IGN et sur Panoramax, qui ne couvrent pas Maurice. Façades créoles surtout à Port-Louis, Mahébourg et Curepipe. Ni enseigne, ni marque, ni immeuble récent copié.
+Le métro était dessiné partout comme un talus de 3,2 m, qui barrait la rue Saint-Jean à Quatre Bornes : de près, la voie est maintenant au ras du sol (`RU.metro`), le ruban ne sert plus que de loin. Les passages en viaduc ne sont pas distingués, la donnée gardée ne le dit pas.
+Règles : une façade peinte de loin et les pièces posées de près partagent la même travée (`BAIE`), changer les deux ensemble ; une pièce prend la couleur de la façade seulement si l'alpha de ses sommets vaut 1 ; une avancée d'étage ne descend jamais sous 2,75 m, sinon la caméra du marcheur entre dedans.
+Test : `tests/carte-3d-maurice-rues-browser.py`. Construction d'une dalle très dense : 45 ms sur cette machine, pas mesurée sur tablette. Pas fait : murs et portails des maisons, ponts de près, enseignes, maisons de bois à varangue. Le marcheur traverse les garde-corps.
