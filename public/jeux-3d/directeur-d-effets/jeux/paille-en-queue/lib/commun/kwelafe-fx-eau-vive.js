@@ -390,7 +390,7 @@
       '  vec2 bord = smoothstep(vec2(0.), vec2(.08), uv)*smoothstep(vec2(0.), vec2(.08), 1. - uv); float ok = bord.x*bord.y; if (ok > 0.) mir = mix(mir, texture2D(tFond, uv).rgb, ok); vec3 ab = exp(-uKv*t); mir = mir*ab + kwVoile(R, h*.5)*(1. - ab);',
       '  if (F < .999) { ciel = textureLod(tCiel, vec3(-T.x, T.yz), 1.).rgb; float so = pow(max(dot(T, uSoleilDir), 0.), 900.)*14. + pow(max(dot(T, uSoleilDir), 0.), 60.)*.6; ciel += uSoleilCol*so*uDirect; } else ciel = vec3(0.);',
       '  c = mix(ciel*.98, mir, F); c = mix(c, vec3(.75, .85, .84)*lum*1.4, clamp(b.x*.8, 0., .75));',
-      '  vec3 k = exp(-uKv*dist); c = c*k + kwVoile(-V, .12)*(1. - k);',
+      '  vec3 k = exp(-uKv*dist); float oe = max(-cameraPosition.y, 0.); c = c*k + kwVoile(-V, max(.12, oe*(1.2 - .7*abs(V.y))*smoothstep(2., 4., oe)))*(1. - k);',
       ' }',
       ' gl_FragColor = vec4(max(c, vec3(0.)), 1.);', ' #include <tonemapping_fragment>', ' #include <colorspace_fragment>', '}'].join('\n');
     var gE, mE = garder(new T3.ShaderMaterial({ uniforms: UE, vertexShader: VS_EAU, fragmentShader: FS_EAU, side: T3.DoubleSide }));
