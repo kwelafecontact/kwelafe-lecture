@@ -1,93 +1,13 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>L’ananas Victoria · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
-<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
-<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>L’ananas Victoria<small>Du rejet à la récolte, à La Réunion</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
-<main class="lab">
-<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
-<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
-<div class="volet on" id="v1">
-<div class="etapes" id="etapes"><button data-e="1">1 Planter</button><button data-e="2">2 Fleurir</button><button data-e="3">3 Récolter</button><button data-e="4">4 Soigner</button><button data-e="5">5 Trier</button><button data-e="6">6 Bilan</button></div>
-<div id="e1"><h2>Planter le rejet</h2><p>L’ananas Victoria se plante par rejets. Le poids du rejet et la saison de plantation changent la floraison et la taille du fruit. Un sol enrichi par une jachère de légumineuses nourrit mieux la plante.</p><div id="e1c"></div><div id="e1j"></div></div>
-<div id="e2"><h2>Faire fleurir</h2><p>La fleur se forme environ 60 jours avant la floraison, quand les jours raccourcissent et que la température baisse, en hiver. Si le plant n’est pas assez grand, le fruit sera petit.</p><div id="e2c"></div><div id="e2j"></div></div>
-<div id="e3"><h2>Récolter</h2><p>Entre la floraison et la récolte, il faut de 88 à 137 jours : plus longtemps pour les floraisons d’hiver, moins pour celles de novembre et décembre. On récolte un fruit mûr, doré.</p><div id="e3c"></div><div id="e3j"></div></div>
-<div id="e4"><h2>Soigner le plant</h2><p>Le plant demande un sol bien drainé, riche et acide, du soleil et de la chaleur. Il ne supporte pas le froid : sous 10 °C, il souffre.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Cueillir et choisir</h2><p>L'ananas ne mûrit plus après la cueillette : il faut le couper mûr. On laisse un petit bout de pédoncule, on évite de le blesser, et on garde une couronne bien verte.</p><div id="e5c"></div><div id="e5j"></div></div>
-<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
-<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
-</div>
-<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Les chiffres du cycle viennent d’une étude de l’IRFA (1974-1976, Bassin-Martin, 300 m) et de notes agricoles récentes : ils varient selon le lieu et l’année. Sources : CIRAD (revue Fruits), DAAF de La Réunion, Label rouge.</p></div>
-<div class="volet" id="v3"><h2>Le défi</h2><p>Plante un rejet, fais-le fleurir au bon moment et récolte un fruit mûr.</p><div id="defi"></div></div>
-</aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-vivres.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-ananas.js"></script>
-<script>
-(function(){
-var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
-var cv=L.fit($('cv'));
-function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
-function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
-function sat(x){return clamp(x,0,1)}
-
-var Pr=L.curseur($('e1c'),{id:'Pr',label:"Poids du rejet",min:100,max:500,step:50,val:500,fmt:function(v){return v+' g'},aide:"Des rejets de 100 à 400 g ont été étudiés."});
-var Mp=L.curseur($('e1c'),{id:'Mp',label:"Mois de plantation",min:1,max:12,step:1,val:8,fmt:function(v){return ['','janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][v]},aide:"Novembre, février et mars donnent de bons cycles."});
-var So=L.curseur($('e1c'),{id:'So',label:"Sol enrichi (jachère)",min:0,max:100,step:1,val:10,fmt:function(v){return v+' %'},aide:"Une jachère de légumineuses améliore le sol."});
-var bPr=L.barre($('e1j'),{label:"Bon rejet",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bMp=L.barre($('e1j'),{label:"Bonne saison",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Cr=L.curseur($('e2c'),{id:'Cr',label:"Mois de croissance avant la floraison",min:6,max:20,step:1,val:7,fmt:function(v){return v+' mois'},aide:"Le délai entre plantation et floraison va de 8 à 17 mois."});
-var Gv=L.curseur($('e2c'),{id:'Gv',label:"Vigueur du plant",min:0,max:100,step:1,val:30,fmt:function(v){return v+' %'},aide:"La floraison dépend surtout de la croissance atteinte."});
-var Mi=L.curseur($('e2c'),{id:'Mi',label:"Mois de la floraison",min:1,max:12,step:1,val:4,fmt:function(v){return ['','janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][v]},aide:"La floraison dominante a lieu en août."});
-var bCr=L.barre($('e2j'),{label:"Plant assez développé",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bMi=L.barre($('e2j'),{label:"Floraison d’hiver",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Jr=L.curseur($('e3c'),{id:'Jr',label:"Jours entre floraison et récolte",min:60,max:160,step:2,val:70,fmt:function(v){return v+' jours'},aide:"Cela dépend du mois de floraison."});
-var Ma=L.curseur($('e3c'),{id:'Ma',label:"Maturité du fruit",min:0,max:100,step:1,val:20,fmt:function(v){return v+' %'},aide:"Un fruit mûr est doré et parfumé."});
-var bJr=L.barre($('e3j'),{label:"Bon délai",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var bMa=L.barre($('e3j'),{label:"Fruit mûr",min:0,max:100,zones:[[0, 40, "mal"], [40, 70, "warn"], [70, 100, "ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function saison(){var m=Mp.get();return (m===11||m===2||m===3)?1:(m===12||m===1||m===4||m===10)?.6:.3}
-function cible(){var m=Mi.get();return (m>=4&&m<=8)?137:(m>=11||m<=1)?88:112}
-function delai(){return plat(Jr.get(),cible()-8,cible()+8,18)}
-function fruit(){return plat(Pr.get(),250,350,100)*(.3+.7*Gv.get()/100)*(.4+.6*So.get()/100)}
-var Zd=L.curseur($('e4c'),{id:'Zd',label:'Sol bien drainé et riche',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un sol qui retient l\'eau fait pourrir les racines.'});
-var Zs=L.curseur($('e4c'),{id:'Zs',label:'Soleil sur la parcelle',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'La plante aime la lumière et la chaleur.'});
-var bZp=L.barre($('e4j'),{label:'Plant bien soigné',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Zc=L.curseur($('e5c'),{id:'Zc',label:'Fruit coupé à bonne maturité',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un ananas cueilli trop tôt ne rattrapera pas son retard.'});
-var Zm=L.curseur($('e5c'),{id:'Zm',label:'Fruit manipulé sans choc',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Un choc abîme la chair et raccourcit la conservation.'});
-var Zk=L.curseur($('e5c'),{id:'Zk',label:'Couronne bien verte',min:0,max:100,step:5,val:10,fmt:function(v){return v+' %'},aide:'Une couronne fanée est mauvais signe.'});
-var bZt=L.barre($('e5j'),{label:'Bon choix',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function zpl(){return clamp((.3+.7*Zd.get()/100)*(.3+.7*Zs.get()/100),0,1)}
-function ztr(){return clamp((.3+.7*Zc.get()/100)*(.4+.6*Zm.get()/100)*(.5+.5*Zk.get()/100),0,1)}
-function note(){var b0=(.1*plat(Pr.get(),250,350,100)+.1*saison()+.06*So.get()/100+.12*plat(Cr.get(),10,14,3)+.1*Gv.get()/100+.12*plat(Mi.get(),7,9,2)+.14*delai()+.14*plat(Ma.get(),75,92,15)+.12*fruit());return clamp(b0*0.8+(zpl()*.5+ztr()*.5)*0.2,0,1)}
-function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
-function reset(){Pr.set(500);Mp.set(8);So.set(10);Cr.set(7);Gv.set(30);Mi.set(4);Jr.set(70);Ma.set(20);Zd.set(10);Zs.set(10);Zc.set(10);Zm.set(10);Zk.set(10);}
-function maj(){bZp.set(zpl()*100);bZt.set(ztr()*100);bPr.set(plat(Pr.get(),250,350,100)*100);bMp.set(saison()*100);bCr.set(plat(Cr.get(),10,14,3)*100);bMi.set(plat(Mi.get(),7,9,2)*100);bJr.set(delai()*100);bMa.set(plat(Ma.get(),75,92,15)*100);
- $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Fruit <b>'+Math.round(fruit()*100)+' %</b></span>';var et=etoiles();
- $('defi').innerHTML=lg(et>=1,"Un ananas récolté")+lg(et>=2,"Un fruit mûr, récolté au bon délai")+lg(et>=3,"Un cycle bien conduit, de la plantation à la récolte")+'<p class="src">Astuce : rejet de 300 g planté en mars, sol enrichi à 80 %, 12 mois de croissance, vigueur à 90 %, floraison en août, 137 jours avant la récolte, maturité à 85 %.</p>'}
-function bilan(){var et=etoiles();
- var h='<table style="width:100%;font-size:15px;border-collapse:collapse">'+row("Rejet",Pr.get()+' g')+row("Floraison",['','janv.','févr.','mars','avril','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][Mi.get()])+row("Délai de récolte",Jr.get()+' jours')+row("Fruit",Math.round(fruit()*100)+' %')+'</table>';
- h+='<p>'+(et>=3?"Superbe : un ananas Victoria doré, sucré et parfumé.":et>=1?"Bon travail. Regarde le mois de floraison et le délai de récolte.":"Le fruit est petit ou trop vert : reprends le rejet, la floraison et le délai.")+'</p><p class="src">'+'Modèle pédagogique. Les chiffres varient selon le lieu et l’année.'+'</p>';
- $('e6t').innerHTML=h;if(et>0)L.gagner("ananas",et,"l’ananas Victoria")}
-function row(a,b){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td></tr>'}
-function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h;
- L.fond(c,w,h,"#f7edc4","#e0b030");L.schemaEtapes(c,w,h);
- L.etiq(c,"ananas Victoria",w/2,h*.86,'#fff')}
-
-var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
-$('bRej').onclick=function(){reset();wz.go(1);maj()};
-[Pr,Mp,So,Cr,Gv,Mi,Jr,Ma,Zd,Zs,Zc,Zm,Zk].forEach(function(c){c.inp.addEventListener('input',maj)});
-function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-wz.go(1);maj();
-L.pourquoi($('pq'),[{"q": "Pourquoi l’ananas Victoria est-il célèbre ?", "r": "C’est une variété (Queen Victoria) cultivée surtout à La Réunion. Elle a obtenu le Label rouge en 2006, premier Label rouge décerné à un fruit tropical. Son fruit est petit, doré, sucré et très parfumé.", "src": "Jardin botanique de Nancy ; Gault et Millau ; Réunion Tourisme."}, {"q": "Quand fleurit-il ?", "r": "Dans une étude de l’IRFA, la floraison hivernale domine : en août, 54,5 % des plants ont fleuri. Le creux se situe d’avril à juin. La fleur se forme environ 60 jours avant, quand les jours raccourcissent et que la température baisse.", "src": "B. Aubert, Fruits (1977), étude à Bassin-Martin, 300 m."}, {"q": "Combien de temps dure le cycle ?", "r": "De la plantation à la floraison, 8 à 17 mois ; de la floraison à la récolte, 88 à 137 jours : plus longtemps pour les floraisons d’avril à août, moins pour celles de novembre et décembre. Les notes agricoles récentes parlent d’un cycle de 18 à 24 mois.", "src": "Aubert, Fruits (1977) ; DAAF de La Réunion (2026)."}, {"q": "Quel poids de rejet ?", "r": "Les rejets étudiés pesaient de 100 à 400 g. Les plus gros fruits (1,150 kg en moyenne) venaient de rejets de 300 g plantés en mars. Les plants trop peu développés peuvent fleurir trop tôt et donner de petits fruits.", "src": "Aubert, Fruits (1977)."}, {"q": "Quand récolte-t-on ?", "r": "La récolte se fait toute l’année, avec une pleine saison de novembre à mars. Le cyclone Belal en 2024 a obligé des producteurs à décaler leurs plantations.", "src": "Jardin botanique de Nancy ; DAAF de La Réunion (2026)."}, {"q": "Les chiffres du labo sont-ils universels ?", "r": "Non. L’étude date de 1974-1976 et vient d’un seul site. Les producteurs d’aujourd’hui adaptent leur calendrier. Le labo montre surtout le lien entre la saison, la taille du plant et le délai de récolte.", "src": "Limite de mes sources."},
- {q:'Mûrit-il après la cueillette ?',r:'Non : l\'ananas n\'est pas un fruit climactérique, il ne mûrit pas après la récolte et doit acquérir toutes ses qualités sur pied. La date de récolte se choisit selon sa teneur en sucre et en acidité.',src:'Réussir (l\'ananas, produit phare du mois)'},
- {q:'Comment reconnaître un bon ananas ?',r:'Il doit être lourd et ferme, avec une couronne bien verte. Il mûrit de bas en haut : la base est plus mûre que le haut. Si les feuilles se détachent, le fruit est parfaitement mûr.',src:'Gault et Millau (l\'ananas, fruit exquis) ; Arad Branding (ananas Victoria)'},
- {q:'Quelle est la taille d\'un Victoria ?',r:'Un petit ananas svelte, de 500 g à 1 kg, avec une couronne verte hérissée de piquants et une chair jaune foncé et sucrée.',src:'Arad Branding (ananas Victoria de La Réunion)'},
- {q:'Combien de temps faut-il attendre ?',r:'Après au moins 14 mois, selon Taste France, le Queen Victoria offre une chair jaune très tendre. Le plant pousse très lentement sur des sols meubles et ensoleillés, à moins de 1 000 m d\'altitude, dans l\'est et le sud de l\'île.',src:'Taste France (Victoria pineapple)'},
- {q:'Quel froid supporte-t-il ?',r:'C\'est une plante tropicale qui meurt sous 10 °C. Une fois cueilli, il supporte mal les températures inférieures à 8 °C.',src:'Gault et Millau ; Arad Branding'}
-]);
-L.init({jeu:"ananas",onMode:function(){maj()}});
-L.liens([{"de": "Mois de croissance", "ca": "Croissance", "vers": "Plant assez", "ve": "Plant", "s": 1, "pq": "Plus de mois : le plant se développe."}]);
-L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:"ananas",scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Zd:Zd.get(),Zs:Zs.get(),Zc:Zc.get(),Zm:Zm.get(),Zk:Zk.get(),Pr:Pr.get(),Mp:Mp.get(),So:So.get(),Cr:Cr.get(),Gv:Gv.get(),Mi:Mi.get(),Jr:Jr.get(),Ma:Ma.get()}}}});
-window.__an={Zd:Zd,Zs:Zs,Zc:Zc,Zm:Zm,Zk:Zk,wz:wz,go:wz.go,etoiles:etoiles,note:note};
-
-})();
-</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>L’ananas Victoria · Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css"></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>L’ananas Victoria<small>Du rejet au carton, et on recommence</small></h1><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’objet arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script>
+<script src="kwelafe-fx-plateau.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-chaine.js"></script>
+<script type="module">import{ouvrir}from'./etabli.js';import fiche from'./fiches/ananas.js';ouvrir(fiche);</script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
 </body></html>

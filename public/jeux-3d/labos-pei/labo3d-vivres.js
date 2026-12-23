@@ -29,5 +29,4 @@ letchi:{5:{v:['letchi'],libre:1,n:40},7:{v:['letchi'],libre:1,n:30},108:{v:['let
 zourit:{2:{v:['zourit-morceau'],y:.3,n:16,rx:.85,rz:.8,x:.3},93:{v:['zourit-morceau'],y:.2,n:10,rx:.65,rz:.65,creux:1},94:{v:['riz'],y:.2,n:130,rx:.5,rz:.5,creux:1,e:14},95:{v:['zourit-morceau'],y:.2,n:9,rx:.5,rz:.5,creux:1,t:[215,150,140],c:[168,82,60]}},
 patate:{2:{v:['patate'],y:.62,n:4,rx:.85,rz:.85}},
 manioc:{2:{v:['manioc-morceau'],y:.3,n:80,rx:.8,rz:.65,e:2.6},96:{v:['manioc-morceau'],y:.16,n:14,rx:.85,rz:.85,creux:1}},
-ananas:{201:{v:['ananas'],y:.3,n:3,rx:1.5,rz:.5,e:5,mur:.35,debout:1}}
 }})();
