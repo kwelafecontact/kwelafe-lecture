@@ -23,12 +23,12 @@
   function au(s, a, b) { return a + (b - a) * s.r(); }
 
   /* ------------------------------------------------------------ gestes de déplacement communs */
-  function libres(s, genre) { return s.monde.perches.filter(function (p) { return (!p.pris || p.pris === s) && (genre ? p.genre === genre : !p.genre || p.genre === 'branche'); }); }
+  function libres(s, genre) { var L = s.monde.perches.filter(function (p) { return (!p.pris || p.pris === s) && (genre ? p.genre === genre : !p.genre || p.genre === 'branche'); }), l = X.ouvert ? L.filter(function (p) { return X.ouvert(p, s); }) : L; return l.length ? l : L; }
   function choix(s, l, note) { var b = null, m = -1e9; l.forEach(function (p) { var n = note(p) + s.r() * .5; if (n > m) { m = n; b = p; } }); return b; }
   /* Aller se poser sur ce perchoir : vrai quand il y est. */
   function va(s, pe) {
     if (!pe) return false; if ((s.mode === 'pose' || s.mode === 'approche') && s.perche === pe) return s.mode === 'pose';
-    if (s.mode === 'approche' && s.ap) return false; if (s.mode === 'pose' && s.fiche.vol.bond && dist(s.p, pe.p) < s.fiche.vol.bond) { if (s.geste) return false; O.bondir(s, pe); return false; } if (s.mode === 'pose' || s.mode === 'sol' || s.mode === 'eau') { X.decoller(s); return false; }
+    if (s.mode === 'approche' && s.ap) return false; if (s.mode === 'pose' && s.fiche.vol.bond && dist(s.p, pe.p) < s.fiche.vol.bond && (s.geste || !O.bondLibre || O.bondLibre(s, pe))) { if (s.geste) return false; O.bondir(s, pe); return false; } if (s.mode === 'pose' || s.mode === 'sol' || s.mode === 'eau') { X.decoller(s); return false; }
     if (s.mode === 'approche' || s.mode === 'vol' || (s.mode === 'envol' && s.enT > .45)) { if (s.perche && s.perche.pris === s) s.perche.pris = null; pe.pris = s; O.poserSur(s, pe); } return false;
   }
   function vaSol(s, x, z) {          // se poser à terre

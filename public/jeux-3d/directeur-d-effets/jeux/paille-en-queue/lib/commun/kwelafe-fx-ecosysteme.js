@@ -224,7 +224,17 @@
     function dist(a, p) { return Math.hypot(p[0] - a.x, p[1] - a.y, p[2] - a.z); }
     function plat(a, p) { return Math.hypot(p[0] - a.x, p[2] - a.z); }
     function facon(s) { return FACONS[s.fiche.id] || {}; }
+    /* Un seul corps à la fois à la même place du nid. Celui qui arrive attend sur une branche voisine ; celui qui n'a plus rien à y faire s'en va. */
+    var UTILE = /^(couver|batir|nourrir|garder)$/;
+    function occupe(s, pe) {
+      var K = s.monde.contacts, F = s.foyer; if (!K || !F || pe.genre !== 'nid' || (s.perche === pe && (s.mode === 'pose' || s.ap))) { s.attendNid = 0; return false; }
+      var o = s.monde.animaux.filter(function (a) { return a !== s && a.foyer === F && a.objet.visible && a.perche && a.perche.genre === 'nid' && (a.mode === 'pose' || a.mode === 'approche') && K.heurt(s, pe, a); })[0]; if (!o) { s.attendNid = 0; return false; }
+      if (!s.attendNid) s.attendNid = s.t; if (o.mode === 'pose' && !o.geste && (!UTILE.test(o.courant || '') || s.t - s.attendNid > (o.courant === 'couver' ? 40 : 9))) { if (F.couveur === o) F.couveur = null; X.decoller(o); if (o.courant === 'couver') o.dernierCouve = o.t + 12; }
+      if (s.mode === 'approche' && !s.ap && s.perche === pe) { pe.pris = null; s.perche = null; s.mode = 'vol'; }
+      if (s.mode === 'pose' && s.perche && s.perche.genre === 'nid' && s.perche !== pe && K.heurt(s, s.perche, o)) X.decoller(s); else if (s.mode === 'vol' && !facon(s).nage) X.sePoser(s, 0); return true;
+    }
     function va(s, pe) {
+      if (occupe(s, pe)) return false;
       if (facon(s).nage) return nager(s, pe); if ((s.mode === 'pose' || s.mode === 'approche') && s.perche === pe) return s.mode === 'pose'; if (s.mode === 'approche' && s.ap) return false;
       if (s.mode === 'pose') { var b = (s.fiche.vol.bond || 0) * .8; if (pe.genre === 'nid' && s.perche && s.perche.genre === 'nid') b = Math.max(b, 1.2); if (dist(s.p, pe.p) < b) { if (!s.geste) O.bondir(s, pe); return false; } }
       if (s.mode === 'pose' || s.mode === 'sol' || s.mode === 'eau') { s.seuilOk = false; X.decoller(s); return false; }
@@ -242,7 +252,7 @@
     }
     function lacher(s) { s.posture = null; s.vSBut = 0; s.appelPassage = false; if (s.charge) { s.charge.mangee = true; s.charge = null; } libre(s); }
     function gesteDe(s) { return s.clips.picorer ? 'picorer' : 'manger'; } function duree(s) { return s.geste ? s.geste.d : .7; }
-    function source(s) { var F = s.foyer, l = F.materiaux; return l[Math.floor(s.r() * l.length)]; }
+    function source(s) { var F = s.foyer, a = s.monde.animaux.filter(function (o) { return o !== s && o.foyer === F; }), l = F.materiaux.filter(function (m) { return !a.some(function (o) { return dist(o.p, m.p || [m[0], o.p.y, m[1]]) < s.fiche.encombrement * 1.3 || (o.et && o.et.c === m); }); }); if (!l.length) l = F.materiaux; return l[Math.floor(s.r() * l.length)]; }
     function prend(s, x) { x.prise = true; x.par = s; s.charge = x; }
     /* aller chercher un brin, le rapporter au bec, le poser et le tasser du corps */
     var batir = { debut: function (s) { lacher(s); s.et = { ph: 0, t: 0 }; }, tick: function (s, dt) {
@@ -258,7 +268,7 @@
     function depecer(s, dt) { var F = s.foyer, D = F.don; if (!D) return false; s.posture = null; D.t = (D.t || 0) + dt; if (D.t < .5 || s.geste) return true; if ((D.k || 0) < 2) { s.regardBut = null; s.jouer('manger', 1.3); D.k = (D.k || 0) + 1; return true; } if (F.etape === 'nourrir') { F.nourrir(); if (F.petits.length > 1) F.nourrir(); } s.besoins.faim = .05; D.mangee = true; F.don = null; return true; }
     /* couver : couché dans la coupe, il se relève pour tourner les œufs ; le partenaire prend la relève quand l'espèce partage la garde */
     var couver = { debut: function (s) { lacher(s); s.et = { t: 0, a: 3 }; }, tick: function (s, dt) {
-      var e = s.et, F = s.foyer; if (!F || (F.etape !== 'couver' && F.etape !== 'pondre')) return 1; s.appelPassage = false; if (F.couveur && F.couveur !== s) return 2; if (!va(s, F.dedans)) return 0; F.couveur = s; e.t += dt; e.a -= dt; if (F.etape === 'couver' && F.don) { F.couver(dt); depecer(s, dt); return 0; } s.posture = e.leve > 0 ? null : 'couche'; if (e.leve > 0) { e.leve -= dt; if (e.leve <= 0) e.a = 5 + 4 * s.r(); return 0; }
+      var e = s.et, F = s.foyer; if (!F || (F.etape !== 'couver' && F.etape !== 'pondre')) return 1; s.appelPassage = false; if (F.couveur && F.couveur !== s) return 2; F.couveur = s; if (!va(s, F.dedans)) return 0; e.t += dt; e.a -= dt; if (F.etape === 'couver' && F.don) { F.couver(dt); depecer(s, dt); return 0; } s.posture = e.leve > 0 ? null : 'couche'; if (e.leve > 0) { e.leve -= dt; if (e.leve <= 0) e.a = 5 + 4 * s.r(); return 0; }
       if (F.etape === 'pondre') { if (e.t > 3) { e.t = 0; F.pondre(); } return 0; } F.couver(dt); if (e.a < 0 && !s.geste) { e.leve = 1.6; s.posture = null; s.regardBut = null; s.jouer(gesteDe(s), 1); } s.besoins.faim = Math.min(s.besoins.faim, .6); return e.t > 24 && F.relais && !facon(s).couve ? 1 : 0;
     }, fin: function (s) { if (s.foyer && s.foyer.couveur === s) { s.foyer.couveur = null; s.dernierCouve = s.t + 12; } lacher(s); } };
     /* garder : l'autre chasse ; elle reste au nid, tient les petits au chaud, puis leur donne ce qu'il rapporte */
@@ -273,7 +283,7 @@
       if (k === 'eau') { if (!e.pe) { var a2 = s.r() * 2 * PI, d2 = .5 + 1.1 * s.r(), c2 = F.large || F.dedans.p; e.pe = { p: [c2[0] + Math.sin(a2) * d2, M.surface, c2[2] + Math.cos(a2) * d2], eau: true }; } if (!va(s, e.pe) || s.geste) return false; if (!e.g) { s.regardBut = null; s.jouer(gesteDe(s), 1.2); e.g = 1; return false; } if (!s.charge && M.petite) { var v = M.petite(s.p.x, s.p.z); prend(s, v); } return true; }
       if (k === 'mer') { if (!X.decoller(s)) return false; var g = F.large || [0, 0, 20]; if (!e.i) { var a3 = s.r() * 2 * PI; e.i = M.poisson ? M.poisson(g[0] + Math.sin(a3) * 5, g[2] + Math.cos(a3) * 5) : M.insecte(s.p.clone().set(g[0], .1, g[2])); } var D = plat(s.p, [e.i.p.x, 0, e.i.p.z]); s.regardBut = e.i.p; s.vBut = s.fiche.vol.vitesse * (D < 12 ? .62 : 1); s.penche = 1.15; s.plonge = 9; s.but.set(e.i.p.x, M.surface + (D > 9 ? 4 : .2), e.i.p.z); if (D < 1.3 + e.t * .35 && s.p.y < M.surface + 1.3) { if (M.eclabousser) M.eclabousser(s.p.clone().set(e.i.p.x, M.surface, e.i.p.z), .8); prend(s, e.i); e.i = null; libre(s); return true; } if (e.t > 26) { e.i.mangee = true; e.i = null; e.t = 0; } return false; }
       if (k === 'poste' && !e.pe) { var LP = (F.postes || []).filter(function (p) { return !p.pris || p.pris === s; }); e.pe = LP[Math.floor(s.r() * LP.length)]; if (!e.pe) return null; }
-      if (!e.pe) { var L = M.perches.filter(function (p) { return (!p.pris || p.pris === s) && p !== F.bord && p !== F.dedans && (!p.genre || p.genre === 'branche') && dist(s.p, p.p) > .5; }); L.sort(function (a, b) { return Math.abs(dist(s.p, a.p) - 1.8) - Math.abs(dist(s.p, b.p) - 1.8); }); e.pe = L[Math.floor(s.r() * Math.min(6, L.length))]; if (!e.pe) return null; }
+      if (!e.pe) { var L = M.perches.filter(function (p) { return (!p.pris || p.pris === s) && (!X.ouvert || X.ouvert(p, s)) && p !== F.bord && p !== F.dedans && (!p.genre || p.genre === 'branche') && dist(s.p, p.p) > .5; }); L.sort(function (a, b) { return Math.abs(dist(s.p, a.p) - 1.8) - Math.abs(dist(s.p, b.p) - 1.8); }); e.pe = L[Math.floor(s.r() * Math.min(6, L.length))]; if (!e.pe) return null; }
       if (!e.la) { if (va(s, e.pe)) { e.la = 1; e.a = .5 + .6 * s.r(); } return false; } e.a -= dt; if (e.a > 0 || s.geste) return false; if (!e.g) { s.regardBut = null; s.jouer(k === 'poste' && s.clips.harpon ? 'harpon' : gesteDe(s), 1.3); e.g = 1; e.a = duree(s) * .6; return false; } if (!s.charge) prend(s, k === 'poste' && M.poisson ? M.poisson(s.p.x, s.p.z) : M.petite ? M.petite(s.p.x, s.p.z) : M.insecte(s.p.clone())); return true;
     }
     var nourrir = { debut: function (s) { lacher(s); s.et = { ph: 0, t: 0 }; }, tick: function (s, dt) {
