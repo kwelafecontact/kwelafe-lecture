@@ -595,11 +595,11 @@
   }
   /* ============================================================ les sons */
   /* Chaque animal signale ce qu'il fait par M.surSon(nom, animal, force) ; B.sons() le joue. Aucun son avant un toucher, aucune voix. */
-  /* Voix d'une espèce : fiche.voix = { aile, chant, cri, alarme, en: { comportement: [son, pause min, pause max] }, gestes: { geste: son } }. */
+  /* Voix d'une espèce : fiche.voix = { aile, chant, cri, alarme, en: { comportement: [son, pause min, pause max], 'comportement:variante': … }, gestes: { geste: son } }. */
   function voix(s, e, S, c, neuf) {
     var V = s.fiche.voix, A = s.actions.battement, d = A && A.getClip().duration, x = A ? A.time / d : 0, g = s.geste && s.geste.n; if (V.aile && s.poids.battement > .3 && S.x != null && x < S.x - .5 && (!V.aileUn || (S.k = ((S.k || 0) + 1) % V.aileUn) === 0)) e(V.aile, s, .35 + .65 * Math.min(1, s.poids.battement)); S.x = x;
     if (g !== S.g) { if (g && V.gestes && V.gestes[g]) e(V.gestes[g], s, 1); else if (g === 'chant' && V.chant) e(V.chant, s, 1); else if ((g === 'cri' || g === 'huppe') && V.cri) e(V.cri, s, 1); else if (g === 'harpon' && V.harpon) e(V.harpon, s, 1); } S.g = g; if (neuf && c === 'fuite' && V.alarme) { e(V.alarme, s, 1); S.t = 3; }
-    var r = V.en && V.en[c]; if (r && S.t < 0) { e(r[0], s, 1); S.t = r[1] + (r[2] - r[1]) * s.r(); }
+    var r = V.en && (V.en[c + ':' + s.variante.id] || V.en[c]); if (r && S.t < 0) { e(r[0], s, 1); S.t = r[1] + (r[2] - r[1]) * s.r(); }
   }
   function bruiter(s, dt) {
     var e = s.monde.surSon; if (!e) return; var c = s.courant, S = s.bru = s.bru || { t: 0 }; S.t -= dt; var neuf = S.c !== c; S.c = c;

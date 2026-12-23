@@ -96,7 +96,7 @@ Trois animaux amenés par l'homme, ajoutés pour que les chasses de la chaîne d
 - **Moteur « surface » 1.1** : galop, bond, `marche.libre` (les pattes qu'un geste occupe suivent le geste, les autres restent au sol), `marche.deroule` (le talon se lève et l'épaule glisse : sans cela une patte presque droite ne couvre pas sa foulée). Rien ne change pour une fiche qui ne demande pas ces options.
 - **Sources** : Parc national, plan de conservation du Pétrel de Barau, Handbook of the Mammals of the World (rat), Animal Diversity Web, McGregor et al. 2015 (chasses filmées en Australie). Arrivée du chat : 17e siècle selon le Parc national, fin du 17e selon l'AVE2M. Date d'arrivée de la souris : aucune source trouvée.
 - **Repères** : vitesses de marche, toilette, s'étirer.
-- **Sons** : bruitages déjà présents dans le Bestiaire. Pas de cri de rat ni de voix de chat : ElevenLabs répondait par une erreur ce soir-là.
+- **Sons** : bruitages déjà présents dans le Bestiaire, plus six voix ajoutées le 23 décembre 2026 (ElevenLabs, sept fichiers, découpés et réglés avec ffmpeg) : cri du rat coincé, petit cri de la souris qui prend peur, feulement, ronronnement pendant la toilette, miaulement de la mère, petits cris des chatons. Ce sont des sons fabriqués, mesurés et pas écoutés, jamais présentés comme des enregistrements ; le moment du miaulement et des chatons est un repère. `fiche.voix.en` accepte maintenant `'comportement:variante'` (la mère et les chatons n'ont pas la même voix).
 - Le nouveau-né nu n'est pas modelé.
 
 ## Le merle Maurice (22 décembre 2026)
