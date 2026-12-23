@@ -51,7 +51,14 @@ Citadelle (Fort Adélaïde), cathédrale Saint-Louis et Marché central, modelé
 - Estimé ou imaginé : toutes les hauteurs ; longueur de chaque morceau de façade de la mosquée ; ses côtés rue de la Reine et rue Joseph Rivière, les toits et le dos du théâtre, sans photo. Les marches devant le porche du théâtre rattrapent la pente du terrain de la carte, elles ne sont pas sur les photos. Le théâtre est montré comme sur des photos de 2010 à 2015 : il était en travaux ensuite, son aspect d'aujourd'hui n'a pas été vérifié.
 - On marche sous le porche du théâtre et dans la cour de la mosquée ; la salle de prière n'est pas montrée et reste fermée, par respect. Matière `s_` : enduit peint. Option `coule` d'un monument : la pièce `libre` suit le terrain.
 
-Pas fait : autres monuments (Champ de Mars, tour de la Banque de Maurice, hippodrome), murs et clôtures, fils électriques, ponts vus de près, voitures sur les ponts.
+**Hippodrome du Champ de Mars** (même jour, `monuments.py <dossier> hippodrome`), avec le tombeau de Malartic et la statue d'Édouard VII.
+- **Relevé** : l'anneau de gravier (OpenStreetMap), la place des tribunes, du tombeau et de la statue. La lice calculée fait environ 1 292 m, pour 1 298 m publiés. **D'après photos** : piste d'herbe, lices blanches, poteau d'arrivée au fer à cheval, abris verts, tribunes. **Estimé** : hauteurs (tombeau 15 m), nombre de rangs, places du parking. Les tribunes récentes gardent une forme simple ; aucune enseigne ni marque.
+- On entre par les ouvertures des lices, on monte sur les gradins ; lices, murets et grilles arrêtent le marcheur. Ni chevaux ni course.
+- Dans `MONU` : `cloture` (hauteur donnée au marcheur, 2 m au moins, sinon il passe au travers), `gradins`, `ancres` (pièce gardée de niveau sur un terrain en pente), `voie` (route de la carte retirée sous la piste), `bati` (bâtiments retirés, arbres gardés). Matières `h_` herbe, `g_` gravier, `p_` peinture au sol : dessinées devant le terrain, sinon elles disparaissent de loin.
+
+**Tour de la Banque de Maurice : pas copiée.** L'île Maurice n'a pas de liberté de panorama pour un usage commercial (page de Wikimedia Commons sur Maurice) et la tour date de 2006. Elle reste un volume simple à la bonne hauteur (98 m au toit). Règle : avant de modeler un bâtiment récent, vérifier la liberté de panorama du pays. Ceci n'est pas un avis juridique.
+
+Pas fait : autres monuments, chevaux sur la piste, murs et clôtures, fils électriques, ponts vus de près, voitures sur les ponts.
 
 ## Limites
 - Relief à 30 m, affiché avec une maille de 78 m : les pointes très fines (Pieter Both et son rocher) sont arrondies. C'est un relief de surface, qui compte un peu les arbres et les bâtiments. Sommet mesuré : 819 m, contre 828 m connus.

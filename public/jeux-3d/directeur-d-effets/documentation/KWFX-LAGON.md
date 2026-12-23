@@ -186,3 +186,6 @@ Un test refuse toute photo mesurée dont la licence ne permet pas la vente.
 ## Tests
 
 `tests/kwfx-lagon.test.cjs` (calcul et modèles), `tests/contacts-lagon.cjs` (mesure des contacts), `tests/kwfx-lagon-labo-browser.cjs` (labo, paysage et portrait), `tests/directeur-lagon-browser.py`. Captures : `tests/captures-lagon/`.
+
+## Version 1.4 : un vrai fond (23 décembre 2026)
+`KwFX_LAGON.site({ H, dur, n, pas, mer, cap, x, z, coraux, couvre, halimede, habitants, anemones })` donne un relief mesuré à `creer({ site, eauDe })`. Le peuplement suit la profondeur ; sur une pente, la colonie se penche avec la roche (`c.inc`). Nouvelle conduite `banc` (pleine eau), fiche `anemone: true`, habitant `anemone0`. `KwFX_EAU_VIVE` accepte `eau: { absorbe, couleur }`. Sans ces options, le lagon de La Réunion est le même. Premier usage : la plongée aux îles Éparses.

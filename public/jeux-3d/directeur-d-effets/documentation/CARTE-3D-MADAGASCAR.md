@@ -32,8 +32,33 @@ Madagascar fait 1 580 km de long pour 2 876 m de haut : à l'échelle réelle el
 - Neuf fleuves nommés contrôlés contre les tracés du même nom : moins de 0,2 km d'écart.
 - De 120 000 à 330 000 triangles selon la vue. Fluidité sur tablette non mesurée ; la netteté baisse seule si l'image traîne.
 
+## Les tsingy de Bemaraha (23 décembre 2026, deuxième zone)
+Choix de KWélafé. Un carré de 48 km autour des Grands et des Petits Tsingy, puis une scène à taille réelle où l'on entre (`jeux/carte-3d-madagascar/tsingy.js`, bouton « Entrer dans les tsingy », `?tsingy=haut|pont|fond`, `KwMadagascar.entrer`, `.regard`, `.sortir`).
+
+**Ce qui est réel**
+- Relief Copernicus gardé à 40 m ; image du satellite Sentinel-2 (composite ESA WorldCover 2021, CC BY 4.0) gardée à 16 m. Les couleurs sont ajustées : voile retiré, roche violette du composite ramenée au gris, bords fondus dans la teinte de l'île.
+- Sentiers « Circuit des Grand Tsingy » et « Circuit des Petit Tsingy », routes, hameaux et bac de Bekopaka : OpenStreetMap par Overture.
+- Dans la scène : l'horizon (relief et image satellite jusqu'à 17 km), le soleil, et la direction des fentes, nord-nord-est et ouest-nord-ouest (Veress et al. 2008).
+
+**Ce qui est imaginé**
+- La place et la forme de chaque lame, des arbres, des rochers et du pont. Un carré de 660 m, 767 blocs tirés de quatre modèles, 20 à 41 m de haut. Les sources parlent de pics jusqu'à 100 m : ce n'est pas la scène la plus haute du parc.
+- L'espèce des arbres n'est pas dite, aucun n'est un relevé. Aucun animal.
+- La roche, les feuilles mortes et le feuillage sont peints par le calcul.
+
+**Fabrication** (`outils/carte-madagascar/`) : `tsingy_zone.py`, `tsingy_carte.py`, `tsingy_donnees.py` pour la carte ; `tsingy/volume.py` (blocs sculptés en volume plein), `tsingy/matieres.py`, `tsingy/modeles.py` (Blender, `blend/tsingy.blend` gardé, quatre finesses par bloc), `tsingy/alleger.cjs`. Lancer `python3 tsingy/volume.py <travail>/blocs` avant `modeles.py <travail>`.
+
+**Photos observées, jamais copiées ni mises dans le dépôt** (Wikimedia Commons) : Tsingy de Bemaraha ; Tsingy de Bemaraha, Madagascar ; Relief karstique, Tsingy de Bemaraha ; Grand Tsingy 03, 07, 08, 09, 12 ; Petit Tsingy 03, 05 ; Tsingy - 152 ; Bemaraha Tsingy.
+
+**Mesures** : de 0,7 à 1,04 million de triangles dans la scène, 26 à 31 appels de dessin ; environ 6,5 Mo de plus à charger, seulement si l'on va aux tsingy. Fluidité sur tablette non mesurée : si l'image traîne, la netteté baisse puis les modèles s'allègent. Grands Tsingy à 127 m sur la carte, bac à 40 m : non comparés à une altitude publiée.
+
+**À relire par une personne de la région** : la fiche des Petits Tsingy et celle des tombes attribuées aux Vazimba.
+
+**Sources** : M. Veress et al. 2008, International Journal of Speleology 37 (2), et résumé GSA 2008 (directions des fentes) ; fiche IUGS « Tsingy of Bemaraha » (gorge d'environ 300 m, calcaire du Jurassique moyen) ; UNESCO ; Madagascar National Parks (pirogue et tombes).
+
+Règles retenues : contrôler le sens des triangles sortis de `marching_cubes` avant tout réglage de lumière ; pour un relief fin par le shader, relire la hauteur aux points voisins au lieu d'en prendre la dérivée, sinon l'image scintille ; calculer les ombres à part avec ce qui est hors de l'image ; jouer aussi le test au format téléphone, lui seul replie le panneau au démarrage.
+
 ## Technique réutilisable
-Terrain en arbre de carrés (un seul maillage de 32 × 32 répété, plus fin près de l'œil), hauteurs lues dans une texture par la carte graphique, et une **zone détaillée** qui se fond dans la grande : pour ajouter une zone (tsingy, Antananarivo, Isalo, Sainte-Marie), refaire `relief.py` et `sol.py` sur son cadre. Pour l'instant la page n'accepte qu'une zone détaillée.
+Terrain en arbre de carrés (un seul maillage de 32 × 32 répété, plus fin près de l'œil), hauteurs lues dans une texture par la carte graphique, et une **zone détaillée** qui se fond dans la grande : pour ajouter une zone (tsingy, Antananarivo, Isalo, Sainte-Marie), refaire `relief.py` et `sol.py` sur son cadre. Deux zones existent : Nosy Be et les tsingy (chargée seulement quand on s'en approche).
 
 ## Refaire la carte
 Dans un dossier de travail avec `src/` et `out/` : `overturemaps download` (division, division_area, water, segment), `relief.py nb`, `relief.py`, fonds marins, `sol.py`, `emballe.py`, `sites.py`, puis `node outils/carte-madagascar/fabriquer.cjs`. On modifie `outils/carte-madagascar/page.html`, jamais `index.html`.
