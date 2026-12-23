@@ -1,10 +1,19 @@
 # Bestiaire des insectes de La Réunion (labo du Directeur d'effets)
 
-Statut : version 2.3, 45 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+Statut : version 2.4, 57 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+
+## Version 2.4 : douze insectes de plus (23 décembre 2026)
+- **Demande de KWélafé** : au moins dix de plus, la bébête coco d'abord. Bébête coco (*Oryctes rhinoceros*, mâle, femelle, larve), ton jacques (*Batocera rufomaculata*), bébête tortue (*Aspidimorpha quinquefasciata*), charançon *Cratopus sumptuosus* (vert ou cuivré), henotesia de Bourbon (*Heteropsis narcissus borbonica*), rhadama (*Junonia rhadama*, mâle et femelle), sphinx du liseron (*Agrius convolvuli*) et sa chenille, criquet arboricole (*Anacridium melanorhodon*), petite guêpe verte (*Trichrysis lusca*), mouche des fleurs (*Allograpta borbonica*), punaise rouge (*Dysdercus fasciatus*) et son jeune, demoiselle à queue bleue (*Ischnura senegalensis*, mâle et femelle).
+- **Présence à La Réunion** : vérifiée une par une dans GBIF le 23 décembre 2026, plus les publications citées dans chaque fiche. Dix ont des photos prises dans l'île. **Bébête coco et petite guêpe verte : aucune photo libre de l'île**, modèles faits d'après des photos d'ailleurs ; la fiche le dit.
+- **Noms péi** : bébête coco, ton jacques et bébête tortue sont attestés ; les neuf autres cases restent vides. « Mouche des fleurs », « punaise rouge » ou « petite guêpe verte » sont des noms descriptifs, pas des noms péi.
+- **Outils** : `coleopteres3.py`, `papillons3.py`, `odonates3.py`, `sauteurs2.py`, `hymenopteres4.py`, `dipteres2.py`, `hemipteres2.py` ; `oryctes`, `locusta` et `sphinx` reçoivent des options, sans changer les modèles d'avant ; matière `verre` dans `kwi.py` (bord clair de la bébête tortue) ; dernières fausses pattes des chenilles mieux attachées ; plante `patate` dans `supports.py`. Rangés dans les fichiers existants, aucun fichier de plus.
+- **Code** : quinze gestes nouveaux ; `allure` et `pas` dans une fiche règlent le vol et la marche d'une seule espèce ; `PROCHE` donne à une famille nouvelle les mouvements d'une famille connue.
+- **Sources qui se contredisent** : larve de la bébête coco (7 à 8 mois de cycle selon la FDGDON, deux ans selon l'ONF) ; ton jacques, origine Inde ou Madagascar, larve de six mois à deux ans. Les deux versions sont écrites.
+- **À confirmer** : statut (indigène ou introduit) de sept espèces ; presque tous les battements, vitesses et envergures sont des repères ; le bleu du rhadama et le métal de la guêpe verte sont approchés.
 
 ## Version 2.3 : la guêpe maçonne (23 décembre 2026)
 - **Un insecte de plus** : *Sceliphron fuscum*, noire, ailes ambrées, taille fine comme un fil, 22 mm (femelle). Modèle `outils/insectes-blender/hymenopteres3.py`, dans `modeles/hymenopteres.glb` ; les 18 modèles d'avant sont identiques. Famille de mouvement `maconne` : au repos, les ailes sont couchées sur le dos et ne se plient pas en long comme celles de la guêpe jaune. Support `nid-boue` dans `supports.py`.
-- **Présence à La Réunion** : Bordage 1912 (observée sur l'île), Madl 2014, et deux photos iNaturalist (R. Lupoli, La Possession, 2022 ; J.-J. Argoud, Dos d'Âne, 2002). GBIF n'a pas été consulté. Aucun nom péi trouvé : la ligne reste vide.
+- **Présence à La Réunion** : Bordage 1912 (observée sur l'île), Madl 2014, et deux photos iNaturalist (R. Lupoli, La Possession, 2022 ; J.-J. Argoud, Dos d'Âne, 2002). GBIF, consulté le 23 décembre 2026 : cinq données pour l'île, dont deux avec photo. Aucun nom péi trouvé : la ligne reste vide.
 - **Gestes sourcés** (Bordage 1912) : rouler une boulette de boue, bâtir la tête en bas, endormir une araignée, dormir à l'abri avec d'autres, s'arrêter quand il pleut. Battements d'ailes et envergure : repères.
 - Son nid, du premier au dernier jour, est dans « La chaîne de la vie » (`KWFX-ECOSYSTEME.md`).
 

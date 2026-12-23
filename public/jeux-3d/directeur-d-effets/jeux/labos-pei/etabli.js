@@ -4,7 +4,7 @@
  * La fiche d'un atelier est un petit module : export default { id, modele, etapes, vues, pieces, questions, sources, monte(A) }.
  * Chaque fait porte sa preuve : « source » (un document réunionnais le dit ou le montre) ou « repère » (choix de l'atelier, à faire valider).
  * Les pièces lisent leur montage dans le modèle : et, fin, ord, dep, rd, sort, ec, geste, proto (voir outils/labos-blender/commun.py).
- * v1.1 : décor au choix (decor: 'varangue', 'hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap' ou 'lagon'), sons continus (A.boucle), vues en coupe (coupe: [noms de pièces cachées]).
+ * v1.1 : décor au choix (decor: 'varangue', 'hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap', 'lagon' ou 'kour'), sons continus (A.boucle), vues en coupe (coupe: [noms de pièces cachées]).
  * ?pause=1 fige la boucle (tests), ?et=3 ouvre une étape, ?p=0.5 un avancement, ?ecart=1 la vue écartée, ?chaine=0 le rendu simple, ?qualite=0|1|2. */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), L = window.Labo;
 const lisse = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -45,13 +45,13 @@ export async function ouvrir(D) { typo(D);
   function ecrire() {
     const e = D.etapes[E.k - 1]; $('eCh').value = E.k; $('eAv').disabled = E.k <= 1; $('eAp').disabled = E.k >= n; $('eT').textContent = e.titre; $('eX').textContent = e.texte;
     $('eF').innerHTML = e.faits.map(f => '<li><span class="marque' + (f.p === 'repère' ? ' repere' : '') + '">' + (f.p === 'repère' ? 'Repère, à faire valider' : 'Source : ' + f.s) + '</span>' + f.t + '</li>').join('');
-    $('ePz').style.display = e.essai ? 'none' : ''; $('eJ').textContent = e.essai ? (e.essai.bouton || 'Écouter') : 'Regarder faire'; $('eJ').style.display = e.essai && !e.essai.auto ? 'none' : '';
+    $('ePz').style.display = e.essai && !e.essai.geste ? 'none' : ''; $('eJ').textContent = e.essai ? (e.essai.bouton || 'Écouter') : 'Regarder faire'; $('eJ').style.display = e.essai && !e.essai.auto ? 'none' : '';
     const z = $('eR'); z.innerHTML = ''; (e.reglages || []).forEach(g => { const d = el('div', 'reg', '<label for="rg_' + g.id + '">' + g.nom + '<output></output></label><input type="range" id="rg_' + g.id + '" min="' + g.min + '" max="' + g.max + '" step="' + (g.pas || 1) + '">' + (g.aide ? '<small>' + g.aide + '</small>' : '')); z.appendChild(d); const i = d.querySelector('input'), o = d.querySelector('output'); i.value = A.v[g.id]; const m = () => { A.v[g.id] = +i.value; o.textContent = g.dit ? g.dit(+i.value) : i.value; }; m(); i.addEventListener('input', () => { m(); if (A.surReglage) A.surReglage(g.id, +i.value); }); });
     $('aide').textContent = e.aide || 'Glisse pour tourner autour. Touche une pièce pour savoir ce que c’est.'; $('aide').classList.remove('parti'); avance();
   }
   function avance() { $('eP').value = Math.round(E.p * 100); $('ePv').textContent = Math.round(E.p * 100) + ' %'; $('eEv').textContent = Math.round(E.ecart * 100) + ' %'; $('eE').value = Math.round(E.ecart * 100); }
   function etape(k, p) {
-    k = borne(Math.round(k), 1, n); if (A.arret) A.arret(); E.k = k; const e = D.etapes[k - 1]; E.p = p == null ? 0 : p; E.joue = p == null && !e.essai; if (e.essai) E.p = 1; E.ecart = 0; ecrire();
+    k = borne(Math.round(k), 1, n); if (A.arret) A.arret(); E.k = k; const e = D.etapes[k - 1]; E.p = p == null ? 0 : p; E.joue = p == null && (!e.essai || !!e.essai.geste); if (e.essai && (!e.essai.geste || E.pause && p == null)) E.p = 1; E.ecart = 0; ecrire();
     const q = e.pose || {}; cible.q = new T.Quaternion().setFromEuler(new T.Euler(...(q.tourne || [0, 0, 0]))); cible.pos = new T.Vector3(...(q.place || [0, 0, 0])); vue(e.vue || 'ensemble'); if (A.surEtape) A.surEtape(k, e); placer();
   }
   function vue(v, net) {
@@ -109,7 +109,7 @@ export async function ouvrir(D) { typo(D);
     return new Promise((ok, ko) => ld.parse(b, '', g => ok(g.scene), ko));
   }
   async function monter() {
-    const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap', 'lagon'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+    const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap', 'lagon', 'kour'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
     const c = el('canvas'); c.id = 'c3'; $('scene').insertBefore(c, $('dit')); r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); const ql = qualite(); r.setPixelRatio(Math.min(devicePixelRatio || 1, ql >= 2 ? 2 : 1.5));
     sc = new T.Scene(); sc.background = new T.Color('#9fb4b4'); cam = new T.PerspectiveCamera(28, 1.5, .1, DEH ? 900 : 400); rayon = new T.Raycaster(); const ciel = new T.HemisphereLight('#dfe9ee', '#6b5138', 1.1), so = new T.DirectionalLight('#fff0d8', 2.6); so.position.set(-6, 10, 9); sc.add(ciel, so);
     ct = new OrbitControls(cam, $('scene')); ct.enableDamping = true; ct.dampingFactor = .09; ct.enablePan = false; ct.maxPolarAngle = Math.PI * .497; ct.minAzimuthAngle = -1.25; ct.maxAzimuthAngle = 1.25; ct.minDistance = D.proche || 3; ct.maxDistance = D.loin || 60;

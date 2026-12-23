@@ -41,6 +41,16 @@ Coupe-circuit : `?lave=0` (le rendu rend `null`, la simulation tourne toujours, 
 
 `python3 -I outils/kwfx-lave/fabriquer-relief.py` découpe le relief dans `jeux/carte-3d-reunion/h.png`, calcule l'intérieur de l'Enclos, trace d'anciennes coulées le long de la plus grande pente et écrit `relief-fournaise.js` et `sol-fournaise.jpg` dans le labo. Le sol est une image **fabriquée** : les anciennes coulées y sont un repère visuel, pas une carte des coulées réelles.
 
+## Les tunnels de lave (version 1.2, 23 décembre 2026)
+
+**Le calcul.** Option `tunnels` (0 à 1, zéro par défaut : rien ne change pour qui ne demande rien). Quand la croûte tient des heures, elle devient un toit dont l'épaisseur suit la racine du temps (0,078 m par racine d'heure, Hon et al. 1994, Hawaï). Le toit isole, la lave reste fluide, va plus loin et ressort à l'air libre plus bas (`S.resurgences()`). Quand la lave s'en va, il reste un vide (`champs.vide`, 4 m au plus). Le volume est conservé à 1 % près.
+
+**Face à une vraie éruption** (février 2026, bulletins de l'OVPF-IPGP) : route coupée à 670 h, calcul 671 h ; mer à 734 h, calcul 733 h. Sans tunnels : 768 h, et jamais la mer. Le pouvoir isolant du toit est un repère choisi une fois, par quelqu'un qui connaissait l'éruption : ce n'est pas une preuve. En haut du volcan, le front calculé descend trop vite.
+
+**L'intérieur.** `KwFX_LAVE.interieur({ THREE, scene, modele })` : une coupe de tunnel de 26 m faite dans Blender (`outils/kwfx-lave/tunnel.py`, `.blend` gardé, `jeux/kwfx-lave-labo/modeles/tunnel.glb`). `regler({ age: 0 à 1 })` passe du chenal ouvert au toit qui se ferme, à la lave qui passe dessous, aux banquettes, puis au tunnel vide avec ses stalactites et son regard. Vues : en coupe, dedans, sous le regard. Adresse : `?tunnel=0.5`.
+
+Mesures : tunnel du Brûlé des Citrons Galets (L. Michon, Université de La Réunion, hal-01583115) : 1,5 m de haut en moyenne, jusqu'à 4 m de diamètre, banquettes, stalactites, regards. Largeur des marches, longueur des gouttes, épaisseur du toit de la coupe : repères. La maille du relief (36 m) est bien plus large qu'un vrai tunnel : la vue « sous le toit » est un code de couleurs, pas ce que l'œil verrait.
+
 ## Le labo
 
 Six scénarios : fissure dans l'Enclos, fontaine de lave, jusqu'à la mer, nuit rouge, sous la pluie (les gouttes se posent sur la vitre de l'écran, KwFX Vitre), après l'éruption (la coulée figée). Cinq réglages : débit, fluidité, pluie, heure, vitesse du temps. Trois vues : le volcan, la bouche, le front de la coulée. Un toucher sur la pente ouvre une bouche (quatre au plus). Le panneau dit en toutes lettres que les chiffres sont des repères et qu'en cas d'éruption seules comptent les consignes de la préfecture et de l'Observatoire volcanologique.
@@ -89,7 +99,7 @@ Le réalisme est jugé à l'œil sur captures. Rien ne mesure la ressemblance av
 ## Limites
 
 - **Repères** : aucun chiffre n'est calé sur une éruption réelle. Ce n'est pas un outil de prévision ni d'alerte.
-- Pas de tunnels de lave, pas de gaz ni de retombées de cheveux de Pélé, pas de feu de végétation.
+- Tunnels : voir plus haut ce qui est repère. Pas de gaz ni de retombées de cheveux de Pélé, pas de feu de végétation.
 - Le sol est une image fabriquée de 12 m par point : de près, il est flou. Le labo est fait pour être regardé de loin ou à mi-distance.
 - La mer est un plan simple : pas de houle ni de delta visible sous l'eau.
 - Le clair de lune est un repère (KwFX Plateau n'en donne pas).
