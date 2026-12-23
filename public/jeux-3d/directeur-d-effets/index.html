@@ -1018,7 +1018,7 @@ const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la 
 
 <section class="band" id="potager">
   <h2>Potager péi : de la graine à la récolte</h2>
-  <p class="sous">Vingt-quatre fruits et légumes du potager et de la kour. Le module <code>KwFX_POTAGER</code> calcule leur vie jour après jour : la graine lève, la tige grandit nœud par nœud, la liane cherche la lumière sur sa treille, la fleur noue, le fruit grossit, mûrit, puis la plante sèche. L’altitude, le mois du semis et l’eau changent tout. Les organes sont modelés dans Blender d’après des photos, beaucoup prises sur l’île. Les plantes déjà faites ailleurs (letchi, vanille, bananier, manguier, canne…) ne sont pas refaites. Chaque chiffre de la fiche dit s’il est sourcé ou à valider.</p>
+  <p class="sous">Trente fruits et légumes du potager et de la kour. Le module <code>KwFX_POTAGER</code> calcule leur vie jour après jour : la graine lève, la tige grandit nœud par nœud, la liane cherche la lumière sur sa treille, la fleur noue, le fruit grossit, mûrit, puis la plante sèche. L’altitude, le mois du semis et l’eau changent tout. Les organes sont modelés dans Blender d’après des photos, beaucoup prises sur l’île. Les plantes déjà faites ailleurs (letchi, vanille, bananier, manguier, canne…) ne sont pas refaites. Chaque chiffre de la fiche dit s’il est sourcé ou à valider.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-po="chouchou">Chouchou</button>
     <button class="b" type="button" data-po="grenadelle">Grenadelle</button>
@@ -1026,6 +1026,9 @@ const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la 
     <button class="b" type="button" data-po="patate">Patate douce</button>
     <button class="b" type="button" data-po="safran">Safran péi</button>
     <button class="b" type="button" data-po="ananas">Ananas</button>
+    <button class="b" type="button" data-po="patole">Patole</button>
+    <button class="b" type="button" data-po="antaque">Antaque</button>
+    <button class="b" type="button" data-po="cambare">Cambare</button>
     <button class="b" type="button" data-po-g="pousse">Faire pousser</button>
     <button class="b" type="button" data-po-g="terre">Sous la terre</button>
     <button class="b" type="button" data-po-g="tout">Tout le potager</button>
@@ -1034,7 +1037,7 @@ const A = KwFX_BOUCAN.alambic({ altitude: 1200 }); A.maj(dt); A.etat();   // la 
   <iframe id="potagerCadre" data-src="jeux/potager-labo/index.html" title="Labo Potager péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e130c"></iframe>
   <p class="sous"><a href="jeux/potager-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-POTAGER.md">Mode d’emploi, sources et limites</a></p>
   <pre id="potagerCode">// kwelafe-fx-plantes.js, kwelafe-fx-potager.js (option « potager » du Cœur) et potager-fiches.js chargés
-const g = await new GLTFLoader().loadAsync('modeles/potager-treille.glb');       // un modèle par lot : treille, carre, bredes, kour
+const g = await new GLTFLoader().loadAsync('modeles/potager-treille.glb');       // un modèle par lot : treille, carre, bredes, kour, lontan
 const R = KwFX_POTAGER.creer({ THREE, scene, organes: { treille: g.scene } });
 const pied = KwFX_POTAGER.semer('chouchou', { altitude: 600, mois: 9, arrosage: 'moi' });
 R.poser(pied, { x: 0, z: 0 });
