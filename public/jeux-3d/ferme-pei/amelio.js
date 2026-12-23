@@ -124,8 +124,8 @@ export function creerAmelio(A) {
     const k = ev.key, cam = A.cam(), pas = 90;
     if (k === '+' || k === '=') A.zoomer(1.25);
     else if (k === '-' || k === '_') A.zoomer(0.8);
-    else if (k === '0') A.allerA((cam.W / 2 - cam.ox) / cam.E, (cam.H / 2 - cam.oy) / cam.E, cam.EF);
-    else if (k.startsWith('Arrow')) { const c = { x: (cam.W / 2 - cam.ox) / cam.E, y: (cam.H / 2 - cam.oy) / cam.E }, d = pas / cam.E; A.allerA(c.x + (k === 'ArrowRight' ? d : k === 'ArrowLeft' ? -d : 0), c.y + (k === 'ArrowDown' ? d : k === 'ArrowUp' ? -d : 0)); ev.preventDefault(); }
+    else if (k === '0') { const w = A.sousEcran(cam.W / 2, cam.H / 2); A.allerA(w.x, w.y, cam.EF); }
+    else if (k.startsWith('Arrow')) { const d = pas, w = A.sousEcran(cam.W / 2 + (k === 'ArrowRight' ? d : k === 'ArrowLeft' ? -d : 0), cam.H / 2 + (k === 'ArrowDown' ? d : k === 'ArrowUp' ? -d : 0)); A.allerA(w.x, w.y); ev.preventDefault(); }
     else if (/^[1-9]$/.test(k)) { const ids = A.ORDRE_CULTURES.filter(id => A.CULTURES[id].niv <= S().niv); const id = ids[+k - 1]; if (id) { A.setGraine(id); A.majGraines(); A.son('tink', 0.4, 1.2); } }
     else if (k === ' ') { g.toutRecolter(); ev.preventDefault(); }
     else if (k === 'Escape') { if (body.classList.contains('zen')) g.zen(false); else A.fermerPanneau(); }

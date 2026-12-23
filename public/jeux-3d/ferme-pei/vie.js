@@ -313,35 +313,35 @@ export function creerVie(A) {
   V.policeStop = nuit => { if (!svcOK('police') || Math.random() > 0.6) return false; V.policeT = performance.now() + 14000; A.toast(nuit ? '🚓 La police a mis en fuite un voleur !' : '🚓 La police a écarté un chien errant !', 3000); return true; };
 
   const fin = (p, v) => {      // ce que produit un geste de travail terminé
-    const s = sim(), ec = A.ecran(p.x, p.y - 70);
+    const s = sim(), ec = A.ecran(p.x, p.y, 70);
     savoir({ usine: 'usine', boulangerie: 'boulangerie', mairie: 'mairie', gep: 'gep', tangue: 'tangue', vouve: 'vouve', releve: 'vouve', boutique: 'boutique', jardin: 'jardin', culte: v.lieuC, cuisine: 'carry', fumer: 'carry', bois: null }[v.k]);
-    if (PRODUIT.includes(v.k)) { s.stock[v.k] = (s.stock[v.k] || 0) + 1; A.flotte(p.x, p.y - 96, '+1 ' + NOM_P[v.k], '#e8f8c0'); mood(p, 0.03); }
-    else if (v.k === 'bois') { if (A.place(1)) { A.ajouter('boiseuca', 1); A.flotte(p.x, p.y - 96, '+1 bois', '#f0d8b0'); } }
-    else if (v.k === 'soins') { if (v.pen == null) for (const id of ['poulailler', 'etable', 'cabris']) (A.betes()[id] || []).forEach(b => b.heureux = 1); A.flotte(p.x, p.y - 96, '♥', '#ffc0d0'); mood(p, 0.04); }
+    if (PRODUIT.includes(v.k)) { s.stock[v.k] = (s.stock[v.k] || 0) + 1; A.flotte(p.x, p.y, '+1 ' + NOM_P[v.k], '#e8f8c0', 96); mood(p, 0.03); }
+    else if (v.k === 'bois') { if (A.place(1)) { A.ajouter('boiseuca', 1); A.flotte(p.x, p.y, '+1 bois', '#f0d8b0', 96); } }
+    else if (v.k === 'soins') { if (v.pen == null) for (const id of ['poulailler', 'etable', 'cabris']) (A.betes()[id] || []).forEach(b => b.heureux = 1); A.flotte(p.x, p.y, '♥', '#ffc0d0', 96); mood(p, 0.04); }
     else if (v.k === 'marche') vendre(p);
     else if (v.k === 'boutique') commande(p, v, 'boutique', { luil: 'huile-de-tournesol', farine: 'farine-de-ble', ris: 'riz', sik: 'sucre-roux' }[v.item], 2, v.item);
     else if (v.k === 'boulangerie') commande(p, v, 'boulangerie', choix(PRODUITS_BOULANGERIE), 1 + (p.id % 3));
     else if (v.k === 'mairie') commande(p, v, 'mairie', choix(PRODUITS_MAIRIE), 1 + (p.id % 2));
-    else if (v.k === 'culte') { mood(p, 0.1); A.flotte(p.x, p.y - 96, v.lieuC === 'eglise' ? '🙏 Amen' : v.lieuC === 'mosquee' ? '🤲 Allahou akbar' : '🪔 Om', '#fff'); }
-    else if (v.k === 'fumer') { s.stock.boucane = (s.stock.boucane || 0) + 1; A.flotte(p.x, p.y - 96, '+1 boucané fumé', '#f0d0b0'); mood(p, 0.05); A.xp(1); }
-    else if (v.k === 'vouve') { s.vouves.push({ x: v.x + 34, y: v.y, t0: s.jour * 24 + s.h, pret: false }); A.flotte(p.x, p.y - 96, '🪝 Vouve posée', '#c0e8ff'); A.xp(1); }
-    else if (v.k === 'releve') { const q = v.vv; if (q && s.vouves.includes(q)) { s.vouves.splice(s.vouves.indexOf(q), 1); s.vendu += 7; A.gagner(7, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+ bichiques de la vouve', '#e0f4ff'); mood(p, 0.06); A.xp(2); } }
-    else if (v.k === 'courses') { vendre(p); commande(p, v, 'marche', choix(PRODUITS_MARCHE), 2 + (p.id % 3)); mood(p, 0.05); A.flotte(p.x, p.y - 96, '🧺 Mèrsi !', '#fff'); }
-    else if (v.k === 'aide') { mood(p, 0.08); const q = A.passants().find(o => KAZ_DE[o.id] === v.voisin); if (v.don) { s.garde[KAZ_DE[p.id]][v.don] -= 1; s.garde[v.voisin][v.don] += 1; if (q) q.bulle = { txt: 'Mèrsi pou ' + DON_PAN[v.don] + ' !', t: 3.4, d: 0 }; A.flotte(p.x, p.y - 96, 'Tyin, ' + DON_PAN[v.don] + ' pou ou !', '#fff'); } if (q) mood(q, 0.1); A.flotte(p.x, p.y - 96, 'Mèrsi voizin !', '#fff'); A.xp(1); }
+    else if (v.k === 'culte') { mood(p, 0.1); A.flotte(p.x, p.y, v.lieuC === 'eglise' ? '🙏 Amen' : v.lieuC === 'mosquee' ? '🤲 Allahou akbar' : '🪔 Om', '#fff', 96); }
+    else if (v.k === 'fumer') { s.stock.boucane = (s.stock.boucane || 0) + 1; A.flotte(p.x, p.y, '+1 boucané fumé', '#f0d0b0', 96); mood(p, 0.05); A.xp(1); }
+    else if (v.k === 'vouve') { s.vouves.push({ x: v.x + 34, y: v.y, t0: s.jour * 24 + s.h, pret: false }); A.flotte(p.x, p.y, '🪝 Vouve posée', '#c0e8ff', 96); A.xp(1); }
+    else if (v.k === 'releve') { const q = v.vv; if (q && s.vouves.includes(q)) { s.vouves.splice(s.vouves.indexOf(q), 1); s.vendu += 7; A.gagner(7, A.ecran(p.x, p.y, 60)); A.flotte(p.x, p.y, '+ bichiques de la vouve', '#e0f4ff', 96); mood(p, 0.06); A.xp(2); } }
+    else if (v.k === 'courses') { vendre(p); commande(p, v, 'marche', choix(PRODUITS_MARCHE), 2 + (p.id % 3)); mood(p, 0.05); A.flotte(p.x, p.y, '🧺 Mèrsi !', '#fff', 96); }
+    else if (v.k === 'aide') { mood(p, 0.08); const q = A.passants().find(o => KAZ_DE[o.id] === v.voisin); if (v.don) { s.garde[KAZ_DE[p.id]][v.don] -= 1; s.garde[v.voisin][v.don] += 1; if (q) q.bulle = { txt: 'Mèrsi pou ' + DON_PAN[v.don] + ' !', t: 3.4, d: 0 }; A.flotte(p.x, p.y, 'Tyin, ' + DON_PAN[v.don] + ' pou ou !', '#fff', 96); } if (q) mood(q, 0.1); A.flotte(p.x, p.y, 'Mèrsi voizin !', '#fff', 96); A.xp(1); }
     else if (v.k === 'cuisine') { mood(p, 0.1); }
-    else if (v.k === 'jardin') { mood(p, 0.08); A.flotte(p.x, p.y - 96, '🌺 Mon jardin est beau !', '#ffd0e0'); A.xp(1); }
-    else if (v.k === 'gep') { s.vendu += 6; A.gagner(6, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 nid de guêpes (larves)', '#ffe8a0'); mood(p, 0.06); A.xp(1); }
-    else if (v.k === 'tangue') { A.gagner(8, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 tangue', '#e8d0b0'); mood(p, 0.07); A.xp(1); }
-    else if (v.k === 'peche' && v.barque != null) { A.gagner(11, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+2 poissons de la barque', '#c0e8ff'); mood(p, 0.08); A.xp(2); }
-    else if (v.k === 'peche') { A.gagner(5, A.ecran(p.x, p.y - 60)); A.flotte(p.x, p.y - 96, '+1 poisson', '#c0e8ff'); mood(p, 0.05); A.xp(1); }
-    else if (v.k === 'recons') { const c = casse(); if (c[v.kaz] != null) { const F = foyer(p.id), pF = foyer('place'); const src = stockDe(F, 'planches-de-bois') > 0 ? F : (A.passants().map(q => foyer(q.id)).find(q => stockDe(q, 'planches-de-bois') > 0)); if (!src && !V.forceMat) { demander(F, 'planches-de-bois', 6, 'Pour reconstruire la kaz'); demander(F, 'clous', 6, 'Pour reconstruire la kaz'); A.flotte(p.x, p.y - 96, '🪵 Il me faut des planches !', '#ffd6a0'); return; } if (src) src.stock['planches-de-bois']--; c[v.kaz] += 0.2; mood(p, 0.04); A.flotte(p.x, p.y - 96, '🔨', '#fff'); A.son('tink', 0.14, 0.8, 300, 500); if (c[v.kaz] >= 1) { delete c[v.kaz]; A.passants().forEach(q => { if (KAZ_DE[q.id] === v.kaz) foyer(q.id).kaz = 0.85; }); A.toast('🏠 La kaz est reconstruite, mèrsi tout le monde !', 2600); A.xp(4); A.gagner(12, A.ecran(KAZ_X[v.kaz], KAZ_Y - 40)); } } }
+    else if (v.k === 'jardin') { mood(p, 0.08); A.flotte(p.x, p.y, '🌺 Mon jardin est beau !', '#ffd0e0', 96); A.xp(1); }
+    else if (v.k === 'gep') { s.vendu += 6; A.gagner(6, A.ecran(p.x, p.y, 60)); A.flotte(p.x, p.y, '+1 nid de guêpes (larves)', '#ffe8a0', 96); mood(p, 0.06); A.xp(1); }
+    else if (v.k === 'tangue') { A.gagner(8, A.ecran(p.x, p.y, 60)); A.flotte(p.x, p.y, '+1 tangue', '#e8d0b0', 96); mood(p, 0.07); A.xp(1); }
+    else if (v.k === 'peche' && v.barque != null) { A.gagner(11, A.ecran(p.x, p.y, 60)); A.flotte(p.x, p.y, '+2 poissons de la barque', '#c0e8ff', 96); mood(p, 0.08); A.xp(2); }
+    else if (v.k === 'peche') { A.gagner(5, A.ecran(p.x, p.y, 60)); A.flotte(p.x, p.y, '+1 poisson', '#c0e8ff', 96); mood(p, 0.05); A.xp(1); }
+    else if (v.k === 'recons') { const c = casse(); if (c[v.kaz] != null) { const F = foyer(p.id), pF = foyer('place'); const src = stockDe(F, 'planches-de-bois') > 0 ? F : (A.passants().map(q => foyer(q.id)).find(q => stockDe(q, 'planches-de-bois') > 0)); if (!src && !V.forceMat) { demander(F, 'planches-de-bois', 6, 'Pour reconstruire la kaz'); demander(F, 'clous', 6, 'Pour reconstruire la kaz'); A.flotte(p.x, p.y, '🪵 Il me faut des planches !', '#ffd6a0', 96); return; } if (src) src.stock['planches-de-bois']--; c[v.kaz] += 0.2; mood(p, 0.04); A.flotte(p.x, p.y, '🔨', '#fff', 96); A.son('tink', 0.14, 0.8, 300, 500); if (c[v.kaz] >= 1) { delete c[v.kaz]; A.passants().forEach(q => { if (KAZ_DE[q.id] === v.kaz) foyer(q.id).kaz = 0.85; }); A.toast('🏠 La kaz est reconstruite, mèrsi tout le monde !', 2600); A.xp(4); A.gagner(12, A.ecran(KAZ_X[v.kaz], KAZ_Y - 40)); } } }
     A.son('tink', 0.12, 1.1 + Math.random() * 0.5, 500, 700); void ec;
   };
   const vendre = p => {
     const s = sim(), ouv = marcheOuvert(s), liste = ouv ? ['boucane', 'chouchou', 'patate', 'mais', 'geranium', 'girofle', 'cafe'] : ['geranium', 'girofle', 'cafe'];
     const k = liste.find(c => (s.stock[c] || 0) >= (c === 'canne' && epoque() !== 'cafe' ? 6 : c === 'canne' ? 4 : 1)); if (!k) return;
-    s.stock[k]--; const gain = PRIX[k]; s.vendu += gain; eco(); s.bourse[KAZ_DE[p.id]] += Math.round(gain * 0.6); A.gagner(gain, A.ecran(MARCHE.x, MARCHE.y - 40));
-    A.flotte(MARCHE.x, MARCHE.y - 70, '+' + gain + ' ☆ ' + NOM_P[k], '#fff2b0');
+    s.stock[k]--; const gain = PRIX[k]; s.vendu += gain; eco(); s.bourse[KAZ_DE[p.id]] += Math.round(gain * 0.6); A.gagner(gain, A.ecran(MARCHE.x, MARCHE.y, 40));
+    A.flotte(MARCHE.x, MARCHE.y, '+' + gain + ' ☆ ' + NOM_P[k], '#fff2b0', 70);
   };
 
   // ------------------------------------------------------------- un villageois vit sa vie
@@ -354,7 +354,7 @@ export function creerVie(A) {
     if (v.k === 'charrette' && V.cart) { const c = V.cart; v.x = c.x - 52 * c.dir; v.y = c.y + 14; }
     const dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy), vit = (v.k === 'charrette' && V.cart ? 60 : 92) * vAme(p);
     if (d > 6) { const pas = Math.min(d, vit * dt); p.x += dx / d * pas; p.y += dy / d * pas; if (Math.abs(dx) > 2) p.dir = Math.sign(dx); p.ph += dt * 9; p.pause = 0; p.agit = false; p.danse = false; return true; }
-    p.pause = 1; if (v.k === 'visite' && !v.salue) { v.salue = true; mood(p, 0.1); A.flotte(p.x, p.y - 96, choix(['Bonjour !', 'Ça va ?', 'Un ti café ?', 'Mi arrive !']), '#fff'); }
+    p.pause = 1; if (v.k === 'visite' && !v.salue) { v.salue = true; mood(p, 0.1); A.flotte(p.x, p.y, choix(['Bonjour !', 'Ça va ?', 'Un ti café ?', 'Mi arrive !']), '#fff', 96); }
     v.t += dt; p.agit = v.k !== 'dormir' && v.k !== 'repas' && v.k !== 'reveil' && v.k !== 'attente' && v.k !== 'charrette'; p.danse = !!v.danse;
     if (v.dort) p.dort = true;
     if (v.k === 'repas' || v.k === 'visite') p.agit = false;
@@ -380,7 +380,7 @@ export function creerVie(A) {
     if (cur) { if (cur.plante) V.arroser(cur.plante[0], cur.plante[1], p); v.i++; return true; }
     p.pause = 1; if (v.maison && !p.dedans) { p.dedans = true; p.x = v.x; p.y = v.y; }
     p.dort = !!(p.dedans && v.k === 'dormir');
-    if (v.k === 'visite' && !v.salue) { v.salue = true; mood(p, 0.1); A.flotte(p.x, p.y - 96, choix(['Bonjour !', 'Ça va ?', 'Un ti kafé ?', 'Mi arrive !']), '#fff'); }
+    if (v.k === 'visite' && !v.salue) { v.salue = true; mood(p, 0.1); A.flotte(p.x, p.y, choix(['Bonjour !', 'Ça va ?', 'Un ti kafé ?', 'Mi arrive !']), '#fff', 96); }
     v.t += dt; p.agit = !['dormir', 'repas', 'reveil', 'attente', 'charrette', 'abri', 'visite'].includes(v.k); p.danse = !!v.danse;
     if (ETAPES[v.k]) { const fr = v.t / v.d; let e = ETAPES[v.k][0][1]; for (const [a, tx2] of ETAPES[v.k]) if (fr >= a) e = tx2; v.txt = e; v.etape = ETAPES[v.k].filter(q => fr >= q[0]).length - 1; p.agit = v.k !== 'tangue' || v.etape === 2;
       if (v.k === 'tangue') { const dg = v.dog = v.dog || { x: p.x - 30, y: p.y + 6, dir: 1, ph: 0, tx: p.x, ty: p.y }; dg.ph += dt * 11; const tx3 = v.etape === 0 ? p.x + Math.sin(v.t * 1.3) * 110 : p.x + p.dir * 44, ty3 = v.etape === 0 ? p.y + 10 + Math.cos(v.t * 2.1) * 22 : p.y + 6; const dx3 = tx3 - dg.x, dy3 = ty3 - dg.y, d3 = Math.hypot(dx3, dy3); if (d3 > 3) { dg.x += dx3 / d3 * 78 * dt; dg.y += dy3 / d3 * 78 * dt; dg.dir = Math.sign(dx3) || dg.dir; } if (v.etape === 1 && Math.sin(v.t * 14) > 0.3) v.aboie = true; else v.aboie = false; }
@@ -414,7 +414,7 @@ export function creerVie(A) {
   const jardins = () => { const sm = sim(); if (!sm) return []; if (!sm.jardin || sm.jardin.length !== PLOTS.length) sm.jardin = PLOTS.map((pl, j) => Array.from({ length: pl.n }, (_, m) => ({ t: FLEURS[(pl.kaz * 3 + j * 2 + m * 5) % FLEURS.length], g: 0.5 + ((m * 37 + j * 11) % 50) / 100, w: 0.7, r: 0 }))); return sm.jardin; };
   const pPos = (pl, m) => ({ x: pl.x0 + (m + 0.5) * (pl.x1 - pl.x0) / pl.n, y: pl.y });
   V.PLOTS = PLOTS; V.jardins = jardins; V.gouttes = [];
-  V.arroser = (pl, m, p) => { const pl2 = jardins()[PLOTS.indexOf(pl)][m], q = pPos(pl, m); pl2.w = 1; pl2.g = Math.min(1, pl2.g + 0.06); for (let k = 0; k < 8; k++) V.gouttes.push({ x: q.x + rnd(-8, 8), y: q.y - 24 - rnd(0, 8), vy: rnd(30, 60), t: 0.5 }); A.son('tink', 0.08, 1.6, 900, 1300); if (p) A.flotte(q.x, q.y - 64, '💧', '#cfe8ff'); };
+  V.arroser = (pl, m, p) => { const pl2 = jardins()[PLOTS.indexOf(pl)][m], q = pPos(pl, m); pl2.w = 1; pl2.g = Math.min(1, pl2.g + 0.06); for (let k = 0; k < 8; k++) V.gouttes.push({ x: q.x + rnd(-8, 8), y: q.y - 24 - rnd(0, 8), vy: rnd(30, 60), t: 0.5 }); A.son('tink', 0.08, 1.6, 900, 1300); if (p) A.flotte(q.x, q.y, '💧', '#cfe8ff', 64); };
   const talk = { cool: 6 }, faune = { oiseaux: [], papillons: [], abeilles: [] };
   const fleursPos = () => { const l = []; for (let i = 0; i < KAZ_X.length; i++) { const st = KAZ_STYLES[i % KAZ_STYLES.length], x = KAZ_X[i]; l.push({ x: x - st.W / 2 - 4, y: KAZ_Y + 14 }, { x: x + 30, y: KAZ_Y + 18 }, { x: x - 26, y: KAZ_Y + 18 }); } for (const b of ['ruche1', 'ruche2']) if (A.BAT[b]) l.push({ x: A.BAT[b].x, y: A.BAT[b].y - 30 }); return l; };
   const initFaune = () => {
@@ -482,7 +482,7 @@ export function creerVie(A) {
         else { const kz = V.kz[v.kaz];
           if (v.cible === 'objet') { v.loot = v.objet; if (v.objet.stock) { s.stock[v.objet.stock]--; v.txt = '1 ' + NOM_P[v.objet.stock]; } else v.txt = v.objet.nom; }
           else { const l = penAnim(v.kaz); if (!l.length) { v.st = 'fuit'; continue; } const a = choix(l); a.vole = true; v.loot = { animal: a }; v.txt = 'un animal'; }
-          v.st = 'fuit'; v.tx = v.sortie; v.ty = KAZ_Y + 62; A.flotte(v.x, v.y - 60, v.type === 'chien' ? '🐕 Au voleur !' : '🥷 Au voleur !', '#ffd0d0'); A.son('tink', 0.2, 0.6, 200, 300); }
+          v.st = 'fuit'; v.tx = v.sortie; v.ty = KAZ_Y + 62; A.flotte(v.x, v.y, v.type === 'chien' ? '🐕 Au voleur !' : '🥷 Au voleur !', '#ffd0d0', 60); A.son('tink', 0.2, 0.6, 200, 300); }
       } else if (v.st === 'fuit') {
         const vf = vit * (v.secousse > 0 ? 0.3 : 1) * (v.type === 'voleur' ? 1.25 : 1), dx2 = v.tx - v.x; v.x += Math.sign(dx2) * vf * dt; v.y += (KAZ_Y + 62 - v.y) * Math.min(1, dt * 2); v.dir = Math.sign(dx2) || v.dir;
         if (v.loot && v.loot.animal) { const a = v.loot.animal; a.x = v.x + v.dir * 8; a.y = v.y - 2; a.dir = v.dir; a.ph = v.ph; }
@@ -538,7 +538,7 @@ export function creerVie(A) {
         else if (e.t === 'faim') { A.toast(`😟 ${nom} a faim depuis ${Math.floor(e.n)} jour(s) ! Livre-lui à manger (📦 carnet du village).`, 4200); p.bulle = { txt: 'J’ai faim… du riz, s’il vous plaît !', t: 0, d: 8 }; V.savoir('besoins'); }
         else if (e.t === 'mort') { sm.tombes.push({ x: p.x, y: p.y, nom, jour: s.jour }); A.toast(`🕯️ ${nom} est mort de faim… Le village est en deuil.`, 5200); const am = p.ame; if (am) souvenir(am, 'Un voisin est mort de faim', -0.6); }
         else if (e.t === 'ruine') { const c = casse(), i = KAZ_DE[p.id]; if (c[i] == null) { c[i] = 0; A.toast(`🏚️ La kaz de ${nom} tombe en ruine ! Il faut des planches et des clous.`, 4200); } }
-        else if (e.t === 'repare') A.flotte(p.x, p.y - 96, '🔨 Kaz réparée', '#d8f0c0');
+        else if (e.t === 'repare') A.flotte(p.x, p.y, '🔨 Kaz réparée', '#d8f0c0', 96);
       }
       if (F.abandon >= 3) { jardins().forEach((J, j) => { if (PLOTS[j].owner === p.id) J.forEach(q => { q.w = 0; q.g = Math.max(0.05, q.g - 0.2); }); }); }
     }
@@ -587,7 +587,7 @@ export function creerVie(A) {
         A.toast(ct === 'cafe' ? 'La charrette à bœufs porte les sacs de café au grenier.' : 'La charrette à bœufs part livrer la canne à l’usine.', 2600); }
     } else if (c && !c.bloque && !(V.evt && V.evt.type === 'arbre') && f !== 'nuit') {
       const w = c.wp[c.i], dx = w.x - c.x, dy = w.y - c.y, d = Math.hypot(dx, dy), pas = 62 * dt;
-      if (d < 8) { c.i++; if (c.i >= c.wp.length && c.usine && !c.retour) { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, `+${c.charge} canne à l’usine`, '#e8f8c0'); A.xp(2); c.retour = true; c.charge = 0; c.wp = [...c.wp].reverse().slice(1).concat([{ x: CHAMP.x, y: CHAMP.y + 14 }]); c.i = 0; } else if (c.i >= c.wp.length) { if (c.type === 'cafe') { A.gagner(14, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, '3 sacs de café livrés', '#f0d8b0'); } else { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y - 90, `+${c.charge} canne livrée`, '#e8f8c0'); } A.xp(2); V.cart = null; } }
+      if (d < 8) { c.i++; if (c.i >= c.wp.length && c.usine && !c.retour) { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y, `+${c.charge} canne à l’usine`, '#e8f8c0', 90); A.xp(2); c.retour = true; c.charge = 0; c.wp = [...c.wp].reverse().slice(1).concat([{ x: CHAMP.x, y: CHAMP.y + 14 }]); c.i = 0; } else if (c.i >= c.wp.length) { if (c.type === 'cafe') { A.gagner(14, A.ecran(c.x, c.y)); A.flotte(c.x, c.y, '3 sacs de café livrés', '#f0d8b0', 90); } else { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y, `+${c.charge} canne livrée`, '#e8f8c0', 90); } A.xp(2); V.cart = null; } }
       else { c.x += dx / d * pas; c.y += dy / d * pas; c.dir = Math.sign(dx) || c.dir; c.ph += dt * 3; }
     }
     // la brouette : un paysan coupe de la canne au champ et la pousse jusqu'à l'usine, puis revient (aller-retour)
@@ -597,7 +597,7 @@ export function creerVie(A) {
       else if (B0) {
         if (B0.pause > 0) { B0.pause -= dt; if (B0.pause <= 0 && B0.etat === 'coupe') { B0.etat = 'va'; B0.charge = 3; B0.i = 0; B0.dir = 1; } else if (B0.pause <= 0 && B0.etat === 'decharge') { B0.etat = 'retour'; B0.charge = 0; B0.i = 0; B0.wp = [{ x: 1240, y: us.y + 70 }, { x: 1240, y: 1500 }, { x: CHAMPS_CANNE[3].x1 + 20, y: 1500 }]; B0.dir = -1; } }
         else { const w = B0.wp[B0.i], dx = w.x - B0.x, dy = w.y - B0.y, d = Math.hypot(dx, dy), pas = 78 * dt;
-          if (d < 6) { B0.i++; if (B0.i >= B0.wp.length) { if (B0.etat === 'va') { B0.etat = 'decharge'; B0.pause = 3; A.ajouter('kann', 1); A.gagner(4, A.ecran(B0.x, B0.y)); A.flotte(B0.x, B0.y - 70, '+1 canne à l’usine', '#e8f8c0'); } else { B0.etat = 'coupe'; B0.pause = 4; B0.wp = [{ x: 1240, y: 1500 }, { x: 1240, y: us.y + 70 }, { x: us.x - 50, y: us.y + 70 }]; B0.i = 0; B0.dir = 1; } } }
+          if (d < 6) { B0.i++; if (B0.i >= B0.wp.length) { if (B0.etat === 'va') { B0.etat = 'decharge'; B0.pause = 3; A.ajouter('kann', 1); A.gagner(4, A.ecran(B0.x, B0.y)); A.flotte(B0.x, B0.y, '+1 canne à l’usine', '#e8f8c0', 70); } else { B0.etat = 'coupe'; B0.pause = 4; B0.wp = [{ x: 1240, y: 1500 }, { x: 1240, y: us.y + 70 }, { x: us.x - 50, y: us.y + 70 }]; B0.i = 0; B0.dir = 1; } } }
           else { B0.x += dx / d * pas; B0.y += dy / d * pas; B0.dir = Math.sign(dx) || B0.dir; B0.ph += dt * 6; } } } }
     vivre(dt, s, f);
     // pastilles de l'écran
@@ -615,10 +615,10 @@ export function creerVie(A) {
     if (chipA) { chipA.style.display = a ? 'block' : 'none'; if (a) chipA.textContent = a + ' (voir)'; }
   };
 
-  V.evtSous = p => V.evt && Math.hypot(p.x - V.evt.x, p.y - (V.evt.y - 30)) < 70 ? V.evt : null;
-  V.volSous = p => V.vols && V.vols.find(v => v.st === 'fuit' && v.loot ? Math.hypot(p.x - v.x, p.y - (v.y - 18)) < 60 : v.st === 'entre' && Math.hypot(p.x - v.x, p.y - (v.y - 18)) < 60);
+  V.evtSous = p => { if (!V.evt) return null; const l = A.loc(p, V.evt.x, V.evt.y); return Math.hypot(l.x - V.evt.x, l.y - (V.evt.y - 30)) < 70 ? V.evt : null; };
+  V.volSous = p => V.vols && V.vols.find(v => { if (!((v.st === 'fuit' && v.loot) || v.st === 'entre')) return false; const l = A.loc(p, v.x, v.y); return Math.hypot(l.x - v.x, l.y - (v.y - 18)) < 60; });
   V.taper = v => {      // un clic fait lâcher la prise (chien : 1 clic, voleur : 3 clics)
-    v.taps++; v.secousse = 0.6; A.son('tink', 0.25, 1.2, 500, 800); A.flotte(v.x, v.y - 56, v.taps >= v.need ? '✋ Lâche !' : '💥 ' + v.taps + '/' + v.need, '#fff');
+    v.taps++; v.secousse = 0.6; A.son('tink', 0.25, 1.2, 500, 800); A.flotte(v.x, v.y, v.taps >= v.need ? '✋ Lâche !' : '💥 ' + v.taps + '/' + v.need, '#fff', 56);
     if (v.taps < v.need) return;
     if (v.loot) { if (v.loot.animal) { const a = v.loot.animal; a.vole = false; a.x = v.x + v.dir * 10; a.y = KAZ_Y + 60; const rg = regionPen(v.kaz); a.tx = rnd(rg.x0, rg.x1); a.ty = rnd(rg.y0, rg.y1); a.pen = true; a.w = 0.1; } else if (v.loot.stock) sim().stock[v.loot.stock]++; v.loot = null; }
     v.st = 'fuit'; v.tx = v.x < 1800 ? -60 : 3660; v.sortie = v.tx; v.need = 0; v.taps = 99; v.libere = true; A.xp(3); A.toast(v.type === 'chien' ? 'Bravo ! L’animal est sauvé.' : 'Bravo ! Le voleur a tout lâché.', 2400); A.FX('etincelles', { ...A.ecran(v.x, v.y - 30), intensite: 0.7 });
@@ -626,8 +626,8 @@ export function creerVie(A) {
   V.resoudre = () => {
     const e = V.evt; if (!e) return; V.evt = null; V.cool = rnd(45, 90);
     if (e.type === 'roue' && V.cart) V.cart.bloque = false;
-    const ec = A.ecran(e.x, e.y - 40); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.8 }); A.son('parfait', 0.5, 1, 600, 1300);
-    A.flotte(e.x, e.y - 90, 'Merci ! La vie reprend', '#fff'); A.xp(3); A.toast('Merci ! Le village reprend sa vie.', 2200);
+    const ec = A.ecran(e.x, e.y, 40); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.8 }); A.son('parfait', 0.5, 1, 600, 1300);
+    A.flotte(e.x, e.y, 'Merci ! La vie reprend', '#fff', 90); A.xp(3); A.toast('Merci ! Le village reprend sa vie.', 2200);
   };
 
   // ------------------------------------------------------------- dessin
@@ -661,13 +661,13 @@ export function creerVie(A) {
   V.dessiner = (c, ajout, t, D) => {
     const s = sim(); if (!s) return;
     // la place du village : pavés, kiosque à musique, guirlandes, stands de fête, feu d'artifice
-    ajout(MARCHE.x, MARCHE.y - 195, () => { c.save(); c.translate(MARCHE.x, MARCHE.y + 95);
+    ajout(MARCHE.x, MARCHE.y - 195, () => { c.save(); if (A.sol) A.sol(); c.translate(MARCHE.x, MARCHE.y + 95);          // pavés posés à plat : debout, ils cachaient les parcelles
       c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(0, 8, 350, 128, 0, 0, 7); c.fill();
       const g = c.createRadialGradient(0, 0, 40, 0, 0, 340); g.addColorStop(0, '#e6d3a8'); g.addColorStop(1, '#cdb584'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 340, 120, 0, 0, 7); c.fill();
       c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.stroke();
       c.save(); c.beginPath(); c.ellipse(0, 0, 336, 116, 0, 0, 7); c.clip(); c.strokeStyle = 'rgba(120,90,50,.28)'; c.lineWidth = 1.2;
       for (let y = -118; y <= 118; y += 14) { c.beginPath(); c.moveTo(-340, y); c.lineTo(340, y); c.stroke(); const off = ((y + 118) / 14) % 2 ? 0 : 18; for (let x = -340 + off; x < 340; x += 36) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 14); c.stroke(); } }
-      c.strokeStyle = 'rgba(176,60,40,.35)'; c.lineWidth = 8; c.beginPath(); c.ellipse(0, 0, 300, 98, 0, 0, 7); c.stroke(); c.restore(); c.restore(); });
+      c.strokeStyle = 'rgba(176,60,40,.35)'; c.lineWidth = 8; c.beginPath(); c.ellipse(0, 0, 300, 98, 0, 0, 7); c.stroke(); c.restore(); c.restore(); }, -1e9);
     ajout(MARCHE.x + 250, MARCHE.y + 66, () => { c.save(); c.translate(MARCHE.x + 250, MARCHE.y + 66);
       c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 18, 74, 20, 0, 0, 7); c.fill();
       c.fillStyle = '#9a6a3a'; c.beginPath(); c.ellipse(0, 12, 66, 18, 0, 0, 7); c.fill(); c.fillStyle = '#c69456'; c.beginPath(); c.ellipse(0, 6, 66, 18, 0, 0, 7); c.fill();
@@ -737,7 +737,7 @@ export function creerVie(A) {
       const h = s.h, lum = h >= 17.6 ? Math.min(1, (h - 17.6) / 1.2) : h < 6.4 ? Math.min(1, (6.4 - h) / 1.0) : 0, on = lum > 0.08;
       V.glows = V.glows || []; if (!V.lamp) V.lamp = [...lampadaires((x, y) => A.lampeOK(x, y)), ...PARCS.flatMap(p => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ({ x: p.x + a * (p.rx - 10), y: p.y + b * (p.ry - 6) })))];
       for (const L of V.lamp) ajout(L.x, L.y, () => { dessinerLampadaire(c, L.x, L.y, on); if (on) V.glows.push([L.x + 10, L.y - 62, 120, lum]); });
-      for (const P of PARCS) ajout(P.x, P.y + P.ry * 0.6, () => dessinerParc(c, P, t));
+      for (const P of PARCS) { ajout(P.x, P.y, () => { c.save(); if (A.sol) A.sol(); dessinerParc(c, P, t, 'sol'); c.restore(); }, -1e9); ajout(P.x, P.y + P.ry * 0.3, () => { c.save(); if (A.bill) A.bill(P.x, P.y); dessinerParc(c, P, t, 'debout', A.bill); c.restore(); }); }
     }
     { const nw = performance.now(), B = COMM;
       ajout(B.boulangerie.x, B.boulangerie.y, () => { c.save(); c.translate(B.boulangerie.x, B.boulangerie.y); dessinerBoulangerie(c, t, OUVERT.boulangerie(s) && svcOK('boulangerie'), s.h < 9); c.restore(); });
@@ -785,7 +785,7 @@ export function creerVie(A) {
           c.fillStyle = '#9aa0a0'; for (let k = 0; k < 4; k++) { c.save(); c.translate(-st.W / 2 - 30 + k * 36 + hz2(k, i) * 20, 24 + (k % 2) * 6); c.rotate(0.3 + k); c.fillRect(-16, -2, 32, 5); c.restore(); }   // tôles et planches au sol
           const pr = casses[i]; if (pr > 0) { c.fillStyle = '#c89a5a'; c.fillRect(-st.W / 2 - 6, -44 - pr * 40, 5, 44 + pr * 40); c.fillRect(st.W / 2 + 1, -44 - pr * 40, 5, 44 + pr * 40); c.fillStyle = '#8a3a2a'; c.fillRect(-st.W / 2 - 6, -44 - pr * 40, st.W + 12, 5); }   // l'échafaudage monte à mesure que la kaz est refaite
           c.fillStyle = '#e8a020'; c.font = '28px serif'; c.textAlign = 'center'; c.fillText('🔨', 0, -62 - Math.abs(Math.sin(t * 4)) * 5);
-        } else { D.dessinerKaz(c, i); D.dessinerKazVivant(c, i, { porte: kz.porte, fen: kz.fen, portail: kz.portail, lit: kz.lit }); }
+        } else { if (!(window.__kaz3d && window.__kaz3d(i))) D.dessinerKaz(c, i); D.dessinerKazVivant(c, i, { porte: kz.porte, fen: kz.fen, portail: kz.portail, lit: kz.lit }); }
         if (kz.feu > 0 || kz.feuT > 0) { const f0 = feuPos(i), fx = f0.x - x, fy = f0.y - KAZ_Y; c.fillStyle = '#6a6a6a'; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(fx + Math.cos(k * 1.05) * 9, fy + Math.sin(k * 1.05) * 4, 3, 0, 7); c.fill(); }
           c.fillStyle = '#3a2a1a'; c.fillRect(fx - 8, fy - 2, 16, 3); const fl = 5 + Math.sin(t * 14 + i) * 2; c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(fx - 5, fy - 1); c.quadraticCurveTo(fx, fy - fl * 2.4, fx + 5, fy - 1); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(fx - 2.5, fy - 1); c.quadraticCurveTo(fx, fy - fl * 1.4, fx + 2.5, fy - 1); c.fill();
           c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(fx, fy - 9, 8, 5, 0, 0, 7); c.fill(); c.fillRect(fx - 8, fy - 14, 16, 5);   // la marmite de cari

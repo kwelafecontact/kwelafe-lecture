@@ -64,8 +64,9 @@ function couche(p) {      // pelouse, haie, massifs et allées : dessinés une f
     const col = COUL[Math.floor(bruit(i * 5.3 + p.x) * COUL.length)]; c.fillStyle = col; for (let q = 0; q < 5; q++) { const b = q * 1.256; c.beginPath(); c.arc(x + Math.cos(b) * 2.6, y + Math.sin(b) * 2.1, 1.9, 0, 7); c.fill(); } c.fillStyle = '#ffe070'; c.beginPath(); c.arc(x, y, 1.4, 0, 7); c.fill(); }
   fond.set(p.id, { k, W, H, cx, cy }); return fond.get(p.id);
 }
-export function dessinerParc(c, p, t) {
-  const F = fond.get(p.id) || couche(p); c.drawImage(F.k, p.x - F.cx, p.y - F.cy);
+// quoi : 'sol' (la pelouse, à plat), 'debout' (fontaine, jets, bancs) ; poser(x, y) replace le dessin sur un autre point du sol
+export function dessinerParc(c, p, t, quoi = 'tout', poser = null) {
+  if (quoi !== 'debout') { const F = fond.get(p.id) || couche(p); c.drawImage(F.k, p.x - F.cx, p.y - F.cy); if (quoi === 'sol') return; }
   const x = p.x, y = p.y;
   if (p.type === 'fontaine') {                                  // fontaine à vasque et jets
     c.fillStyle = '#c8c0b0'; c.strokeStyle = '#6a6458'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y + 4, 34, 15, 0, 0, 7); c.fill(); c.stroke();
@@ -82,7 +83,7 @@ export function dessinerParc(c, p, t) {
     c.strokeStyle = 'rgba(210,240,255,.9)'; c.lineWidth = 2.4; c.lineCap = 'round'; for (let j = -1; j <= 1; j++) { c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x + j * 9, y - 40, x + j * 22, y + 4); c.stroke(); }
   }
   // bancs et pot de fleurs
-  for (const s of [-1, 1]) { const bx = x + s * p.rx * 0.78, by = y + p.ry * 0.3; c.fillStyle = '#8a5a2a'; c.fillRect(bx - 11, by - 6, 22, 4); c.fillRect(bx - 11, by - 12, 22, 3); c.fillStyle = '#4a3a2a'; c.fillRect(bx - 10, by - 2, 3, 6); c.fillRect(bx + 7, by - 2, 3, 6); }
+  for (const s of [-1, 1]) { const bx = x + s * p.rx * 0.78, by = y + p.ry * 0.3; if (poser) poser(bx, by); c.fillStyle = '#8a5a2a'; c.fillRect(bx - 11, by - 6, 22, 4); c.fillRect(bx - 11, by - 12, 22, 3); c.fillStyle = '#4a3a2a'; c.fillRect(bx - 10, by - 2, 3, 6); c.fillRect(bx + 7, by - 2, 3, 6); }
 }
 // colline et escalier (relief de la carte)
 export function colline(c, x, y, rx, ry) {

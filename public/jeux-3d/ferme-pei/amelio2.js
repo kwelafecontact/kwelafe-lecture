@@ -198,7 +198,7 @@ export function creerAmelio2(A, g) {
   /* ---------- 117 à 126, 130 raccourcis et navigation ---------- */
   const cliquer = id => { const e = $(id); if (e) e.click(); };
   const cherche = (pred) => {
-    const s = S(), n = A.nbParcelles(s.niv), cam = A.cam(); const c = { x: (cam.W / 2 - cam.ox) / cam.E, y: (cam.H / 2 - cam.oy) / cam.E }; let best = -1, bd = 1e12;
+    const s = S(), n = A.nbParcelles(s.niv), cam = A.cam(); const c = A.sousEcran(cam.W / 2, cam.H / 2); let best = -1, bd = 1e12;
     for (let i = 0; i < n; i++) { if (!pred(s.parcelles[i])) continue; const p = A.parcPos(i), dd = (p.x - c.x) ** 2 + (p.y - c.y) ** 2; if (dd > 400 && dd < bd) { bd = dd; best = i; } }
     if (best < 0) for (let i = 0; i < n; i++) if (pred(s.parcelles[i])) { best = i; break; }
     return best;
@@ -218,7 +218,7 @@ export function creerAmelio2(A, g) {
 
   /* ---------- 127 128 129 caméra retrouvée, recentrage ---------- */
   d.restaurerCam = () => { try { if (m.cam && Number.isFinite(m.cam.x) && Number.isFinite(m.cam.y) && Number.isFinite(m.cam.e)) setTimeout(() => A.allerA(m.cam.x, m.cam.y, m.cam.e), 900); } catch (x) {} };
-  d.memoriserCam = () => { const c = A.cam(); if (!c.E) return; m.cam = { x: (c.W / 2 - c.ox) / c.E, y: (c.H / 2 - c.oy) / c.E, e: c.E }; garde(); };
+  d.memoriserCam = () => { const c = A.cam(); if (!c.E) return; { const w = A.sousEcran(c.W / 2, c.H / 2); m.cam = { x: w.x, y: w.y, e: c.E }; } garde(); };
   addEventListener('pagehide', d.memoriserCam);
 
   /* ---------- 131 double clic, 132 pas de défilement, 133 pas de clic droit ---------- */
