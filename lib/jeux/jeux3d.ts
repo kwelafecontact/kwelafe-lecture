@@ -3,6 +3,8 @@
 export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string; fond: string; image?: string };
 
 export const JEUX_3D: Jeu3D[] = [
+  // 23/12/2026 : Îles Éparses en 3D (Europa, Juan de Nova, Glorieuses, Tromelin ; relief laser Shom et IGN, couleurs Sentinel-2). Carte à visiter, pas un jeu : ni score ni letchis. Source : kwelafe-game-studio/jeux/iles-eparses. Absent de lib/jeux/publies.ts : visible du seul éditeur. Non testé sur iPhone/iPad.
+  { id: "iles-eparses", titre: "Îles Éparses en 3D", image: "/jeux-3d/iles-eparses/vignette.webp", accroche: "Europa, Juan de Nova, les Glorieuses et Tromelin : leur vrai relief et leur récif, la marée qui découvre le platier, et la plage où marcher.", emoji: "🏝️", fond: "linear-gradient(135deg,#0b4f6c,#4fc7c1 55%,#f0dfb8)" },
   // 23/12/2026 : Il était une fois l'île (histoire de La Réunion sur la carte). Source : kwelafe-game-studio/jeux/il-etait-une-fois-l-ile. Absent de lib/jeux/publies.ts : visible du seul éditeur. Non testé sur iPhone/iPad.
   { id: "il-etait-une-fois-l-ile", titre: "Il était une fois l'île", image: "/jeux-3d/il-etait-une-fois-l-ile/vignette.webp", accroche: "Voyage dans le temps sur la carte de La Réunion : glisse le repère au bon endroit, place la date sur la frise et réponds à la question. 150 épisodes en 5 époques.", emoji: "⏳", fond: "linear-gradient(135deg,#7a4a12,#f5c518 55%,#2f8a6a)" },
   // 23/12/2026 : Papang, l'île d'aujourd'hui (Saint-Denis bâtie avec les données ouvertes de l'IGN : BD TOPO, LiDAR HD, BD ORTHO). Source : kwelafe-game-studio/jeux/papang-aujourdhui ; Papang et Papang News gardés. Absent de lib/jeux/publies.ts : visible du seul éditeur. Non testé sur iPhone/iPad.
