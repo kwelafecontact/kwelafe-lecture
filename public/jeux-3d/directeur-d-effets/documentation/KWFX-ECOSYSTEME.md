@@ -27,6 +27,14 @@ const V = E.vivre({ graine: 7, rats: 'proteges' }); V.jours(3650); V.bilan();
 
 Sans `foyer`, les oiseaux du Bestiaire vivent comme avant. Aucun jeu n'est branché.
 
+## Le nid de la guêpe maçonne (version 1.4, 23 décembre 2026)
+*Sceliphron fuscum*, d'après Edmond Bordage, qui l'a observée à La Réunion (1912, p. 68 à 70, et p. 34 à 40 pour la façon de bâtir de sa petite cousine *Pison*, qu'il dit identique). Vu dans le labo : dix urnes de boue de 22 sur 12 mm posées boulette par boulette (bourrelet à gauche, bourrelet à droite, la tête en bas), des araignées endormies rangées dedans, un œuf sur la dernière, un bouchon de deux boulettes, un manteau de terre par-dessus tout, puis les sorties. « Voir dedans » coupe le nid : araignées, larves, cocons bruns, nymphes.
+- **Calcul** : `KwFX_ECOSYSTEME.nidInsecte('guepe-maconne').batir({ graine }).a(jour)`, testé sur huit graines sans image.
+- **Sources** : taille des urnes, façon de bâtir, atterrissage à 4 ou 5 cm puis course, proies (épeires, gastéracanthes), manteau, durée du cycle (28 jours environ), repos en groupe à l'abri.
+- **Repères et calculs, à faire relire** : nombre d'urnes (dix), nombre de boulettes, rythme d'une urne par jour, jour de pluie, place exacte des trous de sortie, durée de la pose du manteau, dessous des urnes (le mur est laissé visible).
+- **Pièces Blender** : `outils/ecosysteme-blender/nids_insectes.py`, section 6. L'ordre des boulettes est rangé dans les UV de l'urne : `setDrawRange` la fait apparaître dans l'ordre du geste.
+- La guêpe coucou qui détruit une partie des nids (*Praestochrysis lusca*) est citée dans la fiche, pas montrée.
+
 ## Les nids des insectes (version 1.3)
 
 Un nid d'insecte se calcule loge par loge avant d'être dessiné (`E.nidInsecte(id).batir({ graine, forme }).a(jour)`), puis `jeux/ecosysteme-labo/insectes3d.js` le montre et y fait travailler les insectes du Bestiaire. Pièces modelées dans Blender : `outils/ecosysteme-blender/nids_insectes.py` (`blend/nids-insectes.blend` gardé, `jeux/ecosysteme-labo/modeles/nids-insectes.glb`).

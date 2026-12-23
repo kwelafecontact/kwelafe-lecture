@@ -1,6 +1,6 @@
 # KwFX Eau vive : la rivière claire, le lagon et les bichiques
 
-Module `kwelafe-fx-eau-vive.js` (`KwFX_EAU_VIVE` 1.0, 22 décembre 2026), option `eau-vive` du Cœur.
+Module `kwelafe-fx-eau-vive.js` (`KwFX_EAU_VIVE` 1.1, 23 décembre 2026), option `eau-vive` du Cœur.
 Labo : `jeux/kwfx-eau-labo/` (outil, pas un jeu). Directeur d'effets : labo « Eau claire et alevins », onglet « Rivière et lagon ».
 
 **Statut : non Stable.** Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad, fluidité non mesurée, réalisme jugé à l'œil sur captures. Aucun jeu branché.
@@ -71,3 +71,7 @@ Les effets 2D `fx.eauClaire` et `fx.alevins` ne changent pas : ils restent pour 
 ## Tests
 
 `tests/kwfx-eau-vive.test.cjs` (calcul), `tests/kwfx-eau-labo-browser.cjs` (labo, `--vite`), `tests/directeur-eau-vive-browser.py`. Rapport : `certification/kwfx-eau-labo.txt`.
+
+## Version 1.1 (23 décembre 2026) : l'eau d'un autre module
+
+Sans ces options, rien ne change. `terrain: { sol(x, z), fond(x, z) }` pose l'eau du lagon sur le relief d'un autre module, qui dessine lui-même son décor avec `A.baigner(matiere, options)` (lumière filtrée, caustiques, voile). `passe(nom, debut, sousLeau)` prévient ce module des dessins préparatoires (« ciel », « fond ») pour qu'il mette ses objets à l'abri. `miroir` (1 par défaut) règle la force du reflet du ciel. `KwFX_EAU_VIVE.GLSL` donne les fonctions de l'eau aux shaders du module. Premier usage : `KwFX_LAGON` (`documentation/KWFX-LAGON.md`).

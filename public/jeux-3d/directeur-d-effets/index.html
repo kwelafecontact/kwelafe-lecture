@@ -1246,6 +1246,54 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
   </div>
 </section>
 
+<section class="band" id="lagon">
+  <h2>Le lagon de La Réunion : poissons, coraux et façon de nager</h2>
+  <p class="sous">Le module <code>KwFX_LAGON</code> fait vivre une coupe du lagon, de la plage à la barrière : herbier, sable et patates de corail, jardin d’Acropora, platier, grand abri. Les 166 poissons sont ceux des inventaires du lagon, pas ceux de toute l’île. Chacun nage comme sa famille : pectorales qui rament ou qui volent, dorsale et anale qui ondulent, coups de queue puis glisse, corps entier pour les murènes. Ils broutent en bande, défendent leur coin, se font nettoyer, s’enfuient, dorment. Modèles faits dans Blender, eau calculée par <code>KwFX_EAU_VIVE</code>. Le lagon est inventé et resserré. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-lg="jardin">Le jardin de corail</button>
+    <button class="b" type="button" data-lg="sable">Sable et patates</button>
+    <button class="b" type="button" data-lg="herbier">L’herbier</button>
+    <button class="b" type="button" data-lg="platier">Le platier</button>
+    <button class="b" type="button" data-lg="abri">Le grand abri</button>
+    <button class="b" type="button" data-lg="nettoyage">La station de nettoyage</button>
+    <button class="b" type="button" data-lg="barriere">La barrière</button>
+    <button class="b" type="button" data-lg="dessus">Au-dessus de l’eau</button>
+    <button class="b" type="button" data-lg="nuit">La nuit</button>
+    <button class="b" type="button" id="lagonHasard">Un poisson au hasard</button>
+    <button class="b" type="button" id="lagonPeur">Une ombre passe</button>
+    <button class="b" type="button" id="lagonTemps">Arrêter le temps</button>
+    <span id="lagonEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="lagonCadre" data-src="jeux/lagon-labo/index.html" title="Labo du lagon de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06101a"></iframe>
+  <p class="sous"><a href="jeux/lagon-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-LAGON.md">Mode d’emploi, sources et limites</a></p>
+  <pre id="lagonCode">// kwelafe-fx-eau-vive.js, kwelafe-fx-lagon.js (option « lagon » du Cœur) et poissons.js chargés, jeu three.js
+const L = KwFX_LAGON.creer({ THREE, scene, camera, renderer, fiches: KwLagonPoissons, modeles: { coraux, fond, habitants, cote }, qualite: 1, vent: 4, heure: 10.5 });
+L.grains(image);                                              // grains.webp, le relief fin des coraux
+L.poissons(await (await fetch('modeles/poissons-chirurgiens.glb')).arrayBuffer());   // un fichier par famille
+// dans la boucle, juste avant le dessin :
+L.maj(dt); L.preparer(); renderer.render(scene, camera);
+L.reconnaitre(origine, direction);                            // ce qui est sous le doigt : poisson, corail ou habitant
+L.position(L.individu('acanthurus-triostegus'));              // pour le suivre ; L.effrayer(x, y, z, 1.5) ; L.heure(20)
+KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements d’une nage, sans image</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('lagonCadre'), et = document.getElementById('lagonEtat'), bt = document.getElementById('lagonTemps');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwLagonLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(); et.textContent = !e.actif ? 'Rendu coupé sur cet appareil' : e.especesPretes + ' espèces sur ' + e.especes + ' · ' + e.visibles + ' poissons à l’image, ' + e.mangent + ' en train de manger dans le lagon';
+    }
+    document.querySelectorAll('#lagon [data-lg]').forEach(function (b) {
+      b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.lg); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); });
+    });
+    document.getElementById('lagonHasard').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bHasard').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
+    document.getElementById('lagonPeur').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.peur(); dire(); });
+    bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var f = !L.etat().fige; L.figer(f); bt.textContent = f ? 'Relancer le temps' : 'Arrêter le temps'; bt.classList.toggle('ok', f); });
+    window.KwDirecteurLagon = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="eauVive">
   <h2>Eau claire et alevins : la rivière, le lagon et les bichiques</h2>
   <p class="sous">Le module <code>KwFX_EAU_VIVE</code> calcule un bassin de rivière avec sa petite cascade et un coin de lagon : le courant qui contourne les blocs, la lumière qui baisse avec la profondeur, les caustiques, l’eau qui brunit en crue. Les bichiques arrivent de la mer, remontent par les bords et grimpent la cascade à la vitesse mesurée à La Réunion. Au lagon, les demoiselles rentrent dans leur corail au moindre danger. Les lieux sont inventés ; la turbidité et les vitesses de nage sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -1703,9 +1751,9 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
 </section>
 <section class="band" id="bestiaire">
   <h2>Bestiaire des insectes de La Réunion</h2>
-  <p class="sous">44 insectes de La Réunion modelés dans Blender, phasmes, mantes et sauteurs compris. Chacun se pose vraiment sur sa plante, marche, se nettoie, décolle, et vit sa vie selon l’heure, le temps et ta présence. Demande-lui un geste, regarde-le par-dessous, ralentis ses ailes, compare deux insectes à la même échelle. Chaque valeur est une « source », un « calcul » ou un « repère » à valider.</p>
+  <p class="sous">45 insectes de La Réunion modelés dans Blender, phasmes, mantes et sauteurs compris. Chacun se pose vraiment sur sa plante, marche, se nettoie, décolle, et vit sa vie selon l’heure, le temps et ta présence. Demande-lui un geste, regarde-le par-dessous, ralentis ses ailes, compare deux insectes à la même échelle. Chaque valeur est une « source », un « calcul » ou un « repère » à valider.</p>
   <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-be="papillon-pature-m">Papillon la pâture</button><button class="b" type="button" data-be="anax-imperator">Libellule</button><button class="b" type="button" data-be="guepe-jaune">Guêpe jaune</button><button class="b" type="button" data-be="moustique-tigre">Moustique tigre</button><button class="b" type="button" data-be="mouche-domestique">Mouche</button><button class="b" type="button" data-be="bebete-largent">Bébête l'argent</button><button class="b" type="button" data-be="mante-verte">Chipèque pardon</button><button class="b" type="button" data-be="phasme-epineux">Phasme épineux</button><button class="b" type="button" data-be="sphinx-tete-de-mort">Sphinx tête de mort</button><button class="b" type="button" data-be="grillon">Grillon</button><button class="b" type="button" data-be="criquet">Criquet</button><button class="b" type="button" data-be="cigale">Cigale</button>
+    <button class="b ok" type="button" data-be="papillon-pature-m">Papillon la pâture</button><button class="b" type="button" data-be="anax-imperator">Libellule</button><button class="b" type="button" data-be="guepe-jaune">Guêpe jaune</button><button class="b" type="button" data-be="guepe-maconne">Guêpe maçonne</button><button class="b" type="button" data-be="moustique-tigre">Moustique tigre</button><button class="b" type="button" data-be="mouche-domestique">Mouche</button><button class="b" type="button" data-be="bebete-largent">Bébête l'argent</button><button class="b" type="button" data-be="mante-verte">Chipèque pardon</button><button class="b" type="button" data-be="phasme-epineux">Phasme épineux</button><button class="b" type="button" data-be="sphinx-tete-de-mort">Sphinx tête de mort</button><button class="b" type="button" data-be="grillon">Grillon</button><button class="b" type="button" data-be="criquet">Criquet</button><button class="b" type="button" data-be="cigale">Cigale</button>
     <button class="b or" id="beHasard" type="button">Au hasard</button>
   </div>
   <iframe id="bestiaireCadre" data-src="jeux/bestiaire-labo/index.html" title="Bestiaire des insectes" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#efe8d5"></iframe>
@@ -13595,7 +13643,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

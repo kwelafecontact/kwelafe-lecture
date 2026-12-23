@@ -1,6 +1,12 @@
 # Bestiaire des insectes de La Réunion (labo du Directeur d'effets)
 
-Statut : version 2.2, 44 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+Statut : version 2.3, 45 insectes, non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Aucun moteur modifié. Atelier, pas un jeu : ni score, ni récompense, ni série, ni voix.
+
+## Version 2.3 : la guêpe maçonne (23 décembre 2026)
+- **Un insecte de plus** : *Sceliphron fuscum*, noire, ailes ambrées, taille fine comme un fil, 22 mm (femelle). Modèle `outils/insectes-blender/hymenopteres3.py`, dans `modeles/hymenopteres.glb` ; les 18 modèles d'avant sont identiques. Famille de mouvement `maconne` : au repos, les ailes sont couchées sur le dos et ne se plient pas en long comme celles de la guêpe jaune. Support `nid-boue` dans `supports.py`.
+- **Présence à La Réunion** : Bordage 1912 (observée sur l'île), Madl 2014, et deux photos iNaturalist (R. Lupoli, La Possession, 2022 ; J.-J. Argoud, Dos d'Âne, 2002). GBIF n'a pas été consulté. Aucun nom péi trouvé : la ligne reste vide.
+- **Gestes sourcés** (Bordage 1912) : rouler une boulette de boue, bâtir la tête en bas, endormir une araignée, dormir à l'abri avec d'autres, s'arrêter quand il pleut. Battements d'ailes et envergure : repères.
+- Son nid, du premier au dernier jour, est dans « La chaîne de la vie » (`KWFX-ECOSYSTEME.md`).
 
 ## Version 2.2 : lot D, grillon, sauterelle, criquet, cigale, punaise et cétoine (22 décembre 2026)
 - **Six insectes de plus** : grillon à deux taches (*Gryllus bimaculatus*, mâle et femelle), sauterelle à tête en pointe (*Ruspolia differens*, verte et brune), criquet migrateur (*Locusta migratoria*, brun et vert), cigale (*Fractuosella breoni*), punaise verte (*Nezara viridula*, verte ou à collier, avec les petits et le jeune), cétoine des fleurs (*Oxycetonia versicolor*, rouge et noire). Et le **mâle du phasme épineux**, qui manquait.
