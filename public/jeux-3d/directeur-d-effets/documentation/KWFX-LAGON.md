@@ -1,0 +1,102 @@
+# KwFX Lagon : le lagon de La Réunion et ses 166 poissons
+
+Module `kwelafe-fx-lagon.js` (`KwFX_LAGON` 1.0, 23 décembre 2026), option `lagon` du Cœur, avec `eau-vive`.
+Labo : `jeux/lagon-labo/` (outil, pas un jeu : ni score, ni récompense, ni minuteur, ni voix). Directeur d'effets : labo « Le lagon de La Réunion », famille « Météo et eau ».
+
+**Statut : non Stable.** Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad, fluidité non mesurée, réalisme jugé à l'œil sur captures. Aucun jeu branché.
+
+## Ce qu'on y trouve
+
+| Lieu | Ce qui y vit |
+|---|---|
+| L'herbier (0,5 à 1,5 m) | *Syringodium isoetifolium*, la seule herbe marine de l'île, oursins blancs, synaptes, jambonneaux |
+| Sable et patates (1,2 à 2 m) | Blocs de *Porites* et micro-atolls, holothuries, capucins qui fouillent suivis des labres |
+| Le jardin de corail | Buissons d'*Acropora* serrés, tables, choux-fleurs, cerveaux, demoiselles à chaque étage |
+| Le platier (50 cm) | Roche rongée, algues roses et brunes, oursins perforants, bénitiers, ophiures |
+| La barrière | La houle casse, corail de feu, oursins crayons, nasons |
+| Le grand abri | Soldats, apogons, hachettes et ptérois à l'ombre le jour, dehors la nuit |
+
+166 poissons, 17 formes de corail, 23 habitants du fond, 5 algues et herbes, veloutiers et filaos sur la plage. Tout est modelé dans Blender (`outils/lagon-blender/`, `.blend` gardés). Les photos ont été regardées et jamais copiées, ni comme image ni comme texture ; elles sont créditées dans `jeux/lagon-labo/references.json`.
+
+## Quels poissons, et pourquoi pas les autres
+
+La liste de l'île entière (Fishipedia, environ 300 espèces) compte aussi les rivières, le large et des poissons d'aquarium : elle n'est pas celle du lagon. Une espèce n'entre ici que si une source la place dans un lagon de l'île :
+
+- 153 par les fiches ZNIEFF de l'INPN : platier de la Saline, La Varangue et Corne de Saint-Leu, herbier de l'Ermitage ;
+- 13 autrement : poisson-pierre, ptérois et poisson-chat rayé par les textes sur les piqûres et la faune des lagons, dix autres par des observations photographiées à La Réunion.
+
+Noms remis à jour quand la systématique a changé (*Dascyllus abudafur*, *Ctenochaetus truncatus*, *Chaetodon interruptus*...). Statuts de la Liste rouge de La Réunion 2022 : 132 en préoccupation mineure, 13 quasi menacés, 9 vulnérables, 9 aux données insuffisantes, 3 sans statut trouvé. Noms péi : 36 seulement, ceux de la direction de la mer (2020) ; quand aucun nom n'est attesté, la case reste vide.
+
+Pas dans le labo : *Parupeneus posteli* (dans l'inventaire, mais aucune photo pour le modeler) et le poisson-clown *Amphiprion chrysogaster* (vulnérable, vit surtout sur la pente externe).
+
+## Comment ils nagent
+
+| Façon | Qui | Ce que fait le corps |
+|---|---|---|
+| Pectorales qui rament | demoiselles, papillons, chirurgiens, labres, cordonniers | la queue n'aide que pour accélérer |
+| Pectorales qui volent | girelles, labre-oiseau | de haut en bas, comme des ailes |
+| Perroquet | perroquets | pectorales seules jusqu'à 3,2 longueurs par seconde, puis élan de la queue |
+| Dorsale et anale qui ondulent | balistes, poissons-limes | la queue s'y joint à partir de 1,5 longueur par seconde, fait tout au-delà de 3,5 |
+| Dorsale et anale qui battent ensemble | ballons, canthigasters, coffres | corps raide |
+| Queue, par à-coups | mérous, capucins, soldats, gobies, blennies | quelques battements, puis glisse |
+| Queue, sans arrêt | carangues, mulets, prêtres, orphie | l'onde grandit de la tête à la queue |
+| Corps entier | murènes, serpentine | deux courbes à la fois |
+| Baguette | trompette, flûtes, syngnathe | dorsale et anale très vite, corps raide |
+| Voiles | ptérois | plane, nageoires ouvertes |
+
+Le battement suit la vitesse et la taille : V = L (3f - 4) / 4 (Bainbridge, 1958). Le poisson se plie et se penche dans les virages, pique du nez pour brouter, déplie ses barbillons, ouvre la bouche et les ouïes. Une peur fait partir en flèche, le corps en C, et gagne les voisins.
+
+Seuls le baliste *Rhinecanthus aculeatus* (qui vit dans ce lagon) et un perroquet ont des seuils mesurés (Korsmeyer et coll., 2002). Pour les autres, ce sont des repères.
+
+## Ce qu'ils font
+
+Bandes qui broutent, demoiselles au-dessus de leur corail, *Stegastes* qui chasse l'intrus de son carré d'algues, capucins qui fouillent et labres qui suivent, perroquets qui raclent, boule de poissons-chats, carangues en maraude, murènes à leur trou, mérous à l'affût, station de nettoyage (le client s'arrête et ouvre la bouche), changement d'équipe le soir. La houle balance ensemble les herbes et les poissons en pleine eau.
+
+## Dans un jeu
+
+```js
+const L = KwFX_LAGON.creer({ THREE, scene, camera, renderer, fiches: KwLagonPoissons,
+  modeles: { coraux, fond, habitants, cote }, qualite: 1, vent: 4, heure: 10.5 });   // des ArrayBuffer
+L.grains(image);                                    // grains.webp
+L.poissons(await (await fetch('modeles/poissons-chirurgiens.glb')).arrayBuffer());    // une famille à la fois
+L.lumiere({ direction, couleur, ciel, direct });
+// dans la boucle, juste avant le dessin
+L.maj(dt); L.preparer(); renderer.render(scene, camera);
+```
+
+- `L.reconnaitre(origine, direction)` : poisson, corail ou habitant sous le doigt, avec sa fiche. `L.individu(id)`, `L.position(i)` pour suivre. `L.effrayer(x, y, z, rayon)`, `L.heure(20)`, `L.vent(6)`, `L.etat()`, `L.liberer()`.
+- `L.vie` : le calcul (positions, cap, battements). `L.vie.rassembler(x, z, 'j')` fait venir les bancs d'une zone, `L.vie.inviter()` appelle un client à la station.
+- Sous Node, sans image : `relief`, `decor`, `allure`, `amplitude`, `vie`.
+- Ne charger que les familles utiles : les quinze fichiers pèsent 24 Mo en tout.
+- Une seule eau par scène. Avec KwFX Chaîne : `sol: false`, ni reflets d'écran ni anti-crénelage temporel.
+
+Adresses utiles : `?sc=abri`, `?poisson=rhinecanthus-aculeatus`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`, `?lagon=0`. Pilotage : `window.KwLagonLabo`.
+
+## Refaire un modèle
+
+`robes_a.py`, `robes_b.py`, `robes_c.py` : les robes ; `gabarit.py` : les silhouettes par famille, d'après des mesures (FishBase) ; `poissons.py [lot]` ; `coraux.py`, `fond.py`, `habitants.py`, `cote.py`, `grains.py`. Puis, avec `KW_NPM=<node_modules>` : `node alleger.cjs`, `node lointain.cjs` (troisième niveau de détail des coraux) et `node ranger.cjs` (ordre des triangles, sans perte, 15 % de moins dans l'artefact). `fiches.txt` et `fiches.py` donnent `poissons.js`.
+
+Règle apprise : contrôler que les faces regardent vers le dehors avant de calculer l'ombre des creux. Les roches étaient retournées, on ne le voyait pas dans Blender (il montre les deux côtés), seulement dans le navigateur. Le test le vérifie maintenant.
+
+## Coût
+
+Triangles dessinés par image, toutes passes comprises, dans la scène la plus lourde (le jardin) : 1,3 million en légère, 1,8 en moyenne, 3,2 en belle ; 105 à 146 appels de dessin. 546, 784 ou 968 poissons selon la qualité. Chaque planche de poisson est ouverte en 256 pixels ; la grande (1024) seulement pour les quatre à quatorze espèces les plus proches. Aucune cadence n'a été mesurée sur un iPhone ou un iPad.
+
+## Sources
+
+- Présence : INPN, ZNIEFF 04M000059, 04M000061, 04M000060, 04M000058 ; Letourneur et coll., *Cybium*, 2004 ; Liste rouge des poissons de La Réunion, 2022 ; iNaturalist.
+- Milieu : Bouchon, 1978 (lumière) ; fiches ZNIEFF (profondeurs, herbier) ; CRPMEM de La Réunion ; Réserve naturelle marine.
+- Nage : Korsmeyer, Steffensen et Herskin, 2002, https://doi.org/10.1242/jeb.205.9.1253 ; Walker et Westneat, 2002, https://doi.org/10.1093/icb/42.5.1032 ; Domenici et Blake, 1997, https://doi.org/10.1242/jeb.200.8.1165 ; Tytell et Lauder, 2004, https://doi.org/10.1242/jeb.00968 ; Bainbridge, 1958 ; Videler et Hess, 1984 (forme de l'onde, citée d'après des articles plus récents, article d'origine non rouvert).
+
+## Limites
+
+- Le lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Ce n'est pas un lieu, et la répartition par milieu est simplifiée.
+- Robes d'adultes seulement : ni jeunes, ni mâles et femelles à part. Fidélité jugée à l'œil sur des photos.
+- Territoires, distances, rythmes et vitesses de croisière : repères.
+- La houle ne déferle pas vraiment sur la barrière : une crête et de l'écume dessinées.
+- Pas de son.
+- Coraux nommés au genre ou à une espèce type : ce n'est pas un guide d'identification des coraux.
+
+## Tests
+
+`tests/kwfx-lagon.test.cjs` (calcul et modèles), `tests/kwfx-lagon-labo-browser.cjs` (labo, paysage et portrait), `tests/directeur-lagon-browser.py`. Captures : `tests/captures-lagon/`.

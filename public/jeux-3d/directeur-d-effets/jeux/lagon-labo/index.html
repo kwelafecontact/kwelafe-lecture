@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KwFX Lagon : les poissons du lagon de La Réunion</title>
+<style>
+  :root { color-scheme: dark; --fond: #08121a; --carte: #0f1d28; --trait: #23394a; --texte: #eef6fa; --doux: #a9c0cd; --feu: #3fae86; --braise: #8fe0bd; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06101a; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 14px; font-size: 14.5px; border-radius: 999px; background: rgba(6, 16, 24, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0f4a3c; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 66px minmax(0, 1fr) 82px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8aa3b1; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  #fiche { position: absolute; left: 14px; bottom: 14px; width: min(340px, calc(100% - 28px)); padding: 12px 14px; border-radius: 14px; background: rgba(6, 16, 24, .86); border: 1px solid var(--trait); z-index: 6; display: none; font-size: 14px; }
+  #fiche.bas { position: relative; left: 0; bottom: 0; width: 100%; margin: 0 0 14px; background: #0a1620; }
+  #fiche.vu { display: block; } #fiche h2 { font-size: 17px; margin: 0 48px 1px 0; } #fiche .latin { color: var(--braise); font-style: italic; font-size: 13.5px; } #fiche p { margin: 6px 0 0; } #fiche .faits { color: var(--doux); font-size: 13px; }
+  #fiche .fermer { position: absolute; right: 6px; top: 6px; width: 44px; min-height: 44px; padding: 0; background: transparent; border: 0; font-size: 22px; }
+  #fiche .suivre { margin-top: 10px; width: 100%; }
+  #cherche { width: 100%; font: inherit; font-size: 16px; color: var(--texte); background: #0a1620; border: 1px solid var(--trait); border-radius: 11px; padding: 10px 12px; min-height: 44px; margin: 4px 0 8px; }
+  #filtre { width: 100%; margin-bottom: 8px; }
+  #liste { max-height: 330px; overflow: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--trait); border-radius: 11px; background: #0a1620; padding: 6px; }
+  #liste button { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 7px 10px; line-height: 1.25; } #liste button:last-child { margin: 0; } #liste small { display: block; color: var(--doux); font-size: 12.5px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="bandeau" aria-live="polite"></div><div id="aide">Touche un poisson pour le reconnaître. Glisse pour tourner, pince ou roule pour t'approcher.</div>
+    <div id="fiche" aria-live="polite"><button type="button" class="fermer" id="fFermer" aria-label="Fermer la fiche">×</button><h2 id="fNom"></h2><div class="latin" id="fLatin"></div><p id="fDit"></p><p class="faits" id="fFaits"></p><button type="button" class="suivre" id="fSuivre">Le suivre</button></div>
+  </div>
+  <div id="panneau">
+    <h1>Le lagon de La Réunion</h1>
+    <p class="intro">De la plage à la barrière, avec ses coraux, son herbier et les 166 poissons recensés dans les lagons de l'Ouest. Chacun nage à sa façon : c'est calculé, d'après des mesures.</p>
+    <div class="grille" id="scenarios">
+      <button type="button" data-sc="jardin">Le jardin de corail</button>
+      <button type="button" data-sc="sable">Sable et patates</button>
+      <button type="button" data-sc="herbier">L'herbier</button>
+      <button type="button" data-sc="platier">Le platier</button>
+      <button type="button" data-sc="abri">Le grand abri</button>
+      <button type="button" data-sc="nettoyage">La station de nettoyage</button>
+      <button type="button" data-sc="barriere">La barrière</button>
+      <button type="button" data-sc="dessus">Au-dessus de l'eau</button>
+      <button type="button" data-sc="nuit" style="grid-column: 1 / 3">La nuit, à la lampe</button>
+    </div>
+    <h3>Reconnaître les poissons</h3>
+    <input id="cherche" type="search" placeholder="Nom, nom péi ou latin" aria-label="Chercher un poisson" autocomplete="off">
+    <select id="filtre" aria-label="Famille"></select>
+    <div id="liste"></div>
+    <h3>Régler</h3>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5" max="22" step="0.25" value="10.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="45" step="1" value="14"><output id="vVent"></output></div>
+    <div class="reg"><label for="nuages">Nuages</label><input id="nuages" type="range" min="0" max="1" step="0.05" value="0.1"><output id="vNuages"></output></div>
+    <div class="grille" style="margin-top:10px">
+      <button type="button" id="bRalenti" aria-pressed="false">Ralenti</button>
+      <button type="button" id="bTemps" aria-pressed="false">Arrêter le temps</button>
+      <button type="button" id="bPeur">Une ombre passe</button>
+      <button type="button" id="bHasard">Un poisson au hasard</button>
+      <button type="button" id="bCopier" style="grid-column: 1 / 3">Copier le code</button>
+    </div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">Chargement du lagon…</div>
+    <p id="repere">Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Dans la vraie vie, on ne marche pas sur le corail et on ne touche rien.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../kwfx-eau-labo/kwelafe-fx-eau-vive.js"></script>
+<script src="kwelafe-fx-lagon.js"></script>
+<script src="poissons.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>
