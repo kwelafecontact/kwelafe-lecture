@@ -37,9 +37,20 @@ Demande de KWélafé : « continue de détailler l'île avec de vraies images co
 
 **La date compte** : les photos aériennes sont de 2023, la canopée est tirée d'images plus anciennes, donc avant le cyclone Chido (14 décembre 2024). Des maisons et des arbres montrés ici n'existent plus. À dire avant tout usage scolaire.
 
-Limites : pas de palétuvier dans le labo des plantes, la mangrove est faite d'autres arbres ; ombres et voitures déjà dans la photo du sol ; ponts posés sur le relief ; clôtures sans obstacle pour le marcheur ; aucun monument modelé (mosquée de Tsingoni, quais de la barge, marché de Mamoudzou restent à faire) ; fluidité non mesurée sur iPad ni iPhone. La page pèse 152 Mo en tout, mais ne lit que les carrés où l'on va.
+Limites : pas de palétuvier dans le labo des plantes, la mangrove est faite d'autres arbres ; ombres et voitures déjà dans la photo du sol ; ponts posés sur le relief ; clôtures sans obstacle pour le marcheur ; quais de la barge et marché de Mamoudzou pas encore modelés ; fluidité non mesurée sur iPad ni iPhone. La page pèse 152 Mo en tout, mais ne lit que les carrés où l'on va.
 
 Refaire : `telecharger-ville.py <dossier>`, puis `ville.py <dossier> <dossier des premiers téléchargements>`, puis `photos-sol.py <dossier>` (toujours en dernier : il inscrit la liste des carrés fins dans `ville/index.json`). Test : `tests/carte-3d-mayotte-ville-browser.cjs`.
+
+## La mosquée de Tsingoni (23 décembre 2026)
+Premier monument de Mayotte, `monuments.js` et `monuments.png` (`outils/carte-mayotte/monuments.py`, puis `ranger_monuments.py` ; `.blend` gardé). Menu « Aller à », « La mosquée de Tsingoni ».
+- **Mesuré** : place, contour et orientation (BD TOPO, photo aérienne à 20 cm), tour placée par recoupement de trois photos de rue. Hauteurs lues sur des photos de rue de juin 2025, à 50 cm près environ : murs 3,4 m, faîte 6,7 m, tour 19 m, grande salle 7,3 m (BD TOPO). Largeur ancienne : 5,40 m et deux couloirs de 2,40 m (Jégouzo et al. 2018).
+- **Estimé** : nombre exact et taille des ouvertures, couleurs, détails des mausolées (place et forme d'après le relevé 3D de l'Inrap, taille à la vue), façades de la grande salle.
+- **Pas reproduit, exprès** : le minaret de 1994 est l'œuvre d'un architecte. En France, la liberté de panorama ne couvre pas un usage commercial (Code de la propriété intellectuelle, article L122-5, 11°). Une tour simple, dessinée par nous, tient sa place. Pour montrer le vrai, il faudrait l'accord écrit de l'architecte, Léon Attila Cheyssial, ou de ses ayants droit. Ce n'est pas un avis juridique.
+- La salle de prière et le mihrab de 1538 ne sont pas montrés. L'édifice est montré comme avant 2024, avec son toit : il était découvert en juin 2025, pendant les travaux.
+- À faire relire par une personne de Tsingoni ou par la DAC de Mayotte.
+
+**Voitures** : dans une ruelle, un toit ou un auvent dépasse souvent sur la rue. `circulation.js` mesure tous les 1,5 m la place libre sous le ciel (`profil`), la voiture se serre vers l'axe, et une rue entièrement couverte ne reçoit plus de voitures.
+Test : `tests/carte-3d-mayotte-monuments-browser.cjs`, et `tests/carte-3d-mayotte-ville-browser.cjs` pour les voitures.
 
 ## Contrôles
 - Sommets lus sur le relief : Mlima Bénara 660 m, Mont Choungui 593 m, Mlima Mtsapéré 571 m.
