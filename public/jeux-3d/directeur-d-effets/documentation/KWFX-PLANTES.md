@@ -117,9 +117,22 @@ Ce que le lot a appris au moteur : une feuille morte qui pend le long de la tige
 
 Limites propres au lot : aucune planche d'herbier ne montre une feuille entière de ces trois espèces à plat, leur contour suit donc les largeurs publiées et les photos, sans superposition ; un « fruit » du calcul est une main entière de bananes ; le mois de la coupe est fixé à octobre, alors que la campagne dure plusieurs mois ; bananiers et cannes cultivés sont des hybrides, la fiche donne l'espèce principale ; le bananier est un peu moins vif que sur les photos (39 contre 41 à 60) ; aucune photo libre de canne prise à La Réunion pour la planche, celle qui est montrée vient de Guyane.
 
+## Finitions des cinq lots (23 décembre 2026)
+
+Les captures « une par étape de vie », en paysage et en portrait, ont été refaites pour les vingt-quatre plantes des lots 2 à 5 et le letchi, puis regardées une par une. Elles ont montré des défauts que les mesures ne voyaient pas :
+
+- **Letchi** : l'arbre portait peu de grappes et ses nouvelles feuilles les cachaient. Un arbre chargé retient maintenant ses pousses (`fleur.frein`), et un rameau moins éclairé peut fleurir (`fleur.clarte`) : à huit ans, la graine de départ porte 132 grappes au lieu de 40, et la mauvaise année reste possible. Les deux réglages sont des repères. Les grappes sortent de la couronne et pendent au dehors.
+- **Badamier et filao** : trop clairs. Les pousses portent plus de nœuds et le nombre de bourgeons suivis monte à 900 et à 600. À dix-huit ans, le badamier reste clairsemé.
+- **Touffes, palmiers et fougères** : la hauteur annoncée comptait des feuilles adultes ou pas encore sorties (69 cm pour une noix de coco à peine germée) ; elle suit maintenant la taille du moment (`hauteur()`).
+- **Anthurium** : la première hampe est à la taille des feuilles du jeune pied.
+- **Rose de porcelaine** : une seule touffe serrée, et non des tiges éparses.
+- **Branches fines** : gardées à un point d'écran au moins, sinon les feuilles d'un arbre vu de loin semblaient flotter.
+- **Coup de vent** : les feuilles qui jaunissent se détachent dès une rafale ordinaire ; avant, à 80 km/h, rien ne tombait si aucune branche ne cassait (seuils en repères).
+- **Étapes** : manguier en fleurs en août, hortensia avec ses têtes fanées, puis en saison fraîche. Le bouton de l'étape la plus proche s'allume, et le texte annonce les fleurs même quand l'arbre porte déjà des fruits.
+
 ## Contrôles
 
-- Lots 2 à 5 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-tiges.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs` (plus de cinquante tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.
+- Lots 2 à 5 : `tests/kwfx-plantes-lots.test.cjs`, `tests/kwfx-plantes-tiges.test.cjs`, `tests/kwfx-plantes-arbres.test.cjs`, `tests/kwfx-plantes-arbres-vie.test.cjs`, `tests/kwfx-plantes-arbres-fleurs.test.cjs`, `tests/kwfx-plantes-vieux.test.cjs` (plus de cinquante tests, contrôles communs dans `tests/plantes-communs.cjs`) : mêmes comptes, trois individus, dix ans avec sécheresse et cyclone, première fleur, architecture des arbres.
 - `node --test tests/kwfx-plantes.test.cjs` : 14 tests. Comptes de sucre, d'eau, de feuilles et de fruits justes ; même graine, même vie ; trois individus par espèce ; vingt ans de letchi avec sécheresse et cyclone ; calendrier des fleurs et des fruits ; vanille ; oiseau.
 - `node outils/plantes-blender/controle.cjs` : 188 mesures sur 188 dans la fourchette (trente plantes, médiane de trois individus). Certains individus en sortent : la largeur d'une foliole de letchi n'est dans la fourchette que pour 64 % des feuilles.
 - Contour de feuille : 0,2 à 0,3 % d'écart avec la planche d'herbier. Le contour a été relevé sur cette planche : ce chiffre mesure la copie, pas la variété de l'espèce.
@@ -139,6 +152,7 @@ Limites propres au lot : aucune planche d'herbier ne montre une feuille entière
 - Imposteur octaédrique, organes fanés, fruit piqué et peau de letchi au sol : non faits.
 - Silhouette contre trois photos : non mesurée, faute de photos d'arbres entiers bien séparés.
 - La thèse d'Evelyne Costes n'a pas pu être ouverte (page de contrôle de HAL) : seul son résumé a servi. La Flore des Mascareignes n'a pas été lue directement.
+- Letchi : passé quinze ans, l'arbre calculé s'épuise et porte de moins en moins (108 grappes à quatorze ans, moins de vingt à vingt ans), alors qu'un vrai letchi donne alors ses plus grosses récoltes. Le nombre de rameaux suivis est plafonné pendant que le bois, lui, grossit. Le labo s'arrête donc à quatorze ans dans ses étapes.
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
 - Beaucoup de réglages sont des « repères » : la fiche le dit valeur par valeur.
 - Vingt ans de letchi demandent plusieurs secondes de calcul ; le labo calcule par tranches et dit la vitesse tenue. Durée sur iPad inconnue.

@@ -30,8 +30,13 @@ export const MODELES = {
   'mante-brune': { f: 'marcheurs' }, 'mante-verte': { f: 'marcheurs' }, 'phasme-palmiste': { f: 'marcheurs', stades: { jeune: 'phasme-palmiste-jeune' } }, 'phasme-epineux': { f: 'marcheurs', sexes: { f: 'phasme-epineux', m: 'phasme-epineux-m' } },
   'grillon': { f: 'sauteurs', sexes: { m: 'grillon', f: 'grillon-f' } }, 'sauterelle': { f: 'sauteurs', sexes: { verte: 'sauterelle', brune: 'sauterelle-brune' }, formes: { verte: 'Verte', brune: 'Brune' } }, 'criquet': { f: 'sauteurs', sexes: { brun: 'criquet', vert: 'criquet-vert' }, formes: { brun: 'Brun', vert: 'Vert' } },
   'cigale': { f: 'sauteurs' }, 'punaise-verte': { f: 'sauteurs', sexes: { verte: 'punaise-verte', collier: 'punaise-verte-collier' }, formes: { verte: 'Toute verte', collier: 'À collier jaune' }, stades: { petits: 'punaise-verte-petit', jeune: 'punaise-verte-jeune' } },
-  'cetoine-fleurs': { f: 'coleopteres', sexes: { rouge: 'cetoine-fleurs', noire: 'cetoine-fleurs-noire' }, formes: { rouge: 'Rouge et noire', noire: 'Noire' } }
+  'cetoine-fleurs': { f: 'coleopteres', sexes: { rouge: 'cetoine-fleurs', noire: 'cetoine-fleurs-noire' }, formes: { rouge: 'Rouge et noire', noire: 'Noire' } },
+  'bebete-coco': { f: 'coleopteres', sexes: { m: 'bebete-coco', f: 'bebete-coco-f' }, stades: { larve: 'bebete-coco-larve' } }, 'ton-jacques': { f: 'coleopteres' }, 'bebete-tortue': { f: 'coleopteres' }, 'cratopus': { f: 'coleopteres', sexes: { vert: 'cratopus', cuivre: 'cratopus-cuivre' }, formes: { vert: 'Vert', cuivre: 'Cuivré' } },
+  'henotesia': { f: 'papillons-2' }, 'rhadama': { f: 'papillons-2', sexes: { m: 'rhadama', f: 'rhadama-f' } }, 'sphinx-liseron': { f: 'papillons-2', stades: { chenille: 'sphinx-liseron-chenille' } },
+  'criquet-arboricole': { f: 'sauteurs' }, 'punaise-rouge': { f: 'sauteurs', stades: { jeune: 'punaise-rouge-jeune' } }, 'guepe-verte': { f: 'hymenopteres' }, 'mouche-fleurs': { f: 'mouches-moustiques' }, 'ischnure': { f: 'libellules', sexes: { m: 'ischnure', f: 'ischnure-f' } }
 };
+/* une famille proche prête ses mouvements : le longicorne et le charançon marchent et volent comme les scarabées, la guêpe coucou comme la tenthrède, le syrphe comme la mouche */
+const PROCHE = { longicorne: 'scarabee', charancon: 'scarabee', 'guepe-verte': 'tenthrede', syrphe: 'mouche' };
 export function voulu() { try { return !/[?&]blender=0/.test(location.search); } catch (e) { return true; } }
 
 /* ---- lecture des fichiers : .glb, ou le même fichier en texte (.glb.json) là où les .glb ne sont pas servis ---- */
@@ -49,7 +54,7 @@ function preparer(m, vu) {
   if (vu.has(m)) return vu.get(m); let r = m;
   if (/_ailes$/.test(m.name) && m.transparent) {   // aile claire : reflets d'huile qui changent avec l'angle, une seule matière pour les deux faces
     r = new THREE.MeshPhysicalMaterial({ name: m.name, map: m.map, normalMap: m.normalMap, normalScale: m.normalScale.clone(), roughness: .26, metalness: 0, transparent: true, side: THREE.DoubleSide, depthWrite: false, iridescence: .75, iridescenceIOR: 1.45, iridescenceThicknessRange: [140, 360], envMapIntensity: 1.2 });
-  } else if (/_ailes$/.test(m.name)) { m.side = THREE.FrontSide; if (/lampide/.test(m.name)) { r = new THREE.MeshPhysicalMaterial({ name: m.name, map: m.map, normalMap: m.normalMap, roughness: .7, side: THREE.FrontSide, iridescence: .35, iridescenceIOR: 1.3, iridescenceThicknessRange: [260, 320] }); } }
+  } else if (/_ailes$/.test(m.name)) { m.side = THREE.FrontSide; if (/lampide|rhadama_/.test(m.name)) { r = new THREE.MeshPhysicalMaterial({ name: m.name, map: m.map, normalMap: m.normalMap, roughness: .7, side: THREE.FrontSide, iridescence: .35, iridescenceIOR: 1.3, iridescenceThicknessRange: [260, 320] }); } }
   vu.set(m, r); return r;
 }
 /** Une famille prête à l'emploi : { id: { source, infos } }. */
@@ -121,7 +126,7 @@ function repos(q, type, k, s, b) {
 /* ------------------------------------------------------------------ un insecte à l'écran */
 export class Modele {
   constructor(b, SU, src, nom) {
-    this.b = b; this.nom = nom; this.infos = src.infos; this.type = VOLS[src.infos.famille] ? src.infos.famille : 'larve'; this.vol = VOLS[this.type] || null; this.larve = !this.vol;
+    this.b = b; this.nom = nom; this.infos = src.infos; if (PROCHE[src.infos.famille]) { src.infos.sorte = src.infos.famille; src.infos.famille = PROCHE[src.infos.famille]; } this.type = VOLS[src.infos.famille] ? src.infos.famille : 'larve'; this.vol = VOLS[this.type] || null; this.larve = !this.vol;
     const R = this.racine = SU.clone(src.source); R.position.set(0, 0, 0); R.updateMatrixWorld(true);
     this.os = {}; R.traverse(o => { if (o.isBone) { const n = (o.userData && o.userData.name) || o.name, Q = new Q4(), P = new V3(); o.matrixWorld.decompose(P, Q, _a); const par = o.parent && o.parent.isBone ? o.parent.getWorldQuaternion(new Q4()) : new Q4(); this.os[n] = { o, n, q0: o.quaternion.clone(), p0: o.position.clone(), Q, P, Qp: par, Qpi: par.clone().invert(), M0: o.matrixWorld.clone() }; } });
     this.niveaux = {}; R.traverse(o => { if (o.isMesh) { const t = (o.name + ' ' + (o.parent ? o.parent.name : '')).match(/-(haut|moyen|loin)/); (this.niveaux[t ? t[1] : 'haut'] = this.niveaux[t ? t[1] : 'haut'] || []).push(o); o.userData.partage = true; } });

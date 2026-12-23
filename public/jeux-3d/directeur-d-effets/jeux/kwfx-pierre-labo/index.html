@@ -30,12 +30,17 @@
   pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0b0d0e; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   a { color: var(--pierre); } .site { display: block; text-align: center; margin-top: 14px; padding: 12px; }
   @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 52vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } .onglets a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border: 1px solid var(--trait); border-radius: 11px; background: #262b2d; color: var(--texte); text-decoration: none; padding: 6px 8px; } .onglets a[aria-current] { background: var(--actif); border-color: var(--pierre); }
+  .fiche { margin: 12px 0; padding: 12px; border-radius: 11px; background: #111415; border: 1px solid var(--trait); } .fiche b { display: block; font-size: 16px; } .fiche i { font-style: normal; color: var(--pierre); font-size: 13.5px; } .fiche p { margin: 6px 0 0; font-size: 14px; color: var(--doux); }
+  .part { display: grid; grid-template-columns: 118px 1fr 46px; gap: 8px; align-items: center; font-size: 13.5px; margin: 5px 0; color: var(--doux); } .part span:last-child { text-align: right; font-variant-numeric: tabular-nums; } .barre { height: 10px; border-radius: 6px; background: #23282a; overflow: hidden; } .barre i { display: block; height: 100%; border-radius: 6px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="scene"><canvas id="c3"></canvas><div id="bandeau" class="bulle" aria-live="polite"></div><div id="aide" class="bulle">Glisse sur la pierre pour la tailler, à côté pour tourner autour.</div></div>
   <div id="panneau">
+    <nav class="onglets"><a href="index.html" aria-current="page">Tailler un pilon</a><a href="roches.html">Roches et sables</a></nav><script>if (self !== top) document.querySelector('.onglets').remove(); /* dans le Directeur, les onglets sont au-dessus du cadre */</script>
     <h1>Pierre : tailler un pilon péi</h1>
     <p class="intro">D'un galet de rivière au pilon de cuisine. La pierre est pleine : chaque coup enlève un éclat, et découvre ce qu'il y avait dessous.</p>
     <div class="grille" id="etapes">
