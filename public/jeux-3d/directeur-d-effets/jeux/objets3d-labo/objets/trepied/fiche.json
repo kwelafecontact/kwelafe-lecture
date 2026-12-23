@@ -1,0 +1,89 @@
+{
+ "etat": "controle",
+ "id": "trepied",
+ "nom": "Trépied de cuisine",
+ "nomCreole": "",
+ "inventaire": "1989.118",
+ "epoque": "19e ou 20e siècle",
+ "origine": "non dite par la notice",
+ "matieres": "fer forgé",
+ "description": "Deux cercles de feuillard l'un sur l'autre, trois pieds rivetés à chaud : il porte la marmite au-dessus des braises.",
+ "usages": [
+  "cuisine au feu de bois",
+  "jeux",
+  "livres"
+ ],
+ "mesures": [
+  {
+   "nom": "Diamètre",
+   "notice": 24.5,
+   "lire": "diametre",
+   "y": [
+    0.335,
+    0.365
+   ],
+   "rang": 0.5,
+   "modele": 24.4
+  },
+  {
+   "nom": "Hauteur",
+   "notice": 37,
+   "lire": "hauteur",
+   "modele": 37.5
+  }
+ ],
+ "references": [
+  {
+   "lien": "https://www.musee-villele.re/fr/notice/1989-118-trepied-2b65ab16-963b-4c83-930b-03a8afe894b3",
+   "vue": "trois-quarts",
+   "provenance": "Musée de Villèle, La Réunion. Photo © Jacques Kuyten, 2020 : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Les rivets, le recouvrement des bandes et l'écart des pieds viennent de la photo.",
+ "patine": {
+  "feu": {
+   "x": 0,
+   "y": 0.012,
+   "z": 0,
+   "rayon": 0.1,
+   "haut": 0.16,
+   "portee": 0.2
+  },
+  "mains": [
+   [
+    -0.17,
+    0.345,
+    0.03,
+    0.05
+   ],
+   [
+    0.155,
+    0.36,
+    -0.065,
+    0.05
+   ]
+  ]
+ },
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-23",
+ "dimensions": {
+  "largeur": 34.5,
+  "hauteur": 37.5,
+  "profondeur": 31.1
+ },
+ "calcul": {
+  "poids": 4.3
+ },
+ "controle": {
+  "silhouette": 78.9,
+  "date": "2026-12-23",
+  "vue": "photo de la notice, une seule vue"
+ }
+}

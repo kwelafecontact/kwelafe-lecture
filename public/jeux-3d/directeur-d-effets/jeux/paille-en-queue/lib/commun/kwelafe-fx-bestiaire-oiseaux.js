@@ -39,7 +39,7 @@
     if (s.mode === 'eau') return true; var M = s.monde; if (s.mode === 'sol') { s.capS = Math.atan2(x - s.g.x, z - s.g.z); s.vSBut = 1; if (M.hauteurSol(s.g.x, s.g.z) < M.surface - .012) { X.EAU.poser(s); return true; } return false; }
     if (s.mode === 'pose') { X.decoller(s); return false; } if (s.mode === 'approche' && !s.ap) s.mode = 'vol'; if (s.mode === 'vol' || s.mode === 'envol') { s.but.set(x, M.surface + .02, z); s.vBut = s.fiche.vol.vitesse * .55; s.planeur = 1; if (plat(s.p, x, z) < 2.4 && s.p.y < M.surface + .55) { X.EAU.poser(s); s.vS = .5; if (M.eclabousser) M.eclabousser(V(s.p.x, M.surface, s.p.z), .5); return true; } } return false;
   }
-  function regarder(s, dt, r) { if (!s.regardBut || s.r() < dt * 1.3) s.regardBut = s.p.clone().add(V((s.r() - .5) * (r || 6), (s.r() - .45) * (r || 6) * .4, (s.r() - .5) * (r || 6))); }
+  function regarder(s, dt, r) { if (!s.regardBut || s.r() < dt * 1.3) s.regardBut = X.devant(s, (r || 6) * .5, -.18 * (r || 6), .22 * (r || 6)); }
   function rendre(s) { s.renverse = 0; s.posture = null; s.plongee = false; s.vSBut = 0; if (s.charge) { s.charge.mangee = true; s.charge = null; } libre(s); }
 
   /* Fuir : le perchoir libre le plus loin de la personne, coups d'aile pleins. */

@@ -6,7 +6,7 @@ Créé le 15 décembre 2026. Outil de création, pas un jeu : aucune règle de j
 
 Fabriquer des objets 3D **d'après des images de référence**, le plus fidèlement possible, puis les contrôler avant de s'en servir dans les jeux KwFX, les labos et ateliers péi, et les images des livres.
 
-- Page : `jeux/objets3d-labo/index.html` (Studio, et section « Objets 3D » du Directeur d'effets).
+- Page : `jeux/objets3d-labo/atelier.html` depuis le 23 décembre 2026 (labo « Objets 3D » du Directeur d'effets, onglet « Atelier d'objets »). `index.html` est maintenant le labo « Les objets de Villèle : la matière et le temps », voir `KWFX-PATINE.md`.
 - Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-objets.js` (`KwFX_OBJETS`, option `objets` du Cœur), copie identique dans `jeux/objets3d-labo/`.
 - Objets : `jeux/objets3d-labo/objets/<id>/` (`fiche.json`, `detail.glb`, `jeu.glb`, images de référence), liste `objets/liste.js` fabriquée par `node outils/objets3d/liste.cjs`.
 
@@ -38,13 +38,13 @@ Elle ne mesure pas : les couleurs, les matières, les détails à l'intérieur d
 
 ```js
 // <script src="../objets3d-labo/kwelafe-fx-objets.js"></script> et <script src="../objets3d-labo/objets/liste.js"></script> avant
-const r = await KwFX_OBJETS.charger(THREE, GLTFLoader, 'marmite-essai', { niveau: 'jeu', base: '../objets3d-labo/objets/' });
+const r = await KwFX_OBJETS.charger(THREE, GLTFLoader, 'marmite', { niveau: 'jeu', base: '../objets3d-labo/objets/' });
 scene.add(r.objet);   // en mètres ; r.taille en centimètres, r.triangles, r.ecart (écart de hauteur avec la fiche, en %)
 ```
 
 ## Ajouter un objet
 
-1. Créer `jeux/objets3d-labo/objets/<id>/` avec `detail.glb`, `jeu.glb`, les images de référence et `fiche.json` (modèle : `marmite-essai/fiche.json`).
+1. Créer `jeux/objets3d-labo/objets/<id>/` avec `detail.glb`, `jeu.glb`, les images de référence et `fiche.json` (modèle : `marmite/fiche.json`). Une photo de musée reste sur sa page : la référence porte `lien` au lieu de `fichier`.
 2. `node outils/objets3d/liste.cjs` (refuse une fiche incomplète et dit ce qui manque).
 3. `node --test tests/kwfx-objets.test.cjs` et `python3 tests/objets3d-labo-browser.py`.
 
@@ -63,7 +63,7 @@ L'artefact public ne sait pas contrôler un fichier `.glb`. `node outils/directe
 
 ## Ce qui n'est pas fait
 
-- **Aucun objet fidèle n'existe encore.** Le seul objet du catalogue, « Marmite en fonte (objet d'essai) », est fabriqué par le code sans image de référence, pour vérifier l'atelier. Il est marqué `essai`.
+- Les huit premiers objets (23 décembre 2026) viennent du musée de Villèle, contrôlés chacun face à **une seule photo** : les faces cachées sont devinées. L'objet d'essai du 15 décembre est retiré.
 - **L'IA locale n'est pas installée.** Pistes relevées le 15 déc. 2026 pour une carte de 8 Go : TripoSR et Stable Fast 3D (une image, quelques secondes, formes approximatives), Hunyuan3D-2mini en mode mémoire réduite (plus fin, plus lourd, licence Tencent à lire). Rien n'a été essayé sur le PC. Dans tous les cas l'ébauche reste à corriger dans Blender.
 - Le module est une **option** du Cœur KwFX (`objets`, jamais dans le socle) et s'inscrit lui-même dans la mémoire d'iakwfx. Aucun jeu ne s'en sert encore. Letchi Express, gelé, n'a pas reçu la nouvelle copie du Cœur.
 - Pas de textures peintes, pas d'objets animés ou articulés, pas de réduction automatique des textures.

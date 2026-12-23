@@ -125,6 +125,16 @@ Bouton « Pondre sur la plage », ou `?animal=tortue-verte&decor=plage&etape=mon
 
 Sources des chiffres : Ciccione et Bourjea 2006 (Saint-Leu : 100 œufs en moyenne, 53 jours d'incubation en été, plus de 80 en hiver), Al Kindi et al. 2003 (puits de 46 cm sur 21,7 cm), Jackson et Prange 1979 (elle ne respire pas en rampant). Repères : durée de chaque étape, longueur d'une poussée. La nageoire plantée glisse de 1,4 cm au plus en ligne droite, de 4,5 cm au plus pendant le demi-tour. La plage est inventée.
 
+## La tête qui tournait toute seule (version 1.4, 23 décembre 2026)
+
+Défaut vu par KWélafé sur le chat à l'affût (vidéo du 22 décembre) : la tête tournait sans fin sur elle-même. Il y avait trois causes.
+
+1. **Le mouvement s'additionnait d'une image à l'autre.** three.js ne réécrit un os que si l'animation a changé sa valeur. Sur une pose fixe (affût, arrêt, sommeil), la rotation ajoutée par `finir()` (tête qui regarde, queue, doigts, pattes) s'ajoutait à celle de l'image précédente. Mesuré avant correction : au moins un os dérivait chez 29 animaux sur 33 ; la tête du chat à la chasse tournait à 263° par seconde. L'effet allait de moins de 3° (baleine, dauphin long bec) à un tour complet ; chez les tortues, l'os le plus touché était la paupière, recalculée ensuite, donc sans effet visible. Correction : `rendrePose` rend à chaque os la pose de l'animation seule avant `mixer.update`, puis `releverPose` la relève.
+2. **La tête sautait d'une épaule à l'autre** quand la chose regardée passait dans le dos de l'oiseau, jusqu'à 125° en une image de 1/30 s. Elle reste maintenant du côté où elle est, et un coup de tête ne dépasse pas 12 radians par seconde (repère).
+3. **Les oiseaux regardaient au hasard dans toutes les directions**, dos compris, plus d'une fois par seconde. `devant()` choisit un point devant l'animal (72° de chaque côté), par-dessus l'épaule une fois sur sept environ.
+
+Test : `tests/bestiaire-tete-browser.cjs` (chaque comportement des 33 animaux, chaque os, chaque image).
+
 ## Les sons (version 1.1)
 
 Dix-neuf bruitages ElevenLabs, gardés dans `outils/bestiaire-sons/` et rangés dans un seul fichier par `node outils/bestiaire-sons/ranger.cjs` (`jeux/bestiaire-reunion/sons/`). Cris, alarme, ailes et pas du papangue, langue et souffle de l'endormi, souffle, reptation, sable, œufs et broutage de la tortue, quatre ambiances. Le son part d'un toucher (« Mettre le son »). `KwFX_BESTIAIRE.sons({ base, monde, ambiance })` les branche dans un jeu. Les cris du papangue sont **fabriqués** : leur hauteur et leur durée ont été réglées sur des mesures d'enregistrements de la SEOR, aucun enregistrement n'est recopié. Niveaux mesurés, **pas écoutés**.

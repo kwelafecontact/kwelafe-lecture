@@ -18,7 +18,7 @@
   if (racine) racine.KwFX_OBJETS = API;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null), function () {
   'use strict';
-  var VERSION = '1.1';
+  var VERSION = '1.2';
 
   /* Deux niveaux par objet. Les plafonds sont des repères de travail, pas des mesures sur iPhone ou iPad. */
   var NIVEAUX = {
@@ -51,7 +51,7 @@
     var refs = f.references || [];
     if (f.etat !== 'essai' && !refs.length) manques.push('au moins une image de référence');
     refs.forEach(function (r, i) {
-      if (!r.fichier) manques.push('référence ' + (i + 1) + ' : fichier');
+      if (!r.fichier && !/^https:\/\//.test(r.lien || '')) manques.push('référence ' + (i + 1) + ' : fichier, ou lien vers la page qui montre l\'image');
       if (VUES.indexOf(r.vue) < 0) manques.push('référence ' + (i + 1) + ' : vue (' + VUES.join(', ') + ')');
       if (!r.provenance) manques.push('référence ' + (i + 1) + ' : provenance de l\'image');
     });
