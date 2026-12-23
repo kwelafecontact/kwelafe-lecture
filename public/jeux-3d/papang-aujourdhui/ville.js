@@ -50,7 +50,12 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
     [-8.18012,-27.80316,-2.8506,.011805,.034,(u,v)=>{for(const [c,y,l,n,h] of [[0,1.7,2.6,6,.10],[-19.6,-5.6,1.5,7,-.02],[19.6,-5.6,1.5,7,-.02]])if(Math.abs(u-c)<l&&v<y&&v>y-n*.36)return h-gradin(y-.34-v,.36,.19);
       const a=u+.35,b=v+18.4;if(Math.abs(a)<2.2&&b<-9.9&&b>-12.6)return -1.1-gradin(-10.2-b,.36,.16);return (a/12.1)**2+(b/10)**2<1?(Math.hypot(a,b)<3.75?-.8:-1.08):null}],
     [-6.95043,-27.24693,-.5074,.01035,.01,(u,v)=>u>-6.95&&u<3.65&&v>-4.95&&v<-2?Math.max(.21+(v+2.4)*.06,Math.abs(u)<1.55&&v>-3.2?.33:-9):null]].map(q=>[...q,Math.cos(q[2]),Math.sin(q[2])]);
-  function sol(x,z){let h=solNu(x,z);for(const [mx,mz,,y,R,f,c,s] of PERRON){const a=x-mx,b=z-mz;if(a>R||a<-R||b>R||b<-R)continue;const t=f((a*c-b*s)*1000,-(a*s+b*c)*1000);if(t!==null)h=Math.max(h,y+t/1000)}
+  // front de mer du Barachois : le muret et la terre rouge derrière lui, une hauteur mesurée tous les 50 cm (outils/papang-aujourdhui/barachois.py)
+  const FM=await (await fetch(base+'barachois.json')).json(),FI=await octets(base+'barachois.png'),FHA=FI.n/FM.l,FX1=FM.x+(FM.l-1)*FM.pas,FZ1=FM.z+(FHA-1)*FM.pas;
+  function solFM(x,z){if(x<FM.x||z<FM.z||x>=FX1||z>=FZ1)return -1;const a=(x-FM.x)/FM.pas,b=(z-FM.z)/FM.pas,i=a|0,j=b|0,u=a-i,v=b-j;let s=0,t=0;for(const [k,w] of [[j*FM.l+i,(1-u)*(1-v)],[j*FM.l+i+1,u*(1-v)],[(j+1)*FM.l+i,(1-u)*v],[(j+1)*FM.l+i+1,u*v]]){const q=FI.p[k*4];if(q){s+=q*w;t+=w}}return t>.4?.0045+s/t*1e-5:-1}
+  function buteFM(x,z){if(x<FM.x-.002||z<FM.z-.002||x>FX1||z>FZ1)return false;const M=FM.mur;for(let k=1;k<M.length;k++){const [a,b]=M[k-1],u=M[k][0]-a,v=M[k][1]-b,n=u*u+v*v,t=((x-a)*u+(z-b)*v)/n;if(t<-.02||t>1.02)continue;const d=((z-b)*u-(x-a)*v)/Math.sqrt(n);if(d<.00036&&d>-.0010)return true}
+    for(const [a,b,r,l,p] of FM.obst){const u=x-a,v=z-b,c=Math.cos(r),s=Math.sin(r),q=u*s+v*c,w=u*c-v*s;if(Math.abs(w)<p*.001+.0003&&q<(l+.35)*.001&&q>-(l+.2)*.001)return true}return false}
+  function sol(x,z){let h=Math.max(solNu(x,z),solFM(x,z));for(const [mx,mz,,y,R,f,c,s] of PERRON){const a=x-mx,b=z-mz;if(a>R||a<-R||b>R||b<-R)continue;const t=f((a*c-b*s)*1000,-(a*s+b*c)*1000);if(t!==null)h=Math.max(h,y+t/1000)}
     if(Math.abs(x-TERR.mx)>.045||Math.abs(z-TERR.mz)>.045)return h;const [u,v]=TERR.loc(x,z),t=TERR.haut(u,v);return t===null?h:TERR.y+t/1000}
   const terreA=(x,z)=>MER[clamp(Math.round((z-Z0)/PZ),0,VZ-1)*VX+clamp(Math.round((x-X0)/PX),0,VX-1)];
   ile.creuser((i,j)=>{let m=0;for(let b=-8;b<=8;b+=8)for(let a=-8;a<=8;a+=8)if(MER[clamp(j*16+b,0,VZ-1)*VX+clamp(i*16+a,0,VX-1)]<250)m=1;return m});
@@ -128,6 +133,10 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
     {n:'grand-marche',loin:'grand-marche-loin',x:-8.00596,z:-27.22196,r:-2.8274,y:.0360,l:70,p:44,ign:1,zone:[-32,-3,41,42.6],vide:[-32,-3,33,42.6],pol:[[5.8,5.5,.1,33,41.5],[5.8,-31.6,.1,-5.5,41.5],[2.4,1.75,2.4,3.3,38.4],[2.4,-3.3,2.4,-1.75,38.4],[2.8,5.4,-2,33,-1.5],[2.8,-31.6,-2,-5.4,-1.5],[2.8,2.8,-1.9,5.6,-.2],[2.8,-5.6,-1.9,-2.8,-.2]]},
     {n:'maison-carrere',loin:'maison-carrere-loin',x:-7.8681,z:-27.20597,r:1.8818,y:.0353,l:13,p:20,ign:1,zone:[-7.2,-.6,7.2,20.6],pol:[[10.7,-6.8,3.8,6.8,20],[4,-6.5,0,6.5,3.9],[1.2,-12.6,-15.95,-1.6,-15.45],[1.2,1.6,-15.95,7.8,-15.45],[2.8,-1.6,-16,-.9,-15.4],[2.8,.9,-16,1.6,-15.4]]},
     {n:'villa-deramond',loin:'villa-deramond-loin',x:-7.84047,z:-27.30952,r:-1.2639,y:.0331,l:27,p:48,ign:1,zone:[-13.4,-.6,13.4,18.8],pol:[[8.2,-13.1,3.2,13.1,4.9],[8.2,-13.1,0,-6.95,4.9],[8.2,6.95,0,13.1,4.9],[10.5,-7.6,4.9,7.8,18.7],[1.1,-1.75,-16.05,1.75,-12.55],[.7,-10.9,-14.4,-8.5,-12],[.7,8.7,-14.3,11.1,-11.9],[3.2,-12.6,-29.1,-1.65,-28.5],[3.2,1.65,-29.1,10.4,-28.5]]},
+    {n:'front-de-mer',x:-8.13218,z:-27.98339,r:0,y:.005,l:1,p:1,pol:[]},   // le Barachois : muret, terre rouge et herbe
+    {n:'batterie',loin:'batterie-loin',x:-8.13218,z:-27.98339,r:0,y:.005,l:1,p:1,pol:[[2.9,2.4,26.9,3.7,28.1],[1.4,.0,25.4,2.1,26.8]]},   // neuf canons, pierre dressée, bancs
+    {n:'socle-garros',loin:'socle-garros-loin',x:-8.08595,z:-28.03117,r:-2.214,y:.0055,l:2,p:2,pol:[[4.6,-.78,-.78,.78,.78]]},
+    {n:'bassin-square',x:-8.11676,z:-27.85042,r:0,y:.00729,l:9,p:9,pol:[[.4,-4.6,-2,4.6,2],[.4,-2,-4.6,2,4.6],[.4,-3.5,-3.5,3.5,3.5]]},
     {n:'minaret',x:-7.51650,z:-27.38915,r:.263,h:31,l:4,p:4}];
   for(const m of MONU){const i=Math.floor((m.x-X0)/LX),j=Math.floor((m.z-Z0)/LZ),c=Math.cos(m.r),s=Math.sin(m.r),ox=(m.x-X0-i*LX)*1000,oz=(m.z-Z0-j*LZ)*1000,q=new Float32Array(8);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b],k)=>{const u=a*m.l/2,v=b*m.p/2;q[k*2]=ox+u*c+v*s;q[k*2+1]=oz-u*s+v*c});let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<4;k++){x0=Math.min(x0,q[k*2]);x1=Math.max(x1,q[k*2]);z0=Math.min(z0,q[k*2+1]);z1=Math.max(z1,q[k*2+1])}
     if(!m.y)m.y=m.pol?TERR.y:sol(m.x,m.z);
@@ -213,7 +222,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   const cote=(E,i)=>{const n=E.X.length,a=Math.max(0,i-1),b=Math.min(n-1,i+1);let tx=E.X[b]-E.X[a],tz=E.Z[b]-E.Z[a];const l=Math.hypot(tx,tz)||1;return[-tz/l,tx/l]};
   function geoRue(k){const i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ,P=[],N=[],R=[],Ee=[],I=[];let n=0;
     const rub=(r,E,hw,ty,lift,nv)=>{const c=E.X.length,t0=r.f>>3&1,t1=r.f>>4&1,div=hw>.004?4:2,m=hw*1000,sig=(r.t<=3&&r.im<=4?1:0)*((r.f&3)===0&&r.t===0?1:0)+(r.t===1||r.t===2||r.t===3?2:0);for(let q=0;q<c;q++){const o=cote(E,q);for(let a=0;a<=div;a++){const f=(a/div*2-1)*hw,x=E.X[q]+o[0]*f,z=E.Z[q]+o[1]*f;P.push(x-ox,sol(x,z)+lift,z-oz);N.push(0,1,0);R.push(f*1000,E.S[q]*1000,m,ty);Ee.push(t0?E.S[q]*1000:99,t1?(r.L-E.S[q])*1000:99,sig);n++}}
-      const w=div+1,b=n-c*w;for(let q=0;q<c-1;q++)for(let a=0;a<div;a++){const p=b+q*w+a;I.push(p,p+1,p+w,p+1,p+w+1,p+w)}};
+      const w=div+1,b=n-c*w;for(let q=0;q<c-1;q++)for(let a=0;a<div;a++){const p=b+q*w+a;if(ty>4&&[p,p+1,p+w,p+w+1].some(t=>solFM(P[t*3]+ox,P[t*3+2]+oz)>0))continue;I.push(p,p+1,p+w,p+1,p+w+1,p+w)}}; // au Barachois, la terre rouge remplace le chemin
     const L=RU[k].filter(r=>r.pos===0),ech=new Map();for(const r of L)ech.set(r,echant(r,.004));
     for(const r of L)if((r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035)rub(r,ech.get(r),r.w/2+.0016,0,.00010);
     for(const r of L)if(r.t>=5)rub(r,ech.get(r),r.w/2,r.t===5?5:6,.00011);
@@ -230,7 +239,12 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   const MB=await paquet(base+'modeles.png'),MT=4+MB.getUint32(0,true),MD=JSON.parse(new TextDecoder().decode(new Uint8Array(MB.buffer,MB.byteOffset+4,MT-4))),gl=new GLTFLoader(),MOD={};
   for(const n in MD){const u=new Uint8Array(MB.buffer,MB.byteOffset+MT+MD[n][0],MD[n][1]).slice(),g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrixWorld);for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){k[i*3]=c.r;k[i*3+1]=c.g;k[i*3+2]=c.b}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q)});MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001)}
   const mMod=air(new T.MeshLambertMaterial({vertexColors:true}),'mod',{}, {tete:'',emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.10;'});
-  const MONUM=MONU.map(m=>{const o=new T.Mesh(MOD[m.n],mMod);o.position.set(m.x,m.y-(m.pol?0:.0002),m.z);o.rotation.y=m.r;o.castShadow=o.receiveShadow=true;sc.add(o);if(m.loin){const q=o.clone();q.geometry=MOD[m.loin];q.visible=false;sc.add(q);o.userData.loin=q}return o});
+  // terre rouge et herbe du front de mer : le même grain que le sol autour
+  const mFront=air(new T.MeshLambertMaterial({vertexColors:true}),'front',{},{tete:'uniform sampler2D uBr;\n',couleur:`{vec3 k=diffuseColor.rgb;float n0=texture2D(uBr,vPw.xz*2900.).b,n1=texture2D(uBr,vPw.xz*230.).b,n2=texture2D(uBr,vPw.zx*61.).r,n3=texture2D(uBr,vPw.xz*17.).g,pr=1.-smoothstep(.01,.05,distance(cameraPosition,vPw));
+    if(k.g>k.r)k=mix(vec3(.050,.075,.022),vec3(.17,.18,.075),smoothstep(.25,.75,n1*.5+n2*.5))*(.75+.8*n3)*(1.+pr*(n0-.5)*.7);
+    else if(k.r>k.g*2.2)k*=vec3(.56,.70,.70)*(.72+.5*n3)*(.86+.28*n1)*(1.+pr*(n0-.5)*.55);
+    else k*=.82+.36*n1;diffuseColor.rgb=k;}`,emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.10;'});mFront.userData.u={uBr:{value:bru}};
+  const MONUM=MONU.map(m=>{const o=new T.Mesh(MOD[m.n],m.n==='front-de-mer'?mFront:mMod);o.position.set(m.x,m.y-(m.pol?0:.0002),m.z);o.rotation.y=m.r;o.castShadow=o.receiveShadow=true;sc.add(o);if(m.loin){const q=o.clone();q.geometry=MOD[m.loin];q.visible=false;sc.add(q);o.userData.loin=q}return o});
   // ---------- flore : les plantes du labo (flore.js)
   progres(.76,'La flore du labo des plantes');
   const FL=await creerFlore({sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
@@ -275,7 +289,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
     if(meilleur){meilleur();return true}return false}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
-  return{V,U,sol,toitEn,bute:BO.bute,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
+  return{V,U,sol,toitEn,bute:(x,z)=>BO.bute(x,z)||buteFM(x,z),rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     nuit(n){U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
     etat:()=>({bat:DAL.filter(d=>d.bat).length,rues:DAL.filter(d=>d.rue).length,photo:DAL.filter(d=>d.tex&&d.tex.pret).length,flore:FL.etat(),somm:DAL.reduce((a,d)=>a+(d.bat?d.bat.geometry.userData.n:0),0),autos:AUT.filter(a=>a.r).length})};
 }
