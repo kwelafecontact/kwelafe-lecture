@@ -1,5 +1,5 @@
 /*!
- * KwFX Réserve v1.2 : les mêmes fruits, légumes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
+ * KwFX Réserve v1.3 : les mêmes fruits, légumes, plantes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Avant, chaque labo dessinait sa tomate (une boule rouge) ou son paille-en-queue (trois boîtes blanches). Maintenant une tomate est celle du Potager péi, un paille-en-queue
@@ -15,13 +15,16 @@
  *
  *   const c = await R.coupe('avocat');  scene.add(c.objet({ echelle: 10 }));      // le même fruit ouvert en deux, la face vers le haut (R.coupables() : ceux qui ont un intérieur)
  *
+ *   const q = await R.plante('letchi');  scene.add(q.objet());      // la plante entière, celle du labo : vraies feuilles, deux finesses selon la distance (q.info.haut, q.info.rayon en mètres)
+ *   const f = await R.foret(5000);  scene.add(f.objet);  f.poser([[x, y, z, 'filao', taille, tour], ...]);      // vues de loin : une photo par plante, en une seule fois
+ *
  * Pour un animal qui pense, chasse et se pose : KwFX_BESTIAIRE ; pour une vraie basse-cour : KwFX_BASSE_COUR. Ici, ce sont les bêtes d'un décor. Pour une plante qui pousse : KwFX_POTAGER ou KwFX_PLANTES.
  * Unités : le mètre, haut = +Y, avant d'un animal = +Z. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
  */
 (function (global) {
   'use strict';
   if (global.KwFX_RESERVE) return;
-  var VERSION = '1.2', OR = 2.399963229728653;
+  var VERSION = '1.3', OR = 2.399963229728653;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function hach(n, g) { var x = Math.sin(n * 127.1 + (g || 0) * 311.7) * 43758.5453; return x - Math.floor(x); }
   /* couleur d'un fruit selon sa maturité (0 vert, 1 mûr, au-delà trop mûr) : le dégradé de la fiche du Potager, en lumière linéaire */
@@ -119,10 +122,63 @@
     }
     /* scènes sans lumière (les cartes de l'île) : la même image, posée sur une matière qui n'attend pas de lampe */
     var sans = new Map(); function simple(m) { if (Array.isArray(m)) return m.map(simple); if (!sans.has(m)) sans.set(m, new T.MeshBasicMaterial({ name: m.name, map: m.map, color: m.color, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors })); return sans.get(m); }
+    /* Une plante entière : celle du labo Plante 3D ou du Potager, cuite une fois (outils/reserve/plantes/). Toutes partagent le même dessin de feuilles et la même matière. */
+    var plantesC = {}, feuilles = null, vent = { value: 0 };
+    function image(f) { return new Promise(function (ok, ko) { new T.TextureLoader().load(base + f, ok, undefined, function () { ko(new Error('image introuvable : ' + f)); }); }).then(function (t) { t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }); }
+    function matiereFeuilles() {
+      return feuilles = feuilles || image('plantes-feuilles.webp').then(function (t) {
+        var m = new T.MeshStandardMaterial({ name: 'réserve plantes', map: t, vertexColors: true, alphaTest: .42, side: T.DoubleSide, roughness: .78, metalness: 0 });
+        m.onBeforeCompile = function (sh) { sh.uniforms.kwVent = vent;
+          sh.vertexShader = 'uniform float kwVent;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 kwO = (modelMatrix * vec4(0., 0., 0., 1.)).xyz; float kwK = kwVent * 1.25 + kwO.x * .62 + kwO.z * .48, kwH = position.y * 40.; transformed.x += (sin(kwK) + .45 * sin(kwK * 2.3 + 1.7)) * kwH * .00022 + color.a * sin(kwVent * 3.1 + position.x * 240. + position.z * 190.) * .00012; transformed.z += cos(kwK * .83) * kwH * .0002; }');
+          /* le dessin des feuilles est un gris multiplié par la couleur de la plante ; de loin, la découpe reste pleine ; la lumière d'un houppier suit la normale arrondie, des deux côtés de la feuille */
+          sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 kwF = texture2D(map, vMapUv); vec2 kwQ = fwidth(vMapUv) * 2048.; diffuseColor = vec4(kwF.rgb * kwF.rgb * 2.3 * vColor.rgb * vColor.rgb, clamp(kwF.a * (1. + .28 * max(0., log2(max(max(kwQ.x, kwQ.y), 1e-3)))), 0., 1.));').replace('#include <color_fragment>', '')
+            .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+            .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\nvoid RE_Direct_Kw(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); reflectedLight.directDiffuse += saturate(dot(-geometryNormal, directLight.direction)) * directLight.color * RECIPROCAL_PI * material.diffuseColor * vec3(.42, .5, .16) * vColor.a; }\n#undef RE_Direct\n#define RE_Direct RE_Direct_Kw'); };
+        m.customProgramCacheKey = function () { return 'kwreserveplante1'; }; return m;
+      });
+    }
+    function plante(id) {
+      var I = (C.plantes || {})[id]; if (!I) return Promise.reject(new Error('la réserve n\'a pas la plante : ' + id)); if (plantesC[id]) return plantesC[id];
+      return plantesC[id] = Promise.all([lire(o, base + I.fichier), matiereFeuilles()]).then(function (r) {
+        var G = {}, m = r[1]; r[0].scene.traverse(function (x) { if (x.isMesh) G[x.name] = x; });
+        function maille(n) { var me = new T.Mesh(G[n].geometry, m); me.scale.copy(G[n].scale); me.castShadow = me.receiveShadow = true; me.name = id; return me; }
+        return { id: id, info: I, matiere: m, geometrie: function (n) { return G[n || 'a'].geometry; }, echelle: G.a.scale.x,
+          objet: function (p) { p = p || {}; var L = new T.LOD(), l = p.loin || Math.max(16, I.haut * 6); L.addLevel(maille('a'), 0); L.addLevel(maille('b'), l, .08); L.name = 'réserve ' + id; if (p.echelle) L.scale.setScalar(p.echelle); return L; },
+          /* plusieurs pieds en une fois : places = [[x, y, z, taille, tour], ...] */
+          rang: function (places, n) { var me = new T.InstancedMesh(G[n || 'a'].geometry, m, places.length), k = G.a.scale.x, M = new T.Matrix4(), q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0); places.forEach(function (a, i) { M.compose(new T.Vector3(a[0], a[1], a[2]), q.setFromAxisAngle(Y, a[4] || 0), new T.Vector3().setScalar(k * (a[3] || 1))); me.setMatrixAt(i, M); }); me.castShadow = me.receiveShadow = true; me.computeBoundingSphere(); me.name = 'réserve ' + id; return me; } };
+      });
+    }
+    /* Une forêt vue de loin : chaque plante est sa photo, prise sous huit côtés et deux hauteurs ; un seul dessin pour toutes. simple : pas de lumière (cartes de l'île), f.lumiere(couleur) assombrit. p.vert : part de rouge gardée dans une feuille (0,64), pour s'accorder au vert du sol ; les fleurs ne changent pas. */
+    function foret(cap, p) {
+      p = p || {}; var Q = C.loin; if (!Q) return Promise.reject(new Error('la réserve n\'a pas de photos de plantes'));
+      return image(Q.fichier).then(function (t) {
+        t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; var noms = Object.keys(Q.plantes), nb = noms.length, g = new T.InstancedBufferGeometry(), A = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4), B = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); [A, B].forEach(function (a) { a.setUsage(T.DynamicDrawUsage); });
+        g.setAttribute('position', new T.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', A); g.setAttribute('iQ', B); g.instanceCount = 0;
+        var m = new T.ShaderMaterial({ name: 'réserve forêt', fog: !!p.fog, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { t: { value: null }, L: { value: new T.Color(1, 1, 1) } }]), side: T.DoubleSide,
+          vertexShader: '#include <fog_pars_vertex>\nattribute vec4 iP, iQ; varying vec2 vU; varying vec2 vV; varying float vK; varying float vO;\nvoid main() { vec3 b = (modelMatrix * vec4(iP.xyz, 1.)).xyz; float c = iP.w; vec3 d = cameraPosition - b; float l = max(1e-6, length(d.xz)), haut = step(.45, atan(d.y, l)), el = mix(.10, .85, haut); vec3 h = vec3(d.x / l, 0., d.z / l), r = vec3(h.z, 0., -h.x), av = normalize(vec3(h.x * cos(el), sin(el), h.z * cos(el))), u = normalize(cross(av, r)); float az = mod(floor((atan(h.x, h.z) - iQ.y) / 6.2831853 * 8. + .5), 8.); vec3 w = b + vec3(0., iQ.z * .5, 0.) + r * position.x * c + u * (position.y - .5) * c; vU = vec2((az + .008 + (position.x + .5) * .984) / 8., (iQ.x + (1. - haut) * 0. + haut * .5 + (.008 + (1. - position.y) * .984) * .5) / ' + nb.toFixed(1) + '); vK = iQ.w; vO = position.y; vec4 mvPosition = viewMatrix * vec4(w, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+          fragmentShader: '#include <common>\n#include <fog_pars_fragment>\nuniform sampler2D t; uniform vec3 L; varying vec2 vU; varying float vK; varying float vO;\nvoid main() { vec4 a = texture2D(t, vU); vec2 q = fwidth(vU * vec2(' + Q.taille[0] + '., ' + Q.taille[1] + '.)); if (a.a * (1. + .3 * max(0., log2(max(max(q.x, q.y), 1e-3)))) < .42) discard; a.rgb = min(a.rgb / max(a.a, .2), vec3(1.)); if (vK < 0. && a.r > a.g * 1.12) a.rgb = vec3(.46, .62, .24) * max(a.r, a.g) * 1.05; if (a.r <= a.g * 1.06) a = vec4(min(a.r, a.g * ' + (p.vert || .64).toFixed(2) + '), a.g, max(a.b, a.g * .5), a.a); gl_FragColor = vec4(a.rgb * a.rgb * (1.45 + .5 * vO) * abs(vK) * L, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' });
+        m.uniforms.t.value = t; var me = new T.Mesh(g, m); me.frustumCulled = false; me.name = 'réserve forêt';
+        return { objet: me, matiere: m, noms: noms, lumiere: function (c) { m.uniforms.L.value.set(c); return this; },
+          /* liste : [x, y, z, plante, taille (1 = sa vraie taille), tour, teinte (négative : hors floraison, les fleurs redeviennent des feuilles)] ; unite : ce que vaut un mètre dans la scène */
+          poser: function (liste, unite) { var n = Math.min(cap, liste.length), u = unite || 1; for (var i = 0; i < n; i++) { var q = liste[i], P = Q.plantes[q[3]], k = u * (q[4] || 1); A.setXYZW(i, q[0], q[1], q[2], P.cote * k); B.setXYZW(i, P.rang, q[5] || 0, P.haut * k, (q[6] || 1) * (P.clair || 1)); } g.instanceCount = n; A.needsUpdate = B.needsUpdate = true; return n; } };
+      });
+    }
+    /* Le jardin d'une kaz : les noeuds « plante_<nom>_<n> », « rang_<nom> » et « anim_palm_<n> » reçoivent les vraies plantes, à leur vraie taille ; leur dessin simple se cache. */
+    var PALMES = ['cocotier-jeune', 'latanier-rouge', 'palmiste-rouge'], PAS = { 'chou-de-chine': [.34, 2, .26], tomate: [.62, 1, 0], mais: [.42, 2, .24] };
+    function jardiner(racine) {
+      var l = []; racine.traverse(function (n) { var m; if (n.userData.plante) return; if ((m = /^plante_([a-z-]+)_\d+$/.exec(n.name)) || (m = /^rang_([a-z-]+)$/.exec(n.name))) l.push([n, m[1], /^rang/.test(n.name)]); else if ((m = /^anim_palm_(\d+)$/.exec(n.name))) l.push([n, PALMES[m[1] % 3], false]); });
+      return Promise.all(l.map(function (q, i) { var n = q[0], id = q[1], pot = id === 'jardiniere'; n.userData.plante = id; return plante(pot ? 'geranium-rosat' : id).then(function (P) {
+        var vieux = []; n.traverse(function (x) { if (x.isMesh) vieux.push(x); }); var b = new T.Box3(), inv = new T.Matrix4(); n.updateWorldMatrix(true, true); inv.copy(n.matrixWorld).invert(); vieux.forEach(function (x) { x.geometry.computeBoundingBox(); b.union(x.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, x.matrixWorld))); });
+        var o3; if (q[2]) { var A = PAS[id] || [.5, 1, 0], pl = [], k = 0, x0 = (b.min.x + b.max.x) / 2; for (var z = b.min.z + .2; z < b.max.z - .08; z += A[0]) for (var c = 0; c < A[1]; c++, k++) pl.push([x0 + (A[1] > 1 ? (c - .5) * 2 * A[2] : 0), .22, z + (c % 2 ? A[0] / 2 : 0), .86 + .26 * hach(k, i), k * OR]); o3 = new T.LOD(); var mz = (b.min.z + b.max.z) / 2; ['a', 'b'].forEach(function (f, j) { var r = P.rang(pl.map(function (a) { return [a[0] - x0, a[1], a[2] - mz, a[3], a[4]]; }), f); o3.addLevel(r, j * 11, .08); }); o3.position.set(x0, 0, mz); }
+        else if (pot) { o3 = new T.Group(); [-.26, 0, .26].forEach(function (x, j) { var e = P.objet({ echelle: .26 + .05 * hach(j, i) }); e.position.set(x, -.05, 0); e.rotation.y = j * OR + i; o3.add(e); }); }
+        else { o3 = P.objet({ echelle: .92 + .16 * hach(i, 4) }); if (n.name.indexOf('anim_palm') === 0) o3.rotation.y = i * OR; }
+        vieux.forEach(function (x) { if (x === n) { n.geometry = new T.BufferGeometry(); n.castShadow = false; } else x.visible = false; }); o3.userData.reserve = id; n.add(o3); return { noeud: n, id: id, objet: o3 };
+      }); }));
+    }
     /* La cour d'une kaz (labo des kaz, faite dans Blender ou par KwFX_KAZ) : ses bêtes de fortune, nommées anim_oiseau, anim_poule_0.., anim_papillon_0.., cèdent la place aux vraies, à leur vraie taille.
      * Les noeuds continuent d'être déplacés par la page ; leur avant est +X. o2 : { poule: i => 'picorer' } impose un geste, { promener: true } laisse la réserve promener les poules autour de leur place, { reduite: true } garde l'échelle d'une kaz rapetissée (décor lointain). Rend { maj(dt), betes }. */
     function habiller(racine, o2) {
-      o2 = o2 || {}; var w = new T.Vector3(), H = { betes: [], maj: function (dt) { H.t += dt; H.betes.forEach(function (b) {
+      o2 = o2 || {}; var w = new T.Vector3(), H = { betes: [], maj: function (dt) { H.t += dt; vent.value += dt; H.betes.forEach(function (b) {
         if (!b.noeud.visible) return;
         if (b.poule != null) { if (o2.promener) { var pr = promenade(b.poule, H.t), n0 = b.noeud; n0.position.x = b.p0.x + pr.x; n0.position.z = b.p0.z + pr.z; n0.rotation.y = pr.cap - Math.PI / 2; n0.updateWorldMatrix(true, false); }
           /* elle marche si on la déplace (à sa vraie vitesse), sinon elle picore, gratte ou regarde */
@@ -130,15 +186,16 @@
           if (g && !b.a.info.vitesses[g]) b.a.geste(g, .35); else if (b.v > .05 || g) b.a.marcher(Math.max(.14, b.v)); else b.a.geste(c < .52 ? 'picorer' : c < .72 ? 'gratter' : 'debout', .35);
         } else if (b.plane) b.a.geste(Math.sin(H.t * .6) > .35 ? 'plane' : 'battement', .5); b.a.maj(dt); }); }, t: 0 }, l = [], PAP = ['papillon-pature', 'eurema', 'monarque-africain'];
       racine.traverse(function (n) { var m = /^anim_(oiseau|poule|papillon)(?:_(\d+))?$/.exec(n.name); if (m && !n.userData.reserve) l.push([n, m[1], +(m[2] || 0)]); });
+      var vert = o2.jardin === false ? Promise.resolve([]) : jardiner(racine).catch(function (e) { if (global.console) console.warn('réserve, jardin', e); return []; });
       return Promise.all(l.map(function (q) { var n = q[0], id = q[1] === 'oiseau' ? 'paille-en-queue' : q[1] === 'poule' ? 'poule-rousse' : PAP[q[2] % 3]; n.userData.reserve = id; return animal(id, { decalage: q[2] * 1.3 + .4, geste: q[1] === 'poule' ? 'debout' : undefined }).then(function (a) {
         var b0 = null; if (q[1] === 'poule') { n.updateWorldMatrix(true, true); var inv = new T.Matrix4().copy(n.matrixWorld).invert(); b0 = new T.Box3(); n.traverse(function (x) { if (x.isMesh) { x.geometry.computeBoundingBox(); b0.union(x.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, x.matrixWorld))); } }); }
         n.children.forEach(function (c) { c.visible = false; }); if (n.isMesh) { n.geometry = new T.BufferGeometry(); n.castShadow = false; } var g = new T.Group(), k = new T.Vector3(); g.add(a.objet); g.rotation.y = Math.PI / 2; n.updateWorldMatrix(true, false); n.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), k); if (o2.reduite) k.x = 1; g.scale.setScalar((q[1] === 'papillon' ? 1.6 : 1) / (k.x || 1)); g.position.y = b0 ? b0.min.y - a.pieds() * g.scale.y : 0; n.add(g);
-        H.betes.push({ noeud: n, a: a, p0: n.position.clone(), poule: q[1] === 'poule' ? q[2] : null, plane: q[1] === 'oiseau' }); }); })).then(function () { return H; });
+        H.betes.push({ noeud: n, a: a, p0: n.position.clone(), poule: q[1] === 'poule' ? q[2] : null, plane: q[1] === 'oiseau' }); }); })).then(function () { return vert; }).then(function (v) { H.plantes = v; return H; });
     }
-    return { piece: piece, coupe: coupe, coupables: function () { return Object.keys(C.dedans || {}); }, animal: animal, habiller: habiller, pieces: function () { return Object.keys(C.vivres); }, animaux: function () { return Object.keys(C.animaux); }, info: function (id) { return C.vivres[id] || C.animaux[id] || null; }, simple: simple };
+    return { piece: piece, coupe: coupe, coupables: function () { return Object.keys(C.dedans || {}); }, animal: animal, plante: plante, foret: foret, jardiner: jardiner, vent: function (t) { vent.value = t; }, plantes: function () { return Object.keys(C.plantes || {}); }, habiller: habiller, pieces: function () { return Object.keys(C.vivres); }, animaux: function () { return Object.keys(C.animaux); }, info: function (id) { return C.vivres[id] || C.animaux[id] || null; }, simple: simple };
   }
-  var REGLES = ['Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une seule poule partout, celle de la Basse-cour : ses gestes viennent du calcul de KwFX_BASSE_COUR, enregistrés par outils/reserve/gestes.cjs ; une poule déplacée par la page marche à sa vraie vitesse (S.marcher), elle ne glisse pas.', 'Un fruit coupé reste le même fruit : R.coupe(id) tranche sa vraie forme et pose dessus sa chair, faite dans Blender (outils/reserve/dedans) ; si la pièce change, refaire son intérieur.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
+  var REGLES = ['Une plante du décor est une plante du labo Plante 3D ou du Potager : R.plante(id) de près, R.foret(capacité) au loin ; jamais une boule verte. Dans un modèle Blender, un noeud vide nommé plante_<id>_<n> dit où elle pousse, habiller() la pose.', 'Dans une forêt, aucune espèce rare ou protégée ; un flamboyant ne fleurit que de décembre à février.', 'Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une seule poule partout, celle de la Basse-cour : ses gestes viennent du calcul de KwFX_BASSE_COUR, enregistrés par outils/reserve/gestes.cjs ; une poule déplacée par la page marche à sa vraie vitesse (S.marcher), elle ne glisse pas.', 'Un fruit coupé reste le même fruit : R.coupe(id) tranche sa vraie forme et pose dessus sa chair, faite dans Blender (outils/reserve/dedans) ; si la pièce change, refaire son intérieur.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
   global.KwFX_RESERVE = { VERSION: VERSION, creer: creer, trancher: trancher, disposer: disposer, promenade: promenade, teinte: teinte, regles: REGLES };
-  if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter({ sujet: 'reserve', version: VERSION, moduleNom: 'kwelafe-fx-reserve.js', titre: 'La réserve péi : les mêmes objets partout', resume: 'Les fruits, légumes, graines et animaux communs à tous les labos et bientôt à tous les jeux, recopiés des modèles Blender du Directeur, à leur vraie taille.', regles: REGLES, limites: ['Une seule coupe par fruit, au milieu : pour émincer ou couper où l\'on veut, KwFX_CUISSON.', 'Épaisseur des peaux, taille et nombre des graines : repères, à l\'oeil sur des photos.', 'Tailles des compagnons (bibasse, cacao, raisin, thé, ylang, houblon...) en repères, à faire relire.', 'Mesuré dans Chromium (rendu logiciel) seulement.'] }, global.KwFX_RESERVE); } catch (e) { /* iakwfx absent */ } }
+  if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter({ sujet: 'reserve', version: VERSION, moduleNom: 'kwelafe-fx-reserve.js', titre: 'La réserve péi : les mêmes objets partout', resume: 'Les fruits, légumes, graines, plantes et animaux communs à tous les labos et bientôt à tous les jeux, recopiés des modèles Blender du Directeur, à leur vraie taille.', regles: REGLES, limites: ['Une seule coupe par fruit, au milieu : pour émincer ou couper où l\'on veut, KwFX_CUISSON.', 'Épaisseur des peaux, taille et nombre des graines : repères, à l\'oeil sur des photos.', 'Tailles des compagnons (bibasse, cacao, raisin, thé, ylang, houblon...) en repères, à faire relire.', 'Mesuré dans Chromium (rendu logiciel) seulement.'] }, global.KwFX_RESERVE); } catch (e) { /* iakwfx absent */ } }
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_RESERVE;
 })(typeof window !== 'undefined' ? window : globalThis);
