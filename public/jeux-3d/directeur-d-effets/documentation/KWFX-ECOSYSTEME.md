@@ -8,7 +8,7 @@ Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni s
 
 1. **Le nid et les petits.** Tec-tec, zoizo la vierge, tuit-tuit, merle péi, zoizo blanc et zoizo vert vivent leur cycle seuls dans la forêt des Hauts : le couple va chercher un brin, le rapporte au bec, le pose et le tasse ; il pond ; il se relaie pour couver ; il attrape des chenilles et donne au petit le plus affamé ; les jeunes partent et suivent leurs parents. Les nids du papangue, de l'hirondelle, de la salangane et de la poule d'eau sont montrés de près, **hors de leur vrai décor** (l'écran le dit).
 2. **La toile de la bibe** (*Trichonephila inaurata*) : pont, cadre, rayons, spirale sèche, spirale collante, dans cet ordre, attachée à de vraies branches du décor. Elle attend tête en bas, court sur la proie, la mord, la rapporte, la mange et range les restes au-dessus d'elle.
-3. **Qui mange qui** : 62 vivants, 164 liens (109 avec une source, les autres marqués « repère »), et ce qui arriverait si l'un disparaissait.
+3. **Qui mange qui** : 62 vivants, 170 liens (113 avec une source, les autres marqués « repère »), et ce qui arriverait si l'un disparaissait. Les 57 insectes du Bestiaire y sont tous (version 1.6, 23 décembre 2026) : dans un groupe, on touche un insecte pour lire ce que lui mange vraiment, repris de sa fiche (`groupesDe`, `entreInsectes`). La mouche bleue est rangée avec les guêpes, ses cousines ; les graines que pique la punaise rouge sont rangées avec les fruits.
 4. **Les nids des insectes** (23 décembre 2026) : voir plus bas.
 5. **La forêt vit seule** : 20 hectares, jour après jour pendant dix ans, avec ou sans lutte contre les rats.
 
