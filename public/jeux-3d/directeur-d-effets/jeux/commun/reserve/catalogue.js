@@ -186,7 +186,7 @@
     "flore3d-labo/modeles/lot5.glb": "6e019d0305e9f28a",
     "lagon-labo/modeles/poissons-large.glb": "488dc4f870c00ccd",
     "lagon-labo/modeles/poissons-capucins.glb": "a4375568c81bd07e",
-    "lagon-labo/modeles/habitants.glb": "c9bf61c3fcc43f63",
+    "lagon-labo/modeles/habitants.glb": "a52dd614e7528e30",
     "potager-labo/modeles/potager-verger.glb": "0f06f831326f4631",
     "potager-labo/modeles/potager-fruitiers.glb": "057a331b9b8c5a63",
     "potager-labo/modeles/potager-jardin.glb": "6a568a351532761d",
