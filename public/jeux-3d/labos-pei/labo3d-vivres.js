@@ -24,7 +24,6 @@ boucane:{231:{v:['boucane'],y:P,n:5,rx:1.7,rz:1.0,e:6},232:{v:['tomate-quartier'
 bibasse:{6:{v:['bibasse-noyau'],y:0,n:10,rx:.4,rz:.35},10:{v:['gingembre-de'],y:0,n:20,rx:.4,rz:.4},11:{v:['piment'],y:0,n:14,rx:.45,rz:.45,mur:1},211:{v:['bibasse'],y:P,n:14,rx:1.25,rz:.75},212:{v:['bibasse'],y:P,n:12,rx:1.25,rz:.75,mur:1}},
 goyavier:{7:{v:['goyavier'],y:.2,n:44,rx:.66,rz:.66,bord:1,haut:1.1},106:{v:['goyavier-feuille'],y:P,n:46,rx:1.5,rz:.85,couche:1,serre:.42},107:{v:['goyavier'],y:.14,n:12,rx:.5,rz:.5,creux:1}},
 bichique:{3:{v:['bichique'],y:.4,n:60,rx:.95,rz:.3},105:{v:['bichique'],y:.31,n:34,rx:1.5,rz:.8}},
-chouchou:{2:{v:['chouchou-tige'],y:.3,n:14,rx:1.0,rz:1.0,range:1},4:{v:['chouchou-paille'],y:.3,n:30,rx:.55,rz:.8,range:1},6:{v:['chouchou-paille'],y:.3,n:26,rx:1.0,rz:.6,range:1},98:{v:['chouchou'],y:.5,n:3,rx:.72,rz:.72,e:7},99:{v:['chouchou-tige'],y:.3,n:8,rx:.4,rz:.9,range:1,e:7}},
 biere:{3:{v:['orge'],y:.12,n:200,rx:.95,rz:.95,creux:1,e:16},5:{v:['riz'],y:0,n:90,rx:.5,rz:.5,e:16},7:{v:['houblon'],y:1.0,n:16,rx:.85,rz:.85},301:{v:['orge'],y:P,n:90,rx:1.1,rz:.65,e:16},302:{v:['orge'],y:P,n:70,rx:1.1,rz:.65,e:16}},
 letchi:{5:{v:['letchi'],libre:1,n:40},7:{v:['letchi'],libre:1,n:30},108:{v:['letchi'],y:.3,n:20,rx:1.25,rz:.8},109:{v:['letchi'],y:.3,n:10,rx:.9,rz:.4,z:.25}},
 zourit:{2:{v:['zourit-morceau'],y:.3,n:16,rx:.85,rz:.8,x:.3},93:{v:['zourit-morceau'],y:.2,n:10,rx:.65,rz:.65,creux:1},94:{v:['riz'],y:.2,n:130,rx:.5,rz:.5,creux:1,e:14},95:{v:['zourit-morceau'],y:.2,n:9,rx:.5,rz:.5,creux:1,t:[215,150,140],c:[168,82,60]}},
