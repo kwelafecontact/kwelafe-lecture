@@ -18,6 +18,7 @@
   #attente { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: var(--nuit); z-index: 9; transition: opacity .5s; gap: 10px; padding: 24px; } #attente.fini { opacity: 0; pointer-events: none; } #attente b { font-size: 22px; } #attente i { display: block; width: 220px; height: 4px; border-radius: 2px; background: var(--trait); overflow: hidden; margin: auto; } #attente i::after { content: ""; display: block; height: 100%; width: var(--p, 5%); background: var(--lagon); transition: width .3s; }
   #panneau { overflow: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
   h1 { font-size: 23px; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; } h2 { font-size: 15px; margin: 18px 0 7px; } p { margin: 0 0 10px; } .doux { color: var(--doux); font-size: 13.5px; }
+  .plonger { display: block; text-align: center; text-decoration: none; padding: 12px; margin: 0 0 12px; border-radius: 10px; background: var(--lagon); color: #07303a; font-weight: 700; } .plonger:hover { filter: brightness(1.08); }
   .vues { display: flex; flex-wrap: wrap; gap: 7px; }
   .reg { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: baseline; margin-top: 12px; } .reg label { font-weight: 600; } .reg output { font-variant-numeric: tabular-nums; color: var(--sable); } .reg input { grid-column: 1 / -1; } input[type=range] { width: 100%; min-height: 40px; margin: 0; accent-color: var(--lagon); }
   .ligne { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
@@ -35,6 +36,7 @@
     <div id="attente"><b id="atN">Îles Éparses</b><span class="doux" id="atT">Chargement du relief…</span><i></i></div></div>
   <div id="panneau">
     <h1 id="titre"></h1><p id="dit"></p>
+    <a class="plonger" id="plonger" href="plongee.html">Plonger sous la mer</a>
     <div class="vues" id="vues" role="group" aria-label="Points de vue"></div>
     <div class="reg"><label for="mer">La marée</label><output id="merO"></output><input id="mer" type="range" min="0" max="1" step="0.005"></div>
     <p id="surf"></p>
