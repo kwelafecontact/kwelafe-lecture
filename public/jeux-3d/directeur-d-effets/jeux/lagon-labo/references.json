@@ -1,6 +1,6 @@
 {
 "note": "Photos regardées pour modeler et peindre les poissons, les coraux et les habitants du lagon. Aucune n'est copiée, ni comme image ni comme texture. RE = prise à La Réunion.",
-"mesures": "Proportions : FishBase, points relevés sur des poissons photographiés de profil (hauteur, tête, oeil, départ des nageoires).",
+"mesures": "Proportions : relevées par Kwélafé Production sur une photo de profil par espèce, sous licence libre (liste dans photosMesurees). Les photos ne sont pas copiées.",
 "especes": {
 "poissons": {
 "Abudefduf sexfasciatus": [
@@ -7251,6 +7251,1140 @@
 "usage": "observée seulement"
 }
 ]
+}
+},
+"photosMesurees": {
+"Abudefduf sexfasciatus": {
+"page": "https://www.gbif.org/occurrence/1230407432",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Abudefduf sparoides": {
+"page": "https://www.gbif.org/occurrence/1230343131",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Acanthurus leucosternon": {
+"page": "https://www.gbif.org/occurrence/1230349337",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Acanthurus nigricauda": {
+"page": "https://www.gbif.org/occurrence/1230327743",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Acanthurus nigrofuscus": {
+"page": "https://www.gbif.org/occurrence/1230406017",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Acanthurus triostegus": {
+"page": "https://www.gbif.org/occurrence/1230407454",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Arothron nigropunctatus": {
+"page": "https://www.gbif.org/occurrence/1230403789",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Atherinomorus lacunosus": {
+"page": "https://www.gbif.org/occurrence/1230327143",
+"auteur": "M. Mwale",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Cantherhines dumerilii": {
+"page": "https://www.gbif.org/occurrence/1230393026",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Cantherhines pardalis": {
+"page": "https://www.gbif.org/occurrence/1230373822",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Canthigaster valentini": {
+"page": "https://www.gbif.org/occurrence/1230333121",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Caranx melampygus": {
+"page": "https://www.gbif.org/occurrence/1230405020",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Cephalopholis argus": {
+"page": "https://www.gbif.org/occurrence/1230392579",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Cephalopholis leopardus": {
+"page": "https://www.gbif.org/occurrence/1230333482",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Chaetodon auriga": {
+"page": "https://www.gbif.org/occurrence/1230406571",
+"auteur": "Amanda Northrop",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Chaetodon guttatissimus": {
+"page": "https://www.gbif.org/occurrence/1230363853",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "KM",
+"licence": "CC BY 4.0"
+},
+"Chaetodon interruptus": {
+"page": "https://www.gbif.org/occurrence/1230343002",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Chaetodon kleinii": {
+"page": "https://www.gbif.org/occurrence/1230401613",
+"auteur": "Andy Bentley",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Chaetodon lineolatus": {
+"page": "https://www.gbif.org/occurrence/1230433479",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Chaetodon lunula": {
+"page": "https://www.gbif.org/occurrence/1230324390",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Chaetodon madagaskariensis": {
+"page": "https://www.gbif.org/occurrence/1230379315",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Chaetodon melannotus": {
+"page": "https://www.gbif.org/occurrence/1230391021",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Chaetodon meyeri": {
+"page": "https://www.gbif.org/occurrence/1230383098",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Chaetodon trifascialis": {
+"page": "https://www.gbif.org/occurrence/5244038828",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Chaetodon trifasciatus": {
+"page": "https://www.gbif.org/occurrence/1230330870",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Chaetodon vagabundus": {
+"page": "https://www.gbif.org/occurrence/5244058982",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Chaetodon xanthocephalus": {
+"page": "https://www.gbif.org/occurrence/1230390263",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Cheilinus oxycephalus": {
+"page": "https://www.gbif.org/occurrence/1230368144",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "TW",
+"licence": "CC BY 4.0"
+},
+"Cheilinus trilobatus": {
+"page": "https://www.gbif.org/occurrence/1230332204",
+"auteur": "M. Mwale",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Cheilio inermis": {
+"page": "https://www.gbif.org/occurrence/1230407045",
+"auteur": "Amanda Northrop",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Chlorurus sordidus": {
+"page": "https://www.gbif.org/occurrence/1230324335",
+"auteur": "M. Mwale",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Chromis dimidiata": {
+"page": "https://www.gbif.org/occurrence/1230382962",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Chromis viridis": {
+"page": "https://www.gbif.org/occurrence/1230384487",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Chrysiptera brownriggii": {
+"page": "https://www.gbif.org/occurrence/1230393062",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Chrysiptera glauca": {
+"page": "https://www.gbif.org/occurrence/1230401704",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Chrysiptera unimaculata": {
+"page": "https://www.gbif.org/occurrence/1230343147",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Coris aygula": {
+"page": "https://www.gbif.org/occurrence/5244046407",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Coris caudimacula": {
+"page": "https://www.gbif.org/occurrence/1230328711",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Coris cuvieri": {
+"page": "https://www.gbif.org/occurrence/1230329837",
+"auteur": "Andy Bentley",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Ctenochaetus striatus": {
+"page": "https://www.gbif.org/occurrence/1230398867",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Ctenochaetus truncatus": {
+"page": "https://www.gbif.org/occurrence/1230372582",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "KM",
+"licence": "CC BY 4.0"
+},
+"Dascyllus abudafur": {
+"page": "https://www.gbif.org/occurrence/1230431463",
+"fonds": "SAIAB",
+"pays": "MV",
+"licence": "CC BY 4.0",
+"espece": "Dascyllus aruanus"
+},
+"Epibulus insidiator": {
+"page": "https://www.gbif.org/occurrence/1230390313",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Epinephelus macrospilos": {
+"page": "https://www.gbif.org/occurrence/1230324065",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Epinephelus merra": {
+"page": "https://www.gbif.org/occurrence/1230391107",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Gnathodentex aureolineatus": {
+"page": "https://www.gbif.org/occurrence/1230398818",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Gomphosus caeruleus": {
+"page": "https://www.gbif.org/occurrence/1230364114",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "KM",
+"licence": "CC BY 4.0"
+},
+"Grammistes sexlineatus": {
+"page": "https://www.gbif.org/occurrence/1230328247",
+"auteur": "Amanda Northrop",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Halichoeres hortulanus": {
+"page": "https://www.gbif.org/occurrence/1230332931",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Halichoeres marginatus": {
+"page": "https://www.gbif.org/occurrence/1230329645",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Halichoeres scapularis": {
+"page": "https://www.gbif.org/occurrence/1230328907",
+"auteur": "Amanda Northrop",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Hemigymnus fasciatus": {
+"page": "https://www.gbif.org/occurrence/5244085773",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Heniochus monoceros": {
+"page": "https://www.gbif.org/occurrence/5244086293",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Monotaxis grandoculis": {
+"page": "https://www.gbif.org/occurrence/1230407712",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Mulloidichthys flavolineatus": {
+"page": "https://www.gbif.org/occurrence/1230399430",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Mulloidichthys vanicolensis": {
+"page": "https://www.gbif.org/occurrence/1230407193",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Myripristis berndti": {
+"page": "https://www.gbif.org/occurrence/1230343054",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Myripristis kuntee": {
+"page": "https://www.gbif.org/occurrence/1230349436",
+"auteur": "Alan D. Connell",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Myripristis murdjan": {
+"page": "https://www.gbif.org/occurrence/1230332170",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Naso elegans": {
+"page": "https://www.gbif.org/occurrence/1230331508",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Naso unicornis": {
+"page": "https://www.gbif.org/occurrence/1230403465",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Ostracion cubicus": {
+"page": "https://www.gbif.org/occurrence/5244049227",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Ostracion meleagris": {
+"page": "https://www.gbif.org/occurrence/1230379769",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Oxymonacanthus longirostris": {
+"page": "https://www.gbif.org/occurrence/1230405686",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Parupeneus barberinus": {
+"page": "https://www.gbif.org/occurrence/1230401429",
+"auteur": "Amanda Northrop",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Parupeneus forsskali": {
+"page": "https://www.gbif.org/occurrence/1055636727",
+"auteur": "Phil Hurst",
+"fonds": "NHMUK",
+"licence": "CC BY 4.0"
+},
+"Parupeneus macronemus": {
+"page": "https://www.gbif.org/occurrence/1230407842",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Parupeneus rubescens": {
+"page": "https://www.gbif.org/occurrence/1230398600",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Parupeneus trifasciatus": {
+"page": "https://www.gbif.org/occurrence/1230399407",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Pervagor janthinosoma": {
+"page": "https://www.gbif.org/occurrence/1230328923",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Plectroglyphidodon dickii": {
+"page": "https://www.gbif.org/occurrence/1230363906",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "KM",
+"licence": "CC BY 4.0"
+},
+"Plectroglyphidodon johnstonianus": {
+"page": "https://www.gbif.org/occurrence/5244045879",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Plectroglyphidodon lacrymatus": {
+"page": "https://www.gbif.org/occurrence/5244045867",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Pristiapogon kallopterus": {
+"page": "https://www.gbif.org/occurrence/1230333066",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Rhinecanthus aculeatus": {
+"page": "https://www.gbif.org/occurrence/5244085343",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Sargocentron diadema": {
+"page": "https://www.gbif.org/occurrence/1230431412",
+"fonds": "SAIAB",
+"pays": "MV",
+"licence": "CC BY 4.0"
+},
+"Sargocentron punctatissimum": {
+"page": "https://www.gbif.org/occurrence/1230333051",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Saurida gracilis": {
+"page": "https://www.gbif.org/occurrence/1230326218",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Scarus frenatus": {
+"page": "https://www.gbif.org/occurrence/1230405023",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Scarus ghobban": {
+"page": "https://www.gbif.org/occurrence/1230402098",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Scarus globiceps": {
+"page": "https://www.gbif.org/occurrence/5244085672",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Scarus scaber": {
+"page": "https://www.gbif.org/occurrence/1230332910",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Stegastes limbatus": {
+"page": "https://www.gbif.org/occurrence/1230401558",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Stegastes nigricans": {
+"page": "https://www.gbif.org/occurrence/5133905298",
+"auteur": "Jan Ebr & Ivana Ebrová",
+"fonds": "iNaturalist",
+"pays": "MV",
+"licence": "CC BY 4.0"
+},
+"Stegastes pelicieri": {
+"page": "https://www.gbif.org/occurrence/1230397966",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Stegastes punctatus": {
+"page": "https://www.gbif.org/occurrence/2611408859",
+"auteur": "Andrew Deacon",
+"fonds": "iNaturalist",
+"pays": "RE",
+"licence": "CC0 1.0"
+},
+"Stethojulis albovittata": {
+"page": "https://www.gbif.org/occurrence/1230404956",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Thalassoma amblycephalum": {
+"page": "https://www.gbif.org/occurrence/1230342328",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Thalassoma genivittatum": {
+"page": "https://www.gbif.org/occurrence/1230327486",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Thalassoma hardwicke": {
+"page": "https://www.gbif.org/occurrence/1230431446",
+"fonds": "SAIAB",
+"pays": "MV",
+"licence": "CC BY 4.0"
+},
+"Thalassoma lunare": {
+"page": "https://www.gbif.org/occurrence/1230332016",
+"auteur": "Amanda Northrop",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Thalassoma purpureum": {
+"page": "https://www.gbif.org/occurrence/1230342610",
+"auteur": "Robin E. Stobbs",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Variola louti": {
+"page": "https://www.gbif.org/occurrence/1230407951",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Zanclus cornutus": {
+"page": "https://www.gbif.org/occurrence/1230400288",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Zebrasoma scopas": {
+"page": "https://www.gbif.org/occurrence/1230391027",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Amanses scopas": {
+"page": "https://www.gbif.org/occurrence/5244080986",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Smithsonian",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Anampses caeruleopunctatus": {
+"page": "https://www.gbif.org/occurrence/1230390756",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Anampses lineatus": {
+"page": "https://www.gbif.org/occurrence/1230389095",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Arothron meleagris": {
+"page": "https://www.gbif.org/occurrence/1265261130",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Canthigaster amboinensis": {
+"page": "https://www.gbif.org/occurrence/1230379429",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Canthigaster janthinoptera": {
+"page": "https://www.gbif.org/occurrence/1230345118",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Canthigaster petersii": {
+"page": "https://www.gbif.org/occurrence/4524907020",
+"auteur": "Théo Porcheron-Georget",
+"fonds": "iNaturalist",
+"pays": "RE",
+"licence": "CC BY 4.0"
+},
+"Cephalopholis spiloparaea": {
+"page": "https://www.gbif.org/occurrence/1230361529",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "KM",
+"licence": "CC BY 4.0"
+},
+"Cirripectes castaneus": {
+"page": "https://www.gbif.org/occurrence/1230332269",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Epinephelus hexagonatus": {
+"page": "https://www.gbif.org/occurrence/1230384523",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Epinephelus spilotoceps": {
+"page": "https://www.gbif.org/occurrence/1230329534",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Epinephelus tauvina": {
+"page": "https://www.gbif.org/occurrence/1230402159",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Exallias brevis": {
+"page": "https://www.gbif.org/occurrence/1230325327",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Labroides dimidiatus": {
+"page": "https://www.gbif.org/occurrence/1230324981",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Neoniphon sammara": {
+"page": "https://www.gbif.org/occurrence/1230328251",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Novaculichthys taeniourus": {
+"page": "https://www.gbif.org/occurrence/1230407387",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Ostorhinchus cookii": {
+"page": "https://www.gbif.org/occurrence/1230431496",
+"fonds": "SAIAB",
+"pays": "MV",
+"licence": "CC BY 4.0"
+},
+"Paracirrhites arcatus": {
+"page": "https://www.gbif.org/occurrence/1230364414",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "KM",
+"licence": "CC BY 4.0"
+},
+"Paracirrhites forsteri": {
+"page": "https://www.gbif.org/occurrence/1230402470",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Parupeneus cyclostomus": {
+"page": "https://www.gbif.org/occurrence/1230405659",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Parupeneus pleurostigma": {
+"page": "https://www.gbif.org/occurrence/1230407827",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Plectroglyphidodon imparipennis": {
+"page": "https://www.gbif.org/occurrence/5244044038",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Plectroglyphidodon randalli": {
+"page": "https://www.gbif.org/occurrence/1265259830",
+"auteur": "John E. Randall",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Rhinecanthus rectangulus": {
+"page": "https://www.gbif.org/occurrence/1230392606",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Scorpaenopsis diabolus": {
+"page": "https://www.gbif.org/occurrence/1230389790",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Siganus sutor": {
+"page": "https://www.gbif.org/occurrence/1230407407",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Stegastes luteobrunneus": {
+"page": "https://www.gbif.org/occurrence/1230331820",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Thalassoma trilobatum": {
+"page": "https://www.gbif.org/occurrence/5244043457",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Zebrasoma desjardinii": {
+"page": "https://www.gbif.org/occurrence/1230327708",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Acanthurus blochii": {
+"page": "https://www.gbif.org/occurrence/1230400717",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Bodianus anthioides": {
+"page": "https://www.gbif.org/occurrence/1230433502",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Caranx sexfasciatus": {
+"page": "https://www.gbif.org/occurrence/1230407462",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Diodon hystrix": {
+"page": "https://www.gbif.org/occurrence/1230401343",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Halichoeres cosmetus": {
+"page": "https://www.gbif.org/occurrence/1230376272",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Pempheris oualensis": {
+"page": "https://www.gbif.org/occurrence/656971605",
+"auteur": "University of Kansas Biodiversity Institute",
+"fonds": "KU",
+"pays": "MP",
+"licence": "CC BY 4.0"
+},
+"Plectroglyphidodon phoenixensis": {
+"page": "https://www.gbif.org/occurrence/5244044034",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Priacanthus hamrur": {
+"page": "https://www.gbif.org/occurrence/1230402099",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Acanthurus tennentii": {
+"page": "https://www.gbif.org/occurrence/1230433295",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Arothron immaculatus": {
+"page": "https://www.gbif.org/occurrence/1230388844",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Asterropteryx semipunctata": {
+"page": "https://www.gbif.org/occurrence/1230390299",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Calotomus carolinus": {
+"page": "https://www.gbif.org/occurrence/1230391115",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Crenimugil crenilabis": {
+"page": "https://www.gbif.org/occurrence/1230326131",
+"auteur": "Andy Bentley",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Gerres longirostris": {
+"page": "https://www.gbif.org/occurrence/1230393069",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Gnatholepis anjerensis": {
+"page": "https://www.gbif.org/occurrence/1230330408",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Leptoscarus vaigiensis": {
+"page": "https://www.gbif.org/occurrence/1230408767",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Parupeneus ciliatus": {
+"page": "https://www.gbif.org/occurrence/1230401561",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Petroscirtes mitratus": {
+"page": "https://www.gbif.org/occurrence/1230325832",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Pomacentrus caeruleus": {
+"page": "https://www.gbif.org/occurrence/1230402669",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Siganus argenteus": {
+"page": "https://www.gbif.org/occurrence/1230397297",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Valenciennea sexguttata": {
+"page": "https://www.gbif.org/occurrence/1230403695",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Synanceia verrucosa": {
+"page": "https://www.gbif.org/occurrence/1230368137",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "TW",
+"licence": "CC BY 4.0"
+},
+"Pterois miles": {
+"page": "https://www.gbif.org/occurrence/1230328095",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Abudefduf septemfasciatus": {
+"page": "https://www.gbif.org/occurrence/5244085342",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Istigobius decoratus": {
+"page": "https://www.gbif.org/occurrence/1230399367",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Canthigaster bennetti": {
+"page": "https://www.gbif.org/occurrence/1230431447",
+"fonds": "SAIAB",
+"pays": "MV",
+"licence": "CC BY 4.0"
+},
+"Istiblennius edentulus": {
+"page": "https://www.gbif.org/occurrence/1230333263",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Synodus dermatogenys": {
+"page": "https://www.gbif.org/occurrence/1230399009",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Scarus psittacus": {
+"page": "https://www.gbif.org/occurrence/1230407926",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Acanthurus xanthopterus": {
+"page": "https://www.gbif.org/occurrence/1230403045",
+"fonds": "SAIAB",
+"licence": "CC BY 4.0"
+},
+"Acanthurus polyzona": {
+"page": "https://www.gbif.org/occurrence/1230390896",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Aulostomus chinensis": {
+"page": "https://www.gbif.org/occurrence/1230401029",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
+},
+"Corythoichthys schultzi": {
+"page": "https://www.gbif.org/occurrence/656955402",
+"auteur": "University of Kansas Biodiversity Institute",
+"fonds": "KU",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Fistularia commersonii": {
+"page": "https://www.gbif.org/occurrence/1230329333",
+"auteur": "M. Mwale",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Tylosurus crocodilus": {
+"page": "https://www.gbif.org/occurrence/5244064226",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Fistularia petimba": {
+"page": "https://www.gbif.org/occurrence/1230407944",
+"fonds": "SAIAB",
+"pays": "TZ",
+"licence": "CC BY 4.0"
+},
+"Echidna nebulosa": {
+"page": "https://www.gbif.org/occurrence/1230337755",
+"fonds": "SAIAB",
+"pays": "MZ",
+"licence": "CC BY 4.0"
+},
+"Gymnothorax meleagris": {
+"page": "https://www.gbif.org/occurrence/5244085372",
+"auteur": "Jeffrey T. Williams",
+"fonds": "Muséum National d'Histoire Naturelle",
+"pays": "PF",
+"licence": "CC BY 4.0"
+},
+"Gymnothorax undulatus": {
+"page": "https://www.gbif.org/occurrence/1230433512",
+"fonds": "SAIAB",
+"pays": "ZA",
+"licence": "CC BY 4.0"
+},
+"Gymnothorax griseus": {
+"page": "https://www.gbif.org/occurrence/1230402739",
+"auteur": "Andy Bentley",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Myrichthys maculosus": {
+"page": "https://www.gbif.org/occurrence/1230400323",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "SC",
+"licence": "CC BY 4.0"
+},
+"Plotosus lineatus": {
+"page": "https://www.gbif.org/occurrence/1230405588",
+"auteur": "P.C. Heemstra",
+"fonds": "SAIAB",
+"pays": "MU",
+"licence": "CC BY 4.0"
 }
 }
 }

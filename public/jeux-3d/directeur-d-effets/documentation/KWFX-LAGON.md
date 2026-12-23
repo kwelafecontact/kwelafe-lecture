@@ -68,7 +68,7 @@ Page : lieu « Le repas de plancton », boutons « Le courant apporte du plancto
 
 Régimes : `outils/lagon-blender/regimes.py` (101 mesurés dans des estomacs, hors de La Réunion ; 4 d'après une espèce sœur ; 57 d'après le genre ; 4 repères). Modèles : `nourriture.py`, puis `alleger.cjs nourriture.glb` et `joindre.cjs`, qui les range dans `habitants.glb`. Le plancton est dessiné environ deux fois plus gros que nature. Aucun relevé du plancton de ce lagon n'a été trouvé : sortes, quantités et rythmes sont des repères.
 
-Les proportions des silhouettes viennent de FishBase, dont la licence est non commerciale : voir `SOURCES-ET-LICENCES.md` avant toute vente.
+Les proportions des silhouettes ont été refaites le même jour sur des photos libres : voir « Les proportions, mesurées par nous ».
 
 ## Dans un jeu
 
@@ -92,7 +92,7 @@ Adresses utiles : `?sc=abri`, `?poisson=rhinecanthus-aculeatus`, `?qualite=0|1|2
 
 ## Refaire un modèle
 
-`robes_a.py`, `robes_b.py`, `robes_c.py` : les robes ; `gabarit.py` : les silhouettes par famille, d'après des mesures (FishBase) ; `poissons.py [lot]` ; `coraux.py`, `fond.py`, `habitants.py`, `cote.py`, `grains.py`. Puis, avec `KW_NPM=<node_modules>` : `node alleger.cjs`, `node lointain.cjs` (troisième niveau de détail des coraux) et `node ranger.cjs` (ordre des triangles, sans perte, 15 % de moins dans l'artefact). `fiches.txt` et `fiches.py` donnent `poissons.js`.
+`robes_a.py`, `robes_b.py`, `robes_c.py` : les robes ; `gabarit.py` : les silhouettes par famille, d'après `mesures.json` (nos relevés sur photos libres) ; `poissons.py [lot]` ; `coraux.py`, `fond.py`, `habitants.py`, `cote.py`, `grains.py`. Puis, avec `KW_NPM=<node_modules>` : `node alleger.cjs`, `node lointain.cjs` (troisième niveau de détail des coraux) et `node ranger.cjs` (ordre des triangles, sans perte, 15 % de moins dans l'artefact). `fiches.txt` et `fiches.py` donnent `poissons.js`.
 
 Règle apprise : contrôler que les faces regardent vers le dehors avant de calculer l'ombre des creux. Les roches étaient retournées, on ne le voyait pas dans Blender (il montre les deux côtés), seulement dans le navigateur. Le test le vérifie maintenant.
 
@@ -153,8 +153,21 @@ Mesure indépendante du module, sur les modèles, à la place où le poisson est
 
 Le calcul ne coûte pas plus qu'avant sous Node (5,3 ms par pas contre 5,0 pour 784 poissons), mais préparer les cartes prend environ trois secondes de calcul en tout au chargement ; rien n'est mesuré sur iPhone ni iPad. Restent : des contacts courts entre les branches, les nageoires, qui peuvent toucher, les capucins qui fouillent le sable et les murènes dans leur trou, exprès. `?contacts=0` revient à l'ancien évitement.
 
+## Les proportions, mesurées par nous (23 décembre 2026)
+
+Accord de KWélafé. Avant, la hauteur, la tête, l'œil et la place des nageoires venaient de FishBase, dont la licence interdit la vente. Chaque espèce est maintenant mesurée sur une photo de profil d'un vrai spécimen, publiée par GBIF : 165 photos en CC BY 4.0 et une en CC0, dont 143 du SAIAB (Afrique du Sud) et 16 du Muséum national d'histoire naturelle ; 60 poissons photographiés à Maurice, 27 aux Seychelles, 26 en Afrique du Sud. La page, l'auteur et la licence sont dans `outils/lagon-blender/mesures.json` et dans `references.json` (`photosMesurees`). Les photos ne sont pas copiées.
+
+- Écart médian avec les anciennes mesures, en part de la longueur du corps : hauteur 3 %, tête 2,5 %, œil 1 %, départ de la dorsale 2,6 %, de l'anale 3,1 %.
+- La silhouette de chaque modèle a été posée sur sa photo et comparée à l'œil ; les fronts et gorges des papillons, du cocher, de l'idole des Maures, des chirurgiens à voile et des coffres ont été suivis point par point.
+- Un seul poisson mesuré par espèce : un autre individu peut être un peu plus haut ou plus long. Les mesures sont prises à la main.
+- *Dascyllus abudafur* est mesuré sur sa sœur *D. aruanus* : aucune bonne photo libre de profil trouvée. *Canthigaster petersii*, *Stegastes punctatus*, *Stegastes nigricans* et *Plectroglyphidodon randalli* sont mesurés sur des photos prises sous l'eau, moins précises.
+- Repères : départ des nageoires des murènes et du porc-épic, seconde dorsale de l'athérine, longueur et forme des nageoires (par famille).
+
+Un test refuse toute photo mesurée dont la licence ne permet pas la vente.
+
 ## Sources
 
+- Proportions : photos de spécimens du SAIAB, du MNHN et d'autres collections, par GBIF, CC BY 4.0 et CC0.
 - Présence : INPN, ZNIEFF 04M000059, 04M000061, 04M000060, 04M000058 ; Letourneur et coll., *Cybium*, 2004 ; Liste rouge des poissons de La Réunion, 2022 ; iNaturalist.
 - Coraux : Naim, Tourrand, Faure et coll., *Atoll Research Bulletin* 596, 2013 ; Parc marin, cartographie des récifs (Office de l'eau, étude 1091) ; fiches habitats de la DEAL ; liste de la Réserve naturelle marine ; UICN France, Liste rouge des coraux, 2020 ; iNaturalist (photos regardées).
 - Milieu : Bouchon, 1978 (lumière) ; fiches ZNIEFF (profondeurs, herbier) ; CRPMEM de La Réunion ; Réserve naturelle marine.
