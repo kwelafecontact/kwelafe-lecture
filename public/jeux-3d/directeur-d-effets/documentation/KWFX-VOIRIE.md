@@ -123,15 +123,36 @@ Ceci est un tri de licences, pas un avis juridique ; les crédits IGN et Panoram
 Le tronc et les branches sont en niveau C : ils poussent dans Blender (`outils/voirie-blender/arbres.py`) jusqu'à de vrais points de feuillage. Le feuillage est posé sur les points du laser, teinté par l'orthophoto, et complété par-dessous, là où un laser d'avion ne voit presque rien. Neuf pieds tombaient sur une chaussée et ont été ramenés à son bord. Deux houppiers qui se touchent peuvent être un seul arbre. Les mâts de projecteurs et les parasols pris pour des cimes sont écartés.
 Fabrication, après `palmiers.py` : `houppiers.py`, `arbres.py` (relevé `barachois_arbres.py`), puis `outils/voirie-blender/palmiers.py` et `arbres.py` (`arbres.glb`, `rameaux.webp`, `.blend` gardés). Planches de reconnaissance : `extraction/planche_arbres.py`.
 
+## Lot 6 : fissures, potelets, mâts, clôtures, sols et façades cachées (23 décembre 2026)
+`KwFX_VOIRIE` 1.5 : `Z.hauteur(x, z)` donne le sol mesuré en tout point relevé, calque « Clôtures », `degradations` (fissures et rapiéçages). Relevés : photos Panoramax en Licence Ouverte 2.0 (regardées, jamais copiées), laser et orthophoto IGN.
+
+| Élément | Relevé | Seuil | Précision estimée | Verdict |
+|---|---|---|---|---|
+| Fissures et joints | 12 tracés, 25,8 m, et 2 rapiéçages | pas de seuil | ± 0,5 m en place | observé |
+| Tampons, regards, grilles | 26 | 1 m | ± 0,5 à 1 m | tenu en estimation |
+| Potelets | 34 | 1 m | 13 à ± 1 m, **21 à ± 1,5 m** | **pas tenu pour 21** |
+| Mâts et lampadaires des rues | 22 | 1 m | 16 à 1 m ou mieux, 5 de 1,5 à 2 m, 1 à 3 m | **pas tenu pour 6** |
+| Barrières | 39 | 1 m | ± 1 m | tenu en estimation |
+| Clôtures, portails, piliers | 13 pièces, 51,3 m | 1 m | ± 0,7 à 1 m | tenu en estimation |
+| Sols | 4 208 m² reconnus | pas de seuil | nature lue sur photo et intensité du laser | **2 214 m² sans nature** |
+| Façades cachées | 1 nouvelle (106E), 3 complétées : 37 en tout | 1 m | environ 1 m le long de la rue | en limite |
+
+« Estimation » : ces précisions viennent des écarts entre photos et de quelques points du laser. Aucun relevé de terrain ne les confirme.
+
+**Ce que le contrôle a trouvé.** Les objets ont été projetés sur des photos (`extraction/verif_objets.py`). Deux photos du carrefour de la rue de Nice étaient mal placées de 2 à 5 m, ce qui explique l'incertitude des potelets de cette rue : ils gardent leur place, avec ± 1,5 m écrit dans la fiche. Onze objets tombaient au bord d'une chaussée et ont été ramenés sur le trottoir, de 1,22 m au plus. Le « mât » du lot 1 devant la brasserie est en fait une lanterne double : corrigé.
+**Ce qui n'est pas dessiné, exprès.** Aucune fissure n'a été vue sur le boulevard de s = 260 à 625 m. Les avaloirs que le laser laisse deviner, les palissades de chantier et les objets sur lesquels les photos ne s'accordent pas restent dans « à relever ». Profils des grilles, tampons et lanternes : niveau C.
+Fabrication, sur la zone du lot 5 : `batiments.py`, `finitions.py` (relevé `barachois_finitions.py`), puis `outils/voirie-blender/facades.py`, `clotures.py` et `mobilier.py` (`.blend` gardés, `clotures.glb`).
+
 ## Ce qui manque pour dire « zone finie »
-- Places cachées par les arbres, places en long de la contre-allée et de la rue Juliette Dodu, lignes de l'avenue de la Victoire à l'ombre, sas vélos, mâts des rues, phases des feux ; les rues s'arrêtent au bout du relevé.
-- Sols non relevés (terrasses, jardins privés, parc au-delà des bords, avenue de la Victoire à l'ombre) : encore habillés par l'orthophoto, leur fiche dit « Sol non relevé ».
-- Potelets, croix de Lorraine, mobilier de la promenade, regards des trottoirs ; suite de la piste rue de Nice.
-- Fissures, rapiéçages, plaques d'égout relevés un par un ; usure des roues en niveau C.
-- Barrières côté ville, abri-bus côté ville, chaînes rouges et blanches, jardinières, canons, bancs.
-- Arbres : espèces à confirmer, pieds non vus par le laser pour la plupart.
-- Façades sur cour, rues de l'arrière et parties cachées par les arbres : murs unis, aucune ouverture dessinée. Clôtures, climatiseurs, enseignes : non placés.
-- La liste « à relever sur le terrain » est dans le fichier de zone et dans l'onglet Rapport.
+Ce qui se relève depuis des sources libres est fait. Le reste demande d'aller sur place ou d'autres photos :
+- Potelets et mâts à plus de 1 m près ; un mât gris de la rue Juliette Dodu, devant la longue maison, vu sur photo mais pas encore placé.
+- Pieds de 660 arbres et de 81 palmiers, espèces à confirmer par un botaniste.
+- Altitude de l'amorce de la rue Doret, bords face à l'orthophoto, bords plantés, 95 % des toits : seuils non tenus, écrits dans chaque lot.
+- 2 214 m² de sols : terrains privés, chantier, dessous des grands arbres.
+- Fissures sous les voitures garées et dans les rues sans photo libre ; avaloirs ; phases des feux ; sens de deux parkings ; places cachées par les arbres.
+- Façades sur cour et façades encore cachées : murs unis, aucune ouverture inventée.
+- Mobilier de la promenade : canons, bancs, jardinières.
+- La liste complète est dans le fichier de zone et dans l'onglet Rapport.
 
 ## Niveaux de confiance
 A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une norme ou à l'œil. Un objet B peut avoir des cotes C : sa fiche le dit. Le bouton « Niveau C » masque l'usure et les barrières.
@@ -155,4 +176,4 @@ A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une
 - Un grain fin calculé loin de l'origine fait des rayures avec le hachage habituel : prendre un hachage qui tient à 200 m.
 - `Z.trottoir(x, z)` dit sur quel trottoir ou quel bord planté on est.
 
-Tests : `tests/kwfx-voirie.test.cjs` (25), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
+Tests : `tests/kwfx-voirie.test.cjs` (33), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
