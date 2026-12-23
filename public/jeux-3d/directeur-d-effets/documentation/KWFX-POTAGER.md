@@ -15,16 +15,20 @@ C'est un labo, pas un jeu : ni score, ni récompense, ni minuteur, ni voix.
 | Légumes lontan (lot 2) | patole, antaque, voème, cambare, conflore, gingembre |
 | Petits arbres de la kour (lot 3) | citron galet, combava, goyavier, goyave, mouroungue, caloupilé |
 | Jardin de tous les jours (lot 4) | concombre péi, haricot kilomètre, pois carré, ail péi, thym péi, citronnelle |
+| Graines et brèdes (lot 5) | margoze lisse, pois sabre, haricot rouge, lentille, voandzou, arachide, brède lastron, moutarde |
+| Lisière et treille (lot 6) | hoffe, chou caraïbe, arrow-root, gingembre mangue, fraise des Hauts, barbadine, pitaya |
+| Verger de la kour (lot 7) | mandarine et tangor, zatte, corossol, cœur de bœuf, avocat, jaque, fruit à pain, longani |
+| Petits fruitiers (lot 8) | bibasse, tamarin, carambole, bilimbi, cerise à côtes, jamrosat, jamalac, zévi, prune malgache |
 
-Déjà vivantes ailleurs, donc pas refaites : letchi, vanille, géranium rosat, bananier, manguier, cocotier, badamier, palmiste, vacoa, canne, café. L'inventaire complet (`KwFX_POTAGER.INVENTAIRE`, affiché dans le labo) dit pour chaque nom s'il est ici, ailleurs ou à venir.
+Déjà vivantes ailleurs, donc pas refaites : letchi, vanille, géranium rosat, bananier, manguier, cocotier, badamier, palmiste, vacoa, canne, café. L'inventaire complet (`KwFX_POTAGER.INVENTAIRE`, affiché dans le labo) dit pour chaque nom s'il est ici ou ailleurs ; plus aucun n'attend.
 
 ## Fichiers
 
-- `jeux/paille-en-queue/lib/commun/kwelafe-fx-potager.js` : le module `KwFX_POTAGER` 1.3 (calcul pur, puis rendu three.js, WebGLRenderer). Option `potager` du Cœur, qui demande `plantes`.
-- `jeux/potager-labo/potager-fiches.js` : les 42 fiches, les sources, l'inventaire.
-- `jeux/potager-labo/modeles/potager-{treille,carre,bredes,kour,lontan,arbres,jardin}.glb` : les organes, en deux finesses.
+- `jeux/paille-en-queue/lib/commun/kwelafe-fx-potager.js` : le module `KwFX_POTAGER` 1.4 (calcul pur, puis rendu three.js, WebGLRenderer). Option `potager` du Cœur, qui demande `plantes`.
+- `jeux/potager-labo/potager-fiches.js` (42 plantes, sources, inventaire) puis `potager-fiches-2.js` (les 32 des lots 5 à 8) : les fiches, à charger dans cet ordre.
+- `jeux/potager-labo/modeles/potager-{treille,carre,bredes,kour,lontan,arbres,jardin,semis,lisiere,verger,fruitiers}.glb` : les organes, en deux finesses.
 - `jeux/potager-labo/index.html` et `labo.js` : le labo. `vignettes.jpg` : la planche des plantes. `references.json` : les photos regardées.
-- `outils/potager-blender/` : les scripts Blender (`base.py`, `treille.py`, `carre.py`, `bredes.py`, `kour.py`, `lontan.py`, `arbres.py`, `jardin.py`), les `.blend` gardés, `planche.cjs` (photographie des organes), `vignettes.cjs`.
+- `outils/potager-blender/` : les scripts Blender (`base.py`, `treille.py`, `carre.py`, `bredes.py`, `kour.py`, `lontan.py`, `arbres.py`, `jardin.py`, `semis.py`, `lisiere.py`, `verger.py`, `fruitiers.py`, avec leurs aides communes `fruits.py`), les `.blend` gardés, `planche.cjs` (photographie des organes), `vignettes.cjs`.
 - Directeur d'effets : labo « Potager péi », famille « Ateliers péi », section `#potager`, cadre `potagerCadre` gelé hors écran, `KwDirecteurPotager`.
 
 ## La vie d'une plante
@@ -66,15 +70,22 @@ Nouveau dans le lot 4 (1.3), le jardin de tous les jours :
 - les gousses pendent plus ou moins droit selon la plante (`grappe.ecart`) ; sur une grappe dressée, la fleur regarde dehors (`fleur.face`) ;
 - le pois carré attend les jours courts : semé de novembre à janvier, il fleurit à l'automne. C'est la durée de sa fiche qui le donne, le module ne calcule pas la longueur du jour.
 
+Nouveau dans les lots 5 à 8 (1.4) :
+
+- des graines qui mûrissent sous la terre (arachide, voandzou) et un tubercule mère qui se vide pendant que les autres grossissent (`racine.mere`), des racines qui partent en tous sens (`racine.epars`) ;
+- des fleurs et des fruits portés par le tronc et les grosses branches (`fleur.tronc` : jaque, bilimbi), une queue de fruit épaisse ou teintée (`fruit.tq`, `fruit.tc`) ;
+- une plante sans feuille, la pitaya : le labo le dit au lieu de chercher une feuille à montrer ;
+- chaque plante peut dire son étape avec ses mots (« Dépouillé de ses feuilles », « En régimes »…).
+
 ## Dans le labo
 
-Choisir une plante, faire pousser à la vitesse voulue, aller à un jour ou à une étape, ressemer (une autre graine donne une autre plante), récolter, arroser soi-même, pluie, altitude, mois du semis, vent, heure. Vues : la plante, la feuille, la fleur, le fruit (la caméra cherche l'angle où rien ne passe devant ; s'il n'y a pas de fleur ce jour-là, elle va au jour où il y en a une), sous la terre (le sol est coupé, les racines sont ramenées devant la coupe pour qu'on les voie), tout le potager (29 pieds, chacun à son âge). Pour un arbre, l'âge s'écrit en années et la vitesse compte dix fois plus. Pour le cambare, « La boule » montre les petites ignames qui mûrissent dans l'air : les feuilles s'écartent pour les laisser voir.
+Choisir une plante, faire pousser à la vitesse voulue, aller à un jour ou à une étape, ressemer (une autre graine donne une autre plante), récolter, arroser soi-même, pluie, altitude, mois du semis, vent, heure. Vues : la plante, la feuille, la fleur, le fruit (la caméra cherche l'angle où rien ne passe devant ; s'il n'y a pas de fleur ce jour-là, elle va au jour où il y en a une), sous la terre (le sol est coupé, les racines sont ramenées devant la coupe pour qu'on les voie), tout le potager (46 pieds, sans les arbres des lots 7 et 8, chacun à son âge). Pour un arbre, l'âge s'écrit en années et la vitesse compte dix fois plus. Pour le cambare, « La boule » montre les petites ignames qui mûrissent dans l'air : les feuilles s'écartent pour les laisser voir.
 
 Adresses : `?plante=tomate&jour=60`, `?vue=terre`, `?qualite=bas|moyen|haut|cine`, `?kaz=0`, `?chaine=0`, `?pause=1` (tests, avec `KwPotagerLabo.dessiner(dt)`).
 
 ## Modèles
 
-Les organes sont modelés dans Blender 5.3 d'après 626 photos regardées une à une sur iNaturalist, dont 189 prises à La Réunion. Aucune photo n'est copiée, ni comme image ni comme texture. Pour la pipangaille, la calebasse, le pois du Cap, la citrouille, le lalo, le chou de Chine et l'oignon, le patole et le gingembre, aucune photo de l'île n'a été trouvée : les modèles viennent de photos d'ailleurs. Les photos rangées sous « chou de Chine » montrent des choux voisins ; ses côtes blanches viennent des descriptions.
+Les organes sont modelés dans Blender 5.3 d'après des photos d'iNaturalist regardées une à une (1067 dans `references.json`, dont 317 prises à La Réunion). Aucune photo n'est copiée, ni comme image ni comme texture. Pour la pipangaille, la calebasse, le pois du Cap, la citrouille, le lalo, le chou de Chine et l'oignon, le patole et le gingembre, aucune photo de l'île n'a été trouvée : les modèles viennent de photos d'ailleurs. Les photos rangées sous « chou de Chine » montrent des choux voisins ; ses côtes blanches viennent des descriptions.
 
 ## Preuves
 
@@ -90,9 +101,10 @@ Sources de La Réunion : *Les légumes oubliés de l'île de La Réunion* (Chamb
 - Lot 2 : une source dit que le cambare n'est plus cultivé dans l'île, mais on l'y photographie encore ; le « gingembre mangue » des livres péi est un curcuma, une autre plante ; l'altitude et le mois de semis des six légumes lontan sont en partie à valider. Flora of China et PROTA lus par extraits pour ces six plantes.
 - Lot 3 : les mois de floraison du combava, de la goyave, du mouroungue et du caloupilé à La Réunion n'ont pas été trouvés ; ils viennent d'ailleurs ou sont des repères, la fiche le dit. Le nombre de fruits par arbre et la hauteur selon l'âge sont des repères. Le goyavier envahit la forêt : la fiche demande de le garder dans la kour.
 - Lot 4 : très peu de photos de ces six plantes viennent de l'île, et la forme exacte du concombre, des gousses et des têtes d'ail péi est à faire valider. La fiche du concombre s'appuie sur un semencier suisse qui vend un « concombre de La Réunion ». Les mois de semis du pois carré, du thym et de la citronnelle sont des repères. Plusieurs citronnelles poussent sur l'île ; le modèle montre *Cymbopogon citratus*.
+- Lots 5 à 8 : la mandarine et le tangor partagent un seul arbre. Les mois de fleurs et de fruits des arbres sont en partie des repères, comme leur nombre de fruits et leur hauteur selon l'âge : aucune mesure sur l'île n'a été trouvée pour tous. Les arbres sont montrés jeunes, à la taille d'un arbre de kour, pas à celle d'un vieux jaquier ou d'un vieux tamarin. Une partie des modèles vient de photos prises ailleurs ; `references.json` donne le pays de chaque photo.
 - Pas de maladie, d'insecte ni d'oiseau. Pas d'engrais au choix (un compost moyen est compté). Le vent ne casse rien.
 - Aucun jeu branché. La kaz du fond est celle du labo des kaz, les montagnes au loin sont inventées.
 
 ## Tests
 
-`node --test tests/kwfx-potager.test.cjs` (17), `tests/potager-labo-browser.cjs` (42 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
+`node --test tests/kwfx-potager.test.cjs` (19), `tests/potager-labo-browser.cjs` (74 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
