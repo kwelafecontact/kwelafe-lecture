@@ -39,7 +39,7 @@ Triangles mesurés pour un budget donné, à la distance d'ouverture du labo :
 | 3 500 | 3 628 | 3 520 | 3 436 |
 | 900 | 1 052 | 920 | 932 |
 
-À 900, l'arbre paraît clairsemé : c'est le travail de l'imposteur octaédrique, qui n'est pas fait.
+À 900, l'arbre paraît clairsemé : au loin, prendre la version légère (« Les arbres vus de loin », plus bas).
 
 ## Lot 2 : sept plantes de jardin (22 décembre 2026)
 
@@ -158,7 +158,7 @@ Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse un
 
 ## Ce qui manque ou n'est pas sûr
 
-- Imposteur octaédrique, organes fanés, fruit piqué et peau de letchi au sol : non faits.
+- Organes fanés, fruit piqué et peau de letchi au sol : non faits.
 - Silhouette : mesurée pour quatorze plantes (voir plus bas) ; pour les autres, pas assez de photos de la plante entière, bien séparée.
 - La thèse d'Evelyne Costes n'a pas pu être ouverte (page de contrôle de HAL) : seul son résumé a servi. La Flore des Mascareignes n'a pas été lue directement.
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
@@ -209,3 +209,55 @@ Deuxième passe, le même jour :
 `cime` (et `cimeAge: [début, fin]`) est une option de la vie : largeur de la couronne pour un mètre de haut, arrondie en dôme. Au bord, une pousse se redresse au lieu de s'écarter encore, et un rameau seul très loin de la couronne tombe. Sans elle, rien ne change.
 
 Reste à voir : badamier de quatre ans en flèche (26 %) et fanjan de deux et six ans étalé (24 et 42 %) : les photos montrent des plantes adultes, ces âges n'ont donc pas de vrai repère. Latanier : deux photos seulement. Le contour suivi à la main est une appréciation ; l'âge des plantes photographiées est inconnu.
+
+## Les arbres vus de loin (23 décembre 2026)
+
+Module `KwFX_PLANTES_LOIN` 1.0 (`kwelafe-fx-plantes-loin.js`, option `plantes-loin` du Cœur). La plante calculée est photographiée sous 64 angles, plus serrés vers l'horizon. On garde sa couleur, son relief, sa profondeur et la part de ciel que reçoit chaque feuille, jamais la lumière du soleil. Au loin, un arbre est fait de deux triangles qui mélangent les trois photos les plus proches de l'œil, corrigées par la profondeur, puis éclairées par le vrai soleil du moment. L'ombre au sol est la photo prise du côté du soleil, couchée par terre (deux triangles de plus, sol plat seulement).
+
+Dans le labo : « Vu de loin », boutons « Beaucoup de pieds » (la vraie plante au centre, 420 autour) et « Comparer ». `?loin=0` coupe. Pas pour la vanille ni pour les plantes perchées.
+
+Pour un jeu : `jeux/commun/arbres-loin/<espèce>` (vingt grandes plantes, 276 à 907 Ko chacune, 13 Mo en tout), fabriquées par `node outils/plantes-loin/cuire.cjs`. **Aucun jeu ne s'en sert encore.** Ces fichiers ne partent pas dans l'artefact du Directeur, où le labo prend ses photos lui-même.
+
+```js
+const C = await KwFX_PLANTES_LOIN.charger({ THREE, renderer, url: '../commun/arbres-loin/letchi' });
+const F = KwFX_PLANTES_LOIN.foret({ THREE, scene, cliche: C, ombreSol: true, pres: 20, places: [[x, y, z, taille, tour]] });
+F.maj(dt, camera, { soleil: [x, y, z], vent: 4 });   // à chaque image
+F.proches(camera.position, 3);                          // les plus proches : y montrer la vraie plante
+```
+
+Mesuré contre la vraie plante, même œil et même soleil, huit côtés et trois hauteurs de vue (`outils/plantes-blender/loin-mesure.cjs <dossier> --regler=1`, qui écrit aussi les réglages dans le module). « Relais » : distance à partir de laquelle la photo a autant de points que l'écran, avec des photos de 160 points. La netteté est le contraste entre points voisins, rapporté à celui de la vraie (1 = pareil).
+
+| Plante | Forme commune avec la vraie | Surface de feuillage | Netteté | Relais (écran de 900 points) |
+|---|---|---|---|---|
+| Letchi | 79 % | 99 % | 0,75 | 35 m |
+| Vacoa | 80 % | 100 % | 0,66 | 54 m |
+| Frangipanier blanc | 86 % | 99 % | 0,99 | 26 m |
+| Frangipanier rose | 86 % | 99 % | 1,00 | 26 m |
+| Frangipanier rouge | 86 % | 99 % | 0,98 | 26 m |
+| Hortensia | 81 % | 100 % | 0,84 | 17 m |
+| Oiseau de paradis | 73 % | 100 % | 1,23 | 26 m |
+| Rose edouard | 72 % | 100 % | 0,84 | 16 m |
+| Bougainvillier | 81 % | 100 % | 0,65 | 26 m |
+| Rose de porcelaine | 73 % | 99 % | 0,95 | 38 m |
+| Anthurium | 77 % | 99 % | 1,55 | 9 m |
+| Geranium rosat | 88 % | 99 % | 0,96 | 11 m |
+| Manguier | 88 % | 99 % | 0,86 | 45 m |
+| Flamboyant | 69 % | 101 % | 0,76 | 77 m |
+| Badamier | 64 % | 100 % | 0,82 | 69 m |
+| Filao | 80 % | 99 % | 1,01 | 102 m |
+| Tamarin des hauts | 68 % | 99 % | 0,86 | 71 m |
+| Tan rouge | 65 % | 100 % | 0,65 | 71 m |
+| Palmiste rouge | 62 % | 100 % | 0,73 | 49 m |
+| Latanier rouge | 67 % | 100 % | 1,22 | 47 m |
+| Cocotier | 60 % | 101 % | 0,68 | 98 m |
+| Fanjan | 74 % | 101 % | 1,03 | 38 m |
+| Fanjan male | 78 % | 100 % | 1,04 | 23 m |
+| Bananier | 83 % | 100 % | 0,90 | 56 m |
+| Canne a sucre | 61 % | 100 % | 0,77 | 46 m |
+| Choca vert | 72 % | 100 % | 0,95 | 29 m |
+
+- La surface et la couleur moyenne ont servi au réglage : leur bon accord ne prouve rien de plus. La forme commune, elle, n'a pas été réglée. Elle est basse pour les plantes fines (cocotier, canne, palmiste), où un décalage d'un point suffit à la faire tomber.
+- Le bleu du feuillage reste un peu en dessous pour les plantes luisantes (bananier, fanjans).
+- Corrigé en chemin, dans `KwFX_PLANTES_RENDU` : au-delà de 9 000 feuilles lointaines, les dernières disparaissaient sans prévenir. Le tamarin des Hauts, le tan rouge et le manguier perdaient leur feuillage du fond.
+- Coût non mesuré sur iPhone et iPad. Une photo occupe environ 11 Mo de mémoire graphique avec des vues de 128 points, 17 Mo avec 160.
+- Pas fait : niveau intermédiaire en triangles pour les moyennes distances, ombre au sol sur un terrain en pente, fondu entre la vraie plante et la photo.
