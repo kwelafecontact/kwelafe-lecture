@@ -2103,15 +2103,20 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
 </section>
 <section class="band" id="vehicules">
   <h2>Véhicules péi</h2>
-  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec un parc dessiné par Kwélafé : citadine, berline, SUV, pick-up, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers. On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec trente véhicules dessinés par Kwélafé : citadine, berline, SUV, 4 × 4, sportives, motos, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers. Les portières s’ouvrent, il y a du monde dedans, et tu peux tous les prendre et les conduire sur la route d’essai (<code>KwFX_CONDUITE</code> et <code>KwFX_OCCUPANTS</code>). On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b" type="button" data-vh="v:citadine">La citadine</button>
     <button class="b" type="button" data-vh="v:pickup">Le pick-up</button>
+    <button class="b" type="button" data-vh="v:supercar">La supercar</button>
+    <button class="b" type="button" data-vh="v:berline">La grande berline</button>
+    <button class="b" type="button" data-vh="v:raid">Le 4 × 4</button>
+    <button class="b" type="button" data-vh="v:moto-sport">La moto</button>
     <button class="b" type="button" data-vh="v:cachalot">Le cachalot</button>
     <button class="b" type="button" data-vh="v:kar">Le kar péi</button>
     <button class="b" type="button" data-vh="v:police">La police</button>
     <button class="b" type="button" data-vh="v:ambulance">L’ambulance</button>
     <button class="b" type="button" data-vh="v:fpt">Les pompiers</button>
+    <button class="b" type="button" data-vh="m:conduire">Conduire</button>
     <button class="b" type="button" data-vh="m:parc">Tout le parc</button>
     <button class="b" type="button" data-vh="m:piste">Piste d’essai</button>
     <button class="b" type="button" data-vh="m:barachois">Au Barachois</button>
@@ -2127,10 +2132,16 @@ const P = K.creer({ THREE, scene, modeles: M, qualite: 1 });
 const route = K.voie(points, true), C = K.circulation({ vitesse: 14 });
 C.remplir(route, K.tirer('ville', 20, { mois: 9 })).forEach(P.lier);   // qui roule ici, chacun à sa distance
 P.ajouter('fourgonnette', { x: 12, z: 4, cap: 1.57, couleur: 'lagon' });   // un véhicule garé
-C.pas(dt); P.maj(dt, camera); renderer.render(scene, camera);</pre>
+C.pas(dt); P.maj(dt, camera); renderer.render(scene, camera);
+// conduire (option « conduite ») et faire monter ou descendre les gens (option « occupants »)
+const v = KwFX_CONDUITE.voiture({ id: 'coupe', monde: { sol: (x, z, o) => { o.y = 0; o.nx = 0; o.ny = 1; o.nz = 0; o.mu = 1; o.freine = 0; o.mou = 0; return o; } }, aide: 0.7 });
+v.commande.gaz = 1; v.commande.volant = 0.3; v.pas(dt);
+const O = KwFX_OCCUPANTS.creer({ THREE, scene, gens: await KwFX_OCCUPANTS.charger({ GLTFLoader, base: '../vehicules-labo/modeles/' }), vehicules: P, sol: (x, z) => 0 });
+O.remplir(vehicule); O.sortir(vehicule, { de: [x, z] });   // le conducteur et ses passagers descendent et s'en vont</pre>
   <script>
   (function () {
     var fr = document.getElementById('vehiculesCadre'), et = document.getElementById('vhEtat'), bo = document.getElementById('vhOr'), bn = document.getElementById('vhNuit');
+    if (!fr) { var pad = document.querySelector('#vehicules .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
     function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVehiculesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
     function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); bo.classList.toggle('ok', e.or && e.mode === 'atelier'); bn.classList.toggle('ok', e.nuit > .5); document.querySelectorAll('#vehicules [data-vh]').forEach(function (b) { var k = b.dataset.vh.split(':'); b.classList.toggle('ok', k[0] === 'm' ? e.mode === k[1] : e.mode === 'atelier' && e.id === k[1]); }); et.textContent = e.vehicules + (e.vehicules > 1 ? ' véhicules' : ' véhicule') + (e.roule && e.mode !== 'atelier' && e.mode !== 'parc' ? ', ' + e.roule + ' en route' : ''); }
     function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire, dire); }
