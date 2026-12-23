@@ -11,7 +11,13 @@ type Prog = Record<number, number>; // id d'unité -> étoiles (0 à 3)
 
 const CLE = "kw-kreol-v3";
 /** Les icônes peintes des dix premières unités (planche ChatGPT du 22 déc. 2026). */
-const ICONES = ["salue", "kaz", "reveil", "famille", "kanet", "vanille", "main", "gramoun", "rouler", "panier"];
+// Icônes peintes des unités (null = emoji en attendant l'icône). Les unités « 2 » et « 3 » reprennent l'icône de leur thème.
+const SUITE = ["bulle", "cafe", null, "marche", "miroir", "famille", "meteo", "mains", "causer", "tambour"];
+const ICONES: (string | null)[] = [
+  "salue", "kaz", "reveil", "famille", "kanet", "vanille", "main", "gramoun", "rouler", "panier",
+  null, "kaz", "coeurs", "sentier", "cartable", "livre",
+  ...SUITE, ...SUITE, "bulle",
+];
 function lit(): Prog { try { return JSON.parse(localStorage.getItem(CLE) || "{}"); } catch { return {}; } }
 
 function melange<T>(t: T[]) { return [...t].sort(() => Math.random() - 0.5); }
