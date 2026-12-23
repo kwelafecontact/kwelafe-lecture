@@ -112,3 +112,23 @@ Six bêtes de plus, faites dans Blender par `outils/basse-cour-blender/sabots.py
 **La kour** gagne un bouquet de branches de mosa pendu à un poteau et une mare de boue. Les objets de `kour.glb` sont maintenant quantifiés : chacun porte son échelle dans son nœud, ne jamais écraser `scale` d'un objet lu dans ce fichier.
 
 Limites : seul le ti cabri tète à l'écran, le ti cochon non ; les cornes et les oreilles ne sont pas contrôlées contre le corps ; le cabri ne grimpe pas ; les cinq nouveaux sons sont des bruitages ElevenLabs, mesurés et pas écoutés ; coût non mesuré, non testé sur iPhone ni iPad.
+
+## Version 1.3 : ce qui se touche ne se traverse pas (23 décembre 2026)
+
+Suite de la demande de KWélafé sur les collisions (sol, objets, voisines, décor qui réagit).
+
+| Relevé dans la kour entière | Avant (24 bêtes) | Après (27 bêtes, cabris et cochon compris) |
+|---|---|---|
+| Doigts et pattes sous la terre, au pire | 98 mm | 16 mm le jour, 17 mm la nuit |
+| Dans une voisine le jour, au pire | 164 mm | 37 mm |
+| Pattes et corps dans le mobilier, au pire | 23 mm | 10 mm |
+
+Mesure : `node tests/contacts-basse-cour-browser.cjs 60`. « Avant » a été relevé sur 40 secondes de jour et 40 de nuit, « après » sur 60 et 60. Entre voisines il reste, après, 9 contacts de plus de 20 mm sur 8 100 bêtes relevées le jour et 2 la nuit (au pire 43 mm) : le temps que l'une s'écarte.
+
+- **Sol.** Le bout des doigts reste à plat pendant que le pied se déroule, et de loin comme de près ; la cheville d'une bête couchée se pose sur la terre et le genou prend la place qui reste. Le dindon et le canard penchent davantage la tête pour que les caroncules ne rentrent pas dans la terre. Ce qui dépasse encore (semelle du lapin, plumes de l'aile du dindon couché, jusqu'à 62 mm) est plié contre la terre au dessin : on ne le voit pas dessous.
+- **Voisines.** Corps, cou, tête, queue et ailes ouvertes sont des boules relevées sur la vraie peau, comparées dans l'espace. Une bête bousculée fait quelques pas et regarde qui arrive ; une bête couchée ne glisse pas. Avant de se coucher, de battre des ailes ou de faire la roue, chacune cherche une place libre. Un lapin ne passe pas sous une oie, un poussin passe sous une dinde.
+- **Cabri et cochon.** Même traitement : tête et corps contournent, une place assez grande est cherchée avant de se coucher, loin des barres du poulailler, et les sabots de la bête couchée restent sur la terre. Seul le bouquet de branches se laisse traverser : c'est du feuillage.
+- **Petits.** Sous leur mère, chacun a sa place le long du flanc, la tête dehors.
+- **Objets.** L'abri, l'échelle, les gaulettes, le nid, le billot et les bassines sont lus triangle par triangle (`KwFX_BASSE_COUR.contacts({ THREE, monde, objets })`, demande `KwFX_CONTACTS` chargé avant). En vol, la bête passe à côté. Sur une barre, chaque doigt se referme jusqu'au bois.
+- **Décor.** Les grains s'écartent sous la patte, l'eau fait des ronds sous le bec, la poussière se lève à l'atterrissage. La caméra reste hors des bêtes et du mobilier ; les planches se dessinent des deux côtés.
+- **Limites.** Contrôlé dans Chromium (rendu logiciel) seulement, coût non mesuré, non testé sur iPhone ni iPad. `?contacts=0` rend le mobilier d'avant (obstacles ronds). Les gestes du lapin viennent de Blender : ses semelles entrent de 16 à 18 mm avant d'être pliées au dessin. Les plumes des ailes peuvent encore s'effleurer.
