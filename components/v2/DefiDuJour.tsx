@@ -2,6 +2,7 @@
 // Le Défi du jour : trois petites missions, +5 letchis chacune, remises à zéro chaque jour (heure de La Réunion).
 import { useEffect, useState } from "react";
 import { gagneLetchis } from "./Jetons";
+import { synchroniserParcours } from "@/lib/v2/sync-parcours";
 
 const MISSIONS = [
   { id: "lire", texte: "Lire 5 minutes" },
@@ -14,7 +15,12 @@ function cleJour() { return "kw-defi-" + new Date(Date.now() + 4 * 3600 * 1000).
 export default function DefiDuJour() {
   const [faits, setFaits] = useState<string[]>([]);
   const [pret, setPret] = useState(false);
-  useEffect(() => { try { setFaits(JSON.parse(localStorage.getItem(cleJour()) || "[]")); } catch {} setPret(true); }, []);
+  useEffect(() => {
+    const lire = () => { try { setFaits(JSON.parse(localStorage.getItem(cleJour()) || "[]")); } catch {} };
+    lire(); setPret(true);
+    window.addEventListener("kw-parcours", lire);
+    return () => window.removeEventListener("kw-parcours", lire);
+  }, []);
   const faire = (id: string) => {
     if (faits.includes(id)) return;
     const suite = [...faits, id];

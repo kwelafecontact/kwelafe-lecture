@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { Etape } from "@/lib/v2/parcours-ile";
 import { gagneLetchis } from "./Jetons";
+import { synchroniserParcours } from "@/lib/v2/sync-parcours";
 
 const CLE = "kw-ile-v3";
 
@@ -14,6 +15,9 @@ export default function ParcoursIle({ etapes }: { etapes: Etape[] }) {
   useEffect(() => {
     try { const n = parseInt(localStorage.getItem(CLE) || "0", 10) || 0; setFranchies(n); setVue(Math.min(n, etapes.length - 1)); } catch {}
     setPret(true);
+    const maj = (e: Event) => { const n = (e as CustomEvent).detail?.ile; if (typeof n === "number") setFranchies((f) => Math.max(f, n)); };
+    window.addEventListener("kw-parcours", maj);
+    return () => window.removeEventListener("kw-parcours", maj);
   }, [etapes.length]);
   if (!pret) return null;
   const l = etapes[vue];

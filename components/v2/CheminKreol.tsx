@@ -3,6 +3,7 @@
 // La progression vit sur l'appareil (kw-kreol-v3) ; elle rejoindra le compte avec les bases serveur.
 import { useEffect, useMemo, useState } from "react";
 import { gagneLetchis } from "./Jetons";
+import { synchroniserParcours } from "@/lib/v2/sync-parcours";
 import PluieFete from "./PluieFete";
 
 export type UniteKreol = { id: number; titre: string; emoji: string; couleur: string; mots: { kr: string; fr: string; source: string }[] };
@@ -37,7 +38,12 @@ export default function CheminKreol({ unites }: { unites: UniteKreol[] }) {
   const [prog, setProg] = useState<Prog>({});
   const [pret, setPret] = useState(false);
   const [ouverte, setOuverte] = useState<UniteKreol | null>(null);
-  useEffect(() => { setProg(lit()); setPret(true); }, []);
+  useEffect(() => {
+    setProg(lit()); setPret(true);
+    const maj = () => setProg(lit());
+    window.addEventListener("kw-parcours", maj);
+    return () => window.removeEventListener("kw-parcours", maj);
+  }, []);
 
   const ici = useMemo(() => unites.find((u) => (prog[u.id] || 0) < 3)?.id, [unites, prog]);
   const etoiles = Object.values(prog).reduce((a, b) => a + b, 0);
@@ -48,6 +54,7 @@ export default function CheminKreol({ unites }: { unites: UniteKreol[] }) {
     const suite = { ...lit(), [u.id]: Math.min(3, (lit()[u.id] || 0) + 1) };
     try { localStorage.setItem(CLE, JSON.stringify(suite)); } catch {}
     setProg(suite);
+    void synchroniserParcours();
   };
 
   if (!pret) return null;
