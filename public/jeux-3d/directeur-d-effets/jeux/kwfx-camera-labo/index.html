@@ -151,7 +151,7 @@ async function chargerKaz() {
       else if ((m = /^anim_papillon_(\d+)$/.exec(n))) { const i = +m[1]; anims.push(t => { o.position.set(p0.x + Math.cos(t * 0.7 + i * 2) * 0.9, p0.y + Math.sin(t * 1.9 + i) * 0.2, p0.z + Math.sin(t * 0.7 + i * 2) * 0.9); o.rotation.y = r0.y - t * 0.7; }); } });
     g.name = 'kaz-blender'; kaz = g; sc.add(g); E.kaz = 'ok'; majSol(); ombresDePieds();
     /* les bêtes de la cour : la poule rousse de la Basse-cour, le paille-en-queue et les papillons de la réserve commune ; les deux premières poules marchent, la troisième picore */
-    if (window.KwFX_RESERVE) try { betes = await KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }).habiller(g, { poule: i => i < 2 ? 'trotte' : null }); E.betes = betes.betes.length; } catch (e) { console.warn('[labo caméra] réserve', e); }
+    if (window.KwFX_RESERVE) try { betes = await KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }).habiller(g, { fumee: false, poule: i => i < 2 ? 'trotte' : null }); E.betes = betes.betes.length; } catch (e) { console.warn('[labo caméra] réserve', e); }
   } catch (e) { kaz = null; E.kaz = 'absente'; console.warn('[labo caméra] kaz Blender indisponible', e); }
 }
 /* l'ombre de contact : les pattes des poules sont trop fines pour la carte d'ombres, et sans une tache sombre sous elles les poules ont l'air de flotter */

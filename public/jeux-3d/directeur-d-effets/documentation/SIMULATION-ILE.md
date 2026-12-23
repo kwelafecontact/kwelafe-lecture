@@ -272,6 +272,15 @@ Quand on descend voir un animal ou un nid d'oiseau dans `promenade.html`, le sol
 - `vie.js` : `V.coin` choisit dans la case un endroit qui ressemble au milieu de l'animal, pas trop en pente et loin d'une route ; les animaux dont le décor a des manguiers se visitent sous 700 m.
 - Vus d'ici, les cars, bateaux, phares et repères agrandis pour la carte sont cachés : ils ne sont pas à l'échelle.
 
-**Jamais de vrai sol pour une espèce au lieu secret** (tuit-tuit, pétrel de Barau, timize, lézard de Manapany, roussette noire…) : son décor reste inventé et la page le dit. La falaise, la côte, la rivière et la mer gardent aussi leur décor, dont la forme compte.
+**Jamais de vrai sol pour une espèce au lieu secret** (tuit-tuit, pétrel de Barau, timize, lézard de Manapany, roussette noire…) : son décor reste inventé et la page le dit. La côte sableuse et la mer gardent aussi leur décor.
 
 Limites : le relief a un point tous les 36 m, l'affichage un tous les 100 m environ, donc un petit ressaut n'y est pas ; les arbres du décor et leur place sont inventés ; l'étang du butor et de la poule d'eau est posé près des vrais étangs, pas dessiné d'après eux ; le grain fin du fond est coupé à moins de 400 m, où il faisait des points. Les nids d'insectes gardent leur socle de terre. Tests : `tests/vrai-sol.test.cjs`, `tests/vie-ile.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## La falaise et la rivière sur le vrai relief (23 décembre 2026, soir)
+- **Falaise** (hirondelle de Bourbon, salangane, paille-en-queue) : `falaisesCote()` de `jeux/bestiaire-reunion/vrai-sol.js` cherche sur le relief affiché les endroits où la mer est au pied et où la terre monte d'au moins 24 m en 70 m ; un lieu proche d'une route est écarté. Le décor est tourné vers le large, sa mer est au niveau zéro de la carte, les pans voisins suivent la ligne de la côte. Lieu calculé, pas un lieu de nid relevé.
+- **Rivière** (bichique, anguille, chevrette) : `surRiviere()` prend le point le plus proche d'un vrai cours d'eau (moins de 420 m d'altitude, loin d'une route) et tourne le bassin vers l'aval. Hors de l'eau, on voit la vallée et la forêt ; sous l'eau, rien ne change. Le bassin et sa cascade restent un décor : ils n'existent pas à cet endroit.
+- **La carte de texte** passe à droite sur un téléphone couché, et l'image se décale : l'animal reste visible.
+- `reliefAutour({ cap, base })` : `cap` tourne le décor, `base` donne l'altitude de son zéro ; sans ces options, rien ne change.
+- Un nid de paille-en-queue loin de la côte garde une falaise inventée, et la page le dit. La paroi de 17 m est celle de Blender : la vraie falaise du lieu peut être bien plus haute.
+- Près de l'animal, l'écume de la carte est effacée : à cette échelle elle faisait des nappes blanches.
+- Tests : `tests/vrai-sol.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
