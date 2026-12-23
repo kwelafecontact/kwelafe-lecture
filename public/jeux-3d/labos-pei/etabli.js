@@ -4,7 +4,7 @@
  * La fiche d'un atelier est un petit module : export default { id, modele, etapes, vues, pieces, questions, sources, monte(A) }.
  * Chaque fait porte sa preuve : « source » (un document réunionnais le dit ou le montre) ou « repère » (choix de l'atelier, à faire valider).
  * Les pièces lisent leur montage dans le modèle : et, fin, ord, dep, rd, sort, ec, geste, proto (voir outils/labos-blender/commun.py).
- * v1.1 : décor au choix (decor: 'varangue', 'hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud' ou 'cap'), sons continus (A.boucle), vues en coupe (coupe: [noms de pièces cachées]).
+ * v1.1 : décor au choix (decor: 'varangue', 'hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap' ou 'lagon'), sons continus (A.boucle), vues en coupe (coupe: [noms de pièces cachées]).
  * ?pause=1 fige la boucle (tests), ?et=3 ouvre une étape, ?p=0.5 un avancement, ?ecart=1 la vue écartée, ?chaine=0 le rendu simple, ?qualite=0|1|2. */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), L = window.Labo;
 const lisse = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -109,7 +109,7 @@ export async function ouvrir(D) { typo(D);
     return new Promise((ok, ko) => ld.parse(b, '', g => ok(g.scene), ko));
   }
   async function monter() {
-    const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
+    const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap', 'lagon'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
     const c = el('canvas'); c.id = 'c3'; $('scene').insertBefore(c, $('dit')); r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); const ql = qualite(); r.setPixelRatio(Math.min(devicePixelRatio || 1, ql >= 2 ? 2 : 1.5));
     sc = new T.Scene(); sc.background = new T.Color('#9fb4b4'); cam = new T.PerspectiveCamera(28, 1.5, .1, DEH ? 900 : 400); rayon = new T.Raycaster(); const ciel = new T.HemisphereLight('#dfe9ee', '#6b5138', 1.1), so = new T.DirectionalLight('#fff0d8', 2.6); so.position.set(-6, 10, 9); sc.add(ciel, so);
     ct = new OrbitControls(cam, $('scene')); ct.enableDamping = true; ct.dampingFactor = .09; ct.enablePan = false; ct.maxPolarAngle = Math.PI * .497; ct.minAzimuthAngle = -1.25; ct.maxAzimuthAngle = 1.25; ct.minDistance = D.proche || 3; ct.maxDistance = D.loin || 60;
