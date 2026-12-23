@@ -2,7 +2,7 @@
 
 Demande de KWélafé, 22 décembre 2026 : chaque oiseau sait faire son nid, a son habitat et son lieu de sommeil ; l'araignée tisse sa toile ; les animaux mangent, chassent et ont des prédateurs ; les oiseaux pondent et nourrissent leurs petits, pour que tout ce monde vive un jour seul sur l'île.
 
-Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.5, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
+Labo : `jeux/ecosysteme-labo/` (atelier du Directeur d'effets, pas un jeu : ni score, ni récompense, ni voix). Module : `jeux/paille-en-queue/lib/commun/kwelafe-fx-ecosysteme.js` (`KwFX_ECOSYSTEME` 1.8, option `ecosysteme` du Cœur). **Version non stable, mesurée dans Chromium (rendu logiciel) seulement, non testée sur iPhone ni iPad, coût non mesuré.**
 
 ## Ce qu'on voit
 
@@ -26,6 +26,16 @@ const V = E.vivre({ graine: 7, rats: 'proteges' }); V.jours(3650); V.bilan();
 ```
 
 Sans `foyer`, les oiseaux du Bestiaire vivent comme avant. Aucun jeu n'est branché.
+
+## Sous la terre : la fourmi de feu et le grillon (version 1.8, 23 décembre 2026)
+Deux nids creusés, vus en coupe « comme un gâteau », dans la vue « Les nids des insectes ».
+- **Fourmi de feu** (*Solenopsis geminata*) : la reine arrache ses ailes, creuse seule, s'enferme et élève ses premières filles ; puis la colonie ajoute des chambres et des puits, jusqu'à 32 chambres et 56 cm. Les fourmis circulent dans les galeries, sortent la terre, rapportent des graines. Boutons « La reine », « Les petits », « Un grenier », « L'entrée ».
+- **Grillon** (*Gryllus bimaculatus*) : le mâle creuse son abri, chante à la porte ; la femelle pique ses œufs dans la terre ; les petits sortent deux semaines après.
+- **Calcul** : `nidInsecte('fourmi-feu')` et `nidInsecte('grillon')`. `N.creux(x, y)` donne en tout point la profondeur creusée et le jour où elle l'a été : la coupe de Blender et le labo lisent la même fonction.
+- **Sources** : présence, milieux, nids et mottes de terre à l'entrée de la fourmi à La Réunion : Blard 2006 (thèse, Université de La Réunion). Taille de la colonie, profondeur et greniers : fiches de Nouvelle-Zélande, d'Australie, de Hawaï et d'Inde pour la même espèce. Forme en brochette et durée de l'œuf à l'adulte : mesurées sur une cousine (*S. invicta*). Largeur et longueur d'abri préférées du grillon : Okada 2011 ; durée des œufs selon la chaleur : étude d'élevage.
+- **Repères et calculs, à faire relire** : la forme exacte de la ville (aucun moulage publié d'un nid de cette espèce à La Réunion), le rythme de creusement, le nombre de graines et de petits par chambre, l'abri du grillon (il prend souvent un trou déjà fait), 46 œufs montrés sur bien davantage. On montre 240 fourmis au plus, la page dit combien il y en a.
+- **Pièces Blender** : `outils/ecosysteme-blender/nids_terre.py` (`blend/nids-terre.blend` gardé), `modeles/nids-terre.glb` (1,5 Mo), rendu dans `jeux/ecosysteme-labo/terre3d.js`. Fourmis regardées : spécimens de La Réunion et de Maurice (April Nobile, AntWeb, CC BY 4.0), jamais copiées. **Relancer `nids_terre.py` si `nidFourmi` ou `nidGrillon` changent.**
+- Pas de son : le chant du grillon s'écoute dans le Bestiaire des insectes. La fourmi de feu n'est pas encore dans le Bestiaire.
 
 ## Le nid de la guêpe maçonne (version 1.4, 23 décembre 2026)
 *Sceliphron fuscum*, d'après Edmond Bordage, qui l'a observée à La Réunion (1912, p. 68 à 70, et p. 34 à 40 pour la façon de bâtir de sa petite cousine *Pison*, qu'il dit identique). Vu dans le labo : dix urnes de boue de 22 sur 12 mm posées boulette par boulette (bourrelet à gauche, bourrelet à droite, la tête en bas), des araignées endormies rangées dedans, un œuf sur la dernière, un bouchon de deux boulettes, un manteau de terre par-dessus tout, puis les sorties. « Voir dedans » coupe le nid : araignées, larves, cocons bruns, nymphes.

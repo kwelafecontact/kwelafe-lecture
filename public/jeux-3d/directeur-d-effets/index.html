@@ -1302,9 +1302,10 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
 
 <section class="band" id="lagon">
   <h2>Le lagon de La Réunion : poissons, coraux et façon de nager</h2>
-  <p class="sous">Le module <code>KwFX_LAGON</code> fait vivre une coupe du lagon, de la plage à la barrière : herbier, sable et patates de corail, jardin d’Acropora, platier, grand abri. Les 166 poissons sont ceux des inventaires du lagon, pas ceux de toute l’île. Chacun nage comme sa famille : pectorales qui rament ou qui volent, dorsale et anale qui ondulent, coups de queue puis glisse, corps entier pour les murènes. Ils broutent en bande, défendent leur coin, se font nettoyer, s’enfuient, dorment. Modèles faits dans Blender, eau calculée par <code>KwFX_EAU_VIVE</code>. Le lagon est inventé et resserré. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_LAGON</code> fait vivre une coupe du lagon, de la plage à la barrière : herbier, sable et patates de corail, jardin d’Acropora, platier, grand abri. Les 166 poissons sont ceux des inventaires du lagon, pas ceux de toute l’île. Chacun nage comme sa famille : pectorales qui rament ou qui volent, dorsale et anale qui ondulent, coups de queue puis glisse, corps entier pour les murènes. Ils happent le plancton que le courant apporte, broutent, fouillent le sable, chassent à l’affût, défendent leur coin, se font nettoyer, s’enfuient, dorment. Modèles faits dans Blender, eau calculée par <code>KwFX_EAU_VIVE</code>. Le lagon est inventé et resserré. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-lg="jardin">Le jardin de corail</button>
+    <button class="b" type="button" data-lg="plancton">Le repas de plancton</button>
     <button class="b" type="button" data-lg="sable">Sable et patates</button>
     <button class="b" type="button" data-lg="herbier">L’herbier</button>
     <button class="b" type="button" data-lg="platier">Le platier</button>
@@ -1313,6 +1314,8 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
     <button class="b" type="button" data-lg="barriere">La barrière</button>
     <button class="b" type="button" data-lg="dessus">Au-dessus de l’eau</button>
     <button class="b" type="button" data-lg="nuit">La nuit</button>
+    <button class="b" type="button" id="lagonNourrir">Le courant apporte du plancton</button>
+    <button class="b" type="button" id="lagonMange">Suivre un poisson qui mange</button>
     <button class="b" type="button" id="lagonHasard">Un poisson au hasard</button>
     <button class="b" type="button" id="lagonPeur">Une ombre passe</button>
     <button class="b" type="button" id="lagonTemps">Arrêter le temps</button>
@@ -1328,6 +1331,7 @@ L.poissons(await (await fetch('modeles/poissons-chirurgiens.glb')).arrayBuffer()
 L.maj(dt); L.preparer(); renderer.render(scene, camera);
 L.reconnaitre(origine, direction);                            // ce qui est sous le doigt : poisson, corail ou habitant
 L.position(L.individu('acanthurus-triostegus'));              // pour le suivre ; L.effrayer(x, y, z, 1.5) ; L.heure(20)
+L.nourrir(x, y, z);                                           // une nappe de plancton arrive avec le courant ; L.mangeur(x, z) : qui vient de manger
 KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements d’une nage, sans image</pre>
   <script>
   (function () {
@@ -1341,6 +1345,8 @@ KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements 
       b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.lg); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); });
     });
     document.getElementById('lagonHasard').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bHasard').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
+    document.getElementById('lagonNourrir').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.nourrir(); dire(); });
+    document.getElementById('lagonMange').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } if (L.manger() >= 0) document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
     document.getElementById('lagonPeur').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.peur(); dire(); });
     bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var f = !L.etat().fige; L.figer(f); bt.textContent = f ? 'Relancer le temps' : 'Arrêter le temps'; bt.classList.toggle('ok', f); });
     window.KwDirecteurLagon = { labo: labo, dire: dire };
@@ -1464,6 +1470,43 @@ S.bilan(62);                               // lichen, fougères, arbres, humus, 
     document.querySelectorAll('#reverdir [data-rv]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.an(+b.dataset.rv); }); document.querySelectorAll('#reverdir [data-rv]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
     bo.addEventListener('click', function () { fais(function (L) { L.regler('oiseaux', !!bo.classList.contains('ok')); }); setTimeout(dire, 4000); }); bf.addEventListener('click', function () { fais(function (L) { L.regler('filaos', !bf.classList.contains('ok')); }); setTimeout(dire, 4000); }); bt.addEventListener('click', function () { fais(function (L) { L.jouer(!L.etat().joue); }); });
     window.KwDirecteurReverdir = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
+<section class="band" id="sousbois">
+  <h2>La forêt vue de l’intérieur</h2>
+  <p class="sous">Le module <code>KwFX_SOUSBOIS</code> plante trois forêts de l’île d’après des relevés au laser, puis fait passer la lumière à travers les feuilles, mètre cube par mètre cube. L’heure, le nuage et la hauteur changent ce qu’on voit. La température, l’heure du nuage et la place préférée des plantes perchées sont des repères à faire relire par un botaniste. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-sb="bas">La forêt des Bas</button>
+    <button class="b ok" type="button" data-sb="nuages">La forêt de nuages</button>
+    <button class="b" type="button" data-sb="tamarins">La forêt de tamarins</button>
+    <button class="b" type="button" data-sbv="ras">Au ras de la mousse</button>
+    <button class="b" type="button" data-sbv="couronne">Dans la couronne</button>
+    <button class="b" type="button" data-sbv="toit">Au-dessus de la forêt</button>
+    <button class="b" type="button" data-sbv="perchee">Une plante perchée</button>
+    <button class="b" type="button" id="sbJour">Faire passer la journée</button>
+    <span id="sbEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="sousboisCadre" data-src="jeux/sousbois-labo/index.html" title="Labo « La forêt vue de l’intérieur »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b120c"></iframe>
+  <p class="sous"><a href="jeux/sousbois-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-SOUSBOIS.md">Mode d’emploi et limites</a></p>
+  <pre id="sbCode">// kwelafe-fx-sousbois.js chargé (option « sousbois » du Cœur), jeu three.js
+const M = await KwFX_SOUSBOIS.charger({ THREE, base: '../sousbois-labo/modeles/' });
+const S = KwFX_SOUSBOIS.simuler({ foret: 'nuages', modeles: M });
+const V = KwFX_SOUSBOIS.creer({ THREE, renderer, scene, modeles: M, simulation: S, qualite: 1 });
+V.regler({ heure: 9.5, brume: 0.4 });
+V.rendre(camera, dt);                      // à chaque image, seul
+S.lire(S.ciel, x, y, z);                   // part de la lumière du ciel à cet endroit</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('sousboisCadre'), et = document.getElementById('sbEtat'), bj = document.getElementById('sbJour');
+    if (!fr) { var pad = document.querySelector('#sousbois .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwSousboisLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(), p = e.lumiere * 100; bj.textContent = e.jour ? 'Arrêter la journée' : 'Faire passer la journée'; bj.classList.toggle('ok', !!e.jour); document.querySelectorAll('#sousbois [data-sb]').forEach(function (x) { x.classList.toggle('ok', x.dataset.sb === e.foret); }); document.querySelectorAll('#sousbois [data-sbv]').forEach(function (x) { x.classList.toggle('ok', x.dataset.sbv === e.vue); });
+      et.textContent = 'À ' + e.h.toFixed(1).replace('.', ',') + ' m · ' + p.toFixed(p < 10 ? 1 : 0).replace('.', ',') + ' % de la lumière du ciel'; }
+    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } f(L); dire(); }
+    document.querySelectorAll('#sousbois [data-sb]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.foret(b.dataset.sb); }); }); }); document.querySelectorAll('#sousbois [data-sbv]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.vue(b.dataset.sbv); }); }); });
+    bj.addEventListener('click', function () { fais(function (L) { L.jouer(!L.etat().jour); }); }); window.KwDirecteurSousbois = { labo: labo, dire: dire };
   })();
   </script>
 </section>
@@ -1921,6 +1964,10 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
     <button class="b" data-p3="fp:fleur-jaune">Fleur jaune</button><button class="b" data-p3="fp:ambaville">Ambaville</button><button class="b" data-p3="fp:mahot-rouge">Mahot rouge</button><button class="b" data-p3="fp:petit-tamarin">Petit tamarin des Hauts</button><button class="b" data-p3="fp:petit-rempart">Petit bois de rempart</button><button class="b" data-p3="fp:losto-cafe">Losto café</button><button class="b" data-p3="fp:calanthe">Calanthe</button><button class="b" data-p3="fp:longose-jaune">Longose jaune</button>
     <button class="b" data-p3="fp:bois-corail">Bois de corail</button><button class="b" data-p3="fp:laurent-martin">Bois de Laurent Martin</button><button class="b" data-p3="fp:quinquina-pays">Quinquina pays</button><button class="b" data-p3="fp:mahot-blanc">Mahot blanc</button><button class="b" data-p3="fp:petit-mahot">Petit mahot</button><button class="b" data-p3="fp:joli-coeur">Joli cœur</button><button class="b" data-p3="fp:change-ecorce">Change écorce</button>
   </div>
+  <p class="sous" style="margin:8px 0 4px"><b>Arbres de la forêt sèche</b> : beaucoup changent de feuille en grandissant. Règle « Vie » sur jeune plant, touche « Voir la feuille », puis recommence sur l'arbre adulte.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" data-p3="fp:benjoin">Benjoin</button><button class="b" data-p3="fp:senteur-blanc">Bois de senteur blanc</button><button class="b" data-p3="fp:bois-puant">Bois puant</button><button class="b" data-p3="fp:bois-judas">Bois de judas</button><button class="b" data-p3="fp:bois-arnette">Bois d'arnette</button><button class="b" data-p3="fp:olive-noir">Bois d'olive noir</button><button class="b" data-p3="fp:bois-rouge">Bois rouge</button>
+  </div>
   <p class="sous" style="margin:8px 0 4px"><b>Orchidées et fougères de la forêt</b> : perchées sur leur branche moussue ou cachées à l'ombre. Elles sont petites : touche « Voir la fleur » ou « Voir les spores ».</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b" data-p3="fp:cynorkis">Cynorkis pourpre</button><button class="b" data-p3="fp:angrec-strie">Angrec strié</button><button class="b" data-p3="fp:beclardie">Béclardie</button><button class="b" data-p3="fp:ti-carambole">Ti carambole</button><button class="b" data-p3="fp:fougere-tamtam">Fougère tam-tam</button><button class="b" data-p3="fp:langue-de-boeuf">Langue de bœuf</button><button class="b" data-p3="fp:fougere-mariee">Fougère mariée</button>
@@ -1969,7 +2016,7 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
 </section>
 <section class="band" id="vie">
   <h2>La chaîne de la vie</h2>
-  <p class="sous">Un couple bâtit son nid brin par brin, pond, se relaie pour couver, nourrit ses petits et les voit partir. La guêpe jaune, l’abeille, la mouche charbon et la chipèque pardon bâtissent, loge par loge. La bibe tisse sa toile. Touche un vivant : tu vois ce qu’il mange et ce qui le mange. Et un coin de forêt vit seul pendant dix ans.</p>
+  <p class="sous">Un couple bâtit son nid brin par brin, pond, se relaie pour couver, nourrit ses petits et les voit partir. La guêpe jaune, l’abeille, la mouche charbon et la chipèque pardon bâtissent, loge par loge. Sous la terre, la fourmi de feu creuse sa ville et le grillon son abri. La bibe tisse sa toile. Touche un vivant : tu vois ce qu’il mange et ce qui le mange. Et un coin de forêt vit seul pendant dix ans.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-vi="nid">Le nid et les petits</button><button class="b" type="button" data-vi="insectes">Les nids des insectes</button><button class="b" type="button" data-vi="gite">Les gîtes</button><button class="b" type="button" data-vi="toile">La toile de la bibe</button><button class="b" type="button" data-vi="chasse">La chasse</button><button class="b" type="button" data-vi="qui">Qui mange qui</button><button class="b" type="button" data-vi="vivre">La forêt vit seule</button>
   </div>
@@ -2004,6 +2051,45 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
     function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVoirieLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
     document.querySelectorAll('#voirie .pad button').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; et.textContent = 'La route se prépare…'; return; } et.textContent = ''; if (b.dataset.vo) L.vue(b.dataset.vo); else if (b.dataset.voT) L.meteo(b.dataset.voT); else L.heure(+b.dataset.voH); }); });
     window.KwDirecteurVoirie = { labo: labo };
+  })();
+  </script>
+</section>
+<section class="band" id="vehicules">
+  <h2>Véhicules péi</h2>
+  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec un parc dessiné par Kwélafé : citadine, berline, SUV, pick-up, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers. On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-vh="v:citadine">La citadine</button>
+    <button class="b" type="button" data-vh="v:pickup">Le pick-up</button>
+    <button class="b" type="button" data-vh="v:cachalot">Le cachalot</button>
+    <button class="b" type="button" data-vh="v:kar">Le kar péi</button>
+    <button class="b" type="button" data-vh="v:police">La police</button>
+    <button class="b" type="button" data-vh="v:ambulance">L’ambulance</button>
+    <button class="b" type="button" data-vh="v:fpt">Les pompiers</button>
+    <button class="b" type="button" data-vh="m:parc">Tout le parc</button>
+    <button class="b" type="button" data-vh="m:piste">Piste d’essai</button>
+    <button class="b" type="button" data-vh="m:barachois">Au Barachois</button>
+    <button class="b" type="button" id="vhOr">Coupes d’or</button>
+    <button class="b" type="button" id="vhNuit">La nuit</button>
+    <span id="vhEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="vehiculesCadre" data-src="jeux/vehicules-labo/index.html" title="Labo « Véhicules péi »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1016"></iframe>
+  <p class="sous"><a href="jeux/vehicules-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-VEHICULES.md">Mode d’emploi et limites</a></p>
+  <pre id="vhCode">// cotes.js puis kwelafe-fx-vehicules.js chargés (option « vehicules » du Cœur), jeu three.js
+const K = KwFX_VEHICULES, M = await K.charger({ THREE, GLTFLoader, base: '../vehicules-labo/modeles/' });
+const P = K.creer({ THREE, scene, modeles: M, qualite: 1 });
+const route = K.voie(points, true), C = K.circulation({ vitesse: 14 });
+C.remplir(route, K.tirer('ville', 20, { mois: 9 })).forEach(P.lier);   // qui roule ici, chacun à sa distance
+P.ajouter('fourgonnette', { x: 12, z: 4, cap: 1.57, couleur: 'lagon' });   // un véhicule garé
+C.pas(dt); P.maj(dt, camera); renderer.render(scene, camera);</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('vehiculesCadre'), et = document.getElementById('vhEtat'), bo = document.getElementById('vhOr'), bn = document.getElementById('vhNuit');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVehiculesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); bo.classList.toggle('ok', e.or && e.mode === 'atelier'); bn.classList.toggle('ok', e.nuit > .5); document.querySelectorAll('#vehicules [data-vh]').forEach(function (b) { var k = b.dataset.vh.split(':'); b.classList.toggle('ok', k[0] === 'm' ? e.mode === k[1] : e.mode === 'atelier' && e.id === k[1]); }); et.textContent = e.vehicules + (e.vehicules > 1 ? ' véhicules' : ' véhicule') + (e.roule && e.mode !== 'atelier' && e.mode !== 'parc' ? ', ' + e.roule + ' en route' : ''); }
+    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire, dire); }
+    document.querySelectorAll('#vehicules [data-vh]').forEach(function (b) { b.addEventListener('click', function () { var k = b.dataset.vh.split(':'); fais(function (L) { if (k[0] === 'm') return L.mode(k[1]); return L.etat().mode === 'atelier' ? L.ouvrir(k[1]) : (L.ouvrir(k[1]), L.mode('atelier')); }); }); });
+    bo.addEventListener('click', function () { fais(function (L) { var e = L.etat(); if (e.mode !== 'atelier') return Promise.resolve(L.mode('atelier')).then(function () { L.coupes(true); }); L.coupes(!e.or); }); }); bn.addEventListener('click', function () { fais(function (L) { L.heure(L.etat().nuit > .5 ? 9.5 : 20.5); }); });
+    window.KwDirecteurVehicules = { labo: labo, dire: dire };
   })();
   </script>
 </section>
@@ -2353,6 +2439,31 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
   <iframe id="mayotteCadre" data-src="jeux/carte-3d-mayotte/index.html" title="Carte 3D de Mayotte" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d3157"></iframe>
   <p class="sous"><a href="jeux/carte-3d-mayotte/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MAYOTTE.md">Sources et limites</a></p>
 </section>
+
+<section class="band" id="madagascar">
+  <h2>Madagascar en 3D</h2>
+  <p class="sous">La grande île voisine avec son vrai relief, ses fleuves, ses routes, ses régions et ses villes, et l’archipel de Nosy Be en détail. Glisse pour tourner autour, pince pour zoomer, touche un nom pour lire sa fiche. Vu de loin le relief est accentué, et la carte le dit ; de tout près il est réel.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-mg="ile">L’île entière</button>
+    <button class="b" type="button" data-mg="nosybe">Nosy Be</button>
+    <button class="b" type="button" data-mg="nord">Le Grand Nord</button>
+    <button class="b" type="button" data-mg="hauts">Les hautes terres</button>
+    <button class="b" type="button" data-mg="baobabs">Allée des Baobabs</button>
+    <button class="b" type="button" data-mg="est">La forêt de l’Est</button>
+    <button class="b" type="button" data-mg="sud">Le Sud sec</button>
+  </div>
+  <iframe id="madagascarCadre" data-src="jeux/carte-3d-madagascar/index.html" title="Carte 3D de Madagascar" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a2340"></iframe>
+  <p class="sous"><a href="jeux/carte-3d-madagascar/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MADAGASCAR.md">Sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('madagascarCadre');
+    if (!fr) { var pad = document.querySelector('#madagascar .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, la carte a sa propre page */
+    function labo() { try { return (fr.contentWindow && fr.contentWindow.KwMadagascar) || null; } catch (e) { return null; } }
+    document.querySelectorAll('#madagascar [data-mg]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; return; } L.vue(b.dataset.mg); document.querySelectorAll('#madagascar [data-mg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
+    window.KwDirecteurMadagascar = { labo: labo };
+  })();
+  </script>
+</section>
 <section class="band" id="ileSimu">
   <h2>Simulation de l’île</h2>
   <p class="sous">Des jours qui ont vraiment eu lieu, rejoués heure par heure sur le vrai relief : le cyclone suit sa trajectoire officielle, la lave descend jusqu’à la route, la grande houle frappe la côte. Vent, pluie, rivières, routes, courant et vagues sont calculés, puis mis à côté des mesures, y compris quand le calcul se trompe. C’est un outil pour comprendre, pas un jeu ni une prévision.</p>
@@ -2373,6 +2484,7 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
     <button class="b" type="button" id="simuJouer">Lecture</button>
     <button class="b" type="button" data-si-p="jeux/simulation-ile/promenade.html?vie=1">Vie sauvage sur l’île</button>
     <button class="b" type="button" data-si-p="jeux/simulation-ile/promenade.html?vie=1&amp;oiseau=merle&amp;nids=1">Les nids sur l’île</button>
+    <button class="b" type="button" data-si-p="jeux/simulation-ile/promenade.html?vie=1&amp;insecte=fourmi-feu">Les nids des insectes sur l’île</button>
     <span id="simuEtat" class="note" aria-live="polite"></span>
   </div>
   <iframe id="ileSimuCadre" data-src="jeux/simulation-ile/index.html" title="Simulation de l’île" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
@@ -14017,7 +14129,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre', 'sousboisCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

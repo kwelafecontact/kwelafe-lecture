@@ -247,3 +247,17 @@ Dans la case « Vie sauvage », huit oiseaux montrent leurs nids : tec-tec, zoiz
 - Lien direct : `promenade.html?vie=1&oiseau=merle&nids=1` (boutons « Vie sauvage sur l'île » et « Les nids sur l'île » du Directeur, onglet Simulation de l'île).
 - Au passage : le panneau du haut se replie, la carte de texte de la loupe passe en bas de l'écran, et la nuit n'est plus assombrie deux fois.
 - Le nid du butor peut être masqué en partie par un roseau : tourner autour avec le doigt. Vitesse non mesurée, non testé sur iPhone/iPad.
+
+
+## Les nids des insectes sur l'île (23 décembre 2026)
+
+Dans la case « Vie sauvage » de `promenade.html`, une partie « Les nids des insectes » : guêpe jaune, guêpe maçonne, abeille, mouche charbon, chipèque pardon, fourmi de feu, grillon. Un médaillon par nid, avec la photo du vrai modèle à l'étape où il en est ; on touche un nid, on descend le voir, le temps y passe et les insectes travaillent.
+
+- `vie.js` : `NIDS_PETITS` (milieu, saison, durée) et `V.nidsInsecte(id)`, calcul pur. Une place est tirée du milieu favorable et ne bouge plus ; elle est vide si le milieu a trop souffert (cyclone, lave).
+- `nids-insectes-ile.js` : médaillons, carte, lumière à l'heure de la Simulation. Le nid est celui du labo « La chaîne de la vie » (`insectes3d.js`, `terre3d.js`), sans copie ; l'île est dessinée derrière.
+- `../ecosysteme-labo/insectes-dire.js` : le récit et le rythme des nids, communs au labo et à la Simulation.
+- Adresse directe : `promenade.html?vie=1&insecte=fourmi-feu`.
+
+Ce qui vient des sources : la guêpe maçonne sous les varangues, l'abeille dans les remparts, la fourmi de feu au soleil et surtout dans l'Est, la saison de la guêpe jaune. Repères : les altitudes, le nombre de nids, la durée des grandes colonies. Aucun lieu n'est un vrai nid relevé, et l'écran le dit.
+
+Limites : la terre, la roche ou la branche ouverte est un décor posé devant l'île, pas creusé dans le relief de la carte ; le chant du grillon n'est pas joué ici. Test : `tests/simulation-nids-insectes-browser.py`, `tests/vie-ile.test.cjs`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.

@@ -11,7 +11,7 @@ const CADRE = { hortensia: { feuille: .15, fleur: .42 }, 'oiseau-de-paradis': { 
 const FR = [{ n: 'Bouture', j: 2 }, { n: 'Racines', j: 75 }, { n: 'Première fourche', a: 1, m: 4 }, { n: 'En fleurs', a: 6, m: 3, defaut: 1 }, { n: 'Sans feuilles', a: 6, m: 9 }, { n: 'Reprise', a: 7, m: 11 }, { n: 'Vieil arbre', a: 19, m: 3 }];
 const ETAPES = {
   letchi: [{ n: 'Marcotte', j: 2 }, { n: 'Racines', j: 60 }, { n: 'Jeune arbre', a: 3, m: 10 }, { n: 'En fleurs', a: 8, m: 8 }, { n: 'Fruits verts', a: 8, m: 11 }, { n: 'Letchis mûrs', j: 2967, defaut: 1 }, { n: 'Après la récolte', a: 9, m: 4 }, { n: 'Vieil arbre', j: 6982 }],
-  vacoa: [{ n: 'Graine', j: 40 }, { n: 'Racines', j: 160 }, { n: 'Rosette', a: 2, m: 3 }, { n: 'Racines échasses', a: 6, m: 3 }, { n: 'Première fourche', a: 9, m: 6 }, { n: 'Avec ses pinpins', a: 15, m: 5, defaut: 1 }, { n: 'Vieil arbre', a: 19, m: 5 }],
+  vacoa: [{ n: 'Graine', j: 40 }, { n: 'Racines', j: 160 }, { n: 'Rosette', a: 2, m: 3 }, { n: 'Racines échasses', a: 5, m: 3 }, { n: 'Première fourche', a: 7, m: 6 }, { n: 'Avec ses pinpins', a: 15, m: 5, defaut: 1 }, { n: 'Vieil arbre', a: 19, m: 5 }],
   'frangipanier-blanc': FR, 'frangipanier-rose': FR, 'frangipanier-rouge': FR,
   vanille: [{ n: 'Bouture', j: 2 }, { n: 'Racines', j: 60 }, { n: 'Elle grimpe', j: 130 }, { n: 'En haut', a: 1, m: 4 }, { n: 'En fleurs', a: 3, m: 11 }, { n: 'Gousses vertes', a: 3, m: 4, defaut: 1 }, { n: 'Gousses mûres', a: 3, m: 7 }],
   hortensia: [{ n: 'Bouture', j: 2 }, { n: 'Racines', j: 45 }, { n: 'Première tige', j: 190 }, { n: 'Boutons verts', a: 4, m: 11 }, { n: 'En fleurs', a: 4, m: 12, defaut: 1 }, { n: 'Fleurs fanées', a: 4, m: 3 }, { n: 'Saison fraîche', a: 4, m: 7 }, { n: 'Vieux pied', a: 12, m: 12 }],
