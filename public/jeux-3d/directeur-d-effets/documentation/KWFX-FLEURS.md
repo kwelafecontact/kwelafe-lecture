@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.6, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 7 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.8, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 8 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -98,6 +98,19 @@ Benjoin, bois de senteur blanc, bois puant, bois de judas, bois d'arnette (bois 
 
 L'âge est une étape de vie de 0 à 1 (graine, plantule, jeune plant, premières fleurs, grande, adulte), pas un nombre d'années : aucune durée de croissance n'a été trouvée dans les sources.
 
+## Lot 8 : sept arbres et arbustes à belles fleurs (23 décembre 2026)
+
+Takamaka (*Calophyllum tacamahaca*), bois jaune (*Ochrosia borbonica*), bois de pomme rouge (*Syzygium cymosum*), bois de sable (*Indigofera ammoxylum*), mahot tantan (*Dombeya acutangula* subsp. *acutangula*), bois de rempart (*Agarista salicifolia*), bois de chenille (*Volkameria heterophylla*). Vérifié avant : aucun ne vivait déjà dans `KwFX_PLANTES`, `flore3d` ou le potager.
+
+**Quatre sont protégées** (bois jaune, bois de sable, mahot tantan, bois de chenille) : leur fiche demande de ne rien cueillir et ne donne aucun lieu. **Le bois de rempart est très toxique**, sa fiche le dit.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-8.glb` (3,6 Mo), organes `outils/fleurs-blender/organes8.py` (`.blend` gardé), même commande que les autres lots.
+- Nouveau, `c.tronc: [rayon, chances]` : l'arbre fleurit aussi sur son vieux bois, à même l'écorce (bois de pomme rouge).
+- `c.trois: 1` : toutes les feuilles en couronne de trois (bois jaune).
+- Une grappe qui pend a son bout en bas : pour que ses clochettes regardent le sol, elles sont tournées vers le bout de la grappe (bois de rempart).
+- Rien ne se traverse (`KwFX_CONTACTS`) : sur quatre âges et sept plantes, 30 781 croisements avant le démêlage, 388 après, surtout sur le mahot tantan.
+- Le mahot tantan est blanc ou rose selon la graine. Trois plantes changent de feuille en grandissant : bois de sable, mahot tantan, bois de chenille.
+
 ## Usage dans un jeu three.js (WebGLRenderer)
 
 ```js
@@ -150,6 +163,12 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Velours blanc : 1 à 3 m selon Cadet, 1 m au plus selon Randopitons.
 - Branle vert : le vieil arbre couvert de mousse de la forêt n'est pas montré, seulement l'arbuste.
 
+- Lot 8. Mois de floraison à La Réunion : prouvés (Parc national) pour le takamaka, le bois jaune, le bois de pomme rouge, le bois de sable et le bois de rempart ; non trouvés pour le mahot tantan et le bois de chenille, tirés de photos datées et affichés « à confirmer ».
+- Takamaka : fruit de 40 sur 20 mm selon Mascarin, plus rond sur les photos ; le modèle est entre les deux (37 sur 25 mm).
+- Bois de pomme rouge : Mascarin met un point d'interrogation sur la disposition des feuilles ; le modèle les pose par deux.
+- Bois de sable : la forme étroite de la feuille de jeunesse vient d'une photo et d'une étude d'Adansonia lue en extrait, ses tailles sont des repères.
+- Mahot tantan : une seule couleur de fleur par pied reste à confirmer ; la sous-espèce de Maurice (*rosea*) n'est pas celle qui est montrée.
+
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
@@ -160,7 +179,7 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 
 ## Suite, toujours d'après la page de Randopitons
 
-Les lots 1 à 7 sont faits. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères, et d'autres arbres de la forêt sèche (mahot tantan, bois de sable, latanier rouge déjà vivant dans `KwFX_PLANTES`) : choisir la suite avec KWélafé, et vérifier d'abord qu'une plante n'existe pas déjà dans `KwFX_PLANTES` ou le potager.
+Les lots 1 à 8 sont faits. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères, et d'autres arbres de la forêt sèche (bois de quivi, bois maigre, bois de lait ; latanier rouge déjà vivant dans `KwFX_PLANTES`) : choisir la suite avec KWélafé, et vérifier d'abord qu'une plante n'existe pas déjà dans `KwFX_PLANTES` ou le potager.
 
 ## Version 1.7 : contacts (23 décembre 2026)
 
@@ -184,5 +203,5 @@ Mesure (`node tests/contacts-fleurs.cjs - avant`, puis `apres`) : cinquante plan
 ## Tests
 
 - `node --test tests/kwfx-fleurs.test.cjs` : 39 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les cinquante plantes (`--lot 7` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
 - `node tests/contacts-fleurs.cjs [plantes|-] [avant|apres]` : ce qui se traverse, mesuré sur les vrais organes.
+- `node tests/plante3d-fleurs-browser.cjs` : les cinquante-sept plantes (`--lot 8` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.

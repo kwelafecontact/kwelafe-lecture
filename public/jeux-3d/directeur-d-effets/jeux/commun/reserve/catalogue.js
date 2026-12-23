@@ -193,7 +193,11 @@
     "citronnelle": {"nom":"Citronnelle","genre":"plante","labo":"Potager péi","fichier":"plante-citronnelle.glb","haut":0.832,"rayon":0.608,"tri":[2903,1093]},
     "safran": {"nom":"Safran péi (curcuma)","genre":"plante","labo":"Potager péi","fichier":"plante-safran.glb","haut":0.663,"rayon":0.407,"tri":[1663,591]},
     "goyavier": {"nom":"Goyavier","genre":"plante","labo":"Potager péi","fichier":"plante-goyavier.glb","haut":1.885,"rayon":0.752,"tri":[6342,1982]},
-    "bibasse": {"nom":"Bibassier","genre":"plante","labo":"Potager péi","fichier":"plante-bibasse.glb","haut":1.681,"rayon":0.703,"tri":[3200,1800]}
+    "bibasse": {"nom":"Bibassier","genre":"plante","labo":"Potager péi","fichier":"plante-bibasse.glb","haut":1.681,"rayon":0.703,"tri":[3200,1800]},
+    "theier": {"nom":"Théier taillé","genre":"plante","labo":"Réserve","fichier":"plante-theier.glb","haut":1.023,"rayon":0.804,"tri":[13016,1920]},
+    "vigne": {"nom":"Vigne palissée","genre":"plante","labo":"Réserve","fichier":"plante-vigne.glb","haut":1.669,"rayon":0.858,"tri":[5696,1828]},
+    "cacaoyer": {"nom":"Cacaoyer","genre":"plante","labo":"Réserve","fichier":"plante-cacaoyer.glb","haut":2.698,"rayon":2.095,"tri":[10090,2444]},
+    "ylang": {"nom":"Ylang-ylang étêté","genre":"plante","labo":"Réserve","fichier":"plante-ylang.glb","haut":3.479,"rayon":1.894,"tri":[13662,4080]}
   },
   loin: {"fichier":"plantes-loin.webp","vues":8,"hauteurs":[0.1,0.85],"taille":[832,2080],"plantes":{"cocotier":{"rang":0,"haut":14.446,"rayon":5.34,"cote":14.837,"clair":1.2,"nom":"Cocotier"},"filao":{"rang":1,"haut":12.391,"rayon":4.41,"cote":12.741,"clair":1.25,"nom":"Filao"},"tan-rouge":{"rang":2,"haut":7.846,"rayon":3.76,"cote":8.105,"clair":1.6,"nom":"Tan rouge"},"petit-mahot":{"rang":3,"haut":8.088,"rayon":3.161,"cote":8.352,"clair":0.5,"nom":"Petit mahot"},"fanjan":{"rang":4,"haut":5.8,"rayon":2.28,"cote":6.018,"clair":1,"nom":"Fanjan"},"tamarin-des-hauts":{"rang":5,"haut":9.725,"rayon":5.846,"cote":12.283,"clair":0.8,"nom":"Tamarin des Hauts"},"branle-vert":{"rang":6,"haut":1.965,"rayon":0.857,"cote":2.106,"clair":1,"nom":"Branle vert"},"canne-a-sucre":{"rang":7,"haut":4.632,"rayon":1.281,"cote":4.827,"clair":1,"nom":"Canne à sucre"},"latanier-rouge":{"rang":8,"haut":4.784,"rayon":2.347,"cote":4.982,"clair":1.2,"nom":"Latanier rouge"},"flamboyant":{"rang":9,"haut":6.644,"rayon":4.349,"cote":9.138,"clair":0.8,"nom":"Flamboyant"}}},
   sources: {
