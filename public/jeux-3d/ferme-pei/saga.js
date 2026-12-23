@@ -170,7 +170,7 @@ export function creerSaga(A) {
     let prend = besoin; if (id === 'puits') prend = Math.min(besoin, e.puits.n); if (id === 'citerne') prend = Math.min(besoin, e.citerne.n);
     if (prend <= 0) { A.toast(id === 'puits' ? 'Le puits est presque à sec. Il se remplit doucement, surtout avec la pluie.' : 'La citerne est vide. Elle se remplit sous la pluie.'); return; }
     if (id === 'puits') e.puits.n -= prend; if (id === 'citerne') e.citerne.n -= prend; e.seaux += prend;
-    A.son('bertel', 0.5, 0.9); const ec = A.ecran(b.x, b.y - 40); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.4 }); A.flotte(b.x, b.y - 90, '+' + prend + ' 💧', '#bfe8ff');
+    A.son('bertel', 0.5, 0.9); const ec = A.ecran(b.x, b.y, 40); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.4 }); A.flotte(b.x, b.y, '+' + prend + ' 💧', '#bfe8ff', 90);
     A.toast(`${def.nom} : tu remplis ${prend} seau${prend > 1 ? 'x' : ''} (${e.seaux}/${capSeaux()}).${id === 'puits' ? ' Reste ' + e.puits.n + ' dans le puits.' : ''}`, 2200); A.majPuces();
   }
   g.ouvrirEau = () => {
@@ -190,10 +190,10 @@ export function creerSaga(A) {
   const rendement = (p, i) => { const cu = CULTURES[p.c]; let n = cu.rend || 2; if (p.fum) n += 1; if (p.c === 'kann' && zoneParcelle(i) === 'littoral') n += 1; if (p.fane) n = Math.max(1, n - 1); return n + Agri.bonus(p) + Env.bonusPollinisation(S(),p,A.parcPos(i)); };
   function defricher(i, p, pos, ec, balayage) {
     const s = S(), o = outil(); p.zerbaz = false; p.vide = A.now(); s.stats.fauche++; const gain = o.foin;
-    if (A.place(gain)) A.ajouter('foin', gain); A.flotte(pos.x, pos.y - 24, '+' + gain + ' foin', '#e8f0a0');
+    if (A.place(gain)) A.ajouter('foin', gain); A.flotte(pos.x, pos.y, '+' + gain + ' foin', '#e8f0a0', 24);
     A.son('cueille2', 0.35, 1.3 + R(0, 0.3), 500, 700); A.FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.45 });
     if (o.id === 'debroussailleuse') for (const j of [i - 1, i + 1]) { const q = s.parcelles[j]; if (q && q.zerbaz && Math.floor(j / 12) === Math.floor(i / 12) && Math.floor((j % 12) / 4) === Math.floor((i % 12) / 4)) { q.zerbaz = false; q.vide = A.now(); s.stats.fauche++; } }
-    if (!balayage) A.bulle(pos.x, pos.y - 50, 'Défriché ! Tu peux semer.', 1500); return 3;
+    if (!balayage) A.bulle(pos.x, pos.y, 'Défriché ! Tu peux semer.', 1500, 50); return 3;
   }
   g.toucherParcelle = (i, balayage) => {
     const s = S(), d = A.drag(), pos = A.parcPos(i), ec = A.ecran(pos.x, pos.y), graine = A.graine();
@@ -213,7 +213,7 @@ export function creerSaga(A) {
       const n = rendement(p, i);
       if (!A.place(n)) { if (!d || !d.plein) { A.toast('Le grenier est plein ! Vends ou livre pour faire de la place.'); if (d) d.plein = true; } return 0; }
       const id = p.c; Env.enregistrerPollinisation(s,Env.bonusPollinisation(s,p,pos)); Agri.recolter(p, id); p.c = null; p.vide = A.now(); p.fum = 0; p.fane = false; p.mal = 0; p.paille = 0; A.ajouter(id, n); s.session.recoltes++; s.stats.recoltes++;
-      A.gagnerXP(CULTURES[id].xp); A.flotte(pos.x, pos.y - 30, '+' + n, '#fff');
+      A.gagnerXP(CULTURES[id].xp); A.flotte(pos.x, pos.y, '+' + n, '#fff', 30);
       A.voler(A.D.icone(id, 40), ec, A.centre(A.$('pastGrenier')), Math.min(3, n), () => A.pulse(A.$('pastGrenier')));
       A.son(d && d.recolte % 2 ? 'cueille2' : 'cueille', 0.5, 1 + Math.min(0.5, (d ? d.recolte : 0) * 0.07), 500, 800);
       A.EV('bonne', { x: ec.x, y: ec.y, points: n, couleur: CULTURES[id].couleur }); A.ACTION('recolte', { ...ec, couleur: CULTURES[id].couleur });
@@ -239,11 +239,11 @@ export function creerSaga(A) {
   function agirParcelle(i, a) {
     const s = S(), p = s.parcelles[i], pos = A.parcPos(i), ec = A.ecran(pos.x, pos.y), cu = CULTURES[p.c];
     if (a === 'compost' && Env.composter(s,p)) { A.majHud(); A.majCommandes(); A.majGraines(); A.FX('feuilles',{...ec,intensite:0.4}); A.sauver(); }
-    if (a === 'pollen' && Agri.polliniser(p,A.prog(p))) { A.FX('etincelles', { ...ec, intensite: 0.4 }); A.flotte(pos.x,pos.y-40,'Pollinisé','#c8f0a0'); }
-    if (a === 'eau') { if (s.eau.seaux < 1) return; s.eau.seaux--; s.stats.eauPortee++; p.arrose = A.now(); if (p.fane) p.fane = false; else if (A.prog(p) < 1) p.t0 -= cu.temps * 1000 * EAU.arrosage; A.son('arrosoir', 0.5, 1); A.ACTION('eau', ec); A.flotte(pos.x, pos.y - 40, '💧', '#bfe8ff'); A.majPuces(); }
-    if (a === 'fum') { if (A.avoir('fumier') < 1 || p.fum) return; A.retirer('fumier', 1); p.fum = 1; Agri.nourrir(p); A.son('bertel', 0.4, 0.8); A.flotte(pos.x, pos.y - 40, 'Engrais !', '#e8d0a0'); }
-    if (a === 'paille') { if (A.avoir('foin') < 1 || p.paille > A.now()) return; A.retirer('foin', 1); p.paille = A.now() + 12 * 60000; A.son('van', 0.4, 1.3); A.flotte(pos.x, pos.y - 40, 'Paillé', '#f0e090'); }
-    if (a === 'soin') { if (!p.mal) return; if (s.coins < 10) { A.toast('Il faut 10 pièces.'); return; } s.coins -= 10; p.mal = 0; A.majHud(); A.son('parfait', 0.4, 1.2); A.flotte(pos.x, pos.y - 40, 'Soigné', '#c8f0a0'); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.4 }); }
+    if (a === 'pollen' && Agri.polliniser(p,A.prog(p))) { A.FX('etincelles', { ...ec, intensite: 0.4 }); A.flotte(pos.x, pos.y, 'Pollinisé', '#c8f0a0', 40); }
+    if (a === 'eau') { if (s.eau.seaux < 1) return; s.eau.seaux--; s.stats.eauPortee++; p.arrose = A.now(); if (p.fane) p.fane = false; else if (A.prog(p) < 1) p.t0 -= cu.temps * 1000 * EAU.arrosage; A.son('arrosoir', 0.5, 1); A.ACTION('eau', ec); A.flotte(pos.x, pos.y, '💧', '#bfe8ff', 40); A.majPuces(); }
+    if (a === 'fum') { if (A.avoir('fumier') < 1 || p.fum) return; A.retirer('fumier', 1); p.fum = 1; Agri.nourrir(p); A.son('bertel', 0.4, 0.8); A.flotte(pos.x, pos.y, 'Engrais !', '#e8d0a0', 40); }
+    if (a === 'paille') { if (A.avoir('foin') < 1 || p.paille > A.now()) return; A.retirer('foin', 1); p.paille = A.now() + 12 * 60000; A.son('van', 0.4, 1.3); A.flotte(pos.x, pos.y, 'Paillé', '#f0e090', 40); }
+    if (a === 'soin') { if (!p.mal) return; if (s.coins < 10) { A.toast('Il faut 10 pièces.'); return; } s.coins -= 10; p.mal = 0; A.majHud(); A.son('parfait', 0.4, 1.2); A.flotte(pos.x, pos.y, 'Soigné', '#c8f0a0', 40); A.FX('etincelles', { x: ec.x, y: ec.y, intensite: 0.4 }); }
   }
   // dessin du sol d'une parcelle ; renvoie true quand il n'y a rien à planter dessus
   g.sousParcelle = (i, p, pos, t) => {
@@ -271,9 +271,9 @@ export function creerSaga(A) {
   }
   const hauteur = h => { const t = S().herbe[h.k]; if (!t) return 1; return B((A.now() - t) / (HERBE_REPOUSSE * 1000), 0, 1); };
   function couperHerbe(h) {
-    const s = S(); if (hauteur(h) < 0.7) { A.bulle(h.x, h.y - 40, 'Elle repousse…', 1200); return; }
+    const s = S(); if (hauteur(h) < 0.7) { A.bulle(h.x, h.y, 'Elle repousse…', 1200, 40); return; }
     const o = outil(), ec = A.ecran(h.x, h.y); s.herbe[h.k] = A.now(); s.stats.fauche++; A.son('cueille2', 0.3, 1.4, 500, 700); A.FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.5 });
-    let gain = o.foin; if (A.place(gain)) { A.ajouter('foin', gain); A.flotte(h.x, h.y - 30, '+' + gain + ' foin', '#e8f0a0'); A.voler(A.D.icone('foin', 40), ec, A.centre(A.$('pastGrenier')), 1, () => A.pulse(A.$('pastGrenier'))); } else A.toast('Le grenier est plein !');
+    let gain = o.foin; if (A.place(gain)) { A.ajouter('foin', gain); A.flotte(h.x, h.y, '+' + gain + ' foin', '#e8f0a0', 30); A.voler(A.D.icone('foin', 40), ec, A.centre(A.$('pastGrenier')), 1, () => A.pulse(A.$('pastGrenier'))); } else A.toast('Le grenier est plein !');
     if (o.id === 'debroussailleuse') for (const q of herbes) if (q !== h && Math.hypot(q.x - h.x, q.y - h.y) < 140 && hauteur(q) >= 0.7) { s.herbe[q.k] = A.now(); s.stats.fauche++; if (A.place(1)) A.ajouter('foin', 1); }
   }
 
@@ -281,22 +281,22 @@ export function creerSaga(A) {
   const grandeur = a => { const e = ESSENCES[a.e]; return a.etat === 'pousse' && e ? B((A.now() - a.t0) / (e.temps * 1000), 0, 1) : 0; };
   function toucherArbre(i) {
     const s = S(), a = s.foret[i]; if (s.niv < ZONES.foret.niv) { A.toast(`${ZONES.foret.nom} : niveau ${ZONES.foret.niv}`); return; }
-    const pos = posArbre(i), ec = A.ecran(pos.x, pos.y - 40);
+    const pos = posArbre(i), ec = A.ecran(pos.x, pos.y, 40);
     if (a.etat === 'souche') { ouvrirReplanter(i); return; }
     const e = ESSENCES[a.e], gr = grandeur(a);
-    if (gr < 1) { A.bulle(pos.x, pos.y - 150, `<b>${e.nom}</b><br>pousse encore ${A.reste((1 - gr) * e.temps * 1000)}<br><small>${e.note}</small>`, 2800); return; }
+    if (gr < 1) { A.bulle(pos.x, pos.y, `<b>${e.nom}</b><br>pousse encore ${A.reste((1 - gr) * e.temps * 1000)}<br><small>${e.note}</small>`, 2800, 150); return; }
     if (s.foret.filter(x => x.etat === 'souche').length >= SOUCHES_MAX) { A.toast(`Replante d'abord : ${SOUCHES_MAX} souches, c'est le maximum. On coupe un arbre, on en replante un.`, 3200); return; }
     if (!A.place(e.qte)) { A.toast('Le grenier est plein !'); return; }
     a.etat = 'souche'; a.e = a.e; A.ajouter(e.bois, e.qte); A.gagnerXP(Math.max(2, e.qte * 2)); A.son('cueille', 0.5, 0.8, 300, 500); A.FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.9 }); A.FX('poussiere', { x: ec.x, y: ec.y + 50, intensite: 0.5 });
-    A.flotte(pos.x, pos.y - 100, '+' + e.qte + ' bois', '#fff'); A.voler(A.D.icone(e.bois, 40), ec, A.centre(A.$('pastGrenier')), Math.min(3, e.qte), () => A.pulse(A.$('pastGrenier')));
-    A.bulle(pos.x, pos.y - 90, 'Coupé. Pense à replanter !', 1800);
+    A.flotte(pos.x, pos.y, '+' + e.qte + ' bois', '#fff', 100); A.voler(A.D.icone(e.bois, 40), ec, A.centre(A.$('pastGrenier')), Math.min(3, e.qte), () => A.pulse(A.$('pastGrenier')));
+    A.bulle(pos.x, pos.y, 'Coupé. Pense à replanter !', 1800, 90);
   }
   function ouvrirReplanter(i) {
     const s = S(); let h = `<h2>Replanter</h2><p class="sous">Une souche attend. Planter un nouvel arbre coûte quelques pièces. Les arbres lents sont les plus précieux.</p>`;
     for (const id of ORDRE_ESSENCES) { const e = ESSENCES[id], ok = s.niv >= e.niv; h += `<div class="recette"><div class="sort"><span class="emo">🌳</span><span>${e.nom}<br><small>${A.reste(e.temps * 1000)} · ${e.qte} bois · ${e.note}</small></span></div><button class="bouton petit vert" data-e="${id}" ${ok && s.coins >= e.replant ? '' : 'disabled'}>${e.replant} <span class="pi"></span></button></div>`; }
     A.panneau(h); A.$('panneau').querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
       const e = ESSENCES[b.dataset.e]; if (s.coins < e.replant) return; s.coins -= e.replant; s.foret[i] = { e: b.dataset.e, etat: 'pousse', t0: A.now() }; s.stats.coupes++; A.majHud(); A.fermerPanneau();
-      const pos = posArbre(i), ec = A.ecran(pos.x, pos.y); A.son('bertel', 0.5, 1); A.FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.5 }); A.flotte(pos.x, pos.y - 60, 'Replanté', '#c8f0a0');
+      const pos = posArbre(i), ec = A.ecran(pos.x, pos.y); A.son('bertel', 0.5, 1); A.FX('feuilles', { x: ec.x, y: ec.y, intensite: 0.5 }); A.flotte(pos.x, pos.y, 'Replanté', '#c8f0a0', 60);
     });
   }
 
@@ -316,7 +316,7 @@ export function creerSaga(A) {
   const lignesDemande = d => d.t === 'eau' ? `💧 ${d.n} seau${d.n > 1 ? 'x' : ''} d'eau` : d.t === 'bois' ? `🪵 ${d.n} morceau${d.n > 1 ? 'x' : ''} de bois` : `${d.n} ${cultureOuTexte(d.id)}`;
   const aLaDemande = d => d.t === 'eau' ? S().eau.seaux >= d.n : d.t === 'bois' ? nbBois() >= d.n : A.avoir(d.id) >= d.n;
   function toucherFoyer(i) {
-    const s = S(), f = s.foyers[i], n = A.now(); if (!f.dem) { A.bulle(A.BAT['foyer' + i].x, A.BAT['foyer' + i].y - 110, `<b>${FOYERS_NOMS[i]}</b><br>Tout va bien ici. Reviens tout à l'heure.`, 2000); return; }
+    const s = S(), f = s.foyers[i], n = A.now(); if (!f.dem) { A.bulle(A.BAT['foyer' + i].x, A.BAT['foyer' + i].y, `<b>${FOYERS_NOMS[i]}</b><br>Tout va bien ici. Reviens tout à l'heure.`, 2000, 110); return; }
     const d = f.dem, ok = aLaDemande(d);
     let h = `<h2>${FOYERS_NOMS[i]}</h2><p class="sous">« Pourrais-tu nous apporter ${lignesDemande(d)} ? Mèrsi boukou ! »</p><div class="carte-j"><b>Récompense</b> : ${d.coins} <span class="pi"></span> · ★${d.xp} · réputation +1 · un petit cadeau du foyer<br><small>Ça expire dans ${A.reste(d.exp - n)}. Sans souci, une autre demande viendra.</small></div>`;
     h += `<div class="rangee"><button class="bouton vert" id="don" ${ok ? '' : 'disabled'}>${ok ? 'Donner' : 'Il te manque quelque chose'}</button></div>`;
@@ -325,8 +325,8 @@ export function creerSaga(A) {
   function donnerFoyer(i) {
     const s = S(), f = s.foyers[i], d = f.dem; if (!d || !aLaDemande(d)) return;
     if (d.t === 'eau') { s.eau.seaux -= d.n; A.majPuces(); } else if (d.t === 'bois') retirerBois(d.n); else A.retirer(d.id, d.n);
-    const b = A.BAT['foyer' + i], ec = A.ecran(b.x, b.y - 50); A.gagnerPieces(d.coins, ec); A.gagnerXP(d.xp); s.rep++; s.stats.foyers++; f.fait++; f.dem = null; f.prochain = A.now() + R(60, 120) * 1000;
-    if (Math.random() < 0.3 && A.place(1)) { A.ajouter('letchi', 1); A.flotte(b.x, b.y - 100, '+1 letchi 🎁', '#ffd0d8'); }
+    const b = A.BAT['foyer' + i], ec = A.ecran(b.x, b.y, 50); A.gagnerPieces(d.coins, ec); A.gagnerXP(d.xp); s.rep++; s.stats.foyers++; f.fait++; f.dem = null; f.prochain = A.now() + R(60, 120) * 1000;
+    if (Math.random() < 0.3 && A.place(1)) { A.ajouter('letchi', 1); A.flotte(b.x, b.y, '+1 letchi 🎁', '#ffd0d8', 100); }
     A.son('parfait', 0.6, 1.1, 600, 1300); A.EV('bonne', { x: ec.x, y: ec.y, points: d.coins, couleur: '#f2b632' }); A.FX('etoiles', { x: ec.x, y: ec.y, intensite: 0.7 }); A.fermerPanneau(); A.toast(C(['Mèrsi boukou !', 'Zot lé jenti !', 'Bon travay !']), 1800);
   }
 
@@ -482,7 +482,7 @@ export function creerSaga(A) {
   const nbB = id => A.nbBetes(id, S().niv) + (S().enclos[id].extra || 0);
   g.nbBetes = nbB;
   g.bonheurProduit = id => (S().enclos[id].bonheur || 0) > 0.75 ? 1 : 0;
-  g.collecte = (id, n) => { const s = S(), e = s.enclos[id]; e.bonheur = Math.min(1, (e.bonheur || 0.5) + 0.1); if (Math.random() < 0.6 && A.place(1)) { A.ajouter('fumier', 1); A.flotte(A.BAT[id].x + 40, A.BAT[id].y - 40, '+1 fumier', '#e8d0a0'); } void n; };
+  g.collecte = (id, n) => { const s = S(), e = s.enclos[id]; e.bonheur = Math.min(1, (e.bonheur || 0.5) + 0.1); if (Math.random() < 0.6 && A.place(1)) { A.ajouter('fumier', 1); A.flotte(A.BAT[id].x + 40, A.BAT[id].y, '+1 fumier', '#e8d0a0', 40); } void n; };
 
   // ------------------------------------------------------------ ateliers
   g.dureeRecette = (id, r) => { let t = r.temps; if (id === 'usine') t *= campagneSucriere(new Date(A.now())) ? 0.8 : 1.3; return t; };
@@ -538,7 +538,7 @@ export function creerSaga(A) {
       else { const gr = grandeur(a); if (gr < 0.3) A.D.dessinerArbre(ctx, 'pousse', pos.x, pos.y, 1.2, t); else A.D.dessinerArbre(ctx, a.e, pos.x, pos.y, 0.55 + 0.45 * gr, t); if (gr >= 1) { ctx.fillStyle = `rgba(255,230,120,${0.5 + 0.3 * Math.sin(t * 4 + i)})`; ctx.beginPath(); ctx.arc(pos.x + 30, pos.y - 90, 4 + Math.sin(t * 5 + i), 0, 7); ctx.fill(); } }
       ctx.globalAlpha = 1; }); }
     for (const id of ['puits', 'citerne', 'ravine', 'riviere', 'pecheriv', 'pechelagon', 'foretpanneau']) { const b = A.BAT[id]; ajout(b.x, b.y, () => { const lock = s.niv < nivBatPlus(id); if (lock) ctx.globalAlpha = 0.55;
-      A.D.dessinerPoint(ctx, id === 'pechelagon' || id === 'pecheriv' ? 'pecheur' : id, b.x, b.y, t, id === 'citerne' ? s.eau.citerne.n / EAU.points.citerne.cuve : 1); ctx.globalAlpha = 1; if (lock) A.etiquette(b.x, b.y - 50, 'Niv ' + nivBatPlus(id)); }); }
+      A.D.dessinerPoint(ctx, id === 'pechelagon' || id === 'pecheriv' ? 'pecheur' : id, b.x, b.y, t, id === 'citerne' ? s.eau.citerne.n / EAU.points.citerne.cuve : 1); ctx.globalAlpha = 1; if (lock) A.etiquette(b.x, b.y, 'Niv ' + nivBatPlus(id), 50); }); }
     for (let i = 0; i < NB_FOYERS; i++) { const b = A.BAT['foyer' + i]; ajout(b.x, b.y, () => A.D.dessinerBatiment(ctx, 'foyer', b.x, b.y, t)); }
     s.decor.forEach((id, k) => { const x = 1330 + k * 42, y = 915; ajout(x, y, () => { const im = A.imgIcone(id); if (im.complete && im.naturalWidth) ctx.drawImage(im, x - 18, y - 42, 36, 36); }); });
   };
@@ -546,7 +546,7 @@ export function creerSaga(A) {
     const s = S(), ctx = A.ctx();
     for (const id of ORDRE_ZONES) { const z = ZONES[id]; if (s.niv >= z.niv) continue; const [x0, y0, x1, y1] = z.rect; if (x1 < A.vue.x0 || x0 > A.vue.x1 || y1 < A.vue.y0 || y0 > A.vue.y1) continue;
       ctx.fillStyle = 'rgba(214,228,236,.58)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      for (let k = 0; k < 14; k++) { const cx = x0 + ((A.bruit(k * 2.3 + x0) + t * 0.004 * (1 + k % 3)) % 1) * (x1 - x0), cy = y0 + A.bruit(k * 4.1 + y0) * (y1 - y0); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy, 160, 56, 0, 0, 7); ctx.fill(); }
+      for (let k = 0; k < 14; k++) { const cx = x0 + ((A.bruit(k * 2.3 + x0) + t * 0.004 * (1 + k % 3)) % 1) * (x1 - x0), cy = y0 + A.bruit(k * 4.1 + y0) * (y1 - y0); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy, A.ISO ? 80 : 160, A.ISO ? 64 : 56, 0, 0, 7); ctx.fill(); }
       const lx = B((A.vue.x0 + A.vue.x1) / 2, x0 + 120, x1 - 120), ly = B((A.vue.y0 + A.vue.y1) / 2, y0 + 60, y1 - 60); A.etiquette(lx, ly, `${z.emo} ${z.nom} · niveau ${z.niv}`); }
   };
   g.overlay = () => {
@@ -577,9 +577,9 @@ export function creerSaga(A) {
   };
   g.bulles = t => {
     const s = S(), ctx = A.ctx();
-    for (let i = 0; i < NB_FOYERS; i++) { const f = s.foyers[i], b = A.BAT['foyer' + i]; if (!f.dem || !A.dansVue(b.x, b.y)) continue; A.bullePastille(b.x, b.y - 112, f.dem.t === 'eau' ? 'eau' : f.dem.t === 'bois' ? 'bois' : f.dem.id, t, aLaDemande(f.dem) ? '#d8f4c0' : '#fff6c8'); }
-    for (let i = 0; i < s.foret.length; i++) { const a = s.foret[i], pos = posArbre(i); if (a.etat === 'pousse' && grandeur(a) >= 1 && A.dansVue(pos.x, pos.y) && s.niv >= ZONES.foret.niv) A.bullePastille(pos.x, pos.y - 160, ESSENCES[a.e].bois, t, '#fff6c8'); }
-    if (s.eau.seaux === 0 && A.dansVue(A.BAT.puits.x, A.BAT.puits.y)) A.bullePastille(A.BAT.puits.x, A.BAT.puits.y - 110, 'eau', t, '#ffd8d0');
+    for (let i = 0; i < NB_FOYERS; i++) { const f = s.foyers[i], b = A.BAT['foyer' + i]; if (!f.dem || !A.dansVue(b.x, b.y)) continue; A.bullePastille(b.x, b.y, f.dem.t === 'eau' ? 'eau' : f.dem.t === 'bois' ? 'bois' : f.dem.id, t, aLaDemande(f.dem) ? '#d8f4c0' : '#fff6c8', 112); }
+    for (let i = 0; i < s.foret.length; i++) { const a = s.foret[i], pos = posArbre(i); if (a.etat === 'pousse' && grandeur(a) >= 1 && A.dansVue(pos.x, pos.y) && s.niv >= ZONES.foret.niv) A.bullePastille(pos.x, pos.y, ESSENCES[a.e].bois, t, '#fff6c8', 160); }
+    if (s.eau.seaux === 0 && A.dansVue(A.BAT.puits.x, A.BAT.puits.y)) A.bullePastille(A.BAT.puits.x, A.BAT.puits.y, 'eau', t, '#ffd8d0', 110);
     void ctx;
   };
   g.cibles = () => {
@@ -594,8 +594,8 @@ export function creerSaga(A) {
   // ------------------------------------------------------------ toucher
   g.cibleSous = p => {
     const s = S();
-    for (let i = 0; i < s.foret.length; i++) { const b = posArbre(i); if (Math.abs(p.x - b.x) < 56 && p.y > b.y - 150 && p.y < b.y + 12) return { type: 'sg', k: 'arbre', i }; }
-    for (const h of herbes) if (Math.abs(p.x - h.x) < 34 && p.y > h.y - 40 && p.y < h.y + 12) return { type: 'sg', k: 'herbe', h };
+    for (let i = 0; i < s.foret.length; i++) { const b = posArbre(i), l = A.loc(p, b.x, b.y); if (Math.abs(l.x - b.x) < 56 && l.y > b.y - 150 && l.y < b.y + 12) return { type: 'sg', k: 'arbre', i }; }
+    for (const h of herbes) { const l = A.loc(p, h.x, h.y); if (Math.abs(l.x - h.x) < 34 && l.y > h.y - 40 && l.y < h.y + 12) return { type: 'sg', k: 'herbe', h }; }
     return null;
   };
   g.posArbre = i => posArbre(i); g.peutDonner = i => { const f = S().foyers[i]; return !!(f && f.dem && aLaDemande(f.dem)); }; g.donner = i => donnerFoyer(i);
@@ -605,7 +605,7 @@ export function creerSaga(A) {
     if (id === 'puits' || id === 'citerne') { if (id === 'puits' && s.cyc) { g.ouvrirProtection(); return; } puiser(id); if (s.eau.seaux >= 0 && (s.niv >= 4 || id === 'puits')) { /* panneau seulement au deuxième toucher */ } }
     else if (id === 'ravine' || id === 'riviere') puiser(id);
     else if (id === 'pecheriv') g.ouvrirPeche('riviere'); else if (id === 'pechelagon') g.ouvrirPeche('lagon');
-    else if (id === 'foretpanneau') A.bulle(A.BAT[id].x, A.BAT[id].y - 90, '<b>La forêt des Hauts</b><br>Coupe un arbre mûr, puis replante.<br><small>Tamarin des Hauts, bois de couleur, filao, eucalyptus.</small>', 3200);
+    else if (id === 'foretpanneau') A.bulle(A.BAT[id].x, A.BAT[id].y, '<b>La forêt des Hauts</b><br>Coupe un arbre mûr, puis replante.<br><small>Tamarin des Hauts, bois de couleur, filao, eucalyptus.</small>', 3200, 90);
     else if (id.startsWith('foyer')) toucherFoyer(+id.slice(5));
   };
   g.pecherAuLarge = () => g.ouvrirPeche('large');
