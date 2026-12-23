@@ -3,6 +3,8 @@
 export type Jeu3D = { id: string; titre: string; accroche: string; emoji: string; fond: string; image?: string };
 
 export const JEUX_3D: Jeu3D[] = [
+  // 23/12/2026 : Papang, l'île d'aujourd'hui (Saint-Denis bâtie avec les données ouvertes de l'IGN : BD TOPO, LiDAR HD, BD ORTHO). Source : kwelafe-game-studio/jeux/papang-aujourdhui ; Papang et Papang News gardés. Absent de lib/jeux/publies.ts : visible du seul éditeur. Non testé sur iPhone/iPad.
+  { id: "papang-aujourdhui", titre: "Papang, l'île d'aujourd'hui", image: "/jeux-3d/papang-aujourdhui/vignette.webp", accroche: "Survole Saint-Denis en papangue ou marche dans ses vraies rues : 54 824 bâtiments à leur place, monuments, mer et montagnes.", emoji: "🦅", fond: "linear-gradient(135deg,#0f6b8a,#5f8f5a 55%,#f2b632)" },
   // 22/12/2026 : Papang News (survol de La Réunion en 1950, paysages de l'île refaits). Source : kwelafe-game-studio/jeux/papang-news ; l'ancien Papang (paille-en-queue) est gardé. Absent de lib/jeux/publies.ts : visible du seul éditeur. Non testé sur iPhone/iPad.
   { id: "papang-news", titre: "Papang News", image: "/jeux-3d/papang-news/vignette.webp", accroche: "Deviens un papangue et survole La Réunion de 1950 : cirques, remparts, cascades, rivières et volcan. Chasse, découvre l'île, ou pose-toi et marche.", emoji: "🦅", fond: "linear-gradient(135deg,#4f6b57,#7fb0c8 55%,#c98a4a)" },
   // 21/12/2026 : « La kaz et son jardin » (scène immersive 3D : kaz Blender, massif disposé à l'angle d'or, outils, merle péi). Modèles copiés en lecture seule depuis kwelafe-game-studio (labo péi non touché). Absent de lib/jeux/publies.ts : visible du seul éditeur.
