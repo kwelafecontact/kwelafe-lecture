@@ -3,6 +3,7 @@
 // (canne, café, girofle, bois, bêtes, marché), déjeune, rend visite à un ami, soupe, danse le samedi soir et dort.
 // La charrette à bœufs porte la canne coupée jusqu'à la rhumerie. Le marché vend le café, le girofle et la canne.
 // Des événements bloquent la vie du village (arbre tombé, roue cassée) : seul le joueur peut les lever.
+import * as BP from './betes-photo.js';
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
 import { FAITS } from './patrimoine.js';
@@ -444,7 +445,7 @@ export function creerVie(A) {
           if (a.pen) { const r = regionPen(i); a.tx = rnd(r.x0, r.x1); a.ty = rnd(r.y0, r.y1); }
           else if (a.t === 'chien') { const g = kazGeom(i); a.tx = KAZ_X[i] + rnd(-g.W / 2 - 14, g.W / 2 + 6); a.ty = KAZ_Y + rnd(32, 40); }
           else { const g = kazGeom(i), sp = [{ x: KAZ_X[i] + g.W / 2 - 8, y: KAZ_Y + 4 }, { x: KAZ_X[i] - g.W / 2 + 4, y: KAZ_Y + 6 }, { x: KAZ_X[i] + 12, y: KAZ_Y + 20 }, { x: KAZ_X[i] - 20, y: KAZ_Y + 12 }]; const q = choix(sp); a.tx = q.x; a.ty = q.y; a.w = rnd(5, 12); }
-        } else { const pas = Math.min(d, vit * dt); a.x += dx / d * pas; a.y += dy / d * pas; if (Math.abs(dx) > 1) a.dir = Math.sign(dx); a.ph += dt * (a.t === 'chien' ? 11 : 8); }
+        } else { const pas = Math.min(d, vit * dt); a.x += dx / d * pas; a.y += dy / d * pas; if (Math.abs(dx) > 1) a.dir = Math.sign(dx); const fo = BP.foulee(a.t); a.ph += fo ? pas / fo * Math.PI * 2 : dt * (a.t === 'chien' ? 11 : 8); }
       }
     });
     // discussions en créole : deux villageois proches se parlent (bulles)
@@ -588,7 +589,7 @@ export function creerVie(A) {
     } else if (c && !c.bloque && !(V.evt && V.evt.type === 'arbre') && f !== 'nuit') {
       const w = c.wp[c.i], dx = w.x - c.x, dy = w.y - c.y, d = Math.hypot(dx, dy), pas = 62 * dt;
       if (d < 8) { c.i++; if (c.i >= c.wp.length && c.usine && !c.retour) { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y, `+${c.charge} canne à l’usine`, '#e8f8c0', 90); A.xp(2); c.retour = true; c.charge = 0; c.wp = [...c.wp].reverse().slice(1).concat([{ x: CHAMP.x, y: CHAMP.y + 14 }]); c.i = 0; } else if (c.i >= c.wp.length) { if (c.type === 'cafe') { A.gagner(14, A.ecran(c.x, c.y)); A.flotte(c.x, c.y, '3 sacs de café livrés', '#f0d8b0', 90); } else { A.ajouter('kann', c.charge); A.gagner(10, A.ecran(c.x, c.y)); A.flotte(c.x, c.y, `+${c.charge} canne livrée`, '#e8f8c0', 90); } A.xp(2); V.cart = null; } }
-      else { c.x += dx / d * pas; c.y += dy / d * pas; c.dir = Math.sign(dx) || c.dir; c.ph += dt * 3; }
+      else { c.x += dx / d * pas; c.y += dy / d * pas; c.dir = Math.sign(dx) || c.dir; c.ph += BP.actif ? pas / BP.foulee('zebu', 70) * Math.PI * 2 : dt * 3; }
     }
     // la brouette : un paysan coupe de la canne au champ et la pousse jusqu'à l'usine, puis revient (aller-retour)
     { const us = A.BAT.usine, B0 = V.brou, jour = f !== 'nuit' && f !== 'orage';
@@ -650,12 +651,12 @@ export function creerVie(A) {
     c.save(); c.translate(x, y);
     c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 10, 66, 12, 0, 0, 7); c.fill();
     c.save(); c.scale(dir, 1);
-    D.dessinerBete(c, 'zebu', 0 - 78, 4, 66, 1, ph, 0, 0);          // les bœufs devant, la charrette derrière
-    c.fillStyle = '#7a4a22'; c.fillRect(-46, -2, 40, 5);               // timon
+    if (BP.actif) { c.strokeStyle = '#6a3e1c'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(74, -10); c.lineTo(168, -34); c.stroke(); D.dessinerBete(c, 'zebu', 142, 6, 70, 1, ph, 0, 0); }          // le bœuf moka tire : il est devant, dans le sens de la marche
+    else { D.dessinerBete(c, 'zebu', 0 - 78, 4, 66, 1, ph, 0, 0); c.fillStyle = '#7a4a22'; c.fillRect(-46, -2, 40, 5); }
     c.fillStyle = '#9a6a30'; rr(c, 0, -34, 78, 30, 4); c.fill(); c.strokeStyle = '#4a2c12'; c.lineWidth = 2; c.stroke();
     for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(12 + i * 18, -34); c.lineTo(12 + i * 18, -4); c.stroke(); }
     for (let i = 0; i < Math.max(0, charge); i++) { c.strokeStyle = '#7ea83a'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(4 + i * 8, -34); c.lineTo(34 + i * 10, -62 - (i % 2) * 6); c.stroke(); c.strokeStyle = '#a8d060'; c.lineWidth = 2; c.stroke(); }
-    for (const wx of [18, 62]) { c.save(); c.translate(wx, 0); c.rotate(ph * 0.9 * (wx > 30 ? 1 : 1)); c.strokeStyle = '#3a2410'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.stroke(); c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-14, 0); c.lineTo(14, 0); c.stroke(); c.rotate(Math.PI / 4); } c.restore(); }
+    for (const wx of [18, 62]) { c.save(); c.translate(wx, 0); c.rotate(ph * (BP.actif ? 0.55 : 0.9)); c.strokeStyle = '#3a2410'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.stroke(); c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-14, 0); c.lineTo(14, 0); c.stroke(); c.rotate(Math.PI / 4); } c.restore(); }
     c.restore(); c.restore();
   };
   V.dessiner = (c, ajout, t, D) => {
