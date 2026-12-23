@@ -238,7 +238,7 @@ function fenetre(c, x, y, w, h) { rr(c, x - w / 2, y - h / 2, w, h, 3, lg(c,x,y-
 function porte(c, x, y, w, h, coul = '#9a5a2a') { rr(c, x - w / 2, y - h, w, h, [w / 2, w / 2, 2, 2], coul, true, 1.8); ell(c, x + w * 0.22, y - h * 0.45, 2, 2, '#f2d060', false); }
 
 const ENSEIGNES = { moulin: 'MOULIN', fournil: 'FOURNIL', fromagerie: 'FROMAGE', pressoir: 'PRESSOIR', rhumerie: 'RHUMERIE', kazcari: 'KAZ CARI', usine: 'USINE', moulinmayi: 'FARINE', sechoir: 'VANILLE', torrefaction: 'CAFÉ', distillerie: 'DISTILLERIE', scierie: 'SCIERIE', ebenisterie: 'ÉBÉNISTE' };
-function enseigne(c, id) { const x = ENSEIGNES[id]; if (!x) return; const l = x.length * 6.4 + 14, d = { rhumerie: [74, 27], distillerie: [-74, -14] }[id]; if (d) c.translate(d[0], d[1]); rr(c, -l / 2, 26, l, 14, 4, '#fff4d8', true, 1.3); c.fillStyle = '#6b3f1c'; c.font = '800 9px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(x, 0, 33.5); }
+function enseigne(c, id) { if (ENSEIGNES[id]) BAP.ecriteau(c, ENSEIGNES[id], ...({ rhumerie: [74, 53], distillerie: [-74, 12] }[id] || [])); }
 export function dessinerBatiment(c, id, x, y, t = 0, etat = {}) {
   c.save(); c.translate(x, y);
   const B = BATIMENTS[id]; if (BAP.batiment(c, id, t, etat)) enseigne(c, id); else if (B) B(c, t, etat); else if (GEN[id]) batGen(c, t, etat, GEN[id]);
