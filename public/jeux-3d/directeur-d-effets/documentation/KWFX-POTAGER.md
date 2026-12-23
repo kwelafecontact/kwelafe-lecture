@@ -108,3 +108,6 @@ Sources de La Réunion : *Les légumes oubliés de l'île de La Réunion* (Chamb
 ## Tests
 
 `node --test tests/kwfx-potager.test.cjs` (19), `tests/potager-labo-browser.cjs` (74 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
+
+## Dans un jeu 2D : des images tirées des modèles
+`outils/plantes-jeux/` photographie les plantes du labo et les pièces de la réserve sur fond transparent : huit âges par plante et une image de la récolte. `plantes.cjs` dit quoi et sous quel angle, `studio.html` prend les photos, `photographier.cjs <dossier>` écrit les WebP et donne la hauteur du sol dans chaque image. Premier jeu servi : « Mon potager péi » (`kwelafe-lecture`, `lib/jeux/commun/potager-photos.ts`). `fane.py` modèle la fane de carotte, absente des labos. La réserve gagne la fraise.

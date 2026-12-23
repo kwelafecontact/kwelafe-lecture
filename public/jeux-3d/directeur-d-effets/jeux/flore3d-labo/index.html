@@ -108,6 +108,7 @@ body.ancienne .vif{display:none!important}body:not(.ancienne) .vieux{display:non
 <script src="plantes-fiches.js"></script>
 <script src="plantes-controle.js"></script>
 <script src="plantes-references.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-contacts.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-fleurs.js"></script>
 <script src="fleurs-pei.js"></script>
@@ -217,7 +218,7 @@ function passer(m) {
   mode = m; if (m === 'paysage') { solPose = 'herbe'; W.quitter(); document.body.classList.add('ancienne'); taille(); } if (cascPosees !== (m === 'paysage')) monterRendu(m === 'paysage');   /* les ombres en cascade servent la grande scène, pas la plante posée */
   document.getElementById('b1').classList.toggle('on', m === 'plante'); document.getElementById('b2').classList.toggle('on', m === 'paysage');
   if (m === 'plante') { viderDalles(); if (pays) { pays.liberer(); flore.groupes = flore.groupes.filter(g => g !== pays); pays = null; } plantePosee(); }
-  else { chargement++; enleverPlante(); if (FP) FP.retirer(); enleverHerbe(); pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5 }); marche = 0; cam.position.set(0, 3, 0); }
+  else { chargement++; enleverPlante(); if (FP) FP.retirer(); enleverHerbe(); pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5, echantillon: (x, z) => z < 8 && Math.abs(x - Math.sin(-z * 0.02) * 20) < 5 ? null : 0 /* le sentier reste libre : on ne traverse aucun arbre */ }); marche = 0; cam.position.set(0, 3, 0); }
 }
 ['esp', 'gr', 'fl', 'fr'].forEach(i => document.getElementById(i).addEventListener('change', () => passer(i === 'esp' && W.est(esp.value) ? 'plante' : mode)));
 esp.addEventListener('change', () => { const e = flore.especes().find(x => !W.est(esp.value) && x.id === f3(esp.value)); if (e && e.fleuri) { document.getElementById('fl').checked = true; passer(mode); } });

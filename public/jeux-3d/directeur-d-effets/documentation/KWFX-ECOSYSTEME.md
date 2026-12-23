@@ -95,6 +95,10 @@ La falaise du Bestiaire ne se rechargeait pas une deuxième fois (la paroi sorta
 - `jeux/ecosysteme-labo/nids3d.js` : la fabrication des nids en 3D (place dans le décor, brins, œufs, petits, places du couple, foyer), sortie du labo pour servir aussi à la Simulation. Un nid corrigé là l'est partout.
 - Sur l'île : huit espèces, jamais celles qui sont menacées. Détails : `SIMULATION-ILE.md`, « Les nids sur l'île ».
 
+## Deux oiseaux au même nid (23 décembre 2026)
+
+Une place n'a qu'un corps à la fois (`occupe` dans `kwelafe-fx-ecosysteme.js`) : l'arrivant attend, celui qui a fini s'en va, et le couveur réserve la coupe dès son départ. Corps relevés sur la peau : aucun chevauchement chez dix espèces ; paille-en-queue et pétrel de Barau peuvent se frôler en arrivant ensemble. Même module sur la Simulation de l'île. Voir `documentation/KWFX-CONTACTS.md`.
+
 ## Pas encore fait
 
 - Cardinal, agame et grenouille n'ont pas de modèle 3D : ils comptent dans le calcul, on ne les voit pas.

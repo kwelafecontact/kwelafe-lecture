@@ -73,6 +73,8 @@ function fonder(id, n) {
 function cadrerNid(id, n) { const c = n.S.p;  etat.but.set(c.x, c.y + n.H * .55, c.z); etat.cible.copy(etat.but); Object.assign(etat.cam, { az: n.S.az, el: Math.max(.42, n.S.el), d: { papangue: 2.1, 'poule-d-eau': 1.35, hirondelle: .46, salangane: .27, 'paille-en-queue': 1.5, 'petrel-barau': 1.35, butor: 1.25 }[id] || Math.max(.42, n.R * 9) }); }
 /* un oiseau du couple, posé sur une perche du décor */
 function poserOiseau(mod, id, pe, i, graine) {
+  /* une place n'a qu'un oiseau : si l'autre du couple y est déjà, celui-ci se pose à côté */
+  etat.decor.monde.animaux.forEach(o => { if (Math.hypot(o.p.x - pe.p[0], o.p.y - pe.p[1], o.p.z - pe.p[2]) > .9 * B.fiche(id).encombrement) return; const x = pe.p[0] + 1.3 * B.fiche(id).encombrement, z = pe.p[2] + (SANS.includes(id) ? -.3 : 0); pe = Object.assign({}, pe, { p: [x, pe.eau ? pe.p[1] : etat.decor.monde.paroi && pe.p[1] < etat.decor.monde.paroi.haut - 1 ? pe.p[1] : Math.max(pe.genre === 'nid' ? etat.decor.monde.hauteurSol(x, z) : pe.p[1], etat.decor.monde.hauteurSol(x, z)), z], pris: null, genre: pe.genre === 'nid' ? 'brindille' : pe.genre }); });
   const a = B.creer(mod, { monde: etat.decor.monde, SkeletonUtils, graine: 11 + i * 7 + (graine || 0), position: [pe.p[0], pe.p[1] + .1, pe.p[2]], accelere: 2 }); a.objet.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(a.objet);
   const q = new V3(...pe.axe), cap = pe.cap != null ? pe.cap : Math.atan2(q.x, q.z) + Math.PI / 2; a.perche = pe; pe.pris = a; a.cap = cap; a.posee = B.outils().OISEAU.placePosee(a, pe, cap); a.p.copy(a.posee); a.mode = 'pose'; if (pe.eau) B.outils().EAU.poser(a); a.courant = 'perche'; a.et = { t: 0 }; a.besoins.faim = .1; a.besoins.curiosite = .1; a.besoins.fatigue = .1; return a;
 }

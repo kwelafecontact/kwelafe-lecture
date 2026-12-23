@@ -150,6 +150,10 @@ Défaut vu par KWélafé sur le chat à l'affût (vidéo du 22 décembre) : la t
 
 Test : `tests/bestiaire-tete-browser.cjs` (chaque comportement des 33 animaux, chaque os, chaque image).
 
+## Ce qui se touche ne se traverse pas (23 décembre 2026)
+
+Le module `KwFX_CONTACTS` (`documentation/KWFX-CONTACTS.md`) est chargé avant le Bestiaire. Chaque décor lui donne son sol, ses troncs et ses pierres (`contacts({ ... })` dans `scenes.js`) ; les moteurs du Bestiaire l'appellent quand `M.contacts` existe. Il corrige les pattes enfoncées, les têtes dans les troncs, les pierres traversées, les oiseaux superposés, les arbres qui flottaient, et ferme les coques que l'on voyait à travers. `?contacts=0` rend l'ancien comportement. Un nouvel animal n'a rien à déclarer : ses volumes sont relevés sur sa peau. Un nouveau décor doit passer par `contacts({ ... })`, et ses feuilles par `outils/feuillage/separer.cjs`.
+
 ## Les sons (version 1.1)
 
 Dix-neuf bruitages ElevenLabs, gardés dans `outils/bestiaire-sons/` et rangés dans un seul fichier par `node outils/bestiaire-sons/ranger.cjs` (`jeux/bestiaire-reunion/sons/`). Cris, alarme, ailes et pas du papangue, langue et souffle de l'endormi, souffle, reptation, sable, œufs et broutage de la tortue, quatre ambiances. Le son part d'un toucher (« Mettre le son »). `KwFX_BESTIAIRE.sons({ base, monde, ambiance })` les branche dans un jeu. Les cris du papangue sont **fabriqués** : leur hauteur et leur durée ont été réglées sur des mesures d'enregistrements de la SEOR, aucun enregistrement n'est recopié. Niveaux mesurés, **pas écoutés**.
