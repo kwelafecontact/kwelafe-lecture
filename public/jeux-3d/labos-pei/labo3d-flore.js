@@ -42,6 +42,13 @@ Object.keys(buckets).forEach(function(n){var data=buckets[n];if(!data.length)ret
  data.forEach(function(a,i){vp.set(a[0],a[1],a[2]);vs.set(a[3],a[4],a[5]);q.setFromEuler(e.set(a[7],a[8],a[9]));mx.compose(vp,q,vs);m.setMatrixAt(i,mx);cc.setHex(a[6]);cc.multiplyScalar(.87+rg()*.25);m.setColorAt(i,cc)});
  m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.castShadow=true;m.userData.kwGesture={stage:null,texte:captions[n]};sc.add(m);cibles.push(m);
 });
+/* Les vraies plantes du labo (réserve commune) prennent la place des silhouettes, chacune à son étage ; les silhouettes restent touchables, sans se voir. Tailles grossies, comme la coupe. */
+(function(){function script(s){return new Promise(function(ok,ko){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=ko;document.head.appendChild(e)})}var base='../commun/reserve/';
+ script(base+'catalogue.js').catch(function(){base='commun/reserve/';return script(base+'catalogue.js')}).then(function(){return window.KwFX_RESERVE?0:script('kwelafe-fx-reserve.js')}).then(function(){return KwFX_RESERVE.creer({THREE:T,base:base}).foret(800)}).then(function(F){
+  var r=L3.graine(21),P=KwReserveCatalogue.loin.plantes,L=[];for(var i=0;i<620;i++){var x=(r()-.5)*18,z=(r()-.5)*5.7,h=haut(x),a=altDe(h),k=.65+r()*.6,c=r(),g=r();if(a<15||a>2850)continue;
+   var id=a<60?(c<.5?'cocotier':'filao'):a<450?(x<0?(c<.6?'latanier-rouge':c<.75?'flamboyant':'petit-mahot'):(c<.55?'canne-a-sucre':'tan-rouge')):a<1650?(a>900&&c<.3?'fanjan':c<.65?'tan-rouge':'petit-mahot'):a<2100?'tamarin-des-hauts':'branle-vert',ht={cocotier:1.05,filao:1,'latanier-rouge':.6,'canne-a-sucre':.42,fanjan:.7,'branle-vert':.24}[id]||.8;
+   L.push([x,h-.02,z,id,ht*k/P[id].haut,g*6.28,.85+.3*c])}
+  F.poser(L);F.objet.renderOrder=1;sc.add(F.objet);cibles.forEach(function(m){if(m.isInstancedMesh){m.material.visible=false;m.castShadow=false}})}).catch(function(e){if(window.console)console.warn('Labos péi, réserve :',e&&e.message)})})();
 /* Mer de nuages fragmentée sous les sommets : transparence et déplacement lent. */
 var mist=new T.Group();sc.add(mist);
 for(var j=0;j<12;j++){var cl=new T.Mesh(new T.SphereGeometry(1,16,10),new T.MeshBasicMaterial({color:0xe9f3f2,transparent:true,opacity:.08,depthWrite:false}));cl.position.set(-5+j*.84,3.0+Math.sin(j)*.12,-2.8);cl.scale.set(1.2,.22,.52);mist.add(cl)}
