@@ -29,5 +29,11 @@ DAAF, Cirad, Météo-France, KwFX Champ v4.5 à v4.9 (Studio). Les « repères �
 - Merle Maurice, abeille, coccinelle, trois papillons, ver, pucerons, cocotiers, bananiers, pied de letchi et kaz : images tirées des modèles du Directeur (`public/jeux/potager/vivant/`, 13 fichiers, 0,9 Mo), fabriquées par `outils/plantes-jeux/animer.cjs` dans `kwelafe-game-studio`. Le ver et les pucerons ont été modelés dans Blender pour ce jeu.
 - Erreur corrigée : le jeu montrait un martin triste sous le nom de merle de Maurice. Le vrai (bulbul orphée, *Pycnonotus jocosus*) a une huppe noire et une joue rouge ; dessin et fiche du carnet refaits. Source : note de la préfecture de La Réunion, 30 août 2022 (arrivé en 1972).
 - Le décor est réduit une fois à sa taille d'écran puis réutilisé ; la nuit le teinte, le vent le penche. Même coût et même note du Maître de jeu avec et sans ces images (95 à 100 d'un essai à l'autre, Chromium).
-- Si une image manque, l'ancien dessin revient. Restent dessinés par le code : ciel, nuages, soleil, montagnes, champs, chemin, herbes à arracher, terre, outils en emojis.
+- Si une image manque, l'ancien dessin revient. Restent dessinés par le code : ciel, nuages, soleil, montagnes, champs, chemin, outils en emojis.
 - Test : `node tests/captures-potager-vivants.cjs`.
+
+# La vraie terre et les vraies herbes (23 décembre 2026)
+- Terre dure et craquelée, terre fine en mottes, trou, tas, terre tassée sur la graine, paille, planches du cadre et quatre mauvaises herbes sont modelés et photographiés dans Blender (`outils/plantes-jeux/terre.py` de `kwelafe-game-studio`, huit images, 0,5 Mo, `public/jeux/potager/terre/`), affichés par `lib/jeux/commun/potager-terre.ts`. Si une image manque, l'ancien dessin revient.
+- Herbes : gros chiendent (*Eleusine indica*), oumine (*Cyperus rotundus*), piquant (*Bidens pilosa*), herbe à bouc (*Ageratum conyzoides*). Deux espèces dominent dans chaque parcelle ; arrachée, l'herbe sort entière avec ses racines. *Bidens pilosa* et *Ageratum conyzoides* sont dans la clé des adventices de La Réunion du Cirad (2023) ; les noms péi du chiendent, de l'oumine et du piquant, les tailles et la couleur de la terre sont des repères à faire valider.
+- Une parcelle d'herbes est redessinée une image sur cinq, ou tout de suite quand on y touche. Mesuré dans Chromium (rendu logiciel, niveau 60, toutes les herbes) : 40 ms par image en paysage contre 61 avec l'ancien dessin, 17 contre 35 en portrait.
+- Règles du jeu et gestes inchangés. Test : `node tests/captures-potager-terre.cjs`. Non testé sur iPhone ni iPad.
