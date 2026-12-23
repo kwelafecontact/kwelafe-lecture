@@ -1,4 +1,4 @@
-/*! KwFX Conduite 1.0 (Kwélafé Production, 23 décembre 2026)
+/*! KwFX Conduite 1.1 (Kwélafé Production, 23 décembre 2026)
  * Conduire pour de vrai : chaque roue a son ressort, son pneu, sa vitesse de rotation. Calcul pur, sans image, testé sous Node.
  *   K.fiche(id)                       le moteur, la boîte, les pneus, les freins d'un véhicule du parc
  *   K.voiture({ id, monde, x, z, cap, aide })   un véhicule à conduire : quatre roues et plus, moto, camion et sa remorque
@@ -8,12 +8,12 @@
  *   K.camera(C)                       la caméra de poursuite : maj(dt, mode) donne { pos, cible, haut, champ }
  *   K.mesurer(id)                     0 à 100 km/h, freinage, tenue en virage : ce que donne le calcul
  *   monde.sol(x, z, o)                o.y (hauteur), o.nx o.ny o.nz (pente), o.mu (adhérence), o.freine (roulement), o.mou (1 terre, 0 enrobé)
- *   monde.heurts(x, z, r)             ce qu'on peut toucher autour : [{ x, z, r }] (poteau, arbre) ou { x, z, cap, l, L, corps } (boîte)
+ *   monde.heurts(x, z, r)             ce qu'on peut toucher autour : [{ x, z, r }] (poteau, arbre) ou { x, z, cap, l, L, corps } (boîte) ; mur: true pour un pan de mur mince
  * Repère : x à gauche, y en haut, z devant ; un lacet positif tourne à gauche. Mètres, secondes, kilogrammes, radians.
  * Les réglages de chaque catégorie sont des repères (masse et puissance du parc, le reste choisi) : contrôlés par K.mesurer. */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', G = 9.81, PAS = 1 / 400, KV = function () { return global.KwFX_VEHICULES || (typeof require === 'function' ? require('./kwelafe-fx-vehicules.js') : null); };
+  var VERSION = '1.1', G = 9.81, PAS = 1 / 400, KV = function () { return global.KwFX_VEHICULES || (typeof require === 'function' ? require('./kwelafe-fx-vehicules.js') : null); };
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; } function lisse(a, b, x) { x = borne((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); } function vers(a, b, t) { return a + (b - a) * t; } function angle(d) { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 
   /* ==================== les réglages, par forme ====================
@@ -176,7 +176,8 @@
   /* ==================== les chocs, dans le plan du sol ====================
      Boîte contre poteau ou boîte contre boîte (axes séparateurs) ; on se sépare, puis une impulsion avec un peu de rebond. Personne n'est blessé : un choc arrête, il ne casse pas. */
   function coins(x, z, cap, l, L) { var s = Math.sin(cap), c = Math.cos(cap); return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(function (k) { return [x + c * l * k[0] + s * L * k[1], z - s * l * k[0] + c * L * k[1]]; }); }
-  function boites(A, B) { var best = 1e9, nx = 0, nz = 0, P = coins(A.x, A.z, A.cap, A.l, A.L), Q = coins(B.x, B.z, B.cap, B.l, B.L), i, j; for (i = 0; i < 4; i++) { var c = (i < 2 ? A : B).cap + (i & 1 ? Math.PI / 2 : 0), ax = Math.sin(c), az = Math.cos(c), a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, d; for (j = 0; j < 4; j++) { d = P[j][0] * ax + P[j][1] * az; a0 = Math.min(a0, d); a1 = Math.max(a1, d); d = Q[j][0] * ax + Q[j][1] * az; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } var o = Math.min(a1, b1) - Math.max(a0, b0); if (o <= 0) return null; if (o < best) { best = o; var sg = (a0 + a1) > (b0 + b1) ? 1 : -1; nx = ax * sg; nz = az * sg; } }
+  /* B.mur : un pan de mur mince. On ressort toujours du côté où l'on est, tout droit : sans cela une voiture qui longe une façade accroche au joint de deux pans, ou passe au travers */
+  function boites(A, B) { var mur = null, best = 1e9, nx = 0, nz = 0, P = coins(A.x, A.z, A.cap, A.l, A.L), Q = coins(B.x, B.z, B.cap, B.l, B.L), i, j; for (i = 0; i < 4; i++) { var c = (i < 2 ? A : B).cap + (i & 1 ? Math.PI / 2 : 0), ax = Math.sin(c), az = Math.cos(c), a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, d; for (j = 0; j < 4; j++) { d = P[j][0] * ax + P[j][1] * az; a0 = Math.min(a0, d); a1 = Math.max(a1, d); d = Q[j][0] * ax + Q[j][1] * az; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } var o = Math.min(a1, b1) - Math.max(a0, b0); if (o <= 0) return null; if (i === 3 && B.mur && Math.abs((A.x - B.x) * Math.sin(B.cap) + (A.z - B.z) * Math.cos(B.cap)) < B.L + .15) { var sm = (a0 + a1) > (b0 + b1) ? 1 : -1; mur = [ax * sm, az * sm, sm > 0 ? b1 - a0 : a1 - b0]; } if (o < best) { best = o; var sg = (a0 + a1) > (b0 + b1) ? 1 : -1; nx = ax * sg; nz = az * sg; } } if (mur) { nx = mur[0]; nz = mur[1]; best = mur[2]; }
     /* le point : la moyenne des coins de l'un pris dans l'autre */ var sx = 0, sz = 0, n = 0; function dans(p, T) { var dx = p[0] - T.x, dz = p[1] - T.z, s = Math.sin(T.cap), c = Math.cos(T.cap); return Math.abs(dx * c - dz * s) <= T.l + .02 && Math.abs(dx * s + dz * c) <= T.L + .02; } P.forEach(function (p) { if (dans(p, B)) { sx += p[0]; sz += p[1]; n++; } }); Q.forEach(function (p) { if (dans(p, A)) { sx += p[0]; sz += p[1]; n++; } }); if (!n) { sx = (A.x + B.x) / 2; sz = (A.z + B.z) / 2; n = 1; } return { nx: nx, nz: nz, prof: best, x: sx / n, z: sz / n }; }
   function rond(A, o) { var dx = o.x - A.x, dz = o.z - A.z, s = Math.sin(A.cap), c = Math.cos(A.cap), u = dx * c - dz * s, w = dx * s + dz * c, cu = borne(u, -A.l, A.l), cw = borne(w, -A.L, A.L), ex = u - cu, ew = w - cw, d = Math.hypot(ex, ew), pu, pw, prof; if (d > o.r) return null; if (d < 1e-5) { if (A.l - Math.abs(u) < A.L - Math.abs(w)) { pu = -Math.sign(u || 1); pw = 0; prof = A.l - Math.abs(u) + o.r; } else { pu = 0; pw = -Math.sign(w || 1); prof = A.L - Math.abs(w) + o.r; } } else { pu = -ex / d; pw = -ew / d; prof = o.r - d; } return { nx: pu * c + pw * s, nz: -pu * s + pw * c, prof: prof, x: A.x + cu * c + cw * s, z: A.z - cu * s + cw * c }; }
   function emprise(C) { var F = C.fiche, c = C.centre(), cap = C.cap(), d = F.nez - F.L / 2; if (F.remorque) { d = .2; } return { x: c[0] + Math.sin(cap) * d, z: c[2] + Math.cos(cap) * d, cap: cap, l: F.moto ? .24 : F.W / 2, L: F.remorque ? F.E / 2 + 1.35 : F.L / 2 }; }

@@ -4,7 +4,7 @@ Demande de KWélafé : un labo qui part de vrais modèles de voitures, les reman
 
 Deuxième demande, le même jour : des 4 × 4, des voitures de sport, des berlines haut de gamme et des motos ; des portières qui s'ouvrent, un conducteur avec ou sans passagers ; prendre n'importe quel véhicule, ses occupants descendent et s'enfuient ; une conduite poussée.
 
-- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.1, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.0, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.0, les gens).
+- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.2, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.1, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.1, les gens).
 - Labo : `jeux/vehicules-labo/` (outil, pas un jeu : ni score, ni minuteur, ni voix), section « Véhicules péi » du Directeur d'effets.
 - Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), neuf `.glb` dans `jeux/vehicules-labo/modeles/`.
 - Cotes : `jeux/vehicules-labo/cotes.js`, fabriqué par `outils/vehicules-blender/cotes.py`.
@@ -61,6 +61,8 @@ C.pas(dt); P.maj(dt, camera); renderer.render(scene, camera);
 - Repère : avant = +Z, gauche = +X, origine au sol au milieu de l'empattement. Une unité = un mètre.
 - `?vehicules=0` coupe le rendu. Coordonnées de lumière : le jeu garde les siennes, il lui faut un reflet (`scene.environment`) pour la peinture et les vitres.
 
+**Dans une carte qui compte en kilomètres** : `K.creer({ …, echelle: .001, base: [x, y, z] })`, et les mêmes options pour `KwFX_OCCUPANTS`. Les véhicules, les gens et la conduite restent en mètres, comptés depuis `base` (en unités de la carte) ; on passe à `P.maj(dt, camera)` la caméra du jeu telle quelle. L'origine du dessin suit la caméra, sinon les pièces tremblent loin du zéro de la carte. `renderOrder` des deux groupes au-dessus de celui des rues si elles sont transparentes.
+
 La circulation suit le modèle du conducteur intelligent (Treiber, Hennecke et Helbing, 2000) : distance de sécurité, freinage, ralentissement dans les virages, puissance limitée dans les côtes. La remorque suit son pivot. La caisse tangue sur ses ressorts, les roues restent au sol.
 
 Trois niveaux de détail en instances : de près jusqu'à 59 000 triangles (la grande berline, habitacle compris), à distance moyenne environ 4 200 (jusqu'à 8 900), au loin moins de 560.
@@ -72,7 +74,10 @@ Trois niveaux de détail en instances : de près jusqu'à 59 000 triangles (la g
 - `O.remplir(v, passagers, graine)`, `O.sortir(v, { de: [x, z], calme })`, `O.monter(p, v, place, fini)`, `O.descendre(p, fini)`, `O.personne({ x, z })`, `O.marcher(p, dx, dz, vitesse, dt)`.
 - **Règle** : quand on prend un véhicule, son conducteur ouvre, descend de lui-même et s'en va en courant avec ses passagers. Personne n'est tiré dehors, frappé ni blessé. `calme: true` pour les 3 à 6 ans : tout le monde s'éloigne tranquillement. Le labo écrit que c'est un jeu et qu'on ne prend jamais le véhicule de quelqu'un.
 
+- **Corrigé le 23 décembre 2026 (1.1)** : en descendant loin du zéro de la scène, une personne se retrouvait à l'autre bout de la carte. La place se calcule maintenant avant que la matrice serve à autre chose ; `tests/vehicules-conduire-browser.cjs` mesure la distance entre le véhicule et celui qui en descend.
+
 ## La conduite (`KwFX_CONDUITE`)
+- Un mur est une boîte mince `{ x, z, cap, l, L, haut, mur: true }` : on est toujours repoussé du côté où l'on est, on glisse le long sans s'accrocher aux jointures (1.1).
 
 Calcul pur, 400 pas par seconde, testé sous Node, sans hasard : le même départ donne le même trajet.
 
@@ -132,7 +137,7 @@ La couleur d'un sommet porte la teinte (÷ 1,6) et l'ombre des recoins ; `UV.x` 
 - Sons mesurés et pas écoutés : dix bruitages ElevenLabs rangés par `outils/vehicules-sons/ranger.py`, le klaxon vient de Kar Péi. La hauteur du bruit suit le régime.
 - Aucune taille de moto dans le relevé libre : empattement, roues et selle sont des repères.
 - Le trafic ne connaît ni carrefour, ni feu, ni dépassement ; au Barachois, un véhicule qui sort de la zone revient au début.
-- Aucun jeu branché.
+- Premier jeu branché : Papang, l'île d'aujourd'hui (`jeux/papang-aujourdhui/vehicules.js`, notice `documentation/PAPANG-AUJOURDHUI.md`).
 
 ## Place dans l'artefact du Directeur
 
