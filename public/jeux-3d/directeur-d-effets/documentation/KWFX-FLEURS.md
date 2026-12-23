@@ -63,6 +63,17 @@ Branle vert (*Erica reunionensis*), branle blanc (*Stoebe passerinoides*), petit
 - **Trois rangs** (`c.trio`) pour l'ananas marron, **feu** (`c.feu`) pour le thym marron dont une partie du feuillage vire à l'orange et au rouge en plein soleil, `cadre` pour reculer un peu la vue d'une plante étalée.
 - Le sol est une roche noire pour les quatre plantes qui poussent sur la lave.
 
+## Lot 6 : quatre orchidées et trois fougères de la forêt (23 décembre 2026)
+
+Cynorkis pourpre, angrec strié, béclardie (« muguet »), ti carambole ; fougère tam-tam, langue de bœuf, fougère mariée. Organes `modeles/fleurs-pei-6.glb` (`outils/fleurs-blender/organes6.py`, `.blend` gardé), chargés seulement pour ce lot. `KwFX_FLEURS` 1.5.
+
+- Trois façons de pousser de plus (`c.herbe`) : `perchee` (angrec, béclardie : tige courte sur l'écorce, feuilles sur deux rangs en éventail, racines grises à pointe verte, grappe à l'aisselle), `rhizome` (ti carambole : un bulbe et deux feuilles à chaque pas), `sapin` (fougère mariée : arceaux et tiges dressées). La branche moussue (`commun.support`) suit la même courbe dans le module et dans Blender : changer les deux ensemble.
+- Une fougère n'a pas de fleur (`fougere: true`) : l'organe « fleur » est la fronde fertile, le bouton du labo devient « Voir les spores », la fiche n'a pas de calendrier et le mois ne change rien. La fougère mariée est un lycopode, la fiche le dit.
+- Mesures : flores de Tardieu-Blot (tam-tam, langue de bœuf), révision de Bosser (béclardie), Pailler et Baider (ti carambole), Micheneau et coll. (angrec : floraison de janvier à mars, fécondé par le zoizo blanc).
+- Nom corrigé : le ti carambole de La Réunion est *Bulbophyllum mascarenense* depuis 2020 ; Randopitons garde l'ancien nom, *B. nutans*.
+- Statuts : aucune des sept n'est dans l'arrêté du 27 octobre 2017 ; la béclardie est quasi menacée (Liste rouge 2023). Aucun lieu dans les fiches des orchidées.
+- Pièges rencontrés : une texture d'atlas ne se répète pas (elle déborde sur la voisine) ; un organe teinté par les pigments ne peut pas porter de brun, les frondes fertiles gardent donc leur propre couleur.
+
 ## Méthode : les vraies règles, de vraies données, puis l'image obéit au calcul
 
 1. **Lumière.** L'espace autour de la plante est découpé en cases. La lumière qui reste après une épaisseur de feuilles S vaut exp(-0,5 S) (Beer-Lambert).
@@ -130,16 +141,16 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
-- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près).
+- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près). Au lot 6, la fougère mariée approche 290 000 triangles, les autres restent sous 75 000.
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces trente-six plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces quarante-trois plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Le lot 5, proposé ici, est fait. Il reste sur la page des plantes sans grandes fleurs (fougères, mousses, orchidées discrètes) et des arbres de la forêt sèche : choisir le lot 6 avec KWélafé. L'hibiscus reste exclu (règle de KWélafé).
+Le lot 6 (orchidées et fougères) est fait. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères et les arbres de la forêt sèche : choisir le lot 7 avec KWélafé. L'hibiscus reste exclu (règle de KWélafé).
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 30 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les trente-six plantes (`--lot 5` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node --test tests/kwfx-fleurs.test.cjs` : 33 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node tests/plante3d-fleurs-browser.cjs` : les quarante-trois plantes (`--lot 6` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
