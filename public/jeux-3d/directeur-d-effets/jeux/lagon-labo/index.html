@@ -52,6 +52,7 @@
     <p class="intro">De la plage à la barrière, avec ses coraux, son herbier et les 166 poissons recensés dans les lagons de l'Ouest. Chacun nage à sa façon : c'est calculé, d'après des mesures.</p>
     <div class="grille" id="scenarios">
       <button type="button" data-sc="jardin">Le jardin de corail</button>
+      <button type="button" data-sc="plancton">Le repas de plancton</button>
       <button type="button" data-sc="sable">Sable et patates</button>
       <button type="button" data-sc="herbier">L'herbier</button>
       <button type="button" data-sc="platier">Le platier</button>
@@ -59,7 +60,12 @@
       <button type="button" data-sc="nettoyage">La station de nettoyage</button>
       <button type="button" data-sc="barriere">La barrière</button>
       <button type="button" data-sc="dessus">Au-dessus de l'eau</button>
-      <button type="button" data-sc="nuit" style="grid-column: 1 / 3">La nuit, à la lampe</button>
+      <button type="button" data-sc="nuit">La nuit, à la lampe</button>
+    </div>
+    <h3>Les voir manger</h3>
+    <div class="grille">
+      <button type="button" id="bNourrir">Le courant apporte du plancton</button>
+      <button type="button" id="bMange">Suivre un poisson qui mange</button>
     </div>
     <h3>Reconnaître les poissons</h3>
     <input id="cherche" type="search" placeholder="Nom, nom péi ou latin" aria-label="Chercher un poisson" autocomplete="off">
@@ -80,7 +86,7 @@
     </div>
     <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
     <div id="etat">Chargement du lagon…</div>
-    <p id="repere">Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Coraux : relevés du platier de La Saline (Naim et coll., 2013), fiches de la DEAL et du Parc marin. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Dans la vraie vie, on ne marche pas sur le corail et on ne touche rien.</p>
+    <p id="repere">Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Coraux : relevés du platier de La Saline (Naim et coll., 2013), fiches de la DEAL et du Parc marin. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Repas : contenus d'estomacs étudiés dans d'autres lagons du monde (Parravicini et coll., 2020), aucun relevé de plancton de La Réunion trouvé. Dans la vraie vie, on ne nourrit pas les poissons, on ne marche pas sur le corail et on ne touche rien.</p>
     <pre id="code"></pre>
   </div>
 </div>
