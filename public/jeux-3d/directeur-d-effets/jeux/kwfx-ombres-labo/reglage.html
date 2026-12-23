@@ -55,6 +55,8 @@ a{color:#ffd27a}
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script type="module">
 const O = window.KwFX_OMBRES, $ = id => document.getElementById(id);
 const E = { avec: true, heure: 16, jour: 349, qual: 'auto', bouge: false, t: 0, rendu: !/[?&]chaine=0(&|$)/.test(location.search), decor: /[?&]decor=maquette(&|$)/.test(location.search) ? 'maquette' : 'kaz', pluie: /[?&]pluie=1(&|$)/.test(location.search) };
@@ -152,6 +154,8 @@ async function chargerKaz() {
       if ((m = /^anim_palm_(\d+)$/.exec(o.name))) { const i = +m[1]; kazAnim.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.1 + i * 1.7) * .03; o.rotation.x = r0.x + Math.sin(t * .9 + i) * .02; }); }
       else if ((m = /^anim_linge_(\d+)$/.exec(o.name))) { const i = +m[1]; kazAnim.push(t => { o.rotation.z = r0.z + Math.sin(t * 1.6 + i * .9) * .07; }); } });
     g.name = 'kaz-blender'; kazBl = g; sc.add(g); regler3d();
+    /* les bêtes de la cour : la poule de la Basse-cour, le paille-en-queue et les papillons du Bestiaire (réserve commune) */
+    if (window.KwFX_RESERVE) KwFX_RESERVE.creer({ THREE: T3, GLTFLoader, base: '../commun/reserve/' }).habiller(g, { promener: true }).then(h => { let d = 0; kazAnim.push(t => { h.maj(Math.max(0, Math.min(.1, t - d))); d = t; }); }).catch(e => console.warn('réserve', e));
   } catch (e) { kazBl = null; console.warn('[labo ombres] kaz Blender indisponible, la maquette reste', e); const d = $('decor'); if (d) { d.value = 'maquette'; d.disabled = true; } E.decor = 'maquette'; regler3d(); }
 }
 function taille3() { if (!r3) return; const c = $('c3'), w = c.clientWidth || 640, h = c.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); sale3 = true; }
