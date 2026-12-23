@@ -1,0 +1,2 @@
+// Fabriqué par outils/plantes-jeux/photographier-arbres.cjs : ne pas modifier à la main. [largeur, hauteur, pied x, pied y] en unités du jeu
+export const ARBRES = {"tamarin":[147.8,142,58.1,137.9],"couleur":[128.3,132,50.9,124.9],"filao":[97.4,158,47.1,129.7],"manguier":[171.3,128,83.6,127.8],"cocotier":[118.3,172,52.3,170.6],"bananier":[134.3,112,59.9,79.4],"flamboyant":[203.5,122.0,101.9,117.6],"buisson":[65.7,58,32.4,42.4],"eucalyptus":[137.8,196,68.2,196.5],"souche":[46.1,30,21.8,17.9],"pousse":[23.9,38,12.9,31.4]};
