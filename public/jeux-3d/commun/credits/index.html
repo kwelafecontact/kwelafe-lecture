@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crédits des jeux Kwélafé</title>
+<meta name="claude:search" content="Écran de crédits des jeux Kwélafé Production : sources des cartes, du relief et des bibliothèques, avec leurs licences, sur une image en relief de La Réunion.">
+<style>
+body{margin:0;min-height:100vh;background:#061f56;color:#fff;font:17px/1.5 "Trebuchet MS",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+#ile{background:#061f56 url(ile.jpg) center/contain no-repeat;position:sticky;top:0;height:100vh}
+main{padding:32px clamp(20px,4vw,56px)}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:0 0 10px}
+h2{font-size:21px;margin:26px 0 6px;color:#ffd23f}
+p{margin:0 0 8px;max-width:62ch}
+ul{list-style:none;margin:0;padding:0;max-width:62ch}li{padding:9px 0;border-top:1px solid #ffffff38;overflow-wrap:anywhere}
+#r{font:600 16px system-ui,sans-serif;min-height:44px;padding:10px 18px;margin:0 0 18px;border:0;border-radius:6px;background:#ffd23f;color:#061f56;cursor:pointer}
+a{color:#ffd23f}a.b{display:inline-block;padding:11px 0;min-height:44px}
+@media(max-width:760px){body{display:block}#ile{position:static;height:94vw;max-height:60vh}}
+</style></head><body>
+<div id="ile" role="img" aria-label="La Réunion en relief, vue du ciel"></div>
+<main><button id="r" type="button" hidden>Retour au jeu</button><h1>Crédits</h1><p>Conception, code, modèles 3D et textes : Kwélafé Production.</p>
+<h2>Cartes, relief et bibliothèques</h2><ul id="l"></ul>
+<h2>Bon à savoir</h2><p>Les données ont été adaptées pour le jeu. Les organismes cités ne sont pas partenaires des jeux et n'en garantissent pas le contenu. Le programme Copernicus et ses organismes n'assument aucune responsabilité quant à l'usage de leurs données.</p>
+<a class="b" href="https://kwelafeproduction.com">kwelafeproduction.com</a></main>
+<script src="credits.js"></script><script>
+(function(){var r=document.getElementById('r');if(document.referrer&&history.length>1){r.hidden=false;r.onclick=function(){history.back()}}var u=document.getElementById('l');(window.KW_CREDITS||[]).forEach(function(c){var li=document.createElement('li');li.textContent=c.texte+' ';if(c.lien){var a=document.createElement('a');a.href=c.lien;a.textContent='Voir la source';li.appendChild(a)}u.appendChild(li)})})();
+</script></body></html>
