@@ -8,6 +8,7 @@ import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, ab
 import { chargerPlantes, chargerVivants, photoCulture, photoPapillon, photoRecolte } from "../commun/potager-photos";
 import { chargerTerre, photoArrachee, photoBois, photoGratte, photoHerbe, photoPaille, photoSol, photoTas, photoTrou, quelleHerbe, terrePrete } from "../commun/potager-terre";
 import { chargerFond } from "../commun/potager-fond";
+import { boutonOutil, chargerOutils, photoEpouvantail, photoFilet, photoGraine, photoOutil, photoPailleEnQueue, photoPousse } from "../commun/potager-outils";
 import { cadencePrecieux } from "../commun/cadence-precieux";
 import { REEL, MOIS, saisonDuMois, nomSaison, facteurSaison, facteurRotation, ajouterHist, jourReel, secheresse } from "../commun/potager-reel";
 import { QUESTIONS_JARDIN, type QuestionJardin } from "../commun/potager-questions";
@@ -255,7 +256,7 @@ class Potager implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme"; this.niveau = niveau;
     this.rnd = graine(niveau * 7919 + (this.pb ? 13 : 0));
     this.dispo = CULTURES.map((cu, i) => (cu.niveau <= niveau ? i : -1)).filter((i) => i >= 0);
-    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants(); chargerTerre(); chargerFond();
+    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants(); chargerTerre(); chargerFond(); chargerOutils();
     this.graineSel = this.dispo[0];
     this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10) && (o.id !== "loupe" || niveau >= 3)).map((o) => o.id);
     try { c.sons.prechargerFichiers(Object.values(FICHIERS)); } catch { /* jamais bloquant */ }
@@ -1420,8 +1421,10 @@ class Potager implements Jeu {
         if (!cavite) { ctx.fillStyle = "#2e1b0e"; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.stroke(); }
         if (k.e === "semee") {
+          if (!photoGraine(ctx, hx, hy + ry * 0.1, s * 0.17 * f)) {
           ctx.fillStyle = "#e8cf8a"; ctx.beginPath(); ctx.ellipse(hx, hy + ry * 0.1, s * 0.06 * f, s * 0.038 * f, 0.4, 0, 7); ctx.fill();
           ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(hx - s * 0.02 * f, hy - ry * 0.15, s * 0.011 * f, 0, 7); ctx.fill();
+          }
           if (reb > 0 && !photoTas(ctx, "butte", hx, hy + s * 0.01, s * (0.05 + 0.13 * reb), Math.min(1, reb * 1.6))) { ctx.fillStyle = `rgba(125,83,48,${Math.min(0.95, reb * 1.1)})`; ctx.beginPath(); ctx.ellipse(hx, hy, rx * 0.98, ry * 0.98, 0, 0, 7); ctx.fill(); }
         }
       }
@@ -1431,9 +1434,11 @@ class Potager implements Jeu {
       ctx.fillStyle = "rgba(255,225,175,0.25)"; ctx.beginPath(); ctx.ellipse(cx - s * 0.03, cy + s * 0.105, s * 0.05, s * 0.013, 0, 0, 7); ctx.fill();
     }
     if (k.e === "graine" && k.germe > 0.6) {
-      const g = Math.min(1, (k.germe - 0.6) / 1), hh = s * 0.12 * g; ctx.strokeStyle = "#69c04f"; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = "round";
+      const g = Math.min(1, (k.germe - 0.6) / 1), hh = s * 0.12 * g; const vraie = photoPousse(ctx, cx, cy + s * 0.12, s * 0.27 * g, this.t); if (!vraie) {
+      ctx.strokeStyle = "#69c04f"; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(cx, cy + s * 0.1); ctx.lineTo(cx, cy + s * 0.1 - hh); ctx.stroke(); ctx.fillStyle = "#7fd45a";
       for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + d * s * 0.04 * g, cy + s * 0.1 - hh, s * 0.05 * g, s * 0.025 * g, d * -0.5, 0, 7); ctx.fill(); }
+      }
     }
     if (k.e === "pousse" || k.e === "mur") this.dessinPlante(ctx, k, cx, y + s, s);
     if (k.arro > 0) {
@@ -1442,7 +1447,7 @@ class Potager implements Jeu {
     }
     // herbes revenues : de petites touffes à arracher du doigt
     if (k.herbette > 0 && k.e !== "herbes") this.dessinTouffes(ctx, k, z, i);
-    if (k.filet) {   // le filet : une maille fine posée sur la plante
+    if (k.filet && !photoFilet(ctx, cx, y + s * 0.985, s * 1.0)) {   // le filet : une maille fine posée sur la plante
       ctx.save(); arrondi(ctx, x, y, s, s, s * 0.14); ctx.clip();
       ctx.fillStyle = "rgba(255,255,255,0.07)"; ctx.fillRect(x, y, s, s);
       ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = Math.max(1, s * 0.01); ctx.beginPath();
@@ -1461,6 +1466,7 @@ class Potager implements Jeu {
   /** L'épouvantail : poteau, bras en croix, chemise rouge, chapeau de paille, rubans brillants qui bougent avec le vent. */
   dessinEpouvantail(ctx: CanvasRenderingContext2D, z: Zone) {
     const s = z.w, t = this.t, px = z.x + s * 0.84, bas = z.y + s * 0.96, haut = z.y + s * 0.16, sw = Math.sin(t * 2.2) * s * 0.012 * (0.5 + this.vent * 2.5), v = this.vent;
+    if (photoEpouvantail(ctx, px, bas, s * 0.98, t, v)) return;
     ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(px, bas + s * 0.005, s * 0.09, s * 0.022, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "#7a5230"; ctx.lineWidth = Math.max(3, s * 0.035); ctx.beginPath(); ctx.moveTo(px, bas); ctx.lineTo(px, haut + s * 0.12); ctx.stroke();
@@ -1580,6 +1586,7 @@ class Potager implements Jeu {
     }
     if (!this.oiseau) return;
     const { L, H } = this, o = this.oiseau, ay = o.y + Math.sin(o.t * 1.4) * 8, ail = Math.sin(o.t * 9) * 7, u = Math.min(L, H) * 0.012;
+    if (photoPailleEnQueue(ctx, o.x, ay, Math.min(L, H) * 0.19, o.t, this.nuit)) return;
     ctx.save(); ctx.translate(o.x, ay); ctx.strokeStyle = "#e8452e"; ctx.lineWidth = Math.max(1.5, u * 0.22); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-u * 2, 0); ctx.lineTo(-u * 8, u * 1.4); ctx.moveTo(-u * 2, u * 0.3); ctx.lineTo(-u * 7.5, u * 2.4); ctx.stroke();
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, 0, u * 2.4, u * 0.9, 0, 0, 7); ctx.fill();
@@ -1730,7 +1737,8 @@ class Potager implements Jeu {
       if (pulse) { ctx.save(); ctx.strokeStyle = `rgba(255,255,255,${0.4 + pulse * 0.5})`; ctx.lineWidth = 3; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
       const large = id === "arroser" && this.large > 0;
       if (large) { ctx.save(); const p = 0.5 + 0.5 * Math.sin(this.t * 7); ctx.strokeStyle = `rgba(90,200,255,${0.55 + p * 0.4})`; ctx.lineWidth = 4; ctx.shadowColor = "#6ad0ff"; ctx.shadowBlur = 14; arrondi(ctx, z.x - 2, z.y - 2, z.w + 4, z.h + 4, Math.min(20, z.h / 2 + 2)); ctx.stroke(); ctx.restore(); }
-      bouton(ctx, z, large ? "💧 Large ✨" : OUTILS.find((o) => o.id === id)!.nom, { fond: sel ? "#ffd65a" : large ? "#dff4ff" : "#f4ead0", taille: 15, appui: sel ? this.appui * 3 : 0 });
+      const fondB = sel ? "#ffd65a" : large ? "#dff4ff" : "#f4ead0", nomB = OUTILS.find((o) => o.id === id)!.nom.replace(/^\S+ /, "");
+      if (!boutonOutil(ctx, z, id, large ? "Large" : nomB, { fond: fondB, appui: sel ? this.appui * 3 : 0 })) bouton(ctx, z, large ? "💧 Large ✨" : OUTILS.find((o) => o.id === id)!.nom, { fond: sel ? "#ffd65a" : large ? "#dff4ff" : "#f4ead0", taille: 15, appui: sel ? this.appui * 3 : 0 });
     });
     // iakwfx : après 0,9 s sans geste, une main montre exactement quoi faire
     if (aide) {
@@ -1765,7 +1773,7 @@ class Potager implements Jeu {
         const z = this.caseZone(this.survol), sz = Math.min(38, z.w * 0.42), bob = Math.sin(this.t * 6) * 3, sw = this.glisse ? Math.sin(this.t * 14) * 0.3 : 0;
         ctx.save(); ctx.globalAlpha = Math.min(1, this.survolT * 3) * 0.95; ctx.translate(z.x + z.w / 2, z.y + z.h * 0.2 + bob);
         ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.arc(0, 0, sz * 0.7, 0, 7); ctx.fill();
-        ctx.rotate(sw); ctx.fillStyle = "#fff"; emoji(ctx, OUTILS.find((o) => o.id === nd)!.nom.split(" ")[0], 0, 0, sz); ctx.restore();
+        ctx.rotate(sw); ctx.fillStyle = "#fff"; if (!photoOutil(ctx, nd, 0, 0, sz * 1.25)) emoji(ctx, OUTILS.find((o) => o.id === nd)!.nom.split(" ")[0], 0, 0, sz); ctx.restore();
       }
     }
     if (this.stock.some((x) => x.f > 0) && !this.tri && !this.emb) { const b = this.ticketBox; ctx.save(); ctx.fillStyle = "#fff"; emoji(ctx, "✂️", b.x + b.w - 4, b.y - 2, 22); ctx.restore(); }
@@ -1892,6 +1900,7 @@ const def: DefJeu = {
     trankil: ["Choisis un outil, puis glisse ou tapote sur les cases.", "Un outil brille pour t'aider à trouver la suite.", "Pas de temps limité : prends ton temps."],
     probleme: ["Glisse sur toute la case, tapote pour creuser, sème, arrose.", "Le soleil sèche vite la terre et les herbes reviennent.", "Termine la commande avant la fin du temps."],
   },
+  credits: "Montagnes vues de l'Entre-Deux. Relief : Terrain Tiles (Mapzen), données SRTM et GMTED2010 de l'U.S. Geological Survey, ETOPO1 de la NOAA.",
   themeFx: "flore",
   iakwfx: true,
   echoToucher: true,

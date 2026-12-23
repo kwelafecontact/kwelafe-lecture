@@ -68,6 +68,8 @@ export type DefJeu = {
   hautPortrait?: number;
   titre: string;
   accroche: string;
+  /** Sources à citer (données ou images extérieures) : affichées en petit sous les règles, avant de jouer. */
+  credits?: string;
   regles: string[];
   niveaux: number;          // 0 = partie sans fin (on bat son record)
   /** Mode duel contre Ti Zan : règles affichées, score final de Ti Zan et durée du duel selon le niveau. Le duel se joue avec les règles du mode « problèm ». */

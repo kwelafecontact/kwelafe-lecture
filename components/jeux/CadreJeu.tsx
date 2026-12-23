@@ -267,6 +267,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
               </div>
             )}
             <ul className="kw-regles">{(duel && def.duel ? def.duel.regles : def.modes ? def.modes[mode] : def.regles).map((r, i) => <li key={i}>{r}</li>)}</ul>
+            {def.credits && <p style={{ fontSize: 12, lineHeight: 1.35, opacity: 0.8, margin: "8px 0 0" }}>{def.credits}</p>}
             <div className="kk-boutons">
               {reprise && (
                 <button className="btn" onClick={reprendrePartie}>
