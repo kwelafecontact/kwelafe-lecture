@@ -1,4 +1,5 @@
 import * as PH from './plantes-photo.js';
+import * as BP from './betes-photo.js';
 import { reparerCommandes } from './stability.js';
 import * as Persist from './persistence.js';
 import * as Mobile from './mobile.js';
@@ -173,6 +174,7 @@ const BAT = {
   ...BAT_PLUS,
 };
 const TAILLE_BETE = { poule: 46, canard: 44, vache: 74, cabri: 54, cochon: 52, zebu: 78, brebis: 54 };
+if (BP.actif) for (const t in TAILLE_BETE) if (Animal.PROFILS[t]) Animal.PROFILS[t].w = Math.PI * 2 * Animal.PROFILS[t].v / BP.foulee(t, TAILLE_BETE[t]);   // la marche suit le chemin fait : la patte posée ne glisse pas
 const TAILLE_PLANTE = new Proxy({ mayi: 60, fouraj: 46, patat: 44, kann: 66, frez: 42, anana: 56, letchi: 70, vanilie: 62, tomat: 52, piman: 50 }, { get: (o, k) => o[k] || 52 });
 // la mer et ses vagues
 const MER = [[3600, 985], [2480, 990], [2300, 1030], [2170, 1110], [2110, 1220], [2090, 1330], [2110, 1450], [2170, 1570], [2290, 1680], [2450, 1760], [2640, 1790], [2900, 1770], [3250, 1710], [3600, 1650]];
@@ -724,7 +726,7 @@ function majHud() {
   majPuces(); $('nbPieces').textContent = S.coins; $('nbStock').textContent = total() + '/' + cap(); $('pastGrenier').classList.toggle('plein', total() >= cap() * 0.92);
 }
 function majGraines() {
-  if (!S) return; let h = ''; PH.preparer(ORDRE_CULTURES.filter(id => CULTURES[id].niv <= S.niv + 1));
+  if (!S) return; let h = ''; PH.preparer(ORDRE_CULTURES.filter(id => CULTURES[id].niv <= S.niv + 1)); BP.preparer(ORDRE_ENCLOS.filter(id => ENCLOS[id].niv <= S.niv + 1).map(id => ENCLOS[id].bete)); BP.preparerKaz();
   for (const id of ORDRE_CULTURES) {
     const c = CULTURES[id], ok = c.niv <= S.niv;
     h += `<${ok ? 'button' : 'div'} class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" ${ok ? `aria-pressed="${graine === id}"` : 'aria-disabled="true"'}><img src="${D.icone(id, 46)}" alt="" draggable="false"><span class="nom-graine">${ITEMS[id].nom}</span><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</${ok ? 'button' : 'div'}>`;
@@ -1075,7 +1077,7 @@ function dessiner(ts) {
     }
     if (!V3) for (const d of DECOR) ajout(d.x, d.y, () => { ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(Imm.vent(t,d.x,meteo,reduit)+(reduit?0:Math.sin(t*30)*0.05*(d.sec||0))); ctx.translate(-d.x,-d.y); D.dessinerArbre(ctx,d.t,d.x,d.y,d.s,reduit?0:t); ctx.restore(); });
     for (const id of ORDRE_ENCLOS) { const b = BAT[id], verrou = ENCLOS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y, 'Niv ' + ENCLOS[id].niv, 40); });
-      if (!verrou && S.enclos[id].bati !== false) for (const a of betes[id] || []) ajout(a.x, a.y + (id === 'mare' ? 70 : 0), () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1))); }
+      if (!verrou && S.enclos[id].bati !== false) (betes[id] || []).forEach((a, nb) => ajout(a.x, a.y + (id === 'mare' ? 70 : 0), () => D.dessinerBete(ctx, ENCLOS[id].bete, a.x, a.y - Math.sin(Math.min(1, a.saut || 0) * Math.PI) * 16, TAILLE_BETE[ENCLOS[id].bete], a.dir, a.ph, a.mange > 0 ? 1 : 0, borne(a.heureux, 0, 1), nb))); }
     for (const id of ORDRE_ATELIERS) { const b = BAT[id], verrou = ATELIERS[id].niv > S.niv; ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; D.dessinerBatiment(ctx, id, b.x, b.y, t, { actif: S.ateliers[id].file.length > 0 }); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y, 'Niv ' + ATELIERS[id].niv, 40); }); }
     ajout(BAT.grenier.x, BAT.grenier.y, () => { D.dessinerBatiment(ctx, 'grenier', BAT.grenier.x, BAT.grenier.y, t); const r = total() / cap(); rr(BAT.grenier.x - 30, BAT.grenier.y + 8, 60, 7, r > 0.92 ? '#e8402a' : '#5fb84a', r); });
     ajout(BAT.etal.x, BAT.etal.y, () => D.dessinerBatiment(ctx, 'etal', BAT.etal.x, BAT.etal.y, t));

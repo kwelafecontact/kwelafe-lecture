@@ -7,6 +7,7 @@
 // =====================================================================
 
 import * as PH from './plantes-photo.js';
+import * as BP from './betes-photo.js';
 import { CULTURES, ITEMS } from './donnees.js';
 const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
@@ -166,12 +167,13 @@ export function dessinerParcelleVerrouillee(c, x, y, w, h, niv) {
 
 // ------------------------------------------------------------ animaux
 // (x, y) : pieds. dir : 1 vers la droite, -1 vers la gauche. marche : phase de marche. mange : tête baissée.
-export function dessinerBete(c, type, x, y, s, dir = 1, marche = 0, mange = 0, heureux = 0) {
+export function dessinerBete(c, type, x, y, s, dir = 1, marche = 0, mange = 0, heureux = 0, n = 0) {
   c.save(); c.translate(x, y); c.scale(dir, 1);
-  const rebond = Math.abs(Math.sin(marche)) * s * 0.06;
-  ombre(c, 0, 1, s * 0.34, s * 0.07, 0.25);
+  const rebond = BP.actif ? 0 : Math.abs(Math.sin(marche)) * s * 0.06;
+  ombre(c, 0, 1, s * (BP.actif ? 0.42 : 0.34), s * (BP.actif ? 0.10 : 0.07), 0.25);
   c.translate(0, -rebond);
-  if (BETES_PLUS[type]) { BETES_PLUS[type](c, s, marche, mange); }
+  if (BP.bete(c, type, s, marche, mange, n)) { /* la vraie bête du Directeur ; les dessins suivants restent le repli */ }
+  else if (BETES_PLUS[type]) { BETES_PLUS[type](c, s, marche, mange); }
   else if (type === 'poule') {
     const pat = Math.sin(marche) * 3;
     c.lineWidth = 2.2; c.strokeStyle = '#e08a20'; c.lineCap = 'round';
@@ -534,6 +536,7 @@ export function dessinerAnimalKaz(c, k, x, y, dir, ph, t, haut = 0) {
   c.save(); c.translate(x, y - haut); c.scale(dir, 1); const m = Math.sin(ph) * 1.2;
   const ell2 = (cx, cy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); };
   c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 1, 7, 2, 0, 0, 7); c.fill();
+  if (BP.village(c, k, ph)) { c.restore(); return; }
   if (k.t === 'poule') { c.strokeStyle = '#d89a3a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-1, -3); c.lineTo(-1 + m * 0.4, 0); c.moveTo(2, -3); c.lineTo(2 - m * 0.4, 0); c.stroke(); ell2(0, -6, 5.6, 4.4, k.c); c.fillStyle = k.c; c.beginPath(); c.moveTo(-5, -7); c.lineTo(-9, -12 + m * 0.3); c.lineTo(-4, -4); c.fill(); ell2(5, -10 - m * 0.2, 2.5, 2.5, k.c); ell2(5.4, -13, 1.1, 1.6, '#d8281c'); c.fillStyle = '#f0b020'; c.beginPath(); c.moveTo(7.4, -10.4); c.lineTo(10, -9.6); c.lineTo(7.4, -9); c.fill(); }
   else if (k.t === 'canard') { ell2(0, -5, 6.4, 3.8, k.c); ell2(-6, -7, 2.2, 2, k.c); ell2(5.4, -9, 2.6, 2.6, k.c === '#f6f2e6' ? '#f6f2e6' : '#2a6a4a'); c.fillStyle = '#f09a1c'; c.beginPath(); c.moveTo(7.6, -9.4); c.lineTo(11, -8.6); c.lineTo(7.6, -7.6); c.fill(); c.fillStyle = '#f09a1c'; c.fillRect(-2, -2, 1.6, 2); c.fillRect(1.4, -2, 1.6, 2 + m * 0.2); }
   else if (k.t === 'oie') { ell2(0, -8, 8.6, 5.4, '#fafaf4'); ell2(-8, -11, 3, 2.4, '#fafaf4'); c.strokeStyle = '#fafaf4'; c.lineWidth = 3; c.beginPath(); c.moveTo(6, -10); c.quadraticCurveTo(10, -16, 8.6, -21); c.stroke(); ell2(8.8, -22, 2.8, 2.5, '#fafaf4'); c.fillStyle = '#f08a1c'; c.beginPath(); c.moveTo(10.8, -22.4); c.lineTo(14, -21.4); c.lineTo(10.8, -20.4); c.fill(); c.strokeStyle = '#f08a1c'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-1, -3); c.lineTo(-1 + m * 0.5, 1); c.moveTo(3, -3); c.lineTo(3 - m * 0.5, 1); c.stroke(); c.strokeStyle = 'rgba(80,80,70,.5)'; c.lineWidth = 0.8; c.beginPath(); c.ellipse(0, -8, 8.6, 5.4, 0, 0, 7); c.stroke(); }
