@@ -2,6 +2,8 @@
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
   "3d:papang-aujourdhui": { date: "2026-12-23T15:08:00+01:00", pr: null },
+  "3d:carte-3d-madagascar": { date: "2026-12-23T14:54:00+01:00", pr: null },
+  "3d:ferme-pei": { date: "2026-12-23T14:38:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-23T14:05:00+01:00", pr: null },
   "3d:il-etait-une-fois-l-ile": { date: "2026-12-23T12:43:00+01:00", pr: null },
   "3d:frise-ile": { date: "2026-12-23T12:43:00+01:00", pr: null },
@@ -29,7 +31,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:batay-kitsinn": { date: "2026-12-14T02:07:00+01:00", pr: null },
   "memory-lontan": { date: "2026-12-14T02:06:00+01:00", pr: null },
   "3d:oie-tour-de-l-ile": { date: "2026-12-14T02:05:00+01:00", pr: null },
-  "3d:ferme-pei": { date: "2026-12-14T02:04:00+01:00", pr: null },
   "3d:peche-riviere": { date: "2026-12-14T02:03:00+01:00", pr: null },
   "apiculteur-pei": { date: "2026-12-14T02:02:00+01:00", pr: null },
   "potager-pei": { date: "2026-12-14T02:01:00+01:00", pr: null },

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Véhicules : le parc de La Réunion au nombre d'or</title>
+<style>
+  :root { color-scheme: dark; --fond: #0a1016; --carte: #111a22; --trait: #26343f; --texte: #f0f4f6; --doux: #a9b9c4; --vif: #e5a31a; --clair: #ffd27a; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 344px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #8fa6b5; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #trace { pointer-events: none; z-index: 2; }
+  #nom { position: absolute; left: 14px; top: 12px; z-index: 5; padding: 8px 13px; border-radius: 12px; background: rgba(8, 14, 20, .80); border: 1px solid var(--trait); pointer-events: none; max-width: calc(100% - 28px); } #nom b { display: block; font-size: 19px; } #nom span { color: var(--doux); font-size: 13px; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(8, 14, 20, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; } #aide.vu { opacity: 0; }
+  #voile { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; background: rgba(8, 14, 20, .62); z-index: 6; font-weight: 600; pointer-events: none; transition: opacity .4s; opacity: 0; } #voile.vu { opacity: 1; }
+  #panneau { overflow: auto; padding: 14px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 15.5px; margin: 16px 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; } small { font-size: 12.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; } .trois { grid-template-columns: 1fr 1fr 1fr; }
+  button, select { font: inherit; color: var(--texte); background: #1a2731; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; } select { width: 100%; }
+  button[aria-pressed="true"], button[aria-selected="true"] { background: #4a360c; border-color: var(--vif); } button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 92px minmax(0, 1fr) 70px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; } .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--vif); min-height: 44px; margin: 0; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--vif); }
+  .bloc { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0b131a; border: 1px solid var(--trait); font-size: 14px; } .bloc b { font-size: 15.5px; }
+  #coul { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; } #coul button { min-height: 44px; padding: 0; border: 2px solid rgba(255,255,255,.22); } #coul button[aria-pressed="true"] { border-color: #fff; outline: 2px solid var(--vif); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--trait); vertical-align: top; } th:first-child, td:first-child { text-align: left; } th { color: var(--doux); font-weight: 500; } td small { color: var(--doux); display: block; } td:not(:first-child) { white-space: nowrap; } td.oui { color: #b9dc7c; } td.non { color: #f0b27a; }
+  #nuage { width: 100%; height: 200px; display: block; border-radius: 11px; background: #0b131a; border: 1px solid var(--trait); margin: 8px 0 4px; }
+  #etat { margin: 12px 0 6px; font-size: 14px; white-space: pre-line; color: var(--doux); }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #0b131a; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  details { margin: 10px 0; font-size: 14px; color: var(--doux); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } details b { color: var(--texte); }
+  #images { display: grid; gap: 8px; } #images img { width: 100%; border-radius: 11px; border: 1px solid var(--trait); background: repeating-conic-gradient(#39444d 0 25%, #2b353d 0 50%) 0 0 / 20px 20px; }
+  a { color: var(--clair); } .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><canvas id="trace"></canvas><div id="nom"><b id="nomN">…</b><span id="nomT"></span></div><div id="voile" class="vu">Chargement des véhicules…</div><div id="aide">Glisse pour tourner autour, pince pour t'approcher.</div></div>
+  <div id="panneau">
+    <h1>Véhicules péi</h1>
+    <p class="intro">Des véhicules dessinés par Kwélafé : on part de la taille des vrais, puis on refait la forme avec le nombre d'or. Prêts à remplir les cartes.</p>
+    <div class="grille" id="modes" role="tablist"></div>
+    <div id="pAtelier">
+      <select id="choix" aria-label="Choisir un véhicule"></select>
+      <div class="bloc" id="fiche"></div>
+      <h2>Le nombre d'or</h2>
+      <div class="grille"><button type="button" id="bOr" aria-pressed="false">Voir les coupes d'or</button><button type="button" id="bTourne" aria-pressed="false">Faire tourner</button></div>
+      <table><thead><tr><th>Mesure</th><th>dessin</th><th>règle</th></tr></thead><tbody id="tOr"></tbody></table>
+      <div id="remanier"><h2>Remanier</h2><div id="curseurs"></div><div class="grille trois"><button type="button" id="bTirage">Autre version</button><button type="button" id="bAccord">Coupe d'or</button><button type="button" id="bBase">Dessin de base</button></div></div>
+      <h2>Couleur</h2><div id="coul"></div>
+      <h2>Feux</h2><div class="grille" id="feux"></div>
+      <h2>D'où on part</h2><p class="intro" id="ditReel"></p><canvas id="nuage" role="img" aria-label="Longueur et empattement de vrais véhicules, et la place du nôtre"></canvas><table id="tReel"></table>
+      <h2>Pour une carte dessinée à plat</h2><button type="button" id="bImages" style="width:100%">Faire les images sans fond</button><div id="images"></div>
+      <h2>Pour un jeu en 3D</h2><button type="button" id="bCopier" style="width:100%">Copier le code</button><pre id="code"></pre>
+    </div>
+    <div id="pParc" hidden><p class="intro">Touche un véhicule pour l'ouvrir dans l'atelier.</p><div class="grille" id="listeParc"></div></div>
+    <div id="pRoute" hidden>
+      <div class="reg"><label for="lieu">Qui roule</label><select id="lieu" style="grid-column: 2 / 4"></select></div>
+      <div class="reg"><label for="nombre">Véhicules</label><input id="nombre" type="range" min="2" max="60" step="1" value="26"><output id="vNombre"></output></div>
+      <div class="reg"><label for="vitesse">Vitesse</label><input id="vitesse" type="range" min="20" max="90" step="5" value="50"><output id="vVitesse"></output></div>
+      <div class="reg"><label for="mois">Mois</label><input id="mois" type="range" min="1" max="12" step="1" value="12"><output id="vMois"></output></div>
+      <div class="grille"><button type="button" id="bRemplir">Autre circulation</button><button type="button" id="bSecours" aria-pressed="false">Secours en route</button><button type="button" id="bSuivre" aria-pressed="false">Suivre un véhicule</button><button type="button" id="bHaut">Vue d'en haut</button></div>
+      <p class="intro" id="ditRoute"></p>
+      <table><thead><tr><th>Sur la carte</th><th>nombre</th></tr></thead><tbody id="tRoute"></tbody></table>
+    </div>
+    <h2>Lumière et temps</h2>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5" max="22" step="0.25" value="9.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="mouille">Route</label><input id="mouille" type="range" min="0" max="1" step="0.05" value="0"><output id="vMouille"></output></div>
+    <div class="reg"><label for="poussiere">Poussière</label><input id="poussiere" type="range" min="0" max="1" step="0.05" value="0.1"><output id="vPoussiere"></output></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat"></div>
+    <details><summary>D'où ça vient, et ce qui n'est pas sûr</summary>
+      <p><b>Les vraies tailles.</b> Longueur, largeur, hauteur et empattement de 2 709 vrais véhicules, relevés dans Wikidata (domaine public, CC0). Elles servent à rester crédible : une citadine a la taille d'une citadine. Aucun dessin, aucune photo, aucun plan de constructeur n'a servi de modèle.</p>
+      <p><b>Le nombre d'or.</b> Longueur, roues, pied du pare-brise, montant central, caisse des camions et essieux des remorques sont placés par φ (1,618). C'est un choix de dessin, pas une loi de la mécanique.</p>
+      <p><b>Le plagiat.</b> Les tailles d'une même catégorie se ressemblent toutes : le tableau dit à quelle distance se trouve le vrai véhicule le plus proche par la taille, et cette distance est petite. C'est la forme qui est à nous. Personne n'a comparé ces formes avec les dessins déposés par les constructeurs : avant de vendre un jeu, il faut qu'une personne regarde.</p>
+      <p><b>Les livrées.</b> Police, pompiers, ambulance et médecin portent des bandes inventées. Pas de blason officiel, pas de croix rouge, qui est protégée par la loi. Les gyrophares font deux éclats doux par seconde.</p>
+      <p><b>Repères.</b> Masse, puissance, part de chaque véhicule selon le lieu, distances entre conducteurs et tailles de la remorque à cannes sont des ordres de grandeur, à faire relire. Il manque un relevé pour les grands fourgons et les camions de pompiers.</p>
+      <p id="ditBarachois"><b>Le Barachois.</b> La route vient du labo « Voirie péi » (données IGN, Licence Ouverte). Le trafic, lui, est inventé.</p></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-ombres-ile.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-perf.js"></script>
+<script src="cotes.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

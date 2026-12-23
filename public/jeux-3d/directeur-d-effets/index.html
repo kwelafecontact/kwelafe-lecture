@@ -2007,6 +2007,45 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   })();
   </script>
 </section>
+<section class="band" id="vehicules">
+  <h2>Véhicules péi</h2>
+  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec un parc dessiné par Kwélafé : citadine, berline, SUV, pick-up, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers. On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-vh="v:citadine">La citadine</button>
+    <button class="b" type="button" data-vh="v:pickup">Le pick-up</button>
+    <button class="b" type="button" data-vh="v:cachalot">Le cachalot</button>
+    <button class="b" type="button" data-vh="v:kar">Le kar péi</button>
+    <button class="b" type="button" data-vh="v:police">La police</button>
+    <button class="b" type="button" data-vh="v:ambulance">L’ambulance</button>
+    <button class="b" type="button" data-vh="v:fpt">Les pompiers</button>
+    <button class="b" type="button" data-vh="m:parc">Tout le parc</button>
+    <button class="b" type="button" data-vh="m:piste">Piste d’essai</button>
+    <button class="b" type="button" data-vh="m:barachois">Au Barachois</button>
+    <button class="b" type="button" id="vhOr">Coupes d’or</button>
+    <button class="b" type="button" id="vhNuit">La nuit</button>
+    <span id="vhEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="vehiculesCadre" data-src="jeux/vehicules-labo/index.html" title="Labo « Véhicules péi »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1016"></iframe>
+  <p class="sous"><a href="jeux/vehicules-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-VEHICULES.md">Mode d’emploi et limites</a></p>
+  <pre id="vhCode">// cotes.js puis kwelafe-fx-vehicules.js chargés (option « vehicules » du Cœur), jeu three.js
+const K = KwFX_VEHICULES, M = await K.charger({ THREE, GLTFLoader, base: '../vehicules-labo/modeles/' });
+const P = K.creer({ THREE, scene, modeles: M, qualite: 1 });
+const route = K.voie(points, true), C = K.circulation({ vitesse: 14 });
+C.remplir(route, K.tirer('ville', 20, { mois: 9 })).forEach(P.lier);   // qui roule ici, chacun à sa distance
+P.ajouter('fourgonnette', { x: 12, z: 4, cap: 1.57, couleur: 'lagon' });   // un véhicule garé
+C.pas(dt); P.maj(dt, camera); renderer.render(scene, camera);</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('vehiculesCadre'), et = document.getElementById('vhEtat'), bo = document.getElementById('vhOr'), bn = document.getElementById('vhNuit');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVehiculesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); bo.classList.toggle('ok', e.or && e.mode === 'atelier'); bn.classList.toggle('ok', e.nuit > .5); document.querySelectorAll('#vehicules [data-vh]').forEach(function (b) { var k = b.dataset.vh.split(':'); b.classList.toggle('ok', k[0] === 'm' ? e.mode === k[1] : e.mode === 'atelier' && e.id === k[1]); }); et.textContent = e.vehicules + (e.vehicules > 1 ? ' véhicules' : ' véhicule') + (e.roule && e.mode !== 'atelier' && e.mode !== 'parc' ? ', ' + e.roule + ' en route' : ''); }
+    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire, dire); }
+    document.querySelectorAll('#vehicules [data-vh]').forEach(function (b) { b.addEventListener('click', function () { var k = b.dataset.vh.split(':'); fais(function (L) { if (k[0] === 'm') return L.mode(k[1]); return L.etat().mode === 'atelier' ? L.ouvrir(k[1]) : (L.ouvrir(k[1]), L.mode('atelier')); }); }); });
+    bo.addEventListener('click', function () { fais(function (L) { var e = L.etat(); if (e.mode !== 'atelier') return Promise.resolve(L.mode('atelier')).then(function () { L.coupes(true); }); L.coupes(!e.or); }); }); bn.addEventListener('click', function () { fais(function (L) { L.heure(L.etat().nuit > .5 ? 9.5 : 20.5); }); });
+    window.KwDirecteurVehicules = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
 <section class="band" id="basseCour">
   <h2>La basse-cour : les bêtes de la kour</h2>
   <p class="sous">Coq, poule, poussins, canard de Barbarie, oie, dindon, pintade, pigeon, lapin, cabri péi et cochon, modelés dans Blender à partir de leurs mesures. Aucune marche n’est enregistrée à l’avance : le module <code>KwFX_BASSE_COUR</code> calcule la foulée, l’appui, le balancement et la tête tenue immobile d’après le poids et la hauteur de hanche. Le pied posé ne glisse pas et le bec va chercher le vrai grain. Touche le sol pour jeter du maïs. Chaque chiffre dit s’il vient d’une source, d’un calcul ou d’un repère à valider.</p>
@@ -14042,7 +14081,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
