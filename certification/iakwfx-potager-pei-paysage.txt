@@ -1,11 +1,11 @@
-Plaisir de jeu · potager-pei · paysage · 2026-12-23T08:47:12.583Z
+Plaisir de jeu · potager-pei · paysage · 2026-12-23T09:27:35.790Z
 {
  "plaisir": 99,
  "naturel": 99,
  "verdict": "JOUISSIF",
  "insuf": false,
  "comp": [
-  "reactivite 19.4",
+  "reactivite 19.1",
   "latence 5",
   "rythme 15",
   "imprevu 5",

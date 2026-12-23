@@ -6,6 +6,7 @@ import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } f
 import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
 import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
 import { chargerPlantes, chargerVivants, photoCulture, photoPapillon, photoRecolte } from "../commun/potager-photos";
+import { chargerTerre, photoArrachee, photoBois, photoGratte, photoHerbe, photoPaille, photoSol, photoTas, photoTrou, quelleHerbe, terrePrete } from "../commun/potager-terre";
 import { cadencePrecieux } from "../commun/cadence-precieux";
 import { REEL, MOIS, saisonDuMois, nomSaison, facteurSaison, facteurRotation, ajouterHist, jourReel, secheresse } from "../commun/potager-reel";
 import { QUESTIONS_JARDIN, type QuestionJardin } from "../commun/potager-questions";
@@ -57,10 +58,10 @@ const GR = 10;            // la terre dure se gratte par tout petits pixels de t
 const FICHIERS = { merle: "/jeux/sons/rekolt-la/merle.mp3", guepe: "/jeux/sons/rekolt-la/guepe.mp3", cyclone: "/jeux-3d/marche-des-jus-v2/sons/vent-cyclone.mp3", fort: "/jeux-3d/canons-barachois/sons/ventfort.mp3", tonnerre: "/jeux-3d/commun/kwfx-sons/tonnerre.mp3" };
 const SEUIL_GRATTE = 0.7;   // la terre est prête quand 70 % est grattée : plus besoin de chasser le dernier pixel
 const TAPS_TROU = 2;      // un trou se creuse en tapotant plusieurs fois
-const TERRE = ["#4b2f19", "#6a4326", "#7d5330", "#94683e", "#b38655"];
+const TERRE = ["#3e2819", "#5a3d28", "#6d4b31", "#80593a", "#96704a"];
 type Touffe = { x: number; y: number; h: number; hp: number; sh: number; cd: number; ph: number };
 /** Terre, feuille ou brin qui tombe vers le bas après un geste. */
-type Miette = { x: number; y: number; vx: number; vy: number; t: number; vie: number; r: number; rot: number; vr: number; k: "terre" | "feuille" | "brin" | "jus"; col: string };
+type Miette = { x: number; y: number; vx: number; vy: number; t: number; vie: number; r: number; rot: number; vr: number; k: "terre" | "feuille" | "brin" | "jus" | "herbe"; col: string; n?: number };
 /** Distance d'un point à un segment : le doigt qui glisse n'oublie aucune touffe, même s'il va vite. */
 function dSeg(px: number, py: number, x0: number, y0: number, x1: number, y1: number) {
   const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy;
@@ -83,7 +84,7 @@ const FAITS = [
   { titre: "L'ananas", texte: "L'ananas Victoria est une variété réputée de La Réunion. On peut le replanter à partir de la couronne de feuilles du fruit." },
   { titre: "Le songe", texte: "Le songe est le taro de La Réunion. Il aime la terre bien humide. On mange le tubercule et aussi les feuilles, les brèdes songe." },
   { titre: "La fraise", texte: "La fraise aime la fraîcheur. On la plante en rangs, souvent sur un paillage qui garde l'humidité et protège les fruits." },
-  { titre: "Désherber après la pluie", texte: "Il est plus facile de désherber sur un sol humide : les racines sortent entières. On arrache les herbes avant qu'elles montent en graines." },
+  { titre: "Désherber après la pluie", texte: "Il est plus facile de désherber sur un sol humide : les racines sortent entières. On arrache les herbes avant qu'elles montent en graines. L'herbe à bouc, aux petites fleurs mauves, sent fort quand on l'écrase." },
   { titre: "Le paillage", texte: "Le paillage est une couche de paille ou de feuilles posée sur la terre. Il garde l'humidité et limite les mauvaises herbes." },
   { titre: "Pourquoi gratter la terre ?", texte: "Une terre meuble laisse passer l'eau et l'air, et les racines s'enfoncent mieux. On dit qu'on ameublit le sol." },
   { titre: "L'engrais", texte: "Le compost, le fumier ou les cendres nourrissent la terre. À La Réunion, on met un peu d'engrais au pied de la plante, sur une terre humide. Trop d'engrais brûle les racines." },
@@ -253,7 +254,7 @@ class Potager implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme"; this.niveau = niveau;
     this.rnd = graine(niveau * 7919 + (this.pb ? 13 : 0));
     this.dispo = CULTURES.map((cu, i) => (cu.niveau <= niveau ? i : -1)).filter((i) => i >= 0);
-    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants();
+    chargerPlantes(this.dispo.map((i) => IDS[i])); chargerVivants(); chargerTerre();
     this.graineSel = this.dispo[0];
     this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10) && (o.id !== "loupe" || niveau >= 3)).map((o) => o.id);
     try { c.sons.prechargerFichiers(Object.values(FICHIERS)); } catch { /* jamais bloquant */ }
@@ -716,7 +717,8 @@ class Potager implements Jeu {
         continue;
       }
       f.hp = 0; retire++;
-      this.jeter(bx, by - f.h * s * 0.4, "feuille", 2, { haut: 0.5 }); this.jeter(bx, by - f.h * s * 0.3, "brin", 2, { haut: 0.4 }); this.jeter(bx, by, "terre", 2, { haut: 0.25 });
+      if (this.miettes.length < 200) this.miettes.push({ x: bx, y: by - f.h * s * 0.4, vx: (Math.random() - 0.5) * s * 1.6, vy: -s * (1.5 + Math.random()), t: 0, vie: 0.95, r: f.h * s * 1.2, rot: (Math.random() - 0.5) * 0.5, vr: (Math.random() - 0.5) * 7, k: "herbe", col: "#5aa02c", n: quelleHerbe(i, Math.floor(f.ph * 1000)) });   // l'herbe sort entière, avec ses racines
+      if (!terrePrete()) { this.jeter(bx, by - f.h * s * 0.4, "feuille", 2, { haut: 0.5 }); this.jeter(bx, by - f.h * s * 0.3, "brin", 2, { haut: 0.4 }); } this.jeter(bx, by, "terre", 2, { haut: 0.25 });
       this.score += 1; this.micro(bx, by - f.h * s);
     }
     if (retire) {
@@ -1365,8 +1367,9 @@ class Potager implements Jeu {
     if (k.e === "herbes") c1 = mixHex("#4f7a2e", "#b9915a", k.tfPret && k.tfN ? (1 - k.tf.length / k.tfN) * 0.85 : 0); else if (k.e === "dure") c1 = "#b9915a"; else if (k.e === "meuble" || k.e === "trou" || k.e === "semee") c1 = "#6a4326";
     if (k.fat === "fatigue" && (k.e === "semee" || k.e === "graine" || k.e === "pousse" || k.e === "mur")) c1 = mixHex(c1, "#c8b088", 0.4);   // terre fatiguée : plus claire
     ctx.save(); ctx.translate(cx, cy); const gonfle = 1 + k.pulse * 0.12; ctx.scale(gonfle, gonfle); ctx.translate(-cx, -cy);
+    ctx.save(); arrondi(ctx, x, y, s, s, s * 0.14); ctx.clip(); const vrai = photoSol(ctx, k.e === "herbes" || k.e === "dure" ? "dure" : "meuble", x, y, s, i, k.fat === "fatigue" && (k.e === "semee" || k.e === "graine" || k.e === "pousse" || k.e === "mur")); ctx.restore();   // la vraie terre ; sinon le dessin d'avant
     const gr = ctx.createLinearGradient(0, y, 0, y + s); gr.addColorStop(0, melange(c1, "#ffffff", 0.14)); gr.addColorStop(1, melange(c1, "#000000", 0.24));
-    ctx.fillStyle = gr; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill();
+    if (!vrai) { ctx.fillStyle = gr; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill(); }
     if (hum) { ctx.fillStyle = `rgba(30,18,10,${hum})`; arrondi(ctx, x, y, s, s, s * 0.14); ctx.fill(); }
     ctx.save(); arrondi(ctx, x, y, s, s, s * 0.14); ctx.clip();
     const r = graine(i * 131 + 7);
@@ -1374,23 +1377,23 @@ class Potager implements Jeu {
       this.dessinTouffes(ctx, k, z, i);
     } else if (k.e === "dure") {
       ctx.strokeStyle = "rgba(90,60,30,0.55)"; ctx.lineWidth = 2;
-      for (let a = 0; a < 5; a++) { const px = x + r() * s, py = y + r() * s; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * s * 0.4, py + (r() - 0.2) * s * 0.3); ctx.lineTo(px + (r() - 0.5) * s * 0.5, py + r() * s * 0.4); ctx.stroke(); }
+      if (!vrai) for (let a = 0; a < 5; a++) { const px = x + r() * s, py = y + r() * s; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * s * 0.4, py + (r() - 0.2) * s * 0.3); ctx.lineTo(px + (r() - 0.5) * s * 0.5, py + r() * s * 0.4); ctx.stroke(); }
       if (k.grN > 0 && k.gr.length) {   // la terre grattée : taches rondes et douces (petit calque lissé à l'agrandissement)
-        const cs = s / GR, reste = GR * GR - k.grN, K = k as Case & { grCv?: HTMLCanvasElement; grV?: number };
+        const cs = s / GR, reste = GR * GR - k.grN, K = k as Case & { grCv?: HTMLCanvasElement; grV?: number; grT?: { c?: HTMLCanvasElement } }, neuf = !K.grCv || K.grV !== k.grN;
         if (!K.grCv || K.grV !== k.grN) {
           const Q = 6, cv = K.grCv || document.createElement("canvas"); cv.width = cv.height = GR * Q; const g = cv.getContext("2d")!; g.clearRect(0, 0, cv.width, cv.height);
           const teintes = ["#7a4f2c", "#6f4727", "#84582f"];
           for (let a = 0; a < k.gr.length; a++) if (k.gr[a]) { g.fillStyle = teintes[(a * 7 + Math.floor(a / GR) * 3) % 3]; g.beginPath(); g.arc(((a % GR) + 0.5) * Q, (Math.floor(a / GR) + 0.5) * Q, Q * 0.95, 0, 7); g.fill(); }
           K.grCv = cv; K.grV = k.grN;
         }
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(K.grCv, x, y, s, s);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; if (!photoGratte(ctx, K.grCv, neuf, (K.grT ??= {}), x, y, s, i)) ctx.drawImage(K.grCv, x, y, s, s);
         if (reste <= 24) { ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.14 * Math.sin(this.t * 8)})`; for (let a = 0; a < k.gr.length; a++) if (!k.gr[a]) { ctx.beginPath(); ctx.arc(x + ((a % GR) + 0.5) * cs, y + (Math.floor(a / GR) + 0.5) * cs, cs * 0.6, 0, 7); ctx.fill(); } }   // les derniers endroits brillent : on voit où finir
       }
-    } else {
+    } else if (!vrai) {
       ctx.fillStyle = "rgba(255,230,190,0.12)";
       for (let a = 0; a < 7; a++) { ctx.beginPath(); ctx.arc(x + r() * s, y + r() * s, s * (0.02 + r() * 0.03), 0, 7); ctx.fill(); }
     }
-    if (k.e !== "herbes" && k.e !== "dure") {
+    if (!vrai && k.e !== "herbes" && k.e !== "dure") {
       ctx.lineCap = "round";
       for (let a = 0; a < 3; a++) {
         const yy = y + s * (0.32 + a * 0.24), sw = Math.sin(this.t * 0.7 + i + a) * 0;
@@ -1399,7 +1402,7 @@ class Potager implements Jeu {
       }
     }
     if (k.arro > 0) { ctx.fillStyle = `rgba(30,80,140,${0.28 * (k.arro / 0.7)})`; ctx.fillRect(x, y, s, s); }
-    if (k.paille) {
+    if (k.paille && !photoPaille(ctx, x, y, s, i)) {
       ctx.strokeStyle = "rgba(235,200,90,0.9)"; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = "round";
       const rp = graine(i * 17 + 3); for (let a = 0; a < 16; a++) { const px = x + rp() * s, py = y + rp() * s, an = rp() * 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(an) * s * 0.18, py + Math.sin(an) * s * 0.18); ctx.stroke(); }
     }
@@ -1411,17 +1414,18 @@ class Potager implements Jeu {
       const creux = k.e === "trou" || k.e === "semee" ? 1 : k.e === "meuble" ? k.fo / TAPS_TROU : 0, reb = k.e === "semee" ? k.reb : 0;
       if (creux > 0) {
         const hx = cx, hy = cy + s * 0.12, f = 1 - reb * 0.9, rx = s * (0.06 + 0.14 * creux) * f, ry = s * (0.03 + 0.06 * creux) * f;
-        this.dessinPile(ctx, cx + s * 0.3, hy + s * 0.05, s, (k.e === "meuble" ? creux : 1) * (1 - reb), i);   // la terre sortie du trou, posée à côté : elle servira à reboucher
-        ctx.fillStyle = "#2e1b0e"; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.fill();
-        ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.stroke();
+        this.dessinPile(ctx, cx + s * 0.29, hy + s * 0.05, s, (k.e === "meuble" ? creux : 1) * (1 - reb), i);   // la terre sortie du trou, posée à côté : elle servira à reboucher
+        const cavite = photoTrou(ctx, hx, hy, s, (0.55 + 0.75 * creux) * f);
+        if (!cavite) { ctx.fillStyle = "#2e1b0e"; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, 0, 0, 7); ctx.stroke(); }
         if (k.e === "semee") {
           ctx.fillStyle = "#e8cf8a"; ctx.beginPath(); ctx.ellipse(hx, hy + ry * 0.1, s * 0.06 * f, s * 0.038 * f, 0.4, 0, 7); ctx.fill();
           ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(hx - s * 0.02 * f, hy - ry * 0.15, s * 0.011 * f, 0, 7); ctx.fill();
-          if (reb > 0) { ctx.fillStyle = `rgba(125,83,48,${Math.min(0.95, reb * 1.1)})`; ctx.beginPath(); ctx.ellipse(hx, hy, rx * 0.98, ry * 0.98, 0, 0, 7); ctx.fill(); }
+          if (reb > 0 && !photoTas(ctx, "butte", hx, hy + s * 0.01, s * (0.05 + 0.13 * reb), Math.min(1, reb * 1.6))) { ctx.fillStyle = `rgba(125,83,48,${Math.min(0.95, reb * 1.1)})`; ctx.beginPath(); ctx.ellipse(hx, hy, rx * 0.98, ry * 0.98, 0, 0, 7); ctx.fill(); }
         }
       }
     }
-    if (k.e === "graine") {   // la graine est recouverte : une petite bosse de terre tassée
+    if (k.e === "graine" && !photoTas(ctx, "butte", cx, cy + s * 0.13, s * 0.18)) {   // la graine est recouverte : une petite bosse de terre tassée
       ctx.fillStyle = "rgba(160,118,72,0.55)"; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.12, s * 0.11, s * 0.04, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(255,225,175,0.25)"; ctx.beginPath(); ctx.ellipse(cx - s * 0.03, cy + s * 0.105, s * 0.05, s * 0.013, 0, 0, 7); ctx.fill();
     }
@@ -1479,6 +1483,7 @@ class Potager implements Jeu {
   /** Le tas de terre à côté du trou : il grandit quand on creuse, il fond quand on rebouche. */
   dessinPile(ctx: CanvasRenderingContext2D, px: number, py: number, s: number, q: number, i: number) {
     if (q < 0.05) return;
+    if (photoTas(ctx, "tas", px, py, s * 0.18 * (0.35 + 0.65 * q))) return;
     const r = graine(i * 53 + 9), W = s * 0.16 * (0.35 + 0.65 * q), Hh = s * 0.12 * (0.3 + 0.7 * q);
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.26)"; ctx.beginPath(); ctx.ellipse(px, py + Hh * 0.12, W * 1.12, Hh * 0.34, 0, 0, 7); ctx.fill();
@@ -1491,12 +1496,25 @@ class Potager implements Jeu {
   /** Les touffes d'herbe : elles se balancent, tremblent quand on les touche, et disparaissent une à une. */
   dessinTouffes(ctx: CanvasRenderingContext2D, k: Case, z: Zone, i: number) {
     this.assurerTouffes(k, i);
+    if (k.e !== "herbes" || typeof document === "undefined") { this.dessinTouffesVif(ctx, k, z, i); return; }
+    // une parcelle pleine compte trente herbes : elle est dessinée dans son calque une image sur cinq (à tour de rôle), et tout de suite quand on y touche
+    const K = k as Case & { hCv?: HTMLCanvasElement; hN?: number; hF?: number }, m = ctx.getTransform(), e = Math.max(1, Math.min(2, Math.hypot(m.a, m.b))), p = Math.ceil(z.w * e);
+    K.hF = (K.hF ?? i % 5) + 1;
+    if (!K.hCv || K.hCv.width !== p || K.hN !== k.tf.length || K.hF >= 5 || k.tf.some((f) => f.sh > 0)) {
+      const c = K.hCv || document.createElement("canvas"); c.width = c.height = p; const g = c.getContext("2d");
+      if (!g) { this.dessinTouffesVif(ctx, k, z, i); return; }
+      g.scale(p / z.w, p / z.w); g.translate(-z.x, -z.y); this.dessinTouffesVif(g, k, z, i); K.hCv = c; K.hN = k.tf.length; K.hF = 0;
+    }
+    ctx.drawImage(K.hCv, z.x, z.y, z.w, z.w);
+  }
+  dessinTouffesVif(ctx: CanvasRenderingContext2D, k: Case, z: Zone, i: number) {
     const s = z.w, t = this.t;
     ctx.save(); ctx.lineCap = "round";
     for (const f of k.tf) {
-      const bx = z.x + f.x * s, by = z.y + f.y * s, H = f.h * s * (f.hp < 1 ? 0.85 : 1);
+      const bx = z.x + f.x * s, by = z.y + f.y * s, H = f.h * s * (f.hp < 1 ? 0.85 : 1), n = quelleHerbe(i, Math.floor(f.ph * 1000));
       const sh = f.sh > 0 ? Math.sin(f.sh * 70) * s * 0.035 * (f.sh / 0.3) : 0, sw = Math.sin(t * 2.2 + f.ph) * s * 0.012 + sh;
       ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(bx, by + s * 0.01, s * 0.07, s * 0.022, 0, 0, 7); ctx.fill();
+      if (photoHerbe(ctx, bx, by, H * 1.3, n, sw * 1.6)) continue;   // une vraie herbe du jardin ; sinon le dessin d'avant
       if (k.e === "herbes" && k.herbe > 1) { ctx.fillStyle = f.hp < 1 ? "#a07a48" : "#7a5a34"; ctx.beginPath(); ctx.ellipse(bx, by, s * 0.05, s * 0.025, 0, 0, 7); ctx.fill(); }   // les racines accrochées se voient
       for (let b = -2; b <= 2; b++) {
         const hh = H * (1 - Math.abs(b) * 0.14), tx = bx + b * s * 0.045 + sw * (1 + Math.abs(b) * 0.4);
@@ -1512,7 +1530,8 @@ class Potager implements Jeu {
   dessinMiettes(ctx: CanvasRenderingContext2D) {
     for (const m of this.miettes) {
       ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (m.vie - m.t) / 0.35)); ctx.translate(m.x, m.y); ctx.rotate(m.rot);
-      if (m.k === "terre") { ctx.fillStyle = m.col; ctx.beginPath(); ctx.ellipse(0, 0, m.r, m.r * 0.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,225,175,0.25)"; ctx.beginPath(); ctx.arc(-m.r * 0.25, -m.r * 0.3, m.r * 0.35, 0, 7); ctx.fill(); }
+      if (m.k === "herbe") photoArrachee(ctx, m.r, m.n ?? 0);
+      else if (m.k === "terre") { ctx.fillStyle = m.col; ctx.beginPath(); ctx.ellipse(0, 0, m.r, m.r * 0.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,225,175,0.25)"; ctx.beginPath(); ctx.arc(-m.r * 0.25, -m.r * 0.3, m.r * 0.35, 0, 7); ctx.fill(); }
       else if (m.k === "jus") { ctx.fillStyle = m.col; ctx.beginPath(); ctx.arc(0, 0, m.r, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.arc(-m.r * 0.3, -m.r * 0.3, m.r * 0.32, 0, 7); ctx.fill(); }
       else if (m.k === "feuille") { ctx.fillStyle = m.col; ctx.beginPath(); ctx.ellipse(0, 0, m.r * 1.3, m.r * 0.55, 0, 0, 7); ctx.fill(); }
       else { ctx.strokeStyle = m.col; ctx.lineWidth = Math.max(1.5, m.r * 0.4); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-m.r * 1.4, 0); ctx.lineTo(m.r * 1.4, 0); ctx.stroke(); }
@@ -1620,6 +1639,7 @@ class Potager implements Jeu {
     ctx.fillStyle = "rgba(0,0,0,0.25)"; arrondi(ctx, cz.x - 7, cz.y - 5, cz.w + 20, cz.h + 20, 16); ctx.fill();
     const bois = ctx.createLinearGradient(0, cz.y - 10, 0, cz.y + cz.h + 10); bois.addColorStop(0, "#9a6a34"); bois.addColorStop(1, "#5e3c1c");
     ctx.fillStyle = bois; arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.fill();
+    ctx.save(); arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.clip(); photoBois(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20); ctx.restore();
     ctx.strokeStyle = "#d6aa6c"; ctx.lineWidth = 3; arrondi(ctx, cz.x - 10, cz.y - 10, cz.w + 20, cz.h + 20, 16); ctx.stroke();
     ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 2; arrondi(ctx, cz.x - 4, cz.y - 4, cz.w + 8, cz.h + 8, 10); ctx.stroke();
     ctx.fillStyle = "rgba(255,230,180,0.55)";
