@@ -29,7 +29,7 @@ DAAF, Cirad, Météo-France, KwFX Champ v4.5 à v4.9 (Studio). Les « repères �
 - Merle Maurice, abeille, coccinelle, trois papillons, ver, pucerons, cocotiers, bananiers, pied de letchi et kaz : images tirées des modèles du Directeur (`public/jeux/potager/vivant/`, 13 fichiers, 0,9 Mo), fabriquées par `outils/plantes-jeux/animer.cjs` dans `kwelafe-game-studio`. Le ver et les pucerons ont été modelés dans Blender pour ce jeu.
 - Erreur corrigée : le jeu montrait un martin triste sous le nom de merle de Maurice. Le vrai (bulbul orphée, *Pycnonotus jocosus*) a une huppe noire et une joue rouge ; dessin et fiche du carnet refaits. Source : note de la préfecture de La Réunion, 30 août 2022 (arrivé en 1972).
 - Le décor est réduit une fois à sa taille d'écran puis réutilisé ; la nuit le teinte, le vent le penche. Même coût et même note du Maître de jeu avec et sans ces images (95 à 100 d'un essai à l'autre, Chromium).
-- Si une image manque, l'ancien dessin revient. Restent dessinés par le code : outils en emojis, graine et sa pousse, épouvantail, filet.
+- Si une image manque, l'ancien dessin revient. Les outils, l'épouvantail et le filet ont suivi (voir plus bas).
 - Test : `node tests/captures-potager-vivants.cjs`.
 
 # La vraie terre et les vraies herbes (23 décembre 2026)
@@ -43,3 +43,10 @@ DAAF, Cirad, Météo-France, KwFX Champ v4.5 à v4.9 (Studio). Les « repères �
 - Kour en herbe, chemin de terre, galets, deux carreaux de cannes et trois nuages : modelés dans Blender, inventés. `outils/plantes-jeux/paysage.py` de `kwelafe-game-studio`, cinq images, 0,5 Mo, `public/jeux/potager/fond/`, affichées par `lib/jeux/commun/potager-fond.ts` (repli sur l'ancien dessin).
 - Le ciel et le soleil sont des dégradés calculés selon l'heure, la nuit et les nuages ; les rayons dessinés du soleil sont retirés. Montagnes et kour sont assemblées et teintées une fois, puis réutilisées tant que la lumière ne change pas.
 - Le jeu n'affiche pas le nom du lieu. Temps de dessin comparable à l'ancien fond (Chromium, rendu logiciel). Test : `node tests/captures-potager-fond.cjs` (quatre formats, matin, soir, nuit, couvert). Non testé sur iPhone ni iPad.
+
+# Les outils, l'épouvantail, le filet et le crédit (23 décembre 2026)
+- Douze outils de bouton, épouvantail, filet sur arceaux de bambou, graines et jeune pousse modelés dans Blender (`outils/plantes-jeux/outils.py` de `kwelafe-game-studio`) ; le panier vient de l'atelier de la vanille, le paille-en-queue du Bestiaire. Six images, 0,2 Mo, `public/jeux/potager/outils/`, affichées par `lib/jeux/commun/potager-outils.ts` (repli sur l'ancien dessin). Formes et couleurs : repères.
+- Sur un bouton étroit et haut (téléphone debout), l'image passe au-dessus du nom : « Épouvantail » et « Reboucher » s'écrivent plus grand.
+- Crédit du relief affiché en petit sous les règles, avant de jouer (`credits` dans `DefJeu`, rendu par `CadreJeu`, utilisable par tout jeu). Terrain Tiles demande de citer ses fournisseurs ; à relire par un juriste avant une vente. Toutes les autres images du jeu sont fabriquées pour Kwélafé.
+- Restent dessinés par le code, à dessein : signes d'interface (main d'aide, jauge d'eau, cœurs des plantes amies, étoiles), gouttes, mottes qui volent, feuilles du tri avant la vente.
+- Test : `node tests/captures-potager-outils.cjs`. Non testé sur iPhone ni iPad.
