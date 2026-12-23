@@ -1,6 +1,6 @@
 # KwFX Lagon : le lagon de La Réunion et ses 166 poissons
 
-Module `kwelafe-fx-lagon.js` (`KwFX_LAGON` 1.0, 23 décembre 2026), option `lagon` du Cœur, avec `eau-vive`.
+Module `kwelafe-fx-lagon.js` (`KwFX_LAGON` 1.1, 23 décembre 2026), option `lagon` du Cœur, avec `eau-vive`.
 Labo : `jeux/lagon-labo/` (outil, pas un jeu : ni score, ni récompense, ni minuteur, ni voix). Directeur d'effets : labo « Le lagon de La Réunion », famille « Météo et eau ».
 
 **Statut : non Stable.** Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad, fluidité non mesurée, réalisme jugé à l'œil sur captures. Aucun jeu branché.
@@ -111,6 +111,30 @@ KWélafé a vu des coraux flotter. Mesuré sur les triangles, avant correction :
 
 Maintenant `D.asseoir(mailles, sol)` pose chaque pièce sur le modèle dessiné, `detaches.cjs` ramène les morceaux au contact (ou les retire au-delà de 2 cm), chaque corail, hors gros massifs et coraux champignons, a un socle de roche morte (`D.socles()`), et `D.contact(pas)` donne au sable l'ombre des pieds. Le bas des branches est brun. La forme des socles et leur teinte sont un choix d'image, pas un relevé.
 
+## Rien ne se traverse (version 1.1, 23 décembre 2026)
+
+Demande de KWélafé : plus de poisson dans le corail ni dans le sable. Avant, les poissons évitaient un dôme imaginaire posé sur chaque corail. Maintenant :
+
+- **le corail est le vrai modèle** : à l'ouverture, `champ(maille)` fabrique pour chaque forme une petite carte des distances (positive dehors, négative dedans), sur le modèle le plus fin, une par image pour ne pas bloquer ;
+- **le corps est relevé sur la peau** du poisson en boules, du museau à la queue, nageoires non comprises ;
+- le poisson s'écarte avant de toucher, se glisse entre les branches, et ne se pose que là où il tient sur toute sa longueur ; la nuit il dort contre le corail ;
+- contre le corail, la houle ne le balance plus ;
+- deux poissons s'écartent selon leur vraie épaisseur ;
+- l'herbe et les algues s'écartent au passage, les vers sapins rentrent dans leur tube quand on les approche ;
+- la caméra n'entre ni dans un corail, ni dans le sable, ni dans un poisson (`L.oeil`) et cherche une vue dégagée quand on choisit un poisson (`L.voir`) ;
+- 121 coraux sur 1 602 et 32 oursins, plantés à travers un voisin, sont ôtés (`outils/lagon-blender/emboites.cjs`, à rejouer si le décor change). Les dalles de beachrock se recouvrent exprès.
+
+Mesure indépendante du module, sur les modèles, à la place où le poisson est dessiné (`node tests/contacts-lagon.cjs 40 10.5`), en part des relevés :
+
+| Entré de plus de 3 mm | Avant, jour | Après, jour | Avant, nuit | Après, nuit |
+| --- | --- | --- | --- | --- |
+| Au cœur d'un corail | 2,3 % (pire 365 mm) | 0,02 % (13 mm) | 5,0 % (400 mm) | 0,3 % (16 mm) |
+| Une branche dans le corps | 1,3 % (54 mm) | 0,6 % (17 mm) | 6,0 % (43 mm) | 1,4 % (22 mm) |
+| Le sable | 3,7 % (95 mm) | 0,1 % (7 mm) | 3,3 % (37 mm) | 0 % (3 mm) |
+| Un autre poisson | 0,4 % (15 mm) | 0,1 % (23 mm) | 1,7 % (21 mm) | 0,04 % (8 mm) |
+
+Le calcul ne coûte pas plus qu'avant sous Node (5,3 ms par pas contre 5,0 pour 784 poissons), mais préparer les cartes prend environ trois secondes de calcul en tout au chargement ; rien n'est mesuré sur iPhone ni iPad. Restent : des contacts courts entre les branches, les nageoires, qui peuvent toucher, les capucins qui fouillent le sable et les murènes dans leur trou, exprès. `?contacts=0` revient à l'ancien évitement.
+
 ## Sources
 
 - Présence : INPN, ZNIEFF 04M000059, 04M000061, 04M000060, 04M000058 ; Letourneur et coll., *Cybium*, 2004 ; Liste rouge des poissons de La Réunion, 2022 ; iNaturalist.
@@ -129,4 +153,4 @@ Maintenant `D.asseoir(mailles, sol)` pose chaque pièce sur le modèle dessiné,
 
 ## Tests
 
-`tests/kwfx-lagon.test.cjs` (calcul et modèles), `tests/kwfx-lagon-labo-browser.cjs` (labo, paysage et portrait), `tests/directeur-lagon-browser.py`. Captures : `tests/captures-lagon/`.
+`tests/kwfx-lagon.test.cjs` (calcul et modèles), `tests/contacts-lagon.cjs` (mesure des contacts), `tests/kwfx-lagon-labo-browser.cjs` (labo, paysage et portrait), `tests/directeur-lagon-browser.py`. Captures : `tests/captures-lagon/`.
