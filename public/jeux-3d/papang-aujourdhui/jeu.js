@@ -10,7 +10,7 @@ const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),cla
 const petit=Math.min(innerWidth,innerHeight)<520,tablette=!petit&&matchMedia('(pointer:coarse)').matches,ARRET=Q.has('arret');
 const progres=(p,t)=>{$('loadBarre').firstChild.style.width=Math.round(p*100)+'%';$('loadTxt').textContent=t};
 const garde={lire(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},ecrire(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});let prMax=Math.min(devicePixelRatio||1,petit?2:1.75);ren.setPixelRatio(prMax);
+const OPT={alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'high-performance'},ren=new T.WebGLRenderer({canvas:$('c'),context:$('c').getContext('webgl2',OPT)||undefined,...OPT});let prMax=Math.min(devicePixelRatio||1,petit?2:1.75);ren.setPixelRatio(prMax);
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.001,560);
 const taille=()=>{ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:60;cam.updateProjectionMatrix()};addEventListener('resize',taille);taille();
@@ -39,7 +39,7 @@ const [bx,bz]=xz(-20.8705,55.4478);
 const E={x:bx,z:bz-.35,y:.105,cap:.05,tangage:0,roulis:0,vit:.03,pose:false,distance:0};
 heure(hi);
 const dansBat=(x,z)=>ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018;
-const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},obstacle:dansBat});
+const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},obstacle:(x,z)=>dansBat(x,z)||ville.dans(x,z)&&ville.bute(x,z)});
 // ---------- commandes : glisser n'importe où
 const ent={x:0,y:0,vite:false,place:false},touches=new Set();let ptr=null,ox=0,oy=0,jeu='titre',humain=false;
 const RAY=62,cv=$('c'),man=$('manche');
@@ -51,7 +51,7 @@ const place=()=>{ent.place=!ent.place;$('bPlace').classList.toggle('on',ent.plac
 $('bVite').onclick=()=>vite(!ent.vite);$('bPlace').onclick=place;$('bMarche').onclick=()=>marcher(!humain);$('bHeure').onclick=()=>heure((hi+1)%4);
 function marcher(v){if(v){if(!ville.dans(E.x,E.z)||ville.terreA(E.x,E.z)<255&&sol(E.x,E.z)<.0008){info('Pose-toi au-dessus de la terre pour marcher.');return}
     // on se pose sur une place libre : le plus près possible
-    if(dansBat(E.x,E.z)){let ok=false;for(let r=.004;r<.12&&!ok;r+=.004)for(let a=0;a<6.28;a+=.4){const x=E.x+Math.cos(a)*r,z=E.z+Math.sin(a)*r;if(!dansBat(x,z)&&!dansBat(x+.002,z)&&!dansBat(x,z+.002)){E.x=x;E.z=z;ok=true;break}}}
+    if(dansBat(E.x,E.z)){let ok=false;for(let r=.004;r<.12&&!ok;r+=.004)for(let a=0;a<6.28;a+=.4){const x=E.x+Math.cos(a)*r,z=E.z+Math.sin(a)*r;if(!ville.bute(x,z)&&!dansBat(x,z)&&!dansBat(x+.002,z)&&!dansBat(x,z+.002)){E.x=x;E.z=z;ok=true;break}}}
     humain=true;HM.activer(E);HM.ex=E.x;HM.ez=E.z;pap.o.visible=false;$('bMarche').textContent='S\'envoler';$('bPlace').hidden=true;$('bVite').textContent='Courir';E.tangage=E.roulis=0;camOk=false}
   else{humain=false;const c=HM.cap;HM.desactiver(E);E.cap=c;E.y=Math.max(sol(E.x,E.z),ville.toitEn(E.x,E.z))+.016;E.tangage=.5;E.vit=.02;pap.o.visible=true;$('bMarche').textContent='Marcher';$('bPlace').hidden=false;$('bVite').textContent='Aller vite';camOk=false}vite(false)}
 // ---------- écrans
@@ -113,7 +113,7 @@ function bandeau(){const h=E.y-sol(E.x,E.z),v=ville.dans(E.x,E.z),r=v&&h<.14?vil
 // ---------- boucle
 let horl=0,av=performance.now(),im=0;const perf=window.KwFX_PERF&&!ARRET?window.KwFX_PERF.installer({nom:'papang-aujourdhui',renderer:ren,min:.6,max:1,cibleMs:17,pixelRatioMax:prMax}):null;
 function pasJeu(dt){horl+=dt;ville.U.uT.value=horl;ville.U.uJ.value.set(E.x,E.y,E.z);if(jeu==='vol'){voler(dt);letchi(dt);if(tF>0&&(tF-=dt)<=0)$('fiche').hidden=true}else if(!humain){pap.anime(dt,{bat:.4});pap.o.position.set(E.x,E.y,E.z);pap.o.rotation.set(0,E.cap,0,'YXZ')}
-  camera(dt);const proche=ville.dans(E.x,E.z)&&E.y-sol(E.x,E.z)<.5;if(proche){ville.circuler(dt,E.x,E.z);ville.arbresProches(E.x,E.z)}ombre(false);NU.position.x=-((horl*.004)%6);ile.tick(horl,cam,Math.max(3,(E.y-sol(E.x,E.z))*12))}
+  camera(dt);const proche=ville.dans(E.x,E.z)&&E.y-sol(E.x,E.z)<.5;if(proche){ville.circuler(dt,E.x,E.z);ville.arbresProches(E.x,E.z,E.y-sol(E.x,E.z))}ombre(false);NU.position.x=-((horl*.004)%6);ile.tick(horl,cam,Math.max(3,(E.y-sol(E.x,E.z))*12))}
 function image(){const n=performance.now(),dt=Math.min(.06,(n-av)/1000);av=n;pasJeu(dt);ville.dalles(E.x+Math.sin(E.cap)*.12,E.z+Math.cos(E.cap)*.12,E.y-sol(E.x,E.z));ren.render(sc,cam);if(perf)perf.image(n);im++;if(jeu==='vol'){if(im%2===0)noms();if(im%6===0){mini();bandeau()}if(im%12===0)decouvrir()}}
 progres(.9,'Le quartier du Barachois');let g=0;while(ville.dalles(E.x,E.z+.3,.08)&&g++<(ARRET?400:petit?16:26))if(g%3===0){progres(.9+.09*Math.min(1,g/26),'Le quartier du Barachois');await new Promise(r=>setTimeout(r))}
 camera(1);$('load').hidden=true;$('titre').hidden=false;
