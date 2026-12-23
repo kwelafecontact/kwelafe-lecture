@@ -4,6 +4,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {creerFlore} from './flore.js';
 import {creerBords} from './clotures.js';
+import {creerCirculation} from './circulation.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const CM5=5e-5, clamp=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export async function octets(url){ // données rangées dans un PNG sans perte
@@ -198,22 +199,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   const mTe=new T.MeshBasicMaterial({color:0xffe2ae,transparent:true,opacity:0}),gTe=new T.BoxGeometry(.0003,.0001,.0008);
   function lampes(k){const L=[],FI=[];for(const r of RU[k]){const el=r.im>=5;let av=null;if(r.pos||r.t>2||!(r.f&4)||r.im>5||r.w<.0045)continue;const pas=r.im<=3?.030:.036;for(let s=pas*.5,q=0;s<r.L;s+=pas,q++){let i=1;while(i<r.S.length-1&&r.S[i]<s)i++;const f=(s-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f,dx=r.X[i]-r.X[i-1],dz=r.Z[i]-r.Z[i-1],l=Math.hypot(dx,dz)||1,c=el?1:q%2?1:-1,nx=-dz/l*c,nz=dx/l*c,o=r.w/2+.0011,px=x+nx*o,pz=z+nz*o;if(toitEn(px,pz)>0){av=null;continue}if(el){const h=sol(px,pz);if(av)FI.push([av[0],av[1],av[2],px,h,pz]);av=[px,h,pz]}L.push([px,sol(px,pz),pz,Math.atan2(-nx,-nz),px-nx*.002,pz-nz*.002])}}
     if(!L.length)return null;const G=new T.Group(),a=new T.InstancedMesh(MOD['lampadaire'],mMod,L.length),b=new T.InstancedMesh(gFl,mFl,L.length),t=new T.InstancedMesh(gTe,mTe,L.length);a.castShadow=true;L.forEach((p,q)=>{Q4.setFromAxisAngle(AY,p[3]);M4.compose(v3.set(p[0],p[1],p[2]),Q4,s3.set(1,1,1));a.setMatrixAt(q,M4);M4.makeTranslation(p[4],p[1]+.0004,p[5]);b.setMatrixAt(q,M4);M4.compose(v3.set(p[4],p[1]+.00772,p[5]),Q4,s3.set(1,1,1));t.setMatrixAt(q,M4)});a.instanceMatrix.needsUpdate=true;for(const m of[a,b,t]){m.computeBoundingSphere();G.add(m)}b.renderOrder=5;G.userData.nuit=[b,t];const fi=BO.fils(FI);if(fi)G.add(fi);return G}
-  // ---------- circulation : les voitures suivent les vraies rues et leur sens
-  const NOE=new Map(),cn=(x,z)=>Math.round(x*2e4)+','+Math.round(z*2e4),ROUL=[];
-  RU.forEach(L=>L.forEach(r=>{if(r.t>4||r.im>5||r.w<.0036||(!r.nom&&r.t<3))return;ROUL.push(r);const n=r.X.length-1;for(const[b,i]of[[0,0],[1,n]]){const c=cn(r.X[i],r.Z[i]);let q=NOE.get(c);if(!q)NOE.set(c,q=[]);q.push([r,b])}}));
-  const GRR=new Map();ROUL.forEach(r=>{const m=r.X.length>>1,c=Math.floor(r.X[m]/.2)+','+Math.floor(r.Z[m]/.2);let q=GRR.get(c);if(!q)GRR.set(c,q=[]);q.push(r)});
-  const NV=petit?34:70,NC=petit?4:8,mV=new T.InstancedMesh(MOD['voiture'],mMod,NV),mC=new T.InstancedMesh(MOD['car'],mMod,NC);for(const m of[mV,mC]){m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);sc.add(m)}
-  const TEI=[[.86,.86,.85],[.80,.80,.80],[.05,.05,.06],[.34,.36,.38],[.42,.03,.03],[.04,.10,.30],[.55,.56,.58],[.62,.60,.52]];const AUT=[];for(let i=0;i<NV+NC;i++){const bus=i>=NV,m=bus?mC:mV,c=bus?[[.85,.85,.82],[.10,.36,.52],[.72,.62,.10]][i%3]:TEI[i%TEI.length];m.setColorAt(bus?i-NV:i,kc.setRGB(...c));AUT.push({bus,r:null,s:0,d:1,v:0,x:0,z:0,y:0,a:0})}
-  const Rm=petit?.38:.55;
-  function semer(c,x,z,loin){for(let t=0;t<14;t++){const a=Math.random()*6.28,d=loin?Rm*(.65+Math.random()*.3):Rm*Math.sqrt(Math.random()),q=GRR.get(Math.floor((x+Math.cos(a)*d)/.2)+','+Math.floor((z+Math.sin(a)*d)/.2));if(!q)continue;const r=q[Math.random()*q.length|0];if(c.bus&&(r.im>4||r.w<.0055))continue;c.r=r;c.d=(r.f&3)===1?1:(r.f&3)===2?-1:Math.random()<.5?1:-1;c.s=Math.random()*r.L;c.a=null;return true}c.r=null;return false}
-  function circuler(dt,x,z){for(let i=0;i<AUT.length;i++){const c=AUT[i],m=c.bus?mC:mV,k=c.bus?i-NV:i;if(!c.r||Math.hypot(c.x-x,c.z-z)>Rm*1.15){if(!semer(c,x,z,c.r!==null&&c.a!==null)){M4.makeScale(0,0,0);m.setMatrixAt(k,M4);c.x=x;c.z=z;continue}c.x=x;c.z=z}
-      const r=c.r,vm=(r.t===2?.022:r.im<=3?.0125:.0085)*(c.bus?.85:.9+.2*hash(i,3));c.v+=(vm-c.v)*Math.min(1,dt);c.s+=c.d*c.v*dt;
-      if(c.s>r.L||c.s<0){const fin=c.s>r.L?1:0,n=fin?r.X.length-1:0,o=(NOE.get(cn(r.X[n],r.Z[n]))||[]).filter(([q,b])=>q!==r&&!((q.f&3)===1&&b===1)&&!((q.f&3)===2&&b===0)&&(!c.bus||q.w>=.0045));if(o.length){const[q,b]=o[Math.random()*o.length|0];c.r=q;c.d=b?-1:1;c.s=b?q.L:0;c.v*=.6}else if((r.f&3)===0){c.d*=-1;c.s=clamp(c.s,0,r.L)}else{c.r=null;continue}}
-      const q=c.r;let j=1;while(j<q.S.length-1&&q.S[j]<c.s)j++;const f=clamp((c.s-q.S[j-1])/Math.max(1e-7,q.S[j]-q.S[j-1]),0,1),dx=(q.X[j]-q.X[j-1])*c.d,dz=(q.Z[j]-q.Z[j-1])*c.d,l=Math.hypot(dx,dz)||1,of=(q.f&3)===0?Math.min(q.w*.25,.0024):0,px=q.X[j-1]+(q.X[j]-q.X[j-1])*f-dz/l*of,pz=q.Z[j-1]+(q.Z[j]-q.Z[j-1])*f+dx/l*of;
-      c.x=px;c.z=pz;const S=(a,b)=>q.pos?Math.max(sol(a,b),q.Y[j-1]+(q.Y[j]-q.Y[j-1])*f)+.00014:sol(a,b)+.00016;c.y=S(px,pz);const an=Math.atan2(dx,dz);if(c.a===null)c.a=an;let da=an-c.a;da=Math.atan2(Math.sin(da),Math.cos(da));c.a+=da*Math.min(1,dt*7);
-      const e=c.bus?.004:.0014,y1=S(px+Math.sin(c.a)*e,pz+Math.cos(c.a)*e),y2=S(px-Math.sin(c.a)*e,pz-Math.cos(c.a)*e);E3.set(-Math.atan2(y1-y2,2*e),c.a+Math.PI*0,0,'YXZ');Q4.setFromEuler(E3);M4.compose(v3.set(px,(y1+y2)/2,pz),Q4,s3.set(1,1,1));m.setMatrixAt(k,M4)}
-    mV.instanceMatrix.needsUpdate=mC.instanceMatrix.needsUpdate=true}
-  const E3=new T.Euler();MOD['voiture'].rotateY(0);MOD['car'].rotateY(0);
+  // ---------- circulation (circulation.js) : distances de sécurité, carrefours, véhicules garés évités
+  const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare}),AUT=CI.AUT;
   // ---------- dalles : ce qui existe autour du joueur
   const aDalle=new Set(V.dalles),DAL=[];const RB=petit?2.0:tablette?2.7:3.4,RA=petit?1.0:tablette?1.5:2.0,RJ=petit?.18:tablette?.3:.4,RC=petit?.22:tablette?.35:.5,RG=petit?.3:.55,RD=petit?.2:.38,RR=.80,RL=petit?.4:.62,RT=petit?1.3:2.0;
   for(let j=0;j<DZ;j++)for(let i=0;i<DX;i++){const k=j*DX+i,mer=(()=>{for(let b=0;b<=128;b+=4)for(let a=0;a<=128;a+=4)if(MER[(j*128+b)*VX+i*128+a]>0)return false;return true})(),bord=(()=>{for(let b=0;b<=128;b+=2)for(let a=0;a<=128;a+=2)if(MER[(j*128+b)*VX+i*128+a]<255)return true;return false})();DAL.push({k,i,j,mer,bord,x:X0+i*LX,z:Z0+j*LZ,pas:0,sol:null})}
@@ -244,7 +231,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
     if(meilleur){meilleur();return true}return false}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
-  return{V,U,sol,toitEn,bute:BO.bute,rue,dalles,circuler,arbresProches:(x,z,h)=>{FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
+  return{V,U,sol,toitEn,bute:BO.bute,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     nuit(n){U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
     etat:()=>({bat:DAL.filter(d=>d.bat).length,rues:DAL.filter(d=>d.rue).length,photo:DAL.filter(d=>d.tex&&d.tex.pret).length,flore:FL.etat(),somm:DAL.reduce((a,d)=>a+(d.bat?d.bat.geometry.userData.n:0),0),autos:AUT.filter(a=>a.r).length})};
 }
