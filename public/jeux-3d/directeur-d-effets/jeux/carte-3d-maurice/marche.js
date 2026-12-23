@@ -18,7 +18,8 @@ export function creerMarche({T,sc,cam,dom,sol:solNu,ville,bandeau,manche}){
     HM.avancer(E,{vire:-ix*.9,monte:-iy},dt);HM.ex=E.x;HM.ez=E.z;HM.maj();
     const s=Math.sin(E.cap),c=Math.cos(E.cap);cT.set(E.x+s*.006,E.y+.0016,E.z+c*.006);cP.set(E.x-s*.0062,E.y+.0028,E.z-c*.0062);
     for(let i=1;i<=6;i++){const f=i/6,x=E.x+(cP.x-E.x)*f,z=E.z+(cP.z-E.z)*f,y=E.y+.0016+(cP.y-E.y-.0016)*f;if(ville.toitEn(x,z)>y-.0004){const g=Math.max(.3,(i-1.2)/6);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*.0010,E.z+(cP.z-E.z)*g);break}}
-    cP.y=Math.max(cP.y,sol(cP.x,cP.z)+.0012);if(!ok){cam.position.copy(cP);cR.copy(cT);ok=true}else{const k=1-Math.exp(-dt*9);cam.position.lerp(cP,k);cR.lerp(cT,k)}cam.up.set(0,1,0);cam.lookAt(cR);
+    {const y=sol(cP.x,cP.z)+.0012;if(y>cP.y){const r=Math.min(1,(y-cP.y)/.0012)*.0055;cT.x-=s*r;cT.z-=c*r;cP.y=y}} // sol qui monte derrière (gradins) : on regarde plus près, le marcheur reste dans l'image
+    if(!ok){cam.position.copy(cP);cR.copy(cT);ok=true}else{const k=1-Math.exp(-dt*9);cam.position.lerp(cP,k);cR.lerp(cT,k);cam.position.y=Math.max(cam.position.y,sol(cam.position.x,cam.position.z)+.0009)}cam.up.set(0,1,0);cam.lookAt(cR);
     if((tb-=dt)<0){tb=.4;const n=ville.MO&&ville.MO.nom(E.x,E.z)||ville.rue(E.x,E.z);bandeau.hidden=false;const t=n||'Rue sans nom';if(bandeau.textContent!==t)bandeau.textContent=t}}
   return{E,HM,commencer,finir,pas,actif:()=>on};
 }
