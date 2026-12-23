@@ -3,6 +3,7 @@
 // (canne, café, girofle, bois, bêtes, marché), déjeune, rend visite à un ami, soupe, danse le samedi soir et dort.
 // La charrette à bœufs porte la canne coupée jusqu'à la rhumerie. Le marché vend le café, le girofle et la canne.
 // Des événements bloquent la vie du village (arbre tombé, roue cassée) : seul le joueur peut les lever.
+import * as BAP from './batiments-photo.js';
 import * as BP from './betes-photo.js';
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
@@ -669,7 +670,7 @@ export function creerVie(A) {
       c.save(); c.beginPath(); c.ellipse(0, 0, 336, 116, 0, 0, 7); c.clip(); c.strokeStyle = 'rgba(120,90,50,.28)'; c.lineWidth = 1.2;
       for (let y = -118; y <= 118; y += 14) { c.beginPath(); c.moveTo(-340, y); c.lineTo(340, y); c.stroke(); const off = ((y + 118) / 14) % 2 ? 0 : 18; for (let x = -340 + off; x < 340; x += 36) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 14); c.stroke(); } }
       c.strokeStyle = 'rgba(176,60,40,.35)'; c.lineWidth = 8; c.beginPath(); c.ellipse(0, 0, 300, 98, 0, 0, 7); c.stroke(); c.restore(); c.restore(); }, -1e9);
-    ajout(MARCHE.x + 250, MARCHE.y + 66, () => { c.save(); c.translate(MARCHE.x + 250, MARCHE.y + 66);
+    const KQ = BAP.actif ? [232, 128] : [250, 66]; ajout(MARCHE.x + KQ[0], MARCHE.y + KQ[1], () => { c.save(); c.translate(MARCHE.x + KQ[0], MARCHE.y + KQ[1]); if (BAP.batiment(c, 'kiosque', t)) { c.restore(); return; }
       c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 18, 74, 20, 0, 0, 7); c.fill();
       c.fillStyle = '#9a6a3a'; c.beginPath(); c.ellipse(0, 12, 66, 18, 0, 0, 7); c.fill(); c.fillStyle = '#c69456'; c.beginPath(); c.ellipse(0, 6, 66, 18, 0, 0, 7); c.fill();
       for (const px of [-52, -26, 26, 52]) { c.fillStyle = '#f4ead2'; c.fillRect(px - 3, -58, 6, 62); c.fillStyle = '#c8402a'; c.fillRect(px - 3, -36, 6, 6); }
@@ -714,15 +715,16 @@ export function creerVie(A) {
       c.globalCompositeOperation = 'lighter'; for (const q of V.feux) { const a = Math.max(0, 1 - q.t / q.vie); c.globalAlpha = a * 0.16; c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, 14, 0, 7); c.fill(); }
       c.restore(); });
     ajout(MARCHE.x, MARCHE.y, () => {          // le marché lontan
-      c.save(); c.translate(MARCHE.x, MARCHE.y);
+      c.save(); c.translate(MARCHE.x, MARCHE.y); const photo = BAP.batiment(c, 'marche', t); if (!photo) {
       c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 40, 190, 20, 0, 0, 7); c.fill();
       for (let i = 0; i < 3; i++) { const x = -135 + i * 135;
         c.fillStyle = '#7a4a22'; c.fillRect(x - 54, -68, 6, 108); c.fillRect(x + 48, -68, 6, 108);
         for (let k = 0; k < 6; k++) { c.fillStyle = (k + i) % 2 ? '#fff6e0' : ['#c8402a', '#e8a020', '#2f9a5a'][i]; c.beginPath(); c.moveTo(x - 60 + k * 20, -70); c.lineTo(x - 40 + k * 20, -70); c.lineTo(x - 40 + k * 20, -44); c.quadraticCurveTo(x - 50 + k * 20, -36, x - 60 + k * 20, -44); c.fill(); }
         c.fillStyle = '#b07a3a'; c.fillRect(x - 52, -4, 104, 14); c.fillStyle = '#8a5a28'; c.fillRect(x - 52, 10, 104, 28);
         c.font = '22px serif'; c.textAlign = 'center'; c.fillText(['☕', '🌿', '🎋'][i], x - 22, -10); c.fillText(['🥭', '🍌', '🍍'][i], x + 22, -10); }
-      const ferme = !marcheOuvert(s);
-      if (ferme) { c.fillStyle = 'rgba(70,60,50,.45)'; c.fillRect(-190, -70, 380, 110); }
+      }
+      const ferme = !marcheOuvert(s); if (photo) { c.translate(-130, 100); c.scale(.72, .72); }
+      if (ferme && !photo) { c.fillStyle = 'rgba(70,60,50,.45)'; c.fillRect(-190, -70, 380, 110); }
       c.fillStyle = '#fff6e0'; c.strokeStyle = ferme ? '#8a3a2a' : '#5a3a1c'; c.lineWidth = 3; rr(c, -130, ferme ? -128 : -112, 260, ferme ? 54 : 30, 10); c.fill(); c.stroke();
       c.fillStyle = '#5a3a1c'; c.font = '700 17px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Marché lontan', 0, ferme ? -112 : -97);
       if (ferme) { c.fillStyle = '#8a3a2a'; c.font = '700 12px system-ui,sans-serif'; c.fillText('Fermé · mardi, jeudi, samedi', 0, -88); }
@@ -786,7 +788,7 @@ export function creerVie(A) {
           c.fillStyle = '#9aa0a0'; for (let k = 0; k < 4; k++) { c.save(); c.translate(-st.W / 2 - 30 + k * 36 + hz2(k, i) * 20, 24 + (k % 2) * 6); c.rotate(0.3 + k); c.fillRect(-16, -2, 32, 5); c.restore(); }   // tôles et planches au sol
           const pr = casses[i]; if (pr > 0) { c.fillStyle = '#c89a5a'; c.fillRect(-st.W / 2 - 6, -44 - pr * 40, 5, 44 + pr * 40); c.fillRect(st.W / 2 + 1, -44 - pr * 40, 5, 44 + pr * 40); c.fillStyle = '#8a3a2a'; c.fillRect(-st.W / 2 - 6, -44 - pr * 40, st.W + 12, 5); }   // l'échafaudage monte à mesure que la kaz est refaite
           c.fillStyle = '#e8a020'; c.font = '28px serif'; c.textAlign = 'center'; c.fillText('🔨', 0, -62 - Math.abs(Math.sin(t * 4)) * 5);
-        } else { if (!(window.__kaz3d && window.__kaz3d(i))) D.dessinerKaz(c, i); D.dessinerKazVivant(c, i, { porte: kz.porte, fen: kz.fen, portail: kz.portail, lit: kz.lit }); }
+        } else if (!(window.__kaz3d && window.__kaz3d(i))) { D.dessinerKaz(c, i); D.dessinerKazVivant(c, i, { porte: kz.porte, fen: kz.fen, portail: kz.portail, lit: kz.lit }); }
         if (kz.feu > 0 || kz.feuT > 0) { const f0 = feuPos(i), fx = f0.x - x, fy = f0.y - KAZ_Y; c.fillStyle = '#6a6a6a'; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(fx + Math.cos(k * 1.05) * 9, fy + Math.sin(k * 1.05) * 4, 3, 0, 7); c.fill(); }
           c.fillStyle = '#3a2a1a'; c.fillRect(fx - 8, fy - 2, 16, 3); const fl = 5 + Math.sin(t * 14 + i) * 2; c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(fx - 5, fy - 1); c.quadraticCurveTo(fx, fy - fl * 2.4, fx + 5, fy - 1); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(fx - 2.5, fy - 1); c.quadraticCurveTo(fx, fy - fl * 1.4, fx + 2.5, fy - 1); c.fill();
           c.fillStyle = '#2a2a2a'; c.beginPath(); c.ellipse(fx, fy - 9, 8, 5, 0, 0, 7); c.fill(); c.fillRect(fx - 8, fy - 14, 16, 5);   // la marmite de cari
