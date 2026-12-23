@@ -109,12 +109,19 @@ Demande de KWélafé. Ils comptaient dans le calcul sans qu'on les voie ; ils on
 - `statut('cardinal')` rend « NA » : une espèce amenée par l'homme n'est pas évaluée dans une liste rouge régionale. Son nid se montre donc sur la Simulation de l'île.
 - Repères : durée de construction du nid, hauteur, bandes hors saison ; durées et mesures du nid relevées à Madagascar, pas à La Réunion.
 
+## Huit chasses de plus (23 décembre 2026, `KwFX_ECOSYSTEME` 1.7)
+
+- **Le papangue au-dessus de l'herbe**, avec quatre proies vivantes : rat, souris, tangue, agame. Décor : la clairière d'herbe rase. Au bord, la proie file dans l'herbe haute et s'en sort ; au milieu, elle est prise. Rien n'est tiré au sort : `chasseRase(id, abri)` compare les deux temps, et la scène 3D donne le même résultat (1,55 s calculées, 1,55 à 1,60 s dans la scène).
+- **Quatre chasses à la petite bête**, avec les gestes du Bestiaire : agame, grenouille, tangue et son ver, hirondelle.
+- Sources : les liens « papangue mange » viennent de J.-M. Probst (1996) et de la SEOR ; la plaquette de la DEAL dit qu'il se nourrit essentiellement de rats. Il vole de 1 à 3 m au-dessus de la végétation (SEOR).
+- Repères, à faire valider : la distance à laquelle il est vu (6 m), son temps de freinage (0,55 s), les vitesses de fuite (rat et agame 2,1 m/s, souris 1,6, tangue 1) et la distance à l'herbe haute. Le tangue et le rat sortent surtout la nuit : la scène est de jour pour qu'on la voie.
+- La liste des chasses est rangée en trois groupes. La caméra se place derrière la proie pour voir venir le chasseur.
+
 ## Pas encore fait
 
-- Les douze insectes ajoutés le 23 décembre (bébête coco et les autres) ne sont pas encore dans « Qui mange qui ».
 - Les insectes ne nichent pas en 3D, sauf la bibe et sa toile.
 - Sur la Simulation, les animaux et les nids vus de près vivent dans leur décor, pas sur le sol exact de la carte.
-- Trois chasses seulement montrent deux animaux vivants (papangue et poule d'eau, chat et souris, chat et rat).
+- Aucune chasse ne montre un oiseau de la forêt pris par un chat : ces espèces sont menacées, on le dit dans le texte sans le montrer.
 - Vitesse sur iPhone et iPad non mesurée, surtout pendant la visite de près : deux images sont calculées à chaque fois.
 
 ## Tests
