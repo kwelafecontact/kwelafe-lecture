@@ -25,7 +25,6 @@ bibasse:{6:{v:['bibasse-noyau'],y:0,n:10,rx:.4,rz:.35},10:{v:['gingembre-de'],y:
 goyavier:{7:{v:['goyavier'],y:.2,n:44,rx:.66,rz:.66,bord:1,haut:1.1},106:{v:['goyavier-feuille'],y:P,n:46,rx:1.5,rz:.85,couche:1,serre:.42},107:{v:['goyavier'],y:.14,n:12,rx:.5,rz:.5,creux:1}},
 bichique:{3:{v:['bichique'],y:.4,n:60,rx:.95,rz:.3},105:{v:['bichique'],y:.31,n:34,rx:1.5,rz:.8}},
 biere:{3:{v:['orge'],y:.12,n:200,rx:.95,rz:.95,creux:1,e:16},5:{v:['riz'],y:0,n:90,rx:.5,rz:.5,e:16},7:{v:['houblon'],y:1.0,n:16,rx:.85,rz:.85},301:{v:['orge'],y:P,n:90,rx:1.1,rz:.65,e:16},302:{v:['orge'],y:P,n:70,rx:1.1,rz:.65,e:16}},
-letchi:{5:{v:['letchi'],libre:1,n:40},7:{v:['letchi'],libre:1,n:30},108:{v:['letchi'],y:.3,n:20,rx:1.25,rz:.8},109:{v:['letchi'],y:.3,n:10,rx:.9,rz:.4,z:.25}},
 zourit:{2:{v:['zourit-morceau'],y:.3,n:16,rx:.85,rz:.8,x:.3},93:{v:['zourit-morceau'],y:.2,n:10,rx:.65,rz:.65,creux:1},94:{v:['riz'],y:.2,n:130,rx:.5,rz:.5,creux:1,e:14},95:{v:['zourit-morceau'],y:.2,n:9,rx:.5,rz:.5,creux:1,t:[215,150,140],c:[168,82,60]}},
 patate:{2:{v:['patate'],y:.62,n:4,rx:.85,rz:.85}},
 manioc:{2:{v:['manioc-morceau'],y:.3,n:80,rx:.8,rz:.65,e:2.6},96:{v:['manioc-morceau'],y:.16,n:14,rx:.85,rz:.85,creux:1}},
