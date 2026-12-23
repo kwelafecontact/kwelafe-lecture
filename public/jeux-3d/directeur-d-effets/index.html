@@ -2353,6 +2353,31 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
   <iframe id="mayotteCadre" data-src="jeux/carte-3d-mayotte/index.html" title="Carte 3D de Mayotte" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d3157"></iframe>
   <p class="sous"><a href="jeux/carte-3d-mayotte/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MAYOTTE.md">Sources et limites</a></p>
 </section>
+
+<section class="band" id="madagascar">
+  <h2>Madagascar en 3D</h2>
+  <p class="sous">La grande île voisine avec son vrai relief, ses fleuves, ses routes, ses régions et ses villes, et l’archipel de Nosy Be en détail. Glisse pour tourner autour, pince pour zoomer, touche un nom pour lire sa fiche. Vu de loin le relief est accentué, et la carte le dit ; de tout près il est réel.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-mg="ile">L’île entière</button>
+    <button class="b" type="button" data-mg="nosybe">Nosy Be</button>
+    <button class="b" type="button" data-mg="nord">Le Grand Nord</button>
+    <button class="b" type="button" data-mg="hauts">Les hautes terres</button>
+    <button class="b" type="button" data-mg="baobabs">Allée des Baobabs</button>
+    <button class="b" type="button" data-mg="est">La forêt de l’Est</button>
+    <button class="b" type="button" data-mg="sud">Le Sud sec</button>
+  </div>
+  <iframe id="madagascarCadre" data-src="jeux/carte-3d-madagascar/index.html" title="Carte 3D de Madagascar" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a2340"></iframe>
+  <p class="sous"><a href="jeux/carte-3d-madagascar/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MADAGASCAR.md">Sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('madagascarCadre');
+    if (!fr) { var pad = document.querySelector('#madagascar .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, la carte a sa propre page */
+    function labo() { try { return (fr.contentWindow && fr.contentWindow.KwMadagascar) || null; } catch (e) { return null; } }
+    document.querySelectorAll('#madagascar [data-mg]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; return; } L.vue(b.dataset.mg); document.querySelectorAll('#madagascar [data-mg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
+    window.KwDirecteurMadagascar = { labo: labo };
+  })();
+  </script>
+</section>
 <section class="band" id="ileSimu">
   <h2>Simulation de l’île</h2>
   <p class="sous">Des jours qui ont vraiment eu lieu, rejoués heure par heure sur le vrai relief : le cyclone suit sa trajectoire officielle, la lave descend jusqu’à la route, la grande houle frappe la côte. Vent, pluie, rivières, routes, courant et vagues sont calculés, puis mis à côté des mesures, y compris quand le calcul se trompe. C’est un outil pour comprendre, pas un jeu ni une prévision.</p>
@@ -14017,7 +14042,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
