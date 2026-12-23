@@ -138,7 +138,7 @@
     "bestiaire-reunion/modeles/vierge-male.glb": "4f49a1c1514902b8",
     "bestiaire-reunion/modeles/merle-maurice.glb": "ae2bed943a707351",
     "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
-    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "ed981a0159e6d8ab",
+    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "0bdcc6346da9abe7",
     "bestiaire-reunion/modeles/tangue-male.glb": "7024eae18b1098b5",
     "bestiaire-labo/modeles/papillons.glb": "c4f3c702600005a6"
   }
