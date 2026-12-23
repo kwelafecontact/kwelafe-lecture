@@ -1302,9 +1302,10 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
 
 <section class="band" id="lagon">
   <h2>Le lagon de La Réunion : poissons, coraux et façon de nager</h2>
-  <p class="sous">Le module <code>KwFX_LAGON</code> fait vivre une coupe du lagon, de la plage à la barrière : herbier, sable et patates de corail, jardin d’Acropora, platier, grand abri. Les 166 poissons sont ceux des inventaires du lagon, pas ceux de toute l’île. Chacun nage comme sa famille : pectorales qui rament ou qui volent, dorsale et anale qui ondulent, coups de queue puis glisse, corps entier pour les murènes. Ils broutent en bande, défendent leur coin, se font nettoyer, s’enfuient, dorment. Modèles faits dans Blender, eau calculée par <code>KwFX_EAU_VIVE</code>. Le lagon est inventé et resserré. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_LAGON</code> fait vivre une coupe du lagon, de la plage à la barrière : herbier, sable et patates de corail, jardin d’Acropora, platier, grand abri. Les 166 poissons sont ceux des inventaires du lagon, pas ceux de toute l’île. Chacun nage comme sa famille : pectorales qui rament ou qui volent, dorsale et anale qui ondulent, coups de queue puis glisse, corps entier pour les murènes. Ils happent le plancton que le courant apporte, broutent, fouillent le sable, chassent à l’affût, défendent leur coin, se font nettoyer, s’enfuient, dorment. Modèles faits dans Blender, eau calculée par <code>KwFX_EAU_VIVE</code>. Le lagon est inventé et resserré. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-lg="jardin">Le jardin de corail</button>
+    <button class="b" type="button" data-lg="plancton">Le repas de plancton</button>
     <button class="b" type="button" data-lg="sable">Sable et patates</button>
     <button class="b" type="button" data-lg="herbier">L’herbier</button>
     <button class="b" type="button" data-lg="platier">Le platier</button>
@@ -1313,6 +1314,8 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
     <button class="b" type="button" data-lg="barriere">La barrière</button>
     <button class="b" type="button" data-lg="dessus">Au-dessus de l’eau</button>
     <button class="b" type="button" data-lg="nuit">La nuit</button>
+    <button class="b" type="button" id="lagonNourrir">Le courant apporte du plancton</button>
+    <button class="b" type="button" id="lagonMange">Suivre un poisson qui mange</button>
     <button class="b" type="button" id="lagonHasard">Un poisson au hasard</button>
     <button class="b" type="button" id="lagonPeur">Une ombre passe</button>
     <button class="b" type="button" id="lagonTemps">Arrêter le temps</button>
@@ -1328,6 +1331,7 @@ L.poissons(await (await fetch('modeles/poissons-chirurgiens.glb')).arrayBuffer()
 L.maj(dt); L.preparer(); renderer.render(scene, camera);
 L.reconnaitre(origine, direction);                            // ce qui est sous le doigt : poisson, corail ou habitant
 L.position(L.individu('acanthurus-triostegus'));              // pour le suivre ; L.effrayer(x, y, z, 1.5) ; L.heure(20)
+L.nourrir(x, y, z);                                           // une nappe de plancton arrive avec le courant ; L.mangeur(x, z) : qui vient de manger
 KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements d’une nage, sans image</pre>
   <script>
   (function () {
@@ -1341,6 +1345,8 @@ KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements 
       b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.lg); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); });
     });
     document.getElementById('lagonHasard').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bHasard').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
+    document.getElementById('lagonNourrir').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.nourrir(); dire(); });
+    document.getElementById('lagonMange').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } if (L.manger() >= 0) document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
     document.getElementById('lagonPeur').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.peur(); dire(); });
     bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } var f = !L.etat().fige; L.figer(f); bt.textContent = f ? 'Relancer le temps' : 'Arrêter le temps'; bt.classList.toggle('ok', f); });
     window.KwDirecteurLagon = { labo: labo, dire: dire };
@@ -1920,6 +1926,10 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
   <div class="pad" style="margin:0 0 8px">
     <button class="b" data-p3="fp:fleur-jaune">Fleur jaune</button><button class="b" data-p3="fp:ambaville">Ambaville</button><button class="b" data-p3="fp:mahot-rouge">Mahot rouge</button><button class="b" data-p3="fp:petit-tamarin">Petit tamarin des Hauts</button><button class="b" data-p3="fp:petit-rempart">Petit bois de rempart</button><button class="b" data-p3="fp:losto-cafe">Losto café</button><button class="b" data-p3="fp:calanthe">Calanthe</button><button class="b" data-p3="fp:longose-jaune">Longose jaune</button>
     <button class="b" data-p3="fp:bois-corail">Bois de corail</button><button class="b" data-p3="fp:laurent-martin">Bois de Laurent Martin</button><button class="b" data-p3="fp:quinquina-pays">Quinquina pays</button><button class="b" data-p3="fp:mahot-blanc">Mahot blanc</button><button class="b" data-p3="fp:petit-mahot">Petit mahot</button><button class="b" data-p3="fp:joli-coeur">Joli cœur</button><button class="b" data-p3="fp:change-ecorce">Change écorce</button>
+  </div>
+  <p class="sous" style="margin:8px 0 4px"><b>Arbres de la forêt sèche</b> : beaucoup changent de feuille en grandissant. Règle « Vie » sur jeune plant, touche « Voir la feuille », puis recommence sur l'arbre adulte.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" data-p3="fp:benjoin">Benjoin</button><button class="b" data-p3="fp:senteur-blanc">Bois de senteur blanc</button><button class="b" data-p3="fp:bois-puant">Bois puant</button><button class="b" data-p3="fp:bois-judas">Bois de judas</button><button class="b" data-p3="fp:bois-arnette">Bois d'arnette</button><button class="b" data-p3="fp:olive-noir">Bois d'olive noir</button><button class="b" data-p3="fp:bois-rouge">Bois rouge</button>
   </div>
   <p class="sous" style="margin:8px 0 4px"><b>Orchidées et fougères de la forêt</b> : perchées sur leur branche moussue ou cachées à l'ombre. Elles sont petites : touche « Voir la fleur » ou « Voir les spores ».</p>
   <div class="pad" style="margin:0 0 8px">

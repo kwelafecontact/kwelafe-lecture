@@ -52,6 +52,24 @@ Seuls le baliste *Rhinecanthus aculeatus* (qui vit dans ce lagon) et un perroque
 
 Bandes qui broutent, demoiselles au-dessus de leur corail, *Stegastes* qui chasse l'intrus de son carré d'algues, capucins qui fouillent et labres qui suivent, perroquets qui raclent, boule de poissons-chats, carangues en maraude, murènes à leur trou, mérous à l'affût, station de nettoyage (le client s'arrête et ouvre la bouche), changement d'équipe le soir. La houle balance ensemble les herbes et les poissons en pleine eau.
 
+## Ce qu'ils mangent (23 décembre 2026)
+
+Demande de KWélafé : les poissons doivent se nourrir pour de vrai. Avant, ils ouvraient la bouche dans l'eau vide. Maintenant chaque bouchée vise quelque chose.
+
+| Repas | Qui | Ce qu'on voit |
+|---|---|---|
+| Plancton de jour | demoiselles, prêtres, quelques labres et papillons | copépodes, larves de crabe et œufs dérivent de la barrière vers la plage ; le poisson fait face au courant, choisit une bête devant lui, s'élance, ouvre la bouche, l'aspire ; environ une fois sur cinq elle saute et s'échappe |
+| Plancton de nuit | soldats, écureuils, apogons, hachettes | des mysis montent du fond |
+| Bêtes du sable | capucins, labres, balistes, papillons à long bec | vers, crevettes et petits crabes ; les capucins les font sortir, les labres qui suivent en profitent |
+| Affût | mérous, éperviers, rascasses, lézards | un bond sur une crevette ; contre un petit poisson, le coup est toujours manqué, exprès |
+| Algues, corail, coquilles | chirurgiens, perroquets, papillons, balistes, ballons | miettes vertes, claires ou brunes ; le perroquet rejette du sable blanc |
+
+Page : lieu « Le repas de plancton », boutons « Le courant apporte du plancton » et « Suivre un poisson qui mange », ligne « Il mange… » dans la fiche, avec sa preuve. Dans un jeu : `L.nourrir(x, y, z)`, `L.mangeur(x, z)`, `L.vie.repas`, événement `gobe`.
+
+Régimes : `outils/lagon-blender/regimes.py` (101 mesurés dans des estomacs, hors de La Réunion ; 4 d'après une espèce sœur ; 57 d'après le genre ; 4 repères). Modèles : `nourriture.py`, puis `alleger.cjs nourriture.glb` et `joindre.cjs`, qui les range dans `habitants.glb`. Le plancton est dessiné environ deux fois plus gros que nature. Aucun relevé du plancton de ce lagon n'a été trouvé : sortes, quantités et rythmes sont des repères.
+
+Les proportions des silhouettes viennent de FishBase, dont la licence est non commerciale : voir `SOURCES-ET-LICENCES.md` avant toute vente.
+
 ## Dans un jeu
 
 ```js
@@ -140,6 +158,7 @@ Le calcul ne coûte pas plus qu'avant sous Node (5,3 ms par pas contre 5,0 pour 
 - Présence : INPN, ZNIEFF 04M000059, 04M000061, 04M000060, 04M000058 ; Letourneur et coll., *Cybium*, 2004 ; Liste rouge des poissons de La Réunion, 2022 ; iNaturalist.
 - Coraux : Naim, Tourrand, Faure et coll., *Atoll Research Bulletin* 596, 2013 ; Parc marin, cartographie des récifs (Office de l'eau, étude 1091) ; fiches habitats de la DEAL ; liste de la Réserve naturelle marine ; UICN France, Liste rouge des coraux, 2020 ; iNaturalist (photos regardées).
 - Milieu : Bouchon, 1978 (lumière) ; fiches ZNIEFF (profondeurs, herbier) ; CRPMEM de La Réunion ; Réserve naturelle marine.
+- Repas : Parravicini et coll., 2020, https://doi.org/10.1371/journal.pbio.3000702 (CC BY 4.0) ; Genin et coll., 2024, https://doi.org/10.3389/fmars.2024.1330477 (coup de bouche, autres espèces).
 - Nage : Korsmeyer, Steffensen et Herskin, 2002, https://doi.org/10.1242/jeb.205.9.1253 ; Walker et Westneat, 2002, https://doi.org/10.1093/icb/42.5.1032 ; Domenici et Blake, 1997, https://doi.org/10.1242/jeb.200.8.1165 ; Tytell et Lauder, 2004, https://doi.org/10.1242/jeb.00968 ; Bainbridge, 1958 ; Videler et Hess, 1984 (forme de l'onde, citée d'après des articles plus récents, article d'origine non rouvert).
 
 ## Limites

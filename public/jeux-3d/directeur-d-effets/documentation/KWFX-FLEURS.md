@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.4, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 et 5 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.6, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 7 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -73,6 +73,18 @@ Cynorkis pourpre, angrec strié, béclardie (« muguet »), ti carambole ; foug�
 - Nom corrigé : le ti carambole de La Réunion est *Bulbophyllum mascarenense* depuis 2020 ; Randopitons garde l'ancien nom, *B. nutans*.
 - Statuts : aucune des sept n'est dans l'arrêté du 27 octobre 2017 ; la béclardie est quasi menacée (Liste rouge 2023). Aucun lieu dans les fiches des orchidées.
 - Pièges rencontrés : une texture d'atlas ne se répète pas (elle déborde sur la voisine) ; un organe teinté par les pigments ne peut pas porter de brun, les frondes fertiles gardent donc leur propre couleur.
+
+## Lot 7 : sept arbres et arbustes de la forêt sèche (23 décembre 2026)
+
+Benjoin, bois de senteur blanc, bois puant, bois de judas, bois d'arnette (bois de reinette), bois d'olive noir, bois rouge. Organes `modeles/fleurs-pei-7.glb` (`outils/fleurs-blender/organes7.py`, `.blend` gardé), chargés seulement pour ce lot. Groupe « Arbres de la forêt sèche ».
+
+- **Une feuille pour la jeunesse, une autre pour l'âge adulte** (`juv` dans la fiche : âge du changement, surface, rouge) : rubans rougeâtres du benjoin, doigts dentés du bois de senteur blanc, longs rubans à nervure rouge du bois puant et du bois rouge, folioles plus nombreuses du bois de judas. Une pousse née jeune garde sa feuille ; pendant le passage, les deux sont sur l'arbre. Le phénomène est décrit pour les Mascareignes par Friedmann et Cadet ; l'âge exact du changement est un repère.
+- `avant` : le fruit du bois puant reste plus de six mois sur l'arbre ; sans cette option, le calendrier le prenait pour un bouton.
+- Benjoin, bois de senteur blanc et bois puant sont protégés et en danger critique : la fiche demande de ne rien cueillir et ne donne aucun lieu (un test le contrôle).
+- Les grands arbres sont montrés encore jeunes (benjoin 8 m, bois puant 5,8 m, bois rouge 5,8 m) et la fiche le dit.
+- Une nervure rouge posée sur du vert tournait au noir : elle a une matière trois fois plus claire (`vif`).
+- Floraison prouvée pour le benjoin, le bois de senteur blanc, le bois puant et le bois de judas ; « à confirmer » pour les trois autres. Pour le bois puant, deux collèges donnent des mois différents, la fiche garde les deux.
+- Simplifié : 15 étamines au lieu de 30 à 40 sur le bois de senteur blanc, qui montre des fleurs mâles puis des fruits (dans la nature ils sont sur un autre pied).
 
 ## Méthode : les vraies règles, de vraies données, puis l'image obéit au calcul
 
@@ -148,9 +160,9 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 
 ## Suite, toujours d'après la page de Randopitons
 
-Le lot 6 (orchidées et fougères) est fait. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères et les arbres de la forêt sèche : choisir le lot 7 avec KWélafé. L'hibiscus reste exclu (règle de KWélafé).
+Les lots 1 à 7 sont faits. Il reste sur la page d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*), d'autres fougères, et d'autres arbres de la forêt sèche (mahot tantan, bois de sable, latanier rouge déjà vivant dans `KwFX_PLANTES`) : choisir la suite avec KWélafé, et vérifier d'abord qu'une plante n'existe pas déjà dans `KwFX_PLANTES` ou le potager.
 
 ## Tests
 
 - `node --test tests/kwfx-fleurs.test.cjs` : 33 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les quarante-trois plantes (`--lot 6` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node tests/plante3d-fleurs-browser.cjs` : les cinquante plantes (`--lot 7` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
