@@ -483,29 +483,13 @@ cvC.addEventListener('pointerup',e=>{if(!sim.pick||!pk)return;const d=Math.hypot
  sim.pick=false;$('spk').textContent='Choisir sur la carte';cvC.style.cursor='';setVent(h.point.x,h.point.z,'Choisie sur la carte');$('sve').value='x';sim.T=0;sim.vol=true;$('svo').checked=true;simStep(0)});
 $('srs').onclick=()=>{sim.on=false;sim.T=0;CE.imp=0;$('spl').textContent='Démarrer';simStep(0)};
 $('sdy').oninput=()=>{sim.day=+$('sdy').value;$('sdl').textContent=dLab(sim.day);season()};
-/* ===== Végétation par altitude (étages de La Réunion, formes simplifiées) ===== */
-const vegRng=(s=>()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)(20261216);
+/* ===== Végétation par altitude : les plantes du labo (réserve commune), chacune en photo prise sous huit côtés et deux hauteurs ; tailles grossies pour se voir ===== */
 const vegG=new T.Group();sc.add(vegG);
-const vcol=(g,fn)=>{const p=g.attributes.position;let y0=1e9,y1=-1e9;for(let i=0;i<p.count;i++){y0=Math.min(y0,p.getY(i));y1=Math.max(y1,p.getY(i))}const col=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=(p.getY(i)-y0)/(y1-y0||1),c=fn(k);col.set([c.r,c.g,c.b],i*3)}g.setAttribute("color",new T.BufferAttribute(col,3));return g.index?g.toNonIndexed():g};
-const grad=(a,b)=>{const A=new T.Color(a),B=new T.Color(b);return k=>A.clone().lerp(B,k)};
-const cyl=(r,h,y,c)=>{const g=new T.CylinderGeometry(r*.7,r,h,5);g.translate(0,y,0);return vcol(g,grad(c[0],c[1]))};
-const sph=(r,y,sy,c)=>{const g=new T.SphereGeometry(r,7,5);g.scale(1,sy,1);g.translate(0,y,0);return vcol(g,grad(c[0],c[1]))};
-const cone=(r,h,y,c)=>{const g=new T.ConeGeometry(r,h,6);g.translate(0,y+h/2,0);return vcol(g,grad(c[0],c[1]))};
-const VT={
- palm:{h:.035,w:.03,geo:()=>mergeGeometries([cyl(.04,.7,.35,[0x5a4a38,0x8a7a5e]),sph(.5,.78,.3,[0x2f6b2a,0x5aa040])])},
- filao:{h:.04,w:.016,geo:()=>cone(.3,1,0,[0x3b5a35,0x7d936c])},
- feuillu:{h:.045,w:.036,geo:()=>mergeGeometries([cyl(.06,.5,.25,[0x4a3a2a,0x6a5640]),sph(.5,.68,.85,[0x1d4a24,0x3f7f35])])},
- fougere:{h:.022,w:.02,geo:()=>mergeGeometries([cyl(.05,.6,.3,[0x4d3d2c,0x6e5a40]),sph(.62,.66,.3,[0x2f7a2e,0x78bf48])])},
- tamarin:{h:.03,w:.036,geo:()=>mergeGeometries([cyl(.05,.5,.25,[0x4a3a2c,0x6c5a46]),sph(.72,.6,.3,[0x55704a,0x93ad7c])])},
- branle:{h:.012,w:.018,geo:()=>sph(.5,.3,.7,[0x5a5a34,0x8a7448])},
- canne:{h:.011,w:.012,geo:()=>mergeGeometries([cone(.3,1,0,[0x7aa83a,0xc3d86a]),(()=>{const g=cone(.28,.9,0,[0x7aa83a,0xc3d86a]);g.translate(.3,0,.1);return g})(),(()=>{const g=cone(.28,.95,0,[0x7aa83a,0xc3d86a]);g.translate(-.2,0,-.25);return g})()])},
- latanier:{h:.03,w:.026,geo:()=>mergeGeometries([cyl(.05,.5,.25,[0x6a5a3a,0x8a7a58]),sph(.5,.66,.75,[0x8a9a3a,0xb7c05a])])},
- flamboyant:{h:.042,w:.052,geo:()=>mergeGeometries([cyl(.06,.45,.22,[0x4a3a2a,0x6a5640]),sph(.62,.62,.5,[0x2b6a2a,0x4f9a38])])}
-};
-const vegN=Object.keys(VT),VI={},VP={};
-function vegFlamColor(bloom){const g=VI.flamboyant&&VI.flamboyant.geometry;if(!g)return;const p=g.attributes.position,c=g.attributes.color,R=new T.Color(0xd8381c),R2=new T.Color(0xf0642a),G1=new T.Color(0x2b6a2a),G2=new T.Color(0x4f9a38);for(let i=0;i<p.count;i++){if(p.getY(i)>.33*.85){const k=Math.min(1,Math.max(0,(p.getY(i)-.3)/.5)),col=bloom?R.clone().lerp(R2,k):G1.clone().lerp(G2,k);c.setXYZ(i,col.r,col.g,col.b)}}c.needsUpdate=true}
-const VCAP=8400,vegDum=new T.Object3D();let vegWin=null,vegLast=0;
-for(const k of vegN){VP[k]=[];const m=new T.InstancedMesh(VT[k].geo(),new T.MeshBasicMaterial({vertexColors:true}),VCAP);m.frustumCulled=false;m.boundingSphere=new T.Sphere(new T.Vector3(),1e6);m.boundingBox=new T.Box3(new T.Vector3(-1e6,-1e6,-1e6),new T.Vector3(1e6,1e6,1e6));m.count=0;vegG.add(m);VI[k]=m}
+// h : hauteur montrée (km, au pas de base) ; l : plantes de la réserve qui se partagent ce milieu
+const VT={palm:{h:.042,l:['cocotier']},filao:{h:.048,l:['filao']},feuillu:{h:.052,l:['tan-rouge','petit-mahot','petit-mahot']},fougere:{h:.034,l:['fanjan']},tamarin:{h:.042,l:['tamarin-des-hauts']},branle:{h:.018,l:['branle-vert']},canne:{h:.024,l:['canne-a-sucre']},latanier:{h:.036,l:['latanier-rouge']},flamboyant:{h:.05,l:['flamboyant']}};
+const vegN=Object.keys(VT),VP={};let vegF=null,vegFleur=true;for(const k of vegN)VP[k]=[];
+const VCAP=8400;let vegWin=null,vegLast=0;
+if(RES)RES.foret(VCAP*2,{fog:true}).then(f=>{vegF=f;vegG.add(f.objet);vegPoser()}).catch(e=>console.warn('réserve',e));
 const hsh=(i,j,s)=>{const v=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return v-Math.floor(v)};
 const enclosV=(x,z)=>x>SOM.x-3.5&&x<SOM.x+16&&Math.abs(z-SOM.z)<6;
 function vegKind(x,z,a,r,r2){const est=x>-5;
@@ -519,13 +503,13 @@ function vegKind(x,z,a,r,r2){const est=x>-5;
  if(a<(est?1900:2000))return r<.7?'tamarin':null;
  if(a<(est?2500:2600))return r<.8?'branle':null;
  return r<.1?'branle':null}
+let vegPas=1;function vegPoser(){if(!vegF||!vegWin)return;const P=KwReserveCatalogue.loin.plantes,L=[];for(const k of vegN){const v=VT[k];for(const p of VP[k]){const id=v.l[Math.floor(p[4]*97)%v.l.length];L.push([p[0],p[2],p[1],id,v.h*vegPas*p[3]/P[id].haut,p[4],(k==='flamboyant'&&!vegFleur?-1:1)*(.86+.28*((p[4]*31)%1))])}}vegF.poser(L)}
 function vegBuild(cx,cz,R){const c=Math.min(.5,Math.max(.08,R/45)),g=c/.11,i0=Math.floor((cx-R)/c),i1=Math.floor((cx+R)/c),j0=Math.floor((cz-R)/c),j1=Math.floor((cz+R)/c);
  for(const k of vegN)VP[k].length=0;
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=(i+hsh(i,j,1))*c,z=(j+hsh(i,j,2))*c;if(Math.hypot(x-cx,z-cz)>R||Math.abs(x)>WK/2||Math.abs(z)>HK/2)continue;
   const h=HS(x,z),a=h*1000;if(a<2)continue;const sx=(HS(x+.1,z)-HS(x-.1,z))/.2,sz=(HS(x,z+.1)-HS(x,z-.1))/.2;if(Math.hypot(sx,sz)>1.1)continue;
   const k=vegKind(x,z,a,hsh(i,j,3),hsh(i,j,4));if(k&&VP[k].length<VCAP)VP[k].push([x,z,h,.7+hsh(i,j,5)*.6,hsh(i,j,6)*6.283,a])}
- for(const k of vegN){const m=VI[k],H=VT[k].h*g,W=VT[k].w*g;VP[k].forEach((p,n)=>{vegDum.position.set(p[0],p[2],p[1]);vegDum.rotation.set(0,p[4],0);vegDum.scale.set(W*p[3],H*p[3],W*p[3]);vegDum.updateMatrix();m.setMatrixAt(n,vegDum.matrix)});m.count=VP[k].length;m.instanceMatrix.needsUpdate=true}
- vegWin={cx,cz,R}}
+ vegPas=g;vegWin={cx,cz,R};vegPoser()}
 // qualité automatique : si la cadence reste basse (appareil lent), la fenêtre de végétation se réduit par paliers (jamais en test #still, jamais ?vegq=1)
 let vegQ=1,vegEma=.016,vegPrev=0,vegSlow=0;const vegAuto=!/#still/.test(location.hash)&&!/[?&]vegq=1/.test(location.search);
 function vegAdapt(t){if(!vegAuto||t===undefined)return;const dt=t-vegPrev;vegPrev=t;if(dt<=0||dt>.5)return;vegEma+=(dt-vegEma)*.08;
@@ -533,7 +517,7 @@ function vegAdapt(t){if(!vegAuto||t===undefined)return;const dt=t-vegPrev;vegPre
 window.__vegq=()=>vegQ;
 function vegTick(t){if(!vegG.visible)return;vegAdapt(t);const d=cam.position.distanceTo(ctl.target),R=Math.min(22,3+d*.5)*vegQ,x=ctl.target.x,z=ctl.target.z;
  if(vegWin&&Math.hypot(x-vegWin.cx,z-vegWin.cz)<R*.25&&Math.abs(R-vegWin.R)<R*.2)return;if(t!==undefined&&t-vegLast<.3&&vegWin)return;vegLast=t||0;vegBuild(x,z,R)}
-function vegSeason(m){vegFlamColor(m===11||m<=1)}
+function vegSeason(m){const f=m===11||m<=1;if(f!==vegFleur){vegFleur=f;vegPoser()}}
 window.__veg=()=>{const o={win:vegWin,vis:vegG.visible,n:{},alt:{}};for(const k of vegN){o.n[k]=VP[k].length;o.alt[k]=VP[k].length?[Math.min(...VP[k].map(p=>p[5])),Math.max(...VP[k].map(p=>p[5]))]:[0,0]}return o};
 
 // --- oiseaux de la forêt selon l'altitude (posés sur les arbres de la fenêtre, sautent d'un arbre à l'autre)

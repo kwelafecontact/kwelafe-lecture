@@ -126,7 +126,8 @@
     "papillon-pature": {"nom":"Papillon la pature","genre":"animal","labo":"Bestiaire","fichier":"papillon-pature.glb","niveaux":["papillon-pature-m-loin"],"gestes":[],"tri":992,"battement":7,"papillon":1},
     "eurema": {"nom":"Petit papillon jaune (Eurema)","genre":"animal","labo":"Bestiaire","fichier":"eurema.glb","niveaux":["eurema-loin"],"gestes":[],"tri":960,"battement":11,"papillon":1},
     "monarque-africain": {"nom":"Monarque africain","genre":"animal","labo":"Bestiaire","fichier":"monarque-africain.glb","niveaux":["monarque-africain-loin"],"gestes":[],"tri":972,"battement":8,"papillon":1},
-    "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1}
+    "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1},
+    "merle-pei": {"nom":"Merle péi","genre":"animal","labo":"Bestiaire","fichier":"merle-pei.glb","niveaux":["moyen"],"gestes":["pose"],"tri":5110,"envergure":0.3,"long":0.2}
   },
   dedans: {
     "ail": {"fichier":"ail-dedans.glb","de":"8c94068db32e","o":[-0.000066,-0.009952,0.007331],"n":[0,1,0],"tige":[-1,0]},
@@ -171,6 +172,30 @@
     "tamarin": {"fichier":"tamarin-dedans.glb","de":"b1f97aef1c46","o":[0.005002,0,0],"n":[0,1,0],"tige":[-1,0]},
     "tomate": {"fichier":"tomate-dedans.glb","de":"dc1e76885e4e","o":[0,-0.008999,0],"n":[0,1,0],"tige":[-1,0]}
   },
+  plantes: {
+    "manguier": {"nom":"Manguier","genre":"plante","labo":"Plante 3D","fichier":"plante-manguier.glb","haut":5.875,"rayon":3.537,"tri":[14000,3000]},
+    "letchi": {"nom":"Letchi","genre":"plante","labo":"Plante 3D","fichier":"plante-letchi.glb","haut":4.303,"rayon":2.872,"tri":[14000,3000]},
+    "cocotier-jeune": {"nom":"Jeune cocotier","genre":"plante","labo":"Plante 3D","fichier":"plante-cocotier-jeune.glb","haut":6.733,"rayon":4.954,"tri":[6849,1578]},
+    "palmiste-rouge": {"nom":"Palmiste rouge","genre":"plante","labo":"Plante 3D","fichier":"plante-palmiste-rouge.glb","haut":11.11,"rayon":2.712,"tri":[7204,2062]},
+    "latanier-rouge": {"nom":"Latanier rouge","genre":"plante","labo":"Plante 3D","fichier":"plante-latanier-rouge.glb","haut":4.784,"rayon":2.347,"tri":[5092,1640]},
+    "vacoa": {"nom":"Vacoa","genre":"plante","labo":"Plante 3D","fichier":"plante-vacoa.glb","haut":5.589,"rayon":1.683,"tri":[2624,1099]},
+    "bananier": {"nom":"Bananier","genre":"plante","labo":"Plante 3D","fichier":"plante-bananier.glb","haut":3.253,"rayon":2.567,"tri":[4672,754]},
+    "bougainvillier": {"nom":"Bougainvillier","genre":"plante","labo":"Plante 3D","fichier":"plante-bougainvillier.glb","haut":3.309,"rayon":2.414,"tri":[11000,3904]},
+    "hortensia": {"nom":"Hortensia","genre":"plante","labo":"Plante 3D","fichier":"plante-hortensia.glb","haut":1.736,"rayon":1.011,"tri":[3176,893]},
+    "oiseau-de-paradis": {"nom":"Oiseau de paradis","genre":"plante","labo":"Plante 3D","fichier":"plante-oiseau-de-paradis.glb","haut":1.364,"rayon":1.218,"tri":[2827,635]},
+    "rose-edouard": {"nom":"Rose Édouard","genre":"plante","labo":"Plante 3D","fichier":"plante-rose-edouard.glb","haut":1.594,"rayon":1.072,"tri":[2802,853]},
+    "geranium-rosat": {"nom":"Géranium rosat","genre":"plante","labo":"Plante 3D","fichier":"plante-geranium-rosat.glb","haut":1.234,"rayon":0.506,"tri":[2480,700]},
+    "canne-a-sucre": {"nom":"Canne à sucre","genre":"plante","labo":"Plante 3D","fichier":"plante-canne-a-sucre.glb","haut":4.632,"rayon":1.281,"tri":[1881,710]},
+    "agapanthe": {"nom":"Agapanthe","genre":"plante","labo":"Plante 3D","fichier":"plante-agapanthe.glb","haut":0.856,"rayon":0.533,"tri":[6700,272]},
+    "chou-de-chine": {"nom":"Chou de Chine","genre":"plante","labo":"Potager péi","fichier":"plante-chou-de-chine.glb","haut":0.174,"rayon":0.19,"tri":[900,320]},
+    "tomate": {"nom":"Tomate","genre":"plante","labo":"Potager péi","fichier":"plante-tomate.glb","haut":1.797,"rayon":0.45,"tri":[6059,2069]},
+    "mais": {"nom":"Maïs","genre":"plante","labo":"Potager péi","fichier":"plante-mais.glb","haut":2.239,"rayon":0.643,"tri":[1486,496]},
+    "citronnelle": {"nom":"Citronnelle","genre":"plante","labo":"Potager péi","fichier":"plante-citronnelle.glb","haut":0.832,"rayon":0.608,"tri":[2903,1093]},
+    "safran": {"nom":"Safran péi (curcuma)","genre":"plante","labo":"Potager péi","fichier":"plante-safran.glb","haut":0.663,"rayon":0.407,"tri":[1663,591]},
+    "goyavier": {"nom":"Goyavier","genre":"plante","labo":"Potager péi","fichier":"plante-goyavier.glb","haut":1.885,"rayon":0.752,"tri":[6342,1982]},
+    "bibasse": {"nom":"Bibassier","genre":"plante","labo":"Potager péi","fichier":"plante-bibasse.glb","haut":1.681,"rayon":0.703,"tri":[3200,1800]}
+  },
+  loin: {"fichier":"plantes-loin.webp","vues":8,"hauteurs":[0.1,0.85],"taille":[832,2080],"plantes":{"cocotier":{"rang":0,"haut":14.446,"rayon":5.34,"cote":14.837,"clair":1.2,"nom":"Cocotier"},"filao":{"rang":1,"haut":12.391,"rayon":4.41,"cote":12.741,"clair":1.25,"nom":"Filao"},"tan-rouge":{"rang":2,"haut":7.846,"rayon":3.76,"cote":8.105,"clair":1.6,"nom":"Tan rouge"},"petit-mahot":{"rang":3,"haut":8.088,"rayon":3.161,"cote":8.352,"clair":0.5,"nom":"Petit mahot"},"fanjan":{"rang":4,"haut":5.8,"rayon":2.28,"cote":6.018,"clair":1,"nom":"Fanjan"},"tamarin-des-hauts":{"rang":5,"haut":9.725,"rayon":5.846,"cote":12.283,"clair":0.8,"nom":"Tamarin des Hauts"},"branle-vert":{"rang":6,"haut":1.965,"rayon":0.857,"cote":2.106,"clair":1,"nom":"Branle vert"},"canne-a-sucre":{"rang":7,"haut":4.632,"rayon":1.281,"cote":4.827,"clair":1,"nom":"Canne à sucre"},"latanier-rouge":{"rang":8,"haut":4.784,"rayon":2.347,"cote":4.982,"clair":1.2,"nom":"Latanier rouge"},"flamboyant":{"rang":9,"haut":6.644,"rayon":4.349,"cote":9.138,"clair":0.8,"nom":"Flamboyant"}}},
   sources: {
     "potager-labo/modeles/potager-lisiere.glb": "b388ab9976fe9e76",
     "potager-labo/modeles/potager-carre.glb": "abb6a639bf22af24",
@@ -200,9 +225,10 @@
     "bestiaire-reunion/modeles/baleine-a-bosse-adulte.glb": "8b9b72865ee03515",
     "bestiaire-reunion/modeles/tectec-male.glb": "f81e16fa0737c56c",
     "bestiaire-reunion/modeles/vierge-male.glb": "194a4d14f75bf46d",
+    "bestiaire-reunion/modeles/merle-pei.glb": "bb2ab98272cb8608",
     "bestiaire-reunion/modeles/merle-maurice.glb": "c50feec1bda95071",
     "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
-    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "7796ca243694d6c8",
+    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "8f01b3335dae706f",
     "bestiaire-reunion/modeles/tangue-male.glb": "7024eae18b1098b5",
     "bestiaire-labo/modeles/papillons.glb": "c4f3c702600005a6"
   }

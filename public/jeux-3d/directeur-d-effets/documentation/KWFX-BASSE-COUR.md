@@ -132,3 +132,17 @@ Mesure : `node tests/contacts-basse-cour-browser.cjs 60`. « Avant » a été re
 - **Objets.** L'abri, l'échelle, les gaulettes, le nid, le billot et les bassines sont lus triangle par triangle (`KwFX_BASSE_COUR.contacts({ THREE, monde, objets })`, demande `KwFX_CONTACTS` chargé avant). En vol, la bête passe à côté. Sur une barre, chaque doigt se referme jusqu'au bois.
 - **Décor.** Les grains s'écartent sous la patte, l'eau fait des ronds sous le bec, la poussière se lève à l'atterrissage. La caméra reste hors des bêtes et du mobilier ; les planches se dessinent des deux côtés.
 - **Limites.** Contrôlé dans Chromium (rendu logiciel) seulement, coût non mesuré, non testé sur iPhone ni iPad. `?contacts=0` rend le mobilier d'avant (obstacles ronds). Les gestes du lapin viennent de Blender : ses semelles entrent de 16 à 18 mm avant d'être pliées au dessin. Les plumes des ailes peuvent encore s'effleurer.
+
+## Vache, bœuf moka, brebis et chien créole (23 décembre 2026)
+
+Cinq bêtes de plus, modelées pour Fèrm Péi puis ajoutées au labo : 28 bêtes, 18 fiches.
+
+- **Bœuf moka**, la race locale : garrot 116 cm, tour de poitrine 162 cm, mâle 430 kg, femelle 340 kg (Fontaine et al. 2010, 33 bêtes). Le modèle fait 118,8 cm (petite bosse comprise), 400 kg et 182 cm de tour : il est plus fort que la moyenne. Race locale menacée depuis un arrêté de 2016 (panneau du TCO).
+- **Vache laitière** : la Prim'Holstein est la race principale des élevages laitiers de l'île (DAAF 2025). Ses cotes sont des repères.
+- **Brebis** : la fiche de la DAAF ne nomme aucune race ; tout est repère.
+- **Chien créole** (Royal Bourbon) : aucune mesure publiée trouvée ; tout est repère.
+- Le volume de chaque corps a été réglé pour donner la bonne masse (densité de 0,99 à 1,04).
+- La vache et le bœuf vivent au pré : le mobilier de la kour est retiré quand on les ouvre, puis remis.
+- Mesuré : pied posé qui glisse de 0 mm, patte à 8,6 mm au plus du but (vache), ordre des pieds juste.
+- Trois cris (meuglement, bêlement, aboiement) faits avec ElevenLabs, mesurés et pas écoutés.
+- Limites : la vache et le bœuf ne boivent pas dans le labo ; « Toute la kour » garde ses 27 bêtes d'avant ; coût non mesuré, non testé sur iPhone ni iPad.
