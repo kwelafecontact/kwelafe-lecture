@@ -5,6 +5,7 @@
 import { type Contexte, type DefJeu, type Jeu, THEMES, texteContour, arrondi } from "../commun/moteur2d";
 import { creerProgression, etoiles3, emoji, bouton, dedans, disposition, graine, borne, MARGE, type Zone } from "../commun/action-pei";
 import { dessinCulture, dessinDecor, etoile5, papillon, coccinelle, pucerons, abeille, verDeTerre, merleMaurice } from "../commun/potager-dessins";
+import { chargerPlantes, photoCulture, photoRecolte } from "../commun/potager-photos";
 import { cadencePrecieux } from "../commun/cadence-precieux";
 import { REEL, MOIS, saisonDuMois, nomSaison, facteurSaison, facteurRotation, ajouterHist, jourReel, secheresse } from "../commun/potager-reel";
 import { QUESTIONS_JARDIN, type QuestionJardin } from "../commun/potager-questions";
@@ -33,7 +34,7 @@ const CULTURES: Culture[] = [
   { id: "carotte", nom: "carotte", e: "🥕", duree: 16, soif: 1.0, niveau: 1 },
   { id: "tomate", nom: "tomate", e: "🍅", duree: 20, soif: 1.1, niveau: 1 },
   { id: "brede", nom: "brède mafane", e: "🌿", duree: 12, soif: 0.9, niveau: 1 },
-  { id: "chou", nom: "chou", e: "🥬", duree: 18, soif: 1.0, niveau: 4 },
+  { id: "chou", nom: "chou de Chine", e: "🥬", duree: 18, soif: 1.0, niveau: 4 },
   { id: "piment", nom: "piment", e: "🌶️", duree: 22, soif: 0.8, niveau: 8 },
   { id: "chouchou", nom: "chouchou", e: "🍐", duree: 26, soif: 1.1, niveau: 12 },
   { id: "patate", nom: "patate douce", e: "🍠", duree: 24, soif: 0.8, niveau: 18 },
@@ -50,7 +51,6 @@ const NIVEAU_PAILLAGE = 6;
 const NIVEAU_ENGRAIS = 2;   // l'engrais arrive dès le niveau 2, quand le joueur a compris l'arrosage
 const BOOST_ENGRAIS = 1.7;  // une plante fertilisée pousse 70 % plus vite
 /** Couleur du jus et des éclats à la coupe, par culture. */
-const JUS = ["#ff8a2a", "#e63a2e", "#4cae3d", "#9bd36b", "#d62a1e", "#8bd35a", "#b57ad8", "#ffcf3d", "#8c6a3d", "#ff4f6b"];
 const DELAI_AIDE = 0.9;   // iakwfx : le joueur ne reste jamais plus de 1,5 s sans savoir quoi faire
 const GR = 10;            // la terre dure se gratte par tout petits pixels de terre (18 x 18) : toute la surface doit être nettoyée
 // vrais bruitages ElevenLabs déjà dans la sonothèque Kwélafé (aucune voix)
@@ -76,7 +76,7 @@ const FAITS = [
   { titre: "La carotte", texte: "La carotte aime une terre meuble et sans cailloux : c'est pour cela qu'on gratte bien le sol avant de semer." },
   { titre: "La tomate", texte: "La tomate a besoin de beaucoup de soleil pour devenir rouge et sucrée. On la récolte quand elle est bien colorée." },
   { titre: "La brède mafane", texte: "La brède mafane fait picoter la langue. Elle est connue à La Réunion pour le bouillon de brèdes et le rougail." },
-  { titre: "Le chou", texte: "Le chou aime la fraîcheur, une terre riche et un arrosage régulier. Ses feuilles serrées forment une pomme bien ronde." },
+  { titre: "Le chou de Chine", texte: "Le chou de Chine aime la fraîcheur et un arrosage régulier. On mange ses feuilles en brèdes. Quand il fait trop chaud, il monte en fleurs jaunes." },
   { titre: "Le piment", texte: "Un tout petit piment suffit à relever un rougail ou un carri : on le met toujours en petite quantité sur la table." },
   { titre: "Le chouchou", texte: "Le chouchou pousse en liane, sur une treille. On mange le fruit, mais aussi les jeunes pousses, appelées brèdes chouchou." },
   { titre: "La patate douce", texte: "On plante la patate douce avec une bouture de liane. Ses jeunes feuilles se mangent aussi en brèdes." },
@@ -158,6 +158,7 @@ const MESSAGES: Record<Etat, string> = {
 // ---------------------------------------------------------------------------------------------------------------------
 function dessinLegume(ctx: CanvasRenderingContext2D, cu: Culture, x: number, y: number, s: number, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  if (photoRecolte(ctx, cu.id, s)) { ctx.restore(); return; }   // le vrai légume du Directeur ; sinon le dessin d'avant
   if (cu.id === "chouchou") {
     ctx.fillStyle = "#8fcf6a"; ctx.strokeStyle = "#4f8a3a"; ctx.lineWidth = Math.max(2, s * 0.05);
     ctx.beginPath(); ctx.moveTo(0, -s * 0.42);
@@ -227,7 +228,7 @@ class Potager implements Jeu {
   lampes: Record<number, { eteindre: (ms?: number) => void } | null> = {};
   stock: { crop: number; t: number; f: number }[] = []; ventes: { crop: number; age: number }[] = []; venteT = 0; venteBonus = { n: 0, somme: 0 };
   inactif = 0; ticketBox: Zone = { x: 0, y: 0, w: 0, h: 0 };
-  coupes: { x: number; y: number; t: number; ang: number; col: string; q: number; crop: number }[] = [];
+  coupes: { x: number; y: number; t: number; ang: number; q: number; crop: number }[] = [];
   ventT = 4; oiseau: { x: number; y: number; t: number } | null = null; prochainOiseau = 12;
   // KwFX : vent, soleil du jour, papillons ; iakwfx : arrosoir large gagné au rythme, coccinelle contre les pucerons
   vent = 0.2; ventCible = 0.2; rafaleT = 12; rafale = 0; couvert = 0; soleil = 0; alizeDit = false;
@@ -252,6 +253,7 @@ class Potager implements Jeu {
     this.L = c.L; this.H = c.H; this.pb = c.mode === "probleme"; this.niveau = niveau;
     this.rnd = graine(niveau * 7919 + (this.pb ? 13 : 0));
     this.dispo = CULTURES.map((cu, i) => (cu.niveau <= niveau ? i : -1)).filter((i) => i >= 0);
+    chargerPlantes(this.dispo.map((i) => IDS[i]));
     this.graineSel = this.dispo[0];
     this.outils = OUTILS.filter((o) => (o.id !== "pailler" || niveau >= NIVEAU_PAILLAGE) && (o.id !== "engrais" || niveau >= NIVEAU_ENGRAIS) && (o.id !== "filet" || niveau >= 4) && (o.id !== "epouvantail" || niveau >= 10) && (o.id !== "loupe" || niveau >= 3)).map((o) => o.id);
     try { c.sons.prechargerFichiers(Object.values(FICHIERS)); } catch { /* jamais bloquant */ }
@@ -903,7 +905,7 @@ class Potager implements Jeu {
     const q = 1 + (k.sec > 2.5 ? 0 : 1) + (k.envahie > 3.5 ? 0 : 1);   // 1 correcte, 2 belle, 3 superbe
     const mult = 1 + Math.min(3, Math.floor(this.chaine / 5)) * 0.25, pts = Math.round(q * 40 * mult); this.score += pts; this.qTotal += q; this.recoltes++; if (q === 3) this.superbes++;
     this.stock.push({ crop: k.crop, t: this.t, f: CULTURES[k.crop].soin ? 4 - q : 0 }); this.envols.push({ x: cx, y: cy, crop: k.crop, t: 0 });
-    this.trancher(cx, cy, k.crop, q); try { this.c.kw.ev("niveau", cx, cy); } catch { /* jamais bloquant */ }
+    this.cueillir(cx, cy, k.crop, q); try { this.c.kw.ev("niveau", cx, cy); } catch { /* jamais bloquant */ }
     if (q === 3) { this.c.kw.joue("etoiles", cx, cy, { intensite: 0.3 }); if (this.superbes % 2 === 1) this.c.kw.onoma("SUPERBE !", cx, cy - this.champ.s * 0.4, 0.55); }
     if (this.stock.length === 1) this.dire(CULTURES[k.crop].soin ? "Touche le Marché : coupe d'abord les feuilles abîmées." : "Touche le Marché pour vendre vite : plus c'est frais, plus ça rapporte !", 3);
     if (this.lampes[i]) { this.lampes[i]!.eteindre(300); this.lampes[i] = null; }
@@ -914,14 +916,13 @@ class Potager implements Jeu {
     this.hud();
   }
 
-  /** La coupe : un trait de lame, le légume se tranche en deux, du jus retombe en gouttes, les moitiés partent au panier. Tout en douceur. */
-  trancher(cx: number, cy: number, crop: number, q: number) {
-    const col = JUS[crop] || "#ffe066", h = Math.min(10, this.chaine + q);
-    this.c.sons.coupe(h, q);
-    this.coupes.push({ x: cx, y: cy, t: 0, ang: -0.5 + this.rnd() * 1, col, q, crop });
-    this.jeter(cx, cy, "jus", 8 + q * 3, { vx: 1.8, haut: 0.9, col });
+  /** La cueillette : le légume sort entier, un peu de terre et quelques feuilles retombent, puis il part au panier. */
+  cueillir(cx: number, cy: number, crop: number, q: number) {
+    this.c.sons.herbe(Math.min(10, this.chaine + q)); this.c.sons.terre();
+    this.coupes.push({ x: cx, y: cy, t: 0, ang: -0.5 + this.rnd() * 1, q, crop });
+    this.jeter(cx, cy + this.champ.s * 0.25, "terre", 5 + q * 2, { vx: 1.5, haut: 0.7 });
     this.jeter(cx, cy, "feuille", 3, { vx: 1.2, haut: 0.6 });
-    this.c.kw.joue("jus", cx, cy, { couleur: col, intensite: 0.3 + q * 0.08 });
+    this.c.kw.joue("feuilles", cx, cy, { intensite: 0.2 + q * 0.06 });
     this.ripples.push({ x: cx, y: cy, t: 0, c: "255,255,255" });
   }
 
@@ -1033,7 +1034,7 @@ class Potager implements Jeu {
     this.c.sons.piece(); this.c.kw.joue("etoiles", s.x, s.y, { intensite: 0.2 });
     this.hud();
     if (!this.ventes.length) {
-      if (this.venteBonus.n >= 2 && this.venteBonus.somme / this.venteBonus.n < 3.5) { this.score += 20; this.c.kw.joue("confettis", this.L / 2, this.ticket.y + 60, { intensite: 0.3 }); }
+      if (this.venteBonus.n >= 2 && this.venteBonus.somme / this.venteBonus.n < 3.5) { this.score += 20; this.c.kw.joue("etoiles", this.L / 2, this.ticket.y + 60, { intensite: 0.3 }); }
       if (this.commande.every((m) => m.fait >= m.n)) this.terminer(true);
     }
   }
@@ -1531,8 +1532,9 @@ class Potager implements Jeu {
       g.addColorStop(0, `rgba(255,236,140,${0.26 + 0.14 * p})`); g.addColorStop(1, "rgba(255,236,140,0)");
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, pied - s * 0.2, r, 0, 7); ctx.fill();
     }
-    dessinCulture(ctx, cu.id, cx, pied, s, a, t, { sec, vent: this.vent, fleur: a > 0.38 && a < 0.62 });
+    if (!photoCulture(ctx, cu.id, cx, pied, s, a, t, { sec, vent: this.vent })) dessinCulture(ctx, cu.id, cx, pied, s, a, t, { sec, vent: this.vent, fleur: a > 0.38 && a < 0.62 });
     if (k.e === "mur") {
+      ctx.fillStyle = "#ffffff"; dessinLegume(ctx, cu, cx - s * 0.2, pied - s * 0.1 + Math.sin(t * 2.4 + cx) * s * 0.012, s * 0.38, 0);   // le légume prêt, posé devant sa plante : lisible même dans une petite case
       ctx.fillStyle = "#fff6b0";
       for (let j = 0; j < 3; j++) { const an = t * 1.6 + j * 2.094, sz = s * 0.045 * (0.7 + 0.3 * Math.sin(t * 6 + j * 2)); etincelle(ctx, cx + Math.cos(an) * s * 0.3, pied - s * 0.24 + Math.sin(an) * s * 0.24, sz); }
       if (k.sec <= 2.5 && k.envahie <= 3.5) {   // soin parfait : une petite étoile dorée annonce un légume superbe
@@ -1648,24 +1650,13 @@ class Potager implements Jeu {
       const b = this.abeille; ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 8); ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 24 + Math.sin(t * 5) * 2, 0, 7); ctx.stroke(); ctx.restore();
       abeille(ctx, b.x, b.y, 17, t, b.dir, Math.sin(t * 9) * 0.12);
     }
-    // la coupe : un trait de lame doux, puis le légume se tranche en deux, les moitiés retombent un peu et partent au panier
+    // la récolte : le légume sort de terre entier, se balance un instant, puis saute dans le panier (jamais de fruit tranché)
     for (const c of this.coupes) {
       const s2 = this.champ.s, T = c.t, cu = CULTURES[c.crop], to = this.slots[c.crop] || { x: this.ticket.x + 40, y: this.ticket.y + 15 };
-      if (T < 0.25) {
-        const p = T / 0.25, L2 = s2 * 0.6, bal = Math.min(1, p * 2.5);
-        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.ang); ctx.lineCap = "round"; ctx.globalAlpha = Math.max(0, 0.85 * (1 - p));
-        ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3 + c.q; ctx.shadowColor = c.col; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(-L2 + 2 * L2 * bal, 0); ctx.stroke(); ctx.restore();
-      }
-      const split = Math.min(1, T / 0.3), es = 1 - Math.pow(1 - split, 3), fly = T < 0.3 ? 0 : Math.min(1, (T - 0.3) / 0.55), ef = fly * fly * (3 - 2 * fly);
-      const nx = -Math.sin(c.ang), ny = Math.cos(c.ang), fall = 0.5 * s2 * 2.2 * Math.min(T, 0.3) ** 2, size = s2 * 0.5 * (1 - ef) + 22 * ef;
-      for (const side of [-1, 1]) {
-        const bx = c.x + nx * side * s2 * 0.16 * es, by = c.y + ny * side * s2 * 0.16 * es + fall;
-        const x = bx + (to.x - bx) * ef, y = by + (to.y - by) * ef - Math.sin(ef * Math.PI) * 30;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(side * es * 0.45 + ef * side * 2);
-        ctx.rotate(c.ang); ctx.beginPath(); ctx.rect(-s2, side < 0 ? -s2 : 0, 2 * s2, s2); ctx.clip(); ctx.rotate(-c.ang);
-        dessinLegume(ctx, cu, 0, 0, size, 0); ctx.restore();
-      }
+      const sort = Math.min(1, T / 0.3), es = 1 - Math.pow(1 - sort, 3), fly = T < 0.32 ? 0 : Math.min(1, (T - 0.32) / 0.53), ef = fly * fly * (3 - 2 * fly);
+      const bx = c.x, by = c.y - s2 * 0.3 * es, size = s2 * (0.4 + 0.24 * es) * (1 - ef) + 24 * ef;
+      const x = bx + (to.x - bx) * ef, y = by + (to.y - by) * ef - Math.sin(ef * Math.PI) * 34;
+      ctx.save(); ctx.shadowColor = "rgba(40,20,0,0.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; dessinLegume(ctx, cu, x, y, size, Math.sin(T * 16) * 0.16 * (1 - ef) + c.ang * 0.3 * ef); ctx.restore();
     }
     // ondes des gestes
     for (const r of this.ripples) { ctx.strokeStyle = `rgba(${r.c},${0.35 * (1 - r.t / 0.5)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, 8 + r.t * 44, 0, 7); ctx.stroke(); }
@@ -1817,7 +1808,7 @@ class Potager implements Jeu {
     for (let l = 1; l < 4; l++) { const yy = base.y + S * 0.06 + l * (Math.max(30, P.y + P.h - 52 - base.y - S * 0.06) / 4); ctx.beginPath(); ctx.moveTo(P.x + P.w * 0.1, yy); ctx.lineTo(P.x + P.w * 0.9, yy); ctx.stroke(); }
     // les légumes qui attendent
     const att = this.stock.filter((x) => x.f > 0 || x === tr.it), ic = Math.min(30, (P.w - 40) / Math.max(1, att.length)), x0 = cx - (att.length * ic) / 2;
-    att.forEach((x, i) => { ctx.save(); ctx.globalAlpha = x === tr.it ? 1 : 0.55; ctx.fillStyle = "#fff"; emoji(ctx, CULTURES[x.crop].e, x0 + (i + 0.5) * ic, P.y + 22, ic * 0.8); ctx.restore(); });
+    att.forEach((x, i) => { ctx.save(); ctx.globalAlpha = x === tr.it ? 1 : 0.55; ctx.fillStyle = "#fff"; dessinLegume(ctx, CULTURES[x.crop], x0 + (i + 0.5) * ic, P.y + 22, ic); ctx.restore(); });
     ctx.font = "800 14px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffeccf";
     ctx.fillText("Coupe les feuilles abîmées", cx, P.y + 48);
     const fini = tr.pause > 0, pulse = fini ? 1 + 0.08 * Math.sin((0.55 - tr.pause) * 14) : 1;
