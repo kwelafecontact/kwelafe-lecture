@@ -1,6 +1,6 @@
 /* Labos péi : quels fruits, légumes et bêtes de la réserve péi vont dans chaque atelier (23 décembre 2026). Chargé avant labo3d-atelier.js.
  * Une ligne par tas : KwVivresLabos[<labo>][<seed du K.morceaux>] = { v: les pièces mélangées, y: hauteur du support, n: combien au plus, rx, rz, x, z (décalage), creux: 1 dans un bol, mur: maturité, t: couleur de départ (la matière suit alors la couleur du labo), e: grossissement }.
- * Échelle des ateliers : 1 unité = 10 cm, donc e = 10 pour la vraie taille. Les graines (lentille, riz, orge) sont montrées un peu plus grosses (e = 16), sinon on ne les voit pas. */
+ * Échelle des ateliers : 1 unité = 10 cm, donc e = 10 pour la vraie taille. Les graines (riz, orge) sont montrées un peu plus grosses (e = 16), sinon on ne les voit pas. */
 window.KwVivresLabos=(function(){
 var A=['chou-laniere','carotte-baton','haricot-coupe'],P=.12;
 return{
@@ -20,7 +20,6 @@ the:{3:{serre:.55,v:['the-feuille'],y:.14,n:26,rx:1.0,rz:1.0,creux:1},5:{v:['the
 tisane:{3:{v:['tisane-feuille'],y:P,n:24,rx:1.0,rz:.65,serre:.5},5:{v:['tisane-seche'],y:.12,serre:.7,n:44,rx:.85,rz:.85,creux:1},301:{v:['tisane-feuille'],serre:.55,y:P,n:16,rx:1.2,rz:.7},302:{v:['tisane-seche'],y:P,n:16,rx:1.2,rz:.7}},
 vin:{3:{v:['raisin-grain'],y:P,n:46,rx:1.0,rz:.7,x:.45},5:{v:['raisin-grain'],y:.2,n:80,rx:1.0,rz:1.0,creux:1},301:{v:['raisin-grain'],y:P,n:24,rx:1.2,rz:.7},302:{v:['raisin-grain'],y:P,n:18,rx:1.2,rz:.7}},
 ylang:{2:{v:['ylang'],y:0,n:7,rx:1.9,rz:.9,couche:1,serre:.8},61:{v:['ylang'],y:P,n:10,rx:1.5,rz:.85,couche:1,serre:.7}},
-lentille:{4:{v:['lentille-plant'],n:12,rx:1.6,rz:.28,plat:1,e:1.7},5:{v:['lentille-plant'],n:12,rx:1.6,rz:.28,plat:1,e:1.7},6:{v:['lentille-plant'],n:12,rx:1.6,rz:.28,plat:1,e:1.7},7:{v:['lentille-plant'],n:12,rx:1.6,rz:.28,plat:1,e:1.7},3:{v:['lentille'],y:.43,n:60,rx:1.55,rz:1.0,e:16},8:{v:['lentille'],y:0,n:60,rx:.55,rz:.45,e:16},101:{v:['lentille'],y:.14,n:170,rx:.85,rz:.85,creux:1,e:16,t:[183,173,110]},102:{v:['riz'],y:.13,n:130,rx:.5,rz:.5,creux:1,e:14},103:{v:['lentille'],y:.13,n:110,rx:.5,rz:.5,creux:1,e:16,t:[183,173,110],c:[138,122,74]}},
 boucane:{231:{v:['boucane'],y:P,n:5,rx:1.7,rz:1.0,e:6},232:{v:['tomate-quartier','oignon-lamelle','piment'],y:P,n:18,rx:1.2,rz:.7,mur:1}},
 bibasse:{6:{v:['bibasse-noyau'],y:0,n:10,rx:.4,rz:.35},10:{v:['gingembre-de'],y:0,n:20,rx:.4,rz:.4},11:{v:['piment'],y:0,n:14,rx:.45,rz:.45,mur:1},211:{v:['bibasse'],y:P,n:14,rx:1.25,rz:.75},212:{v:['bibasse'],y:P,n:12,rx:1.25,rz:.75,mur:1}},
 goyavier:{7:{v:['goyavier'],y:.2,n:44,rx:.66,rz:.66,bord:1,haut:1.1},106:{v:['goyavier-feuille'],y:P,n:46,rx:1.5,rz:.85,couche:1,serre:.42},107:{v:['goyavier'],y:.14,n:12,rx:.5,rz:.5,creux:1}},

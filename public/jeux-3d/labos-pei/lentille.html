@@ -1,95 +1,13 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lentille de Cilaos · Kwélafé Production</title><link rel="stylesheet" href="labo.css"></head>
-<body><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
-<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>Lentille de Cilaos<small>Du semis aux terrasses du cirque à la récolte</small></h1><span class="pastille le" id="le"></span><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
-<main class="lab">
-<section class="scene"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="vit" aria-label="Vitesse du temps"><button data-v="1">Lent</button><button data-v="3" class="on">Normal</button><button data-v="8">Vite</button></div></section>
-<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">Manipuler</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Défi</button></nav>
-<div class="volet on" id="v1">
-
-<div class="etapes" id="etapes"><button data-e="1">1 Semis</button><button data-e="2">2 Terrasse</button><button data-e="3">3 Récolte</button><button data-e="4">4 Cuire</button><button data-e="5">5 Servir</button><button data-e="6">6 Bilan</button></div>
-<div id="e1"><h2>Semer</h2><p>La lentille se sème peu profond, en lignes régulières, à la bonne saison.</p><div id="e1c"></div><div id="e1j"></div></div>
-<div id="e2"><h2>Cultiver sur la terrasse</h2><p>Les champs de Cilaos sont des terrasses dans les pentes du cirque. L’altitude et l’eau comptent.</p><div id="e2c"></div><div id="e2j"></div></div>
-<div id="e3"><h2>Récolter et trier</h2><p>On récolte quand les gousses sont mûres, on sépare les grains puis on les trie.</p><div id="e3c"></div><div id="e3j"></div></div>
-<div id="e4"><h2>Cuire les lentilles</h2><p>Les lentilles se cuisent sans sel dans l'eau, avec thym, laurier et un peu de curcuma. Le trempage est facultatif : sans trempage, il faut compter plus de temps de cuisson.</p><div id="e4c"></div><div id="e4j"></div></div>
-<div id="e5"><h2>Servir avec le riz</h2><p>À La Réunion, il y a presque toujours des grains pour accompagner le riz. Les lentilles se servent avec du riz, un rougail ou des saucisses.</p><div id="e5c"></div><div id="e5j"></div></div>
-<div id="e6"><h2>Le bilan</h2><div id="e6t"></div><div class="ligne"><button class="btn gros" id="bRej">Recommencer</button></div></div>
-<div class="ligne"><button class="btn" id="bPrec">‹ Étape précédente</button><button class="btn vert" id="bSuiv">Étape suivante ›</button></div>
-</div>
-<div class="volet" id="v2"><p class="doux">Touche une question pour lire la réponse et ses sources.</p><div id="pq"></div><p class="src">Modèle pédagogique : les seuils sont simplifiés. Sources : Réunion Tourisme, fiche Tropileg (INRAE), journee-mondiale.com.</p></div>
-<div class="volet" id="v3"><h2>Le défi</h2><p>Récolte un beau lot de lentilles de Cilaos.</p><div id="defi"></div></div>
-</aside></main>
-<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script><script src="labo2.js"></script><script src="labo3d.js"></script><script src="labo3d-vivres.js"></script><script src="labo3d-atelier.js"></script><script src="labo3d-lentille.js"></script>
-<script>
-(function(){
-var L=Labo,$=L.$,clamp=L.clamp,snd=L.snd;
-var cv=L.fit($('cv'));
-function plat(x,lo,hi,w){return x>=lo&&x<=hi?1:Math.exp(-Math.pow((x<lo?lo-x:x-hi)/w,2))}
-function fr(v,d){return v.toFixed(d==null?1:d).replace('.',',')}
-
-var MOIS=['janv.','févr.','mars','avril','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-var Se=L.curseur($('e1c'),{id:'Se',label:'Mois du semis',min:1,max:12,step:1,val:7,fmt:function(v){return MOIS[v-1]},aide:'À Cilaos, on sème à l’automne austral, en mars ou en avril.'});
-var Li=L.curseur($('e1c'),{id:'Li',label:'Écart entre les lignes',min:8,max:30,step:1,val:25,fmt:function(v){return v+' cm'},aide:'Les fiches de culture recommandent 15 à 20 cm.'});
-var Pr=L.curseur($('e1c'),{id:'Pr',label:'Profondeur du semis',min:1,max:6,step:1,val:5,fmt:function(v){return v+' cm'},aide:'Le semis de la lentille est peu profond.'});
-var bSa=L.barre($('e1j'),{label:'Bonne saison',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bLi=L.barre($('e1j'),{label:'Espacement des lignes',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var Al=L.curseur($('e2c'),{id:'Al',label:'Altitude de la terrasse',min:600,max:1600,step:50,val:700,fmt:function(v){return v+' m'},aide:'Le cirque de Cilaos se situe autour de 1 200 m, avec des nuits fraîches.'});
-var Ea=L.curseur($('e2c'),{id:'Ea',label:'Eau apportée',min:0,max:100,step:5,val:80,fmt:function(v){return v+' %'},aide:'La lentille est peu exigeante : trop d’eau lui nuit.'});
-var bCl=L.barre($('e2j'),{label:'Convenance du climat',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bEa=L.barre($('e2j'),{label:'Équilibre de l’eau',min:0,max:100,zones:[[0,40,'mal'],[40,75,'warn'],[75,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var Mt=L.curseur($('e3c'),{id:'Mt',label:'Maturité des gousses à la récolte',min:50,max:100,step:1,val:65,fmt:function(v){return v+' %'},aide:'Trop tôt, les grains sont verts. Trop tard, les gousses s’ouvrent et perdent leurs grains.'});
-var Tr=L.curseur($('e3c'),{id:'Tr',label:'Tri et vannage soignés',min:0,max:100,step:5,val:30,fmt:function(v){return v+' %'},aide:'On sépare les grains des gousses et des petits cailloux. Une part de la récolte se fait encore à la main avec le « gol », un grand bâton de bambou.'});
-var bGr=L.barre($('e3j'),{label:'Grains bien récoltés',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-var bPu=L.barre($('e3j'),{label:'Propreté du lot',min:0,max:100,zones:[[0,50,'mal'],[50,80,'warn'],[80,100,'ok']],fmt:function(v){return Math.round(v)+' %'}});
-function saison(){return plat(Se.get(),3,4,1.5)}
-function lignes(){return plat(Li.get(),15,20,5)*plat(Pr.get(),1,3,2)}
-function clim(){return plat(Al.get(),1100,1300,300)}
-function eau(){return plat(Ea.get(),20,50,25)}
-function recolte(){return plat(Mt.get(),85,95,12)}
-function propre(){return Tr.get()/100}
-var Tz=L.curseur($('e4c'),{id:'Tz',label:'Heures de trempage',min:0,max:12,step:1,val:10,fmt:function(v){return v+' h'},aide:'Facultatif, 4 heures au plus pour des lentilles brunes.'});
-var Cq=L.curseur($('e4c'),{id:'Cq',label:'Minutes de cuisson',min:10,max:90,step:5,val:15,fmt:function(v){return v+' min'},aide:'Environ 30 minutes, ou 45 sans trempage.'});
-var Sl=L.curseur($('e4c'),{id:'Sl',label:'Sel dans l\'eau de cuisson',min:0,max:100,step:5,val:80,fmt:function(v){return v+' %'},aide:'Saler l\'eau durcit les lentilles : on sale à la fin.'});
-var bCu=L.barre($('e4j'),{label:'Lentilles bien cuites',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-var Rz=L.curseur($('e5c'),{id:'Rz',label:'Riz servi à côté',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Le riz blanc accompagne les grains.'});
-var Rg=L.curseur($('e5c'),{id:'Rg',label:'Rougail pimenté ou saucisses',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Un rougail relève les grains, chacun dose son piment.'});
-var Ar=L.curseur($('e5c'),{id:'Ar',label:'Thym, laurier et curcuma',min:0,max:100,step:5,val:0,fmt:function(v){return v+' %'},aide:'Les aromates parfument la cuisson.'});
-var bSe=L.barre($('e5j'),{label:'Bien servi',min:0,max:100,zones:[[0,40,"mal"],[40,75,"warn"],[75,100,"ok"]],fmt:function(v){return Math.round(v)+' %'}});
-function cui(){return clamp(plat(Tz.get(),0,4,3)*.25+plat(Cq.get(),30,45,12)*.45+(1-Sl.get()/100)*.3,0,1)}
-function sev(){return clamp(Rz.get()/100*.4+Rg.get()/100*.3+Ar.get()/100*.3,0,1)}
-function note(){var b0=(.2*saison()+.15*lignes()+.25*clim()+.05*eau()+.2*recolte()+.15*propre());return clamp(b0*0.8+(cui()*.5+sev()*.5)*0.2,0,1)}
-function etoiles(){var s=note();return s>=.88?3:s>=.75?2:s>=.55?1:0}
-function reset(){Se.set(7);Li.set(25);Pr.set(5);Al.set(700);Ea.set(80);Mt.set(65);Tr.set(30);Tz.set(10);Cq.set(15);Sl.set(80);Rz.set(0);Rg.set(0);Ar.set(0);}
-function maj(){bCu.set(cui()*100);bSe.set(sev()*100);bSa.set(saison()*100);bLi.set(lignes()*100);bCl.set(clim()*100);bEa.set(eau()*100);bGr.set(recolte()*100);bPu.set(propre()*100);
- $('hud').innerHTML='<span>Étape <b>'+wz.cur()+' / 6</b></span><span>Qualité <b>'+Math.round(note()*100)+' %</b></span>';var et=etoiles();
- $('defi').innerHTML=lg(et>=1,'Une récolte correcte sur ta terrasse')+lg(et>=2,'Le bon climat et les bons gestes')+lg(et>=3,'Un lot de lentilles propre et bien mûr')+'<p class="src">Astuce : sème en mars ou avril, lignes à 15 à 20 cm, terrasse vers 1 200 m, récolte à 85 à 95 %.</p>'}
-function bilan(){var et=etoiles();
- var h=L.tuilesEtoiles(et)+'<table style="width:100%;font-size:15px;border-collapse:collapse"><tr><td>Mois du semis</td><td style="text-align:right">'+MOIS[Se.get()-1]+'</td></tr><tr><td>Altitude de la terrasse</td><td style="text-align:right">'+Al.get()+' m</td></tr><tr><td>Maturité à la récolte</td><td style="text-align:right">'+Mt.get()+' %</td></tr><tr><td>Propreté du lot</td><td style="text-align:right"><b>'+Math.round(propre()*100)+' %</b></td></tr></table>';
- h+='<p>'+(et>=3?'Superbe : un beau lot de petites lentilles vert pâle.':et>=1?'Bonne récolte. Regarde l’altitude et le moment de la récolte.':'Récolte difficile : sème en mars ou avril et monte vers 1 200 m.')+'</p><p class="src">Modèle pédagogique : les seuils sont simplifiés pour montrer le rôle de chaque réglage.</p>';
- $('e6t').innerHTML=h;if(et>0)L.gagner('lentille',et,'lentilles de Cilaos')}
-function dessin(){if(window.Labo3D&&Labo3D.actif()){Labo3D.rendre();return}var c=cv.begin(),w=cv.w,h=cv.h,k=wz.cur();
- L.fond(c,w,h,'#dce8e0','#8a9a62');for(var i=0;i<4;i++){c.fillStyle=['#7a8a3a','#8a9a4a','#9aaa5a','#aabb6a'][i];c.fillRect(w*.1+i*w*.05,h*(.7-i*.12),w*.8-i*w*.1,h*.12)}
- c.fillStyle='#b8d070';for(var j=0;j<24;j++){c.beginPath();c.arc(w*.2+((j*53)%(w*.6)),h*.4+((j*37)%(h*.3)),4,0,7);c.fill()}
- L.etiq(c,'terrasses de Cilaos',w/2,h*.9,'#fff')}
-
-var wz=L.wizard(6,function(k){if(k===6)bilan();maj()});
-$('bRej').onclick=function(){reset();wz.go(1);maj()};
-[Se,Li,Pr,Al,Ea,Mt,Tr,Tz,Cq,Sl,Rz,Rg,Ar].forEach(function(c){c.inp.addEventListener('input',maj)});
-function lg(ok,t){return '<p>'+(ok?'✅ ':'⬜ ')+t+'</p>'}
-wz.go(1);maj();
-L.pourquoi($('pq'),[{"q": "D’où vient la lentille de Cilaos ?", "r": "Elle vient d’Inde et serait arrivée à La Réunion en 1836. Une autre page parle de Madagascar en 1860 : deux sources donnent 1836, on retient donc cette date.", "src": "Réunion Tourisme ; Wikipédia (Lentille de Cilaos) ; journee-mondiale.com"}, {"q": "Où et comment pousse-t-elle ?", "r": "Dans le cirque de Cilaos, dont l’altitude moyenne est d’environ 1 200 m, sur des terrasses aménagées dans les pentes. Les graines sont petites et vert pâle. Le semis se fait peu profond, en lignes espacées de 15 à 20 cm.", "src": "journee-mondiale.com ; fiche Tropileg (INRAE, Ephytia)"}, {"q": "Quand sème-t-on et récolte-t-on ?", "r": "Les semis se font en mars-avril et la récolte en août-septembre, selon une source. La fiche Tropileg indique une culture d’avril à septembre, pendant l’hiver austral.", "src": "journee-mondiale.com ; fiche Tropileg (INRAE, Ephytia)"}, {"q": "Comment récolte-t-on ?", "r": "Aujourd’hui, la plupart des producteurs utilisent des machines électriques. Environ 10 % de la récolte se fait encore à la main, avec un grand bâton de bambou appelé « gol ».", "src": "Réunion Tourisme, « The unique taste of Cilaos lentils »"}, {"q": "Combien de producteurs ?", "r": "Environ 130 producteurs pour une cinquantaine de tonnes par an, selon l’office de tourisme. Une autre page parle de près de 120 tonnes : les chiffres varient selon les sources.", "src": "Réunion Tourisme ; journee-mondiale.com"}, {"q": "Comment la mange-t-on ?", "r": "Traditionnellement avec du riz. Une fête des lentilles a lieu chaque année en octobre à Cilaos, avec expositions, dégustations et concours de cuisine.", "src": "Wikipédia (Lentille de Cilaos) ; France-Voyage"},
- {q:'Faut-il tremper les lentilles ?',r:'Les sources ne disent pas la même chose. Un guide de la restauration collective donne aucun trempage pour les lentilles, une infographie de l\'ADEME propose 4 heures pour les brunes. Dans les deux cas, on compte environ 30 minutes de cuisson, ou 45 minutes sans trempage. Le labo retient un trempage facultatif.',src:'DRAAF Nouvelle-Aquitaine (livret légumes secs) ; ADEME (infographie légumes secs, 2020)'},
- {q:'Pourquoi ne pas saler l\'eau de cuisson ?',r:'Une recette de lentilles de Cilaos conseille de ne pas saler l\'eau de cuisson, car cela rend les lentilles dures. Elle ajoute curcuma, thym, laurier, poivre et un oignon ou des échalotes.',src:'Recette « Lentilles, grains réunionnais » (canalblog)'},
- {q:'Avec quoi les sert-on ?',r:'À La Réunion, il y a toujours des grains pour accompagner le riz : lentilles, haricots rouges, haricots blancs, petits pois ou fèves. On les sert avec le riz, le rougail pimenté et le rougail saucisses.',src:'Recette « Lentilles, grains réunionnais » (canalblog)'},
- {q:'Sont-elles nourrissantes ?',r:'La lentille de Cilaos apporte des protéines et du fer, avec 8 g de fibres pour 100 g.',src:'Réunion Tourisme (the unique taste of Cilaos lentils)'}
-]);
-L.init({jeu:'lentille',onMode:function(){maj()}});
-L.liens([{"de": "Tri et vannage", "ca": "Tri", "vers": "Propreté du lot", "ve": "Propreté", "s": 1, "pq": "Plus de tri : lot plus propre."}, {"de": "Minutes de cuisson", "ca": "Cuisson", "vers": "Lentilles bien cuites", "ve": "Cuites", "s": 1, "pq": "Plus de minutes : lentilles plus cuites."}]);
-L.loop(function(dt){},dessin);
-if(window.Labo3D)Labo3D.monter({labo:'lentille',scene:document.querySelector('.scene'),cv2d:$('cv'),lire:function(){return{k:wz.cur(),v:{Tz:Tz.get(),Cq:Cq.get(),Sl:Sl.get(),Rz:Rz.get(),Rg:Rg.get(),Ar:Ar.get(),Se:Se.get(),Li:Li.get(),Pr:Pr.get(),Al:Al.get(),Ea:Ea.get(),Mt:Mt.get(),Tr:Tr.get()}}}});
-window.__le={Tz:Tz,Cq:Cq,Sl:Sl,Rz:Rz,Rg:Rg,Ar:Ar,wz:wz,go:wz.go,etoiles:etoiles,note:note};
-
-})();
-</script><script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>La lentille de Cilaos · Labos péi · Kwélafé Production</title><link rel="stylesheet" href="labo.css"><link rel="stylesheet" href="etabli.css"></head>
+<body class="etabli"><div id="fx"></div><div class="toast" id="toast"></div><div class="voile" id="voile"></div>
+<header class="top"><a class="retour" href="index.html">‹ Labos</a><h1>La lentille de Cilaos<small>Du muret au sac, au rythme des gaulettes</small></h1><button class="pastille" id="bSon" aria-label="Sons">🔊</button></header>
+<main class="lab"><section class="scene" id="scene"><div class="kw-decor" hidden style="display:none"></div><canvas id="cv"></canvas><div class="bulle" id="dit" aria-live="polite"></div><div class="bulle" id="aide">L’objet arrive…</div></section>
+<aside class="panneau"><nav class="onglets"><button class="on" data-v="v1">L’atelier</button><button data-v="v2">Pourquoi ?</button><button data-v="v3">Les sources</button></nav><div class="volet on" id="v1"></div><div class="volet" id="v2"></div><div class="volet" id="v3"></div></aside></main>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sonotheque.js"></script><script src="kwelafe-fx.js"></script><script src="kwelafe-fx-iakwfx.js"></script><script src="kwelafe-fx-iakwfx-maitre.js"></script><script src="zones-interactives.js"></script><script type="module" src="labo-perf.js"></script><script src="kwelafe-fx-perf.js"></script><script src="labo.js"></script>
+<script src="kwelafe-fx-plateau.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-chaine.js"></script>
+<script type="module">import{ouvrir}from'./etabli.js';import fiche from'./fiches/lentille.js';ouvrir(fiche);</script>
+<script src="kwelafe-fx-drapeau.js"></script><script src="kwelafe-fx-coeur.js" data-kw-socle></script><script src="kwelafe-fx-iakwfx-mecaniques.js"></script><script src="kwelafe-fx-iakwfx-gestion.js"></script><script src="kwelafe-fx-iakwfx-regles.js"></script>
 </body></html>
