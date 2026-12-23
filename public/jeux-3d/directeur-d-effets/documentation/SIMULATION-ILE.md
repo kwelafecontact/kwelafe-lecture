@@ -272,7 +272,7 @@ Quand on descend voir un animal ou un nid d'oiseau dans `promenade.html`, le sol
 - `vie.js` : `V.coin` choisit dans la case un endroit qui ressemble au milieu de l'animal, pas trop en pente et loin d'une route ; les animaux dont le décor a des manguiers se visitent sous 700 m.
 - Vus d'ici, les cars, bateaux, phares et repères agrandis pour la carte sont cachés : ils ne sont pas à l'échelle.
 
-**Jamais de vrai sol pour une espèce au lieu secret** (tuit-tuit, pétrel de Barau, timize, lézard de Manapany, roussette noire…) : son décor reste inventé et la page le dit. La côte sableuse et la mer gardent aussi leur décor.
+**Jamais de vrai sol pour une espèce au lieu secret** (tuit-tuit, pétrel de Barau, timize, lézard de Manapany, roussette noire…) : son décor reste inventé et la page le dit. 
 
 Limites : le relief a un point tous les 36 m, l'affichage un tous les 100 m environ, donc un petit ressaut n'y est pas ; les arbres du décor et leur place sont inventés ; l'étang du butor et de la poule d'eau est posé près des vrais étangs, pas dessiné d'après eux ; le grain fin du fond est coupé à moins de 400 m, où il faisait des points. Les nids d'insectes gardent leur socle de terre. Tests : `tests/vrai-sol.test.cjs`, `tests/vie-ile.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
 
@@ -283,4 +283,12 @@ Limites : le relief a un point tous les 36 m, l'affichage un tous les 100 m envi
 - `reliefAutour({ cap, base })` : `cap` tourne le décor, `base` donne l'altitude de son zéro ; sans ces options, rien ne change.
 - Un nid de paille-en-queue loin de la côte garde une falaise inventée, et la page le dit. La paroi de 17 m est celle de Blender : la vraie falaise du lieu peut être bien plus haute.
 - Près de l'animal, l'écume de la carte est effacée : à cette échelle elle faisait des nappes blanches.
+- Tests : `tests/vrai-sol.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## En mer, devant la vraie côte (23 décembre 2026, soir)
+- **Tortues, dauphins et baleine** : `enMer()` de `jeux/bestiaire-reunion/vrai-sol.js` place l'animal en mer, à une distance de la côte choisie par espèce (tortues 200 à 350 m, grand dauphin 300 à 600 m, dauphin long bec et baleine 900 m à 3 km). Ces distances sont des repères, le lieu est calculé, ce n'est pas une observation.
+- **Bouton « Sortir de l'eau »** : l'œil passe juste au-dessus des vagues, tourné vers la côte ; on voit l'île telle qu'elle est de cet endroit, avec le vrai soleil. « Sous l'eau » ramène près de l'animal.
+- Le fond, les coraux et l'herbier restent inventés, et le fond est remonté pour qu'on le voie. Au loin, la mer du décor laisse la place à celle de la carte.
+- Les lignes électriques, trop marquées vues de si loin, sont cachées dans cette vue.
+- La plage de ponte n'est pas montrée sur l'île : jamais de lieu de ponte.
 - Tests : `tests/vrai-sol.test.cjs`, `tests/simulation-vie-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.

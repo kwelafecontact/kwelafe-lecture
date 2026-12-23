@@ -28,6 +28,11 @@ export function falaisesCote(o) {
     let ok = true; for (const [a, b] of [[0, .06], [0, .15], [0, .4], [0, .9], [-.05, .09], [.05, .09], [-.2, .35], [.2, .35]]) if (M(X + s * b + k * a, Z + k * b - s * a) > .5) { ok = false; break; } if (ok && [-.045, .045].some(a => M(X - s * .06 + k * a, Z - k * .06 - s * a) < 14)) ok = false; if (ok) l.push({ x: X, z: Z, cap: Math.atan2(s, k), h });
   } return l;
 }
+/* En mer, à bonne distance de la côte la plus proche. o : { maille(x, z) en m, x, z (km), min, max (km) } ; rend { x, z, d (km), vers (radians, la direction de la côte) } ou null */
+export function enMer(o) {
+  const M = o.maille; if (M(o.x, o.z) > .5) return null; let b = null; for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, s = Math.sin(a), k = Math.cos(a); for (let d = .04; d < (b ? b.d : 16); d += .04) if (M(o.x + s * d, o.z + k * d) > .5) { b = { d, a, s, k }; break; } }
+  if (!b) return null; const d = Math.min(o.max, Math.max(o.min, b.d)), g = b.d - d, x = o.x + b.s * g, z = o.z + b.k * g; return M(x, z) > .5 ? null : { x, z, d, vers: b.a };
+}
 /* Le point d'une rivière le plus proche. seg : [[x1, z1, x2, z2]...] en km, de l'amont vers l'aval ; bon(x, z, dx, dz) refuse un endroit ; rend { x, z, d (km), cap (vers l'aval) } ou null au-delà de rMax km */
 export function surRiviere(seg, x, z, rMax, bon) {
   let b = null, m = rMax * rMax; for (const s of seg) { const a = s[2] - s[0], c = s[3] - s[1], n = a * a + c * c; if (!n) continue; const t = Math.max(0, Math.min(1, ((x - s[0]) * a + (z - s[1]) * c) / n)), u = s[0] + a * t, v = s[1] + c * t, d = (u - x) * (u - x) + (v - z) * (v - z); if (d < m && (!bon || bon(u, v, a / Math.sqrt(n), c / Math.sqrt(n)))) { m = d; b = { x: u, z: v, d: Math.sqrt(d), cap: Math.atan2(a, c) }; } }
