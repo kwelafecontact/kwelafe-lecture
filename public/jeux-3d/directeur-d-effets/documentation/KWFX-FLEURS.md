@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.2, 22 décembre 2026 (lots 1, 2 et 3 le même jour). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.3, 23 décembre 2026 (lots 1, 2 et 3 le 22, lot 4 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -40,6 +40,19 @@ Arum (*Zantedeschia aethiopica*), agapanthe (*Agapanthus praecox*), montbrétia 
 - L'arum et la capucine tournent leurs fleurs vers le côté éclairé. L'agapanthe est bleue ou blanche selon la graine. La capucine porte de l'orange, du rouge et du doré sur le même pied.
 - Corrigé pour les trois lots : une longue tige raide se balance moins qu'une petite feuille (la fleur sortait du cadre), l'ombre d'un grand cornet mince part un peu derrière lui (la lumière le traverse au lieu de le rendre gris), et un organe très détaillé est montré en moins d'exemplaires à la fois (la liane et le mahot blanc sont plus légers de près).
 
+## Lot 4 : sept fleurs du littoral (23 décembre 2026)
+
+Patate à Durand (*Ipomoea pes-caprae*), manioc marron bord de mer (*Scaevola taccada*), veloutier (*Heliotropium foertherianum*), saliette (*Psiadia retusa*), lysimaque (*Lysimachia mauritiana*), lavangère (*Delosperma napiforme*), collier pope jaune (*Sophora tomentosa*).
+
+**Quatre sont rares ou protégées** : veloutier (en danger critique à La Réunion), saliette (vulnérable), lysimaque (presque menacée), lavangère (protégée par l'arrêté du 6 février 1987). Leur fiche dit de ne pas y toucher et **ne donne aucun lieu** ; un test le vérifie. Les graines et les feuilles du collier pope sont toxiques.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-4.glb` (3,5 Mo), organes `outils/fleurs-blender/organes4.py` (`.blend` gardé), même commande que le lot 2. `alleger.cjs` à la suite, comme pour les autres.
+- Le **sol suit la plante** (`sol: 'sable-clair'` ou `'basalte'` dans la fiche, `KwFleursLabo.sol(v)`) : sable du lagon pour les plantes de plage, roche noire pour celles des falaises. Les matières viennent de `KwFX_TEXTURES`, éclaircies par `TEINTES` dans la page du labo : sans cela le sable paraît gris et la roche au soleil paraît noire. Les autres plantes gardent le gazon.
+- **Branches courbes** (`c.courbe`) : entre ses deux bouts, une pousse suit une courbe au lieu d'un trait droit, et un rameau part de cette courbe. Les coudes des grosses branches sont arrondis par une boule de bois (`c.noeud`), et une branche ne s'amincit qu'après ses rameaux. Seul le lot 4 s'en sert : les trois premiers gardent le même calcul.
+- Une grosse branche passe en détail fin avant un rameau proche : elle se voit de plus loin.
+- Autres réglages nouveaux : `c.argent` (duvet qui renvoie la lumière avant la feuille : veloutier, collier pope), `c.ras` (une plante rampante se couche sans entrer dans le sol), `c.souche` (la racine en navet du lavangère, dont le sommet dépasse), tiges rampantes qui serpentent (`sinue`, `tas`, `fil`).
+- La vue « plante entière » regarde de plus haut les plantes couchées (`vuePlante`).
+
 ## Méthode : les vraies règles, de vraies données, puis l'image obéit au calcul
 
 1. **Lumière.** L'espace autour de la plante est découpé en cases. La lumière qui reste après une épaisseur de feuilles S vaut exp(-0,5 S) (Beer-Lambert).
@@ -55,7 +68,7 @@ L'âge est une étape de vie de 0 à 1 (graine, plantule, jeune plant, première
 ## Usage dans un jeu three.js (WebGLRenderer)
 
 ```js
-const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lots 2 et 3 : 'modeles/fleurs-pei-2.glb', 'modeles/fleurs-pei-3.glb'
+const g = await new GLTFLoader().loadAsync('modeles/fleurs-pei.glb');      // lots 2, 3 et 4 : fleurs-pei-2.glb, fleurs-pei-3.glb, fleurs-pei-4.glb
 const F = KwFX_FLEURS.creer({ THREE, scene, organes: g.scene });         // ou organes: [lot1.scene, lot2.scene, lot3.scene]
 F.planter('fleur-jaune', { graine: 3, age: 1, mois: 12.5 });
 F.vent(0.3);                    // dans la boucle : F.maj(dt, camera)
@@ -64,7 +77,7 @@ F.objet.position.set(4, 0, 2);
 KwFX_FLEURS.plan('calanthe', { age: 1, mois: 2.5 });   // le calcul seul, sans image
 ```
 
-De 18 000 à 260 000 triangles par plante vue en entier (graine 1) : une ou deux près de la caméra. Pour une forêt, garder `flore3d`.
+De 8 000 à 290 000 triangles par plante vue en entier (graine 1) : une ou deux près de la caméra. Pour une forêt, garder `flore3d`.
 
 ## Sources et preuves
 
@@ -92,19 +105,25 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Montbrétia : Randopitons dit qu'elle ne fleurit que quelques jours par an ; la Nouvelle-Zélande donne janvier et février.
 - Hauteur du tapis de capucine, nombre de fleurs par grappe et par bouquet, fruits rares de la liane aurore : relevés sur photo ou choisis.
 
+- Lot 4. Mois de floraison à La Réunion : prouvés pour le manioc marron (toute l'année) et la saliette (juillet à septembre) ; non trouvés pour les cinq autres, affichés « à confirmer ».
+- Saliette : le Cirad la dit protégée, Mascarine la dit non protégée. Taille de ses feuilles non publiée, relevée sur photo.
+- Collier pope jaune : la liste des ligneux de La Réunion (Fontaine et autres, 2016) la dit exotique, cultivée et non envahissante.
+- Lavangère : aucune taille de feuille ni de fleur publiée, et beaucoup de plantes vendues sous ce nom sont une autre espèce (*Delosperma bosseranum*). La seule photo sûre trouvée est celle d'une plante cultivée.
+- Veloutier : deux séries de tailles de feuille selon les sources, le modèle prend leur zone commune.
+
 ## Limites
 
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
-- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore).
+- Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près.
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces vingt-deux plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces vingt-neuf plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Lot 4, littoral : patate à Durand, manioc marron. L'hibiscus reste exclu (règle de KWélafé).
+Lot 5 proposé, les fleurs des sommets : branle vert, branle blanc, petite ambaville, velours blanc, thym marron, ananas marron, paille sabre. L'hibiscus reste exclu (règle de KWélafé).
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 23 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
-- `node tests/plante3d-fleurs-browser.cjs` : les vingt-deux plantes (`--lot 3` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node --test tests/kwfx-fleurs.test.cjs` : 27 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node tests/plante3d-fleurs-browser.cjs` : les vingt-neuf plantes (`--lot 4` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
