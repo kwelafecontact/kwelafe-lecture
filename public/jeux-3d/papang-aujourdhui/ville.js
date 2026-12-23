@@ -22,7 +22,27 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   const VX=NI*16+1,VZ=NJ*16+1,FH=new Float32Array(VX*VZ),MER=new Uint8Array(VX*VZ);
   {const r=await octets(base+'relief.png');for(let i=0;i<r.n;i++){FH[i]=(r.p[i*4]*256+r.p[i*4+1])*2e-5;MER[i]=r.p[i*4+2]}}
   const PX=(X1-X0)/(VX-1),PZ=(Z1-Z0)/(VZ-1);
-  function sol(x,z){const a=clamp((x-X0)/PX,0,VX-1.001),b=clamp((z-Z0)/PZ,0,VZ-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*VX+i,ha=FH[k],hd=FH[k+1],hb=FH[k+VX],hc=FH[k+VX+1];return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc)}
+  function solNu(x,z){const a=clamp((x-X0)/PX,0,VX-1.001),b=clamp((z-Z0)/PZ,0,VZ-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*VX+i,ha=FH[k],hd=FH[k+1],hb=FH[k+VX],hc=FH[k+VX+1];return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc)}
+  // terrasse de la cathédrale : le relief a un point tous les 6 m, trop peu pour un mur et des marches. Mesures du laser (IGN), repère du modèle Blender (x vers le sud, y vers le chevet, mètres)
+  const TERR=(()=>{const mx=-7.90497,mz=-27.62993,r=-1.3405,c=Math.cos(r),s=Math.sin(r),y=.022964,XN=-20.5,XS=18.5,YO=-34.6,YE=28.8;
+    const loc=(x,z)=>{const a=(x-mx)*1000,b=(z-mz)*1000;return[a*c-b*s,-(a*s+b*c)]},monde=(u,v)=>[mx+(u*c-v*s)/1000,mz+(-u*s-v*c)/1000];
+    const marche=(d,p,h)=>Math.ceil(Math.max(0,d)/p-1e-6)*h;
+    function haut(u,v){ // hauteur en mètres au-dessus du parvis, ou null hors de la terrasse
+      if(Math.abs(u)<7&&v<-32&&v>-34.8)return -marche(-32-v,.35,.157);
+      if(u<XN||u>XS+.9||v<YO||v>YE&&!(u>-6.1&&u<7&&v<30.1))return null;
+      if(u>XS)return v>-9.4&&v<-1.3?-marche(u-XS+.2,.3,.14):null;
+      if(Math.abs(u)<7&&v<-32)return null;
+      let h=0;if(v>-32&&v<-23.8)h=Math.max(0,.42-marche(Math.max(Math.abs(u)-7.25,-28.22-v),.34,.14));
+      const e=Math.abs(u)-12.45;if(e>0&&e<2.5){const k=Math.max(e-.9,Math.abs(v+4.5)-2.1);if(k<.8)h=Math.max(h,.8-marche(k,.16,.16))}
+      return h}
+    // sous la terrasse, le relief redescend au niveau de la rue la plus proche : rien ne dépasse du mur
+    const nv=[],N0=FH.slice(),brut=(x,z)=>{const i=clamp(Math.round((x-X0)/PX),0,VX-1),j=clamp(Math.round((z-Z0)/PZ),0,VZ-1);return N0[j*VX+i]};
+    const ci=Math.round((mx-X0)/PX),cj=Math.round((mz-Z0)/PZ);
+    for(let j=cj-9;j<=cj+9;j++)for(let i=ci-9;i<=ci+9;i++){const [u,v]=loc(X0+i*PX,Z0+j*PZ);if(u<XN-4.5||u>XS+.4||v<YO+.2||v>YE+5)continue;const dehors=u<XN||v>YE+1.3;
+      const d=[[u-XN,XN-7.5,v],[XS-u,XS+5,v],[v-YO,u,YO-4],[YE-v,u,YE+7]].sort((a,b)=>a[0]-b[0])[0],p=monde(d[1],d[2]);nv.push([j*VX+i,dehors?Math.min(N0[j*VX+i],brut(...p)+.00012):Math.min(y-.0006,brut(...p)-.0001)])}
+    for(const [k,h] of nv)FH[k]=h;
+    return{y,haut,loc,mx,mz}})();
+  function sol(x,z){const h=solNu(x,z);if(Math.abs(x-TERR.mx)>.045||Math.abs(z-TERR.mz)>.045)return h;const [u,v]=TERR.loc(x,z),t=TERR.haut(u,v);return t===null?h:TERR.y+t/1000}
   const terreA=(x,z)=>MER[clamp(Math.round((z-Z0)/PZ),0,VZ-1)*VX+clamp(Math.round((x-X0)/PX),0,VX-1)];
   ile.creuser((i,j)=>{let m=0;for(let b=-8;b<=8;b+=8)for(let a=-8;a<=8;a+=8)if(MER[clamp(j*16+b,0,VZ-1)*VX+clamp(i*16+a,0,VX-1)]<250)m=1;return m});
   const DX=14,DZ=10,LX=(X1-X0)/DX,LZ=(Z1-Z0)/DZ;
@@ -91,10 +111,14 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
       for(let r=0;r<nr;r++){const m=DB.getUint8(p++),q=new Float32Array(m*2);for(let t=0;t<m*2;t++){q[t]=DB.getInt16(p,true)*.05;p+=2}b.a.push(q)}
       const e=b.a[0];let S=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let t=0,m=e.length/2;t<m;t++){const u=(t+1)%m;S+=e[t*2]*e[u*2+1]-e[u*2]*e[t*2+1];x0=Math.min(x0,e[t*2]);x1=Math.max(x1,e[t*2]);z0=Math.min(z0,e[t*2+1]);z1=Math.max(z1,e[t*2+1])}b.S=S/2;b.bb=[x0,z0,x1,z1];L.push(b)}BAT.push(L)}}
   // emprises des monuments modelés à la main : obstacles
-  const MONU=[{n:'hotel-de-ville',x:-7.9613,z:-27.4415,r:1.883,h:12.6,l:38,p:37},{n:'colonne-victoire',x:-7.93485,z:-27.47987,r:3.454,h:15,l:6.4,p:6.4},{n:'cathedrale',x:-7.9048,z:-27.6292,r:-1.3405,h:17,l:25,p:55},{n:'fontaine-cathedrale',x:-7.9558,z:-27.6176,r:-1.3405,h:2.6,l:7.2,p:7.2},{n:'minaret',x:-7.51650,z:-27.38915,r:.263,h:31,l:4,p:4}];
+  const MONU=[{n:'hotel-de-ville',x:-7.9613,z:-27.4415,r:1.883,h:12.6,l:38,p:37},{n:'colonne-victoire',x:-7.93485,z:-27.47987,r:3.454,h:15,l:6.4,p:6.4},{n:'cathedrale',x:-7.90497,z:-27.62993,r:-1.3405,h:17,l:25,p:55,pol:[[17,-12.45,-23.8,12.45,14.8],[6.9,-12.45,14.8,12.45,24],[6.8,-6.05,24,6.95,30],[3.2,-17.6,17.2,-13,22.8],...[-5.85,-1.95,1.95,5.85].map(x=>[8.9,x-.42,-27.5,x+.42,-26.7]),...[-5.85,5.85].map(x=>[8.9,x-.42,-24.95,x+.42,-24.1]),[2.1,-20.7,-34.6,-20.3,28.8],[2.1,-20.5,28.6,-6.1,29],[2.1,7,28.6,18.5,29],[2.1,18.3,-1.2,18.7,28.8]]},{n:'fontaine-cathedrale',x:-7.9558,z:-27.6176,r:-1.3405,h:2.6,l:7.2,p:7.2},{n:'minaret',x:-7.51650,z:-27.38915,r:.263,h:31,l:4,p:4}];
   for(const m of MONU){const i=Math.floor((m.x-X0)/LX),j=Math.floor((m.z-Z0)/LZ),c=Math.cos(m.r),s=Math.sin(m.r),ox=(m.x-X0-i*LX)*1000,oz=(m.z-Z0-j*LZ)*1000,q=new Float32Array(8);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b],k)=>{const u=a*m.l/2,v=b*m.p/2;q[k*2]=ox+u*c+v*s;q[k*2+1]=oz-u*s+v*c});let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<4;k++){x0=Math.min(x0,q[k*2]);x1=Math.max(x1,q[k*2]);z0=Math.min(z0,q[k*2+1]);z1=Math.max(z1,q[k*2+1])}
-    m.y=sol(m.x,m.z);BAT[j*DX+i].push({cache:true,h:m.h,y:m.y*1000,re:0,a:[q],bb:[x0,z0,x1,z1]})}
+    m.y=m.pol?TERR.y:sol(m.x,m.z);
+    if(!m.pol)BAT[j*DX+i].push({cache:true,h:m.h,y:m.y*1000,re:0,a:[q],bb:[x0,z0,x1,z1]});
+    else for(const [h,xa,ya,xb,yb] of m.pol){const e=[];for(const [u,v] of [[xa,-ya],[xb,-ya],[xb,-yb],[xa,-yb]])e.push(ox+u*c+v*s,oz-u*s+v*c);const X=[e[0],e[2],e[4],e[6]],Z=[e[1],e[3],e[5],e[7]];BAT[j*DX+i].push({cache:true,h,y:m.y*1000,re:0,a:[Float32Array.from(e)],bb:[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]})}}
   {const q=BAT[31]&&BAT[31][1500];if(q&&Math.abs(q.h-10.8)<.3&&q.us===6)q.cache=true} // mosquée Noor-e-Islam : modelée dans Blender avec son minaret, le contour IGN reste l'obstacle
+  // sur la terrasse, le petit local de l'IGN est déjà dans le modèle Blender
+  BAT.forEach((L,k)=>L.forEach(b=>{if(b.cache)return;const [u,v]=TERR.loc(X0+(k%DX)*LX+(b.bb[0]+b.bb[2])/2000,Z0+Math.floor(k/DX)*LZ+(b.bb[1]+b.bb[3])/2000);if(u>-20.5&&u<18.5&&v>-34&&v<30)b.cache=true}));
   // grille de collision (30 m)
   const GR=BAT.map(L=>{const g=new Map();L.forEach((b,k)=>{for(let u=Math.floor(b.bb[0]/30);u<=Math.floor(b.bb[2]/30);u++)for(let v=Math.floor(b.bb[1]/30);v<=Math.floor(b.bb[3]/30);v++){const c=u*1000+v;let q=g.get(c);if(!q)g.set(c,q=[]);q.push(k)}});return g});
   const dedans=(q,x,z)=>{let r=false;for(let i=0,n=q.length/2,j=n-1;i<n;j=i++){const zi=q[i*2+1],zj=q[j*2+1];if((zi>z)!==(zj>z)&&x<(q[j*2]-q[i*2])*(z-zi)/(zj-zi)+q[i*2])r=!r}return r};
@@ -188,7 +212,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   const MD=await (await fetch(base+'modeles.json')).json(),gl=new GLTFLoader(),MOD={};
   for(const n in MD){const b=atob(MD[n]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrixWorld);for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){k[i*3]=c.r;k[i*3+1]=c.g;k[i*3+2]=c.b}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q)});MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001)}
   const mMod=air(new T.MeshLambertMaterial({vertexColors:true}),'mod',{}, {tete:'',emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.10;'});
-  const MONUM=MONU.map(m=>{const o=new T.Mesh(MOD[m.n],mMod);o.position.set(m.x,m.y-.0002,m.z);o.rotation.y=m.r;o.castShadow=o.receiveShadow=true;sc.add(o);return o});
+  const MONUM=MONU.map(m=>{const o=new T.Mesh(MOD[m.n],mMod);o.position.set(m.x,m.y-(m.pol?0:.0002),m.z);o.rotation.y=m.r;o.castShadow=o.receiveShadow=true;sc.add(o);return o});
   // ---------- flore : les plantes du labo (flore.js)
   progres(.76,'La flore du labo des plantes');
   const FL=await creerFlore({sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
