@@ -2341,6 +2341,12 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
   <iframe id="ileCadre" data-src="jeux/carte-3d-reunion/index.html" title="Carte 3D de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
   <p class="sous"><a href="jeux/carte-3d-reunion/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-REUNION.md">Sources et limites</a></p>
 </section>
+<section class="band" id="ileMaurice">
+  <h2>L’île Maurice en 3D</h2>
+  <p class="sous">L’île sœur avec son vrai relief, les vraies couleurs de ses champs et de son lagon, ses routes, son métro, ses rivières, ses cascades et ses neuf districts. Glisse pour tourner autour, pince pour zoomer, touche un district pour sa fiche. Toutes les données sont libres ; les crédits sont dans la carte.</p>
+  <iframe id="mauriceCadre" data-src="jeux/carte-3d-maurice/index.html" title="Carte 3D de l’île Maurice" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
+  <p class="sous"><a href="jeux/carte-3d-maurice/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MAURICE.md">Sources et limites</a></p>
+</section>
 <section class="band" id="ileMayotte">
   <h2>Mayotte et son lagon en 3D</h2>
   <p class="sous">Le relief relevé au laser par l’IGN, le récif, les passes, les villages et leurs bâtiments. Baisse le niveau de la mer pour découvrir le fond du lagon.</p>
@@ -14011,7 +14017,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
