@@ -1,7 +1,9 @@
 // Dessins du potager péi : chaque légume a sa vraie silhouette à quatre stades, un décor réunionnais vivant
 // (kaz créole, flamboyant, cocotiers, champs, rayons de soleil), des papillons, des pucerons et une coccinelle.
-// Tout est dessiné au canvas, sans image : léger, net sur iPad, et le vent de KwFX fait bouger l'ensemble.
+// Les animaux, les arbres et la kaz sont des images tirées des modèles du Directeur (potager-photos.ts) ; le dessin d'avant reste en secours.
 import { montagnes } from "./action-pei";
+
+import { photoAbeille, photoCoccinelle, photoDecor, photoMerle, photoPucerons, photoVer } from "./potager-photos";
 
 function mix(a: string, b: string, t: number) {
   const f = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = f(a), y = f(b), u = Math.max(0, Math.min(1, t));
@@ -151,6 +153,7 @@ export function etoile5(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
 // Le décor : ciel, rayons, montagnes, kaz créole, champs, flamboyant, cocotiers, bananiers
 // ---------------------------------------------------------------------------------------------------------------------
 function kaz(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, nuit: number, t: number) {
+  if (photoDecor(ctx, "kaz", x, y, u * 4.4, t, 0, nuit)) return;
   // petite kaz créole : murs clairs, toit de tôle rouge à quatre pans, varangue, cheminée qui fume
   ctx.save(); ctx.translate(x, y);
   const sombre = (c: string) => mix(c, "#2a2a4a", nuit * 0.55);
@@ -165,7 +168,8 @@ function kaz(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, nui
   for (let i = 0; i < 3; i++) { const f = (t * 0.25 + i / 3) % 1; ctx.beginPath(); ctx.arc(u * 0.9 + Math.sin(f * 6 + i) * u * 0.18, -u * 1.95 - f * u * 1.4, u * (0.12 + f * 0.2), 0, 7); ctx.fill(); }
   ctx.restore();
 }
-function palmier(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, vent: number, c: string, sens: number) {
+function palmier(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, vent: number, c: string, sens: number, nuit = 0) {
+  if (photoDecor(ctx, "cocotier", x + sens * h * 0.1, y, h * 1.75, t, vent, nuit, sens)) return;
   const pench = sens * h * 0.16 + Math.sin(t * 0.7 + x) * h * (0.015 + vent * 0.05), hx = x + pench, hy = y - h;
   ctx.strokeStyle = c; ctx.lineWidth = Math.max(3, h * 0.05); ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + pench * 0.2, y - h * 0.55, hx, hy); ctx.stroke();
@@ -173,6 +177,7 @@ function palmier(ctx: CanvasRenderingContext2D, x: number, y: number, h: number,
   for (let i = 0; i < 8; i++) { const an = -Math.PI / 2 + (i - 3.5) * 0.46 + Math.sin(t * 1.2 + i + x) * (0.05 + vent * 0.16), l = h * 0.46; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + Math.cos(an) * l * 0.7, hy + Math.sin(an) * l * 0.7 - l * 0.22, hx + Math.cos(an) * l, hy + Math.sin(an) * l + l * 0.3); ctx.stroke(); }
 }
 function flamboyant(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, vent: number, nuit: number) {
+  if (photoDecor(ctx, "letchi", x, y, h * 1.45, t, vent, nuit)) return;
   // grand arbre à houppe aplatie, couvert de fleurs rouges
   ctx.strokeStyle = mix("#5a3a22", "#1a1a2a", nuit * 0.5); ctx.lineWidth = h * 0.09; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(t * 0.5) * vent * 3, y - h * 0.55); ctx.moveTo(x, y - h * 0.4); ctx.lineTo(x - h * 0.25, y - h * 0.62); ctx.moveTo(x, y - h * 0.4); ctx.lineTo(x + h * 0.28, y - h * 0.66); ctx.stroke();
@@ -184,6 +189,7 @@ function flamboyant(ctx: CanvasRenderingContext2D, x: number, y: number, h: numb
   for (let i = 0; i < 26; i++) { const px = x + (bruit(i, 25) - 0.5) * h * 0.95, py = cy + (bruit(i, 26) - 0.55) * h * 0.38; ctx.fillStyle = mix(i % 2 ? "#e63a2e" : "#ff6a3a", "#3a1a2a", nuit * 0.55); ctx.beginPath(); ctx.arc(px, py, h * 0.032, 0, 7); ctx.fill(); }
 }
 function bananier(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, t: number, vent: number, nuit: number) {
+  if (photoDecor(ctx, "bananier", x, y, h * 1.5, t, vent, nuit)) return;
   ctx.strokeStyle = mix("#6a9a3a", "#1a2a2a", nuit * 0.5); ctx.lineWidth = h * 0.07; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h * 0.7); ctx.stroke();
   for (let i = 0; i < 6; i++) { const d = i % 2 ? 1 : -1, an = -Math.PI / 2 + d * (0.55 + i * 0.12) + Math.sin(t * 1.4 + i) * (0.05 + vent * 0.2), l = h * (0.55 - i * 0.025); feuille(ctx, x, y - h * 0.7, l, l * 0.2, an, mix("#4aa83a", "#1a3a2a", nuit * 0.6), mix("#9ad870", "#2a4a3a", nuit * 0.6)); }
   ctx.fillStyle = mix("#7a3a5a", "#2a1a2a", nuit * 0.5); ctx.beginPath(); ctx.ellipse(x + h * 0.06, y - h * 0.62, h * 0.04, h * 0.07, 0.2, 0, 7); ctx.fill();
@@ -244,9 +250,9 @@ export function dessinDecor(ctx: CanvasRenderingContext2D, p: ParamDecor) {
   kaz(ctx, L * (paysage ? 0.5 : 0.2), horizon + H * (paysage ? 0.05 : 0.13), u * (paysage ? 0.03 : 0.032), Math.min(1, nuit / 0.4), t);
   // arbres sur les bords, derrière l'interface
   const sol = horizon + H * (paysage ? 0.12 : 0.2), sombre = mix("#2a6a3a", "#13242a", nuit / 0.4 * 0.7);
-  flamboyant(ctx, L * (paysage ? 0.6 : 0.82), sol - H * 0.01, u * (paysage ? 0.17 : 0.2), t, vent, Math.min(1, nuit / 0.4));
-  palmier(ctx, L * 0.03, sol + H * 0.04, u * 0.34, t, vent, sombre, 1); palmier(ctx, L * 0.97, sol + H * 0.05, u * 0.3, t + 2, vent, sombre, -1);
-  bananier(ctx, L * (paysage ? 0.4 : 0.06), sol + H * 0.04, u * 0.17, t, vent, Math.min(1, nuit / 0.4)); bananier(ctx, L * (paysage ? 0.68 : 0.93), sol + H * 0.045, u * 0.15, t + 1, vent, Math.min(1, nuit / 0.4));
+  flamboyant(ctx, L * (paysage ? 0.6 : 0.8), sol - H * (paysage ? 0.01 : 0.025), u * (paysage ? 0.17 : 0.2), t, vent, Math.min(1, nuit / 0.4));
+  palmier(ctx, L * 0.03, sol + H * 0.04, u * 0.34, t, vent, sombre, 1, Math.min(1, nuit / 0.4)); palmier(ctx, L * 0.97, sol + H * 0.05, u * 0.3, t + 2, vent, sombre, -1, Math.min(1, nuit / 0.4));
+  bananier(ctx, L * (paysage ? 0.4 : 0.23), sol + H * (paysage ? 0.04 : 0.055), u * (paysage ? 0.17 : 0.14), t, vent, Math.min(1, nuit / 0.4)); bananier(ctx, L * (paysage ? 0.68 : 0.78), sol + H * (paysage ? 0.045 : 0.06), u * (paysage ? 0.15 : 0.13), t + 1, vent, Math.min(1, nuit / 0.4));
   // chemin de terre rouge qui descend vers le premier plan
   ctx.fillStyle = mix("#b8744a", "#4a3040", nuit / 0.4 * 0.6); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(L * 0.42, sol + H * 0.02); ctx.lineTo(L * 0.5, sol + H * 0.02); ctx.lineTo(L * 0.64, H); ctx.lineTo(L * 0.3, H); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
 }
@@ -268,6 +274,7 @@ export function papillon(ctx: CanvasRenderingContext2D, x: number, y: number, r:
 
 /** Coccinelle : dos rouge à sept points, tête noire. */
 export function coccinelle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, ang = 0, ailes = false) {
+  if (photoCoccinelle(ctx, x, y, r, t, ang, ailes)) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
   if (ailes) { ctx.fillStyle = "rgba(255,255,255,0.65)"; const b = Math.sin(t * 40) * 0.4; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(d * r * 0.35, -r * 0.4, r * 0.7, r * 0.3, d * (0.9 + b), 0, 7); ctx.fill(); } }
   ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(0, -r * 0.82, r * 0.38, 0, 7); ctx.fill();
@@ -280,6 +287,7 @@ export function coccinelle(ctx: CanvasRenderingContext2D, x: number, y: number, 
 
 /** Pucerons : petits points verts luisants posés sur la plante. */
 export function pucerons(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, t: number, n: number) {
+  if (photoPucerons(ctx, cx, cy, s, t, n)) return;
   ctx.save();
   for (let i = 0; i < n; i++) {
     const a = bruit(i, 31) * 6.283, d = s * (0.06 + 0.14 * bruit(i, 32)), x = cx + Math.cos(a) * d + Math.sin(t * 3 + i * 2) * s * 0.008, y = cy + Math.sin(a) * d * 0.8 + Math.cos(t * 2.6 + i) * s * 0.006, r = s * 0.016;
@@ -291,6 +299,7 @@ export function pucerons(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
 
 /** Abeille : corps rayé jaune et noir, ailes claires qui vibrent. Tournée vers la droite ; dir = -1 pour la retourner. */
 export function abeille(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, dir = 1, inclin = 0) {
+  if (photoAbeille(ctx, x, y, r, t, dir, inclin)) return;   // l'abeille du Bestiaire ; sinon le dessin d'avant
   ctx.save(); ctx.translate(x, y); ctx.scale(dir * r, r); ctx.rotate(inclin);
   const b = Math.sin(t * 60) * 0.35;
   ctx.fillStyle = "rgba(235,245,255,0.78)"; ctx.strokeStyle = "rgba(120,150,180,0.7)"; ctx.lineWidth = 0.04;
@@ -309,6 +318,7 @@ export function abeille(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
 
 /** Ver de terre : il sort de la terre en ondulant. h va de 0 (caché) à 1 (tout sorti). Dessiné depuis le point (x, y) vers le haut. */
 export function verDeTerre(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, h: number, sens = 1) {
+  if (photoVer(ctx, x, y, s, t, h, sens)) return;
   if (h <= 0.02) return;
   const N = 12, L = s * 0.34 * Math.min(1, h);
   ctx.save(); ctx.lineCap = "round";
@@ -325,11 +335,12 @@ export function verDeTerre(ctx: CanvasRenderingContext2D, x: number, y: number, 
 }
 
 /**
- * Merle de Maurice (le martin triste, Acridotheres tristis), l'oiseau brun à tête noire, bec et tour de l'œil jaunes,
+ * Dessin de secours, si l'image du merle Maurice manque : c'est un martin triste (Acridotheres tristis), l'oiseau brun à tête noire, bec et tour de l'œil jaunes,
  * taches blanches sous les ailes et bout de queue blanc. Tourné vers la droite ; s = longueur du corps.
  * pose : "vol" (ailes qui battent), "sol" (debout, il regarde), "pique" (la tête plonge vers la plante, p de 0 à 1).
  */
 export function merleMaurice(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, o: { pose: "vol" | "sol" | "pique"; dir?: number; p?: number; peur?: number }) {
+  if (photoMerle(ctx, x, y, s, t, o)) return;
   const dir = o.dir ?? 1, p = o.p ?? 0, vol = o.pose === "vol", pique = o.pose === "pique";
   ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.lineCap = "round"; ctx.lineJoin = "round";
   const sol = 0.52, tilt = vol ? -0.18 : pique ? 0.38 * p : -0.05 + Math.sin(t * 3) * 0.02;

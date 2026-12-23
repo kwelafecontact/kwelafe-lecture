@@ -23,5 +23,11 @@ DAAF, Cirad, Météo-France, KwFX Champ v4.5 à v4.9 (Studio). Les « repères �
 - La carotte n'est pas une plante du labo : ses fanes ont été modelées pour ce jeu, sa racine vient de la Réserve péi. Le « chou » devient « chou de Chine », la brède du labo.
 - La récolte ne tranche plus le légume en deux : il sort de terre entier et saute au panier (plus de jus ni de son de coupe). Les confettis de la vente sont remplacés par quelques étoiles.
 - Le ciel monte jusqu'en haut de l'écran en paysage (une bande verte de 64 points restait visible).
-- Restent dessinés par le code : le décor (palmiers, arbre, kaz), les insectes, le merle, les outils en emojis.
 - Test : `node tests/banc-coulee/construire.cjs && node tests/captures-potager-plantes.cjs`. Chromium, rendu logiciel seulement, non testé sur iPhone ni iPad.
+
+# Les vrais animaux et le décor (23 décembre 2026)
+- Merle Maurice, abeille, coccinelle, trois papillons, ver, pucerons, cocotiers, bananiers, pied de letchi et kaz : images tirées des modèles du Directeur (`public/jeux/potager/vivant/`, 13 fichiers, 0,9 Mo), fabriquées par `outils/plantes-jeux/animer.cjs` dans `kwelafe-game-studio`. Le ver et les pucerons ont été modelés dans Blender pour ce jeu.
+- Erreur corrigée : le jeu montrait un martin triste sous le nom de merle de Maurice. Le vrai (bulbul orphée, *Pycnonotus jocosus*) a une huppe noire et une joue rouge ; dessin et fiche du carnet refaits. Source : note de la préfecture de La Réunion, 30 août 2022 (arrivé en 1972).
+- Le décor est réduit une fois à sa taille d'écran puis réutilisé ; la nuit le teinte, le vent le penche. Même coût et même note du Maître de jeu avec et sans ces images (95 à 100 d'un essai à l'autre, Chromium).
+- Si une image manque, l'ancien dessin revient. Restent dessinés par le code : ciel, nuages, soleil, montagnes, champs, chemin, herbes à arracher, terre, outils en emojis.
+- Test : `node tests/captures-potager-vivants.cjs`.
