@@ -1,4 +1,4 @@
-/* KwFX Potager 1.1 (KwFX_POTAGER, 22 décembre 2026) : les légumes et les fruits du potager et de la kour, de la graine à la récolte, puis à la fin de la plante.
+/* KwFX Potager 1.2 (KwFX_POTAGER, 22 et 23 décembre 2026) : les légumes et les fruits du potager et de la kour, de la graine à la récolte, puis à la fin de la plante.
  * Méthode : les vraies règles, puis de vraies données, puis l'image obéit au calcul.
  *  - Le calcul (pur, testé sous Node) avance jour après jour : température de l'île (normales de Gillot, moins 0,65 °C par 100 m), chaleur reçue (degrés-jours),
  *    eau de la terre (bilan de type FAO-56 : pluie, arrosage, évaporation, part facilement utilisable), soif, pousse nœud par nœud, feuilles qui vieillissent, fleurs, nouaison, fruits, racines.
@@ -10,7 +10,7 @@
  * Preuves : 'source' (publiée, avec son lien), 'calcul', 'repere' (choisi ou relevé sur photo, à valider). Statut et limites : documentation/KWFX-POTAGER.md */
 (function (g) {
   'use strict';
-  var VERSION = '1.1', PI = Math.PI, TAU = 2 * PI, OR = 137.50776 * PI / 180, HAUT = [0, 1, 0], ESPECES = {}, ORDRE = [], INVENTAIRE = [], SOURCES = {};
+  var VERSION = '1.2', PI = Math.PI, TAU = 2 * PI, OR = 137.50776 * PI / 180, HAUT = [0, 1, 0], ESPECES = {}, ORDRE = [], INVENTAIRE = [], SOURCES = {};
   var K = g.KwFX_PLANTES || (typeof require !== 'undefined' ? require('./kwelafe-fx-plantes.js') : null);
   var borne = function (x, a, b) { return x < a ? a : x > b ? b : x; }, lisse = function (x) { x = borne(x, 0, 1); return x * x * (3 - 2 * x); };
   function hach(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -32,7 +32,7 @@
     o = o || {}; this.E = E; this.id = E.id; this.graine = o.graine || 1; this.altitude = o.altitude == null ? E.alt[2] : o.altitude; this.mois = o.mois || E.semis[0]; this.auto = o.arrosage !== 'moi';
     this.jo0 = K.NORMALES ? [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][Math.floor(this.mois) - 1] + 14 : 0; this.climat = K.climat({ altitude: this.altitude, graine: this.graine * 7 + 1 }); this.compost = o.compost == null ? 1 : o.compost;
     this.j = 0; this.tv = 0; this.cq = 0; this.TV = [0]; this.CQ = [0]; this.dr = 0; this.soif = 0; this.sec = 0; this.mort = null; this.cueillis = {}; this.recolte = { nombre: 0, grammes: 0 }; this.eau = { pluie: 0, arrosage: 0, bue: 0, perdue: 0 }; this.couvert = .02; this.temps = this.climat.jour(0, this.jo0); this.version = 0; this.moy = 0;
-    if (E.arch.type === 'liane') this.sq = squelette(E, this.graine);
+    if (E.arch.type === 'liane') this.sq = squelette(E, this.graine); if (E.arch.type === 'arbuste') this.ar = { N: [], T: [], F: [], suite: 0, dern: 0 };
   }
   Pied.prototype.zr = function () { var e = E_eau(this.E); return .12 + (e.zr - .12) * lisse(this.tv / (this.E.jours.fleur * 1.2)); };   /* profondeur des racines */
   function E_eau(E) { return E.eau; }
@@ -47,7 +47,8 @@
     if (this.auto && this.dr > E.eau.p * t * .92) { this.eau.arrosage += this.dr; this.dr = 0; }
     this.soif = this.stress(); this.sec = this.soif > .80 ? this.sec + 1 : Math.max(0, this.sec - 2); var ch = chaleur(E, W.T), q = (1 - .85 * this.soif) * (.55 + .45 * this.compost) * (.80 + .20 * W.soleil / .9), dv = ch * (1 - .55 * this.soif);
     this.moy = this.moy * .9 + ch * .1; this.tv += dv; this.cq += borne(q, 0, 1.05) * dv; this.j++; this.TV.push(this.tv); this.CQ.push(this.cq); this.version++;
-    if (this.sec > (E.eau.tient || 9) || (W.T < E.T.b - 3)) this.meurt(this.sec ? 'la soif' : 'le froid'); else if (E.jours.fin && this.tv > E.jours.fin * (.94 + .12 * hach(this.graine, 5))) this.meurt('la fin de sa vie');
+    if (this.ar) rythme(this);
+    if (this.sec > (E.eau.tient || 9) || (W.T < E.T.b - 3)) this.meurt(this.sec ? 'la soif' : 'le froid'); else if (!E.vivace && E.jours.fin && this.tv > E.jours.fin * (.94 + .12 * hach(this.graine, 5))) this.meurt('la fin de sa vie');
     return this;
   };
   Pied.prototype.meurt = function (c) { this.mort = this.j; this.cause = c; };
@@ -59,14 +60,23 @@
   Pied.prototype.jourDe = function (tv) { for (var i = 0; i < this.TV.length; i++) if (this.TV[i] >= tv) return i; return null; };
   Pied.prototype.etape = function () {
     var E = this.E, J = E.jours, t = this.tv; if (this.mort != null) return this.cause === 'la fin de sa vie' ? 'La plante a fini sa vie' : 'Morte : ' + this.cause; if (t < J.levee) return E.naissance.type === 'graine' ? 'Graine en terre' : 'Reprise'; if (E.naissance.coty && t < J.levee + 7) return 'Levée';
+    if (E.vivace) { if (t < J.levee + 150) return 'Jeune plant'; var P = this.plan(); if (E.recolteDe === 'fruit' ? P.bons.length : P.murs) return E.recolteDe === 'fruit' ? 'En récolte' : 'En fruit'; if (P.fleurs > 2) return 'En fleur'; if (P.fruits) return 'Les fruits grossissent'; if (E.recolteDe === 'feuilles' && t >= J.recolte) return 'Bon à cueillir'; if (P.boutons) return 'En bouton'; return t < J.fleur ? 'Il grandit' : 'Il se repose'; }
     if (t < J.fleur * .45) return 'Jeune plant'; if (E.recolteDe === 'feuilles' && t >= J.recolte && t < J.fleur) return 'Bonne à cueillir'; if (t < J.fleur) return 'Elle grandit'; if (E.recolteDe === 'racine') return t >= J.recolte ? 'Prête à arracher' : 'Les racines gonflent'; if (t < J.recolte) return 'En fleur'; return E.jours.fin && t > E.jours.fin * .88 ? 'Elle s\'épuise' : 'En récolte';
   };
   Pied.prototype.plan = function () { if (this._v !== this.version) { this._p = plan(this); this._v = this.version; var a = this.E.surface || .5; this.couvert = borne(this._p.surface / a * .55, .02, 1); } return this._p; };
+  /* les dates d'un arbre, en jours : elles viennent de ses vraies poussées, pas d'un nombre fixe */
+  Pied.prototype.dates = function () {
+    var E = this.E, J = E.jours, f = this.ar && this.ar.F.filter(function (x) { return x.fl; })[0], tf = f ? f.tv + E.fleur.dFl + (E.fleur.n1 || 0) * E.arch.phyl + 1.5 : J.fleur, tr = E.recolteDe === 'feuilles' ? J.recolte : tf + E.fleur.dur * .75 + E.fruit.dR + 1; return { levee: this.jourDe(J.levee) || this.j, fleur: this.jourDe(tf) || this.j, recolte: this.jourDe(tr) || this.j, fin: this.j };
+  };
+  /* les jours où l'on voit des fleurs ou des fruits mûrs sur cet arbre, poussée par poussée */
+  Pied.prototype.moments = function (quoi) {
+    var E = this.E, fl = E.fleur, FR = E.fruit, m = (fl.a === 'bout' ? E.arch.nu * .9 : ((fl.n1 || 0) + Math.min(fl.n2, E.arch.nu)) / 2) * E.arch.phyl, moi = this; return this.ar.F.filter(function (x) { return x.fl > .05; }).map(function (x) { return moi.jourDe(x.tv + fl.dFl + m + (quoi === 'fleur' ? fl.dur * .5 : fl.dur * .75 + (FR.cueilliVert ? Math.max(FR.dR * 1.15, FR.dF * .92) : FR.dM * .98))); }).filter(function (j) { return j != null; });
+  };
   /* récolte : les fruits bons à cueillir, ou les feuilles, ou la racine (qui arrache la plante) ; rend { nombre, grammes, quoi } */
   Pied.prototype.recolter = function () {
     var p = this.plan(), E = this.E, n = 0, gr = 0, moi = this; p.bons.forEach(function (b) { if (!moi.cueillis[b.cle]) { moi.cueillis[b.cle] = 1; n++; gr += b.g; } });
     if (E.recolteDe === 'racine' && this.tv >= E.jours.recolte * .8 && !this.arrache) { p.racines.forEach(function (b) { n++; gr += b.g; }); this.arrache = true; }
-    if (E.recolteDe === 'feuilles' && p.feuillesBonnes.length) { p.feuillesBonnes.forEach(function (b) { moi.cueillis[b.cle] = moi.tv; n++; gr += b.g; }); }
+    if (E.recolteDe === 'feuilles' && p.feuillesBonnes.length && !(E.vivace && this.tv < E.jours.recolte)) { (E.cueille ? p.feuillesBonnes.slice(-E.cueille) : p.feuillesBonnes).forEach(function (b) { moi.cueillis[b.cle] = moi.tv; n++; gr += b.g; }); }
     this.recolte.nombre += n; this.recolte.grammes += gr; this.version++; return { nombre: n, grammes: Math.round(gr), quoi: E.mange };
   };
 
@@ -118,13 +128,14 @@
       for (var i = 0; i < nb; i++) {
         var ai = af - (R.grappe ? i * R.grappe.pas : 0), cle = n.cle + (nb > 1 ? '_' + i : ''); if (ai <= 0) continue; if (S.cueillis[cle]) continue; var hh = hach(n.cle + i * 3.3, 9.1), q = S.q(t0, t0 + R.dF), k = R.k * (.055 + .945 * Math.pow(lisse(Math.min(1, ai / R.dF) * .5 + .5) * 2 - 1, .85)) * (.55 + .45 * q) * (.90 + .20 * hh), m = ai / R.dM; if (R.dT && ai > R.dM + R.dT * (.7 + .6 * hh)) continue;
         var p = n.p, yf = R.port === 'pend' ? norm([(hh - .5) * .22, -1, (hach(i, n.cle) - .5) * .22]) : R.port === 'dresse' ? norm(plus(y, HAUT, .9)) : R.port === 'suit' ? y : y;
-        if (R.grappe) { var u = (i + 1) / nb, L = R.grappe.L; if (R.grappe.port === 'bout') { p = plus(n.p, y, L); var ab = n.cle * 1.7 + i * PI; yf = norm([Math.cos(ab) * .42, -.90 + .25 * hh, Math.sin(ab) * .42]); } else if (R.grappe.port === 'pend') { p = plus(plus(n.p, y, L * .45 * Math.min(1, u * 1.6)), [0, -1, 0], L * .75 * u * u); yf = norm([Math.cos(i * 2.6 + n.cle) * .75, -.75, Math.sin(i * 2.6 + n.cle) * .75]); } else { p = plus(n.p, y, L * (.35 + .65 * u)); yf = norm(plus([Math.cos(i * OR + n.cle) * .8, R.grappe.leve || -.2, Math.sin(i * OR + n.cle) * .8], y, .25)); } }
+        if (R.grappe) { var u = (i + 1) / nb, L = R.grappe.L; if (R.grappe.port === 'bout') { p = plus(n.p, y, L); var ab = n.cle * 1.7 + i * PI; yf = norm([Math.cos(ab) * .42, -.90 + .25 * hh, Math.sin(ab) * .42]); } else if (R.grappe.port === 'pend') { p = plus(plus(n.p, y, L * .45 * Math.min(1, u * 1.6)), [0, -1, 0], L * .75 * u * u); yf = R.grappe.ecart ? norm([Math.cos(i * 2.6 + n.cle) * R.grappe.ecart, -1, Math.sin(i * 2.6 + n.cle) * R.grappe.ecart]) : norm([Math.cos(i * 2.6 + n.cle) * .75, -.75, Math.sin(i * 2.6 + n.cle) * .75]); } else if (R.grappe.port === 'corymbe') { var ec = .15 + 1.05 * Math.sqrt((i + .3) / nb), pc = tourner(perp(y), y, i * OR + n.cle), c0 = plus(n.p, y, .016); yf = norm(plus([y[0] * Math.cos(ec), y[1] * Math.cos(ec), y[2] * Math.cos(ec)], pc, Math.sin(ec))); p = plus(c0, yf, L * (.75 + .25 * hh)); P.tronc('commun.tige', c0, p, .0009, .0007, lin(E.arch.vert || '#93ad58')); } else { p = plus(n.p, y, L * (.35 + .65 * u)); yf = norm(plus([Math.cos(i * OR + n.cle) * .8, R.grappe.leve || -.2, Math.sin(i * OR + n.cle) * .8], y, .25)); } }
         var pf2 = plus(p, yf, (R.ped || 0) * k), c = degrade(R.couleurs, m), zf = [Math.cos(n.cle * 2.1 + i), .1, Math.sin(n.cle * 2.1 + i)];
+        if (E.vivace && R.port === 'pend' && !R.grappe) { var lh = Math.hypot(y[0], y[2]) || 1, dh = [y[0] / lh, 0, y[2] / lh], ec2 = R.long * k * .24 + .004; yf = norm([dh[0] * .42 + (hh - .5) * .25, -1, dh[2] * .42 + (h - .5) * .25]); pf2 = plus(plus(p, dh, ec2), yf, (R.ped || 0) * k + .004); P.tronc('commun.tige', p, pf2, .0011, .0011, lin(E.arch.vert || '#93ad58')); }   /* le fruit pend à côté du rameau, il ne le traverse pas */
         if (R.port === 'sol') { yf = norm([.10 * Math.cos(n.cle), -1, .10 * Math.sin(n.cle)]); pf2 = [n.p[0] + .02, (R.haut || .16) * k, n.p[2]]; }
         if (fini) c = melange(c, lin('#6a4a2a'), Math.min(.8, fini / 20)); var or = m > (R.sec || 9) ? '.sec' : '.fruit'; P.pose(E.id + or, pf2, yf, zf, k, c); P.fruits++; var g_ = R.g * Math.pow(k / R.k, 3), bon = ai >= R.dR && (!R.dP || ai <= R.dP); if (m >= 1) P.murs++; if (bon) P.bons.push({ cle: cle, g: g_ }); P.vue.fruit.push({ p: pf2, y: yf, k: k, g: g_, mur: m, bon: bon });
         if (R.suite) R.suite(P, pf2, yf, k, m, S);
       }
-      if (R.grappe && af > 0) { var ra = R.grappe, pts = [n.p]; for (var u2 = 1; u2 <= 4; u2++) { var w = u2 / 4; pts.push(ra.port === 'pend' ? plus(plus(n.p, y, ra.L * .45 * Math.min(1, w * 1.6)), [0, -1, 0], ra.L * .75 * w * w) : plus(n.p, y, ra.L * w)); } P.fil(pts, ra.r || .0011, (ra.r || .0011) * .7, lin(E.arch.vert || '#93ad58')); }
+      if (R.grappe && R.grappe.port !== 'corymbe' && af > 0) { var ra = R.grappe, pts = [n.p]; for (var u2 = 1; u2 <= 4; u2++) { var w = u2 / 4; pts.push(ra.port === 'pend' ? plus(plus(n.p, y, ra.L * .45 * Math.min(1, w * 1.6)), [0, -1, 0], ra.L * .75 * w * w) : plus(n.p, y, ra.L * w)); } P.fil(pts, ra.r || .0011, (ra.r || .0011) * .7, lin(E.arch.vert || '#93ad58')); }
     });
   }
 
@@ -198,6 +209,69 @@
     else if (F.cotes) { var V = F.v[1]; for (i = 0; i < 3; i++) g_([-X + X * i, -.3, 0], [-X + X * i + .01, V + .10, 0], .019); for (i = 0; i < 6; i++) g_([-X - .06, .28 + (V - .28) * i / 5, .014], [X + .06, .30 + (V - .30) * i / 5, .014], .0085); for (i = 0; i < 8; i++) { x = -X + .14 + (2 * X - .28) * i / 7; g_([x, 0, -.012], [x + .03, V, -.012], .0065); } }
   }
 
+  /* ------------------------------------------------------------------ les petits arbres de la kour
+   * Un arbre ne pousse pas nœud après nœud toute l'année : il pousse par poussées. Des pousses neuves sortent ensemble, durcissent, puis l'arbre se repose.
+   * À chaque poussée, chaque bourgeon regarde la lumière qui lui reste sous les feuilles déjà là : au soleil il fait une longue pousse et des rameaux, à l'ombre il sèche et tombe.
+   * Les fleurs viennent avec certaines poussées, à certains mois : ce sont les saisons de l'arbre. Le bois grossit avec tout ce qu'il a porté (règle des tuyaux). */
+  var NX = 64, NY = 56, OMB = new Float32Array(NX * NX * NY);
+  function rythme(S) {
+    var E = S.E, A = E.arch, R = S.ar, tv = S.tv, J = E.jours, d = (S.jo0 + S.j) % 365, an = Math.floor((S.jo0 + S.j) / 365); if (tv < J.levee) return;
+    if (!R.F.length) { var az = hach(S.graine, 2) * TAU, pe = (hach(S.graine, 1) - .5) * (A.penche || .12); R.base = [0, tigelle(E, 1e3) || .01, 0]; R.T.push({ n: -1, d: norm([pe, 1, pe * .6]), ref: [Math.cos(az), 0, Math.sin(az)], ord: 0, vig: .94 + .12 * hach(S.graine, 3), k: 0, deb: 0 }); poussee(S, 0); R.suite = tv + A.jeune[0]; return; }
+    if (A.taille && d === Math.round((A.taille.mois - 1) * 30.4)) tailler(S);
+    if (tv < A.jeune[1]) { if (tv >= R.suite && S.soif < .6) { poussee(S, tv >= J.fleur ? A.jeune[2] || 0 : 0); R.suite = tv + A.jeune[0] * (.85 + .3 * hach(R.F.length, S.graine)); } return; }
+    A.mois.forEach(function (m, i) { var q = Math.round((m[0] - 1) * 30.4 + (hach(an * 7.1 + i, S.graine) - .5) * 12); if (d === (q % 365 + 365) % 365 && S.soif < .6 && tv - R.dern > 18) poussee(S, tv >= J.fleur ? m[1] : 0); });
+  }
+  /* l'ombre : dans chaque petite case d'air, combien de feuilles par mètre carré */
+  function poussee(S, part) {
+    var E = S.E, A = E.arch, R = S.ar, N = R.N, tv = S.tv, G = S.graine, f = E.feuille, M = A.maille || .13, no = R.F.length, ad = lisse(tv / A.adulte), jv = (.40 + .60 * ad) * (1 - (A.calme == null ? .5 : A.calme) * lisse((tv - A.adulte * .8) / (E.jours.fin - A.adulte * .8))), opp = A.phyllo === 'opposee', la = f.aire * f.k * f.k * (opp ? 2 : 1) / (M * M), i, T = R.T, suite = [], fl = E.fleur;
+    var cel = function (x, y, z) { var a = Math.floor(x / M) + NX / 2, b = Math.floor(y / M), c = Math.floor(z / M) + NX / 2; return a < 0 || b < 0 || c < 0 || a >= NX || b >= NY || c >= NX ? -1 : (a * NX + c) * NY + b; }, lire = function (x, y, z) { var c = cel(x, y, z); return c < 0 ? 0 : OMB[c]; };
+    OMB.fill(0); for (i = 0; i < N.length; i++) { var n = N[i]; if (n.coupe > tv && tv - n.t < f.vie) { var c = cel(n.p[0], n.p[1], n.p[2]); if (c >= 0) OMB[c] += la * n.vig; } }
+    var plancher = Math.max(.07, (A.degage || 0) * 1.25 * ad), RAY = [[0, 1, 0], [.62, .78, 0], [-.62, .78, 0], [0, .78, .62], [0, .78, -.62]], lum = function (p) { var s = 0; for (var a = 0; a < 5; a++) { var r = RAY[a], o = 0; for (var k = 1; k < 9; k++) o += lire(p[0] + r[0] * M * k, p[1] + r[1] * M * k, p[2] + r[2] * M * k); s += Math.exp(-.5 * o); } return s / 5; };
+    R.F.push({ tv: tv, j: S.j, fl: part }); R.dern = tv;
+    function pousse(q, L) {   /* une pousse entière, du bourgeon q */
+      var p = q.n < 0 ? R.base : N[q.n].p, h0 = hach(q.n + 7, G + no), v = q.vig * (.45 + .55 * L), nu = Math.max(2, Math.round(A.nu * (.70 + .30 * ad) * (.55 + .55 * L) * (.85 + .3 * h0) * (q.ord ? 1 : 1.1))), d = q.d, best = 1e9, b0 = d, u = perp(d), k, fleurit = part && L > .22 && hach(q.n * 1.7, no * 3.1 + G) < part * (.55 + .45 * L);
+      for (k = -1; k < 6; k++) { var g = k < 0 ? d : norm(plus(d, tourner(u, d, k * PI / 3 + h0), .55)), s = (k < 0 ? 0 : .12) + hach(k + 2, q.n + G) * .18 - g[1] * (A.trop || .2) * .8; for (var w = 1; w < 4; w++) s += .5 * lire(p[0] + g[0] * M * 1.4 * w, p[1] + g[1] * M * 1.4 * w, p[2] + g[2] * M * 1.4 * w); if (s < best) { best = s; b0 = g; } }
+      d = norm(plus(d, b0, .8)); var ref = norm(plus(q.ref, d, -dot(q.ref, d))), par = q.n, deb = N.length;
+      for (k = 0; k < nu; k++) {
+        var x = (k + .5) / nu, hh = hach(deb + k, G + 1.7), pas = A.en * jv * v * (.55 + .75 * Math.sin(PI * (.18 + .70 * x))) * (.88 + .24 * hh); d = norm(plus(plus(d, HAUT, ((A.trop || .2) * (1 - x) - (A.arque || 0) * x * (q.ord ? 1 : .2)) * 1.6 / nu), tourner(ref, d, hh * TAU), (A.zig || .07) * hh)); if (p[1] + d[1] * pas < plancher && d[1] < .30) d = norm([d[0], .34, d[2]]); ref = norm(plus(ref, d, -dot(ref, d))); p = plus(p, d, pas);
+        var o = { p: p, par: par, t: tv + k * A.phyl, d: d, ref: ref, K: q.k + k, ord: q.ord, vig: v, u: k, nu: nu, nc: 0, coupe: 1e9, fl: 0 }; if (par >= 0) N[par].nc++; par = N.length; N.push(o); var c = cel(p[0], p[1], p[2]); if (c >= 0) OMB[c] += la * v; if (fleurit && fl.a === 'aisselle' && k >= fl.n1 && k <= fl.n2) o.fl = o.t + fl.dFl;
+      }
+      if (fleurit && fl.a === 'bout') N[par].fl = N[par].t + fl.dFl;
+      suite.push({ n: par, d: d, ref: ref, ord: q.ord, vig: q.vig * (!q.ord && ad > .5 && A.tete || .985), k: q.k + nu, deb: deb, bout: fleurit && fl.a === 'bout' });
+    }
+    var place = Math.max(1, Math.round(A.max * Math.pow(ad, 1.35))) - T.length; T.forEach(function (q) {
+      var L = q.n < 0 ? 1 : lum(N[q.n].p), k; if (q.ord && (L < (A.ombre || .15) || A.degage && ad > .6 && N[q.n].p[1] < A.degage)) { secher(N, q.n, tv); return; }
+      if (!q.bout) pousse(q, L); if (q.n < 0) return; var m = 0, R_ = A.ram, haut = A.tronc * Math.min(1, .5 + tv / 400);   /* les bourgeons du bout de la pousse d'avant donnent des rameaux */
+      for (k = q.n - (q.bout ? 0 : 1); k >= q.deb && m < R_.n + (q.bout ? 1 : 0); k--) {
+        var n = N[k]; if (n.p[1] < haut || n.coupe < 1e9) continue; if (place <= 0 && !(q.bout && !m)) break; var h = hach(k * 1.9, G + no * .7), Lk = lum(n.p); if (h > R_.part * (.25 + .75 * Lk) + (q.bout && !m ? 1 : 0)) continue; var an = R_.angle * (.8 + .4 * hach(k, 1.1)), az = opp ? n.K * PI / 2 + (h < .5 * R_.part ? 0 : PI) : n.K * (A.div || OR), rd = tourner(n.ref, n.d, az), db = norm(plus([n.d[0] * Math.cos(an), n.d[1] * Math.cos(an), n.d[2] * Math.cos(an)], rd, Math.sin(an))); m++; place--;
+        pousse({ n: k, d: db, ref: norm(crx(db, n.d)), ord: q.ord + 1, vig: Math.max(A.vmin || .55, q.vig * (R_.vig || .86) * (.92 + .16 * h)), k: 0, deb: 0 }, Lk);
+      }
+    }); R.T = suite;
+  }
+  /* un rameau à l'ombre sèche, casse et tombe, jusqu'à la première fourche vivante */
+  function secher(N, i, tv) { while (i >= 0 && N[i].nc <= 0 && N[i].ord > 0) { N[i].coupe = tv + 6 + 40 * hach(i, 3.3); i = N[i].par; if (i >= 0) N[i].nc--; } }
+  /* la taille : on coupe tout ce qui dépasse, l'arbre repart en bouquet de pousses sous la coupe */
+  function tailler(S) {
+    var A = S.E.arch, R = S.ar, N = R.N, tv = S.tv, H = A.taille.h, haut = 0, i; N.forEach(function (n) { if (n.coupe > tv) haut = Math.max(haut, n.p[1]); }); if (haut < H * 1.35) return; var bas = {};
+    for (i = 0; i < N.length; i++) { var n = N[i]; if (n.coupe <= tv) continue; var pc = n.par >= 0 && N[n.par].coupe <= tv; if (pc || n.p[1] > H) { n.coupe = tv; if (!pc && n.par >= 0) { bas[n.par] = 1; N[n.par].nc--; } } }
+    R.T = R.T.filter(function (q) { return q.n < 0 || N[q.n].coupe > tv; }); var B_ = Object.keys(bas).sort(function (a, b) { return N[b].vig * (N[b].ord ? 1 : 2) + hach(+b, 1) * .3 - N[a].vig * (N[a].ord ? 1 : 2) - hach(+a, 1) * .3; }), par = B_.length * 3 <= A.max ? 3 : 2; B_.forEach(function (k) { k = +k; var n = N[k], q0 = perp(n.d); if (R.T.length + par > A.max) { secher(N, k, tv - 6); return; } for (var a = 0; a < par; a++) { var rd = tourner(q0, n.d, a * 2.1 + hach(k, a)), db = norm(plus(n.d, rd, .75)); R.T.push({ n: k, d: db, ref: norm(crx(db, n.d)), ord: n.ord + 1, vig: .92, k: 0, deb: N.length }); } }); R.suite = Math.min(R.suite, tv + 9);
+  }
+  function arbuste(E, S, P) {
+    var A = E.arch, R = S.ar, N = R.N, tv = S.tv, G = S.graine, f = E.feuille, fl = E.fleur, FR = E.fruit, n = 0, i, vert = lin(A.vert || '#8aa552'), bois = lin(A.bois || '#8a7a5a'), jeuneB = lin(A.jeuneBois || A.bois || '#8a7a5a'), cand = [], opp = A.phyllo === 'opposee', base = [0, Math.max(.004, tigelle(E, tv)), 0], cote = E.id + '.feuille';
+    while (n < N.length && N[n].t < tv + 60) n++; var W = new Float32Array(n), V = new Array(n), K_ = new Int32Array(n), pe = A.pe || .43; for (i = n - 1; i >= 0; i--) { if (tv > N[i].t) W[i] += lisse((tv - N[i].t) / (A.dR || 90)) * N[i].vig; if (N[i].par >= 0) W[N[i].par] += W[i]; } var ray = function (k) { return A.rb * Math.pow(Math.max(.4, W[k]), pe); }; P.r0 = n ? ray(0) : A.rb; if (tv > 150 && n) { base = [0, -.05, 0]; }
+    for (i = 0; i < n; i++) {
+      var q = N[i]; if (q.t > tv || q.coupe <= tv) { V[i] = null; continue; } var a = tv - q.t, e = .05 + .95 * lisse(a / (A.dE || 12)), p0 = q.par < 0 ? R.base : V[q.par], pp = q.par < 0 ? R.base : N[q.par].p; if (!p0) continue; var p = V[i] = plus(p0, plus(q.p, pp, -1), e), vieuxB = lisse((a - A.ligne) / (A.ligne * .6));
+      if (a < A.ligne || q.nc !== 1 || q.u % 3 === 2 || q.u === q.nu - 1 || i === 0) { var an = q.par < 0 ? -1 : K_[q.par], pa = an < 0 ? base : V[an], r1 = ray(i), r0 = an < 0 ? r1 * (tv > 150 ? 1.45 : 1.12) : Math.min(ray(an), r1 * 1.16), ec = vieuxB > .5; P.tronc(ec ? A.ecorce || 'commun.bois' : 'commun.tige', pa, p, r0, r1, ec ? melange(jeuneB, bois, lisse(a / (A.ligne * 5))) : melange(vert, jeuneB, vieuxB * 2), i * 1.7); K_[i] = i; } else K_[i] = q.par < 0 ? -1 : K_[q.par];
+      if (a < f.vie * 1.16 + 9) {
+        var ii = f.incl0 + (f.inclF - f.incl0) * lisse(a / (f.dI || f.dF * 1.6)) + (f.chute || 0) * lisse((a / f.vie - .55) / .45), lf = (A.lf0 || .72) + (1 - (A.lf0 || .72)) * Math.min(1, q.u / 2.5), az = opp ? q.K * PI / 2 : q.K * (A.div || OR), rad0 = tourner(q.ref, q.d, az), rr = ray(i) * .8;
+        for (var w = 0; w < (opp ? 2 : 1); w++) { var rad = w ? [-rad0[0], -rad0[1], -rad0[2]] : rad0, y = plus([q.d[0] * Math.cos(ii), q.d[1] * Math.cos(ii), q.d[2] * Math.cos(ii)], rad, Math.sin(ii)); if (A.pend) y = plus(y, HAUT, -A.pend * lisse(a / f.dF)); y = norm(y); var z = plus([q.d[0] * Math.sin(ii), q.d[1] * Math.sin(ii), q.d[2] * Math.sin(ii)], rad, -Math.cos(ii)), fa = A.face == null ? .6 : A.face; z = norm(plus([z[0] * (1 - fa), z[1] * (1 - fa), z[2] * (1 - fa)], HAUT, fa)); if (Math.abs(dot(z, y)) > .97) z = perp(y); feuille(E, S, P, i * 2 + w, q.t, plus(p, rad, rr), q.d, rad, lf * Math.pow(q.vig, .4), { y: y, z: z }); }
+        if (A.epine && a > 3 && a < A.ligne * 1.3 && hach(i, 6.1) < A.epine.part) { var de = norm(plus(tourner(rad0, q.d, .5), q.d, .35)), pe0 = plus(p, de, rr); P.tronc('commun.tige', pe0, plus(pe0, de, A.epine.L * lisse(a / 12) * (.6 + .6 * hach(i, 2.7))), .00095, .00012, melange(vert, lin('#9a7a4a'), lisse((a - 90) / 120))); }
+      }
+      if (q.fl && tv > q.fl - fl.dB && tv < q.fl + fl.dur + (FR ? FR.dM + (FR.dT || 40) * 1.4 + 20 : 9)) { var nb = fl.n || 1, r2 = tourner(q.ref, q.d, opp ? q.K * PI / 2 : q.K * (A.div || OR)); for (w = 0; w < nb; w++) { var rw = opp && w % 2 ? [-r2[0], -r2[1], -r2[2]] : opp ? r2 : tourner(r2, q.d, (w - (nb - 1) / 2) * .9), yf = fl.a === 'bout' ? norm(plus(q.d, HAUT, .5)) : norm(plus(plus(rw, q.d, .55 + .35 * w), HAUT, fl.leve || 0)); cand.push({ t: q.fl + w * 1.7, p: plus(p, rw, ray(i) * (fl.a === 'bout' ? 0 : .9)), y: yf, z: q.d, cle: 500000 + i * 8 + w }); } }
+    }
+    fructifier(E, S, P, cand);
+  }
+
   /* ------------------------------------------------------------------ touffes et rosettes : songe, safran péi, oignon, chou de Chine, ananas */
   function touffe(E, S, P) {
     var A = E.arch, tv = S.tv, G = S.graine, f = E.feuille, vert = lin(A.vert || '#a9c46a'); function pied(id, t0, x, z, vig) {
@@ -222,16 +296,16 @@
     if (B.type === 'bouture') P.tronc(B.bois ? 'commun.bois' : 'commun.tige', O(-.05, -.09, 0), O(.012, .035, 0), B.r || .010, (B.r || .010) * .95, lin(B.coul || '#a08a62'));
     if (B.montre && tv < J.fleur) P.pose(E.id + '.' + B.montre, O(.004, -pr, 0), B.axe || [.45, -.75, .30], HAUT, B.L * (1 - .25 * lisse(tv / J.fleur)), [1, 1, 1]);
     /* la plantule : crochet, tigelle, cotylédons */
-    if (B.coty && tv > J.levee * .55) { var t = tv - J.levee, hy = tigelle(E, tv), vieC = B.coty.vie || 26; if (B.coty.h && !(S.mort != null && P.r0 == null)) { var rt = Math.max(B.coty.r || .0014, P.r0 || 0); P.fil([O(0, -pr, 0), O(.002, hy * .4, .001), O(0, hy, 0)], rt, rt * .97, melange(lin(B.coty.tige || '#b9c98a'), lin(E.arch.bois || E.arch.vert || '#a9b070'), lisse((tv - J.levee) / 50))); } if (t > -1 && t < vieC) { var ou = lisse((t + 1) / 5), C = teinte({ feuille: { chl: 30, car: 9, dF: 6 }, eau: E.eau }, Math.max(.2, t), vieC, .5, 1, S); for (i = 0; i < 2; i++) { var an = i * PI + G, y = norm([Math.cos(an) * (.15 + .95 * ou), 1.05 - .75 * ou, Math.sin(an) * (.15 + .95 * ou)]); P.pose('commun.cotyledon', O(0, hy, 0), y, plus(HAUT, y, -y[1]), B.coty.L * (.35 + .65 * lisse((t + 1) / 9)), C.d, C.t, 1, B.coty.W || 1); } P.haut = Math.max(P.haut, hy + B.coty.L * .7); } if (P.haut < .02) P.haut = .02; }
+    if (B.coty && tv > J.levee * .55) { var t = tv - J.levee, hy = tigelle(E, tv), vieC = B.coty.vie || 26; if (B.coty.h && !(E.vivace && tv > 150) && !(S.mort != null && P.r0 == null)) { var rt = Math.max(B.coty.r || .0014, P.r0 || 0); P.fil([O(0, -pr, 0), O(.002, hy * .4, .001), O(0, hy, 0)], rt, rt * .97, melange(lin(B.coty.tige || '#b9c98a'), lin(E.arch.bois || E.arch.vert || '#a9b070'), lisse((tv - J.levee) / 50))); } if (t > -1 && t < vieC) { var ou = lisse((t + 1) / 5), C = teinte({ feuille: { chl: 30, car: 9, dF: 6 }, eau: E.eau }, Math.max(.2, t), vieC, .5, 1, S); for (i = 0; i < 2; i++) { var an = i * PI + G, y = norm([Math.cos(an) * (.15 + .95 * ou), 1.05 - .75 * ou, Math.sin(an) * (.15 + .95 * ou)]); P.pose('commun.cotyledon', O(0, hy, 0), y, plus(HAUT, y, -y[1]), B.coty.L * (.35 + .65 * lisse((t + 1) / 9)), C.d, C.t, 1, B.coty.W || 1); } P.haut = Math.max(P.haut, hy + B.coty.L * .7); } if (P.haut < .02) P.haut = .02; }
     /* le chevelu : une racine qui plonge, des latérales */
-    var zr = S.zr() * .9, n = E.eau.lat || 11, rr = lin('#cdbb92'), cr = lisse(tv / (J.fleur * .8)); if (S.arrache) return; var piv = E.eau.pivot, bout = zr * lisse(tv / (J.levee * 2.2) * .5 + cr * .5); if (tv > J.levee * .3) {
+    var zr = S.zr() * .9, n = E.eau.lat || 11, rr = lin('#cdbb92'), cr = lisse(tv / (J.fleur * .8)); if (E.vivace) rr = melange(rr, lin('#8a6a48'), cr); if (S.arrache) return; var piv = E.eau.pivot, bout = zr * lisse(tv / (J.levee * 2.2) * .5 + cr * .5); if (tv > J.levee * .3) {
       if (piv) P.fil([O(0, -pr, 0), O(.006, -bout * .35, .004), O(-.004, -bout * .7, 0), O(.004, -bout, .004)], E.arch.r ? Math.max(.0012, E.arch.r * .7 * cr) : .002, .0006, rr);
-      for (i = 0; i < n; i++) { var h = hach(i, G + .3), q = lisse((tv - J.levee * .6 - i * 1.6) / (J.fleur * .7)); if (q <= .02) continue; var a = i * OR, dep = piv ? -pr - bout * .75 * (i / n) : -pr * .6, L = zr * (piv ? .75 : 1.05) * (.6 + .6 * h) * q, ou2 = piv ? 1.15 : .35 + .9 * h, p = [Math.cos(a) * .004, dep, Math.sin(a) * .004], pts = [O(p[0], p[1], p[2])]; for (var s = 1; s <= 4; s++) { var u = s / 4, w = ou2 * (1 - .45 * u); pts.push(O(p[0] + Math.cos(a + .35 * Math.sin(s * 2.1 + i)) * L * u * Math.sin(w), dep - L * u * Math.cos(w), p[2] + Math.sin(a + .35 * Math.sin(s * 2.1 + i)) * L * u * Math.sin(w))); } P.fil(pts, .0013, .0004, rr); }
+      for (i = 0; i < n; i++) { var h = hach(i, G + .3), q = lisse((tv - J.levee * .6 - i * 1.6) / (J.fleur * .7)); if (q <= .02) continue; var a = i * OR, dep = piv ? -pr - bout * .75 * (i / n) : -pr * .6, L = zr * (piv ? .75 : 1.05) * (.6 + .6 * h) * q, ou2 = piv ? 1.15 : .35 + .9 * h, p = [Math.cos(a) * .004, dep, Math.sin(a) * .004], pts = [O(p[0], p[1], p[2])]; for (var s = 1; s <= 4; s++) { var u = s / 4, w = ou2 * (1 - .45 * u); pts.push(O(p[0] + Math.cos(a + .35 * Math.sin(s * 2.1 + i)) * L * u * Math.sin(w), dep - L * u * Math.cos(w), p[2] + Math.sin(a + .35 * Math.sin(s * 2.1 + i)) * L * u * Math.sin(w))); } P.fil(pts, E.vivace ? Math.max(.0013, (P.r0 || 0) * .42 * (.6 + .6 * h)) : .0013, .0004, rr); }
     }
     var R = E.racine; if (R) for (i = 0; i < R.n; i++) { var t1 = R.de + i * (R.pas || 0), g_ = lisse((tv - t1) / R.dG); if (g_ <= .01) continue; var hh = hach(i * 2.7, G + 1.1), q2 = S.q(t1, t1 + R.dG), k = R.k * (.10 + .90 * Math.pow(g_, .8)) * (.45 + .55 * q2) * (.82 + .36 * hh), a3 = i * OR + G, or = R.organe2 && i % 2 ? E.id + '.racine2' : E.id + '.racine', y3 = R.axe || norm([Math.cos(a3) * Math.sin(R.ouv), -Math.cos(R.ouv), Math.sin(a3) * Math.sin(R.ouv)]), y3b = S.coupe ? (y3 = [y3[0], y3[1], Math.abs(y3[2]) * .6]) : y3, p3 = O(Math.cos(a3) * (R.r0 || 0), -(R.prof || .03), Math.sin(a3) * (R.r0 || 0)); P.pose(or, p3, y3, [-Math.sin(a3), .1, Math.cos(a3)], k, R.couleur ? lin(R.couleur) : [1, 1, 1]); var gr = R.g * Math.pow(k / R.k, 3); P.racines.push({ g: gr }); P.vue.racine.push({ p: p3, y: y3, k: k, g: gr }); }
   }
   var OUTILS = { lisse: lisse, lin: lin, melange: melange, degrade: degrade, hach: hach, norm: norm, plus: plus, tourner: tourner, crx: crx, OR: OR, HAUT: HAUT, optique: optique, teinte: teinte, fructifier: fructifier };
-  function plan(S) { var E = S.E, P = new Plan(); if (S.mort != null) P.sec = lisse((S.j - S.mort) / 12); if (!S.arrache) { if (E.arch.type === 'liane') liane(E, S, P); else if (E.arch.type === 'touffe') touffe(E, S, P); else dresse(E, S, P); } else if (E.arch.type === 'liane') support(P, E.arch, S.sq.S); dessous(E, S, P); if (P.haut < .03) P.haut = .03; return P; }
+  function plan(S) { var E = S.E, P = new Plan(); if (S.mort != null) P.sec = lisse((S.j - S.mort) / 12); if (!S.arrache) { if (E.arch.type === 'liane') liane(E, S, P); else if (E.arch.type === 'touffe') touffe(E, S, P); else if (E.arch.type === 'arbuste') arbuste(E, S, P); else dresse(E, S, P); } else if (E.arch.type === 'liane') support(P, E.arch, S.sq.S); dessous(E, S, P); if (P.haut < .03) P.haut = .03; return P; }
 
   /* ================================================================== l'image (three.js, WebGLRenderer) */
   var VENT = 'uniform float kwT, kwV, kwP;\nattribute vec4 kwA;\nvec3 kwVent(vec3 p){ float H=max(kwA.z,.05), h=clamp(p.y/H,0.,1.3), a=kwV*kwA.w*h*h*min(H,1.6)*.055, w=6.2832*(.34+.55/sqrt(H+.3)); float s=sin(kwT*w+p.x*.9+p.z*.7), s2=sin(kwT*w*2.63+p.x*2.9-p.z*2.1); return vec3((.55+.45*s)*a+s2*a*.22, -a*a*.35/H, (s*.32+s2*.24)*a); }\n';
@@ -277,7 +351,7 @@
     /* de près, l'organe fin remplace l'organe léger, les plus proches d'abord */
     function finesse(cam) {
       var v = cam.position, ox = G.position.x, oy = G.position.y, oz = G.position.z; if (!sale && derniere && Math.hypot(v.x - derniere[0], v.y - derniere[1], v.z - derniere[2]) < .03 * derniere[3]) return; var pp = 1e9;
-      Object.keys(S).forEach(function (k) { var s = S[k], f = s.f, E = s.E, T0 = (s.ge === 'feuille' ? (E.feuille.long || .1) * E.feuille.k * 11 : s.ge === 'fleur' ? Math.max(.35, (E.vueFleur || .06) * 14) : s.ge === 'fruit' ? (E.fruit && E.fruit.long || .12) * 14 : .5) * (o.loin || 1), max = fins[s.ge], c = []; if (s.nom === 'commun.gaulette') T0 = 1.6;
+      Object.keys(S).forEach(function (k) { var s = S[k], f = s.f, E = s.E, T0 = (s.ge === 'feuille' ? (E.feuille.long || .1) * E.feuille.k * 11 : s.ge === 'fleur' ? Math.max(.35, (E.vueFleur || .06) * 14) : s.ge === 'fruit' ? (E.fruit && E.fruit.long || .12) * 14 : .5) * (o.loin || 1), max = Math.min(fins[s.ge], E.fins && E.fins[s.ge] || 1e9), c = []; if (s.nom === 'commun.gaulette') T0 = 1.6;
         for (var i = 0; i < s.n; i++) { var j = i * 16 + 12, d = Math.hypot(f[j] - v.x + ox, f[j + 1] - v.y + oy, f[j + 2] - v.z + oz); if (d < pp) pp = d; if (d < T0) c.push([d, i]); } c.sort(function (a, b) { return a[0] - b[0]; }); c = c.slice(0, max).map(function (x) { return x[1]; }); var cle = c.slice().sort(function (a, b) { return a - b; }).join(); if (cle === s.pres) return; s.pres = cle; var L = M[k + '.b'], a = L.mesh.instanceMatrix.array; a.set(f); c.forEach(function (i) { a.fill(0, i * 16, i * 16 + 16); }); L.mesh.instanceMatrix.needsUpdate = true; if (!c.length) { if (M[k + '.h']) { M[k + '.h'].mesh.count = 0; M[k + '.h'].mesh.visible = false; } return; }
         var h = maille(k + '.h', s.L, s.nom, '.h', Math.min(max, Math.max(8, s.n)), s.ge, E); c.forEach(function (i, q) { h.mesh.instanceMatrix.array.set(f.subarray(i * 16, i * 16 + 16), q * 16); for (var w = 0; w < 3; w++) { h.mesh.instanceColor.array[q * 3 + w] = s.c[i * 3 + w]; if (h.t) h.t.array[q * 3 + w] = s.t[i * 3 + w]; } for (w = 0; w < 4; w++) h.a.array[q * 4 + w] = s.a[i * 4 + w]; }); h.mesh.count = c.length; h.mesh.visible = true; h.mesh.instanceMatrix.needsUpdate = h.mesh.instanceColor.needsUpdate = h.a.needsUpdate = true; if (h.t) h.t.needsUpdate = true; }); derniere = [v.x, v.y, v.z, Math.max(.05, pp)]; sale = false;
     }
@@ -294,11 +368,13 @@
   }
 
   var SAVOIR = { sujet: 'potager', module: 'KwFX_POTAGER', moduleNom: 'kwelafe-fx-potager.js', version: VERSION, date: '2026-12-22',
-    resume: 'Trente fruits et légumes du potager et de la kour de La Réunion, vivants de la graine à la fin : chaleur, eau, pousse, fleurs, fruits, racines, récolte.', regles: [
+    resume: 'Trente-six fruits et légumes du potager et de la kour de La Réunion, vivants de la graine à la fin : chaleur, eau, pousse, fleurs, fruits, racines, récolte.', regles: [
     'Une plante du potager naît d\'une graine, d\'une bouture, d\'un rhizome, d\'un rejet ou du fruit entier (chouchou), et sa vie se calcule jour après jour avant toute image.',
     'La vitesse vient de la chaleur reçue : la même plante pousse plus lentement dans les Hauts ; ne jamais écrire une durée sans dire à quelle altitude.',
     'Pas assez d\'eau : elle ralentit, ses feuilles pendent, les fleurs coulent ; ce qui est né pendant la soif reste petit.',
     'Chaque plante a son port : liane sur treille, claie ou tipi de gaulettes, tige dressée, touffe de tiges sortie d\'un rhizome, rameaux qui se couchent ; choisir le vrai port avant de modeler.',
+    'Un arbre de la kour pousse par poussées : des pousses neuves sortent ensemble, puis il se repose ; les fleurs viennent avec certaines poussées, à certains mois. Ne pas le faire pousser nœud après nœud comme un légume.',
+    'Dans un arbre, un bourgeon qui n\'a plus de lumière sèche et tombe : c\'est ce qui vide le dedans et garnit le dehors.',
     'Une liane cherche la lumière sur sa treille, elle ne tourne pas au hasard ; le fruit pend sous la treille.',
     'Ne pas refaire ici une plante qui vit déjà dans un autre labo (letchi, vanille, bananier, manguier, canne, café, géranium...) : KwFX_POTAGER.INVENTAIRE dit où elle est.',
     'Une valeur sans source reste un « repère à valider ».'] };
