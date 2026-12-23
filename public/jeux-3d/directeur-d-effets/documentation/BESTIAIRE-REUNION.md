@@ -232,3 +232,16 @@ Chaque fiche du labo porte sa liste « Ce qui n'est pas encore sûr », et chaqu
 - Les décors sont inventés : pente des Hauts, jardin, lagon, forêt, falaise, étang, large, côte et rivière ne copient pas un lieu précis.
 - Les gestes des lots 2, 3 et 4 ont été jugés à l'œil sur des captures, pas comparés à des vidéos.
 - Dans l'artefact, les modèles partent compressés, en texte, par lots d'environ 9 Mo (`modeles/lots.json`) : ouvrir un premier animal charge son lot entier.
+
+## Les ailes hors du corps (23 décembre 2026)
+
+Demande de KWélafé, après la basse-cour : les ailes ne doivent pas traverser le corps. Mesuré avant : chez les 26 modèles d'oiseaux (papangue et avifaune), les plumes proches de l'épaule entraient dans le dos à chaque battement, de 49 à 90 % de la demi-largeur du corps, et l'aile fermée avait des plumes noyées dans le flanc.
+
+- **En vol** : quand le bras recule, les tertiaires se rangent le long du dos au lieu de viser la colonne (`PO.aile`). Ensuite, chaque plume reçoit le plus petit déplacement qui la sort de la peau, du cou, de la culotte et du plan de l'autre aile, lissé dans le temps (`outils/bestiaire-blender/ailes.py`, `degager`).
+- **Aile fermée** : le rangement est cherché une fois (`rangement`), la partie visible au plus près de la peau, puis il est le même dans tous les gestes et des deux côtés. L'aile suit le tronc d'un bloc.
+- **Ébrouement et lissage** : le tronc ne se tord plus contre le croupion, c'est tout le corps qui tourne.
+- **Ce qui n'est pas compté** : la base d'une plume (30 % de sa longueur, repère) et ce que couvre l'aile fermée. C'est planté sous le plumage et ne se voit pas ; chez le tec-tec et le tuit-tuit, un bord de plume caché s'enfonce ainsi de quelques millimètres. Deux contacts sont voulus : le bec dans les plumes quand l'oiseau se lisse, la tête dans le dos quand le papangue dort.
+- **Refaire les gestes sans toucher aux couleurs** : `python3 regestes.py <nom> <sortie>` rouvre le `.blend` gardé, remplace les gestes et ressort le GLB ; ensuite `alleger.cjs`. Ne pas passer par `fabriquer.py` pour cela : la peinture du papangue a changé dans le script depuis, son plumage serait différent.
+- **Mesurer** : `python3 outils/bestiaire-blender/ailes.py [noms] [--avant] [--detail]` sur les poses, `node tests/bestiaire-ailes-browser.cjs [espèces]` dans le labo en marche, décollage et atterrissage compris : au plus 1,1 % des points visibles d'une aile dans le tronc (le tuit-tuit endormi), 0 % chez huit espèces sur quinze ; la limite du test est 1,5 %.
+
+Le corps n'est pas un vrai plumage souple : une plume repose dessus, elle ne s'y enfonce pas. Sur la poule d'eau, au dos très rond, les pointes des ailes dépassent donc un peu au-dessus du croupion. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad, à faire regarder par la SEOR.
