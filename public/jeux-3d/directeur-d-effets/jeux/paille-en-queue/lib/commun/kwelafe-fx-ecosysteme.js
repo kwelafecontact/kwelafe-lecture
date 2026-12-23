@@ -20,7 +20,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_ECOSYSTEME) return;
-  var VERSION = '1.2', PI = Math.PI;
+  var VERSION = '1.3', PI = Math.PI;
   function hasard(g) { var a = g | 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -312,21 +312,124 @@
     return true;
   }
 
+  /* ------------------------------------------------------------ les nids des insectes
+   * Chaque nid est un calcul pur : nidInsecte(id).batir({ graine }) rend { duree, etapes, a(jour) }. a(jour) dit tout ce qu'il y a dans le nid ce jour-là.
+   * Longueurs en millimètres, temps en jours. Une valeur sans mesure est « repere » et le dit. */
+  var SI = {
+    rod: 'Ministère de la Culture, inventaire du patrimoine culturel immatériel, « Rod lo gèp », La Réunion', viet: 'Pham et Pham 2015, Euroasian Entomological Journal 14 (6) : 34 nids de la même guêpe au Vietnam',
+    photo: 'Photos de nids à La Réunion, B. Navez, 27 mai 2007, Wikimedia Commons, CC BY-SA', marla: 'Miellerie de Marla (Mafate) : colonies sauvages installées dans les remparts', jobart: 'Jobart et al. 2023, Apidologie : 15 colonies de La Réunion, à 150 et 900 m',
+    cama: 'Camazine 1991, Behavioral Ecology and Sociobiology 28 : couvain au centre, pollen autour, miel au bord', cire: 'Cellules d\'ouvrières de nids naturels d\'abeille noire : 4,9 à 5,1 mm (Animals 2023, 13, 1368)', techer: 'Techer et al. 2017 : abeilles de La Réunion, 95,5 % de lignée africaine',
+    pak: 'Nesting biology of Xylocopa pubescens and Xylocopa fenestrata, nord-ouest du Pakistan, 2016', sihag: 'Sihag 1993, Journal of Apicultural Research 32 : nids de la même abeille à Hisar, Inde', tamu: 'EENY-100, Large Carpenter Bees : environ 15 mm creusés par jour (espèces d\'Amérique)', cycle: 'Élevage de Xylocopa fenestrata en laboratoire : cycle complet de 36,5 jours (plus ou moins 1,5)',
+    elev: 'Éleveurs de Polyspilota aeruginosa (BugzUK, usmantis) : 50 à 100 petits, 4 à 5 semaines', genre: 'mesuré sur des espèces voisines, pas à La Réunion', notre: 'réglé par nous, à faire valider'
+  };
+  function val(v, p, src) { return { v: v, p: p, src: src }; }
+  function lisse(x) { x = borne(x, 0, 1); return x * x * (3 - 2 * x); }
+  var HEX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+  function hexa(i, j, a) { return [(i + j * .5) * a, j * a * Math.sqrt(3) / 2]; }
+
+  /* la guêpe jaune : un pétiole, puis des cellules de papier une à une ; chaque loge s'allonge avec sa larve ; les capuchons de soie */
+  function nidGuepe(o) {
+    o = o || {}; var r = hasard(o.graine || 5), bouteille = o.forme !== 'vanne', PAS = 5.5, PROF = 26.9, OEUF = 6.5, LARVE = 27.1, NYMPHE = 13.8, TOTAL = OEUF + LARVE + NYMPHE, VIE = 20, FINOEUFS = 140, DUREE = 197;
+    var C = [], pris = {}, bord = {}, naissances = [], j = 1.5, premier = null;
+    function cle(i, k, e) { return i + ',' + k + ',' + e; }
+    function vivants(t) { var n = 0; naissances.forEach(function (d) { if (d <= t && d + VIE > t) n++; }); return n; }
+    function ponte(c, t0) {          // les couvées qui se suivent dans une même loge
+      var t = t0, g = 0; c.couvees = []; while (t < FINOEUFS && g < 4) { var x = { t: t, mort: null, sexue: t > 95 }, a = r(), b = r(), d = r(); if (a > .847) x.mort = t + OEUF * r(); else if (b > .819) x.mort = t + OEUF + LARVE * r(); else if (d > .958) x.mort = t + OEUF + LARVE + NYMPHE * r(); else naissances.push(t + TOTAL); c.couvees.push(x); t = (x.mort || t + TOTAL) + 4 + 5 * r(); g++; if (c.dessus) break; }
+    }
+    function pose(i, k, e, t) { var p = hexa(i, k, PAS), c = { i: i, k: k, etage: e, x: p[0], y: p[1], t: t, n: C.length, d: Math.hypot(p[0], p[1]) }; C.push(c); pris[cle(i, k, e)] = c; if (!e) HEX.forEach(function (h) { var q = cle(i + h[0], k + h[1], 0); if (!pris[q]) bord[q] = [i + h[0], k + h[1]]; }); delete bord[cle(i, k, e)]; return c; }
+    var c0 = pose(0, 0, 0, j); ponte(c0, j + .5); premier = j + .5 + TOTAL;
+    while (j < FINOEUFS && C.length < 400) {
+      var n = vivants(j), rythme = n < 2 ? .3 : Math.min(2, 1.25 + .03 * n); j += 1 / rythme * (.8 + .4 * r()); var best = null, note = 1e9;
+      Object.keys(bord).forEach(function (q) { var b = bord[q], p = hexa(b[0], b[1], PAS), v = HEX.filter(function (h) { return pris[cle(b[0] + h[0], b[1] + h[1], 0)]; }).length, s = Math.hypot(p[0] * (bouteille ? 1 : .86), p[1]) - v * 2.4 + r() * 2.2 + (bouteille && Math.hypot(p[0], p[1]) > 27 ? 40 : 0); if (s < note) { note = s; best = [b[0], b[1], 0]; } });
+      if (bouteille) C.forEach(function (c) { if (c.dessus || !c.couvees[0] || c.couvees[0].mort || j < c.t + TOTAL + 1 || c.etage > 1 || c.d > 21) return; var s = c.d * .9 + c.etage * 14 + 6 + r() * 3; if (s < note) { note = s; best = [c.i, c.k, c.etage + 1, c]; } });          // une loge neuve au bout d'un ancien cocon : le nid s'allonge en bouteille
+      if (!best) break; if (best[3]) { best[3].dessus = j; best[3].couvees.length = 1; } var c = pose(best[0], best[1], best[2], j); ponte(c, j + .3 + .5 * r());
+    }
+    var RAY = C.reduce(function (m, c) { return Math.max(m, c.d); }, 0) + PAS / 2;
+    function loge(c, t) {
+      if (t < c.t) return null; var q = { c: c, stade: 'vide', q: 0, prof: .20 + .10 * lisse((t - c.t) / 3), capuchon: 0, blanc: false, couvee: 0 };
+      c.couvees.forEach(function (x, g) { if (t < x.t) return; q.couvee = g; var a = t - x.t, fin = x.mort != null ? x.mort : x.t + TOTAL, vit = t < fin; if (a > OEUF) q.prof = Math.max(q.prof, .30 + .70 * lisse(Math.min(a, x.mort != null ? fin - x.t : 1e9) - OEUF > 0 ? (Math.min(a, fin - x.t) - OEUF) / (LARVE * .8) : 0)); if (!vit) { q.stade = 'vide'; q.capuchon = 0; if (x.mort == null) { q.sortie = t - fin; } return; } q.stade = a < OEUF ? 'oeuf' : a < OEUF + LARVE ? 'larve' : 'nymphe'; q.q = a < OEUF ? a / OEUF : a < OEUF + LARVE ? (a - OEUF) / LARVE : (a - OEUF - LARVE) / NYMPHE; q.capuchon = q.stade === 'nymphe' ? lisse(q.q * 12) : 0; q.blanc = x.sexue; });
+      if (c.dessus && t >= c.dessus) { q.prof = 1; q.capuchon = 0; } return q;
+    }
+    var ETG = [0, .92, 1.80];          // où commence l'étage, en longueurs de loge
+    var pic = 0, jpic = 0; for (var u = 0; u < DUREE; u++) { var nv = vivants(u); if (nv > pic) { pic = nv; jpic = u; } }
+    return { id: 'guepe-jaune', cellules: C, pas: PAS, profondeur: PROF, petiole: 10.8, largeur: 2 * RAY, hauteur: PROF * (1 + (C.some(function (c) { return c.etage === 2; }) ? 1.8 : C.some(function (c) { return c.etage === 1; }) ? .92 : 0)), duree: DUREE, premier: premier, etages: ETG, naissances: naissances, pic: pic, jpic: jpic, forme: bouteille ? 'bouteille' : 'vanne',
+      etapes: [[0, 'Le pétiole'], [2, 'Les premières loges'], [30, 'Les capuchons de soie'], [Math.ceil(premier), 'La première fille'], [110, 'La colonie travaille'], [DUREE - 7, 'Le nid se vide']],
+      a: function (t) { t = borne(t, 0, DUREE); var L = C.map(function (c) { return loge(c, t); }).filter(Boolean), n = { oeuf: 0, larve: 0, nymphe: 0, vide: 0 }; L.forEach(function (l) { n[l.stade]++; }); var fin = t > DUREE - 12 ? 1 - (t - DUREE + 12) / 12 : 1; return { jour: t, petiole: lisse(t / 1.5), loges: L, compte: n, adultes: Math.max(0, Math.round((1 + vivants(t)) * fin)), chantier: t < FINOEUFS ? C[L.length] || null : null }; } };
+  }
+
+  /* l'abeille : des rayons de cire qui descendent du plafond, côte à côte ; le couvain au centre, le pollen autour, le miel en haut */
+  function nidAbeille(o) {
+    o = o || {}; var r = hasard(o.graine || 9), PAS = 4.95, OEUF = 3, LARVE = 5.6, OPERCULE = 280.1 / 24, TOTAL = OEUF + LARVE + OPERCULE, DUREE = 90, ECART = 33, H = [150, 205, 230, 200, 140], W = [130, 190, 215, 185, 125], DEB = [9, 3, 0, 4, 11];
+    var R = H.map(function (h, n) {
+      var C = [], w = W[n] / 2, ny = Math.floor(h / (PAS * Math.sqrt(3) / 2)), nx = Math.ceil(w / PAS) + 1; for (var k = 0; k <= ny; k++) for (var i = -nx; i <= nx; i++) { var x = (i + (k % 2) * .5) * PAS, y = -(k + .7) * PAS * Math.sqrt(3) / 2, e = Math.hypot(x / w, y / h); if (e > 1 + .035 * Math.sin(x * .13 + n) || y > -2) continue; var ph = r();
+        /* bâti du haut vers le bas, le milieu d'abord ; le fond du couvain est un peu sous le milieu */
+        var t = DEB[n] + 34 * Math.pow(e, 1.25) + 1.5 * ph, bx = x / (w * .74), by = (y + h * .56) / (h * .40), d = Math.hypot(bx, by) + .10 * (ph - .5); C.push({ x: x, y: y, e: e, t: t, d: d, ph: ph, zone: d < 1 ? 'couvain' : d < 1.24 ? 'pollen' : y > -h * .60 || ph < .35 ? 'miel' : 'vide', ponte: t + 2 + 9 * d + 1.2 * ph }); }
+      return { n: n, h: h, w: 2 * w, z: (n - 2) * ECART, t: DEB[n], cellules: C };
+    });
+    function loge(c, t) {
+      if (t < c.t) return null; var q = { c: c, prof: lisse((t - c.t) / 2.2), stade: 'vide', q: 0 };
+      if (c.zone === 'couvain') { var a = t - c.ponte; if (a > 0) { var cy = TOTAL + 1.5; a %= cy; if (a < TOTAL) { if (c.ph > .94) return q; q.stade = a < OEUF ? 'oeuf' : a < OEUF + LARVE ? 'larve' : 'nymphe'; q.q = a < OEUF ? a / OEUF : a < OEUF + LARVE ? (a - OEUF) / LARVE : (a - OEUF - LARVE) / OPERCULE; } } }
+      else if (c.zone === 'pollen') { var p = borne((t - c.t - 4 - 5 * c.ph) / 7, 0, 1); if (p > 0 && c.ph < .86) { q.stade = 'pollen'; q.q = p; } }
+      else if (c.zone === 'miel') { var m = borne((t - c.t - 6 - 10 * c.ph) / 16, 0, 1.6); if (m > 0) { q.stade = m > 1.25 && c.y > -90 ? 'cire' : 'miel'; q.q = Math.min(1, m); } }
+      return q;
+    }
+    return { id: 'abeille', rayons: R, pas: PAS, profondeur: 11, epaisseur: 23, ecart: ECART, duree: DUREE, total: TOTAL, cellules: R.reduce(function (s, x) { return s + 2 * x.cellules.length; }, 0),
+      etapes: [[0, 'L\'essaim s\'installe'], [4, 'La cire descend'], [14, 'La reine pond'], [28, 'Les premières naissances'], [45, 'Le pollen et le miel'], [80, 'Une maison pleine']],
+      loge: loge, a: function (t) { t = borne(t, 0, DUREE); var n = { oeuf: 0, larve: 0, nymphe: 0, vide: 0, pollen: 0, miel: 0, cire: 0 }; return { jour: t, compte: n, rayons: R.map(function (y) { var L = []; y.cellules.forEach(function (c) { var q = loge(c, t); if (q) { L.push(q); n[q.stade] += 2; } }); return { r: y, loges: L }; }), premiere: t > R[2].cellules.reduce(function (m, c) { return Math.min(m, c.zone === 'couvain' ? c.ponte : 1e9); }, 1e9) + TOTAL }; } };
+  }
+
+  /* la mouche charbon : une entrée ronde, un virage dans le fil du bois, puis des loges du fond vers la sortie */
+  function nidCharbon(o) {
+    o = o || {}; var r = hasard(o.graine || 3), DIAM = 11, ENTREE = 14, LOGE = 18.9, CLOISON = 2.2, N = o.loges || 4, VEST = 34, LONG = N * (LOGE + CLOISON) + VEST, CYCLE = 36.5, FINCREUSE = (ENTREE + LONG) / 15, L = [], t = FINCREUSE;
+    for (var i = 0; i < N; i++) { var fond = LONG - i * (LOGE + CLOISON), a = t + .3, b = a + 1.6 + .4 * r(); L.push({ i: i, fond: fond, bouche: fond - LOGE, provision: a, oeuf: b, cloison: b + .6, nait: b + CYCLE }); t = b + .9; }
+    var DUREE = Math.ceil(L[N - 1].nait + 6);
+    return { id: 'mouche-charbon', diametre: DIAM, entree: ENTREE, longueur: LONG, loge: LOGE, cloison: CLOISON, loges: L, creuse: FINCREUSE, duree: DUREE,
+      etapes: [[0, 'Elle perce le bois'], [2, 'Elle tourne dans le fil du bois'], [Math.ceil(FINCREUSE), 'Le pain de pollen'], [Math.ceil(L[N - 1].cloison), 'Tout est fermé'], [Math.round(L[0].nait - 14), 'Les larves mangent, puis se changent'], [Math.ceil(L[0].nait), 'La sortie']],
+      a: function (t) { t = borne(t, 0, DUREE); var c = Math.min(ENTREE + LONG, t * 15); return { jour: t, entree: Math.min(ENTREE, c), galerie: Math.max(0, c - ENTREE), sciure: c / (ENTREE + LONG), loges: L.map(function (l) {
+        var q = { l: l, pain: lisse((t - l.provision) / (l.oeuf - l.provision)), stade: 'vide', q: 0, cloison: lisse((t - l.oeuf - .1) / .5) }, a = t - l.oeuf; if (a > 0) { var OE = 5.5, LA = 14, d = a < OE ? ['oeuf', a / OE] : a < OE + LA ? ['larve', (a - OE) / LA] : a < CYCLE ? ['nymphe', (a - OE - LA) / (CYCLE - OE - LA)] : ['adulte', Math.min(1, (a - CYCLE) / 6)]; q.stade = d[0]; q.q = d[1]; if (q.stade === 'larve') q.pain *= 1 - lisse(q.q * 1.05); if (q.stade === 'nymphe' || q.stade === 'adulte') q.pain = 0; if (t > L[N - 1].nait - .5) q.cloison *= 1 - lisse(t - L[N - 1].nait + .5); } return q; }) }; } };
+  }
+
+  /* la chipèque pardon : pas un nid, une mousse qui durcit autour des œufs, rang après rang */
+  function nidMante(o) {
+    o = o || {}; var RANGS = 16, PONTE = .15, ECLOT = 32, DUREE = 36, PETITS = 75;
+    return { id: 'mante-brune', rangs: RANGS, longueur: 34, duree: DUREE, petits: PETITS, eclot: ECLOT, ponte: PONTE,
+      etapes: [[0, 'Elle bat la mousse'], [1, 'La mousse durcit'], [16, 'Les petits grandissent dedans'], [ECLOT, 'Ils sortent tous ensemble'], [DUREE, 'Chacun part de son côté']],
+      a: function (t) { t = borne(t, 0, DUREE); return { jour: t, rangs: Math.min(RANGS, t / PONTE * RANGS), dur: lisse((t - PONTE) / .8), mur: lisse((t - PONTE) / ECLOT), sortis: t < ECLOT ? 0 : Math.round(PETITS * lisse((t - ECLOT) / .5)), partis: t < ECLOT + 1 ? 0 : lisse((t - ECLOT - 1) / 3) }; } };
+  }
+
+  var NIDS_INSECTES = {
+    'guepe-jaune': { nom: 'Guêpe jaune', pei: 'gèp', sci: 'Polistes olivaceus', titre: 'Un nid de papier', ou: 'Sous un rocher, une branche ou le toit d\'une kaz, à l\'abri de la pluie', batir: nidGuepe, debut: [9, 20], formes: [['bouteille', 'En bouteille'], ['vanne', 'En vanne']],
+      fiche: [['Le papier', 'Du bois gratté sur les troncs, mâché en pâte.', 'source', SI.rod], ['Le pétiole', 'La petite tige noire qui porte tout : environ 11 mm de long, 4 mm de large.', 'source', SI.viet], ['Une loge', '5,4 mm de large, 27 mm de profondeur, une paroi d\'un dixième de millimètre.', 'source', SI.viet], ['Le rythme', 'Seule, la reine finit une loge en 3 à 5 jours. Avec ses filles, il faut moins d\'un jour.', 'source', SI.viet], ['Un petit', 'Œuf 6 à 7 jours, larve 26 à 28 jours, nymphe 13 à 15 jours.', 'source', SI.viet], ['Les capuchons', 'La larve les tisse. Gris pour les ouvrières, blancs pour les futures reines.', 'source', SI.rod], ['La saison', 'Fondations de juin à novembre, nids à partir de décembre, plein en mars, fin en avril.', 'source', SI.rod], ['La forme', 'Le premier nid est serré, en bouteille. Le second est large et plat : on dit une vanne, ou un tarpin.', 'source', SI.rod], ['Une ouvrière vit', 'Environ trois semaines.', 'repere', SI.notre]],
+      fait: 'Chaque loge s\'allonge en même temps que sa larve. Dans un nid en bouteille, la guêpe bâtit aussi des loges neuves au bout des anciennes.', prudence: 'On regarde un nid de loin et on n\'y touche jamais. S\'il gêne près d\'une kaz, on appelle quelqu\'un du métier.', ecart: 'Les durées viennent du Vietnam, pour la même espèce : personne ne les a publiées pour La Réunion, à notre connaissance.' },
+    abeille: { nom: 'Abeille de l\'île', pei: null, sci: 'Apis mellifera unicolor', titre: 'Une maison de cire', ou: 'Dans une fente de rempart ou un tronc creux', batir: nidAbeille, debut: null,
+      fiche: [['Où', 'Des colonies sauvages vivent dans les remparts de Mafate.', 'source', SI.marla], ['La cire', 'Elle sort du ventre des ouvrières, en petites écailles qu\'elles mâchent.', 'repere', SI.genre], ['Une loge', 'Six côtés, environ 5 mm de large. Pas mesuré sur l\'abeille de l\'île.', 'repere', SI.cire], ['Le rangement', 'Le couvain au centre, un anneau de pollen, le miel en haut.', 'source', SI.cama], ['Un petit', 'Œuf 3 jours, larve 5 à 6 jours.', 'repere', SI.genre], ['Sous le couvercle', '280 heures, un peu moins de 12 jours, mesurées à La Réunion.', 'source', SI.jobart], ['Son origine', 'Presque toutes les abeilles de l\'île sont de lignée africaine.', 'source', SI.techer]],
+      fait: 'Aucune abeille ne dirige le rangement. Chacune suit des règles simples, et l\'anneau de pollen apparaît tout seul.', prudence: 'Un essaim ne se touche pas et ne se détruit pas. On appelle un apiculteur.', ecart: 'Le temps que met la colonie à remplir la fente est réglé par nous.' },
+    'mouche-charbon': { nom: 'Mouche charbon', pei: 'mouch sarbon', sci: 'Xylocopa fenestrata', titre: 'Une galerie dans le bois mort', ou: 'Dans une branche morte ou une tige creuse', batir: nidCharbon, debut: null,
+      fiche: [['La galerie', '10 à 12 mm de large, presque toujours.', 'source', SI.sihag], ['Le chantier', 'Environ 15 mm de bois par jour.', 'repere', SI.tamu], ['Une loge', 'Environ 19 mm de long, 3 ou 4 loges à la suite.', 'source', SI.pak], ['Le pain', 'Du pollen et du nectar pétris. Un pain et un œuf par loge.', 'source', SI.pak], ['Les cloisons', 'De la sciure mâchée, en rond.', 'source', SI.pak], ['De l\'œuf à l\'abeille', 'Environ 36 jours.', 'source', SI.cycle], ['Le partage du temps', 'Entre œuf, larve et nymphe.', 'repere', SI.notre]],
+      fait: 'Ce n\'est ni une mouche ni du charbon : c\'est une grosse abeille, et elle ne mange pas le bois. Elle jette la sciure dehors.', prudence: 'Laisse du bois mort au fond du jardin : elle s\'y installe, et elle pollinise les grenadelles.', ecart: 'Ces mesures viennent du Pakistan et de l\'Inde, pour la même espèce.' },
+    'mante-brune': { nom: 'Chipèque pardon', pei: 'chipèk pardon', sci: 'Polyspilota aeruginosa', titre: 'Un berceau de mousse', ou: 'Collé à une tige ou à un mur', batir: nidMante, debut: null,
+      fiche: [['La mousse', 'Elle la bat avec le bout de son ventre. En séchant, elle devient brune et dure.', 'repere', SI.genre], ['Dedans', 'Les œufs sont rangés debout, rang après rang.', 'repere', SI.genre], ['Les petits', '50 à 100 par ponte, en élevage.', 'source', SI.elev], ['L\'attente', 'Quatre à cinq semaines, en élevage.', 'source', SI.elev], ['La taille', 'Environ 3 cm et demi.', 'repere', SI.notre]],
+      fait: 'Ce n\'est pas vraiment un nid : la mère pond et s\'en va. La mousse protège les œufs à sa place.', prudence: 'Si tu en trouves une sur une branche coupée, laisse la branche dehors : les petits mangeront les pucerons du jardin.', ecart: 'Personne n\'a mesuré ces durées dehors à La Réunion, à notre connaissance.' }
+  };
+  function nidInsecte(id) { return NIDS_INSECTES[id] || null; }
+  /** La date d'un jour du nid, quand la saison est connue à La Réunion. */
+  function dateNid(id, jour) { var d = (NIDS_INSECTES[id] || {}).debut; if (!d) return null; var x = new Date(Date.UTC(2026, d[0] - 1, d[1] + Math.floor(jour))); return { jour: x.getUTCDate(), mois: x.getUTCMonth() + 1 }; }
+
   function verifier() {
     var m = []; LIENS.forEach(function (l) { if (!PAR[l.mangeur]) m.push('mangeur inconnu : ' + l.mangeur); if (!PAR[l.mange]) m.push('proie inconnue : ' + l.mange); if (!l.src) m.push('source : ' + l.mangeur + ' > ' + l.mange); });
     VIVANTS.forEach(function (x) { if (x.genre !== 'plante' && !x.note && !proies(x.id).length) m.push('ne mange rien : ' + x.id); if (x.fiche && !SOMMEIL[x.id]) m.push('sommeil : ' + x.id); if (!x.milieux.every(function (k) { return MILIEUX[k]; })) m.push('milieu : ' + x.id); });
     LIENS.forEach(function (l) { var a = PAR[l.mangeur], b = PAR[l.mange]; if (a && b && !a.milieux.some(function (k) { return b.milieux.indexOf(k) >= 0; })) m.push('jamais au même endroit : ' + l.mangeur + ' et ' + l.mange); });
-    Object.keys(NIDS).forEach(function (k) { var n = NIDS[k]; ['oeufs', 'couve', 'nid', 'construit'].forEach(function (q) { if (!n[q] || ['source', 'repere', 'calcul'].indexOf(n[q].p) < 0) m.push('preuve : ' + k + ' ' + q); }); if (!n.src.length) m.push('source du nid : ' + k); }); Object.keys(FAMILLES).forEach(function (k) { ['gite', 'nombre', 'attente', 'saison', 'petits', 'soins'].forEach(function (q) { var x = FAMILLES[k][q]; if (!x || ['source', 'repere', 'calcul'].indexOf(x[1]) < 0 || !x[2]) m.push('famille : ' + k + ' ' + q); }); }); return m;
+    Object.keys(NIDS).forEach(function (k) { var n = NIDS[k]; ['oeufs', 'couve', 'nid', 'construit'].forEach(function (q) { if (!n[q] || ['source', 'repere', 'calcul'].indexOf(n[q].p) < 0) m.push('preuve : ' + k + ' ' + q); }); if (!n.src.length) m.push('source du nid : ' + k); }); Object.keys(NIDS_INSECTES).forEach(function (k) { NIDS_INSECTES[k].fiche.forEach(function (x) { if (['source', 'repere', 'calcul'].indexOf(x[2]) < 0 || !x[3]) m.push('nid d\'insecte : ' + k + ' ' + x[0]); }); }); Object.keys(FAMILLES).forEach(function (k) { ['gite', 'nombre', 'attente', 'saison', 'petits', 'soins'].forEach(function (q) { var x = FAMILLES[k][q]; if (!x || ['source', 'repere', 'calcul'].indexOf(x[1]) < 0 || !x[2]) m.push('famille : ' + k + ' ' + q); }); }); return m;
   }
 
   var SAVOIR = {
     sujet: 'chaîne de la vie, nids et toile à La Réunion', version: VERSION, date: '2026-12-22', moduleNom: 'kwelafe-fx-ecosysteme.js',
     resume: 'Qui mange qui sur l\'île, où chacun dort, comment chaque oiseau bâtit, pond, couve et nourrit, comment la bibe tisse sa toile, et un coin de forêt qui vit seul jour après jour. Chaque lien et chaque durée porte sa preuve.',
-    regles: ['Descendre voir un animal sur une grande carte : deux images avec la même caméra, l\'île en kilomètres au fond, le décor en mètres devant, et la profondeur effacée entre les deux.', 'Une chasse se joue au temps : distance du chasseur contre distance de la cachette (rencontre). La proie s\'en sort souvent, et la capture ne montre que quelques plumes.', 'Un animal n\'entre dans un monde qu\'avec ce qu\'il mange, ce qui le mange, son gîte et sa façon d\'avoir des petits.', 'Un nid se bâtit brin par brin : chaque voyage pose un morceau, avec les vrais matériaux de l\'espèce.', 'Les petits réclament ; le parent donne au plus affamé.', 'Montrer la prédation sans cruauté : on voit la chasse et le nid vide, jamais de sang.', 'Le rat et le chat ont été amenés par l\'homme : les endémiques ne savent pas s\'en défendre. Dire ce que font la SEOR et le Parc.', 'Une toile se tisse dans l\'ordre vrai : pont, cadre, rayons, spirale sèche, spirale collante.', 'Jamais de lieu pour le nid d\'une espèce menacée (statut(id).menace : CR, EN ou VU sur la Liste rouge) : ni point, ni zone, ni nombre.', 'Un nid posé sur une grande carte est un lieu calculé d\'après le milieu : le dire à l\'écran.'],
+    regles: ['Un nid d\'insecte se calcule loge par loge (nidInsecte(id).batir().a(jour)) avant d\'être dessiné : la loge s\'allonge avec sa larve, et la date de la première naissance doit retomber sur celle des sources.', 'Descendre voir un animal sur une grande carte : deux images avec la même caméra, l\'île en kilomètres au fond, le décor en mètres devant, et la profondeur effacée entre les deux.', 'Une chasse se joue au temps : distance du chasseur contre distance de la cachette (rencontre). La proie s\'en sort souvent, et la capture ne montre que quelques plumes.', 'Un animal n\'entre dans un monde qu\'avec ce qu\'il mange, ce qui le mange, son gîte et sa façon d\'avoir des petits.', 'Un nid se bâtit brin par brin : chaque voyage pose un morceau, avec les vrais matériaux de l\'espèce.', 'Les petits réclament ; le parent donne au plus affamé.', 'Montrer la prédation sans cruauté : on voit la chasse et le nid vide, jamais de sang.', 'Le rat et le chat ont été amenés par l\'homme : les endémiques ne savent pas s\'en défendre. Dire ce que font la SEOR et le Parc.', 'Une toile se tisse dans l\'ordre vrai : pont, cadre, rayons, spirale sèche, spirale collante.', 'Jamais de lieu pour le nid d\'une espèce menacée (statut(id).menace : CR, EN ou VU sur la Liste rouge) : ni point, ni zone, ni nombre.', 'Un nid posé sur une grande carte est un lieu calculé d\'après le milieu : le dire à l\'écran.'],
     pieges: ['Déplacer un objet sorti d\'un modèle gardé en mémoire : le décor ne se recharge plus. Le cloner.', 'Prendre les effectifs de vivre() pour des chiffres réels : ce sont des repères réglés pour tenir.', 'Donner à deux oiseaux le même perchoir au bord du nid : ils s\'attendent sans fin. Un bord chacun (oiseau.bord).', 'Copier une fiche sur une autre : l\'ONF décrit le même nid pour plusieurs oiseaux, il faut croiser.'],
-    sources: Object.keys(SRC).map(function (k) { return SRC[k]; })
+    sources: Object.keys(SRC).map(function (k) { return SRC[k]; }).concat(Object.keys(SI).map(function (k) { return SI[k]; }))
   };
-  var API = { version: VERSION, SRC: SRC, MILIEUX: MILIEUX, VIVANTS: VIVANTS, LIENS: LIENS, SERVICES: SERVICES, NIDS: NIDS, ETAPES: ETAPES, RATS: RATS, vivant: function (id) { return PAR[id] || null; }, proies: proies, mangeurs: mangeurs, services: services, etage: etage, siDisparait: siDisparait, nid: nid, sommeil: sommeil, toile: toile, vivre: vivre, foyer: foyer, FACONS: FACONS, brancherOiseaux: brancherOiseaux, FAMILLES: FAMILLES, famille: famille, LISTE_ROUGE: LISTE_ROUGE, statut: statut, etapeNid: etapeNid, dureeNid: dureeNid, rencontre: rencontre, AFFUT: AFFUT, brancherChasse: brancherChasse, verifier: verifier, savoir: SAVOIR };
+  var API = { version: VERSION, SRC: SRC, MILIEUX: MILIEUX, VIVANTS: VIVANTS, LIENS: LIENS, SERVICES: SERVICES, NIDS: NIDS, ETAPES: ETAPES, RATS: RATS, vivant: function (id) { return PAR[id] || null; }, proies: proies, mangeurs: mangeurs, services: services, etage: etage, siDisparait: siDisparait, nid: nid, NIDS_INSECTES: NIDS_INSECTES, nidInsecte: nidInsecte, dateNid: dateNid, sommeil: sommeil, toile: toile, vivre: vivre, foyer: foyer, FACONS: FACONS, brancherOiseaux: brancherOiseaux, FAMILLES: FAMILLES, famille: famille, LISTE_ROUGE: LISTE_ROUGE, statut: statut, etapeNid: etapeNid, dureeNid: dureeNid, rencontre: rencontre, AFFUT: AFFUT, brancherChasse: brancherChasse, verifier: verifier, savoir: SAVOIR };
   global.KwFX_ECOSYSTEME = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
