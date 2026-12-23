@@ -3,6 +3,7 @@
 // Les services (mairie, pompiers, police, boulangerie) ont aussi leurs besoins : sans matériel ils cessent de fonctionner.
 // Faits culinaires sourcés : france.fr, reunion.fr, Wikipédia « Cuisine de La Réunion » (gâteau patate, gâteau ti'son, bonbon piment, samoussa, bouchon, macatia). Noms créoles à valider.
 import { dateJeu } from './besoins.js';
+import * as BAP from './batiments-photo.js';
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const ombre = (c, w) => { c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 4, w, 12, 0, 0, 7); c.fill(); };
 const poly = (c, pts, f, s = '#5a3a1c', lw = 1.6) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = s; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); };
@@ -13,10 +14,10 @@ const lambr = (c, x0, x1, y, col) => { c.fillStyle = col; c.strokeStyle = 'rgba(
 
 // ------------------------------------------------------------------ emplacements (le quartier est, sur la route qui prolonge celle de la ferme)
 export const COMM = {
-  boulangerie: { x: 2165, y: 937, w: 150, nom: 'Boulangerie péi', ic: '🥖', foyer: 'boulangerie' },
-  mairie:      { x: 2355, y: 937, w: 190, nom: 'Mairie',          ic: '🏛️', foyer: 'mairie' },
-  pompiers:    { x: 2540, y: 937, w: 150, nom: 'Pompiers',        ic: '🚒', foyer: 'pompiers' },
-  police:      { x: 2700, y: 937, w: 150, nom: 'Police',          ic: '🚓', foyer: 'police' },
+  boulangerie: { x: 2135, y: 900, w: 150, nom: 'Boulangerie péi', ic: '🥖', foyer: 'boulangerie' },
+  mairie:      { x: 2352, y: 900, w: 190, nom: 'Mairie',          ic: '🏛️', foyer: 'mairie' },
+  pompiers:    { x: 2552, y: 900, w: 150, nom: 'Pompiers',        ic: '🚒', foyer: 'pompiers' },
+  police:      { x: 2712, y: 900, w: 150, nom: 'Police',          ic: '🚓', foyer: 'police' },
 };
 export const EMPRISES_COMM = Object.values(COMM).map(b => [b.x - b.w / 2 - 75, b.y - 200, b.x + b.w / 2 + 75, b.y + 70]);
 
@@ -52,6 +53,7 @@ export const nomService = id => { const b = COMM[id]; return b ? b.ic + ' ' + b.
 
 // ------------------------------------------------------------------ dessins (origine = centre du bas du bâtiment)
 export function dessinerBoulangerie(c, t, ouvert, chaud) {
+  if (BAP.batiment(c, 'boulangerie', t, { actif: ouvert || chaud })) { BAP.ecriteau(c, 'BOULANGERIE', -34, 18, ouvert ? 'OUVERT' : 'FERMÉ', ouvert); return; }
   ombre(c, 92);
   boite(c, -72, -8, 144, 8, '#a89c8c');
   boite(c, -70, -78, 140, 72, '#f2d890'); for (let y = -70; y < -10; y += 7) { c.strokeStyle = 'rgba(120,80,30,.28)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-69, y); c.lineTo(69, y); c.stroke(); }
@@ -69,6 +71,7 @@ export function dessinerBoulangerie(c, t, ouvert, chaud) {
   c.fillStyle = ouvert ? '#7aea8a' : '#ea8a7a'; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText(ouvert ? 'OUVERT' : 'FERMÉ', -62, -12);
 }
 export function dessinerMairie(c, t, ouvert, ok) {
+  if (BAP.batiment(c, 'mairie', t)) { BAP.ecriteau(c, 'MAIRIE', -24, 46, !ok ? 'MANQUE DE MATÉRIEL' : ouvert ? 'OUVERT' : 'FERMÉ', ouvert && ok); return; }
   ombre(c, 112);
   boite(c, -96, -8, 192, 8, '#a89c8c');
   boite(c, -90, -94, 180, 86, '#f4ecd8'); for (let y = -88; y < -10; y += 8) { c.strokeStyle = 'rgba(140,110,70,.22)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-89, y); c.lineTo(89, y); c.stroke(); }
@@ -85,6 +88,7 @@ export function dessinerMairie(c, t, ouvert, ok) {
   c.fillStyle = ouvert && ok ? '#7aea8a' : '#ea8a7a'; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText(!ok ? 'MANQUE DE MATÉRIEL' : ouvert ? 'OUVERT' : 'FERMÉ', -84, -12);
 }
 export function dessinerPompiers(c, t, ok, alerte) {
+  if (BAP.batiment(c, 'pompiers', t)) { if (alerte) BAP.gyrophare(c, 'pompiers', t); BAP.ecriteau(c, 'POMPIERS', 0, 50, ok ? 'PRÊTS' : 'MANQUE DE MATÉRIEL', ok); return; }
   ombre(c, 92);
   boite(c, -72, -8, 144, 8, '#9a9a9a');
   boite(c, -70, -84, 140, 76, '#d8402a'); boite(c, -70, -84, 140, 12, '#fff');
@@ -98,6 +102,7 @@ export function dessinerPompiers(c, t, ok, alerte) {
   c.fillStyle = ok ? '#7aea8a' : '#ea8a7a'; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'left'; c.fillText(ok ? 'PRÊTS' : 'MANQUE DE MATÉRIEL', -62, -12);
 }
 export function dessinerPolice(c, t, ok, alerte) {
+  if (BAP.batiment(c, 'police', t)) { if (alerte) BAP.gyrophare(c, 'police', t); BAP.ecriteau(c, 'POLICE', 0, 50, ok ? 'EN SERVICE' : 'MANQUE DE MATÉRIEL', ok); return; }
   ombre(c, 82);
   boite(c, -62, -8, 124, 8, '#9a9a9a');
   boite(c, -60, -78, 120, 70, '#e6edf2'); boite(c, -60, -78, 120, 14, '#2a4aa8');

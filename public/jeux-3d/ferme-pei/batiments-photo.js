@@ -2,10 +2,17 @@
 // Images fabriquées par outils/plantes-jeux/ (batiments.py, photographier-batiments.cjs). ?photos=0 rend les anciens dessins, ?iso=0 aussi (la photo est faite pour la vue isométrique).
 import { BATS } from './batiments-photo-donnees.js';
 const q = new URLSearchParams(location.search); export const actif = q.get('photos') !== '0' && q.get('iso') !== '0';
-const imgs = new Map(), VERSION = 1;
+const imgs = new Map(), VERSION = 2;
 function image(id) { let im = imgs.get(id); if (!im) { im = new Image(); im.decoding = 'async'; im.src = new URL('./img/batiments/' + id + '.webp?v=' + VERSION, import.meta.url).href; imgs.set(id, im); } return im.complete && im.naturalWidth > 0 ? im : null; }
 export const connu = id => actif && !!BATS[id];
 export function preparer(ids) { if (actif) for (const id of ids) if (BATS[id]) image(id); }
+/** L'écriteau posé devant : nom, puis état en vert ou en rouge s'il y en a un. */
+export function ecriteau(c, texte, x = 0, y = 26, etat = '', ok = true) {
+  c.save(); c.font = '800 9px "Baloo 2", system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; const a = c.measureText(texte).width, b = etat ? c.measureText(etat).width + 7 : 0, l = a + b + 14;
+  c.beginPath(); c.roundRect(x - l / 2, y, l, 14, 4); c.fillStyle = '#fff4d8'; c.fill(); c.lineWidth = 1.3; c.strokeStyle = '#5a3418'; c.stroke(); c.fillStyle = '#6b3f1c'; c.fillText(texte, x - l / 2 + 7, y + 7.5); if (etat) { c.fillStyle = ok ? '#2a7d43' : '#b8392b'; c.fillText(etat, x - l / 2 + 14 + a, y + 7.5); } c.restore();
+}
+/** Un gyrophare qui clignote, à la place de la fumée. */
+export function gyrophare(c, id, t) { const b = BATS[id]; if (!b || b[4] == null || Math.sin(t * 13) < 0) return; const g = c.createRadialGradient(b[4], b[5], 1, b[4], b[5], 26); g.addColorStop(0, 'rgba(90,160,255,.95)'); g.addColorStop(1, 'rgba(60,120,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(b[4], b[5], 26, 0, 7); c.fill(); }
 /** Un bâtiment, milieu de la façade en (0, 0). Rend false si l'image n'est pas là : le jeu garde alors son dessin. */
 export function batiment(c, id, t, e = {}) {
   const b = actif && BATS[id], im = b && image(id); if (!im) return false; const [w, h, px, py, fx, fy] = b; c.drawImage(im, -px, -py, w, h);

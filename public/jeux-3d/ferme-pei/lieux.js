@@ -1,5 +1,6 @@
 // Fèrm Péi : les lieux du village d'autrefois (église, mosquée, temple tamoul, boutique chinoise, vouve, fumoir, cultures vivrières).
 // Chaque fonction dessine à partir du point (0,0) = centre du bas du bâtiment.
+import * as BAP from './batiments-photo.js';
 const hz = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const ombre = (c, w) => { c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 4, w, 12, 0, 0, 7); c.fill(); };
@@ -8,6 +9,7 @@ const arche = (c, x, y, w, h, col) => { c.fillStyle = col; c.beginPath(); c.move
 // ------------------------------------------------------------------ l'église : nef, clocher carré, flèche et cloche
 export const EGLISE = { x: 800, y: 312, w: 190 };
 export function dessinerEglise(c, t, sonne) {
+  if (BAP.batiment(c, 'eglise', t)) return;
   ombre(c, 120);
   const mur = '#f1e8d2', ombr = '#d8cba8', toit = '#b2543a', pierre = '#a89a7a';
   // ailes basses
@@ -38,6 +40,7 @@ export function dessinerEglise(c, t, sonne) {
 // ------------------------------------------------------------------ la mosquée : salle de prière, dôme, croissant et un minaret
 export const MOSQUEE = { x: 2250, y: 312, w: 190 };
 export function dessinerMosquee(c, t, priere) {
+  if (BAP.batiment(c, 'mosquee', t)) return;
   ombre(c, 120);
   const blanc = '#f8f4ea', om = '#ddd6c2', vert = '#1f8a5a', or = '#e0b030';
   // minaret (à droite)
@@ -67,6 +70,7 @@ export function dessinerMosquee(c, t, priere) {
 // ------------------------------------------------------------------ le temple tamoul (kovil) : gopuram, mur à rayures, mât, lampes
 export const TEMPLE = { x: 3000, y: 312, w: 190 };
 export function dessinerTemple(c, t, fete) {
+  if (BAP.batiment(c, 'temple', t)) return;
   ombre(c, 120);
   // mur d'enceinte rouge et blanc
   for (let k = 0; k < 14; k++) { c.fillStyle = k % 2 ? '#f6f0e0' : '#c8402a'; c.fillRect(-100 + k * 14.3, -34, 14.3, 34); }
@@ -101,7 +105,12 @@ export function dessinerTemple(c, t, fete) {
 
 // ------------------------------------------------------------------ la boutique chinoise (boutik shinoi) et son tableau de prix
 export const BOUTIQUE = { x: 1500, y: 570 };
+function ardoise(c, prix, ouvert) {
+  c.fillStyle = '#3a2a1a'; c.fillRect(92, -62, 4, 62); c.fillStyle = '#2a3a30'; rr(c, 96, -66, 70, 52, 4); c.fill(); c.strokeStyle = '#c8a060'; c.lineWidth = 2.2; c.stroke();
+  c.fillStyle = '#f6f0d8'; c.font = '700 9.4px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; const L = [['Luil', prix.luil], ['Farine', prix.farine], ['Riz', prix.ris], ['Sik', prix.sik]]; L.forEach(([n, p], k) => { c.fillText(n + ' ' + p + ' ☆', 102, -56 + k * 11.5); });
+}
 export function dessinerBoutique(c, t, prix, ouvert) {
+  if (BAP.batiment(c, 'boutique', t)) { BAP.ecriteau(c, 'BOUTIK SHINOI', -6, 40, ouvert ? 'OUVERT' : 'FERMÉ', ouvert); c.save(); c.translate(-8, 62); ardoise(c, prix, ouvert); c.restore(); return; }
   ombre(c, 100);
   c.fillStyle = '#8a5a30'; c.fillRect(-84, -78, 168, 78); c.fillStyle = '#2e6a4a'; c.fillRect(-80, -74, 160, 70);
   c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; for (let k = 0; k < 14; k++) { c.beginPath(); c.moveTo(-80 + k * 11.5, -74); c.lineTo(-80 + k * 11.5, -4); c.stroke(); }
