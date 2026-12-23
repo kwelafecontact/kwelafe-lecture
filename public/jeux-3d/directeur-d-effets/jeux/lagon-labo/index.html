@@ -37,8 +37,8 @@
   #fiche .suivre { margin-top: 10px; width: 100%; }
   #cherche { width: 100%; font: inherit; font-size: 16px; color: var(--texte); background: #0a1620; border: 1px solid var(--trait); border-radius: 11px; padding: 10px 12px; min-height: 44px; margin: 4px 0 8px; }
   #filtre { width: 100%; margin-bottom: 8px; }
-  #liste { max-height: 330px; overflow: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--trait); border-radius: 11px; background: #0a1620; padding: 6px; }
-  #liste button { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 7px 10px; line-height: 1.25; } #liste button:last-child { margin: 0; } #liste small { display: block; color: var(--doux); font-size: 12.5px; }
+  #liste, #coraux { max-height: 330px; overflow: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--trait); border-radius: 11px; background: #0a1620; padding: 6px; }
+  #liste button, #coraux button { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 7px 10px; line-height: 1.25; } #coraux button { font-style: italic; min-height: 44px; } #liste button:last-child, #coraux button:last-child { margin: 0; } #liste small { display: block; color: var(--doux); font-size: 12.5px; }
   h3 { font-size: 15px; margin: 16px 0 6px; }
 </style>
 </head>
@@ -65,6 +65,8 @@
     <input id="cherche" type="search" placeholder="Nom, nom péi ou latin" aria-label="Chercher un poisson" autocomplete="off">
     <select id="filtre" aria-label="Famille"></select>
     <div id="liste"></div>
+    <h3>Reconnaître les coraux</h3>
+    <div id="coraux"></div>
     <h3>Régler</h3>
     <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5" max="22" step="0.25" value="10.5"><output id="vHeure"></output></div>
     <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="45" step="1" value="14"><output id="vVent"></output></div>
@@ -78,7 +80,7 @@
     </div>
     <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
     <div id="etat">Chargement du lagon…</div>
-    <p id="repere">Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Dans la vraie vie, on ne marche pas sur le corail et on ne touche rien.</p>
+    <p id="repere">Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Coraux : relevés du platier de La Saline (Naim et coll., 2013), fiches de la DEAL et du Parc marin. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Dans la vraie vie, on ne marche pas sur le corail et on ne touche rien.</p>
     <pre id="code"></pre>
   </div>
 </div>

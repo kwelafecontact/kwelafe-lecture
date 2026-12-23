@@ -1,4 +1,4 @@
-/* KwFX Basse-cour 1.0 (Kwélafé Production) : les bêtes de la kour réunionnaise, dont le mouvement est calculé, pas enregistré.
+/* KwFX Basse-cour 1.1 (Kwélafé Production) : les bêtes de la kour réunionnaise, dont le mouvement est calculé, pas enregistré.
  *
  * Le pas vient de la masse et de la hauteur de hanche (lois d'échelle de Bishop et al. 2018, 21 espèces d'oiseaux qui marchent) : longueur de foulée, durée,
  * part d'appui, montée du corps. Le pied posé ne glisse jamais, la patte est repliée par le calcul (trois os), la tête reste fixe dans le monde puis avance
@@ -31,7 +31,7 @@
   function patte(m) { return .2657 * Math.pow(m, .357); }
   /* Le pas d'un oiseau de masse m et de hanche h à la vitesse v. */
   function allure(a, v) {
-    var h = a.h || hanche(a.m), vn = Math.max(v, 1e-4) / Math.sqrt(G * h), lm = Math.log(a.m) / Math.LN10, S = h * ((-.2226 * lm + 1.4957) * vn + (-.1058 * lm + 1.2004)), D = S / Math.max(v, 1e-4), b = borne(.5278 * Math.pow(vn, -.3651), .42, .82), Tp = D / 2, w = Math.sqrt(G / h), e = a.ecart || .16 * h;
+    var h = a.h || hanche(a.m), vn = Math.max(v, 1e-4) / Math.sqrt(G * h), lm = Math.log(a.m) / Math.LN10, S = h * ((-.2226 * lm + 1.4957) * vn + (-.1058 * lm + 1.2004)), D = S / Math.max(v, 1e-4), b = borne(.5278 * Math.pow(vn, -.3651), .42, .74), Tp = D / 2, w = Math.sqrt(G / h), e = a.ecart || .16 * h;
     return { vitesse: v, relative: vn, foulee: S, duree: D, pasParSeconde: 2 / D, appui: b, montee: .056 * h * Math.pow(vn, .4764), force: .853 * vn + .8848,
       /* Balancement de côté : pendule inversé qui passe d'un pied à l'autre, sans aucun réglage. */
       balancier: e * (1 - 1 / Math.cosh(w * Math.min(Tp, 1.2) / 2)), marche: vn < .72 };
@@ -94,8 +94,8 @@
       h.uniforms.uRouge = s.u.rouge; if (ir) h.uniforms.uIr = { value: ir };
       h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\n' + (tr ? 'uniform float uRouge;\n' : '') + (ir ? 'uniform float uIr;\n' : ''));
       if (tr) h.fragmentShader = h.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, .62, .62), uRouge);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n #if NUM_DIR_LIGHTS > 0\n { float kd = max(0., dot(-normal, directionalLights[0].direction)); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1., .42, .34) * kd * ' + (tr * .3183).toFixed(4) + '; }\n #endif');
-      if (ir) h.fragmentShader = h.fragmentShader.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n { vec3 cD = diffuseColor.rgb; float lu = max(cD.r, max(cD.g, cD.b)), so = 1. - min(cD.r, min(cD.g, cD.b)) / max(lu, 1e-3); float kS = ' + (s.fiche.iriseClair ? 'smoothstep(.06, .30, so) * step(cD.r, max(cD.g, cD.b) * 1.05) * smoothstep(.75, .3, lu)' : 'smoothstep(.10, .02, lu)') + '; float cv = clamp(dot(normal, geometryViewDir), 0., 1.); float ph = 6.2832 * (1.55 * sqrt(1. - (1. - cv * cv) / 2.4)); vec3 ci = .5 + .5 * cos(vec3(ph + .3, ph + 2.2, ph + 4.3)); ci = mix(ci, vec3(.10, .75, .55), .45); reflectedLight.indirectSpecular += ci * uIr * kS * (.25 + .75 * pow(1. - cv, 2.)) * .022; \n #if NUM_DIR_LIGHTS > 0\n vec3 hv = normalize(directionalLights[0].direction + geometryViewDir); reflectedLight.directSpecular += directionalLights[0].color * ci * uIr * kS * pow(max(0., dot(normal, hv)), 18.) * .16;\n #endif\n }');
-    }; m.customProgramCacheKey = function () { return 'kwbc' + tr + '-' + ir + (s.fiche.iriseClair ? 'c' : ''); };
+      if (ir) h.fragmentShader = h.fragmentShader.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n { vec3 cD = diffuseColor.rgb; float lu = max(cD.r, max(cD.g, cD.b)), so = 1. - min(cD.r, min(cD.g, cD.b)) / max(lu, 1e-3); float kS = ' + (s.fiche.iriseClair ? 'smoothstep(.06, .30, so) * step(cD.r, max(cD.g, cD.b) * 1.05) * smoothstep(.75, .3, lu)' : 'smoothstep(.10, .02, lu)') + '; ' + (m.name === 'plumes' ? 'kS *= mix(.10, 1., step(20. / 32., vMapUv.x));' : '') + ' float cv = clamp(dot(normal, geometryViewDir), 0., 1.); float ph = 6.2832 * (1.55 * sqrt(1. - (1. - cv * cv) / 2.4)); vec3 ci = .5 + .5 * cos(vec3(ph + .3, ph + 2.2, ph + 4.3)); ci = mix(ci, vec3(.10, .75, .55), .45); reflectedLight.indirectSpecular += ci * uIr * kS * (.25 + .75 * pow(1. - cv, 2.)) * .022; \n #if NUM_DIR_LIGHTS > 0\n vec3 hv = normalize(directionalLights[0].direction + geometryViewDir); reflectedLight.directSpecular += directionalLights[0].color * ci * uIr * kS * pow(max(0., dot(normal, hv)), 18.) * .08;\n #endif\n }');
+    }; m.customProgramCacheKey = function () { return 'kwbc' + tr + '-' + ir + (s.fiche.iriseClair ? 'c' : '') + m.name; };
   }
 
   /* ================================================================ l'animal */
@@ -120,13 +120,13 @@
   }
   function preparer(s) {
     var a = s.ana, k = s.taille, i; s.L = []; for (i = 0; i < 4; i++) s.L.push(Math.hypot(a.cou[i + 1][0] - a.cou[i][0], a.cou[i + 1][1] - a.cou[i][1], a.cou[i + 1][2] - a.cou[i][2]) * k); s.Lcou = s.L.reduce(function (x, y) { return x + y; }, 0);
-    s.b0 = new T.Vector3().fromArray(a.bec).sub(v1.fromArray(a.cou[4])).multiplyScalar(k); s.pied = v1.fromArray(a.pied).clone().multiplyScalar(k); s.l1 = a.os[0] * k; s.l2 = a.os[1] * k; s.l3 = a.os[2] * k; s.piv = new T.Vector3().fromArray(a.hanche); s.piv.x = 0;
+    s.b0 = new T.Vector3().fromArray(a.bec).sub(v1.fromArray(a.cou[4])).multiplyScalar(k); s.pied = v1.fromArray(a.pied).clone().multiplyScalar(k); s.l1 = a.os[0] * k; s.l2 = a.os[1] * k; s.l3 = a.os[2] * k; s.orteil = a.doigts[2][1] * .5 * k; s.piv = new T.Vector3().fromArray(a.hanche); s.piv.x = 0; s.femur = Math.atan2(a.hanche[1] - a.genou[1], a.genou[2] - a.hanche[2]); s.evase = (a.genou[0] - a.hanche[0]) / Math.max(.01, a.genou[2] - a.hanche[2]);
     s.pas = ['G', 'D'].map(function (c, i) { var p = { c: c, sg: i ? -1 : 1, F: new T.Vector3(), a: new T.Vector3(), yaw: s.cap, yaw0: s.cap, vol: false, q: 0, dur: .3, al: a.tarse_inc * PI / 180, haut: 0 }; neutre(s, p, p.F); return p; });
     s.tete = new T.Vector3(); s.teteA = new T.Vector3(); s.teteQ = 1; s.hq = new T.Quaternion(); s.pts = a.cou.map(function () { return [0, 0, 0]; }); s.pend = [];
     [['crete', .92, 14], ['barbillon_G', .06, 3.2], ['barbillon_D', .06, 3.2], ['trompe', .30, 6], ['trompe2', .05, 3]].forEach(function (d) { var b = s.os[d[0]], L = a.chair[d[0]] || a.chair[d[0].replace('_D', '_G')]; if (!b || !L) return; s.pend.push({ b: b, n: d[0], raide: d[1], am: d[2], L: L * k, dir: null, p: new T.Vector3(), pp: null }); });
   }
   /* Avance du pied sur la hanche : à l'arrêt le pied est sous le centre de masse ; en marche, la patte tendue doit couvrir tout l'appui, devant comme derrière. */
-  function recul_(s) { var c0 = s.pied.z - s.piv.z * s.taille, k = s.mk || 0; if (k < .01 || !s.al) return c0; var L = (s.l1 + s.l2 + s.l3) * .955, H = s.h * .955 - s.pied.y, r = Math.sqrt(Math.max(0, L * L - H * H)) - s.al.appui * s.al.foulee / 2; return mel(c0, borne(r, -.05 * s.h, c0), k); }
+  function recul_(s) { var c0 = s.pied.z - s.piv.z * s.taille, k = s.mk || 0; if (k < .01 || !s.al) return c0; var L = (s.l2 + s.l3) * .97, H = s.h * .955 - s.pied.y - s.l1 * .81, ar = Math.sqrt(Math.max(0, L * L - H * H)) - s.l1 * .58 + s.orteil * .5, r = s.al.appui * s.al.foulee / 2 - ar; return mel(c0, borne(r, -.05 * s.h, c0 + .08 * s.h), k); }
   /* Place neutre d'un pied sous la hanche, l'écart entre les pieds se resserre quand l'oiseau avance. */
   function neutre(s, p, o) { var vn = s.v / Math.sqrt(G * s.h), e = p.sg * s.pied.x * (1 - .52 * lisse(.03, .35, vn)), z = s.piv.z * s.taille + recul_(s), c = Math.cos(s.cap), n = Math.sin(s.cap); o.set(s.p.x + c * e + n * z, 0, s.p.z - n * e + c * z); o.y = s.etage != null ? s.etage : s.monde.sol(o.x, o.z); return o; }
 
@@ -192,10 +192,18 @@
   function marcherSurPlace(s) { s.v = 0; }
 
   /* ================================================================ la pose : corps, pattes, cou, tête, chair */
+  /* L'aile s'ouvre par le geste « ouvrir », calculé image par image pour ne jamais traverser le corps : une aile entrouverte est un moment de ce geste,
+     pas un mélange entre l'aile rangée et le battement (ce mélange passait par le milieu du corps). Le battement ne commence qu'une fois l'aile tendue. */
+  Animal.prototype.voilure = function (dt) {
+    var s = this, W = s.ailes, ou = s.action('ouvrir'), ab, plein = W.but >= .9, o, b; s.roue = vers(s.roue, s.roueBut, .28, dt); W.o = W.o || 0; W.b = W.b || 0; if (!ou) { s.melanger({ repos: 1 }); return; }
+    o = plein || W.b > .15 ? 1 : W.but > 0 ? Math.pow(W.but, .6) * (1 + (W.f > 1 ? .28 * Math.sin(2 * PI * W.f * s.t) : 0)) : 0; W.o = vers(W.o, borne(o, 0, 1), plein ? .05 : W.but > 0 ? .04 : .09, dt); if (plein && W.o > .985) W.o = 1; if (o === 0 && W.o < .004) W.o = 0;
+    b = plein ? lisse(.80, .99, W.o) : 0; W.b = vers(W.b, b, .05, dt); if (W.b < .003 && !b) W.b = 0; W.w = W.b;
+    ab = s.action('battement'); if (ab) ab.timeScale = W.f || 4; ou.timeScale = 0; ou.time = borne(W.o, 0, .9995) * ou.getClip().duration; b = W.b * (1 - s.roue); s.melanger({ ouvrir: Math.max(.0001, (1 - b) * (1 - s.roue)), battement: b, roue: (1 - b) * s.roue });
+  };
   Animal.prototype.pose = function (dt) {
     var s = this, a = s.ana, M = s.monde, k = s.taille, g = s.al || allure({ m: a.m, h: s.h }, .02), i; if (s.px && s.px < 26) { s.sau = (s.sau || 0) + 1; if (s.sau % 2) { s.resteP = dt; return; } dt += s.resteP || 0; s.resteP = 0; }
     // ailes et queue : gestes faits dans Blender, à la cadence calculée
-    var W = s.ailes; W.w = vers(W.w, W.but, W.but ? .05 : .09, dt); s.roue = vers(s.roue, s.roueBut, .28, dt); var ab = s.action('battement'); if (ab) ab.timeScale = W.f || 4; s.melanger({ repos: Math.max(.0001, (1 - W.w) * (1 - s.roue)), battement: W.w, roue: (1 - W.w) * s.roue }); s.mixer.update(dt); s.u.rouge.value = s.roue;
+    s.voilure(dt); s.mixer.update(dt); s.u.rouge.value = s.roue;
     // corps
     s.acc = vers(s.acc, s.accBut, .16, dt); s.tang = vers(s.tang, s.tangBut, s.demiT || .07, dt); s.choc = vers(s.choc || 0, 0, .06, dt);
     var m = s.enMarche && !s.vol ? 1 : 0; s.mk = vers(s.mk || 0, m, .08, dt); var c = 2 * PI * (s.ph - g.appui / 2), cote = g.balancier * Math.cos(c) * s.mk, mon = g.montee / 2 * Math.cos(2 * c) * (g.marche ? 1 : -1) * s.mk, bas = a.ventre * k * .96 * s.acc + s.h * (.035 * s.mk + .10 * s.choc), pal = s.fiche.palmipede ? 1 : 0, roul = -Math.atan2(cote, s.h) * (pal ? 1.5 : .75) + (s.roulB || 0), lac = (pal ? .17 : .06) * Math.sin(c) * s.mk * lisse(0, .25, g.relative);
@@ -208,13 +216,21 @@
   /* Tourne un os autour des axes du modèle au repos (x, y, z), sans dépendre de l'orientation de l'os. */
   Animal.prototype.enRepere = function (n, x, y, z) { var s = this, r = s.rep[n], b = s.os[n]; if (!b) return; q1.setFromEuler(new T.Euler(x, y, z, 'YXZ')); b.quaternion.copy(r.pw).invert().multiply(q1).multiply(r.pw).multiply(r.q); };
   Animal.prototype.pattes = function (dt) {
-    var s = this, l1 = s.l1, l2 = s.l2, l3 = s.l3, H = new T.Vector3(), F = new T.Vector3(), A = new T.Vector3(), K = new T.Vector3(), d = new T.Vector3(), e = new T.Vector3(), po = new T.Vector3(), rp = s.pied.y, mx = (l1 + l2) * .985, mn = Math.abs(l1 - l2) * 1.06; s.mes.patte = 0; s.manque = 0;
+    var s = this, g = s.al || { appui: .7, foulee: s.h }, l1 = s.l1, l2 = s.l2, l3 = s.l3, H = new T.Vector3(), F = new T.Vector3(), A = new T.Vector3(), K = new T.Vector3(), d = new T.Vector3(), e = new T.Vector3(), po = new T.Vector3(), rp = s.pied.y, mx = (l1 + l2) * .985, mn = Math.abs(l1 - l2) * 1.06; s.mes.patte = 0; s.manque = 0;
     s.pas.forEach(function (p) {
-      var cu = s.os['cuisse_' + p.c], ja = s.os['jambe_' + p.c], ta = s.os['tarse_' + p.c], d1 = s.os['d1_' + p.c]; pos(cu, H); F.copy(p.F); F.y += rp + p.haut; d.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); var av = (F.x - H.x) * d.x + (F.z - H.z) * d.z, al = (s.ana.tarse_inc + 57.3 * 1.05 * Math.atan((av - (s.pied.z - s.piv.z * s.taille)) / s.h)) * PI / 180; al = mel(al, 1.42, lisse(.15, .95, s.acc)); if (p.vol) al += (p.tuck ? .9 * p.tuck : .95 * Math.sin(PI * Math.min(1, p.q)) * (p.pas ? 1 : .5)); if (p.pli) al += p.pli;
-      p.al = vers(p.al, borne(al, -.5, 1.62), .018, dt); al = p.al; var n, D, w, best = null, sc; for (n = 0; n < 45; n++) { w = al + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .06; if (w < -.75 || w > 1.66) continue; e.copy(F).addScaledVector(d, -l3 * Math.sin(w)); e.y += l3 * Math.cos(w); D = e.distanceTo(H); sc = Math.max(0, D - mx, mn - D); if (!best || sc < best.s - 1e-6) best = { s: sc, w: w }; if (sc <= 0) break; } al = best.w; p.tendu = best.s; A.copy(F).addScaledVector(d, -l3 * Math.sin(al)); A.y += l3 * Math.cos(al); if (!p.vol && best.s > 0 && A.distanceTo(H) > mx) { D = A.distanceTo(H); s.manque = Math.max(s.manque, best.s * D / Math.max(.02, H.y - A.y)); }
-      D = borne(A.distanceTo(H), mn, l1 + l2 - 1e-5); e.subVectors(A, H).normalize(); po.copy(d); po.x += Math.cos(s.cap) * p.sg * .16; po.z -= Math.sin(s.cap) * p.sg * .16; po.addScaledVector(e, -po.dot(e)).normalize(); var ca = borne((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1); K.copy(H).addScaledVector(e, l1 * ca).addScaledVector(po, l1 * Math.sqrt(1 - ca * ca));
+      var cu = s.os['cuisse_' + p.c], ja = s.os['jambe_' + p.c], ta = s.os['tarse_' + p.c], d1 = s.os['d1_' + p.c]; pos(cu, H); F.copy(p.F); F.y += rp + p.haut; d.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); var av = (F.x - H.x) * d.x + (F.z - H.z) * d.z, a0 = s.pied.z - s.piv.z * s.taille, fe;
+      /* La cuisse d'un oiseau reste presque couchée et ne tourne que d'une trentaine de degrés : caille, fémur à 31° sous l'horizontale quand le pied se pose, 53° quand il part, 59° au plus (Stoessel et Fischer 2012). Le pas vient surtout du genou. */
+      fe = mel(s.femur + .20 * borne((a0 - av) / (.45 * s.h), -1, 1), .73 + .20 * borne((recul_(s) - av) / Math.max(.12 * s.h, g.appui * g.foulee / 2), -1, 1.4), s.mk || 0); if (p.tuck) fe = mel(fe, .12, p.tuck);
+      p.fe = p.fe == null ? fe : vers(p.fe, fe, .02, dt); var n, D, w, best = null, sc, Mx = (l2 + l3) * .985, Mn = Math.max(Math.abs(l2 - l3) * 1.06, Math.sqrt(l2 * l2 + l3 * l3 - 2 * l2 * l3 * Math.cos(.42))), F0, ro, or = s.orteil;
+      function essayer(lim) { best = null; for (n = 0; n < 61; n++) { w = p.fe + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .045; if (Math.abs(w - p.fe) > lim || w < -.62 || w > 1.53) continue; po.copy(d).multiplyScalar(Math.cos(w)); po.y -= Math.sin(w); po.x += Math.cos(s.cap) * p.sg * s.evase; po.z -= Math.sin(s.cap) * p.sg * s.evase; po.normalize(); e.copy(H).addScaledVector(po, l1); D = e.distanceTo(F); sc = Math.max(0, D - Mx, Mn - D); if (!best || sc < best.s - 1e-6) { best = { s: sc, w: w, d: D }; K.copy(e); } if (sc <= 0) break; } }
+      /* Fin d'appui : quand la patte est tendue vers l'arrière, le pied se déroule sur les doigts ; leur bout, lui, ne bouge pas. */
+      function rouler(r) { F.copy(F0).addScaledVector(d, or * (1 - Math.cos(r))); F.y += or * Math.sin(r); }
+      F0 = F.clone(); if (p.vol) { p.ro = vers(p.ro || 0, 0, .05, dt); rouler(p.ro); essayer(.32); } else { essayer(.16); ro = 0; if (best.s > 0 && best.d > Mx && av < a0) { for (ro = .06; ro < 1.3; ro += .06) { rouler(ro); essayer(.16); if (best.s <= 0) break; } } p.ro = ro; }
+      if (best.s > 0) essayer(9);
+      p.tendu = best.d > Mx ? best.s : 0; if (!p.vol && p.tendu > 0) s.manque = Math.max(s.manque, best.s * best.d / Math.max(.02, K.y - F.y));
+      D = borne(best.d, Math.abs(l2 - l3) * 1.001, l2 + l3 - 1e-5); e.subVectors(F, K).normalize(); po.copy(d).negate(); po.addScaledVector(e, -po.dot(e)).normalize(); var ca = borne((l2 * l2 + D * D - l3 * l3) / (2 * l2 * D), -1, 1); A.copy(K).addScaledVector(e, l2 * ca).addScaledVector(po, l2 * Math.sqrt(1 - ca * ca)); p.fw = best.w;
       viser(cu, ja, K); viser(ja, ta, A); viser(ta, d1, F); var er = pos(d1, v1).distanceTo(F); s.mes.patte = Math.max(s.mes.patte, er); if (!p.vol) { if (p.x0 && p.x0.distanceTo(p.F) < 1e-6) s.mes.glisse = Math.max(s.mes.glisse * .98, er); p.x0 = (p.x0 || new T.Vector3()).copy(p.F); }
-      if (s.niveau === 'loin') return; var cr = p.vol ? (p.tuck ? .9 * p.tuck : .85 * Math.sin(PI * Math.min(1, p.q))) : s.etage != null ? .35 : 0, mi = p.vol ? .35 * Math.sin(PI * Math.min(1, p.q)) : 0;
+      if (s.niveau === 'loin') return; var cr = p.vol ? (p.tuck ? .9 * p.tuck : .85 * Math.sin(PI * Math.min(1, p.q))) : s.etage != null ? .35 : 0, mi = (p.vol ? .35 * Math.sin(PI * Math.min(1, p.q)) : 0) + (p.ro || 0);
       for (n = 1; n < 5; n++) { var b = s.os['d' + n + '_' + p.c], b2 = s.os['d' + n + 'b_' + p.c]; if (!b) continue; q1.setFromAxisAngle(HAUT, p.yaw); q2.setFromAxisAngle(UX, (n === 1 ? -1 : 1) * cr * .55 + mi); orienter(b, q1.multiply(q2).multiply(s.rep['d' + n + '_' + p.c].w)); if (b2) { b2.quaternion.copy(s.rep['d' + n + 'b_' + p.c].q); if (cr > .02) { q1.setFromAxisAngle(HAUT, p.yaw); q2.setFromAxisAngle(UX, (n === 1 ? -1 : 1) * cr * 1.15 + mi); orienter(b2, q1.multiply(q2).multiply(s.rep['d' + n + 'b_' + p.c].w)); } } }
     });
   };
@@ -394,10 +410,10 @@
   }
   function creer(mod, o) { if (!mod || !mod.ana) throw new Error('cotes du squelette absentes : charger anatomie.js'); T = T || o.THREE; o.numero = o.numero || o.monde.animaux.length + 1; var a = new Animal(mod, o); o.monde.ajouter(a); if (o.leader) { o.leader.petits = (o.leader.petits || 0) + 1; } a.maj(1 / 60); return a; }
 
-  var API = { version: '1.0', allure: allure, vitesse: vitesse, hanche: hanche, patte: patte, tenue: tenue, battement: battement, pendule: pendule, plier: plier, pencher: pencher, visee: visee, suite: suite, place: place, inscrire: inscrire, fiche: fiche, liste: function () { return FICHES.slice(); }, valider: valider, anatomie: function (d) { if (d) Object.assign(ANA, d); return ANA; }, charger: charger, creer: creer, monde: monde, comportements: function () { return Object.keys(COMP); }, actif: !(global.location && /[?&]bassecour=0/.test(global.location.search)) };
+  var API = { version: '1.1', allure: allure, vitesse: vitesse, hanche: hanche, patte: patte, tenue: tenue, battement: battement, pendule: pendule, plier: plier, pencher: pencher, visee: visee, suite: suite, place: place, inscrire: inscrire, fiche: fiche, liste: function () { return FICHES.slice(); }, valider: valider, anatomie: function (d) { if (d) Object.assign(ANA, d); return ANA; }, charger: charger, creer: creer, monde: monde, comportements: function () { return Object.keys(COMP); }, actif: !(global.location && /[?&]bassecour=0/.test(global.location.search)) };
   global.KwFX_BASSE_COUR = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
   /* Ce qu'il faut retenir, inscrit dans la mémoire d'iakwfx. */
-  var SAVOIR = { sujet: 'basse-cour', module: 'KwFX_BASSE_COUR', moduleNom: 'kwelafe-fx-basse-cour.js', version: '1.0', date: '2026-12-23',
+  var SAVOIR = { sujet: 'basse-cour', module: 'KwFX_BASSE_COUR', moduleNom: 'kwelafe-fx-basse-cour.js', version: '1.1', date: '2026-12-23',
     resume: 'Les bêtes de la kour réunionnaise (poule, coq, poussin, kanar de Barbarie, zwa, dindon, pintade, pigeon, lapin) faites dans Blender à leur taille, dont le pas, la tête, le bec et la chair sont calculés.', regles: [
     'La foulée, la durée du pas, la part d\'appui et la montée du corps viennent de la masse et de la hauteur de hanche (Bishop et al. 2018) ; tester le pas sous Node avant de regarder l\'image.',
     'Une vitesse se choisit en vitesse relative (v divisé par la racine de g fois h), jamais au goût : c\'est elle qui se compare d\'une bête à l\'autre.',

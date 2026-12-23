@@ -16,7 +16,7 @@ Labo : `jeux/lagon-labo/` (outil, pas un jeu : ni score, ni récompense, ni minu
 | La barrière | La houle casse, corail de feu, oursins crayons, nasons |
 | Le grand abri | Soldats, apogons, hachettes et ptérois à l'ombre le jour, dehors la nuit |
 
-166 poissons, 17 formes de corail, 23 habitants du fond, 5 algues et herbes, veloutiers et filaos sur la plage. Tout est modelé dans Blender (`outils/lagon-blender/`, `.blend` gardés). Les photos ont été regardées et jamais copiées, ni comme image ni comme texture ; elles sont créditées dans `jeux/lagon-labo/references.json`.
+166 poissons, 30 formes de corail (28 espèces ou genres), 23 habitants du fond, 5 algues et herbes, veloutiers et filaos sur la plage. Tout est modelé dans Blender (`outils/lagon-blender/`, `.blend` gardés). Les photos ont été regardées et jamais copiées, ni comme image ni comme texture ; elles sont créditées dans `jeux/lagon-labo/references.json`.
 
 ## Quels poissons, et pourquoi pas les autres
 
@@ -82,9 +82,28 @@ Règle apprise : contrôler que les faces regardent vers le dehors avant de calc
 
 Triangles dessinés par image, toutes passes comprises, dans la scène la plus lourde (le jardin) : 1,3 million en légère, 1,8 en moyenne, 3,2 en belle ; 105 à 146 appels de dessin. 546, 784 ou 968 poissons selon la qualité. Chaque planche de poisson est ouverte en 256 pixels ; la grande (1024) seulement pour les quatre à quatorze espèces les plus proches. Aucune cadence n'a été mesurée sur un iPhone ou un iPad.
 
+## Inventaire des coraux (23 décembre 2026)
+
+Environ 150 espèces de coraux durs sont recensées dans l'île (Faure 1982 ; Bigot et coll. 2014 ; liste de la Réserve marine), pentes du large comprises. L'étude du platier de La Saline (Naim, Tourrand, Faure et coll., 2013) compte 74 espèces dans les années 1970 et 71 en 2009. Le labo montre les formes qui font le paysage, pas toutes les espèces.
+
+| État | Coraux |
+| --- | --- |
+| Déjà là | *Acropora muricata*, *digitifera*, *humilis*, *hyacinthus* ; *Pocillopora verrucosa*, *damicornis* ; *Porites lutea*, *lobata*, *rus*, micro-atolls ; *Platygyra daedalea*, *Favites*, *Galaxea fascicularis*, *Millepora platyphylla* |
+| Corrigé | Les lames de rose s'appellent *Montipora aequituberculata* et se font rares ; elles tenaient la place de *Montipora circumvallata* |
+| Modelé mais jamais posé, corrigé | *Fungia fungites* |
+| Ajouté | *Montipora circumvallata*, *Pavona divaricata*, *Pavona decussata*, *Pavona varians*, *Acropora tenuis*, *Acropora abrotanoides*, *Porites nigrescens*, *Psammocora contigua*, *Leptoria phrygia*, *Goniastrea retiformis*, *Cyphastrea*, *Millepora exaesa*, *Sinularia* (corail mou) |
+| Relevés sur le platier, pas modelés | *Acropora austera*, *cytherea*, *robusta*, *gemmifera*, *hemprichii*, *Pavona frondifera*, *cactus*, *venosa*, *Goniastrea pectinata*, *Montipora edwardsi*, *Millepora tenera*, *Favia* (*Dipsastraea*) : formes proches de celles qui sont là |
+| Dans l'île, place dans le lagon non trouvée | *Goniopora*, *Astreopora*, *Hydnophora*, *Echinopora*, *Turbinaria*, *Lobophyllia*, *Tubastraea*, *Sarcophyton*, *Lobophytum*, gorgones, corail noir |
+| Disparu du platier de La Saline en 2009 | *Stylophora* : pas ajouté, exprès |
+
+Parts de chacun : au plus près des relevés (*Montipora circumvallata* 58 % et *Porites rus* 19 % du corail vivant à Planch'Alizés, *Acropora muricata* 52 % au Toboggan, 1993-2002), sans les reproduire. Repères : tailles, couleurs. *Pavona divaricata*, *Montipora circumvallata* et *Goniastrea retiformis* sont modelés d'après une seule photo libre, prise ailleurs. Liste rouge (UICN France, 2020) : *Acropora abrotanoides* et *hyacinthus* en danger ; *A. muricata*, *A. tenuis* et *Pavona decussata* quasi menacés.
+
+Après `coraux.py`, `lointain.cjs` et `ranger.cjs` réécrivent aussi les autres modèles : remettre ceux qu'on n'a pas refaits (`git checkout`).
+
 ## Sources
 
 - Présence : INPN, ZNIEFF 04M000059, 04M000061, 04M000060, 04M000058 ; Letourneur et coll., *Cybium*, 2004 ; Liste rouge des poissons de La Réunion, 2022 ; iNaturalist.
+- Coraux : Naim, Tourrand, Faure et coll., *Atoll Research Bulletin* 596, 2013 ; Parc marin, cartographie des récifs (Office de l'eau, étude 1091) ; fiches habitats de la DEAL ; liste de la Réserve naturelle marine ; UICN France, Liste rouge des coraux, 2020 ; iNaturalist (photos regardées).
 - Milieu : Bouchon, 1978 (lumière) ; fiches ZNIEFF (profondeurs, herbier) ; CRPMEM de La Réunion ; Réserve naturelle marine.
 - Nage : Korsmeyer, Steffensen et Herskin, 2002, https://doi.org/10.1242/jeb.205.9.1253 ; Walker et Westneat, 2002, https://doi.org/10.1093/icb/42.5.1032 ; Domenici et Blake, 1997, https://doi.org/10.1242/jeb.200.8.1165 ; Tytell et Lauder, 2004, https://doi.org/10.1242/jeb.00968 ; Bainbridge, 1958 ; Videler et Hess, 1984 (forme de l'onde, citée d'après des articles plus récents, article d'origine non rouvert).
 

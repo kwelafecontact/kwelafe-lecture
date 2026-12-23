@@ -75,3 +75,24 @@ Les effets 2D `fx.eauClaire` et `fx.alevins` ne changent pas : ils restent pour 
 ## Version 1.1 (23 décembre 2026) : l'eau d'un autre module
 
 Sans ces options, rien ne change. `terrain: { sol(x, z), fond(x, z) }` pose l'eau du lagon sur le relief d'un autre module, qui dessine lui-même son décor avec `A.baigner(matiere, options)` (lumière filtrée, caustiques, voile). `passe(nom, debut, sousLeau)` prévient ce module des dessins préparatoires (« ciel », « fond ») pour qu'il mette ses objets à l'abri. `miroir` (1 par défaut) règle la force du reflet du ciel. `KwFX_EAU_VIVE.GLSL` donne les fonctions de l'eau aux shaders du module. Premier usage : `KwFX_LAGON` (`documentation/KWFX-LAGON.md`).
+
+## Étangs du littoral et embouchures (23 décembre 2026)
+
+Demande de KWélafé : compléter « Eau claire » par les étangs de la côte et les embouchures, sans créer de nouveau labo. Module `kwelafe-fx-embouchure.js` (`KwFX_EMBOUCHURE` 1.0, option `embouchure` du Cœur, demande `eau-vive`), page `jeux/kwfx-eau-labo/etang.html` (`etang.js`, `window.KwEtangLabo`, `?pause=1`, `?sc=ferme|pluie|ouvre|vide|maree|houle`, `?qualite=0|1|2`, `?chaine=0`), onglet « Étangs et embouchures » du Directeur (section `#etang`, cadre `etangCadre` gelé hors écran, `KwDirecteurEtang`).
+
+**Ce qui est calculé.** Le courant de `KwFX_EAU_VIVE` (Saint-Venant) sur 130 m par 160, maille de 1,25 m : l'étang d'un côté, le cordon au milieu, la mer de l'autre. Les galets partent quand le frottement de l'eau dépasse ce qui les retient (Shields) ; le bord trop raide s'écroule, et c'est cela qui élargit la brèche. Le niveau de l'étang baisse selon ce qui sort. La teneur en sel suit le courant. L'eau s'équilibre en quelques secondes et le cordon en heures : l'érosion et le niveau avancent donc jusqu'à 400 fois plus vite que le courant (au-delà, la marée irait plus vite que l'eau et le calcul déraille).
+
+**Face à ce qui est écrit de l'étang de Saint-Paul** (étude Sogreah pour la DEAL, 2010). Le calcul est réglé sur ces valeurs, ce n'est donc pas un contrôle à l'aveugle :
+
+| | Écrit | Calculé (étang à 1,65 m, 12 m³/s) |
+|---|---|---|
+| Niveau après une dizaine d'heures | environ 0,5 m, souvent 0,3 à 0,4 | 0,49 m à 10 h 30, 0,34 m à 15 h |
+| Largeur de la brèche | 50 m, puis environ 100 m | 53 m à 6 h, 64 m à la fin |
+| Seuils d'ouverture | 1,55 m (commune), 1,70 m (État) | repris tels quels |
+| Crête du cordon | 3,5 à 4,5 m | 3,3 à 4,5 m |
+
+La brèche calculée ne s'élargit donc pas autant que la vraie. **Repères, sans source** : surface noyée selon le niveau (0,7 à 3 km²), taille des galets, amplitude de la marée, vitesse à laquelle la houle referme, débits. L'eau douce et l'eau salée se mélangent sur toute la hauteur : le coin d'eau salée qui glisse au fond n'est pas montré. Le lieu est inventé ; la pelle n'est pas dessinée. Les plantes, les galets et les kaz viennent des modèles Blender d'autres labos (`jeux/bestiaire-reunion/modeles/decor/etang.glb`, `plage.glb`, `eau.glb`, `kaz-bois.glb` : ne pas les déplacer).
+
+Sécurité, écrite dans la page : on ne s'approche jamais d'un cordon qui s'ouvre, on ne se baigne pas dans une embouchure.
+
+Tests : `tests/kwfx-embouchure.test.cjs` (calcul), `tests/kwfx-etang-labo-browser.cjs` (page, paysage et portrait), `tests/directeur-eau-vive-browser.py`.
