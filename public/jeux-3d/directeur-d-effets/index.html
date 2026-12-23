@@ -1354,6 +1354,13 @@ KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements 
   </script>
 </section>
 
+<section class="band" id="lagonMayotte">
+  <h2>Mayotte : dans la peau d’un poisson</h2>
+  <p class="sous">Le même module <code>KwFX_LAGON</code>, avec <code>lieu: 'mayotte'</code> : l’herbier aux tortues, le jardin de corail, les anémones et leurs poissons-clowns, puis le tombant et ses bancs. On choisit son poisson parmi 206, on nage en glissant le doigt, et chaque espèce croisée se présente. Le carnet range aussi toutes les espèces marines relevées à Mayotte.</p>
+  <iframe id="lagonMayotteCadre" data-src="jeux/lagon-mayotte/index.html" title="Le lagon de Mayotte, dans la peau d’un poisson" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06283d"></iframe>
+  <p class="sous"><a href="jeux/lagon-mayotte/index.html">Ouvrir en plein écran</a> · <a href="documentation/LAGON-MAYOTTE.md">Sources et limites</a></p>
+</section>
+
 <section class="band" id="eauVive">
   <h2>Eau claire et alevins : la rivière, le lagon et les bichiques</h2>
   <p class="sous">Le module <code>KwFX_EAU_VIVE</code> calcule un bassin de rivière avec sa petite cascade et un coin de lagon : le courant qui contourne les blocs, la lumière qui baisse avec la profondeur, les caustiques, l’eau qui brunit en crue. Les bichiques arrivent de la mer, remontent par les bords et grimpent la cascade à la vitesse mesurée à La Réunion. Au lagon, les demoiselles rentrent dans leur corail au moindre danger. Les lieux sont inventés ; la turbidité et les vitesses de nage sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14129,7 +14136,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre', 'sousboisCadre'], T = {};
+  var ids = ['lagonMayotteCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre', 'sousboisCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

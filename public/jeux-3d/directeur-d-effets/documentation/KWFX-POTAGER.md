@@ -87,6 +87,26 @@ Adresses : `?plante=tomate&jour=60`, `?vue=terre`, `?qualite=bas|moyen|haut|cine
 
 Les organes sont modelés dans Blender 5.3 d'après des photos d'iNaturalist regardées une à une (1067 dans `references.json`, dont 317 prises à La Réunion). Aucune photo n'est copiée, ni comme image ni comme texture. Pour la pipangaille, la calebasse, le pois du Cap, la citrouille, le lalo, le chou de Chine et l'oignon, le patole et le gingembre, aucune photo de l'île n'a été trouvée : les modèles viennent de photos d'ailleurs. Les photos rangées sous « chou de Chine » montrent des choux voisins ; ses côtes blanches viennent des descriptions.
 
+## Contacts : rien ne se traverse (version 1.5, 23 décembre 2026)
+
+Demande de KWélafé : les feuilles, les fruits, les tiges et la terre ne se traversent plus.
+
+`KwFX_POTAGER.demeler(liste, forme, sol)` prépare un démêleur (`KwFX_CONTACTS.demeleur`, module à charger avant). Chaque organe reste tenu par son attache. S'il en croise un autre, il tourne un peu autour d'elle, du plus petit angle qui le libère ; un fruit peut aussi pendre un peu plus loin, au plus près de sa place, et son pédoncule s'allonge d'autant. Le réglage trouvé est gardé toute la vie de l'organe (`pied.ecarts`). Aucune feuille ni aucun fruit n'est retiré. Une feuille tombée s'aplatit et suit la terre du labo. L'œil n'entre ni dans une tige, ni dans un fruit, ni dans la terre (`R.oeil`).
+
+Dans un jeu : `R.maj` s'en occupe, 6 millisecondes par image au plus ; après un saut dans le temps, `R.demeler(350, true)` évite de voir les feuilles bouger ; `R.sol = (x, z) => hauteur` donne la terre. `?contacts=0` coupe.
+
+Mesure indépendante, sur les vrais organes, à quatre âges pour chacune des 74 plantes (`node tests/contacts-potager.cjs - avant`, puis `apres`) :
+
+| | Avant | Après |
+|---|---|---|
+| Feuilles qui en croisent une autre, une tige ou un tuteur (sur 214 077) | 66 617 (31 %) | 10 166 (4,7 %) |
+| Fruits dans un autre fruit | 2 008 | 3 |
+| Feuilles dans un fruit | 4 552 | 65 |
+| Fruits dans une tige | 4 225 | 435 |
+| Organes enfoncés dans la terre | 1 128 | 32 |
+
+Limites : le cambare, la hoffe, le longani et le carambole gardent beaucoup de feuilles qui se croisent, leur feuillage est trop serré pour tout écarter (le calcul s'arrête au bout de neuf secondes de travail) ; au vent, une feuille peut en frôler une autre ; des racines qui partent du même point se touchent, c'est voulu ; quelques gousses du voème touchent encore la terre ; les poules ne sont pas concernées, elles restent près de la kaz. Mesuré sous Node et dans Chromium seulement.
+
 ## Preuves
 
 Dans chaque fiche, une mesure porte un lien vers sa source ou la mention « à valider ». La valeur utilisée par le labo est écrite à côté quand elle diffère.
@@ -107,7 +127,7 @@ Sources de La Réunion : *Les légumes oubliés de l'île de La Réunion* (Chamb
 
 ## Tests
 
-`node --test tests/kwfx-potager.test.cjs` (19), `tests/potager-labo-browser.cjs` (74 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
+`node --test tests/kwfx-potager.test.cjs` (21), `tests/potager-labo-browser.cjs` (74 plantes, toutes les vues, paysage et portrait, puis contrôle d'interface en quatre formats), `tests/directeur-potager-browser.py`.
 
 ## Dans un jeu 2D : des images tirées des modèles
 `outils/plantes-jeux/` photographie les plantes du labo et les pièces de la réserve sur fond transparent : huit âges par plante et une image de la récolte. `plantes.cjs` dit quoi et sous quel angle, `studio.html` prend les photos, `photographier.cjs <dossier>` écrit les WebP et donne la hauteur du sol dans chaque image. Premier jeu servi : « Mon potager péi » (`kwelafe-lecture`, `lib/jeux/commun/potager-photos.ts`). `fane.py` modèle la fane de carotte, absente des labos. La réserve gagne la fraise.

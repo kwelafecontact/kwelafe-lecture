@@ -1,5 +1,5 @@
 /*!
- * KwFX Contacts v1.0 : ce qui se touche ne se traverse pas (23 décembre 2026)
+ * KwFX Contacts v1.1 : ce qui se touche ne se traverse pas (23 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Demande de KWélafé : un chat ne met pas la tête dans un tronc, ses pattes ne s'enfoncent pas dans le sol, on ne traverse pas un caillou,
@@ -14,6 +14,7 @@
  *   C.asseoir(h, x, z, r)         // la hauteur où poser un tronc de rayon r pour que rien ne flotte, même sur une pente
  *   C.volumes(THREE, animal)      // les boules qui remplissent un modèle à os, relevées sur ses vrais sommets, attachées à ses os
  *   C.degager(S, h, camera, cible, proche)   // l'œil ne traverse ni le sol ni la matière
+ *   C.demeleur({ sol })          // les feuilles, fleurs et fruits d'une plante calculée ne se traversent plus, ni les tiges, ni les gaulettes, ni la terre (KwFX_POTAGER)
  *   C.foulage({ THREE })          // uniformes et morceau de shader : l'herbe et les feuilles mortes s'écartent sous les pas, le feuillage frémit
  *
  * Les solides sont les triangles que la carte graphique dessine, rangés dans une grille : pas de cylindre approché, donc pas d'écart entre ce
@@ -23,7 +24,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_CONTACTS) return;
-  var VERSION = '1.0', PI = Math.PI, SOUPLE = /feuille|petale|herbe|aile|etamine|baie|fleur|mousse|palme|herbier|epi\b|algue|fruit|argent|mangue|seve|lampe|halo/i;
+  var VERSION = '1.1', PI = Math.PI, SOUPLE = /feuille|petale|herbe|aile|etamine|baie|fleur|mousse|palme|herbier|epi\b|algue|fruit|argent|mangue|seve|lampe|halo/i;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   /* ------------------------------------------------------------ les triangles d'un objet, en mètres dans le monde */
@@ -191,6 +192,57 @@
     }
     if (o.oter !== false) for (i = 0; i < N; i++) { if (!C[i].ote && gene(C[i], i, 1) >= 1) C[i].ote = true; }
     return { feuilles: C.map(function (f) { return { q: f.q, s: f.s, ote: !!f.ote }; }), avant: avant, apres: compte(), otees: C.filter(function (f) { return f.ote; }).length, passes: faites };
+  }
+
+  /* ------------------------------------------------------------ les organes d'une plante calculée (KwFX_POTAGER) : feuilles, fleurs, fruits, tiges, gaulettes, terre */
+  /* Chaque organe est tenu par son attache. Celui qui traverse un voisin tourne un peu autour d'elle, du plus petit angle qui le libère ; un fruit peut aussi pendre un peu plus bas ou plus loin
+   * (son pédoncule s'allonge d'autant). Rien n'est retiré. Calcul pur, en petits morceaux : D.avancer(ms) rend true quand c'est fini.
+   * D.organe({ forme: { pos, ix }, m: matrice 4 × 4 en colonnes, kx, genre: 'feuille' | 'fleur' | 'fruit' | 'fixe', e: { q, s, d } déjà trouvé, cle, bas }) ; D.bois(a, b, r0, r1) ; D.sol = (x, z) => hauteur. */
+  var ANGLES = { feuille: [.10, .20, .32, .46, .62, .80, 1], fleur: [.12, .28, .5, .75], fruit: [.10, .22, .38, .7, 1.1, 1.45] }, PIED = { feuille: .15, fleur: .22, fruit: .10, fixe: 0 };
+  function demeleur(o) {
+    o = o || {}; var L = [], D = { sol: o.sol || null }, G = null, file = null, pos = 0, tour = 0, change = 0, tours = o.tours || 7, g = o.graine || 7, etat = 0, mis = 0, nb0 = 0; function al() { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648; }
+    function poser(f, q, s, d, T) {   /* les triangles de l'organe, tourné, dans le monde */
+      var V = f.V, n = V.length, b = f.b, bx = 1e9, by = 1e9, bz = 1e9, cx = -1e9, cy = -1e9, cz = -1e9, a = q[0], c = q[1], e = q[2], w = q[3], ox = b[0] + d[0], oy = b[1] + d[1], oz = b[2] + d[2]; for (var i = 0; i < n; i += 3) { var x = V[i] * s, y = V[i + 1] * s, z = V[i + 2] * s, tx = 2 * (c * z - e * y), ty = 2 * (e * x - a * z), tz = 2 * (a * y - c * x), X = ox + x + w * tx + c * tz - e * ty, Y = oy + y + w * ty + e * tx - a * tz, Z = oz + z + w * tz + a * ty - c * tx; T[i] = X; T[i + 1] = Y; T[i + 2] = Z; if (X < bx) bx = X; if (X > cx) cx = X; if (Y < by) by = Y; if (Y > cy) cy = Y; if (Z < bz) bz = Z; if (Z > cz) cz = Z; } return [bx, by, bz, cx, cy, cz];
+    }
+    function bornes(T) { var n = T.length / 9, B = new Float64Array(n * 6); for (var i = 0; i < n; i++) for (var c = 0; c < 3; c++) { var x = T[i * 9 + c], y = T[i * 9 + 3 + c], z = T[i * 9 + 6 + c]; B[i * 6 + c] = x < y ? x < z ? x : z : y < z ? y : z; B[i * 6 + 3 + c] = x > y ? x > z ? x : z : y > z ? y : z; } return B; }
+    function touche(T, bb, B) {
+      var b = B.bb; if (bb[0] > b[3] || bb[3] < b[0] || bb[1] > b[4] || bb[4] < b[1] || bb[2] > b[5] || bb[5] < b[2]) return false; var U = B.T, t = B.tb || (B.tb = bornes(U)), nb = 0, P = touche.P, a0 = bb[0], a1 = bb[1], a2 = bb[2], a3 = bb[3], a4 = bb[4], a5 = bb[5], j, i, k;
+      for (j = 0; j < t.length; j += 6) if (t[j] <= a3 && t[j + 3] >= a0 && t[j + 1] <= a4 && t[j + 4] >= a1 && t[j + 2] <= a5 && t[j + 5] >= a2) P[nb++] = j; if (!nb) return false; var b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3], b4 = b[4], b5 = b[5];
+      for (i = 0; i < T.length; i += 9) {
+        var x = T[i], y = T[i + 3], z = T[i + 6], x0 = x < y ? x < z ? x : z : y < z ? y : z, x1 = x > y ? x > z ? x : z : y > z ? y : z; if (x0 > b3 || x1 < b0) continue; x = T[i + 1]; y = T[i + 4]; z = T[i + 7]; var y0 = x < y ? x < z ? x : z : y < z ? y : z, y1 = x > y ? x > z ? x : z : y > z ? y : z; if (y0 > b4 || y1 < b1) continue; x = T[i + 2]; y = T[i + 5]; z = T[i + 8]; var z0 = x < y ? x < z ? x : z : y < z ? y : z, z1 = x > y ? x > z ? x : z : y > z ? y : z; if (z0 > b5 || z1 < b2) continue;
+        for (k = 0; k < nb; k++) { j = P[k]; if (t[j] > x1 || t[j + 3] < x0 || t[j + 1] > y1 || t[j + 4] < y0 || t[j + 2] > z1 || t[j + 5] < z0) continue; j = j / 6 * 9; if (segTri(T, i, i + 3, U, j) || segTri(T, i + 3, i + 6, U, j) || segTri(T, i + 6, i, U, j) || segTri(U, j, j + 3, T, i) || segTri(U, j + 3, j + 6, T, i) || segTri(U, j + 6, j, T, i)) return true; }
+      } return false;
+    }
+    touche.P = [];
+    D.organe = function (x) {
+      var m = x.m, F = x.forme, kx = x.kx == null ? 1 : x.kx, P = F.pos, I = F.ix, n = P.length / 3, W = new Float64Array(n * 3), R = 0, i, c; for (i = 0; i < n; i++) { var u = P[i * 3] * kx, v = P[i * 3 + 1], w = P[i * 3 + 2]; for (c = 0; c < 3; c++) W[i * 3 + c] = m[c] * u + m[4 + c] * v + m[8 + c] * w; R = Math.max(R, Math.hypot(W[i * 3], W[i * 3 + 1], W[i * 3 + 2])); }
+      var pied = R * PIED[x.genre], V = []; for (i = 0; i < I.length; i += 3) { var a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3; if (pied && Math.hypot(W[a] + W[b] + W[d], W[a + 1] + W[b + 1] + W[d + 1], W[a + 2] + W[b + 2] + W[d + 2]) / 3 < pied) continue; V.push(W[a], W[a + 1], W[a + 2], W[b], W[b + 1], W[b + 2], W[d], W[d + 1], W[d + 2]); } if (!V.length) return null;
+      var e = x.e || { q: [0, 0, 0, 1], s: 1, d: [0, 0, 0] }, f = { V: Float64Array.from(V), b: [m[12], m[13], m[14]], R: R, genre: x.genre, x: x, e: e, neuf: false, T: new Float64Array(V.length), vois: null, mou: x.genre !== 'fixe', glisse: x.genre === 'fruit' ? Math.min(.16, R * 1.1 + .02) : 0 }; f.bb = poser(f, e.q, e.s, e.d, f.T); L.push(f); return f;
+    };
+    D.bois = function (a, b, r0, r1) { var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]); if (l < 1e-5) return; d = [d[0] / l, d[1] / l, d[2] / l]; var h = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], x = [d[1] * h[2] - d[2] * h[1], d[2] * h[0] - d[0] * h[2], d[0] * h[1] - d[1] * h[0]], n = Math.hypot(x[0], x[1], x[2]); x = [x[0] / n, x[1] / n, x[2] / n]; var y = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]], T = [], N = 5; function p(k, t) { var an = k * 2 * PI / N, r = (t ? r1 : r0) * 1.08, o2 = t ? b : a, c = Math.cos(an) * r, s = Math.sin(an) * r; T.push(o2[0] + x[0] * c + y[0] * s, o2[1] + x[1] * c + y[1] * s, o2[2] + x[2] * c + y[2] * s); } for (var k = 0; k < N; k++) { p(k, 0); p(k + 1, 0); p(k, 1); p(k + 1, 0); p(k + 1, 1); p(k, 1); }
+      var bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (var i = 0; i < T.length; i++) { var c = i % 3; if (T[i] < bb[c]) bb[c] = T[i]; if (T[i] > bb[c + 3]) bb[c + 3] = T[i]; } L.push({ genre: 'bois', a: a, d: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2: l * l, r: Math.max(r0, r1), T: Float64Array.from(T), bb: bb, mou: false }); };
+    function portee(f) { if (f.V) { var r = f.R + (f.glisse || 0), b = f.b; return f.mou ? [b[0] - r, b[1] - r, b[2] - r, b[0] + r, b[1] + r, b[2] + r] : f.bb; } return f.bb; }
+    function ranger() { var r = L.filter(function (f) { return f.V; }).map(function (f) { return f.R; }).sort(function (a, b) { return a - b; }), pas = Math.max(.012, (r[Math.floor(r.length * .6)] || .05) * 1.5); G = { M: new Map(), pas: pas, vu: new Int32Array(L.length).fill(-1) }; L.forEach(function (f, i) { cases(portee(f), function (k) { var l = G.M.get(k); if (!l) G.M.set(k, l = []); l.push(i); }); }); }
+    function cases(b, fn) { var p = G.pas; for (var x = Math.floor(b[0] / p); x <= Math.floor(b[3] / p); x++) for (var y = Math.floor(b[1] / p); y <= Math.floor(b[4] / p); y++) for (var z = Math.floor(b[2] / p); z <= Math.floor(b[5] / p); z++) fn((x + 4096) * 67108864 + (y + 4096) * 8192 + z + 4096); }
+    /* ceux que l'organe i pourrait toucher ; la tige qui le porte n'en est pas, sauf s'il s'y replie */
+    function voisins(i) { var f = L[i], N = [], b = portee(f); cases(b, function (k) { var l = G.M.get(k); if (l) for (var u = 0; u < l.length; u++) { var j = l[u]; if (j === i || G.vu[j] === i) continue; G.vu[j] = i; var h = L[j], c; if (h.genre === 'bois') { var vx = f.b[0] - h.a[0], vy = f.b[1] - h.a[1], vz = f.b[2] - h.a[2], t = borne((vx * h.d[0] + vy * h.d[1] + vz * h.d[2]) / h.l2, 0, 1); if (Math.hypot(vx - h.d[0] * t, vy - h.d[1] * t, vz - h.d[2] * t) < h.r + .004) { if (!touche(f.T, f.bb, h)) N.push(j); continue; } } else if (h.genre === 'fixe' && f.genre === 'fixe' || h.genre === 'fleur' && f.genre === 'fleur') continue; c = portee(h); if (b[0] > c[3] || b[3] < c[0] || b[1] > c[4] || b[4] < c[1] || b[2] > c[5] || b[5] < c[2]) continue; N.push(j); } }); return N; }
+    function gene(f, T, bb, max) { var n = 0, V = f.vois; if (D.sol && bb[1] < .10 && f.x.sol !== false) { var pire = 0; for (var i = 0; i < T.length; i += 3) { var h = D.sol(T[i], T[i + 2]) - T[i + 1]; if (h > pire) pire = h; } if (pire > .002) n += 1 + Math.min(1, pire * 12); } for (i = 0; i < V.length && n < max; i++) if (touche(T, bb, L[V[i]])) { n += 1; if (i > 3) { var w = V[i]; V[i] = V[i >> 1]; V[i >> 1] = w; } } return n; }   /* celui qui gêne passe devant : au prochain essai on le sait plus vite */
+    var TT = new Float64Array(9);
+    function essayer(i) {
+      var f = L[i]; if (!f.vois) f.vois = voisins(i); if (TT.length < f.V.length) TT = new Float64Array(f.V.length * 2); var T = TT.subarray(0, f.V.length), n = gene(f, f.T, f.bb, 99); if (!n) return 0; var best = null, note = n, but = tour === 0 ? n * .4 : tour === 1 ? n * .2 : 0,   /* aux deux premiers tours on se contente d'un net mieux : les voisins vont bouger aussi */
+        A = ANGLES[f.genre], mx = (o.max || 1) * (f.genre === 'feuille' ? .95 : 1), k, j, u, base = al() * 6.283;
+      function un(q, s, d) { var bb = poser(f, q, s, d, T), m = gene(f, T, bb, note); if (m < note) { note = m; best = { q: q, s: s, d: d }; } return note <= but; }
+      var fini = false; if (f.glisse && !fini) { var lim = f.glisse, H = [[0, -1, 0]]; for (u = 0; u < 6; u++) H.push([Math.cos(base + u * 1.0472), 0, Math.sin(base + u * 1.0472)]); for (u = 0; u < 5; u++) H.push([Math.cos(base + .5 + u * 1.2566) * .75, -.66, Math.sin(base + .5 + u * 1.2566) * .75]); if (f.x.bas) H = H.slice(1, 7); for (k = 1; k <= 5 && !fini; k++) for (u = 0; u < H.length && !fini; u++) { var r = lim * k / 5 * (.85 + .15 * al()); fini = un([0, 0, 0, 1], 1, [H[u][0] * r, H[u][1] * r, H[u][2] * r]); } }
+      for (k = tour < 2 && n > 3 && A.length > 4 ? 2 : 0; k < A.length && !fini && !f.x.bas; k++) { var an = A[k] * mx, nb = k < 2 ? 6 : 9; for (j = 0; j < nb && !fini; j++) { var y = 1 - 2 * (j + .5) / nb, rr = Math.sqrt(1 - y * y), ph = base + j * 2.39996 + k, si = Math.sin(an / 2), s = f.genre === 'feuille' && tour > 1 ? 1 - .05 * Math.min(4, tour) * al() : 1; fini = un([Math.cos(ph) * rr * si, y * si, Math.sin(ph) * rr * si, Math.cos(an / 2)], s, f.genre === 'fruit' ? f.e.d : [0, 0, 0]); } }
+      /* un fruit reste au plus près de sa place : on raccourcit le pédoncule tant qu'il ne retouche rien */
+      if (best && (best.d[0] || best.d[1] || best.d[2])) { var tb = 0, ht = 1; for (k = 0; k < 5; k++) { var mi = (tb + ht) / 2, dm = [best.d[0] * mi, best.d[1] * mi, best.d[2] * mi], b2 = poser(f, best.q, best.s, dm, T); if (gene(f, T, b2, note + .01) <= note) ht = mi; else tb = mi; } best.d = [best.d[0] * ht, best.d[1] * ht, best.d[2] * ht]; }
+      if (best) { f.e = best; f.neuf = true; f.bb = poser(f, best.q, best.s, best.d, f.T); f.tb = null; return note ? 2 : 3; } return 1;
+    }
+    D.avancer = function (ms) { var deb = Date.now(), fin = deb + (ms || 5); if (etat === 0) { ranger(); file = []; ['fruit', 'fleur', 'feuille'].forEach(function (ge) { L.forEach(function (f, i) { if (f.mou && f.genre === ge) file.push(i); }); }); etat = 1; nb0 = file.length; if (!nb0) etat = 2; } while (etat === 1) { if (pos >= file.length) { file = file.filter(function (i) { return L[i].reste; }); pos = 0; tour++; if (!file.length || change < nb0 * .02 || tour >= tours) { etat = 2; break; } change = 0; } var i = file[pos++], r = essayer(i); if (r > 1) { change++; L[i].reste = true; } else L[i].reste = r === 1; var t = Date.now(); if (t >= fin) break; if (mis + t - deb > (o.duree || 9000)) { etat = 2; break; } } mis += Date.now() - deb; return etat === 2; };
+    /** les organes déplacés : [{ cle…, e }] */
+    D.resultat = function () { return L.filter(function (f) { return f.neuf; }).map(function (f) { return { x: f.x, e: f.e }; }); };
+    D.compte = function () { if (!G) ranger(); var n = 0, t = 0; L.forEach(function (f, i) { if (!f.mou) return; if (!f.vois) f.vois = voisins(i); var a = gene(f, f.T, f.bb, 99); if (a) t++; n += a; }); return { organes: L.filter(function (f) { return f.mou; }).length, genes: t, contacts: n }; };
+    return D;
   }
 
   /* ------------------------------------------------------------ les animaux du Bestiaire (KwFX_BESTIAIRE appelle ces fonctions quand le monde porte M.contacts) */
@@ -413,7 +465,7 @@
     pieges: ['Compter le feuillage comme un solide : l\'animal reste bloqué dans l\'herbe. Le feuillage plie.', 'Pousser sans prévenir : l\'animal vibre contre l\'obstacle. Il faut d\'abord le faire tourner.', 'Mesurer les volumes dans une pose déjà tournée : les boules partent à côté des os.'],
     sources: ['C. Ericson, Real-Time Collision Detection (2005), point le plus proche d\'un triangle', 'A. Amanatides et A. Woo, A Fast Voxel Traversal Algorithm for Ray Tracing (1987)', 'C. Reynolds, Steering Behaviors for Autonomous Characters (1999)']
   };
-  var A = { VERSION: VERSION, solide: solide, solMaille: solMaille, asseoir: asseoir, volumes: volumes, placerVolumes: placerVolumes, degager: degager, horsDe: horsDe, foulage: foulage, feuillage: { decouper: decouper, separer: separer, croisent: croisent, tournee: tournee, casier: casier, uneFeuille: uneFeuille }, animaux: animaux, SOUPLE: SOUPLE, SAVOIR: SAVOIR };
+  var A = { VERSION: VERSION, solide: solide, solMaille: solMaille, asseoir: asseoir, volumes: volumes, placerVolumes: placerVolumes, degager: degager, horsDe: horsDe, foulage: foulage, feuillage: { decouper: decouper, separer: separer, croisent: croisent, tournee: tournee, casier: casier, uneFeuille: uneFeuille }, demeleur: demeleur, animaux: animaux, SOUPLE: SOUPLE, SAVOIR: SAVOIR };
   global.KwFX_CONTACTS = A; if (typeof module !== 'undefined' && module.exports) module.exports = A;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, A); } catch (e) { /* iakwfx absent */ } }
 })(typeof window !== 'undefined' ? window : globalThis);
