@@ -37,16 +37,16 @@ export function creerRegles(A) {
     if (!sn) return r; const s = S(), p = s.parcelles[i], pos = A.parcPos(i), t = performance.now();
     if (sn.temp) A.setGraine(null);
     if (r === 1 && p.c) {                                                          /* un semis vient d'avoir lieu */
-      if (sn.prev && sn.prev !== p.c) { A.gagnerXP(2); A.flotte(pos.x, pos.y - 56, 'Sol reposé +2', '#cfe8a8'); }       /* 3 */
+      if (sn.prev && sn.prev !== p.c) { A.gagnerXP(2); A.flotte(pos.x, pos.y, 'Sol reposé +2', '#cfe8a8', 56); }       /* 3 */
       s.rot[i] = p.c; if (sn.temp) A.toast('Même culture que la dernière fois : ' + nom(p.c) + '.', 1600);
     }
     if (r === 2 && sn.c) {
       const id = sn.c;
       serie = t - derniere < 5000 ? serie + 1 : 1; derniere = t;                   /* 1 */
-      if (serie >= 3) { const b = Math.min(6, serie - 1); A.gagnerPieces(b); A.flotte(pos.x, pos.y - 56, 'Série x' + serie + ' +' + b, '#ffe27a'); }
-      const depuis = pretDepuis[i]; if (depuis && t - depuis < 20000) { A.gagnerPieces(1); A.flotte(pos.x + 18, pos.y - 44, 'Frais +1', '#bfe9ff'); }   /* 2 */
+      if (serie >= 3) { const b = Math.min(6, serie - 1); A.gagnerPieces(b); A.flotte(pos.x, pos.y, 'Série x' + serie + ' +' + b, '#ffe27a', 56); }
+      const depuis = pretDepuis[i]; if (depuis && t - depuis < 20000) { A.gagnerPieces(1); A.flotte(pos.x + 18, pos.y, 'Frais +1', '#bfe9ff', 44); }   /* 2 */
       delete pretDepuis[i];
-      if (Math.random() < 1 / 12 && !plein(1)) { A.ajouter(id, 1); A.flotte(pos.x - 18, pos.y - 44, 'Généreuse +1', '#ffd0a0'); }               /* 4 */
+      if (Math.random() < 1 / 12 && !plein(1)) { A.ajouter(id, 1); A.flotte(pos.x - 18, pos.y, 'Généreuse +1', '#ffd0a0', 44); }               /* 4 */
       vus.push([id, t]); vus = vus.filter(v => t - v[1] < 60000);                  /* 10 */
       if (new Set(vus.map(v => v[0])).size >= 3) { vus = []; A.gagnerPieces(8); A.gagnerXP(3); A.toast('Panier varié : +8 pièces et un peu d’expérience.', 2600); }
       if (s.stats.recoltes % 25 === 0) {                                           /* 6 */

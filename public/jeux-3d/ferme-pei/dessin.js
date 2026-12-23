@@ -6,6 +6,7 @@
 // déposer une image dans ./visuels/ puis la brancher dans dessinerImage().
 // =====================================================================
 
+import * as PH from './plantes-photo.js';
 import { CULTURES, ITEMS } from './donnees.js';
 const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
@@ -51,6 +52,10 @@ export function dessinerPlante(c, id, g, x, y, s, t = 0, mur = false) {
   c.save(); c.translate(x, y); c.rotate(v);
   ombre(c, 0, 1, s * 0.22 * k + 2, s * 0.06 * k + 1);
   if (VEG.size) { const st = mur ? 3 : g < 0.22 ? -1 : g < 0.5 ? 0 : g < 0.78 ? 1 : 2, v = st >= 2 ? variante(x, y) : 0, sp = st < 0 ? VEG.get('p:pousse:-1:' + variante(x, y)) : VEG.get('p:' + id + ':' + st + ':' + v); if (sp) { poser(c, sp, s); c.restore(); return; } }
+  if (PH.actif) {        // vraies plantes du Directeur ; le dessin d'avant reste le repli tant que l'image n'est pas là
+    if (mur || g >= 0.995) { const hr = s * 0.7, gr = c.createRadialGradient(0, -s * 0.45, 0, 0, -s * 0.45, hr); gr.addColorStop(0, 'rgba(255,236,150,.38)'); gr.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = gr; c.fillRect(-hr, -s * 0.45 - hr, hr * 2, hr * 2); }
+    if (PH.plante(c, id, g, s, mur)) { c.restore(); return; }
+  }
   if (g < 0.22) { // jeune pousse commune
     const h = s * 0.16 * (0.6 + g * 3);
     c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -h); c.lineWidth = 2.2; c.strokeStyle = '#4a8a2a'; c.stroke();
@@ -537,22 +542,44 @@ export function dessinerAnimalKaz(c, k, x, y, dir, ph, t, haut = 0) {
   c.restore();
 }
 
-export function dessinerChampCanne(c, x0, y0, x1, y1) {
+// une tige de canne (base en (x, y)) : tige, feuilles, flèche mauve
+function tigeCanne(c, x, y) {
+  const h1 = hz(x, y), h2 = hz(y, x), ht = 52 + h1 * 30, lean = (h2 - 0.5) * 12, bx = x + (h1 - 0.5) * 4, by = y + h2 * 3, tx = bx + lean, ty = by - ht;
+  c.lineWidth = 3.2; c.strokeStyle = h1 > 0.5 ? '#7aa832' : '#9ab83c'; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty + 8); c.stroke();
+  c.lineWidth = 2.3; c.strokeStyle = h2 > 0.5 ? '#3f7a24' : '#5a9a30';
+  for (const sg of [-1, 1, 0.5]) { c.beginPath(); c.moveTo(tx, ty + 12 + (sg === 0.5 ? 14 : 0)); c.quadraticCurveTo(tx + sg * 12, ty - 6, tx + sg * 26, ty + 16 + h1 * 6); c.stroke(); }
+  if (h1 > 0.82) { c.strokeStyle = '#cfc6e0'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(tx, ty + 6); c.lineTo(tx + lean * 0.3, ty - 22); c.stroke(); c.fillStyle = 'rgba(214,200,232,.9)'; c.beginPath(); c.ellipse(tx + lean * 0.3, ty - 28, 2.8, 9, 0, 0, 7); c.fill(); }
+}
+function frangeCanne(c, x, y1) { const h = hz(x, y1); c.strokeStyle = '#5aa030'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x, y1 + 14); c.lineTo(x + (h - 0.5) * 8, y1 + 4 - h * 8); c.stroke(); }
+// mode : 'tout' (sol et tiges, vue d'origine), 'sol' (le sol seulement, pour la vue isométrique : les tiges sont alors debout, voir champCanneIso)
+export function dessinerChampCanne(c, x0, y0, x1, y1, mode = 'tout') {
   // un très grand champ de canne à sucre : sol rouge brun, rangs serrés, tiges et feuilles, flèches mauves
   c.save(); c.lineCap = 'round';
   const sol = c.createLinearGradient(0, y0, 0, y1); sol.addColorStop(0, '#6a4528'); sol.addColorStop(1, '#85603a'); c.fillStyle = sol; c.fillRect(x0 - 16, y0 - 6, x1 - x0 + 32, y1 - y0 + 22);
   c.fillStyle = 'rgba(0,0,0,.14)'; for (let y = y0 + 8; y < y1 + 10; y += 20) c.fillRect(x0 - 10, y, x1 - x0 + 20, 3);
-  for (let y = y0 + 34; y <= y1 + 6; y += 17) {
-    for (let x = x0 + 4; x < x1; x += 7.5) {
-      const h1 = hz(x, y), h2 = hz(y, x), ht = 52 + h1 * 30, lean = (h2 - 0.5) * 12, bx = x + (h1 - 0.5) * 4, by = y + h2 * 3, tx = bx + lean, ty = by - ht;
-      c.lineWidth = 3.2; c.strokeStyle = h1 > 0.5 ? '#7aa832' : '#9ab83c'; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty + 8); c.stroke();
-      c.lineWidth = 2.3; c.strokeStyle = h2 > 0.5 ? '#3f7a24' : '#5a9a30';
-      for (const sg of [-1, 1, 0.5]) { c.beginPath(); c.moveTo(tx, ty + 12 + (sg === 0.5 ? 14 : 0)); c.quadraticCurveTo(tx + sg * 12, ty - 6, tx + sg * 26, ty + 16 + h1 * 6); c.stroke(); }
-      if (h1 > 0.82) { c.strokeStyle = '#cfc6e0'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(tx, ty + 6); c.lineTo(tx + lean * 0.3, ty - 22); c.stroke(); c.fillStyle = 'rgba(214,200,232,.9)'; c.beginPath(); c.ellipse(tx + lean * 0.3, ty - 28, 2.8, 9, 0, 0, 7); c.fill(); }
-    }
-  }
-  c.strokeStyle = '#5aa030'; c.lineWidth = 2.2; for (let x = x0 - 10; x < x1 + 14; x += 6) { const h = hz(x, y1); c.beginPath(); c.moveTo(x, y1 + 14); c.lineTo(x + (h - 0.5) * 8, y1 + 4 - h * 8); c.stroke(); }
+  if (mode === 'sol') { c.restore(); return; }
+  for (let y = y0 + 34; y <= y1 + 6; y += 17) for (let x = x0 + 4; x < x1; x += 7.5) tigeCanne(c, x, y);
+  for (let x = x0 - 10; x < x1 + 14; x += 6) frangeCanne(c, x, y1);
   c.restore();
+}
+// Vue isométrique : les tiges d'un champ debout, en bandes diagonales (profondeur x + y) à trier avec les autres objets.
+// Chaque bande est une image dessinée une fois, à l'échelle SC ; le point (minX, minY) est son coin dans le plan d'écran à l'échelle 1.
+export function champCanneIso(x0, y0, x1, y1, KI, SC = 1.5, bande = 170) {
+  const L = [];
+  for (let y = y0 + 34; y <= y1 + 6; y += 17) for (let x = x0 + 4; x < x1; x += 7.5) L.push({ x, y, f: 0 });
+  for (let x = x0 - 10; x < x1 + 14; x += 6) L.push({ x, y: y1 + 8, f: 1 });
+  L.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+  const groupes = new Map(); for (const q of L) { const g = Math.floor((q.x + q.y) / bande); (groupes.get(g) || groupes.set(g, []).get(g)).push(q); }
+  const pr = (x, y) => ({ x: KI * (x - y), y: KI * 0.5 * (x + y) }), out = [];
+  for (const [, G] of groupes) {
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const q of G) { const p = pr(q.x, q.y); minX = Math.min(minX, p.x - 40); maxX = Math.max(maxX, p.x + 40); minY = Math.min(minY, p.y - 130); maxY = Math.max(maxY, p.y + 24); }
+    const cv = document.createElement('canvas'); cv.width = Math.ceil((maxX - minX) * SC); cv.height = Math.ceil((maxY - minY) * SC);
+    const c = cv.getContext('2d'); c.lineCap = 'round';
+    for (const q of G) { const p = pr(q.x, q.y); c.setTransform(SC, 0, 0, SC, SC * (p.x - q.x - minX), SC * (p.y - q.y - minY)); if (q.f) frangeCanne(c, q.x, y1 + 8 - 8); else tigeCanne(c, q.x, q.y); }
+    out.push({ k: G.reduce((s, q) => s + q.x + q.y, 0) / G.length, cv, minX, minY, w: maxX - minX, h: maxY - minY });
+  }
+  return out;
 }
 
 // ------------------------------------------------------------ décor
@@ -684,6 +711,9 @@ const cacheIcones = new Map();
 // Objets rendus par l'Atelier d'iakwfx (atelier-sprites.js, seulement avec ?atelier=1) : canvas par identifiant.
 const SPRITES = new Map();
 export function surchargerObjet(id, canvas) { SPRITES.set(id, canvas); for (const k of [...cacheIcones.keys()]) if (k.startsWith(id + '@')) cacheIcones.delete(k); }
+// Les récoltes photographiées remplacent les icônes dessinées. Au plus 2,5 s d'attente au chargement, puis elles arrivent en route.
+const iconesPhoto = PH.pret.then(ok => { if (ok) for (const id of PH.RECOLTES_ID) { const cv = PH.recolte(id); if (cv) surchargerObjet(id, cv); } });
+await Promise.race([iconesPhoto, new Promise(r => setTimeout(r, 2500))]);
 export function objetAtelier(id) { return SPRITES.get(id) || null; }
 // Végétation 3D de l'Atelier (vegetation-3d.js) : { cv, ax, ay, ppu } par clé ; le dessin vectoriel reste le repli.
 const VEG = new Map();
