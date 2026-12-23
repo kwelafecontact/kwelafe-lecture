@@ -25,7 +25,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_BESTIAIRE) return;
-  var VERSION = '1.3', FICHES = [], T = null, G = 9.81, PI = Math.PI;
+  var VERSION = '1.4', FICHES = [], T = null, G = 9.81, PI = Math.PI;
   var STATUTS = { endemique: 'endémique', indigene: 'indigène', migrateur: 'migrateur', introduit: 'introduit' };
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mel(a, b, t) { return a + (b - a) * t; }
@@ -108,6 +108,7 @@
   }
 
   /* ============================================================ l'animal */
+  var VTETE = 12;          // vitesse la plus grande d'un coup de tête, en radians par seconde (repère)
   function Animal(mod, o) {
     outils(); var s = this, f = mod.fiche, r = hasard((o.graine || 1) * 7919 + 13); s.modele = mod; s.fiche = f; s.variante = mod.variante; s.r = r; s.monde = o.monde; s.nom = o.nom || mod.variante.nom || f.nom; s.k = mod.variante.k || 1;
     s.uniformes = { vif: { value: 0 }, pale: { value: 0 }, sombre: { value: 0 }, eau: { value: o.eau || 0 }, t: { value: 0 } };
@@ -128,7 +129,12 @@
     s.accelere = o.accelere || 1; s.moteur = o.moteur || f.moteur; s.compId = o.comportement || f.comportement || f.id; MOTEURS[s.moteur].creer(s, o); s.arbre = arbreDe(s); s.nb = 0; s.choisirNiveau('haut');
   }
   Animal.prototype = {
-    action: function (n) { var s = this; if (!s.actions[n]) { if (!s.clips[n]) return null; var a = s.mixer.clipAction(s.clips[n]); a.play(); a.setEffectiveWeight(0); s.actions[n] = a; } return s.actions[n]; },
+    action: function (n) { var s = this; if (!s.actions[n]) { if (!s.clips[n]) return null; var a = s.mixer.clipAction(s.clips[n]), vue = s.releverPose(); s.rendrePose(s.brute); a.play(); s.rendrePose(vue); a.setEffectiveWeight(0); s.actions[n] = a; } return s.actions[n]; },          // play() retient la pose du moment comme pose de base : on lui montre celle de l'animation, pas celle que finir() a tournée
+    /* La pose « brute » : celle que l'animation seule vient de donner, avant ce que finir() y ajoute (tête qui regarde, pattes au sol, queue).
+     * three.js ne réécrit un os que si l'animation a changé sa valeur : sur une pose fixe (affût, arrêt), l'ajout de cette image s'additionnait à celui de la précédente et la tête tournait sans fin.
+     * On rend donc la pose brute à chaque os avant de faire avancer l'animation, puis on la relève. */
+    releverPose: function (t) { var s = this, L = s.osListe = s.osListe || Object.keys(s.os).map(function (n) { return s.os[n]; }), i, o, j = 0; t = t || new Float64Array(L.length * 10); for (i = 0; i < L.length; i++) { o = L[i]; t[j++] = o.position.x; t[j++] = o.position.y; t[j++] = o.position.z; t[j++] = o.quaternion.x; t[j++] = o.quaternion.y; t[j++] = o.quaternion.z; t[j++] = o.quaternion.w; t[j++] = o.scale.x; t[j++] = o.scale.y; t[j++] = o.scale.z; } return t; },
+    rendrePose: function (t) { if (!t) return; for (var L = this.osListe, i = 0, j = 0, o; i < L.length; i++, j += 10) { o = L[i]; o.position.set(t[j], t[j + 1], t[j + 2]); o.quaternion.set(t[j + 3], t[j + 4], t[j + 5], t[j + 6]); o.scale.set(t[j + 7], t[j + 8], t[j + 9]); } },
     /* Poids voulus : { battement: .7, plane: .3 }. Le reste s'efface. */
     melanger: function (w, demi, dt) { var s = this, tot = 0, k; for (k in w) { s.action(k); if (s.poids[k] == null) s.poids[k] = 0; } for (k in s.poids) { s.poids[k] = vers(s.poids[k], w[k] || 0, demi, dt); if (s.poids[k] < .002) s.poids[k] = 0; tot += s.poids[k]; } for (k in s.poids) if (s.actions[k]) s.actions[k].setEffectiveWeight(tot ? s.poids[k] / tot : 0); },
     vitesseGeste: function (n, v) { var a = this.action(n); if (a) a.timeScale = v; },
@@ -141,10 +147,11 @@
     goutPied: function () { var s = this; if (!(s.gpT > s.t)) { s.gpT = s.t + 25; s.gp = s.r() < .2; } return s.gp; },
     demander: function (n) { this.impose = n; this.imposeT = 0; if (n) { this.courant = null; } return this; },
     etat: function () { return { etape: this.etape || null, oeufs: this.pondus || 0, comportement: this.courant || 'repos', besoins: Object.assign({}, this.besoins), mode: this.mode, niveau: this.niveau, impose: this.impose }; },
-    /* La tête : lacet et tangage lissés, partagés entre les os du cou ; saccades nettes comme chez les oiseaux si demi est court. */
+    /* La tête : lacet et tangage lissés, partagés entre les os du cou ; saccades nettes comme chez les oiseaux si demi est court, sans dépasser VTETE.
+     * Ce qui passe juste derrière l'animal ne fait pas sauter sa tête d'une épaule à l'autre : elle reste du côté où elle est. */
     tete: function (os, but, max, demi, dt, niveler) {
-      var s = this, i, L = 0, Ta = 0; if (but) { var h = s.os[os[os.length - 1]]; posM(h, _v1); _v2.copy(but).sub(_v1); rotM(s.corps, _q1).invert(); _v2.applyQuaternion(_q1); L = Math.atan2(_v2.x, _v2.z); Ta = Math.atan2(_v2.y, Math.hypot(_v2.x, _v2.z)); if (Math.abs(L) > max[0] * 1.5) { L = 0; Ta = 0; } L = borne(L, -max[0], max[0]); Ta = borne(Ta, -max[1], max[1]); }
-      s.regL = vers(s.regL, L, demi, dt); s.regT = vers(s.regT, Ta, demi, dt); if (Math.abs(s.regL) + Math.abs(s.regT) + Math.abs(niveler || 0) < 1e-3) return;
+      var s = this, i, L = 0, Ta = 0; if (but) { var h = s.os[os[os.length - 1]]; posM(h, _v1); _v2.copy(but).sub(_v1); rotM(s.corps, _q1).invert(); _v2.applyQuaternion(_q1); L = Math.atan2(_v2.x, _v2.z); Ta = Math.atan2(_v2.y, Math.hypot(_v2.x, _v2.z)); if (Math.abs(L) > max[0] * 1.5) { L = 0; Ta = 0; } if (Math.abs(L) > 2.75 && L * s.regL < 0) L = -L; L = borne(L, -max[0], max[0]); Ta = borne(Ta, -max[1], max[1]); }
+      var pm = VTETE * dt; s.regL += borne(vers(s.regL, L, demi, dt) - s.regL, -pm, pm); s.regT += borne(vers(s.regT, Ta, demi, dt) - s.regT, -pm, pm); s.regR = s.regR || 0; s.regR += borne((niveler || 0) - s.regR, -pm, pm); niveler = s.regR; if (Math.abs(s.regL) + Math.abs(s.regT) + Math.abs(niveler) < 1e-3) return;
       rotM(s.corps, _q1); var hx = new T.Vector3(1, 0, 0).applyQuaternion(_q1), hy = new T.Vector3(0, 1, 0).applyQuaternion(_q1), hz = new T.Vector3(0, 0, 1).applyQuaternion(_q1), n = os.length;
       for (i = 0; i < n; i++) { _q2.setFromAxisAngle(hy, s.regL / n); tournerMonde(s.os[os[i]], _q2); _q2.setFromAxisAngle(hx, -s.regT / n); tournerMonde(s.os[os[i]], _q2); if (niveler) { _q2.setFromAxisAngle(hz, niveler / n); tournerMonde(s.os[os[i]], _q2); } }
     },
@@ -158,7 +165,7 @@
       if (s.geste) { s.geste.t += dt; if (s.geste.t > s.geste.d) s.geste = null; }
       MOTEURS[s.moteur].maj(s, dt); s.objet.position.copy(s.p); if (s.quat) s.objet.quaternion.copy(s.quat); else s.objet.rotation.set(-s.tangage, s.cap, -s.roulis);
       if (s.saute > 1 && s.nb % s.saute) { s.reste = (s.reste || 0) + dt; return; }          // au loin, on anime une image sur deux ou trois
-      s.mixer.update(dt + (s.reste || 0)); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); bruiter(s, dt);
+      s.rendrePose(s.brute); s.mixer.update(dt + (s.reste || 0)); s.brute = s.releverPose(s.brute); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); bruiter(s, dt);
     },
     liberer: function () { var s = this; s.mixer.stopAllAction(); s.mats.forEach(function (m) { m.dispose(); }); if (s.objet.parent) s.objet.parent.remove(s.objet); }
   };
@@ -411,8 +418,10 @@
   function decoller(s) { if (s.mode === 'pose' || s.mode === 'sol' || s.mode === 'eau') { if (s.perche) s.perche.pris = null; s.sommeil = false; OISEAU.envol(s); } if (s.mode === 'approche' && !s.ap) s.mode = 'vol'; return s.mode === 'vol' || (s.mode === 'envol' && s.enT > .5); }
   function sePoser(s, dt) { if (s.mode === 'pose') return true; if (s.mode === 'sol' || s.mode === 'eau') { decoller(s); return false; } if (s.mode === 'vol') { var p = perche(s, 0, s.fiche.perchoir); if (!p) return false; OISEAU.poserSur(s, p); } return false; }
   function lisserVol(s) { s.plonge = 0; s.pique = 0; s.planeur = 0; s.effortMax = null; s.pattesBut = 0; s.vBut = s.fiche.vol.vitesse; s.penche = 0; s.regardBut = null; }
+  /* Un point à regarder par curiosité : devant l'animal le plus souvent (72° de chaque côté), par-dessus l'épaule une fois sur sept, jamais dans son dos. */
+  function devant(s, d, bas, haut) { var u = s.r() * 2 - 1, v = Math.abs(u), a = s.cap + (u < 0 ? -1 : 1) * (v < .85 ? v / .85 * 1.25 : 1.25 + (v - .85) / .15 * .7), y = mel(bas, haut, s.r()), l = d * (.35 + .65 * s.r()); return new T.Vector3(s.p.x + Math.sin(a) * l, s.p.y + y, s.p.z + Math.cos(a) * l); }
   function oisif(s, dt) {          // petits gestes de vie : regarder, lisser ses plumes, se secouer, se gratter
-    s.gesteT -= dt; if (s.gesteT < 0 && !s.geste) { var g = s.fiche.gestesPose, n = g[Math.floor(s.r() * g.length)]; if (n === 'regard') { s.regardBut = s.p.clone().add(new T.Vector3((s.r() - .5) * 8, (s.r() - .4) * 3, (s.r() - .5) * 8)); s.gesteT = .6 + 1.6 * s.r(); } else { s.regardBut = null; s.jouer(n); s.gesteT = s.geste.d + 1 + 3 * s.r(); } }
+    s.gesteT -= dt; if (s.gesteT < 0 && !s.geste) { var g = s.fiche.gestesPose, n = g[Math.floor(s.r() * g.length)]; if (n === 'regard') { s.regardBut = devant(s, 4, -1.2, 1.8); s.gesteT = .6 + 1.6 * s.r(); } else { s.regardBut = null; s.jouer(n); s.gesteT = s.geste.d + 1 + 3 * s.r(); } }
     if (s.monde.visiteur && s.visD < (s.fiche.sens.alerte || 8) * 2) s.regardBut = s.monde.visiteur.p;
   }
   var COMPORTEMENTS = {
@@ -465,7 +474,7 @@
           if (e.ph === 1) { if (s.mode === 'sol') { e.ph = 2; e.a = 1.4 + s.r(); } else if (s.mode === 'vol') { e.ph = 0; } return 0; }
           if (s.mode !== 'sol') { e.ph = 0; return 0; } e.a -= dt;
           if (e.ph === 2) {          // arrêt : il regarde autour de lui, choisit
-            s.vSBut = 0; if (e.a > 0) { if (!s.regardBut || s.r() < dt * .9) s.regardBut = s.p.clone().add(new T.Vector3((s.r() - .5) * 6, -.35 * s.r() - .1, (s.r() - .5) * 6)); return 0; }
+            s.vSBut = 0; if (e.a > 0) { if (!s.regardBut || s.r() < dt * .9) s.regardBut = devant(s, 3, -.45, -.1); return 0; }
             var pr = M.proies.filter(function (p) { return p.petite && !p.prise && !p.mangee; }).sort(function (a, b) { return a.p.distanceToSquared(s.p) - b.p.distanceToSquared(s.p); })[0]; if (!pr) { if (e.n >= 1 || !M.nouvellePetite) return 1; M.nouvellePetite(e.c); return 0; } e.pr = pr; e.ph = 3; e.a = 2.2 + 1.6 * s.r(); return 0;
           }
           var p = e.pr; if (e.ph === 3) {          // la marche : quelques pas, un arrêt, quelques pas
@@ -586,11 +595,11 @@
   }
   /* ============================================================ les sons */
   /* Chaque animal signale ce qu'il fait par M.surSon(nom, animal, force) ; B.sons() le joue. Aucun son avant un toucher, aucune voix. */
-  /* Voix d'une espèce : fiche.voix = { aile, chant, cri, alarme, en: { comportement: [son, pause min, pause max] }, gestes: { geste: son } }. */
+  /* Voix d'une espèce : fiche.voix = { aile, chant, cri, alarme, en: { comportement: [son, pause min, pause max], 'comportement:variante': … }, gestes: { geste: son } }. */
   function voix(s, e, S, c, neuf) {
     var V = s.fiche.voix, A = s.actions.battement, d = A && A.getClip().duration, x = A ? A.time / d : 0, g = s.geste && s.geste.n; if (V.aile && s.poids.battement > .3 && S.x != null && x < S.x - .5 && (!V.aileUn || (S.k = ((S.k || 0) + 1) % V.aileUn) === 0)) e(V.aile, s, .35 + .65 * Math.min(1, s.poids.battement)); S.x = x;
     if (g !== S.g) { if (g && V.gestes && V.gestes[g]) e(V.gestes[g], s, 1); else if (g === 'chant' && V.chant) e(V.chant, s, 1); else if ((g === 'cri' || g === 'huppe') && V.cri) e(V.cri, s, 1); else if (g === 'harpon' && V.harpon) e(V.harpon, s, 1); } S.g = g; if (neuf && c === 'fuite' && V.alarme) { e(V.alarme, s, 1); S.t = 3; }
-    var r = V.en && V.en[c]; if (r && S.t < 0) { e(r[0], s, 1); S.t = r[1] + (r[2] - r[1]) * s.r(); }
+    var r = V.en && (V.en[c + ':' + s.variante.id] || V.en[c]); if (r && S.t < 0) { e(r[0], s, 1); S.t = r[1] + (r[2] - r[1]) * s.r(); }
   }
   function bruiter(s, dt) {
     var e = s.monde.surSon; if (!e) return; var c = s.courant, S = s.bru = s.bru || { t: 0 }; S.t -= dt; var neuf = S.c !== c; S.c = c;
@@ -652,6 +661,7 @@
       'Prendre des photos de l\'espèce voisine : le busard de Madagascar et l\'endormi de Madagascar n\'ont pas les couleurs de ceux de La Réunion.',
       'Laisser un geste écraser la cinématique inverse : l\'IK passe toujours après le mélange des gestes.',
       'Juger un modèle dans Blender seulement : Cycles montre les deux côtés d\'une face, un jeu non. Un tube aux faces retournées paraît juste dans Blender et creux dans le navigateur.',
+      'Croire que l\'animation remet chaque os en place à chaque image : three.js ne réécrit un os que si sa valeur a changé. Sur une pose fixe, un mouvement ajouté après le mélange s\'additionne sans fin et la tête tourne sur elle-même. Rendre la pose brute avant mixer.update (rendrePose, releverPose).',
       'Laisser une paupière au mélange des gestes : le geste qui ne l\'anime pas la garde fermée. Elle se recalcule à chaque image depuis le repos.',
       'Poser en instances un modèle allégé sans sa matrice : la quantification range l\'échelle dans le nœud.',
       'Un seuil de besoin sans marge (faim plus grande que 0,5) : l\'animal commence et s\'arrête à chaque image. Un comportement commencé va au bout.',
@@ -663,7 +673,7 @@
       'Nature Océan Indien, fiche Caméléon panthère (2012) ; Kélonia et CEDTM pour la tortue verte'
     ]
   };
-  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterSons: ajouterSons, lireGLB: lireGLB, outils: function (THREE) { T = T || THREE || null; return { T: T, OISEAU: OISEAU, SOL: SOL, EAU: EAU, NAGE: NAGE, BRANCHE: BRANCHE, MOTEURS: MOTEURS, COMPORTEMENTS: COMPORTEMENTS, PRIORITES: PRIORITES, dansZone: dansZone, perche: perche, decoller: decoller, sePoser: sePoser, lisserVol: lisserVol, oisif: oisif, borne: borne, mel: mel, lisse: lisse, vers: vers, angle: angle, posM: posM, rotM: rotM, tournerMonde: tournerMonde, ik: ik, ressort: function () { return U().ressort; } }; }, ajouterMoteur: function (n, m) { MOTEURS[n] = m; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
+  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterSons: ajouterSons, lireGLB: lireGLB, outils: function (THREE) { T = T || THREE || null; return { T: T, devant: devant, OISEAU: OISEAU, SOL: SOL, EAU: EAU, NAGE: NAGE, BRANCHE: BRANCHE, MOTEURS: MOTEURS, COMPORTEMENTS: COMPORTEMENTS, PRIORITES: PRIORITES, dansZone: dansZone, perche: perche, decoller: decoller, sePoser: sePoser, lisserVol: lisserVol, oisif: oisif, borne: borne, mel: mel, lisse: lisse, vers: vers, angle: angle, posM: posM, rotM: rotM, tournerMonde: tournerMonde, ik: ik, ressort: function () { return U().ressort; } }; }, ajouterMoteur: function (n, m) { MOTEURS[n] = m; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
   global.KwFX_BESTIAIRE = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }

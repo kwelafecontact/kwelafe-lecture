@@ -145,7 +145,7 @@
     },
     finir: function (s, dt) {
       if (s.mode === 'pose') { var but = s.geste || s.sommeil ? null : s.regardBut; s.tete(['cou1', 'tete'], but, [.95, .6], .09, dt, 0); } else { s.regL = vers(s.regL, 0, .1, dt); s.regT = vers(s.regT, 0, .1, dt); }
-      if (s.mode === 'vol' && s.niveau !== 'loin') { rotM(s.corps, qa); z1.set(0, 0, 1).applyQuaternion(qa); tournerMonde(s.os.cou1, qb.setFromAxisAngle(z1, s.roulis * .45)); tournerMonde(s.os.tete, qb.setFromAxisAngle(z1, s.roulis * .35)); }          // la tête reste presque droite dans le virage
+      s.droit = vers(s.droit || 0, s.mode === 'vol' ? s.roulis : 0, .05, dt); if (Math.abs(s.droit) > 1e-3) { rotM(s.corps, qa); z1.set(0, 0, 1).applyQuaternion(qa); tournerMonde(s.os.cou1, qb.setFromAxisAngle(z1, s.droit * .45)); tournerMonde(s.os.tete, qb.setFromAxisAngle(z1, s.droit * .35)); }          // la tête reste presque droite dans le virage, et y revient sans saut
       if (s.tient && !s.tient.mangee) { posM(s.os.tete, z1); rotM(s.os.tete, qa); s.tient.p.copy(z1).add(z2.set(0, -.28, 1).applyQuaternion(qa).multiplyScalar(s.fiche.vol.bouche * s.k)); }
     }
   };
@@ -339,7 +339,7 @@
   Object.keys(C).forEach(function (k) { B.ajouterComportements(k, C[k], Q[k]); });
 
   /* sons : niveau, distance (m) où le son garde sa force, variation de hauteur */
-  var G = { 'gecko-pas': [.16, .35, .18], 'gecko-leche': [.26, .3, .10], 'gecko-croque': [.34, .35, .10], 'gecko-cri': [.34, .4, .08], 'molosse-cri': [.40, 1.2, .08], 'molosse-aile': [.22, .7, .14], 'taphien-cri': [.42, 1.4, .06], 'taphien-aile': [.26, 1, .12], 'roussette-aile': [.44, 2.6, .08], 'roussette-cri': [.55, 3, .06], 'roussette-mange': [.42, 1.2, .10], 'tangue-fouille': [.42, 1.1, .12], 'tangue-souffle': [.50, 1.3, .06], 'tangue-mange': [.42, 1, .10], 'tangue-petits': [.36, 1.1, .08], sonar: [.34, 3, .02] }, F = {}; Object.keys(G).forEach(function (k) { F[k] = [k]; }); B.ajouterSons(F, G);
+  var G = { 'gecko-pas': [.16, .35, .18], 'gecko-leche': [.26, .3, .10], 'gecko-croque': [.34, .35, .10], 'gecko-cri': [.34, .4, .08], 'molosse-cri': [.40, 1.2, .08], 'molosse-aile': [.22, .7, .14], 'taphien-cri': [.42, 1.4, .06], 'taphien-aile': [.26, 1, .12], 'roussette-aile': [.44, 2.6, .08], 'roussette-cri': [.55, 3, .06], 'roussette-mange': [.42, 1.2, .10], 'tangue-fouille': [.42, 1.1, .12], 'tangue-souffle': [.50, 1.3, .06], 'tangue-mange': [.42, 1, .10], 'tangue-petits': [.36, 1.1, .08], sonar: [.34, 3, .02], 'rat-cri': [.50, .8, .08], 'souris-cri': [.34, .5, .08], 'chat-miaule': [.55, 2.5, .05], 'chat-feule': [.50, 1.6, .05], 'chat-ronron': [.60, .9, .03], 'chaton-cri': [.42, 1.2, .08] }, F = {}; Object.keys(G).forEach(function (k) { F[k] = [k]; }); F['chaton-cri'] = ['chaton-cri-1', 'chaton-cri-2']; B.ajouterSons(F, G);
   var API = { version: '1.1', especes: Object.keys(C), troncs: troncs, sol: sol, SURFACE: SURFACE, CHIRO: CHIRO };
   var SAVOIR = {
     sujet: 'lézards verts, chauves-souris, tangue, rat, souris et chat de La Réunion vivants', version: '1.1', date: '2026-12-22', moduleNom: 'kwelafe-fx-bestiaire-terre.js',

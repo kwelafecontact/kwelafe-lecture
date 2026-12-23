@@ -96,7 +96,7 @@ Trois animaux amenés par l'homme, ajoutés pour que les chasses de la chaîne d
 - **Moteur « surface » 1.1** : galop, bond, `marche.libre` (les pattes qu'un geste occupe suivent le geste, les autres restent au sol), `marche.deroule` (le talon se lève et l'épaule glisse : sans cela une patte presque droite ne couvre pas sa foulée). Rien ne change pour une fiche qui ne demande pas ces options.
 - **Sources** : Parc national, plan de conservation du Pétrel de Barau, Handbook of the Mammals of the World (rat), Animal Diversity Web, McGregor et al. 2015 (chasses filmées en Australie). Arrivée du chat : 17e siècle selon le Parc national, fin du 17e selon l'AVE2M. Date d'arrivée de la souris : aucune source trouvée.
 - **Repères** : vitesses de marche, toilette, s'étirer.
-- **Sons** : bruitages déjà présents dans le Bestiaire. Pas de cri de rat ni de voix de chat : ElevenLabs répondait par une erreur ce soir-là.
+- **Sons** : bruitages déjà présents dans le Bestiaire, plus six voix ajoutées le 23 décembre 2026 (ElevenLabs, sept fichiers, découpés et réglés avec ffmpeg) : cri du rat coincé, petit cri de la souris qui prend peur, feulement, ronronnement pendant la toilette, miaulement de la mère, petits cris des chatons. Ce sont des sons fabriqués, mesurés et pas écoutés, jamais présentés comme des enregistrements ; le moment du miaulement et des chatons est un repère. `fiche.voix.en` accepte maintenant `'comportement:variante'` (la mère et les chatons n'ont pas la même voix).
 - Le nouveau-né nu n'est pas modelé.
 
 ## Le merle Maurice (22 décembre 2026)
@@ -124,6 +124,16 @@ Le plan de conservation de 2011 (SEOR) dit qu'il prend aussi de petites proies �
 Bouton « Pondre sur la plage », ou `?animal=tortue-verte&decor=plage&etape=montee|cavite|puits|oeufs|rebouche|camoufle|retour`. Sept étapes : la montée (les deux nageoires avant ensemble, cinq poussées puis un arrêt pour respirer), la cavité, le puits creusé par les nageoires arrière, cent œufs par deux ou trois, le rebouchage, le camouflage, le retour. Le sable se creuse et garde la trace. « Voir dans le nid » ouvre le sol pour montrer le puits et les œufs. Si quelqu'un approche avant la ponte, elle repart sans pondre. En vrai la ponte dure environ une heure et demie (DORIS) ; ici environ sept minutes, avec moins de gestes.
 
 Sources des chiffres : Ciccione et Bourjea 2006 (Saint-Leu : 100 œufs en moyenne, 53 jours d'incubation en été, plus de 80 en hiver), Al Kindi et al. 2003 (puits de 46 cm sur 21,7 cm), Jackson et Prange 1979 (elle ne respire pas en rampant). Repères : durée de chaque étape, longueur d'une poussée. La nageoire plantée glisse de 1,4 cm au plus en ligne droite, de 4,5 cm au plus pendant le demi-tour. La plage est inventée.
+
+## La tête qui tournait toute seule (version 1.4, 23 décembre 2026)
+
+Défaut vu par KWélafé sur le chat à l'affût (vidéo du 22 décembre) : la tête tournait sans fin sur elle-même. Il y avait trois causes.
+
+1. **Le mouvement s'additionnait d'une image à l'autre.** three.js ne réécrit un os que si l'animation a changé sa valeur. Sur une pose fixe (affût, arrêt, sommeil), la rotation ajoutée par `finir()` (tête qui regarde, queue, doigts, pattes) s'ajoutait à celle de l'image précédente. Mesuré avant correction : au moins un os dérivait chez 29 animaux sur 33 ; la tête du chat à la chasse tournait à 263° par seconde. L'effet allait de moins de 3° (baleine, dauphin long bec) à un tour complet ; chez les tortues, l'os le plus touché était la paupière, recalculée ensuite, donc sans effet visible. Correction : `rendrePose` rend à chaque os la pose de l'animation seule avant `mixer.update`, puis `releverPose` la relève.
+2. **La tête sautait d'une épaule à l'autre** quand la chose regardée passait dans le dos de l'oiseau, jusqu'à 125° en une image de 1/30 s. Elle reste maintenant du côté où elle est, et un coup de tête ne dépasse pas 12 radians par seconde (repère).
+3. **Les oiseaux regardaient au hasard dans toutes les directions**, dos compris, plus d'une fois par seconde. `devant()` choisit un point devant l'animal (72° de chaque côté), par-dessus l'épaule une fois sur sept environ.
+
+Test : `tests/bestiaire-tete-browser.cjs` (chaque comportement des 33 animaux, chaque os, chaque image).
 
 ## Les sons (version 1.1)
 

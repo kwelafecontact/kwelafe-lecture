@@ -1,0 +1,87 @@
+{
+ "etat": "controle",
+ "id": "moulin-mayi",
+ "nom": "Moulin à maïs",
+ "nomCreole": "moulin mayi, moulin ros",
+ "inventaire": "1989.126",
+ "epoque": "19e ou 20e siècle",
+ "origine": "La Réunion",
+ "matieres": "basalte taillé, fer",
+ "description": "Deux meules de basalte. On verse le maïs au milieu, on tourne la meule du dessus par le manche, la farine sort tout autour. La notice dit qu'il sert encore dans des cuisines des Hauts.",
+ "usages": [
+  "cuisine",
+  "jeux",
+  "livres"
+ ],
+ "mesures": [
+  {
+   "nom": "Diamètre",
+   "notice": 41.5,
+   "lire": "diametre",
+   "y": [
+    0.1,
+    0.14
+   ],
+   "rang": 0.6,
+   "modele": 41.4
+  },
+  {
+   "nom": "Hauteur",
+   "notice": 41,
+   "lire": "hauteur",
+   "modele": 40.8
+  }
+ ],
+ "references": [
+  {
+   "lien": "https://www.musee-villele.re/fr/notice/1989-126-moulin-a-mais-8b757cd1-a08c-408b-9e00-98a4cc02b412",
+   "vue": "trois-quarts",
+   "provenance": "Musée de Villèle, La Réunion. Photo © Jacques Kuyten, 2020 : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "La gorge, le bossage du manche et les bulles de la meule du dessous viennent de la photo. Le dessous des meules n'est pas visible : repère.",
+ "patine": {
+  "mains": [
+   [
+    0.176,
+    0.39,
+    -0.037,
+    0.05
+   ],
+   [
+    0.174,
+    0.34,
+    -0.037,
+    0.05
+   ],
+   [
+    0.172,
+    0.29,
+    -0.037,
+    0.045
+   ]
+  ]
+ },
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-23",
+ "dimensions": {
+  "largeur": 42.4,
+  "hauteur": 40.8,
+  "profondeur": 41.4
+ },
+ "calcul": {
+  "poids": 44.4
+ },
+ "controle": {
+  "silhouette": 95.1,
+  "date": "2026-12-23",
+  "vue": "photo de la notice, une seule vue"
+ }
+}

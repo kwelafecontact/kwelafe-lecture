@@ -1,0 +1,93 @@
+{
+ "etat": "controle",
+ "id": "chauffe-bain",
+ "nom": "Chauffe-bain",
+ "nomCreole": "",
+ "inventaire": "1989.116",
+ "epoque": "19e siècle",
+ "origine": "lieu inconnu",
+ "matieres": "cuivre, soudure",
+ "description": "On le remplit de braises, on ferme, et on le plonge dans l'eau du bain. L'air entre et la fumée sort par les deux cheminées ; leurs petits couvercles ont disparu.",
+ "usages": [
+  "kaz lontan",
+  "jeux",
+  "livres"
+ ],
+ "mesures": [
+  {
+   "nom": "Hauteur",
+   "notice": 57,
+   "lire": "hauteur",
+   "modele": 57.1
+  },
+  {
+   "nom": "Largeur",
+   "notice": 46,
+   "lire": "largeur",
+   "modele": 47
+  },
+  {
+   "nom": "Couvercle",
+   "notice": 14.5,
+   "lire": "diametre",
+   "noeud": "couvercle",
+   "y": [
+    0.495,
+    0.52
+   ],
+   "modele": 14.6
+  }
+ ],
+ "references": [
+  {
+   "lien": "https://www.musee-villele.re/fr/notice/1989-116-chauffe-bain-8d0b76c5-8225-4037-8509-f3a2a5945ca7",
+   "vue": "face",
+   "provenance": "Musée de Villèle, La Réunion. Photo © Jacques Kuyten, 2020 : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Les bosses, les soudures et le galbe viennent de la photo. L'épaisseur du cuivre (1,3 mm) est un repère.",
+ "patine": {
+  "mains": [
+   [
+    0.125,
+    0.49,
+    0,
+    0.06
+   ],
+   [
+    -0.125,
+    0.49,
+    0,
+    0.06
+   ],
+   [
+    0,
+    0.565,
+    0,
+    0.05
+   ]
+  ]
+ },
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-23",
+ "dimensions": {
+  "largeur": 47,
+  "hauteur": 57.1,
+  "profondeur": 28.7
+ },
+ "calcul": {
+  "poids": 8.3
+ },
+ "controle": {
+  "silhouette": 86.8,
+  "date": "2026-12-23",
+  "vue": "photo de la notice, une seule vue"
+ }
+}

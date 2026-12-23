@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier d'objets 3D Kwélafé</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0e1d26;color:#f2ede1;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:16px 20px 28px}
+h1{font-size:21px;margin:0 0 4px}h2{font-size:15px;margin:14px 0 8px;color:#ffd27a}
+p{margin:0 0 10px;color:#b9c8d3}small,.note{color:#9fb3c0;font-size:13px}
+a{color:#8fd3ff}
+button,select,input[type=text],input[type=number],textarea,.bouton{font:inherit;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b3d4c;color:#f2ede1}
+button,.bouton{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.on{background:#ffd27a;color:#22303a;border-color:#ffd27a;font-weight:600}
+button.fort{background:#2f8f6b;border-color:#2f8f6b;font-weight:600}
+textarea{width:100%;padding:10px 14px;min-height:88px}input[type=text],input[type=number]{width:100%}
+input[type=range]{width:100%;min-height:44px}input[type=color]{width:56px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#1b3d4c;padding:3px}
+.cat{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px;margin:8px 0}
+.cat button{flex:0 0 auto;flex-direction:column;align-items:flex-start;padding:8px 14px;min-height:60px;text-align:left}
+.cat button small{display:block}.cat button.on small{color:#4a4433}
+.atelier{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:16px;align-items:start}
+.vue{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:radial-gradient(120% 90% at 50% 20%,#35596b 0%,#1a3442 55%,#102530 100%);aspect-ratio:4/3;touch-action:none}
+.vue canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#calque{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;display:none}
+#etatBadge{position:absolute;left:14px;top:14px;right:14px;font-size:13px;background:rgba(10,24,32,.78);border-radius:10px;padding:6px 10px;pointer-events:none}
+#attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#d7e3ea;pointer-events:none}
+.cote{background:#14303d;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px 16px;min-width:0}
+.onglets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.pan{display:none}.pan.on{display:block}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.ligne label{display:flex;align-items:center;gap:8px;min-height:44px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px}dt{color:#9fb3c0}dd{margin:0}
+#refImg{display:block;max-width:100%;max-height:230px;border-radius:10px;background:#fff;margin:0 0 10px}
+.cartes{margin:0 0 10px}.cartes figure{margin:0;display:flex;gap:12px;align-items:center}.cartes canvas{width:128px;height:128px;border-radius:10px;background:#0b1a22;display:block}
+.cartes canvas{flex:0 0 128px}.cartes figcaption{font-size:13px;color:#9fb3c0}
+#note{font-size:26px;font-weight:700;color:#ffd27a}
+.mat{border-top:1px solid rgba(255,255,255,.12);padding-top:8px;margin-top:8px}
+.champ{display:block;margin:0 0 10px}.champ span{display:block;color:#9fb3c0;font-size:13px;margin-bottom:3px}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+pre{background:#0b1a22;border-radius:12px;padding:12px;overflow:auto;font-size:12.5px;white-space:pre-wrap;margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:20px;color:#b9c8d3}li{margin-bottom:4px}
+.pied{margin-top:18px;text-align:center}
+.pied a{display:inline-block;padding:10px 18px;border-radius:14px;color:#ffe9b0;text-decoration:none;border:1px solid #ffb44a;box-shadow:0 0 14px rgba(255,150,40,.55),inset 0 0 10px rgba(255,120,30,.3);animation:braise 2.4s ease-in-out infinite}
+@keyframes braise{50%{box-shadow:0 0 24px rgba(255,170,60,.85),inset 0 0 14px rgba(255,120,30,.45)}}
+@media (max-width:860px){.atelier{grid-template-columns:minmax(0,1fr)}.vue{aspect-ratio:1/1}}
+</style>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+</head>
+<body>
+<main>
+  <h1>Atelier d'objets 3D</h1>
+  <p><a href="index.html" style="color:#ffe9b0">Voir ces objets vieillir quelque part sur l'île</a></p>
+  <p>Chaque objet est modelé d'après des images de référence, puis contrôlé ici : on le tourne, on le pose sur sa référence, on mesure sa silhouette, on le retouche et on en tire une image ou un fichier pour les jeux, les labos et les livres.</p>
+
+  <div class="cat" id="cat" aria-label="Objets de l'atelier"></div>
+
+  <div class="atelier">
+    <div class="vue" id="vue">
+      <canvas id="c3" aria-label="Vue 3D de l'objet : glisser pour tourner, pincer pour zoomer"></canvas>
+      <img id="calque" alt="">
+      <div id="attente">Chargement de l'objet…</div>
+      <div id="etatBadge"></div>
+    </div>
+
+    <div class="cote">
+      <div class="onglets" role="tablist">
+        <button type="button" data-onglet="voir" class="on">Voir</button>
+        <button type="button" data-onglet="fidelite">Fidélité</button>
+        <button type="button" data-onglet="retouche">Retoucher</button>
+        <button type="button" data-onglet="sorties">Images et fichiers</button>
+        <button type="button" data-onglet="demande">Demander un objet</button>
+      </div>
+
+      <section class="pan on" id="pan-voir">
+        <h2>Niveau</h2>
+        <div class="ligne"><button type="button" data-niveau="detail" class="on">Détail (labos, livres)</button><button type="button" data-niveau="jeu">Jeu (mobile)</button></div>
+        <h2>Lumière</h2>
+        <div class="ligne"><button type="button" data-lumiere="studio" class="on">Studio</button><button type="button" data-lumiere="soleil">Soleil péi</button><button type="button" data-lumiere="kaz">Dans la kaz</button><button type="button" data-lumiere="pleinair" id="bPleinAir" style="display:none">Plein air</button></div>
+        <div class="ligne" id="ligneHeure" style="display:none"><label>Heure <input type="range" id="heure" min="6.6" max="18.2" step="0.1" value="15.5" aria-label="Heure du soleil"><span id="vHeure" style="white-space:nowrap;min-width:54px">15 h 30</span></label><button type="button" id="bCine">Profondeur de champ</button></div>
+        <div class="ligne"><button type="button" id="bTourner">Faire tourner</button><button type="button" id="bFil">Fil de fer</button><button type="button" id="bPatine" class="on">Patine</button><button type="button" id="bRecentrer">Recentrer</button></div>
+        <h2>Fiche</h2>
+        <dl id="fiche"></dl>
+        <p class="note" id="desc"></p>
+      </section>
+
+      <section class="pan" id="pan-fidelite">
+        <h2>Image de référence</h2>
+        <div class="ligne"><select id="refChoix" aria-label="Image de référence"></select><label class="bouton" for="refFichier">Choisir une image</label><input id="refFichier" type="file" accept="image/*" hidden></div>
+        <img id="refImg" alt="Image de référence" hidden>
+        <p class="note" id="refInfo">Aucune image de référence pour cet objet. Choisis une image pour la comparer au modèle.</p>
+        <label class="champ"><span>Poser la référence sur la vue 3D (transparence)</span><input type="range" id="calqueOp" min="0" max="100" value="0"></label>
+        <div class="ligne"><button type="button" class="fort" id="bMeilleure">Chercher la meilleure vue</button><button type="button" id="bComparer">Mesurer la silhouette</button></div>
+        <div id="note" aria-live="polite"></div>
+        <p id="avis" class="note"></p>
+        <div class="cartes"><figure><canvas id="cEcart" width="128" height="128"></canvas><figcaption>Vert : commun. Rouge : en trop sur le modèle. Bleu : manque au modèle.</figcaption></figure></div>
+        <p class="note">La note compare seulement le contour, ramené à la même taille. Les couleurs, les matières et les détails intérieurs se jugent à l'œil, côte à côte.</p>
+      </section>
+
+      <section class="pan" id="pan-retouche">
+        <h2>Matières</h2>
+        <div id="mats"></div>
+        <div class="ligne" style="margin-top:12px"><button type="button" id="bRetCopier">Copier la retouche</button><button type="button" id="bRetAnnuler">Revenir à l'original</button></div>
+        <p class="note" id="retInfo">Les retouches restent sur cet appareil. « Copier la retouche » donne le texte à envoyer pour qu'elles soient reportées dans le fichier de l'objet.</p>
+      </section>
+
+      <section class="pan" id="pan-sorties">
+        <h2>Image pour un livre</h2>
+        <div class="ligne"><button type="button" data-image="transparent">Image sans fond (PNG)</button><button type="button" data-image="blanc">Image sur fond blanc</button></div>
+        <p class="note">Image de 2400 points de large, depuis la vue et la lumière en cours.</p>
+        <h2>Fichiers 3D</h2>
+        <div class="ligne" id="liens"></div>
+        <h2>Dans un jeu KwFX</h2>
+        <pre id="code"></pre>
+        <div class="ligne"><button type="button" id="bCode">Copier le code</button></div>
+        <h2>Essayer un fichier</h2>
+        <div class="ligne"><label class="bouton" for="glbFichier">Ouvrir un fichier .glb</label><input id="glbFichier" type="file" accept=".glb,model/gltf-binary" hidden></div>
+        <p class="note">Pour regarder une ébauche avant de la ranger dans l'atelier. Le fichier reste sur cet appareil.</p>
+      </section>
+
+      <section class="pan" id="pan-demande">
+        <h2>Les images qui donnent un objet fidèle</h2>
+        <ul id="conseils"></ul>
+        <h2>La demande</h2>
+        <label class="champ"><span>Nom de l'objet</span><input type="text" id="dNom" autocomplete="off"></label>
+        <label class="champ"><span>Nom créole (graphie de l'Académie de La Réunion)</span><input type="text" id="dCreole" autocomplete="off"></label>
+        <div class="trois">
+          <label class="champ"><span>Largeur (cm)</span><input type="number" id="dL" min="0" step="0.1" inputmode="decimal"></label>
+          <label class="champ"><span>Hauteur (cm)</span><input type="number" id="dH" min="0" step="0.1" inputmode="decimal"></label>
+          <label class="champ"><span>Profondeur (cm)</span><input type="number" id="dP" min="0" step="0.1" inputmode="decimal"></label>
+        </div>
+        <label class="champ"><span>Matières</span><input type="text" id="dMat" autocomplete="off"></label>
+        <label class="champ"><span>Nombre d'images jointes</span><input type="number" id="dImg" min="0" step="1" inputmode="numeric"></label>
+        <label class="champ"><span>D'où viennent les images</span><input type="text" id="dProv" autocomplete="off"></label>
+        <label class="champ"><span>Détails à ne pas manquer</span><textarea id="dDet"></textarea></label>
+        <div class="ligne"><button type="button" class="fort" id="bDemande">Copier la demande</button></div>
+        <p class="note" id="dInfo" aria-live="polite"></p>
+        <pre id="dTexte"></pre>
+      </section>
+    </div>
+  </div>
+  <p class="pied"><a href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</main>
+
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="kwelafe-fx-patine.js"></script>
+<script src="kwelafe-fx-objets.js"></script>
+<script src="objets/liste.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+const K = window.KwFX_OBJETS, $ = id => document.getElementById(id);
+const E = { id: null, niveau: 'detail', lumiere: 'studio', tourne: false, fil: false, charge: false, erreur: null, triangles: 0, taille: null, ecart: null,
+  az: 0.6, el: 0.28, dist: 2, cible: new THREE.Vector3(), rayon: 1, ref: null, refMasque: null, comparaison: null, images: 0, rendus: 0 };
+let objet = null, originaux = new Map(), sale = true, fichierLocal = null;
+
+/* ---------- Scène ---------- */
+const canvas = $('c3'), vue = $('vue');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
+renderer.setClearColor(0x000000, 0); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 4 / 3, 0.01, 100);
+const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const cle = new THREE.DirectionalLight(0xffffff, 2.2), appoint = new THREE.DirectionalLight(0xbfd9ff, 0.6), ciel = new THREE.HemisphereLight(0xcfe8ff, 0x6b5a48, 0.3), lampe = new THREE.PointLight(0xffb060, 0, 0, 2);
+scene.add(cle, appoint, ciel, lampe);
+/* ombre de contact : un disque peint une fois, posé sous l'objet */
+const oc = document.createElement('canvas'); oc.width = oc.height = 128; { const g = oc.getContext('2d'), d = g.createRadialGradient(64, 64, 4, 64, 64, 62); d.addColorStop(0, 'rgba(0,0,0,.55)'); d.addColorStop(.6, 'rgba(0,0,0,.22)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 128, 128); }
+const ombre = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(oc), transparent: true, depthWrite: false })); ombre.rotation.x = -Math.PI / 2; scene.add(ombre);
+
+const LUMIERES = {
+  studio: { env: 1, cle: [0xffffff, 2.2, [-2.2, 3.2, 2.6]], appoint: 0.6, ciel: 0.3, lampe: 0, expo: 1.0, nom: 'Studio' },
+  soleil: { env: 0.55, cle: [0xfff0d2, 3.4, [1.6, 4.2, 1.2]], appoint: 0.25, ciel: 0.8, lampe: 0, expo: 1.0, nom: 'Soleil péi' },
+  kaz: { env: 0.22, cle: [0xffd6a0, 0.5, [-1.5, 2.2, 2.4]], appoint: 0.1, ciel: 0.12, lampe: 5, expo: 1.15, nom: 'Dans la kaz' },
+  /* plein air : les lampes du studio servent de repli, la chaîne de rendu les éteint et pose le ciel, le soleil de l'heure et le sol */
+  pleinair: { env: 1, cle: [0xffffff, 2.2, [-2.2, 3.2, 2.6]], appoint: 0.6, ciel: 0.3, lampe: 0, expo: 1.0, nom: 'Plein air' }
+};
+/* ---------- Plein air : KwFX Chaîne (21 déc. 2026) ----------
+   L'objet est posé dans la cour, sous le ciel et le soleil de l'heure : ombre portée réelle, occlusion fine, anti-crénelage temporel (l'objet ne bouge pas,
+   c'est la caméra qui tourne). Toutes les distances suivent la taille de l'objet. Les mesures de silhouette et les images pour les livres se font
+   toujours sur fond uni : la chaîne s'efface le temps de la mesure. ?chaine=0 retire le bouton. KwFX_OBJETS n'est pas modifié. */
+const chaineLa = !!(window.KwFX_CHAINE && KwFX_CHAINE.voulu());
+let RC = null, heureVue = 15.5, cineVoulu = false, reste = 0, solY = 0;
+const hm = h => Math.floor(h) + ' h ' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2, '0');
+function monterRendu() {
+  if (RC) { RC.liberer(); RC = null; }
+  if (E.lumiere === 'pleinair' && chaineLa && objet) {
+    const r = E.rayon, ro = r * 3.2;
+    RC = KwFX_CHAINE.creer({ THREE, renderer, scene, camera, Sky, heure: heureVue, profil: cineVoulu ? 'cine' : undefined, lumieres: [cle, appoint, ciel, lampe],
+      sol: { nom: 'terre-rouge', taille: r * 900, maille: r * 3 }, rayon: ro, biaisNormal: 4 * ro / 2048, brume: [r * 30, r * 380], nuages: 0.3,
+      image: { aoRayon: r * 0.28, rayons: 0.3, ouverture: 1.2, flouMax: 12, flou: 1 } });
+    if (RC) { const P = RC.plateau; if (P.sol) P.sol.position.y = solY + r * 0.004; P.ombrer(objet, true); RC.cadrer([E.cible.x, solY, E.cible.z], ro); }
+  }
+  ombre.visible = !RC; $('ligneHeure').style.display = RC ? '' : 'none'; sale = true;
+}
+function heure(h) { heureVue = Math.max(6.6, Math.min(18.2, +h)); $('heure').value = heureVue; $('vHeure').textContent = hm(heureVue); if (RC) RC.regler({ heure: heureVue }); sale = true; }
+function cine(v) { cineVoulu = !!v; $('bCine').classList.toggle('on', cineVoulu); if (RC) monterRendu(); }
+function lumiere(nom) {
+  const L = LUMIERES[nom]; if (!L) return; if (RC) { RC.liberer(); RC = null; } E.lumiere = nom;
+  scene.environmentIntensity = L.env; cle.color.setHex(L.cle[0]); cle.intensity = L.cle[1]; cle.position.set(...L.cle[2]).multiplyScalar(E.rayon * 2).add(E.cible);
+  appoint.intensity = L.appoint; appoint.position.set(3, 1.2, -2).multiplyScalar(E.rayon * 2).add(E.cible); ciel.intensity = L.ciel;
+  lampe.intensity = L.lampe * E.rayon * E.rayon; lampe.position.set(E.rayon * 1.6, E.rayon * 1.9, E.rayon * 1.7).add(E.cible); exposer();
+  document.querySelectorAll('[data-lumiere]').forEach(b => b.classList.toggle('on', b.dataset.lumiere === nom)); monterRendu();
+}
+
+function placerCamera(cam, dist) {
+  const d = dist || E.dist, ce = Math.cos(E.el);
+  cam.position.set(E.cible.x + d * ce * Math.sin(E.az), E.cible.y + d * Math.sin(E.el), E.cible.z + d * ce * Math.cos(E.az)); cam.lookAt(E.cible);
+  cam.near = Math.max(0.005, d - E.rayon * 3); cam.far = d + E.rayon * (RC && cam === camera ? 500 : 6); cam.updateProjectionMatrix();
+}
+function distanceCadree(aspect) { const v = THREE.MathUtils.degToRad(camera.fov) / 2, h = Math.atan(Math.tan(v) * Math.min(1, aspect)); return E.rayon / Math.sin(h) * 1.08; }
+function recentrer() { E.az = 0.6; E.el = 0.28; E.dist = distanceCadree(camera.aspect); sale = true; }
+function taille() {
+  const r = vue.getBoundingClientRect(), w = Math.max(2, Math.round(r.width)), h = Math.max(2, Math.round(r.height));
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(w, h, false); camera.aspect = w / h; sale = true;
+}
+new ResizeObserver(taille).observe(vue);
+
+/* ---------- Charger un objet ---------- */
+/* la matière calculée est sombre comme la vraie : le studio, réglé pour des couleurs claires, l'éclaire deux fois moins */
+function exposer() { if (E.lumiere !== 'pleinair') renderer.toneMappingExposure = LUMIERES[E.lumiere].expo * (V ? (E.lumiere === 'kaz' ? 0.8 : 0.5) : 1); }
+/* la matière calculée par KwFX_PATINE, cent ans à l'abri ; une retouche la coupe pour montrer les couleurs choisies */
+let V = null;
+function patine(v) { E.patine = !!v; if (V) { V.liberer(); V = null; } const f = K.fiche(E.id); if (E.patine && objet && f && f.calcul && window.KwFX_PATINE) { V = KwFX_PATINE.creer({ THREE, objet, fiche: f }); if (V) V.regler({ lieu: 'kaz', ans: 100, soin: f.musee && f.musee.soin ? 1 : 0, feu: f.patine.feu ? 0.45 : 0 }); } $('bPatine').classList.toggle('on', !!V); exposer(); if (objet) objet.traverse(o => { if (o.isMesh) o.material.wireframe = E.fil; }); sale = true; }
+function installer(res, f) {
+  V = null;
+  if (objet) { scene.remove(objet); objet.traverse(o => { if (o.isMesh) { o.geometry.dispose(); } }); }
+  objet = res.objet; scene.add(objet); originaux = new Map();
+  objet.traverse(o => { if (o.isMesh) { const m = o.material; if (!originaux.has(m)) originaux.set(m, { c: '#' + m.color.getHexString(), r: m.roughness, m: m.metalness, nom: m.name || 'Matière ' + (originaux.size + 1) }); } });
+  const s = res.boite.getBoundingSphere(new THREE.Sphere()); E.cible.copy(s.center); E.rayon = s.radius || 1;
+  solY = res.boite.min.y; ombre.position.set(s.center.x, res.boite.min.y + E.rayon * 0.002, s.center.z); const t = res.boite.getSize(new THREE.Vector3()); ombre.scale.set(Math.max(t.x, t.z) * 1.5, Math.max(t.x, t.z) * 1.5, 1);
+  E.triangles = res.triangles; E.taille = res.taille; E.ecart = res.ecart; E.charge = true; E.erreur = null; E.comparaison = null;
+  $('attente').style.display = 'none'; appliquerRetouche(lireRetouche()); patine(E.patine !== false && !Object.keys(retoucheCourante()).length); fil(E.fil); if (!E.gardeVue) recentrer(); E.gardeVue = false; lumiere(E.lumiere); afficherFiche(f); dessinerRetouche(); sale = true;
+}
+function ficheCourante() { return fichierLocal && E.id === 'fichier-local' ? fichierLocal.fiche : K.fiche(E.id); }
+function choisir(id, niveau) {
+  const f = K.fiche(id); if (!f) return Promise.reject(new Error('objet inconnu : ' + id));
+  const memeObjet = E.id === id; E.id = id; E.niveau = niveau && f.niveaux[niveau] ? niveau : (f.niveaux[E.niveau] ? E.niveau : 'detail'); E.charge = false; E.gardeVue = memeObjet;
+  $('attente').style.display = 'flex'; $('attente').textContent = 'Chargement de l\'objet…';
+  document.querySelectorAll('#cat button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  document.querySelectorAll('[data-niveau]').forEach(b => { b.classList.toggle('on', b.dataset.niveau === E.niveau); b.disabled = !f.niveaux[b.dataset.niveau]; });
+  if (!memeObjet) preparerReferences(f);
+  return K.charger(THREE, GLTFLoader, id, { niveau: E.niveau, base: 'objets/' }).then(r => { installer(r, f); return etat(); })
+    .catch(e => { E.erreur = String(e.message || e); $('attente').textContent = 'Cet objet ne se charge pas. ' + E.erreur; throw e; });
+}
+function ouvrirFichier(file) {
+  return file.arrayBuffer().then(buf => new Promise((ok, ko) => new GLTFLoader().parse(buf, '', ok, ko))).then(g => {
+    const f = { id: 'fichier-local', nom: file.name, etat: 'ebauche', description: 'Fichier ouvert depuis cet appareil, pas encore rangé dans l\'atelier.', dimensions: {}, niveaux: { detail: { fichier: file.name } }, references: [] };
+    fichierLocal = { fiche: f }; E.id = 'fichier-local'; E.niveau = 'detail';
+    document.querySelectorAll('#cat button').forEach(b => b.classList.remove('on')); preparerReferences(f); installer(K.preparer(THREE, g.scene, f, 'detail'), f); onglet('voir');
+  }).catch(e => { $('attente').style.display = 'flex'; $('attente').textContent = 'Ce fichier ne s\'ouvre pas : il faut un fichier .glb.'; });
+}
+
+function afficherFiche(f) {
+  const d = f.dimensions || {}, t = E.taille, N = K.NIVEAUX[E.niveau];
+  const l = [['État', K.ETATS[f.etat] || 'non précisé'], ['Triangles', E.triangles.toLocaleString('fr-FR') + ' (repère du niveau : ' + N.triangles.toLocaleString('fr-FR') + ')'],
+    ['Taille du modèle', t.largeur + ' × ' + t.hauteur + ' × ' + t.profondeur + ' cm (largeur, hauteur, profondeur)']];
+  if (d.hauteur) l.push(['Taille réelle', d.largeur + ' × ' + d.hauteur + ' × ' + d.profondeur + ' cm' + (E.ecart !== null ? ' · écart de hauteur ' + E.ecart + ' %' : '')]);
+  if (f.matieres) l.push(['Matières', f.matieres]); if (f.nomCreole) l.push(['Nom créole', f.nomCreole]);
+  l.push(['Références', liensRef(f).length ? 'photo de la notice, sur la page du musée' : (f.references || []).length ? (f.references.length + ' image' + (f.references.length > 1 ? 's' : '')) : 'aucune']);
+  if (f.controle && f.controle.silhouette >= 0) l.push(['Dernier contrôle', 'silhouette ' + f.controle.silhouette + ' / 100']);
+  $('fiche').innerHTML = ''; l.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; $('fiche').append(dt, dd); });
+  $('desc').textContent = f.description || ''; $('etatBadge').textContent = f.nom + ' · ' + (K.ETATS[f.etat] || '');
+  $('liens').innerHTML = '';
+  if (f.id !== 'fichier-local') Object.keys(f.niveaux).forEach(n => { const a = document.createElement('a'); a.className = 'bouton'; a.href = 'objets/' + f.id + '/' + f.niveaux[n].fichier; a.download = f.id + '-' + n + '.glb'; a.textContent = 'Télécharger « ' + K.NIVEAUX[n].nom + ' » (' + Math.round((f.niveaux[n].octets || 0) / 1024) + ' Ko)'; $('liens').append(a); });
+  else $('liens').textContent = 'Fichier local : rien à télécharger.';
+  $('code').textContent = "import * as THREE from '../commun/three.module.js';\nimport { GLTFLoader } from '../commun/addons/loaders/GLTFLoader.js';\n// kwelafe-fx-objets.js et objets/liste.js chargés avant, par des balises script\nconst r = await KwFX_OBJETS.charger(THREE, GLTFLoader, '" + f.id + "', { niveau: 'jeu', base: '../objets3d-labo/objets/' });\nscene.add(r.objet);   // en mètres : r.taille donne les centimètres";
+}
+
+/* ---------- Fil de fer, retouches ---------- */
+function fil(v) { E.fil = !!v; if (objet) objet.traverse(o => { if (o.isMesh) o.material.wireframe = E.fil; }); $('bFil').classList.toggle('on', E.fil); sale = true; }
+function cleRetouche() { return 'kw_objets_retouche_' + E.id; }
+function lireRetouche() { try { return JSON.parse(localStorage.getItem(cleRetouche()) || 'null') || {}; } catch (e) { return {}; } }
+function ecrireRetouche(r) { try { localStorage.setItem(cleRetouche(), JSON.stringify(r)); } catch (e) { /* stockage refusé : la retouche reste jusqu'à la fermeture */ } }
+function appliquerRetouche(r) { originaux.forEach((o, m) => { const x = (r && r[o.nom]) || o; m.color.set(x.c); m.roughness = x.r; m.metalness = x.m; }); sale = true; }
+function retoucheCourante() { const r = {}; originaux.forEach((o, m) => { const c = '#' + m.color.getHexString(); if (c !== o.c || Math.abs(m.roughness - o.r) > 1e-3 || Math.abs(m.metalness - o.m) > 1e-3) r[o.nom] = { c, r: +m.roughness.toFixed(2), m: +m.metalness.toFixed(2) }; }); return r; }
+function dessinerRetouche() {
+  const z = $('mats'); z.innerHTML = '';
+  originaux.forEach((o, m) => {
+    const d = document.createElement('div'); d.className = 'mat';
+    d.innerHTML = '<div class="ligne"><b></b></div><div class="ligne"><label>Couleur <input type="color"></label></div><label class="champ"><span>Mat ou brillant</span><input type="range" min="0" max="100" data-k="r"></label><label class="champ"><span>Aspect métal</span><input type="range" min="0" max="100" data-k="m"></label>';
+    { const P = window.KwFX_PATINE, q = P && P.matiereDe(o.nom), t = q ? P.matieres[q].nom : o.nom; d.querySelector('b').textContent = t.charAt(0).toUpperCase() + t.slice(1); } const c = d.querySelector('input[type=color]'), r = d.querySelector('[data-k=r]'), me = d.querySelector('[data-k=m]');
+    c.value = '#' + m.color.getHexString(); r.value = Math.round(m.roughness * 100); me.value = Math.round(m.metalness * 100);
+    const maj = () => { m.color.set(c.value); m.roughness = r.value / 100; m.metalness = me.value / 100; ecrireRetouche(retoucheCourante()); if (V) patine(false); sale = true; };
+    [c, r, me].forEach(i => i.addEventListener('input', maj)); z.append(d);
+  });
+}
+
+/* ---------- Silhouettes et références ---------- */
+const blanc = new THREE.MeshBasicMaterial({ color: 0xffffff }), camSil = new THREE.PerspectiveCamera(30, 1, 0.01, 100), cibles = {};
+function masqueModele(n) {
+  const rt = cibles[n] || (cibles[n] = new THREE.WebGLRenderTarget(n, n)), buf = new Uint8Array(n * n * 4);
+  if (RC) RC.pause(true);
+  const vis = ombre.visible, fond = scene.background; ombre.visible = false; scene.background = null; scene.overrideMaterial = blanc; camSil.fov = camera.fov; camSil.aspect = 1; placerCamera(camSil, distanceCadree(1));
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camSil); renderer.readRenderTargetPixels(rt, 0, 0, n, n, buf); renderer.setRenderTarget(null);
+  scene.overrideMaterial = null; ombre.visible = vis; scene.background = fond; E.rendus++; if (RC) { RC.pause(false); sale = true; }
+  const m = new Uint8Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m[(n - 1 - y) * n + x] = buf[(y * n + x) * 4 + 3] > 127 ? 1 : 0;   /* la lecture est à l'envers de haut en bas */
+  return { masque: m, l: n, h: n };
+}
+function chargerReference(url, info) {
+  return new Promise((ok, ko) => {
+    const im = new Image(); im.onload = () => {
+      const e = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * e)), h = Math.max(1, Math.round(im.naturalHeight * e));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+      const r = K.masque(g.getImageData(0, 0, w, h).data, w, h); E.ref = Object.assign({ url }, info); E.refMasque = { masque: r.masque, l: w, h, methode: r.methode }; E.comparaison = null;
+      $('refImg').src = url; $('refImg').hidden = false; $('calque').src = url; calque($('calqueOp').value / 100);
+      const ca = K.cadre(r.masque, w, h);
+      $('refInfo').textContent = (info.vue ? 'Vue : ' + info.vue + '. ' : '') + (info.provenance ? 'Provenance : ' + info.provenance + '. ' : '') + (ca ? 'Contour lu par ' + r.methode + '.' : 'Contour illisible : il faut un fond uni ou transparent.');
+      $('note').textContent = ''; $('avis').textContent = ''; ok(E.refMasque);
+    }; im.onerror = () => ko(new Error('image illisible')); im.src = url;
+  });
+}
+/* une photo de musée se regarde sur la page du musée : elle n'est pas copiée ici */
+const fichiersRef = f => (f.references || []).filter(r => r.fichier), liensRef = f => (f.references || []).filter(r => !r.fichier && r.lien);
+function preparerReferences(f) {
+  const s = $('refChoix'); s.innerHTML = ''; E.ref = null; E.refMasque = null; $('refImg').hidden = true; $('calque').style.display = 'none'; $('note').textContent = ''; $('avis').textContent = '';
+  const L = fichiersRef(f), U = liensRef(f); L.forEach((r, i) => { const o = document.createElement('option'); o.value = i; o.textContent = (r.vue || 'vue') + ' · ' + r.fichier; s.append(o); });
+  s.hidden = !L.length;
+  $('refInfo').textContent = U.length ? 'La photo de référence reste sur la page de son propriétaire. ' : 'Aucune image de référence pour cet objet. Choisis une image pour la comparer au modèle.';
+  U.forEach(r => { const a = document.createElement('a'); a.href = r.lien; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Voir la notice'; $('refInfo').append(a, ' (' + r.provenance + '). '); });
+  if (L.length) chargerReference('objets/' + f.id + '/' + L[0].fichier, L[0]).catch(() => {});
+}
+function calque(op) { const c = $('calque'); c.style.display = op > 0 && E.ref ? 'block' : 'none'; c.style.opacity = op; }
+function comparer(n) {
+  if (!E.refMasque || !objet) { $('avis').textContent = 'Choisis d\'abord une image de référence.'; return null; }
+  const r = K.comparer(masqueModele(256), E.refMasque, n || 128); E.comparaison = { note: r.note, proportions: r.proportions, az: +E.az.toFixed(3), el: +E.el.toFixed(3) };
+  $('note').textContent = 'Silhouette : ' + r.note + ' / 100'; $('avis').textContent = K.avis(r.note) + (r.proportions !== null ? ' Rapport largeur sur hauteur : ' + (r.proportions > 0 ? '+' : '') + r.proportions + ' % par rapport au modèle.' : '');
+  if (r.grilleA) { const g = $('cEcart').getContext('2d'), im = g.createImageData(r.n, r.n); for (let i = 0; i < r.n * r.n; i++) { const a = r.grilleA[i], b = r.grilleB[i], c = a && b ? [86, 200, 120] : a ? [230, 84, 70] : b ? [80, 150, 255] : [11, 26, 34]; im.data.set([c[0], c[1], c[2], 255], i * 4); } g.putImageData(im, 0, 0); }
+  sale = true; return E.comparaison;
+}
+/* Cherche l'angle de vue où le contour du modèle ressemble le plus à la référence : balayage large, puis affinage. */
+function meilleureVue() {
+  if (!E.refMasque || !objet) { $('avis').textContent = 'Choisis d\'abord une image de référence.'; return null; }
+  let best = { note: -1 }; const essai = (az, el, n) => { E.az = az; E.el = el; const r = K.comparer(masqueModele(n), E.refMasque, 64); if (r.note > best.note) best = { note: r.note, az, el }; };
+  for (const el of [-0.17, 0, 0.17, 0.35, 0.6, 1.0, 1.55]) for (let i = 0; i < 24; i++) essai(i * Math.PI / 12, el, 96);
+  const c = { az: best.az, el: best.el }; for (let da = -3; da <= 3; da++) for (let de = -2; de <= 2; de++) essai(c.az + da * 0.044, Math.max(-1.55, Math.min(1.55, c.el + de * 0.06)), 128);
+  E.az = best.az; E.el = best.el; E.dist = distanceCadree(camera.aspect); sale = true; return comparer();
+}
+
+/* ---------- Image pour les livres ---------- */
+function image(px, fond) {
+  const l = px || 2400, h = Math.round(l / camera.aspect), pr = renderer.getPixelRatio(), t = renderer.getSize(new THREE.Vector2());
+  if (RC) RC.pause(true);
+  const visOmbre = ombre.visible; if (RC) ombre.visible = true; renderer.setPixelRatio(1); renderer.setSize(l, h, false);
+  if (fond === 'blanc') { scene.background = new THREE.Color(0xffffff); } else { ombre.visible = false; }
+  placerCamera(camera); renderer.render(scene, camera); const url = canvas.toDataURL('image/png');
+  scene.background = null; ombre.visible = visOmbre; renderer.setPixelRatio(pr); renderer.setSize(t.x, t.y, false); sale = true; E.images++; if (RC) RC.pause(false);
+  return { url, largeur: l, hauteur: h };
+}
+function telecharger(url, nom) { const a = document.createElement('a'); a.href = url; a.download = nom; document.body.append(a); a.click(); a.remove(); }
+
+/* ---------- Gestes : glisser pour tourner, pincer ou molette pour zoomer ---------- */
+const doigts = new Map(); let ecartDoigts = 0;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size === 2) { const p = [...doigts.values()]; ecartDoigts = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); } });
+canvas.addEventListener('pointermove', e => {
+  const d = doigts.get(e.pointerId); if (!d) return;
+  if (doigts.size === 1) { E.az -= (e.clientX - d.x) * 0.008; E.el = Math.max(-1.55, Math.min(1.55, E.el + (e.clientY - d.y) * 0.008)); sale = true; }
+  d.x = e.clientX; d.y = e.clientY;
+  if (doigts.size === 2) { const p = [...doigts.values()], n = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); if (ecartDoigts > 0) zoom(ecartDoigts / n); ecartDoigts = n; }
+});
+['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, e => { doigts.delete(e.pointerId); ecartDoigts = 0; }));
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+function zoom(f) { E.dist = Math.max(E.rayon * 1.2, Math.min(E.rayon * 12, E.dist * f)); sale = true; }
+
+/* ---------- Commandes ---------- */
+function onglet(nom) { document.querySelectorAll('[data-onglet]').forEach(b => b.classList.toggle('on', b.dataset.onglet === nom)); document.querySelectorAll('.pan').forEach(p => p.classList.toggle('on', p.id === 'pan-' + nom)); }
+function tourner(v) { E.tourne = !!v; $('bTourner').classList.toggle('on', E.tourne); $('bTourner').textContent = E.tourne ? 'Arrêter de tourner' : 'Faire tourner'; }
+function copier(texte, zone, message) { const fin = ok => { zone.textContent = ok ? message : 'La copie n\'a pas marché : sélectionne le texte à la main.'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texte).then(() => fin(true), () => fin(false)); else fin(false); }
+document.querySelectorAll('[data-onglet]').forEach(b => b.addEventListener('click', () => onglet(b.dataset.onglet)));
+document.querySelectorAll('[data-niveau]').forEach(b => b.addEventListener('click', () => { if (E.id && E.id !== 'fichier-local') choisir(E.id, b.dataset.niveau).catch(() => {}); }));
+document.querySelectorAll('[data-lumiere]').forEach(b => b.addEventListener('click', () => lumiere(b.dataset.lumiere)));
+$('bPleinAir').style.display = chaineLa ? '' : 'none'; $('heure').addEventListener('input', e => heure(e.target.value)); $('bCine').addEventListener('click', () => cine(!cineVoulu));
+$('bTourner').addEventListener('click', () => tourner(!E.tourne)); $('bFil').addEventListener('click', () => fil(!E.fil)); $('bRecentrer').addEventListener('click', recentrer); $('bPatine').addEventListener('click', () => patine(!V));
+$('calqueOp').addEventListener('input', e => calque(e.target.value / 100));
+$('refChoix').addEventListener('change', e => { const f = ficheCourante(), r = fichiersRef(f)[+e.target.value]; chargerReference('objets/' + f.id + '/' + r.fichier, r).catch(() => {}); });
+$('refFichier').addEventListener('change', e => { const f = e.target.files[0]; if (f) chargerReference(URL.createObjectURL(f), { vue: '', provenance: 'image choisie sur cet appareil' }).catch(() => { $('refInfo').textContent = 'Cette image ne s\'ouvre pas.'; }); });
+$('glbFichier').addEventListener('change', e => { const f = e.target.files[0]; if (f) ouvrirFichier(f); });
+$('bComparer').addEventListener('click', () => comparer()); $('bMeilleure').addEventListener('click', () => { $('avis').textContent = 'Recherche de la vue…'; setTimeout(meilleureVue, 30); });
+$('bRetCopier').addEventListener('click', () => copier('RETOUCHE de « ' + E.id + ' » : ' + JSON.stringify(retoucheCourante()), $('retInfo'), 'Retouche copiée : colle-la dans ta demande.'));
+$('bRetAnnuler').addEventListener('click', () => { try { localStorage.removeItem(cleRetouche()); } catch (e) { /* rien à effacer */ } appliquerRetouche({}); dessinerRetouche(); patine(true); });
+document.querySelectorAll('[data-image]').forEach(b => b.addEventListener('click', () => { const r = image(2400, b.dataset.image); telecharger(r.url, (E.id || 'objet') + '-' + b.dataset.image + '.png'); }));
+$('bCode').addEventListener('click', () => copier($('code').textContent, $('bCode'), 'Code copié'));
+K.conseilPhotos().forEach(t => { const li = document.createElement('li'); li.textContent = t; $('conseils').append(li); });
+function lireDemande() { return K.demande({ nom: $('dNom').value.trim(), nomCreole: $('dCreole').value.trim(), dimensions: { largeur: +$('dL').value, hauteur: +$('dH').value, profondeur: +$('dP').value }, matieres: $('dMat').value.trim(), images: +$('dImg').value, provenance: $('dProv').value.trim(), details: $('dDet').value.trim() }); }
+function majDemande() { const d = lireDemande(); $('dTexte').textContent = d.texte; $('dInfo').textContent = d.complet ? 'La demande est complète.' : 'Il manque encore : ' + d.manque.join(', ') + '.'; return d; }
+document.querySelectorAll('#pan-demande input,#pan-demande textarea').forEach(i => i.addEventListener('input', majDemande)); majDemande();
+$('bDemande').addEventListener('click', () => { const d = majDemande(); copier(d.texte, $('dInfo'), d.complet ? 'Demande copiée : envoie-la avec tes images.' : 'Demande copiée, mais il manque encore : ' + d.manque.join(', ') + '.'); });
+
+/* ---------- Catalogue ---------- */
+K.liste().forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = f.id; const s = document.createElement('span'), sm = document.createElement('small'); s.textContent = f.nom; sm.textContent = K.ETATS[f.etat] || ''; b.append(s, sm); b.addEventListener('click', () => choisir(f.id).catch(() => {})); $('cat').append(b); });
+
+/* ---------- Boucle : on ne redessine que si quelque chose a changé ---------- */
+let avant = 0;
+function boucle(t) { requestAnimationFrame(boucle); const dt = Math.min(0.05, (t - avant) / 1000 || 0); avant = t; if (E.tourne) { E.az += dt * 0.6; sale = true; }
+  /* avec l'anti-crénelage temporel, quelques images de plus après le dernier changement : l'image finit de s'affiner, puis on s'arrête */
+  if (sale) reste = RC ? RC.affinage() : 0; else if (reste > 0) reste--; else return;
+  sale = false; placerCamera(camera); if (RC) { RC.maj(dt); RC.mise(E.dist); RC.rendre(); } else renderer.render(scene, camera); E.rendus++; }
+function etat() { return { id: E.id, niveau: E.niveau, lumiere: E.lumiere, tourne: E.tourne, fil: E.fil, patine: !!V, charge: E.charge, erreur: E.erreur, triangles: E.triangles, taille: E.taille, ecart: E.ecart, az: E.az, el: E.el, dist: E.dist, reference: E.ref ? (E.ref.url || true) : null, methode: E.refMasque ? E.refMasque.methode : null, comparaison: E.comparaison, images: E.images, rendus: E.rendus, objets: K.liste().length, retouche: retoucheCourante() }; }
+window.KwObjetsLabo = { heure, cine, chaine: () => RC ? RC.etat() : null, etat, choisir, niveau: n => choisir(E.id, n), lumiere, tourner, fil, recentrer, onglet, calque: v => { $('calqueOp').value = Math.round(v * 100); calque(v); }, reference: (url, info) => chargerReference(url, info || {}), comparer, meilleureVue, image, masqueModele, vue: (az, el) => { E.az = az; E.el = el; sale = true; }, patine, retoucher: r => { if (V) patine(false); appliquerRetouche(r); ecrireRetouche(retoucheCourante()); dessinerRetouche(); } };
+taille(); requestAnimationFrame(boucle);
+const premier = new URLSearchParams(location.search).get('objet') || (K.fiche('marmite') ? 'marmite' : K.liste()[0] && K.liste()[0].id);
+if (premier) choisir(premier).catch(() => {}); else $('attente').textContent = 'Aucun objet dans l\'atelier pour l\'instant.';
+</script>
+</body>
+</html>

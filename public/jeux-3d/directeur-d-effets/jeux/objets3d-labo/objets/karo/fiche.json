@@ -1,0 +1,106 @@
+{
+ "etat": "controle",
+ "id": "karo",
+ "nom": "Fer à repasser à braises",
+ "nomCreole": "karo",
+ "inventaire": "1990.1",
+ "epoque": "19e siècle",
+ "origine": "île Maurice",
+ "matieres": "fonte de fer, bois",
+ "description": "On remplit la caisse de braises, la cheminée fait le tirage, la grille du dedans porte le feu. À La Réunion tous les fers à repasser s'appellent karo.",
+ "usages": [
+  "kaz lontan",
+  "jeux",
+  "livres"
+ ],
+ "mesures": [
+  {
+   "nom": "Longueur",
+   "notice": 21,
+   "lire": "largeur",
+   "noeud": "caisse",
+   "modele": 21
+  },
+  {
+   "nom": "Hauteur",
+   "notice": 20,
+   "lire": "hauteur",
+   "modele": 20.5
+  }
+ ],
+ "references": [
+  {
+   "lien": "https://www.musee-villele.re/fr/notice/1990-1-fer-a-repasser-286e3e80-ac2e-4438-a22d-504ae644a6a4",
+   "vue": "trois-quarts",
+   "provenance": "Musée de Villèle, La Réunion. Photo © Jacques Kuyten, 2020 : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "La notice ne donne pas la largeur : 11 cm est un repère. Le couvercle s'ouvre par le talon, comme sur la photo.",
+ "patine": {
+  "feu": {
+   "x": 0.01,
+   "y": 0.045,
+   "z": 0,
+   "rayon": 0.055,
+   "haut": 0.03,
+   "portee": 0.08
+  },
+  "mains": [
+   [
+    -0.05,
+    0.155,
+    0,
+    0.036
+   ],
+   [
+    -0.015,
+    0.158,
+    0,
+    0.036
+   ],
+   [
+    0.015,
+    0.16,
+    0,
+    0.036
+   ],
+   [
+    -0.1055,
+    0.107,
+    0,
+    0.024
+   ]
+  ]
+ },
+ "ouvrir": {
+  "noeud": "couvercle",
+  "axe": "z",
+  "degres": 12
+ },
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-23",
+ "dimensions": {
+  "largeur": 23.4,
+  "hauteur": 20.5,
+  "profondeur": 11
+ },
+ "calcul": {
+  "poids": 6.2
+ },
+ "controle": {
+  "silhouette": 81.7,
+  "date": "2026-12-23",
+  "vue": "photo de la notice, une seule vue"
+ },
+ "musee": {
+  "soin": 1,
+  "feu": 0.35
+ }
+}

@@ -2024,6 +2024,61 @@ f.demarrer();                                         // il se pose du centre ve
   </script>
 </section>
 
+<section class="band" id="villele">
+  <h2>Les objets de Villèle : la matière et le temps</h2>
+  <p class="sous">Huit objets du musée de Villèle, modelés dans Blender d’après leurs notices : marmite, karo, pilon et kalou, moulin mayi, trépied, bandège, jarre et chauffe-bain. Pose-en un à Sainte-Rose, au Port, à la Plaine des Palmistes, à Cilaos ou dans la kaz, et laisse passer jusqu’à cent ans. Le chemin de l’eau est calculé sur la vraie forme de l’objet, le métal perdu suit le sel et l’humidité du lieu, et la matière le montre. Le module <code>KwFX_PATINE</code> donne tout cela à un jeu. Vitesses calculées d’après des mesures faites à Maurice : aucune n’est publiée à La Réunion. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-vo="marmite">Marmite</button>
+    <button class="b" type="button" data-vo="karo">Karo</button>
+    <button class="b" type="button" data-vo="pilon-bois">Pilon</button>
+    <button class="b" type="button" data-vo="moulin-mayi">Moulin mayi</button>
+    <button class="b" type="button" data-vo="trepied">Trépied</button>
+    <button class="b" type="button" data-vo="bandege">Bandège</button>
+    <button class="b" type="button" data-vo="jarre">Jarre</button>
+    <button class="b" type="button" data-vo="chauffe-bain">Chauffe-bain</button>
+  </div>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-vl="sainte-rose">Sainte-Rose</button>
+    <button class="b" type="button" data-vl="le-port">Le Port</button>
+    <button class="b" type="button" data-vl="plaine-des-palmistes">Plaine des Palmistes</button>
+    <button class="b" type="button" data-vl="cilaos">Cilaos</button>
+    <button class="b" type="button" data-vl="kaz">Dans la kaz</button>
+    <button class="b or" type="button" id="voTemps">Laisser passer le temps</button>
+    <button class="b" type="button" id="voPluie">Pluie</button>
+    <button class="b" type="button" id="voMusee">Comme au musée</button>
+    <button class="b" type="button" id="voSon" aria-pressed="false">Son</button>
+    <span id="voEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="villeleCadre" data-src="jeux/objets3d-labo/index.html" title="Les objets de Villèle : la matière et le temps" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#120c08"></iframe>
+  <p class="sous"><a href="jeux/objets3d-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-PATINE.md">Mode d’emploi et limites</a></p>
+  <pre id="villeleCode">// kwelafe-fx-patine.js chargé (option « patine » du Cœur), avec kwelafe-fx-objets.js et objets/liste.js
+const r = await KwFX_OBJETS.charger(THREE, GLTFLoader, 'marmite', { niveau: 'jeu', base: '../objets3d-labo/objets/' });
+const V = KwFX_PATINE.creer({ THREE, objet: r.objet, fiche: KwFX_OBJETS.fiche('marmite') }); scene.add(r.objet);
+V.regler({ lieu: 'sainte-rose', ans: 40, abri: 0, soin: 0, feu: .6, pluie: 0, litres: 0 });
+V.dire();                                     // le métal perdu, en microns
+V.frotter(point, .04, .3);                    // le doigt remet le métal à nu
+V.maj(dt);                                    // dans la boucle
+// un modèle à toi : { matieres: { 'Mon fer': 'fer', '*': 'bois' } }, matières : fonte, fer, cuivre, zinc, bois, basalte, terre, glacure</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('villeleCadre'), et = document.getElementById('voEtat'), te = document.getElementById('voTemps'), pl = document.getElementById('voPluie'), so = document.getElementById('voSon'), fx = null, son = false, pluie = null;
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVilleleLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function dire() {
+      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
+      var e = L.etat(), p = e.perdu[0]; document.querySelectorAll('#villele [data-vo]').forEach(function (b) { b.classList.toggle('ok', b.dataset.vo === e.objet); }); document.querySelectorAll('#villele [data-vl]').forEach(function (b) { b.classList.toggle('ok', b.dataset.vl === e.lieu); }); pl.classList.toggle('ok', e.pluie > .5); pl.disabled = e.lieu === 'kaz';
+      et.textContent = !e.actif ? 'Rendu coupé sur cet appareil' : (e.ans < 1 ? 'neuf ou presque' : Math.round(e.ans) + ' ans') + (p ? ' · ' + p.nom + ' : ' + (p.microns < 1 ? 'presque rien de perdu' : Math.round(p.microns) + ' microns perdus') : '') + (e.litres > .05 ? ' · ' + e.litres.toFixed(1).replace('.', ',') + ' L d’eau' : '');
+    }
+    document.querySelectorAll('#villele [data-vo]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.choisir(b.dataset.vo).then(dire, dire); }); });
+    document.querySelectorAll('#villele [data-vl]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.lieu(b.dataset.vl); dire(); }); });
+    te.addEventListener('click', function () { var L = labo(); if (L) L.passer(); dire(); }); pl.addEventListener('click', function () { var L = labo(); if (L) L.pleuvoir(); dire(); }); document.getElementById('voMusee').addEventListener('click', function () { var L = labo(); if (L) L.musee(); dire(); });
+    so.addEventListener('click', function () { son = !son; so.setAttribute('aria-pressed', son); so.classList.toggle('ok', son); if (son && !fx && window.KwFX) { fx = KwFX.init({ conteneur: document.getElementById('villele'), theme: 'reunion', public: 'enfant', sons: true, bloquerPropagation: false }); if (fx.prechargerSons) fx.prechargerSons(['meteo/pluie-forte']); } if (!son) taire(); });
+    function taire() { if (pluie) { try { pluie.arreter(.6); } catch (x) {} pluie = null; } }
+    setInterval(function () { var s = document.getElementById('villele'); if (!s || !s.offsetParent) { taire(); return; } var L = labo(); if (!L) return; dire(); var e = L.etat(); if (son && fx && e.pluie > .4 && !pluie) { try { pluie = fx.sonBiblio('meteo/pluie-forte', { boucle: true, vol: .4, fondu: 1 }); } catch (x) {} } if (e.pluie < .15) taire(); }, 700);
+    window.KwDirecteurVillele = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
 <section class="band" id="objets3d">
   <h2>Objets 3D : fabriqués d’après des images de référence</h2>
   <p class="sous">L’Atelier d’objets 3D (module <code>KwFX_OBJETS</code>) range les objets modelés d’après des images de référence et sert à les contrôler : on tourne l’objet, on pose sa référence dessus, on mesure sa silhouette, on le retouche, puis on en tire une image pour un livre ou un fichier pour un jeu. Chaque objet existe en deux niveaux : « Détail » pour les labos et les livres, « Jeu » pour le mobile.</p>
@@ -2038,10 +2093,10 @@ f.demarrer();                                         // il se pose du centre ve
     <button class="b" type="button" data-o3-o="demande">Demander un objet</button>
     <span id="o3Etat" class="note" aria-live="polite"></span>
   </div>
-  <iframe id="objets3dCadre" data-src="jeux/objets3d-labo/index.html" title="Atelier d’objets 3D" style="display:block;width:100%;height:calc(100vh - 120px);min-height:620px;border:0;border-radius:14px;background:#0e1d26"></iframe>
-  <p class="sous"><a href="jeux/objets3d-labo/index.html">Ouvrir l’atelier en plein écran</a> · <a href="documentation/OBJETS-3D.md">Mode d’emploi et limites</a></p>
+  <iframe id="objets3dCadre" data-src="jeux/objets3d-labo/atelier.html" title="Atelier d’objets 3D" style="display:block;width:100%;height:calc(100vh - 120px);min-height:620px;border:0;border-radius:14px;background:#0e1d26"></iframe>
+  <p class="sous"><a href="jeux/objets3d-labo/atelier.html">Ouvrir l’atelier en plein écran</a> · <a href="documentation/OBJETS-3D.md">Mode d’emploi et limites</a></p>
   <pre id="objets3dCode">// kwelafe-fx-objets.js et objets/liste.js chargés avant, par des balises script
-const r = await KwFX_OBJETS.charger(THREE, GLTFLoader, 'marmite-essai', { niveau: 'jeu', base: '../objets3d-labo/objets/' });
+const r = await KwFX_OBJETS.charger(THREE, GLTFLoader, 'marmite', { niveau: 'jeu', base: '../objets3d-labo/objets/' });
 scene.add(r.objet);                    // le fichier est en mètres ; r.taille donne les centimètres, r.triangles le poids
 KwFX_OBJETS.valider(fiche);            // ce qui manque à une fiche pour dire que l'objet est fidèle
 KwFX_OBJETS.comparer(masqueModele, masqueReference);   // note de silhouette sur 100 et écart de proportions</pre>
@@ -13533,7 +13588,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'potagerCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
