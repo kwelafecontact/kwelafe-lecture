@@ -1,5 +1,5 @@
 /*!
- * KwFX Réserve v1.1 : les mêmes fruits, légumes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
+ * KwFX Réserve v1.2 : les mêmes fruits, légumes et animaux dans tous les labos (et bientôt tous les jeux) (23 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Avant, chaque labo dessinait sa tomate (une boule rouge) ou son paille-en-queue (trois boîtes blanches). Maintenant une tomate est celle du Potager péi, un paille-en-queue
@@ -13,13 +13,15 @@
  *
  *   const p = await R.animal('poule-rousse');  p.marcher(.4);  p.maj(dt);      // la poule de la Basse-cour ; elle avance à .4 m/s, la page la déplace, le pied posé ne glisse pas
  *
+ *   const c = await R.coupe('avocat');  scene.add(c.objet({ echelle: 10 }));      // le même fruit ouvert en deux, la face vers le haut (R.coupables() : ceux qui ont un intérieur)
+ *
  * Pour un animal qui pense, chasse et se pose : KwFX_BESTIAIRE ; pour une vraie basse-cour : KwFX_BASSE_COUR. Ici, ce sont les bêtes d'un décor. Pour une plante qui pousse : KwFX_POTAGER ou KwFX_PLANTES.
  * Unités : le mètre, haut = +Y, avant d'un animal = +Z. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
  */
 (function (global) {
   'use strict';
   if (global.KwFX_RESERVE) return;
-  var VERSION = '1.1', OR = 2.399963229728653;
+  var VERSION = '1.2', OR = 2.399963229728653;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function hach(n, g) { var x = Math.sin(n * 127.1 + (g || 0) * 311.7) * 43758.5453; return x - Math.floor(x); }
   /* couleur d'un fruit selon sa maturité (0 vert, 1 mûr, au-delà trop mûr) : le dégradé de la fiche du Potager, en lumière linéaire */
@@ -46,6 +48,26 @@
   /* copie d'un modèle à os : chaque bête a son squelette, les formes et les images sont partagées */
   function copier(src) { var d = src.clone(true), A = [], B = [], m = new Map(); src.traverse(function (x) { A.push(x); }); d.traverse(function (x) { B.push(x); }); A.forEach(function (x, i) { m.set(x, B[i]); }); A.forEach(function (x, i) { if (x.isSkinnedMesh) { var s = x.skeleton.clone(); s.bones = x.skeleton.bones.map(function (b) { return m.get(b); }); B[i].bind(s, x.bindMatrix); } }); return d; }
 
+  /* Un vrai coup de couteau dans une forme : garde ce qui est sous le plan (point o, normale n), coupe net les triangles traversés. seul : ne garder que le morceau le plus proche de o (une banane de la main). */
+  function trancher(T, g, o, n, seul) {
+    var A = g.attributes, noms = Object.keys(A), ix = g.index, N = ix ? ix.count : A.position.count, S = {}, P = A.position, garde = null, i, k; noms.forEach(function (a) { S[a] = []; });
+    function dist(v) { return (P.getX(v) - o[0]) * n[0] + (P.getY(v) - o[1]) * n[1] + (P.getZ(v) - o[2]) * n[2]; }
+    if (seul) {      // les morceaux séparés : points au même endroit réunis, puis triangles
+      var cle = new Map(), pere = [], de = []; var chef = function (x) { while (pere[x] !== x) x = pere[x] = pere[pere[x]]; return x; };
+      for (i = 0; i < P.count; i++) { var q = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4); if (!cle.has(q)) { cle.set(q, pere.length); pere.push(pere.length); } de[i] = cle.get(q); }
+      for (i = 0; i < N; i += 3) { var c0 = de[ix ? ix.getX(i) : i]; for (k = 1; k < 3; k++) pere[chef(de[ix ? ix.getX(i + k) : i + k])] = chef(c0); }
+      var M = new Map(); for (i = 0; i < P.count; i++) { var h = chef(de[i]), m = M.get(h) || [0, 0, 0, 0]; m[0] += P.getX(i); m[1] += P.getY(i); m[2] += P.getZ(i); m[3]++; M.set(h, m); }
+      var mieux = 1e9, elu = -1; M.forEach(function (m, h) { if (m[3] < 60) return; var d = Math.hypot(m[0] / m[3] - o[0], m[1] / m[3] - o[1], m[2] / m[3] - o[2]); if (d < mieux) { mieux = d; elu = h; } }); garde = function (v) { return chef(de[v]) === elu; };
+    }
+    function met(a, b, t) { noms.forEach(function (x) { var B = A[x]; for (var c = 0; c < B.itemSize; c++) { var u = B.getComponent(a, c); S[x].push(b < 0 ? u : u + (B.getComponent(b, c) - u) * t); } }); }
+    for (i = 0; i < N; i += 3) {
+      var v = [0, 1, 2].map(function (j) { return ix ? ix.getX(i + j) : i + j; }); if (garde && !garde(v[0])) continue; var d = v.map(dist), L = [];
+      for (k = 0; k < 3; k++) { var e = (k + 1) % 3; if (d[k] <= 0) L.push([v[k], -1, 0]); if ((d[k] <= 0) !== (d[e] <= 0)) L.push([v[k], v[e], d[k] / (d[k] - d[e])]); }
+      for (k = 2; k < L.length; k++) [L[0], L[k - 1], L[k]].forEach(function (p) { met(p[0], p[1], p[2]); });
+    }
+    var G = new T.BufferGeometry(); noms.forEach(function (x) { G.setAttribute(x, new T.Float32BufferAttribute(S[x], A[x].itemSize)); }); return G;
+  }
+
   function creer(o) {
     var T = o.THREE, C = o.catalogue || global.KwReserveCatalogue || { vivres: {}, animaux: {} }, base = o.base || 'reserve/', piecesC = {}, animauxC = {};
     function piece(id) {
@@ -60,6 +82,18 @@
           for (var i = 0; i < n; i++) { var pig = I.couleurs ? c.getW(i) : 0, v = [c.getX(i), c.getY(i), c.getZ(i)]; for (var a = 0; a < 3; a++) A[i * 3 + a] = v[a] * (1 - pig + pig * t[a]); } q.setAttribute('color', new T.BufferAttribute(A, 3)); s.computeBoundingSphere(); q.boundingSphere = s.boundingSphere; s.computeBoundingBox(); q.boundingBox = s.boundingBox; return geos[k] = q;
         }
         return { id: id, info: I, matiere: m, geometrie: geometrie, maille: function (p) { p = p || {}; var me = new T.Mesh(geometrie(p), m); me.castShadow = me.receiveShadow = true; me.name = id; if (p.echelle) me.scale.setScalar(p.echelle); return me; } };
+      });
+    }
+    /* Un fruit ouvert en deux : la peau est celle de la pièce, tranchée ici ; la face vient de outils/reserve/dedans (chair, graines et noyau en relief, faits dans Blender). */
+    var coupesC = {};
+    function coupe(id) {
+      var D = (C.dedans || {})[id]; if (!D) return Promise.reject(new Error('pas d\'intérieur pour : ' + id)); if (coupesC[id]) return coupesC[id];
+      return coupesC[id] = Promise.all([piece(id), lire(o, base + D.fichier)]).then(function (r) {
+        var p = r[0], face = null, peaux = {}; r[1].scene.updateMatrixWorld(true); r[1].scene.traverse(function (x) { if (x.isMesh) face = x; }); var fg = face.geometry.clone().applyMatrix4(face.matrixWorld), m0 = face.material, fm = new T.MeshPhysicalMaterial({ name: 'dedans ' + id, map: m0.map, normalMap: m0.normalMap, roughness: .52, metalness: 0, clearcoat: .1, clearcoatRoughness: .25, envMapIntensity: .75 }); fm.normalScale.copy(m0.normalScale); [fm.map, fm.normalMap].forEach(function (t) { if (t) t.anisotropy = 8; });
+        var pm = p.matiere.clone(); pm.side = T.DoubleSide; pm.shadowSide = T.FrontSide; var q0 = new T.Quaternion().setFromUnitVectors(new T.Vector3().fromArray(D.n), new T.Vector3(0, 1, 0));
+        return { id: id, info: D, piece: p, objet: function (a) {      // { echelle, mur, droit: false (reste dans le sens du fruit) }
+          a = a || {}; var k = a.mur == null ? 'm' : a.mur, g = peaux[k] = peaux[k] || trancher(T, p.geometrie({ mur: a.mur }), D.o, D.n, D.seul), G = new T.Group(), I = new T.Group(), c = new T.Mesh(g, pm), f = new T.Mesh(fg, fm); c.name = 'peau'; f.name = 'dedans'; [c, f].forEach(function (x) { x.castShadow = x.receiveShadow = true; I.add(x); });
+          I.position.set(-D.o[0], -D.o[1], -D.o[2]); G.add(I); if (a.droit !== false) G.quaternion.copy(q0); var H = new T.Group(); H.add(G); H.name = id + ' ouvert'; if (a.echelle) H.scale.setScalar(a.echelle); return H; } };
       });
     }
     function animal(id, p) {
@@ -101,10 +135,10 @@
         n.children.forEach(function (c) { c.visible = false; }); if (n.isMesh) { n.geometry = new T.BufferGeometry(); n.castShadow = false; } var g = new T.Group(), k = new T.Vector3(); g.add(a.objet); g.rotation.y = Math.PI / 2; n.updateWorldMatrix(true, false); n.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), k); if (o2.reduite) k.x = 1; g.scale.setScalar((q[1] === 'papillon' ? 1.6 : 1) / (k.x || 1)); g.position.y = b0 ? b0.min.y - a.pieds() * g.scale.y : 0; n.add(g);
         H.betes.push({ noeud: n, a: a, p0: n.position.clone(), poule: q[1] === 'poule' ? q[2] : null, plane: q[1] === 'oiseau' }); }); })).then(function () { return H; });
     }
-    return { piece: piece, animal: animal, habiller: habiller, pieces: function () { return Object.keys(C.vivres); }, animaux: function () { return Object.keys(C.animaux); }, info: function (id) { return C.vivres[id] || C.animaux[id] || null; }, simple: simple };
+    return { piece: piece, coupe: coupe, coupables: function () { return Object.keys(C.dedans || {}); }, animal: animal, habiller: habiller, pieces: function () { return Object.keys(C.vivres); }, animaux: function () { return Object.keys(C.animaux); }, info: function (id) { return C.vivres[id] || C.animaux[id] || null; }, simple: simple };
   }
-  var REGLES = ['Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une seule poule partout, celle de la Basse-cour : ses gestes viennent du calcul de KwFX_BASSE_COUR, enregistrés par outils/reserve/gestes.cjs ; une poule déplacée par la page marche à sa vraie vitesse (S.marcher), elle ne glisse pas.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
-  global.KwFX_RESERVE = { VERSION: VERSION, creer: creer, disposer: disposer, promenade: promenade, teinte: teinte, regles: REGLES };
-  if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter({ sujet: 'reserve', version: VERSION, moduleNom: 'kwelafe-fx-reserve.js', titre: 'La réserve péi : les mêmes objets partout', resume: 'Les fruits, légumes, graines et animaux communs à tous les labos et bientôt à tous les jeux, recopiés des modèles Blender du Directeur, à leur vraie taille.', regles: REGLES, limites: ['Les modèles n\'ont pas de dedans : pour couper un fruit, KwFX_CUISSON.', 'Tailles des compagnons (bibasse, cacao, raisin, thé, ylang, houblon...) en repères, à faire relire.', 'Mesuré dans Chromium (rendu logiciel) seulement.'] }, global.KwFX_RESERVE); } catch (e) { /* iakwfx absent */ } }
+  var REGLES = ['Un fruit, un légume ou un animal du décor se prend dans la réserve, jamais dans une boule ou une boîte teintée.', 'La réserve garde la vraie taille : une tomate de 6 cm reste plus petite qu\'une citrouille ; un labo choisit une seule échelle pour tout.', 'S\'il manque quelqu\'un, on le modèle d\'abord dans Blender pour le Directeur (Potager, Bestiaire), puis on ajoute une ligne à outils/reserve/pieces.cjs.', 'Rien ne se traverse : disposer() écarte les objets par l\'angle d\'or puis les empile.', 'Une seule poule partout, celle de la Basse-cour : ses gestes viennent du calcul de KwFX_BASSE_COUR, enregistrés par outils/reserve/gestes.cjs ; une poule déplacée par la page marche à sa vraie vitesse (S.marcher), elle ne glisse pas.', 'Un fruit coupé reste le même fruit : R.coupe(id) tranche sa vraie forme et pose dessus sa chair, faite dans Blender (outils/reserve/dedans) ; si la pièce change, refaire son intérieur.', 'Une bête du décor n\'a pas de cerveau : pour la voir vivre, prendre KwFX_BESTIAIRE.'];
+  global.KwFX_RESERVE = { VERSION: VERSION, creer: creer, trancher: trancher, disposer: disposer, promenade: promenade, teinte: teinte, regles: REGLES };
+  if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter({ sujet: 'reserve', version: VERSION, moduleNom: 'kwelafe-fx-reserve.js', titre: 'La réserve péi : les mêmes objets partout', resume: 'Les fruits, légumes, graines et animaux communs à tous les labos et bientôt à tous les jeux, recopiés des modèles Blender du Directeur, à leur vraie taille.', regles: REGLES, limites: ['Une seule coupe par fruit, au milieu : pour émincer ou couper où l\'on veut, KwFX_CUISSON.', 'Épaisseur des peaux, taille et nombre des graines : repères, à l\'oeil sur des photos.', 'Tailles des compagnons (bibasse, cacao, raisin, thé, ylang, houblon...) en repères, à faire relire.', 'Mesuré dans Chromium (rendu logiciel) seulement.'] }, global.KwFX_RESERVE); } catch (e) { /* iakwfx absent */ } }
   if (typeof module !== 'undefined' && module.exports) module.exports = global.KwFX_RESERVE;
 })(typeof window !== 'undefined' ? window : globalThis);
