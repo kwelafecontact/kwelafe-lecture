@@ -1,13 +1,13 @@
 # KwFX Voirie : les vraies routes de La Réunion (23 décembre 2026)
 
 Demande de KWélafé : un labo « Voirie péi » qui reproduit les vraies routes de l'île à partir de données mesurées. Un atelier, pas un jeu : ni score, ni niveaux, ni récompenses.
-Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.1), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-voirie.js` (`KwFX_VOIRIE` 1.2), option `voirie` du Cœur. Labo `jeux/voirie-labo/`. **Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité sur iPhone et iPad non mesurée.**
 
 ## Où on en est
 | Étape | État |
 |---|---|
 | 1. Inventaire et sources | fait |
-| 2. Zone pilote du Barachois (500 m) | boulevard, puis rues qui débouchent et parkings (lot 2) ; **pas encore complète** : voir « Ce qui manque » |
+| 2. Zone pilote du Barachois (500 m) | boulevard, rues qui débouchent et parkings (lot 2), trottoirs, voie partagée et piste (lot 3) ; **pas encore complète** : voir « Ce qui manque » |
 | 3 à 6 (rond-point, parking, piste cyclable, Tamarins, Cilaos, Hauts, communes) | pas commencées |
 
 ## Inventaire de l'existant (23 décembre 2026)
@@ -68,9 +68,28 @@ Fabrication : `outils/kwfx-voirie/barachois_rues.py` (relevé) puis `rues.py` (m
 - **Sol du parking.** Pavés à trous sur les places de la place Général de Gaulle, vus sur photo ; l'orthophoto ne le dit pas.
 - **Azimut des photos.** Certaines séries Panoramax sont tournées de 180° : vérifier chaque image avec un bâtiment connu.
 
+## Lot 3 : les trottoirs, la voie partagée et la piste cyclable (23 décembre 2026)
+Environ 4 130 m² de trottoirs, dont 705 m² de voie partagée côté mer ; 27 m de piste cyclable rue de Nice ; 3 740 m² de pelouses et de massifs ; 1 080 m² de terre rouge ; 222 m du mur du front de mer ; dix dalles podotactiles, dont huit placées.
+
+**Ce qu'on a trouvé.** Le long du boulevard il n'y a pas de piste cyclable : c'est une voie partagée entre piétons et vélos, en béton désactivé, avec des panneaux et sans aucun marquage au sol (photos de 2025 et 2026, OpenStreetMap). La vraie piste, en enrobé avec une ligne blanche, commence rue de Nice.
+
+| Exigence | Seuil | Mesuré | Verdict |
+|---|---|---|---|
+| Altitude des trottoirs et de la piste | 10 et 20 cm | médiane 2,1 cm, 95 % sous 8,0 cm, 4 358 points gardés à part | tenu |
+| Altitude des sols plantés et de la terre rouge | 10 et 20 cm | médiane 2,4 cm, 95 % sous 10,2 cm, 4 802 points | tenu |
+| Bords plantés, face à l'orthophoto | 30 cm | 13 bords lus à l'aveugle sur 20 tirés au sort : médiane 8 cm, maximum 92 cm | **pas tenu partout** : 10 bords sur 13 |
+| Panneau de la piste | 1 m | ± 1,5 m (deux photos trop proches pour un croisement) | **pas tenu** |
+
+**La méthode.** L'intensité du laser, sur les points au sol à retour unique, sépare l'enrobé (2 à 5), le béton (7 à 8), la terre rouge (environ 10) et l'herbe (12 et plus), même sous les arbres. Chaque bord planté est posé sur ce saut quand il est franc (50 % de la longueur), sinon lu sur l'orthophoto. Le profil de la piste (bordure, 1,77 m d'enrobé, ligne, bordure) vient de deux coupes de 13 m.
+Les trois bords hors du seuil sont vers (-128, 115), (-129, 90) et (-86, 99). Ils ne sont pas retouchés d'après cette lecture : elle doit rester un contrôle.
+Niveau C : joints de la voie partagée (tous les 5 m), plots, nervures, grain des sols, hauteur de l'herbe, appareil du mur. Les teintes sont jugées sur photo.
+Fabrication : `barachois_trottoirs.py` (relevé) et `trottoirs.py` (ajustement, mur), appelés par `rues.py`.
+Le modèle de terrain portait les vagues du jour du vol comme des îlots : hors de la terre ferme, c'est maintenant la mer.
+
 ## Ce qui manque pour dire « zone finie »
 - Places cachées par les arbres, places en long de la contre-allée et de la rue Juliette Dodu, lignes de l'avenue de la Victoire à l'ombre, sas vélos, mâts des rues, phases des feux ; les rues s'arrêtent au bout du relevé.
-- Piste cyclable du trottoir et trottoirs : habillés par l'orthophoto, pas modélisés (les voitures garées du jour du vol y restent imprimées).
+- Sols non relevés (terrasses, jardins privés, parc au-delà des bords, avenue de la Victoire à l'ombre) : encore habillés par l'orthophoto, leur fiche dit « Sol non relevé ».
+- Potelets, croix de Lorraine, mobilier de la promenade, regards des trottoirs ; suite de la piste rue de Nice.
 - Fissures, rapiéçages, plaques d'égout relevés un par un ; usure des roues en niveau C.
 - Barrières côté ville, abri-bus côté ville, chaînes rouges et blanches, jardinières, canons, bancs.
 - Palmiers et arbres : houppiers mesurés, ni troncs ni espèces ; un palmier ressemble à un arbre rond.
@@ -96,4 +115,7 @@ A mesuré (LiDAR), B observé (orthophoto, photo, base ouverte), C déduit d'une
 - Une lecture à l'aveugle se note avant de dévoiler le décalage et ne se corrige plus ; une lecture ratée reste dans le compte, avec sa raison.
 - `KwVoirieLabo.rue(id)` mène à une rue, `Z.lieu(x, z)` dit sur quoi on est.
 
-Tests : `tests/kwfx-voirie.test.cjs` (18), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
+- Un grain fin calculé loin de l'origine fait des rayures avec le hachage habituel : prendre un hachage qui tient à 200 m.
+- `Z.trottoir(x, z)` dit sur quel trottoir ou quel bord planté on est.
+
+Tests : `tests/kwfx-voirie.test.cjs` (23), `tests/voirie-labo-browser.cjs` (quatre formats, `certification/voirie-labo-browser.txt`). `?voirie=0` coupe le rendu, `?perf=0` la résolution dynamique, `?qualite=0|1|2`, `?s=`, `?heure=`, `?temps=beau|humide|pluie|avalasse`, `?pause=1`.
