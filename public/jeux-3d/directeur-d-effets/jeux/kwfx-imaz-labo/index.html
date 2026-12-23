@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imaz vivan : une gravure de 1851 qui vit</title>
+<style>
+  :root { color-scheme: dark; --fond: #1b1713; --carte: #241f19; --trait: #4a4033; --texte: #fbf3e4; --doux: #d6c8b0; --feu: #e0a458; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 344px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #2a241d; touch-action: pan-y; cursor: grab; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #trace { pointer-events: none; } #scene.peint #trace { pointer-events: auto; touch-action: none; cursor: crosshair; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 14px; font-size: 14.5px; border-radius: 16px; background: rgba(27, 23, 19, .88); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #date { position: absolute; left: 12px; bottom: 14px; padding: 7px 12px; border-radius: 12px; background: rgba(27, 23, 19, .84); border: 1px solid var(--trait); font-size: 14px; z-index: 4; pointer-events: none; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p { margin: 0 0 10px; color: var(--doux); font-size: 14px; } h2 { font-size: 14.5px; margin: 0 0 6px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select, .bouton { font: inherit; color: var(--texte); background: #3a3126; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; text-align: center; }
+  .bouton { display: block; position: relative; overflow: hidden; } .bouton input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  button[aria-pressed="true"] { background: #7a4a14; border-color: var(--feu); } button:active { transform: translateY(1px); } button:disabled { opacity: .5; cursor: default; }
+  .reg { display: grid; grid-template-columns: 72px minmax(0, 1fr) 74px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; } .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; } .reg select { grid-column: 2 / 4; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; } td { padding: 4px 0 4px 6px; text-align: right; border-top: 1px solid var(--trait); } td:first-child { text-align: left; padding-left: 0; color: var(--doux); }
+  .bloc { margin: 12px 0 8px; padding: 10px 12px; border-radius: 11px; background: #17130f; border: 1px solid var(--trait); }
+  .zone { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+  pre, textarea { width: 100%; margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #120f0b; color: var(--texte); border: 1px solid var(--trait); font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre-wrap; }
+  a { color: #ffd08a; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(240px, 46vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 8; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c"></canvas><canvas id="trace"></canvas><div id="bandeau" aria-live="polite"></div><div id="date"></div></div>
+  <div id="panneau">
+    <h1>Imaz vivan</h1>
+    <p id="intro">Une gravure de Salazie, faite à La Réunion en 1851, qui se met à vivre avec la vraie lumière du lieu. Glisse le doigt sur l'image pour faire un pas de côté, touche l'eau pour y faire un rond.</p>
+    <div class="grille" id="moments"></div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="0" max="23.75" step="0.25" value="8.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="mois">Mois</label><select id="mois"></select></div>
+    <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="60" step="1" value="8"><output id="vVent"></output></div>
+    <div class="reg"><label for="brume">Brume</label><input id="brume" type="range" min="0" max="1" step="0.05" value="0"><output id="vBrume"></output></div>
+    <div class="reg"><label for="pluie">Pluie</label><input id="pluie" type="range" min="0" max="1" step="0.05" value="0"><output id="vPluie"></output></div>
+    <div class="reg"><label for="couleur">Couleurs</label><input id="couleur" type="range" min="0" max="1" step="0.05" value="0"><output id="vCouleur"></output></div>
+    <label class="coche"><input type="checkbox" id="passe"> <span>Laisser passer les heures</span></label>
+    <label class="coche"><input type="checkbox" id="seule"> <span>L'image seule, sans la feuille</span></label>
+    <label class="coche" id="lCrete"><input type="checkbox" id="crete"> <span>Montrer la vraie crête par-dessus</span></label>
+    <div class="bloc"><h2 id="titre">Chargement…</h2><table id="mesures"></table><p id="notes" style="margin:8px 0 0"></p></div>
+    <div class="bloc" id="outil"><h2>Ton image à toi</h2>
+      <p>Choisis une image, peins les quatre zones avec le doigt, puis donne-lui vie. Elle reste sur ton appareil.</p>
+      <div class="grille"><label class="bouton">Choisir une image<input type="file" id="fichier" accept="image/*"></label><button type="button" id="bExemple">Une autre gravure</button></div>
+      <div id="peindre" hidden>
+        <div class="grille" id="zones"></div>
+        <div class="reg"><label for="pinceau">Pinceau</label><input id="pinceau" type="range" min="2" max="24" step="1" value="9"><output id="vPinceau"></output></div>
+        <div class="grille"><button type="button" id="bVivre">Donner vie</button><button type="button" id="bZones">Revoir les zones</button></div>
+      </div>
+      <button type="button" id="bGravure" style="width:100%" hidden>Revenir à la gravure de 1851</button>
+    </div>
+    <div class="bloc"><h2>Pour ton livre, sans JavaScript</h2>
+      <p>Cinq moments de l'image, en images fixes, et la page qui passe de l'un à l'autre dans Apple Books.</p>
+      <button type="button" id="bLivre" style="width:100%">Préparer la page du livre</button>
+      <div id="livre"></div>
+    </div>
+    <div class="grille" style="margin-top:12px"><button type="button" id="bRefaire">Recommencer</button><button type="button" id="bCopier">Copier le code</button></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <p style="margin-top:10px">Gravure : A. Roussin (dessin) et Ch. Merme (pierre), Album de Salazie, planche 12. <a href="https://wellcomecollection.org/works/ahg7zju7" target="_blank" rel="noopener">Wellcome Collection 22706i</a>, domaine public. Le mouvement, les couleurs et le temps qu'il fait sont d'aujourd'hui.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script src="kwelafe-fx-ombres-ile.js"></script>
+<script src="kwelafe-fx-nuit.js"></script>
+<script src="kwelafe-fx-imaz.js"></script>
+<script src="salazie.js"></script>
+<script src="labo.js"></script>
+</body>
+</html>
