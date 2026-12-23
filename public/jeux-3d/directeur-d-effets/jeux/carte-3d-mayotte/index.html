@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Mayotte en 3D</title>
+<meta name="claude:search" content="Carte interactive en 3D de Mayotte et de son lagon, d'après le relevé laser de l'IGN et du Shom : Grande-Terre, Petite-Terre, îlots, récif barrière, passes, mont Choungui, Dziani Dzaha, routes, rivières, 17 communes et tous les bâtiments. On baisse le niveau de la mer pour découvrir le fond du lagon. Carte sans score ni minuteur. Autres noms : Maore, île au lagon, île hippocampe, Mamoudzou, Dzaoudzi.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d3157;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lab{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.l{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000;display:none;will-change:transform}
+.l.city{font-size:18px;font-weight:800}.l.town{font-size:15px;font-weight:700}
+.l.peak{color:#ffe9b0}.l.peak:before{content:"▲ ";font-size:10px}.l.mer,.l.recif{color:#bff1ff;font-style:italic}.l.ile{color:#d9ffd6}.l.plage{color:#ffe7bd}.l.cap{color:#e4e4e4}.l.infra{color:#ffd9a8}
+#ui{box-sizing:border-box;position:fixed;left:12px;top:12px;width:min(372px,calc(100vw - 24px));max-height:calc(100vh - 66px);overflow:auto;background:rgba(8,34,56,.80);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:16px;padding:8px 14px 12px;font-size:15px;z-index:3}
+#ui h1{margin:0;font-size:18px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}
+#ui h1 span,#ui button,#ui select{font:600 15px system-ui,-apple-system,sans-serif;background:#17699f;color:#fff;border:0;border-radius:10px;padding:0 13px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}
+#ui button.non{background:#56636e}#ui select{max-width:100%;flex:1 1 150px;min-width:0}
+#ui.plie{width:auto}#ui.plie>*:not(h1){display:none!important}
+.li{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.li label{display:inline-flex;align-items:center;gap:7px;min-height:36px;margin-right:6px}.li input[type=checkbox]{width:20px;height:20px;margin:0}
+.cu{display:block;margin-top:10px}.cu b{float:right;font-weight:700}.cu input{width:100%;height:32px;margin:2px 0 0;display:block}
+#dit{margin:2px 0 0;font-size:14px;line-height:1.4;color:#d5eefb;min-height:1.4em}
+#fiche{position:fixed;right:12px;bottom:46px;width:min(330px,calc(100vw - 24px));box-sizing:border-box;background:rgba(8,34,56,.88);border-radius:16px;padding:10px 14px 12px;font-size:15px;line-height:1.45;display:none;z-index:3}
+#fiche h2{margin:0;font-size:18px;display:flex;justify-content:space-between;align-items:center}#fiche button{background:none;border:0;color:#fff;font-size:20px;min-width:44px;min-height:44px;margin:-6px -10px -6px 0}#fiche small{display:block;opacity:.78;font-size:13px;margin-top:6px}
+#foot{position:fixed;left:0;right:0;bottom:8px;text-align:center;font-size:13px;pointer-events:none;z-index:2}
+#foot a{pointer-events:auto;background:rgba(60,34,0,.55);box-shadow:0 0 14px rgba(255,170,40,.7);border-radius:10px;padding:4px 11px;color:#fff3c8;text-decoration:none}
+#src{font-size:13px;line-height:1.45;opacity:.85;margin:8px 0 0}#src summary{min-height:36px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
+#load{position:fixed;inset:0;background:#0d3157;display:flex;align-items:center;justify-content:center;text-align:center;font-size:19px;z-index:9;padding:20px}
+</style>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+</head><body>
+<canvas id="c"></canvas><div id="lab"></div><div id="load">Mayotte arrive…</div>
+<div id="ui"><h1 id="pli" role="button" tabindex="0" aria-expanded="true">Mayotte en 3D<span id="pliT">Replier</span></h1>
+<div class="li"><select id="aller" aria-label="Aller à un lieu"></select><select id="com" aria-label="Choisir une commune"></select></div>
+<label class="cu">Niveau de la mer <b id="nivT">aujourd’hui</b><input type="range" id="niv" min="0" max="145" step="1" value="0"></label><p id="dit"></p>
+<label class="cu">Heure à Mayotte <b id="hT"></b><input type="range" id="heure" min="0" max="24" step="0.25" value="9"></label>
+<div class="li"><button id="now">Maintenant</button><select id="temps" aria-label="Le temps qu’il fait"><option value="0">Beau temps</option><option value="1">Nuageux</option><option value="2">Pluie</option></select><button id="anim">Animations : oui</button></div>
+<div class="li"><label><input type="checkbox" id="kR" checked>Routes</label><label><input type="checkbox" id="kE" checked>Rivières</label><label><input type="checkbox" id="kB" checked>Bâtiments</label><label><input type="checkbox" id="kC" checked>Communes</label><label><input type="checkbox" id="kN" checked>Noms</label><label><input type="checkbox" id="kV" checked>Vie</label></div>
+<details id="src"><summary>D’où viennent ces données</summary>Relief : relevé laser IGN, 2008 à 2010. Lagon : Litto3D 2012 et modèle de façade 2016 (Shom, IGN). Couleurs : photos aériennes IGN d’octobre et novembre 2023. Routes, bâtiments, noms : BD TOPO IGN. Licence Ouverte.</details></div>
+<div id="fiche" role="status"></div>
+<div id="foot"><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></div>
+<script src="../commun/reserve/catalogue.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script type="module" src="carte.js"></script>
+</body></html>

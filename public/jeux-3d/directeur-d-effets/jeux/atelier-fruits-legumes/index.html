@@ -82,7 +82,7 @@ header .drap{width:30px;height:20px;border-radius:3px;flex:none;box-shadow:0 0 0
    <input id="cherche" type="search" placeholder="Chercher…" aria-label="Chercher un fruit ou un légume">
   </div>
   <div id="grille"></div>
-  <div id="note">Mode Photo : photos tirées du livre de KWélafé. Bouton Photo pour revenir aux modèles 3D fabriqués par le code. Textes et noms à relire avant publication ; noms créoles à ajouter après vérification dans la graphie de l'Académie. Molette ou deux doigts : zoom pour voir les détails.</div>
+  <div id="note">Mode Photo : photos tirées du livre de KWélafé. Bouton Photo pour revenir aux modèles 3D faits dans Blender. Textes et noms à relire avant publication ; noms créoles à ajouter après vérification dans la graphie de l'Académie. Molette ou deux doigts : zoom pour voir les détails.</div>
  </aside>
 </div>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
@@ -616,24 +616,34 @@ function heure(h) { etat.heure = +h; if (RC) RC.regler({ heure: etat.heure }); m
 document.getElementById('bRendu').onclick = () => rendu(RENDUS[(RENDUS.findIndex(r => r[0] === etat.rendu) + 1) % RENDUS.length][0]);
 document.getElementById('bHeure').onclick = () => heure(HEURES[(HEURES.findIndex(h => h[0] === etat.heure) + 1) % HEURES.length][0]);
 /* La réserve péi (23 déc. 2026) : quand le fruit existe en vrai modèle dans le Directeur, c'est lui qu'on montre, le même que dans tous les autres labos.
-   La coupe garde la forme calculée de l'atelier : les modèles de la réserve n'ont pas de dedans. */
+   Coupé en deux, c'est le même fruit, tranché pour de vrai : sa face (chair, graines, noyau) est faite dans Blender, dans son vrai contour (outils/reserve/dedans). */
 const RESERVE = { letchi: 'letchi', ananas: 'ananas', banane: 'bananes', bibasse: 'bibasse', bringelle: 'bringelle', carotte: 'carotte', chouchou: 'chouchou', citron: 'citron-galet', coco: 'coco', giraumon: 'citrouille', goyave: 'goyave', goyavier: 'goyavier', 'haricot-vert': 'haricot', ail: 'ail', mangue: 'mangue', manioc: 'manioc', oignon: 'oignon', papaye: 'papaye', passion: 'grenadelle', 'patate-douce': 'patate', piment: 'piment', songe: 'songe', tomate: 'tomate', avocat: 'avocat', carambole: 'carambole', chou: 'chou', concombre: 'concombre', corossol: 'corossol', fraise: 'fraise', 'fruit-a-pain': 'fruit-a-pain', jaque: 'jaque', jujube: 'jujube', longani: 'longani', mandarine: 'mandarine', orange: 'orange', pamplemousse: 'pamplemousse', peche: 'peche', pitaya: 'pitaya', poivron: 'poivron', radis: 'radis', tamarin: 'tamarin' };
 const RES = window.KwFX_RESERVE ? KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' }) : null, vraies = {};
 const vraie = id => { if (!RES || !RESERVE[id] || vraies[id] === false) return null; if (!vraies[id]) { vraies[id] = 1; RES.piece(RESERVE[id]).then(p => { vraies[id] = p; if (cur === id && !etat.estPhoto && !etat.coupe) monter(id); }).catch(() => { vraies[id] = false; if (cur === id) monter(id); }); } return vraies[id]; };
+const ouvertes = {}, ouverte = id => { if (!RES || !RESERVE[id] || ouvertes[id] === false) return null; if (!ouvertes[id]) { ouvertes[id] = 1; const l = v => { ouvertes[id] = v; if (cur === id && !etat.estPhoto && etat.coupe) monter(id); }; RES.coupe(RESERVE[id]).then(l, () => l(false)); } return ouvertes[id]; };
+/* des gouttes d'eau posées sur la vraie peau : des points au hasard sur ses triangles, selon leur surface */
+function gouttesSur(me, n, r) {
+  const g = me.geometry, P = g.attributes.position, ix = g.index, N = (ix ? ix.count : P.count) / 3, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), ch = [], R = rnd(n * 53 + 5), v = i => ix ? ix.getX(i) : i; let s = 0;
+  for (let i = 0; i < N; i++) { A.fromBufferAttribute(P, v(i * 3)); B.fromBufferAttribute(P, v(i * 3 + 1)).sub(A); C.fromBufferAttribute(P, v(i * 3 + 2)).sub(A); s += B.cross(C).length(); ch.push(s); }
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .02, transparent: true, opacity: .5, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.4 }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1), nn = new THREE.Vector3(), k = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { const x = R() * s; let a = 0, b = N - 1; while (a < b) { const c = (a + b) >> 1; if (ch[c] < x) a = c + 1; else b = c; } let u = R(), w = R(); if (u + w > 1) { u = 1 - u; w = 1 - w; }
+    A.fromBufferAttribute(P, v(a * 3)); B.fromBufferAttribute(P, v(a * 3 + 1)).sub(A); C.fromBufferAttribute(P, v(a * 3 + 2)).sub(A); nn.copy(B).cross(C).normalize(); A.addScaledVector(B, u).addScaledVector(C, w); const e = r * (.5 + R()); M.compose(A.addScaledVector(nn, e * .2), q.setFromUnitVectors(z, nn), k.set(e, e, e * .5)); m.setMatrixAt(i, M); }
+  m.name = 'gouttes'; return m;
+}
 function monter(id, cible) {
   const sp = S[id]; planCoupe = groupeCoupe = null; if (objet) { pivot.remove(objet); objet.traverse(o => { if (o.geometry && !o.userData.p && !(o.name && RES)) o.geometry.dispose?.(); }); }
   if (etat.photo && PHOTO[id]) { const g = construirePhoto(id, etat.coupe); const holder = new THREE.Group(); holder.add(g); objet = holder; pivot.add(holder); ombre.scale.set(3.4, 3.4, 1); ombre.position.y = -1.2; pivot.position.y = 0; cur = id; etat.tiltCible = 0; etat.estPhoto = true; if (RC) monterRendu(); else majRendu(); return; }
   const etaitPhoto = etat.estPhoto; etat.estPhoto = false;
-  const v = etat.coupe ? null : vraie(id); let fait; if (v) { fait = { group: new THREE.Group() }; if (v !== 1) { const me = v.maille(); me.scale.setScalar(10); fait.group.add(me); } } else fait = construire(sp, etat.coupe, etat.gouttes);
-  const { group, plan } = fait; if (etat.coupe) { planCoupe = plan; groupeCoupe = group;
+  const v = etat.coupe ? ouverte(id) : vraie(id); let fait; if (v) { fait = { group: new THREE.Group() }; if (v !== 1) { const me = etat.coupe ? v.objet() : v.maille(); me.scale.setScalar(10); fait.group.add(me); if (etat.gouttes) me.traverse(o => { if (o.isMesh && (o.name === 'peau' || o === me)) { const b = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox), d = b.getSize(new THREE.Vector3()); fait.group.userData.g = [o, gouttesSur(o, 46, Math.max(d.x, d.y, d.z) * .014)]; } }); if (fait.group.userData.g) fait.group.userData.g[0].add(fait.group.userData.g[1]); } } else fait = construire(sp, etat.coupe, etat.gouttes);
+  const { group, plan } = fait; const calc = etat.coupe && !v; if (calc) { planCoupe = plan; groupeCoupe = group;
     /* la queue, la couronne et les feuilles du haut restaient en l'air au-dessus de la moitié coupée */
     group.children.forEach(c => { if (c.isMesh && !(c.material.clippingPlanes && c.material.clippingPlanes.length) && new THREE.Box3().setFromObject(c).min.y > .01) c.visible = false; }); }
   const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  if (v === 1) { size.set(2, 2, 2); ctr.set(0, 0, 0); } const k = 2.3 / Math.max(size.x, size.y, size.z * .9);
+  if (v === 1) { size.set(2, 2, 2); ctr.set(0, 0, 0); } const co = [size.x, size.y, size.z].sort((a, b) => b - a), k = (co[0] > co[1] * 1.9 ? 3 : 2.3) / Math.max(size.x, size.y, size.z * .9);   /* un fruit tout en longueur a la place d'être un peu plus grand */
   const holder = new THREE.Group(); group.position.sub(ctr); holder.add(group); holder.scale.setScalar(k); objet = holder; pivot.add(holder);
-  ombre.scale.set(size.x * k * 1.6 + .6, size.x * k * 1.6 + .6, 1); ombre.position.y = -size.y * k / 2 - .02; if (etat.coupe) ombre.position.y = -size.y * k / 4 - .02;
-  pivot.position.y = etat.coupe ? size.y * k / 4 : 0; if (etat.coupe) { ombre.position.y = -size.y * k / 4 + size.y * k / 4 - .0; ombre.position.y = -size.y * k / 4 - .02 + 0; ombre.position.y = pivot.position.y - size.y * k / 4 - .0; }
-  cur = id; etat.tiltCible = etat.coupe ? .78 : .22;
+  ombre.scale.set(size.x * k * 1.6 + .6, size.x * k * 1.6 + .6, 1); ombre.position.y = -size.y * k / 2 - .02; if (etat.coupe && v) ombre.position.y = -k / 2 * (Math.max(size.x, size.z) * Math.sin(.92) + size.y * Math.cos(.92)) - .02; if (calc) ombre.position.y = -size.y * k / 4 - .02;
+  pivot.position.y = calc ? size.y * k / 4 : 0; if (calc) { ombre.position.y = -size.y * k / 4 + size.y * k / 4 - .0; ombre.position.y = -size.y * k / 4 - .02 + 0; ombre.position.y = pivot.position.y - size.y * k / 4 - .0; }
+  cur = id; etat.tiltCible = etat.coupe ? (v ? .92 : .78) : .22;
   if (etaitPhoto !== false && dehors() && !RC) monterRendu(); else { poserSurSol(); majRendu(); }
 }
 let zoom = 1; const ptrs = new Map(); let pince = 0;
