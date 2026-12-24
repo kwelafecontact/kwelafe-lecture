@@ -11,7 +11,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,angle=d=>Math.atan2(Math.sin(d),Math.cos(d)),
 export const COUPE=/[?&]vehicules=0/.test(location.search);
 // les modèles : des .glb rangés dans des PNG sans perte (outils/papang-aujourdhui/ranger_vehicules.cjs)
 class Modele{load(u,ok,_,non){paquet(u.replace(/\.glb$/,'.png')).then(d=>{const b=defiltrer(new Uint8Array(d.buffer,d.byteOffset,d.byteLength).slice());new GLTFLoader().parse(b.buffer,'',ok,non)}).catch(non)}}
-export function chargerModeles(base){const K=window.KwFX_VEHICULES,O=window.KwFX_OCCUPANTS;if(COUPE||!K||!O)return Promise.resolve(null);const q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([K.charger({...q,ids:K.ORDRE.filter(i=>!TARD(K,i))}),O.charger(q)])}
+export function chargerModeles(base){const K=window.KwFX_VEHICULES,O=window.KwFX_OCCUPANTS;if(COUPE||!K||!O)return Promise.resolve(null);const q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([K.charger({...q,ids:K.ORDRE.filter(i=>!TARD(K,i)&&!K.VEHICULES[i].atelier)}),O.charger(q)])}
 // le train et la barque sont lourds : ils arrivent pendant qu'on joue déjà
 const TARD=(K,i)=>!!(K.VEHICULES[i].rail||K.VEHICULES[i].bateau);
 export function chargerLontan(base){const K=window.KwFX_VEHICULES,q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([fetch(base+'voie.json').then(r=>r.json()),new Promise((ok,non)=>new Modele().load(base+'vehicules/halte.glb',ok,0,non)),K.charger({...q,ids:K.ORDRE.filter(i=>TARD(K,i))})])}
@@ -158,7 +158,8 @@ export function creerParc({ren,sc,cam,ville,ile,sol,petit,tablette,charges,HM,E,
   // ---------- à chaque image
   function suivreE(){const v=J.v,m=v&&(J.etat==='volant'||J.etat==='sort')?v:J.p;if(!m)return;E.x=kx(m.x);E.z=kz(m.z);E.y=m.y*.001;E.cap=m.cap;HM.ex=E.x;HM.ez=E.z;HM.cap=E.cap;HM.y=E.y}
   // le marcheur : HM (lib/humain.js) décide où l'on va, la personne du labo montre comment on marche
-  function marcher(dt,vite){const p=moi();if(!p)return;HM.mesh.visible=false;p.visible=true;p.x=mx(E.x);p.z=mz(E.z);p.cap=E.cap;p.v=clamp(Math.abs(HM.vit)*1000*(vite?1.9:1),0,7);J.pres=proche();ui.voir()}
+  function marcher(dt,vite,cache){const p=moi();if(!p)return;HM.mesh.visible=false;p.visible=!cache; // caché : dans une maison, on voit par ses yeux
+    p.x=mx(E.x);p.z=mz(E.z);p.cap=E.cap;p.v=clamp(Math.abs(HM.vit)*1000*(vite?1.9:1),0,7);J.pres=proche();ui.voir()}
   function commandes(){const t=touches,b=(...k)=>k.some(x=>t.has(x)),x=J.essai;let g=null;if(navigator.getGamepads)for(const q of navigator.getGamepads())if(q){g=q;break}const ax=i=>g&&Math.abs(g.axes[i]||0)>.12?g.axes[i]:0,bt=i=>g&&g.buttons[i]?g.buttons[i].value:0;
     if(g){if(bt(3)>.5&&!J.g3)agir();J.g3=bt(3)>.5;if(bt(8)>.5&&!J.g8)vue();J.g8=bt(8)>.5}
     return{gaz:Math.max(b('ArrowUp','z','Z','w')?1:0,I.gaz,bt(7),x&&x.gaz||0),frein:Math.max(b('ArrowDown','s','S')?1:0,I.frein,bt(6),x&&x.frein||0),main:Math.max(b(' ')?1:0,I.main,bt(1),x&&x.main||0),volant:clamp((b('ArrowRight','d','D')?1:0)-(b('ArrowLeft','q','Q','a')?1:0)+ent.x+ax(0)+(x&&x.x||0),-1,1),doigt:!!(ent.x||ax(0))}}
