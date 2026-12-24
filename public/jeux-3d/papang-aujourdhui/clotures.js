@@ -4,9 +4,12 @@ import * as T from 'three';
 const T4=T.Matrix4;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]};
-export async function creerBords({sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
+export async function creerBords({cache=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
   const [DC,DV]=await Promise.all([paquet(base+'clotures.png'),paquet(base+'garees.png')]),CL=[],VO=[];
   {let p=0;for(let k=0;k<DX*DZ;k++){const n=DC.getUint32(p,true);p+=4;CL.push([p,n]);p+=n*10}p=0;for(let k=0;k<DX*DZ;k++){const n=DV.getUint32(p,true);p+=4;VO.push([p,n]);p+=n*6}}
+  if(cache){const tasser=(D,T0,pas,garde)=>{const o8=new Uint8Array(D.buffer,D.byteOffset,D.byteLength);T0.forEach((t,k)=>{const[p0,n]=t;let m=0;for(let q=0;q<n;q++){const p=p0+q*pas;if(!garde(p,k))continue;if(m!==q)o8.copyWithin(p0+m*pas,p,p+pas);m++}t[1]=m})};
+    tasser(DC,CL,10,(p,k)=>{const ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ;return!cache(ox+(DC.getInt16(p,true)+DC.getInt16(p+4,true))*2.5e-5,oz+(DC.getInt16(p+2,true)+DC.getInt16(p+6,true))*2.5e-5)});
+    tasser(DV,VO,6,(p,k)=>!cache(X0+(k%DX+DV.getUint16(p,true)/65535)*LX,Z0+((k/DX|0)+DV.getUint16(p+2,true)/65535)*LZ))}
   const m=air(new T.MeshLambertMaterial({side:T.DoubleSide,alphaToCoverage:true}),'clo',{tete:'attribute vec3 aK;attribute vec3 aV;varying vec3 vK;varying vec3 vV;\n',corps:'vK=aK;vV=aV;'},{tete:'varying vec3 vK;varying vec3 vV;uniform sampler2D uBr;\n',couleur:`
     {float x=vV.x,y=vV.y,st=floor(vV.z+.5),px=max(fwidth(x),fwidth(y));float n=texture2D(uBr,vec2(x,y)*.37).r,g=texture2D(uBr,vec2(x,y)*.09).g,f=texture2D(uBr,vec2(x,y)*1.7).b,det=1.-smoothstep(.04,.22,px);vec3 c=vK;float a=1.;
     if(st<.5){c*=.80+.22*n+.14*(f-.5)*det;c*=mix(1.,mix(.55,1.,smoothstep(.0,.55,y+g*.35)),.75);c*=1.-.22*smoothstep(.55,.9,texture2D(uBr,vec2(x*.8,y*.05)).r)*smoothstep(.2,1.5,y);}
