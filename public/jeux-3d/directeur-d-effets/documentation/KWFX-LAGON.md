@@ -211,3 +211,24 @@ Dans la page du labo (`SON` dans `labo.js`), le module n'en a pas. Rien avant un
 - Voix, à moins de 2,60 m : les demoiselles le jour (*Dascyllus*, *Abudefduf*, *Stegastes* : claquements et trilles, Parmentier et coll., 2010), les soldats et écureuils surtout la nuit (80 à 130 Hz, 4 à 11 battements, Parmentier et coll., 2011, Frontiers in Zoology 8:12, espèces d'ailleurs). Pour les autres demoiselles du labo (*Chromis*, *Plectroglyphidodon*, poissons-clowns), et pour le rythme des appels partout : repère.
 - Quatre sons repris (récif et broutage de Mayotte, plage et nage du Bestiaire), trois prises ElevenLabs découpées en huit (`outils/lagon-sons/`). `python3 outils/lagon-sons/ranger.py` refait `sons/lagon.mp3` et la ligne `const SONS` de `labo.js`.
 - Aucun enregistrement de ce lagon : ces sons ne servent pas à apprendre la voix d'un poisson. Test : `tests/lagon-son-browser.cjs`.
+
+## La houle qui casse sur la barrière (version 1.7, 24 décembre 2026)
+Demande de KWélafé. `creer({ lames: { hauteur, periode } })` remplace la bande d'écume par de vraies vagues (lieu « réunion » ; sans l'option, rien ne change). Labo : scènes « La vague qui casse », « Sous la vague », « La houle australe », curseurs « Houle au large » et « Une vague toutes les », `?lames=0` coupe.
+
+- **Calcul moyen** : `KwFX_LAGON.barriere({ hauteur, periode, maree })`, sur le profil du récif de La Saline (pente 1/15, crête à 30 cm, capteur du platier 280 m derrière). Indice de déferlement 0,55 et frottement 0,2, les valeurs de l'article, sans autre réglage. Ce n'est pas une prévision.
+
+| Houle | Reste sur le platier : calcul / mesure | Montée de l'eau : calcul / mesure |
+|---|---|---|
+| 1,4 m, 10,9 s (moyenne) | 8 cm / 4 cm | 20 cm / 25 cm |
+| 2 m, 13,9 s | 10 cm / moins de 10 cm | 29 cm / 35 cm (droite de l'article) |
+| 4,2 m, 13,6 s | 14 cm / jusqu'à 20 cm | 56 cm / 76 cm (droite de l'article) |
+| 4,7 m, 11,7 s, marée basse | 9 cm / 20 cm au plus | 61 cm / 86 cm |
+
+La montée calculée est trop basse d'un cinquième à un tiers.
+
+- **Vague par vague** : `KwFX_LAGON.lames()` : la vague gonfle, casse à 0,78 fois la profondeur, sa lèvre tombe comme une pierre, le rouleau s'use. Les grosses arrivent par séries. Sur la coupe resserrée du labo elle s'use plus vite par mètre, sinon elle entrerait dans le lagon.
+- **Dessin** : une nappe par vague, qui suit sa crête et peut se retourner ; mousse gardée en mémoire sur l'eau ; embruns et bulles. `KwFX_EAU_VIVE` 1.2 : `A.lames()` et `A.peau()`, sans effet si on ne s'en sert pas.
+- **Son** : une prise ElevenLabs (`outils/lagon-sons/vague-origine.mp3`), jouée quand la lèvre touche l'eau.
+- **Repères** : forme du tube, vitesse d'usure dans le labo, séries, irrégularité des crêtes, mousse, embruns. Pas de marée, de courant de sortie, ni d'eau qui monte à l'image ; les poissons ne changent pas de conduite quand la houle grossit.
+- **Source** : Bruch, Cordier, Floc'h et Pearson, « Water Level Modulation of Wave Transformation, Setup and Runup Over La Saline Fringing Reef », JGR Oceans 127, 2022, https://doi.org/10.1029/2022JC018570 (chiffres repris, aucune figure ni donnée copiée).
+- Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, son non écouté, non testé sur iPhone/iPad.

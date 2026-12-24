@@ -60,6 +60,9 @@
       <button type="button" data-sc="abri">Le grand abri</button>
       <button type="button" data-sc="nettoyage">La station de nettoyage</button>
       <button type="button" data-sc="barriere">La barrière</button>
+      <button type="button" data-sc="vague">La vague qui casse</button>
+      <button type="button" data-sc="sousvague">Sous la vague</button>
+      <button type="button" data-sc="australe">La houle australe</button>
       <button type="button" data-sc="dessus">Au-dessus de l'eau</button>
       <button type="button" data-sc="nuit">La nuit, à la lampe</button>
     </div>
@@ -77,6 +80,8 @@
     <div id="coraux"></div>
     <h3>Régler</h3>
     <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5" max="22" step="0.25" value="10.5"><output id="vHeure"></output></div>
+    <div class="reg"><label for="houle">Houle au large</label><input id="houle" type="range" min="0.4" max="3.2" step="0.1" value="1.4"><output id="vHoule"></output></div>
+    <div class="reg"><label for="periode">Une vague toutes les</label><input id="periode" type="range" min="7" max="18" step="1" value="11"><output id="vPeriode"></output></div>
     <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="45" step="1" value="14"><output id="vVent"></output></div>
     <div class="reg"><label for="nuages">Nuages</label><input id="nuages" type="range" min="0" max="1" step="0.05" value="0.1"><output id="vNuages"></output></div>
     <div class="grille" style="margin-top:10px">
@@ -89,7 +94,7 @@
     </div>
     <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
     <div id="etat">Chargement du lagon…</div>
-    <p id="repere">Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Coraux : relevés du platier de La Saline (Naim et coll., 2013), fiches de la DEAL et du Parc marin. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Repas : contenus d'estomacs étudiés dans d'autres lagons du monde (Parravicini et coll., 2020), aucun relevé de plancton de La Réunion trouvé. Sons : fabriqués (ElevenLabs), aucun enregistrement de ce lagon ; ils ne servent pas à apprendre la voix d'un poisson. Dans la vraie vie, on ne nourrit pas les poissons, on ne marche pas sur le corail et on ne touche rien.</p>
+    <p id="repere">La houle est calculée, puis comparée aux mesures faites à La Saline (Bruch, Cordier et coll., 2022) ; la forme des vagues est dessinée. La barrière est un endroit dangereux : on n'y nage pas. Ce lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Présence des espèces : inventaires du lagon (INPN), liste de Letourneur et coll. (2004), Liste rouge 2022. Coraux : relevés du platier de La Saline (Naim et coll., 2013), fiches de la DEAL et du Parc marin. Nage : mesurée chez un baliste et un perroquet, repères pour les autres. Repas : contenus d'estomacs étudiés dans d'autres lagons du monde (Parravicini et coll., 2020), aucun relevé de plancton de La Réunion trouvé. Sons : fabriqués (ElevenLabs), aucun enregistrement de ce lagon ; ils ne servent pas à apprendre la voix d'un poisson. Dans la vraie vie, on ne nourrit pas les poissons, on ne marche pas sur le corail et on ne touche rien.</p>
     <pre id="code"></pre>
   </div>
 </div>
