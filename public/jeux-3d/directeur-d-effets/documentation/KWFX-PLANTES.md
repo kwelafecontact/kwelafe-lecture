@@ -158,7 +158,7 @@ Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse un
 
 ## Ce qui manque ou n'est pas sûr
 
-- Organes fanés, fruit piqué et peau de letchi au sol : non faits.
+- Organes fanés et peau de letchi au sol : non faits (le fruit piqué est fait, voir « Les fruits piqués »).
 - Silhouette : mesurée pour quatorze plantes (voir plus bas) ; pour les autres, pas assez de photos de la plante entière, bien séparée.
 - La thèse d'Evelyne Costes n'a pas pu être ouverte (page de contrôle de HAL) : seul son résumé a servi. La Flore des Mascareignes n'a pas été lue directement.
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
@@ -265,3 +265,24 @@ Mesuré contre la vraie plante, même œil et même soleil, huit côtés et troi
 ### Papang, l'île d'aujourd'hui : ne pas brancher ces arbres (24 décembre 2026)
 Vérifié avant de le faire : le jeu a déjà ses arbres lointains en 2 triangles, avec ses propres photos (`jeux/papang-aujourdhui/flore.js`, 40 plantes, un fichier de 4,7 Mo, environ 59 Mio de mémoire d'image). Les photos de `jeux/commun/arbres-loin/` ne couvrent que 18 de ces 40 plantes, pèsent 12,5 Mo pour 20 plantes et demanderaient environ 427 Mio si toutes étaient chargées (calculé, pas mesuré sur appareil). À garder pour un jeu ou un labo qui n'a pas encore d'arbres lointains et qui ne montre que quelques espèces.
 
+
+## Les fruits piqués (24 décembre 2026)
+
+Option `piqueurs` de `KwFX_PLANTES.naitre` (le labo la coche d'office, case « Les oiseaux et les insectes piquent les fruits »). Sans elle, rien ne change. Le tirage a sa propre graine : la plante vit la même vie tant qu'aucun fruit n'est atteint.
+
+| Plante | Coup de bec (merle de Maurice) | Mouche des fruits |
+| --- | --- | --- |
+| Letchi | oui (FDGDON) | oui (entretien Cirad, Parallèle Sud) |
+| Manguier | oui (FDGDON) | oui (Cirad, Grechi et al. 2019) |
+| Badamier | aucune source, non montré | oui (hôtes relevés à La Réunion en 2018 et 2019) |
+| Bananier | oui (LIFE+ Forêt Sèche) | non montrée |
+
+Les autres plantes n'ont pas de piqueur : aucune source ne les montre.
+
+- **Calcul** : la mouche pond sur un fruit à partir de mi-maturité, plus souvent quand il fait chaud ; la tache s'étale et le fruit tombe après 14 jours. L'oiseau perce la peau d'un fruit mûr, qui reste accroché et perd de sa chair ; au troisième coup il n'en reste rien. Guêpe jaune et abeille ne viennent que sur un fruit déjà ouvert, par temps doux et sec ; la mouche dans les trois jours de sa ponte.
+- **Dessin** : déchirures (chair, noyau du letchi) et piqûres modelées dans Blender (`outils/plantes-blender/piques.py`, `.blend` gardé, `modeles/piques.glb`, angle d'or et rapport φ), posées sur le fruit ; insectes repris du Bestiaire des insectes. Bouton « Fruit piqué ».
+- **Ce qui est mesuré** : sur 8 ans de manguier, environ 8 % des fruits arrivés à mi-maturité sont piqués, la valeur sur laquelle la chance par jour a été réglée (8,3 % pour la mangue Cogshall) : ce n'est pas un contrôle à l'aveugle.
+- **Repères à faire valider** : toutes les autres chances par jour, le nombre de coups, la chair prise, les durées. Les guêpes et les abeilles sur fruits ouverts viennent de sources hors de La Réunion (université de l'Iowa et de Virginie).
+- **Limites** : un « fruit » de bananier est une main, un seul doigt est montré ; pas de chauve-souris, de rat ni de papillon piqueur ; aucun jeu branché ; non testé sur iPhone ni iPad.
+
+Tests : `node --test tests/kwfx-plantes-piques.test.cjs`, captures `tests/captures-plantes/apres/letchi-pique.jpg` et `manguier-pique.jpg`.
