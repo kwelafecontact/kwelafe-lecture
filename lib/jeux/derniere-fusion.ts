@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:carte-3d-mayotte": { date: "2026-12-24T19:08:00+01:00", pr: null },
   "3d:grandir-dans-le-lagon": { date: "2026-12-24T18:56:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2026-12-24T18:56:00+01:00", pr: null },
   "3d:banc-appareil": { date: "2026-12-24T17:20:00+01:00", pr: null },
@@ -8,7 +9,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:carte-3d-madagascar": { date: "2026-12-24T17:08:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-24T17:02:00+01:00", pr: null },
   "3d:carte-3d-maurice": { date: "2026-12-24T16:53:00+01:00", pr: null },
-  "3d:carte-3d-mayotte": { date: "2026-12-24T07:16:00+01:00", pr: null },
   "3d:comprendre-l-ile": { date: "2026-12-24T05:35:00+01:00", pr: null },
   "3d:lagon-mayotte": { date: "2026-12-24T05:35:00+01:00", pr: null },
   "3d:ma-ferm-pei": { date: "2026-12-24T04:58:00+01:00", pr: 1110 },
