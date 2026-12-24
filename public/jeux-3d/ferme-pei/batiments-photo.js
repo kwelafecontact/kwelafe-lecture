@@ -31,3 +31,27 @@ export function batiment(c, id, t, e = {}) {
   if (fx != null && e.actif) for (let i = 0; i < 4; i++) { const p = (t * .32 + i / 4) % 1; c.beginPath(); c.ellipse(fx + Math.sin(p * 5 + i * 2) * 4 + p * 12, fy - 3 - p * 44, 4 + p * 10, 3.4 + p * 8, 0, 0, 7); c.fillStyle = `rgba(238,234,226,${.5 * Math.sin(Math.PI * Math.min(1, p + .12))})`; c.fill(); }
   return true;
 }
+
+// ------------------------------------------------------------ l'eau qui bouge sur les photos : x, y (hauteur), z en mètres, comme dans batiments.py
+const pt = (x, y, z) => [(x - z) * 19.8, (x + z) * 9.9 - y * 24.25];
+const paroi = (x, y) => { const t = Math.max(0, Math.min(1, y / 5.6)), m = a => 1 / (1 + Math.exp(-(t - a) * 26)); return -.25 - t - .75 * m(.34) - .65 * m(.72) - .38 * Math.exp(-((x / 1.15) ** 2)); };
+const FILETS = [[-.66, .34], [.02, .6], [.74, .28]].map(([x, w]) => ({ w, p: Array.from({ length: 15 }, (_, i) => { const t = i / 14, y = 5.2 * (1 - t) + .15 * t; return pt(x, y, paroi(x, y) + .42 + .3 * Math.sin(Math.min(1, t * 1.5) * Math.PI / 2)); }) }));
+function anneaux(c, [x, y], r, t, k = 3, a = .5) { c.lineWidth = 1.1; for (let i = 0; i < k; i++) { const p = (t * .32 + i / k) % 1; c.beginPath(); c.ellipse(x, y, r * (.2 + p), r * (.1 + p / 2), 0, 0, 7); c.strokeStyle = `rgba(255,255,255,${a * (1 - p)})`; c.stroke(); } }
+/** La cascade : l'eau court le long des trois filets, l'écume et la brume montent au pied. */
+export function cascade(c, t) {
+  if (!batiment(c, 'cascade', t)) return false; c.lineCap = 'round';
+  for (const { w, p } of FILETS) { const n = Math.round(w * 26); for (let i = 0; i < n; i++) { const u = ((i * .618) % 1 - .5) * w * 22, f = ((t * (.55 + (i % 3) * .09) + i * .381) % 1) * 13, j = Math.floor(f), g = f - j, a = p[j], b = p[j + 1]; const k = .75 + .75 * j / 14, x = a[0] + (b[0] - a[0]) * g + u * k, y = a[1] + (b[1] - a[1]) * g + u * k * .5; c.strokeStyle = i % 3 ? 'rgba(255,255,255,.85)' : 'rgba(150,200,212,.7)'; c.lineWidth = i % 3 ? 1.5 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (b[0] - a[0]) * .7, y + (b[1] - a[1]) * .7); c.stroke(); } }
+  anneaux(c, pt(0, .15, .75), 46, t, 4, .55);
+  for (let i = 0; i < 6; i++) { const p = (t * .22 + i / 6) % 1, b = pt((i % 3 - 1) * .7, .2, .35), r = 9 + p * 17, x = b[0] + Math.sin(i * 2.4 + t * .4) * 9, y = b[1] - p * 22, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${.34 * Math.sin(Math.PI * p)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  return true;
+}
+/** Les camarons qui sautent devant la cascade quand ils sont prêts. */
+export function camarons(c, t) { for (let i = 0; i < 3; i++) { const p = (t * .8 + i / 3) % 1, x = -34 + i * 26, y = -8 + i * 13, h = Math.sin(p * Math.PI) * 15; if (p < .1 || p > .9) anneaux(c, [x, y], 9, t * 3, 1, .7); c.save(); c.translate(x, y - h); c.rotate(p * 3 - 1.4); c.lineCap = 'round'; c.lineWidth = 3.4; c.strokeStyle = '#c96a3a'; c.beginPath(); c.arc(0, 4, 5, 3.6, 5.9); c.stroke(); c.lineWidth = .7; c.strokeStyle = '#8a3a1c'; c.beginPath(); c.moveTo(4, 1); c.lineTo(11, -3); c.moveTo(4, 1); c.lineTo(11, 0); c.stroke(); c.restore(); } }
+/** Fontaine ou bassin : jet en gerbe et ronds sur l'eau. */
+export function jet(c, id, t, s = 1) {
+  const b = actif && BATS[id]; if (!b) return false; c.save(); c.scale(s, s); if (!batiment(c, id, t)) { c.restore(); return false; }
+  const grand = id === 'bassinrond', x = b[4], y = b[5], sol = grand ? 0 : 8.5, H = grand ? 44 : 22, L = grand ? 26 : 13; anneaux(c, [0, grand ? -2 : -12], grand ? 52 : 26, t, 3, .45); c.lineCap = 'round';
+  for (let i = 0; i < 11; i++) { const a = i * 2.39996, dx = Math.cos(a) * L, dy = Math.sin(a) * L * .5 + sol; for (let k = 0; k < 4; k++) { const p = (t * .85 + k / 4 + i * .13) % 1, q = Math.min(1, p + .09), f = v => [x + dx * v, y + dy * v - 4 * H * v * (1 - v)]; const [x0, y0] = f(p), [x1, y1] = f(q); c.strokeStyle = `rgba(255,255,255,${.85 - .45 * p})`; c.lineWidth = 1.7 - p * .7; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } }
+  c.restore(); return true;
+}
+export const lampe = () => actif && BATS.lampadaire && image('lampadaire') ? [BATS.lampadaire[4], BATS.lampadaire[5]] : null;

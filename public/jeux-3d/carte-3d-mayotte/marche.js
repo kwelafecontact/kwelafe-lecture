@@ -6,7 +6,7 @@ export function creerMarche({T,sc,cam,dom,sol:solNu,ville,bandeau,manche}){
   const E={x:0,z:0,y:0,cap:0,tangage:0,roulis:0,vit:0,distance:0},ent={x:0,y:0},touches=new Set();let on=false,ptr=null,ox=0,oy=0,ok=false,tb=0;
   const sol=ville.solPied||solNu;
   const mur=(x,z)=>ville.toitEn(x,z)>sol(x,z)+.0018||!!(ville.MO&&ville.MO.bute(x,z));
-  const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:29.8,z:34.8},obstacle:mur});
+  const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:29.8,z:34.8},obstacle:mur,marche:.00022});
   const RAY=62,cP=new T.Vector3(),cT=new T.Vector3(),cR=new T.Vector3();
   dom.addEventListener('pointerdown',e=>{if(!on||ptr!==null)return;ptr=e.pointerId;ox=e.clientX;oy=e.clientY;try{dom.setPointerCapture(ptr)}catch(x){}manche.hidden=false;manche.style.left=ox+'px';manche.style.top=oy+'px';manche.firstChild.style.transform=''});
   dom.addEventListener('pointermove',e=>{if(!on||e.pointerId!==ptr)return;let dx=e.clientX-ox,dy=e.clientY-oy;const l=Math.hypot(dx,dy),k=Math.min(1,l/RAY);if(l>1){dx=dx/l*k;dy=dy/l*k}else dx=dy=0;ent.x=dx;ent.y=dy;manche.firstChild.style.transform=`translate(${dx*40}px,${dy*40}px)`});

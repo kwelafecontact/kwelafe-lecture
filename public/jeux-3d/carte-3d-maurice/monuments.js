@@ -23,6 +23,18 @@ function clotures(p){const d=ecart(p);if(d>-7&&d<19&&!passage(p)){if(Math.abs(d-
   r=Math.hypot(p[0]-TOMBE[0],p[1]-TOMBE[1]);if(Math.abs(r-8.6)<.2&&angle(p,TOMBE,Math.PI)*r>1.4)return 2;
   if(p[0]<-140&&p[1]>10&&p[1]<106)for(const Q of FOOT)for(let k=0;k<4;k++){const a=Q[k],b=Q[(k+1)%4],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l,v=((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/l;if(Math.abs(v)<.2&&u>-.2&&u<l+.2){const n=Math.round(l/3),q=l/n;if(!(k===0&&Math.floor(u/q)===(n>>1)))return 2}}
   return 0}
+// ---- le front de mer de Mahébourg (Pointe des Régates) : mètres à l'est et au nord du monument de la bataille du Grand Port
+const PLACE=[[8.5,-21.9],[28,4.2],[2.2,21.7],[-18.3,-.3],[-20.2,-19.5],[-8.9,-27]],MURET=[[10.3,-23.2],[30.1,4.6],[2.4,24],[-20.4,-.4]],JETEE=[[37.1,-202.1],[67.7,-224.9]];
+const PROM=[[[8.5,-21.9],[8.2,-40.2],[7.9,-51.4],[12.7,-83],[23.9,-107.6],[28.8,-120],[28.7,-143.3],[38.5,-169],[37.1,-202.1],[15.9,-207.2],[-1.7,-217.6],[-3.5,-227.9],[-16.3,-258.5],[-18.9,-269.5]],[[8.2,-40.2],[16.5,-67.5],[39.7,-81.9],[52.7,-95.8],[58.1,-108.5],[46.3,-104.7],[34.8,-108.2],[28.8,-120]],[[18.8,-112.7],[14.9,-155.8],[13.9,-181.2],[37.1,-202.1]]];
+const PALMES=[[14.5,9.5],[24,-12],[-12,13.5],[13,-61],[17.5,-96],[33.5,-128],[43,-163],[46,-188]];
+const LAMPES=[[8.4,-24],[22.5,-5],[21,9.5],[8.5,18.2],[-6.5,14],[-17.5,-2.5],[-19.5,-18],[10.3,-38],[10,-56],[13.9,-74],[20.5,-94],[27.2,-114],[27.2,-133],[33,-152],[39.8,-176],[39.5,-196]];
+const BANCS=[[10,-47,-1.57],[12.6,-66,-1.57],[18.6,-87,-1.57],[26.2,-108,-1.57],[26.4,-137,-1.57],[33.1,-158,-1.57],[16.5,-5,2.21],[-6,10.5,3.96]];
+const PIROGUES=[[72,-52,.5],[86,-86,.75],[80,-128,.4],[92,-160,.9],[66,14,.2],[48,46,-.15],[96,-20,.65],[55,-205,2.1],[58.5,-200.5,2.35],[49,-233,.9]];
+const trait=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.min(1,Math.max(0,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y)));return Math.hypot(p[0]-a[0]-x*t,p[1]-a[1]-y*t)},ligne=(p,L)=>Math.min(...L.slice(1).map((b,i)=>trait(p,L[i],b)));
+const dansPoly=(p,P)=>{let c=false;P.forEach((a,i)=>{const b=P[(i+1)%P.length];if(a[1]>p[1]!==b[1]>p[1]&&p[0]<a[0]+(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1]))c=!c});return c};
+const frontVide=(p,d=0)=>dansPoly(p,PLACE)||ligne(p,MURET)<3+d||ligne(p,JETEE)<3+d||PROM.some(L=>ligne(p,L)<2.5+d)||[...PALMES,...LAMPES].some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<3+d);
+// le muret du bord de mer, les bancs et la table d'orientation arrêtent le marcheur
+const frontCloture=p=>ligne(p,MURET)<.32||Math.hypot(p[0]-15.5,p[1]-7.5)<.85||BANCS.some(b=>{const q=local(b,p);return Math.abs(q[0])<1&&Math.abs(q[1])<.32})?2:0;
 export const MONU=[
   {id:'citadelle',nom:'La Citadelle (Fort Adélaïde)',e:553314,n:7770323,r:-.7224,vide:[[-80,-57,-14,24],[-60,61,-26,29]],
    murs:[[-59.2,-36.6,-12.3,15.3,5.6],[-36.6,XP-1.65,-11.3,-9.9,4.9],[XP+1.65,-3,-11.3,-9.9,4.9],[XP-1.75,XP-1.5,-9.9,-8,3.4],[XP+1.5,XP+1.75,-9.9,-8,3.4],[-36.6,-3,12.9,14.3,4.9],[-3,43.4,-18.7,-12.5,7.2],[-3,-1.8,-18.7,-9.9,7.2],[35,43.4,-18.7,-9.9,7.2],[-3,43.4,15.5,22.1,6.6],[-3,-1.8,12.9,22.1,6.6],[37.1,43.4,12.9,22.1,6.6],[46,59.7,-24.8,28,8.6],[36.2,49.8,-24.8,-9.9,8.6],[38.3,49.8,12.9,28,8.6],[-36.3,-31,10,12.6,2.2],[-43.5,XP+3.3,-15.8,-15.35,-6.6],[XP-3,XP+3.3,-15.8,-15.35,.9],[XP+2.95,XP+3.3,-15.8,-11.3,.9],[-23.4,-21.8,8.4,11.8,1.9],[-17.4,-15.8,8.4,11.8,1.9],[-11.4,-9.8,8.4,11.8,1.9]],
@@ -43,7 +55,12 @@ export const MONU=[
    vide:[(p,d)=>{const e=ecart(p);return e>-5.6-d&&e<bord(p[1])+.8+d},[55,75,53,115],[77.5,92.7,54.5,115.2],[94,112.2,53,115.2],[121.6,158,52,102.5],[41.5,120,41,48.5],[13.2,37.8,118.4,123.6],rond(...ROI,18),rond(...TOMBE,9.4),[13,127,164.5,187],[33,119,219,230.5],(p,d)=>GRADINS.some(g=>{const q=local(g,p);return Math.abs(q[0])<g[3]+.6+d&&q[1]>-.6-d&&q[1]<g[4]+.8+d})],
    bati:[rond(...ROI,24),[-168,-139,12,105],[13,127,164,233],[159,241,98,158]],voie:p=>Math.abs(ecart(p))<4,cloture:clotures,gradins:GRADINS,
    ancres:[[64.9,83.8,0,9.5,31],[85.1,84.9,0,7,31],[103.1,84.2,0,8.7,31],[134.9,77.2,0,13,25],[152.5,62.4,0,5,9.6],[151.3,93.1,0,4,6],...GRADINS.map(g=>[g[0]-Math.sin(g[2])*(g[4]+7)/2,g[1]+Math.cos(g[2])*(g[4]+7)/2,g[2],g[3]+(g[2]?.33:2.2),(g[4]+(g[2]?1:9.5))/2+1,g[0],g[1]]),[...TOMBE,0,4,4],[...ROI,0,2.2,2.2],[148,141,0,1.7,1.7],[48,224.6,-.05,14,5.3],[76,224.6,-.05,14,5.3],[104,224.6,-.05,14,5.3]],
-   murs:[[63.6,66.2,57.9,109.7,2.7],[83.8,86.4,59.5,110.3,2.7],[101.8,104.4,58.1,110.3,2.7],[133.6,136.2,56.9,97.5,2.7],[187.5,194.9,-59.8,-52.4,2.1],[-22.2,-18,-54.2,-50,5],[34.6,117.4,219.6,229.6,4.6],...[31,69.6,108.2].map(x=>[x-16.8,x+16.8,177.95,186.4,8.6]),[146.6,149.4,139.6,142.4,9]],paliers:[]}];
+   murs:[[63.6,66.2,57.9,109.7,2.7],[83.8,86.4,59.5,110.3,2.7],[101.8,104.4,58.1,110.3,2.7],[133.6,136.2,56.9,97.5,2.7],[187.5,194.9,-59.8,-52.4,2.1],[-22.2,-18,-54.2,-50,5],[34.6,117.4,219.6,229.6,4.6],...[31,69.6,108.2].map(x=>[x-16.8,x+16.8,177.95,186.4,8.6]),[146.6,149.4,139.6,142.4,9]],paliers:[]},
+  {id:'front',nom:'Le front de mer de Mahébourg, Pointe des Régates',e:574038.2,n:7743623,r:0,pente:true,rayon:.34,vide:[frontVide],cloture:frontCloture,
+   ancres:[[0,0,-.593,3,3],[15.5,7.5,0,1.2,1.2],[33,-194,-.64,2,2],[52.4,-213.5,-.6405,21,2.2,37.1,-202.1],...PIROGUES.map(([x,y,a])=>[x,y,a,4.3,1.8,x,y,'mer'])],
+   murs:[[-2.7,2.7,-2.7,2.7,6.4],...LAMPES.map(([x,y])=>[x-.16,x+.16,y-.16,y+.16,4.3]),...PALMES.map(([x,y])=>[x-.22,x+.22,y-.22,y+.22,5]),...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const c=Math.cos(-.64),s=Math.sin(-.64),X=33+(a*c-b*s)*1.25,Y=-194+(a*s+b*c)*1.25;return[X-.12,X+.12,Y-.12,Y+.12,2.5]})],
+   // on marche sur la jetée, au-dessus du lagon
+   pose:[36.9,37.3,-202.3,-201.9,0],paliers:[[35,69,-226.5,-200,(x,y)=>ligne([x,y],JETEE)<1.45?.17:-1e9]]}];
 export async function creerMonuments({sc,gl,air,paquet,sol,W2,H2,fichier='monuments.png'}){
   const B=await paquet(fichier),t=4+B.getUint32(0,true),D=JSON.parse(new TextDecoder().decode(new Uint8Array(B.buffer,B.byteOffset+4,t-4)));
   const faire=o=>air(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...o}),'monu',{tete:'attribute vec3 aP;attribute vec4 aG;varying vec3 vP;flat varying vec4 vG;\n',corps:'vP=aP;vG=aG;'},{tete:`varying vec3 vP;flat varying vec4 vG;
@@ -70,7 +87,7 @@ export async function creerMonuments({sc,gl,air,paquet,sol,W2,H2,fichier='monume
     // repère du plan (x, y) en mètres vers la carte ; decale : le modèle part de la façade, pas du centre
     const vers=(x,y)=>{const Y=y-dc;return[ox+(x*cs-Y*sn)/1000,oz+(-x*sn-Y*cs)/1000]},de=(X,Z)=>{const a=(X-ox)*1000,b=(Z-oz)*1000;return[a*cs-b*sn,-(a*sn+b*cs)+dc]};
     let y0=0;if(m.pose){const[a,b,c,e,h]=m.pose;y0=-1e9;for(let i=0;i<=20;i++)for(let j=0;j<=12;j++){const[X,Z]=vers(a+(b-a)*i/20,c+(e-c)*j/12);y0=Math.max(y0,sol(X,Z))}y0+=h/1000}
-    const AN=(m.ancres||[]).map(q=>[q,sol(...vers(q[5]??q[0],q[6]??q[1]))]),pied=(x,y,X,Z)=>{for(const[q,h]of AN){const v=local(q,[x,y]);if(Math.abs(v[0])<=q[3]&&Math.abs(v[1])<=q[4])return h}return sol(X,Z)};
+    const AN=(m.ancres||[]).map(q=>[q,q[7]==='mer'?0:sol(...vers(q[5]??q[0],q[6]??q[1]))]),pied=(x,y,X,Z)=>{for(const[q,h]of AN){const v=local(q,[x,y]);if(Math.abs(v[0])<=q[3]&&Math.abs(v[1])<=q[4])return h}return sol(X,Z)};
     let yl=0;if(m.libre){const[a,b,c,e,h]=m.libre,[X,Z]=vers((a+b)/2,(c+e)/2);yl=sol(X,Z)+h/1000-y0} // une pièce à part, posée sur son propre terrain
     g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);const P=q.attributes.position,N=q.attributes.normal,n=P.count,G=new Float32Array(n*4),C=new Float32Array(n*3),W=new Float32Array(n*3),V=new Float32Array(n*3),k=GENRE[o.material.name[0]]||0,c=o.material.color;
       for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=N.getX(i),b=N.getY(i),e=N.getZ(i),[X,Z]=vers(x,-z);W[i*3]=X-ox;W[i*3+1]=(m.pente?pied(x,-z,X,Z):m.coule&&-z<m.libre[3]&&-z>m.libre[2]?sol(X,Z):y0)+(m.libre&&!m.coule&&-z<m.libre[3]&&-z>m.libre[2]?yl:0)+y/1000;W[i*3+2]=Z-oz;V[i*3]=a*cs+e*sn;V[i*3+1]=b;V[i*3+2]=-a*sn+e*cs;G.set([a,b,e,k],i*4);C[i*3]=c.r;C[i*3+1]=c.g;C[i*3+2]=c.b}
