@@ -56,6 +56,7 @@ export function creerParc({ren,sc,cam,ville,ile,sol,petit,tablette,charges,HM,E,
 
   // les monuments ronds (colonne, fontaine) : le tour de leurs marches, lu dans le modèle entre 25 cm et 1,5 m de haut
   const RONDS=[];N.MONUM.forEach((o,i)=>{const m=ville.MONU[i];if(m.pol||Math.abs(m.l-m.p)>1||m.l>12)return;const p=o.geometry.attributes.position;let R=0;for(let k=0;k<p.count;k++){const y=p.getY(k)*1000;if(y>.25&&y<1.5)R=Math.max(R,Math.hypot(p.getX(k),p.getZ(k))*1000)}if(R>1)RONDS.push({x:mx(m.x),z:mz(m.z),r:R,haut:m.y*1000+4})});
+  for(const m of ville.MONU)if(m.rond)RONDS.push({x:mx(m.x),z:mz(m.z),r:m.rond,haut:m.y*1000+1.1}); // les jardinières de la fontaine Wallace
   // ---------- la boîte de chaque véhicule
   function boite(v){if(v.b)return v.b;const c=K.cotes(v.id,v.forme),d=V[v.id],r=d.remorque?K.brut(d.base):null,b=v.b={vx:0,vz:0,wy:0,masse:d.masse,l:d.moto?.3:c.largeur/2,L:r?r.L/2:c.longueur/2,dz:r?r.xc-r.L/2:c.avant+c.empattement/2-c.longueur/2,E:c.empattement,W:c.largeur,R:c.roue/2,H:c.hauteur,v,haut:null};b.corps=b;return b}
   function corps(v){const b=boite(v);if(!b.libre){b.x=v.x+Math.sin(v.cap)*b.dz;b.z=v.z+Math.cos(v.cap)*b.dz;b.cap=v.cap;const u=v.aut?v.aut.v*1000:0;b.vx=Math.sin(v.cap)*u;b.vz=Math.cos(v.cap)*u;b.wy=0}return b}

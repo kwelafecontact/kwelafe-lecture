@@ -1,9 +1,9 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
-  "3d:ma-ferm-pei": { date: "2026-12-24T04:33:00+01:00", pr: null },
+  "3d:ma-ferm-pei": { date: "2026-12-24T04:58:00+01:00", pr: 1110 },
+  "3d:papang-aujourdhui": { date: "2026-12-24T04:40:00+01:00", pr: null },
   "3d:ferme-pei": { date: "2026-12-24T04:22:00+01:00", pr: null },
-  "3d:papang-aujourdhui": { date: "2026-12-24T03:55:00+01:00", pr: 1109 },
   "3d:carte-3d-madagascar": { date: "2026-12-23T22:52:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-23T19:10:00+01:00", pr: null },
   "3d:il-etait-une-fois-l-ile": { date: "2026-12-23T12:43:00+01:00", pr: null },
