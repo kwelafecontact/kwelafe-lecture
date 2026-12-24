@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Route du Littoral</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e8;font:15px/1.4 system-ui,sans-serif;color:#fff;touch-action:none}
+canvas{display:block}
+#tete{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));text-shadow:0 1px 4px #000a;pointer-events:none;max-width:56vw}
+#tete b{font-size:18px;display:block}#tete span{font-size:13px}
+#bas{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#rang{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#10283ccc;color:#fff;font:600 14px system-ui,sans-serif}
+button[aria-pressed=true]{background:#1f7a4d}
+input[type=range]{width:100%;height:44px;accent-color:#ffcf3f}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#10283c;z-index:3;text-align:center;padding:24px}
+#src{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:36vw;font-size:12px;text-align:right;text-shadow:0 1px 3px #000c;pointer-events:none}
+</style></head><body>
+<div id="att">Chargement de la Route du Littoral…</div>
+<div id="tete"><b>Route du Littoral</b><span id="lieu"></span></div>
+<div id="src">© IGN (Licence Ouverte)<br>kwelafeproduction.com</div>
+<div id="bas">
+  <input id="km" type="range" min="0" max="1000" value="0" aria-label="Position sur la route">
+  <div id="rang">
+    <button data-mode="conduire" aria-pressed="true">Conduire</button>
+    <button data-mode="survol" aria-pressed="false">Survoler</button>
+    <button data-mode="mer" aria-pressed="false">Depuis la mer</button>
+    <button id="sens">Vers La Possession</button>
+    <button id="voie">Voie de droite</button>
+    <button id="pluie" aria-pressed="false">Après la pluie</button>
+    <button id="heure">Jour</button>
+    <button id="pause">Pause</button>
+    <button onclick="location.href='../voirie-labo/index.html'">Voirie péi</button>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-littoral.js"></script>
+<script type="module">
+/* Atelier (pas un jeu) : la Route du Littoral entière. Le calcul et le rendu sont dans kwelafe-fx-littoral.js. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
+const petit = Math.min(innerWidth, innerHeight) < 500, qualite = Q.has('qualite') ? +Q.get('qualite') : petit ? 0 : 1;
+const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+ren.setPixelRatio(Math.min(devicePixelRatio, qualite ? 2 : 1.5)); ren.setSize(innerWidth, innerHeight); ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .9; document.body.prepend(ren.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .6, 30000);
+const ciel = new Sky(); ciel.scale.setScalar(20000); scene.add(ciel);
+const soleil = new THREE.DirectionalLight(0xfff2dd, 2.4), hemi = new THREE.HemisphereLight(0xbfd8ff, 0x5a5348, 1.25); scene.add(soleil, hemi);
+scene.fog = new THREE.Fog(0xb9d0e4, 900, 9000);
+let jour = 0;
+function heure(j) {
+  jour = j; const [alt, az, is, ih, brume, nom] = [[38, 320, 2.4, 1.25, 0xb9d0e4, 'Jour'], [7, 285, 1.7, .7, 0xe0b9a0, 'Soir'], [62, 20, 2.7, 1.3, 0xc2d8ea, 'Midi']][j];
+  const d = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - alt), THREE.MathUtils.degToRad(180 - az));
+  ciel.material.uniforms.sunPosition.value.copy(d); ciel.material.uniforms.turbidity.value = j === 1 ? 5 : 2.5; ciel.material.uniforms.rayleigh.value = j === 1 ? 2.2 : .9;
+  soleil.position.copy(d).multiplyScalar(2000); soleil.color.set(j === 1 ? 0xffc48a : 0xfff2dd); soleil.intensity = is; hemi.intensity = ih; scene.fog.color.set(brume); $('#heure').textContent = nom;
+}
+heure(0);
+/* un artefact ne sert pas les .bin à tout le monde : son paquet les range dans un .wav (44 octets d'en-tête), lu ici en secours */
+const lireSi = (u, debut) => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' : ' + r.status); return r.arrayBuffer(); }).then(b => debut ? b.slice(44, 44 + new DataView(b).getUint32(40, true)) : b);
+const octets = u => lireSi(u).catch(() => lireSi(u + '.wav', true));
+const J = await fetch('donnees/route.json').then(r => r.json());
+const [LO, lr, lp, rel, veg, tei, gl, ...planches] = await Promise.all([fetch('donnees/loin.json').then(r => r.json()), octets('donnees/loin.bin'), new THREE.TextureLoader().loadAsync('donnees/loin.jpg'), octets('donnees/relief.bin'), octets('donnees/veg.bin'), octets('donnees/veg-teintes.bin'), new GLTFLoader().loadAsync('modeles/littoral.glb'),
+  ...Array.from({ length: J.planches }, (_, k) => new THREE.TextureLoader().loadAsync('donnees/ortho' + String(k).padStart(2, '0') + '.jpg'))]);
+planches.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; });
+lp.colorSpace = THREE.SRGBColorSpace; lp.flipY = false;
+const Z = KwFX_LITTORAL.lire(J, new Int16Array(rel), new Int16Array(veg), new Uint8Array(tei));
+const V = KwFX_LITTORAL.creer({ THREE, scene, zone: Z, modele: gl.scene, planches, qualite, loin: { ...LO, relief: new Int16Array(lr), photo: lp } });
+// La chaussée 1 va vers La Possession (côté mer), la chaussée 0 vers Saint-Denis (côté falaise).
+let q = 1, s = 0, mode = 'conduire', marche = true, voie = 0, lacet = 0, tang = 0, haut = 1;
+const LONG = () => Z.routes[q].long;
+const noms = () => { const p = Z.point(q, s), x = p.x + 332000, km = (Math.max(0, s) / 1000).toFixed(1).replace('.', ',');
+  const lieu = p.pont && x > 331500 ? 'Viaduc en mer' : x > 336300 ? 'Entrée de Saint-Denis' : x > 330900 && x < 331700 ? 'Viaduc de la Grande Chaloupe' : x > 330000 && x <= 330900 ? 'La Grande Chaloupe' : x > 327300 && x <= 330000 ? 'Au pied de la falaise' : x <= 327300 ? 'La Possession' : 'Digue';
+  return lieu + ' · km ' + km + ' sur ' + (LONG() / 1000).toFixed(1).replace('.', ',') + (q === 1 ? ' · vers La Possession' : ' · vers Saint-Denis'); };
+const vise = new THREE.Vector3();
+function placer() {
+  const w = Z.point(q, s).voies, off = (w * 3.5) / 2 - 1.75 - Math.min(voie, w - 1) * 3.5, p = Z.point(q, s, off), a = Math.atan2(p.tx, p.tz) + lacet;
+  if (mode === 'conduire') { const d = Z.point(q, s + 25, off); cam.position.set(p.x, p.y + 1.7, p.z); vise.set(p.x + Math.sin(a) * 25, p.y + 1.5 + (d.y - p.y) + tang * 25, p.z + Math.cos(a) * 25); }
+  else if (mode === 'survol') { cam.position.set(p.x - Math.sin(a) * 120 * haut, p.y + 60 * haut - tang * 80 * haut, p.z - Math.cos(a) * 120 * haut); vise.set(p.x + Math.sin(a) * 60, p.y, p.z + Math.cos(a) * 60); }
+  else { // depuis la mer : au large, en regardant la falaise
+    let mx = p.tz, mz = -p.tx; if (mx + mz > 0) { mx = -mx; mz = -mz; }
+    cam.position.set(p.x + mx * 420 * haut, 45 * haut + tang * 120, p.z + mz * 420 * haut); const ax = cam.position.x, az = cam.position.z, dx = p.x - ax, dz = p.z - az, c_ = Math.cos(lacet), s_ = Math.sin(lacet); vise.set(ax + dx * c_ - dz * s_, 40, az + dx * s_ + dz * c_); }
+  const sol = Z.terrain(cam.position.x, cam.position.z); if (mode !== 'conduire' && sol != null && cam.position.y < sol + 3) cam.position.y = sol + 3;
+  cam.lookAt(vise); $('#lieu').textContent = noms(); if (!glisse) $('#km').value = Math.round(s / LONG() * 1000);
+}
+let glisse = null, avant = null;
+ren.domElement.addEventListener('pointerdown', e => { avant = { x: e.clientX, y: e.clientY }; ren.domElement.setPointerCapture(e.pointerId); });
+ren.domElement.addEventListener('pointermove', e => { if (!avant) return; lacet += (e.clientX - avant.x) * .005; tang = Math.max(-.6, Math.min(.9, tang + (e.clientY - avant.y) * .003)); avant = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointerup', () => avant = null);
+ren.domElement.addEventListener('wheel', e => { haut = Math.max(.25, Math.min(5, haut * (e.deltaY > 0 ? 1.15 : .87))); }, { passive: true });
+$('#km').addEventListener('input', e => { glisse = true; s = e.target.value / 1000 * LONG(); }); $('#km').addEventListener('change', () => glisse = null);
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; lacet = 0; tang = 0; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('#sens').onclick = () => { const p = Z.point(q, s); q = 1 - q; const c = Z.proche(p.x, p.z, q, 100); s = c ? Z.routes[q].s[c.i] : LONG() - s; $('#sens').textContent = q === 1 ? 'Vers La Possession' : 'Vers Saint-Denis'; };
+$('#voie').onclick = () => { voie = (voie + 1) % 3; $('#voie').textContent = ['Voie de droite', 'Voie du milieu', 'Voie de gauche'][voie]; };
+let pluie = 0; $('#pluie').onclick = () => { pluie = 1 - pluie; V.regler({ pluie }); $('#pluie').setAttribute('aria-pressed', !!pluie); hemi.intensity = pluie ? .95 : 1.25; soleil.intensity = pluie ? 1.1 : 2.4; };
+$('#heure').onclick = () => heure((jour + 1) % 3);
+$('#pause').onclick = () => { marche = !marche; $('#pause').textContent = marche ? 'Pause' : 'Rouler'; };
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+let t0 = performance.now(), arret = Q.has('pause');
+const dessiner = (t, tout) => { placer(); V.maj(cam, t, tout); ciel.position.copy(cam.position); ren.render(scene, cam); };
+function boucle(t) { if (arret) return; const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (marche && !glisse) s = (s + dt * (mode === 'conduire' ? 25 : 40)) % LONG(); dessiner(t / 1000); requestAnimationFrame(boucle); }
+window.KwLittoralLabo = { Z, V, ren, scene, cam, aller(o) { if (o.q != null) q = o.q; if (o.s != null) s = o.s; if (o.mode) mode = o.mode; lacet = o.lacet || 0; tang = o.tang || 0; haut = o.haut || 1; if (o.pluie != null) V.regler({ pluie: o.pluie }); }, image(t) { dessiner(t || 3, true); return ren.domElement.toDataURL('image/jpeg', .9); }, pret: true };
+dessiner(0); $('#att').remove(); if (!arret) requestAnimationFrame(boucle);
+</script>
+</body></html>

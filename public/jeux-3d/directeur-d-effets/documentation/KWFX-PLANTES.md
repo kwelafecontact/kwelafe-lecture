@@ -158,7 +158,7 @@ Quand `KwFX_CONTACTS` est chargé avant le rendu, une feuille qui en traverse un
 
 ## Ce qui manque ou n'est pas sûr
 
-- Organes fanés et peau de letchi au sol : non faits (le fruit piqué est fait, voir « Les fruits piqués »).
+- Organes fanés et peau de letchi au sol : faits pour sept plantes (voir « Ce qui reste au pied ») ; les autres plantes ne laissent encore que leurs feuilles et leurs fruits.
 - Silhouette : mesurée pour quatorze plantes (voir plus bas) ; pour les autres, pas assez de photos de la plante entière, bien séparée.
 - La thèse d'Evelyne Costes n'a pas pu être ouverte (page de contrôle de HAL) : seul son résumé a servi. La Flore des Mascareignes n'a pas été lue directement.
 - Sel, compétition entre plantes voisines, décomposition fine de la litière : absents ou simplifiés.
@@ -286,3 +286,22 @@ Les autres plantes n'ont pas de piqueur : aucune source ne les montre.
 - **Limites** : un « fruit » de bananier est une main, un seul doigt est montré ; pas de chauve-souris, de rat ni de papillon piqueur ; aucun jeu branché ; non testé sur iPhone ni iPad.
 
 Tests : `node --test tests/kwfx-plantes-piques.test.cjs`, captures `tests/captures-plantes/apres/letchi-pique.jpg` et `manguier-pique.jpg`.
+
+## Ce qui reste au pied (24 décembre 2026)
+
+Option `fanes` de `KwFX_PLANTES.naitre`, que le labo Plante 3D donne d'office (`?fanes=0` la coupe). Bouton « Au pied ».
+
+| Plante | Ce qui tombe | Reste au sol |
+| --- | --- | --- |
+| Frangipaniers (3) | la fleur entière | 9 jours |
+| Rose Édouard | des pétales | 9 jours |
+| Bougainvillier | des bractées | 25 jours |
+| Flamboyant | des pétales | 14 jours |
+| Letchi | la peau et le noyau | 60 jours après le fruit |
+
+- **Calcul** : une liste à part, avec son propre tirage ; la plante vit exactement la même vie avec ou sans l'option. 240 pièces au plus. Un letchi tombé reste entier deux semaines, puis il ne montre plus que sa peau et son noyau ; un oiseau qui finit un fruit laisse aussi la peau.
+- **Dessin** : pétales repris des modèles des lots, aplatis et froissés, et coque du fruit ouverte, dans Blender (`outils/plantes-blender/fanes.py`, `.blend` gardé, `modeles/fanes.glb`, angle d'or et rapport φ).
+- **Repères à faire valider** : toutes les quantités et toutes les durées. Aucune source ne les donne. La peau laissée par l'oiseau est une supposition.
+- **Limites** : le vent ne déplace pas ce qui est posé ; la pluie ne fait pas pourrir plus vite ; aucun jeu branché ; vu dans Chromium seulement, non testé sur iPhone ni iPad.
+
+Test : `node --test tests/kwfx-plantes-pied.test.cjs`.
