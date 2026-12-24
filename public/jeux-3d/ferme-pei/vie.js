@@ -5,6 +5,7 @@
 // Des événements bloquent la vie du village (arbre tombé, roue cassée) : seul le joueur peut les lever.
 import * as BAP from './batiments-photo.js';
 import * as BP from './betes-photo.js';
+import * as HAB from './habitants-photo.js';
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
 import { FAITS } from './patrimoine.js';
@@ -637,10 +638,12 @@ export function creerVie(A) {
   const dessinerBrouette = (c, x, y, dir, ph, charge, coupe, t) => {
     c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 6, 30, 7, 0, 0, 7); c.fill(); c.scale(dir, 1);
     const pas = Math.sin(ph) * 3;
+    if (!HAB.personne((c.translate(-8, 4), c), 'coupeur', coupe ? 9 : Math.floor(((ph / 6.283 % 1) + 1) % 1 * 8))) { c.translate(8, -4);
     c.fillStyle = '#4a3a2a'; c.fillRect(-14 + pas, -34, 6, 18); c.fillRect(-4 - pas, -34, 6, 18);      // jambes
     c.fillStyle = '#c8402a'; rr(c, -17, -56, 22, 26, 6); c.fill();                                      // chemise
     c.fillStyle = '#b07a4a'; c.beginPath(); c.arc(-6, -64, 7, 0, 7); c.fill();                          // tête
     c.fillStyle = '#e8c868'; c.beginPath(); c.ellipse(-6, -68, 13, 4, 0, 0, 7); c.fill(); c.beginPath(); c.arc(-6, -70, 7, Math.PI, 0); c.fill();   // chapeau de paille
+    } else c.translate(8, -4);
     if (coupe) { c.strokeStyle = '#9aa0a8'; c.lineWidth = 3; c.beginPath(); c.moveTo(4, -48); c.lineTo(20 + Math.sin(t * 9) * 8, -30); c.stroke(); }
     else { c.strokeStyle = '#6a4a22'; c.lineWidth = 3; c.beginPath(); c.moveTo(-10, -46); c.lineTo(16, -30); c.stroke(); }
     c.fillStyle = '#8a5a28'; c.beginPath(); c.moveTo(14, -34); c.lineTo(52, -34); c.lineTo(46, -14); c.lineTo(20, -14); c.closePath(); c.fill(); c.strokeStyle = '#4a2c12'; c.lineWidth = 2; c.stroke();
@@ -758,11 +761,11 @@ export function creerVie(A) {
     for (const v of V.vols || []) ajout(v.x, v.y, () => {
       if (v.type === 'chien') D.dessinerAnimalKaz(c, { t: 'chien', c: '#6a6a58' }, v.x, v.y, v.dir, v.ph, t, 0);
       else { c.save(); c.translate(v.x + (v.secousse > 0 ? Math.sin(t * 60) * 3 : 0), v.y); c.scale(v.dir, 1); const m = Math.sin(v.ph) * 3;
-        c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 1, 11, 3, 0, 0, 7); c.fill();
+        if (!HAB.personne(c, 'voleur', v.pause > 0 ? 8 : Math.floor(((v.ph / 6.283 % 1) + 1) % 1 * 8))) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 1, 11, 3, 0, 0, 7); c.fill();
         c.strokeStyle = '#1a1a22'; c.lineWidth = 3; c.beginPath(); c.moveTo(-2, -12); c.lineTo(-2 + m, 0); c.moveTo(2, -12); c.lineTo(2 - m, 0); c.stroke();
         c.fillStyle = '#22222c'; c.beginPath(); c.moveTo(-9, -12); c.lineTo(-6, -36); c.lineTo(6, -36); c.lineTo(9, -12); c.closePath(); c.fill();
         c.fillStyle = '#c8a07a'; c.beginPath(); c.arc(0, -42, 6, 0, 7); c.fill(); c.fillStyle = '#22222c'; c.beginPath(); c.arc(0, -44, 7, Math.PI, 0); c.fill(); c.fillRect(-9, -45, 18, 2.5);
-        c.fillStyle = '#fff'; c.fillRect(2, -43, 2, 1.6); if (v.loot) { c.fillStyle = '#8a6a3a'; c.beginPath(); c.ellipse(-10, -24, 8, 10, 0, 0, 7); c.fill(); c.fillStyle = '#5a3a1a'; c.fillRect(-12, -35, 5, 3); } c.restore(); }
+        c.fillStyle = '#fff'; c.fillRect(2, -43, 2, 1.6); } if (v.loot) { c.fillStyle = '#8a6a3a'; c.beginPath(); c.ellipse(-10, -24, 8, 10, 0, 0, 7); c.fill(); c.fillStyle = '#5a3a1a'; c.fillRect(-12, -35, 5, 3); } c.restore(); }
       if (v.loot || v.st === 'entre') { c.save(); c.font = '20px serif'; c.textAlign = 'center'; c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 8); c.fillText('⚠️', v.x, v.y - 62); c.restore(); }
       if (v.loot && v.loot.animal) D.dessinerAnimalKaz(c, v.loot.animal, v.loot.animal.x, v.loot.animal.y, v.dir, v.ph, t, 4);
     });

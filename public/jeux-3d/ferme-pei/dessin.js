@@ -10,6 +10,8 @@ import * as PH from './plantes-photo.js';
 import * as BP from './betes-photo.js';
 import * as BAP from './batiments-photo.js';
 import * as ARP from './arbres-photo.js';
+import * as HAB from './habitants-photo.js';
+import { VILLAGEOIS } from './donnees.js';
 import { CULTURES, ITEMS } from './donnees.js';
 const CONTOUR = '#594535';
 const TAU = Math.PI * 2;
@@ -721,7 +723,7 @@ const SPRITES = new Map();
 export function surchargerObjet(id, canvas) { SPRITES.set(id, canvas); for (const k of [...cacheIcones.keys()]) if (k.startsWith(id + '@')) cacheIcones.delete(k); }
 // Les récoltes photographiées remplacent les icônes dessinées. Au plus 2,5 s d'attente au chargement, puis elles arrivent en route.
 const iconesPhoto = PH.pret.then(ok => { if (ok) for (const id of PH.RECOLTES_ID) { const cv = PH.recolte(id); if (cv) surchargerObjet(id, cv); } });
-await Promise.race([iconesPhoto, new Promise(r => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([iconesPhoto, HAB.pret]), new Promise(r => setTimeout(r, 2500))]);
 export function objetAtelier(id) { return SPRITES.get(id) || null; }
 // Végétation 3D de l'Atelier (vegetation-3d.js) : { cv, ax, ay, ppu } par clé ; le dessin vectoriel reste le repli.
 const VEG = new Map();
@@ -748,7 +750,7 @@ export function portrait(look, taille = 56) {
   c.fillStyle = 'rgba(255,248,226,.0)'; c.fillRect(0, 0, 64, 64);
   c.save(); c.beginPath(); c.roundRect(0, 0, 64, 64, 12); c.clip();
   const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#bfe6f6'); g.addColorStop(1, '#d8f0c8'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-  dessinerPersonne(c, look, 32, 66, 20, 1, 0);
+  if (!HAB.portrait(c, VILLAGEOIS.findIndex(v => v.nom === look.nom), 64)) dessinerPersonne(c, look, 32, 66, 20, 1, 0);
   c.restore();
   const url = cv.toDataURL('image/png'); cacheIcones.set(cle, url); return url;
 }

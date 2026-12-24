@@ -177,7 +177,7 @@ Un test refuse toute photo mesurée dont la licence ne permet pas la vente.
 ## Limites
 
 - Le lagon est inventé et resserré : une soixantaine de mètres de la plage à la barrière, contre 100 à 500 en vrai, avec tous les poissons réunis le même jour. Ce n'est pas un lieu, et la répartition par milieu est simplifiée.
-- Robes d'adultes seulement : ni jeunes, ni mâles et femelles à part. Fidélité jugée à l'œil sur des photos.
+- Une seule robe pour 138 espèces sur 166. Fidélité jugée à l'œil sur des photos.
 - Territoires, distances, rythmes et vitesses de croisière : repères.
 - La houle ne déferle pas vraiment sur la barrière : une crête et de l'écume dessinées.
 - Sons fabriqués, mesurés et pas écoutés ; les voix des soldats sont si graves que le haut-parleur d'un iPhone ou d'un iPad les rendra faiblement.
@@ -189,6 +189,19 @@ Un test refuse toute photo mesurée dont la licence ne permet pas la vente.
 
 ## Version 1.4 : un vrai fond (23 décembre 2026)
 `KwFX_LAGON.site({ H, dur, n, pas, mer, cap, x, z, coraux, couvre, halimede, habitants, anemones })` donne un relief mesuré à `creer({ site, eauDe })`. Le peuplement suit la profondeur ; sur une pente, la colonie se penche avec la roche (`c.inc`). Nouvelle conduite `banc` (pleine eau), fiche `anemone: true`, habitant `anemone0`. `KwFX_EAU_VIVE` accepte `eau: { absorbe, couleur }`. Sans ces options, le lagon de La Réunion est le même. Premier usage : la plongée aux îles Éparses.
+
+## Jeunes, femelles et mâles (version 1.6, 23 décembre 2026)
+
+Demande de KWélafé. 34 robes de plus pour 28 espèces : 18 jeunes, 15 femelles et un mâle. Une seconde robe n'a été faite que là où elle change vraiment et où des photos libres la montrent. La fiche d'un poisson porte des boutons « Mâle », « Femelle », « Jeune » ; un bouton en montre un au hasard.
+
+- **Données** : `jeux/lagon-labo/formes.js` (`KwLagonFormes`), fabriqué par `outils/lagon-blender/fiches_formes.py` depuis `formes.txt`. Robes dans `robes_e.py`, modèles par `poissons_formes.py` (`poissons-formes-jeunes.glb`, `poissons-formes-adultes.glb`, `.blend` gardés), puis `alleger.cjs` et `ranger.cjs`.
+- **Dans un jeu** : `creer({ fiches: KwLagonPoissons.concat(KwLagonFormes) })`, puis `L.poissons()` avec les deux lots. Sans eux, le lagon est celui d'avant. `L.etat()` compte à part `formes` et `formesPretes`.
+- **Vie** : une fiche avec `avec` suit le groupe de l'adulte (mêmes haltes, même route). Les jeunes vivent de leur côté.
+- **Photos regardées** : iNaturalist, CC0 et CC BY seulement, auteurs et pages dans `references.json` (`formes`). Aucune n'est copiée.
+- **Sources** : chez les labres et les perroquets, des femelles deviennent mâles (Hodge, Santini et Wainwright, 2020, https://doi.org/10.1086/708764). Le labre-oiseau a été suivi sur un récif de La Réunion : tantôt un mâle et ses femelles sur un territoire, tantôt des mâles qui paradent côte à côte (Desvignes, Bourjon et Chanet, 2018, https://doi.org/10.1016/j.crvi.2017.11.004). Résumés lus sur PubMed, articles entiers non lus.
+- **Repères** : tailles, nombre par groupe, place dans le lagon, proportions des jeunes (œil plus gros, tête plus longue) relevées à l'œil. Le groupe autour d'un mâle est appliqué à toutes les femelles du labo, alors qu'il n'est lu que pour le labre-oiseau.
+- **À savoir** : la robe « femelle » est aussi portée par de petits mâles. Chez l'épibule, toutes les femelles ne sont pas jaunes. La femelle de la girelle-paon hublot se confond avec celle de la girelle-paon à échelles, qui n'est pas faite. Les jeunes rayés de plusieurs perroquets se ressemblent : celui du labo est rangé avec le perroquet marguerite.
+- **Pas fait, faute de photo sûre** : femelle du perroquet à tête ronde, mâle du coffre jaune.
 
 ## Le son (23 décembre 2026)
 Dans la page du labo (`SON` dans `labo.js`), le module n'en a pas. Rien avant un toucher, aucune voix humaine, bouton « Son », `?son=0` coupe. Hors de l'écran, le son s'arrête avec les images.

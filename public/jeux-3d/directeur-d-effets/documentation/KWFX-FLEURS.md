@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.9, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 9 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.10, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 10 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -111,6 +111,19 @@ Takamaka (*Calophyllum tacamahaca*), bois jaune (*Ochrosia borbonica*), bois de 
 - Rien ne se traverse (`KwFX_CONTACTS`) : sur quatre âges et sept plantes, 30 781 croisements avant le démêlage, 388 après, surtout sur le mahot tantan.
 - Le mahot tantan est blanc ou rose selon la graine. Trois plantes changent de feuille en grandissant : bois de sable, mahot tantan, bois de chenille.
 
+## Lot 10 : bois de clochette et orchidées de terre (23 décembre 2026)
+
+Bois de quivi (*Turraea thouarsiana*), bois de clochette (*Trochetia granulata*), arnottie (*Cynorkis mauritiana*, ancien *Arnottia mauritiana*), cynorkis à écailles (*Cynorkis squamosa*), satyrium rose (*Satyrium amoenum*). Cinq plantes et non sept : deux conversations ont fait un lot 9 le même soir, le bois maigre et le bois de lait en ligne sont ceux de l'autre.
+
+**Le bois de clochette est protégé** : sa fiche demande de ne rien cueillir et ne donne aucun lieu. Les trois orchidées disent aussi de les laisser en place.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-10.glb` (1,8 Mo), organes `outils/fleurs-blender/organes10.py` (`.blend` gardé), même commande que les autres lots.
+- Le bois de quivi change de feuille : jeune, elle est découpée comme celle d'un petit chêne. La cloche du bois de clochette pend, avec sa goutte de nectar orangé.
+- `naissance` dans une fiche règle la taille de la plantule (petites orchidées) ; sans elle, rien ne change.
+- Rien ne se traverse : sur quatre âges et cinq plantes, 6 350 croisements avant le démêlage, 46 après.
+- Mois prouvés pour trois plantes ; ceux du cynorkis à écailles et du satyrium viennent de photos datées, « à confirmer ».
+- **À faire valider** : la fleur du bois de clochette est construite d'après les mesures publiées, aucune photo assez grande n'a été trouvée ; aucun nom péi trouvé pour le cynorkis à écailles et le satyrium (nom descriptif, dit dans la fiche).
+
 ## Lot 9 : quatre arbres et arbustes de la forêt de bois de couleurs (23 décembre 2026)
 
 Bois maigre (*Nuxia verticillata*), bois de bombarde ou bois de tambour (*Tambourissa elliptica*), bois de raisin (*Bertiera rufa*), bois de lait (*Tabernaemontana mauritiana*). Ils viennent d'un lot préparé en même temps que le lot 8 dans une autre conversation ; les trois plantes en double (takamaka, bois jaune, bois de pomme rouge) sont restées celles du lot 8, sans changement.
@@ -191,7 +204,7 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
 - Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près). Au lot 6, la fougère mariée approche 290 000 triangles, les autres restent sous 75 000. Au lot 9, le bois maigre approche 300 000 en entier et 470 000 de près.
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante et une plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante-six plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
@@ -219,6 +232,6 @@ Mesure (`node tests/contacts-fleurs.cjs - avant`, puis `apres`) : cinquante plan
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 45 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node --test tests/kwfx-fleurs.test.cjs` : 47 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
 - `node tests/contacts-fleurs.cjs [plantes|-] [avant|apres]` : ce qui se traverse, mesuré sur les vrais organes.
-- `node tests/plante3d-fleurs-browser.cjs` : les soixante et une plantes (`--lot 9` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node tests/plante3d-fleurs-browser.cjs` : les soixante-six plantes (`--lot 10` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.

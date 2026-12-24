@@ -34,6 +34,7 @@
   #fiche.bas { position: relative; left: 0; bottom: 0; width: 100%; margin: 0 0 14px; background: #0a1620; }
   #fiche.vu { display: block; } #fiche h2 { font-size: 17px; margin: 0 48px 1px 0; } #fiche .latin { color: var(--braise); font-style: italic; font-size: 13.5px; } #fiche p { margin: 6px 0 0; } #fiche .faits { color: var(--doux); font-size: 13px; }
   #fiche .fermer { position: absolute; right: 6px; top: 6px; width: 44px; min-height: 44px; padding: 0; background: transparent; border: 0; font-size: 22px; }
+  #fRobes { display: flex; flex-wrap: wrap; gap: 8px; margin: 9px 0 0; } #fRobes button { flex: 1 1 78px; padding: 6px 8px; }
   #fiche .suivre { margin-top: 10px; width: 100%; }
   #cherche { width: 100%; font: inherit; font-size: 16px; color: var(--texte); background: #0a1620; border: 1px solid var(--trait); border-radius: 11px; padding: 10px 12px; min-height: 44px; margin: 4px 0 8px; }
   #filtre { width: 100%; margin-bottom: 8px; }
@@ -45,11 +46,11 @@
 <body>
 <div id="app">
   <div id="scene"><canvas id="c3"></canvas><div id="bandeau" aria-live="polite"></div><div id="aide">Touche un poisson pour le reconnaître. Glisse pour tourner, pince ou roule pour t'approcher.</div>
-    <div id="fiche" aria-live="polite"><button type="button" class="fermer" id="fFermer" aria-label="Fermer la fiche">×</button><h2 id="fNom"></h2><div class="latin" id="fLatin"></div><p id="fDit"></p><p class="faits" id="fFaits"></p><button type="button" class="suivre" id="fSuivre">Le suivre</button></div>
+    <div id="fiche" aria-live="polite"><button type="button" class="fermer" id="fFermer" aria-label="Fermer la fiche">×</button><h2 id="fNom"></h2><div class="latin" id="fLatin"></div><p id="fDit"></p><div id="fRobes" role="group" aria-label="Les robes de cette espèce"></div><p class="faits" id="fFaits"></p><button type="button" class="suivre" id="fSuivre">Le suivre</button></div>
   </div>
   <div id="panneau">
     <h1>Le lagon de La Réunion</h1>
-    <p class="intro">De la plage à la barrière, avec ses coraux, son herbier et les 166 poissons recensés dans les lagons de l'Ouest. Chacun nage à sa façon : c'est calculé, d'après des mesures.</p>
+    <p class="intro">De la plage à la barrière, avec ses coraux, son herbier et les 166 poissons recensés dans les lagons de l'Ouest. Pour 28 d'entre eux, on voit aussi le jeune, la femelle ou le mâle. Chacun nage à sa façon : c'est calculé, d'après des mesures.</p>
     <div class="grille" id="scenarios">
       <button type="button" data-sc="jardin">Le jardin de corail</button>
       <button type="button" data-sc="plancton">Le repas de plancton</button>
@@ -70,6 +71,7 @@
     <h3>Reconnaître les poissons</h3>
     <input id="cherche" type="search" placeholder="Nom, nom péi ou latin" aria-label="Chercher un poisson" autocomplete="off">
     <select id="filtre" aria-label="Famille"></select>
+    <button type="button" id="bForme" style="width:100%;margin-bottom:8px">Un jeune ou une femelle au hasard</button>
     <div id="liste"></div>
     <h3>Reconnaître les coraux</h3>
     <div id="coraux"></div>
@@ -99,6 +101,7 @@
 <script src="../kwfx-eau-labo/kwelafe-fx-eau-vive.js"></script>
 <script src="kwelafe-fx-lagon.js"></script>
 <script src="poissons.js"></script>
+<script src="formes.js"></script>
 <script type="module" src="labo.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /*!
- * KwFX Contacts v1.1 : ce qui se touche ne se traverse pas (23 décembre 2026)
+ * KwFX Contacts v1.2 : ce qui se touche ne se traverse pas (23 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Demande de KWélafé : un chat ne met pas la tête dans un tronc, ses pattes ne s'enfoncent pas dans le sol, on ne traverse pas un caillou,
@@ -9,12 +9,14 @@
  *   const S = C.solide({ THREE, boite: [[-6, -1, -6], [6, 5, 6]] });  S.ajouter(arbre) ; S.ajouter(rochersEnInstances) ; S.ranger();
  *   S.proche(x, y, z, R, o)       // le point de surface le plus proche à moins de R : { p, n, d } ; d est négatif si on est dedans ; null si rien
  *   S.pousser(centre, rayon, o)   // le déplacement qui sort une boule de la matière (vecteur), ou null
- *   S.rayon(origine, direction, longueur, o)   // le premier contact sur une ligne : { t, n } ou null
+ *   S.rayon(origine, direction, longueur, o)   // le premier contact sur une ligne : { t, n } ou null ; un 5e argument (t, nx, ny, nz) reçoit tous les contacts, dans le désordre
  *   const h = C.solMaille(THREE, meshDuSol, repli)   // la hauteur du sol TEL QU'IL EST DESSINÉ, triangle par triangle, et non celle de la formule
  *   C.asseoir(h, x, z, r)         // la hauteur où poser un tronc de rayon r pour que rien ne flotte, même sur une pente
  *   C.volumes(THREE, animal)      // les boules qui remplissent un modèle à os, relevées sur ses vrais sommets, attachées à ses os
  *   C.degager(S, h, camera, cible, proche)   // l'œil ne traverse ni le sol ni la matière
  *   C.demeleur({ sol })          // les feuilles, fleurs et fruits d'une plante calculée ne se traversent plus, ni les tiges, ni les gaulettes, ni la terre (KwFX_POTAGER)
+ *   C.traverse(S, G, matrice)   // combien un modèle posé là passe à travers le décor : G range des lignes qui partent de ses os et finissent sur sa peau (insectes, petits animaux)
+ *   C.eviter(S, p, d, o)         // en vol : tourne la direction d pour contourner ce qui est devant, et tient sa distance
  *   C.foulage({ THREE })          // uniformes et morceau de shader : l'herbe et les feuilles mortes s'écartent sous les pas, le feuillage frémit
  *
  * Les solides sont les triangles que la carte graphique dessine, rangés dans une grille : pas de cylindre approché, donc pas d'écart entre ce
@@ -24,7 +26,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_CONTACTS) return;
-  var VERSION = '1.1', PI = Math.PI, SOUPLE = /feuille|petale|herbe|aile|etamine|baie|fleur|mousse|palme|herbier|epi\b|algue|fruit|argent|mangue|seve|lampe|halo/i;
+  var VERSION = '1.2', PI = Math.PI, SOUPLE = /feuille|petale|herbe|aile|etamine|baie|fleur|mousse|palme|herbier|epi\b|algue|fruit|argent|mangue|seve|lampe|halo/i;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   /* ------------------------------------------------------------ les triangles d'un objet, en mètres dans le monde */
@@ -47,7 +49,7 @@
     var THREE = o.THREE, B0 = o.boite[0], B1 = o.boite[1], T = new Float32Array(9 * 4096), nt = 0, c = o.cellule || .16, nx, ny, nz, deb = null, lis = null, vu = null, tour = 0;
     while (Math.ceil((B1[0] - B0[0]) / c) * Math.ceil((B1[1] - B0[1]) / c) * Math.ceil((B1[2] - B0[2]) / c) > (o.cases || 420000)) c *= 1.15; nx = Math.max(1, Math.ceil((B1[0] - B0[0]) / c)); ny = Math.max(1, Math.ceil((B1[1] - B0[1]) / c)); nz = Math.max(1, Math.ceil((B1[2] - B0[2]) / c));
     function dur(m) { var n = [].concat(m.material).map(function (x) { return x && x.name || ''; }).join(' '); return !SOUPLE.test(n + ' ' + m.name); }
-    var S = { cellule: c, boite: o.boite, n: 0 };
+    var S = { cellule: c, boite: o.boite, n: 0, V3: THREE.Vector3 };
     S.ajouter = function (obj, garder) {
       triangles(THREE, obj, garder || o.garder || dur, function (x, y, z, r) { return x + r > B0[0] && x - r < B1[0] && y + r > B0[1] && y - r < B1[1] && z + r > B0[2] && z - r < B1[2]; }, function (ax, ay, az, bx, by, bz, cx, cy, cz) {
         if (Math.max(ax, bx, cx) < B0[0] || Math.min(ax, bx, cx) > B1[0] || Math.max(ay, by, cy) < B0[1] || Math.min(ay, by, cy) > B1[1] || Math.max(az, bz, cz) < B0[2] || Math.min(az, bz, cz) > B1[2]) return;
@@ -79,11 +81,11 @@
     var _r = {};
     S.pousser = function (p, rayon, v) { var h = S.proche(p.x, p.y, p.z, rayon, _r); if (!h || h.d >= rayon) return null; var k = rayon - h.d; v = v || new THREE.Vector3(); return v.set(h.nx * k, h.ny * k, h.nz * k); };
     /* une ligne : on avance de case en case */
-    S.rayon = function (a, d, L, r) {
+    S.rayon = function (a, d, L, r, tous) {
       if (!lis) return null; var t0 = 0, t1 = L, i, A = [a.x, a.y, a.z], D = [d.x, d.y, d.z]; for (i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-9) { if (A[i] < B0[i] || A[i] > B1[i]) return null; continue; } var u = (B0[i] - A[i]) / D[i], w = (B1[i] - A[i]) / D[i]; if (u > w) { var s = u; u = w; w = s; } t0 = Math.max(t0, u); t1 = Math.min(t1, w); } if (t0 > t1) return null; tour++;
       var N = [nx, ny, nz], I = [0, 0, 0], pas = [0, 0, 0], tm = [1e9, 1e9, 1e9], td = [1e9, 1e9, 1e9], best = null; for (i = 0; i < 3; i++) { var x = A[i] + D[i] * (t0 + 1e-6); I[i] = borne(Math.floor((x - B0[i]) / c), 0, N[i] - 1); if (Math.abs(D[i]) > 1e-9) { pas[i] = D[i] > 0 ? 1 : -1; tm[i] = (B0[i] + (I[i] + (pas[i] > 0 ? 1 : 0)) * c - A[i]) / D[i]; td[i] = c / Math.abs(D[i]); } }
       for (var garde = 0; garde < 4000; garde++) {
-        var k = (I[2] * ny + I[1]) * nx + I[0]; for (var j = deb[k]; j < deb[k + 1]; j++) { var t = lis[j]; if (vu[t] === tour) continue; vu[t] = tour; i = t * 9; var e1x = T[i + 3] - T[i], e1y = T[i + 4] - T[i + 1], e1z = T[i + 5] - T[i + 2], e2x = T[i + 6] - T[i], e2y = T[i + 7] - T[i + 1], e2z = T[i + 8] - T[i + 2], px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, de = e1x * px + e1y * py + e1z * pz; if (Math.abs(de) < 1e-14) continue; var iv = 1 / de, tx = a.x - T[i], ty = a.y - T[i + 1], tz = a.z - T[i + 2], U = (tx * px + ty * py + tz * pz) * iv; if (U < -1e-6 || U > 1 + 1e-6) continue; var qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, V = (d.x * qx + d.y * qy + d.z * qz) * iv; if (V < -1e-6 || U + V > 1 + 1e-6) continue; var tt = (e2x * qx + e2y * qy + e2z * qz) * iv; if (tt > 1e-6 && tt <= L && (!best || tt < best.t)) { best = r || {}; best.t = tt; best.nx = e1y * e2z - e1z * e2y; best.ny = e1z * e2x - e1x * e2z; best.nz = e1x * e2y - e1y * e2x; } }
+        var k = (I[2] * ny + I[1]) * nx + I[0]; for (var j = deb[k]; j < deb[k + 1]; j++) { var t = lis[j]; if (vu[t] === tour) continue; vu[t] = tour; i = t * 9; var e1x = T[i + 3] - T[i], e1y = T[i + 4] - T[i + 1], e1z = T[i + 5] - T[i + 2], e2x = T[i + 6] - T[i], e2y = T[i + 7] - T[i + 1], e2z = T[i + 8] - T[i + 2], px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, de = e1x * px + e1y * py + e1z * pz; if (Math.abs(de) < 1e-14) continue; var iv = 1 / de, tx = a.x - T[i], ty = a.y - T[i + 1], tz = a.z - T[i + 2], U = (tx * px + ty * py + tz * pz) * iv; if (U < -1e-6 || U > 1 + 1e-6) continue; var qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, V = (d.x * qx + d.y * qy + d.z * qz) * iv; if (V < -1e-6 || U + V > 1 + 1e-6) continue; var tt = (e2x * qx + e2y * qy + e2z * qz) * iv; if (tous) { if (tt > 1e-6 && tt <= L) tous(tt, e1y * e2z - e1z * e2y, e1z * e2x - e1x * e2z, e1x * e2y - e1y * e2x); continue; } if (tt > 1e-6 && tt <= L && (!best || tt < best.t)) { best = r || {}; best.t = tt; best.nx = e1y * e2z - e1z * e2y; best.ny = e1z * e2x - e1x * e2z; best.nz = e1x * e2y - e1y * e2x; } }
         var m = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); if (best && best.t <= tm[m]) break; if (tm[m] > t1) break; I[m] += pas[m]; if (I[m] < 0 || I[m] >= N[m]) break; tm[m] += td[m];
       }
       if (best) { var l = Math.hypot(best.nx, best.ny, best.nz) || 1; best.nx /= l; best.ny /= l; best.nz /= l; } return best;
@@ -132,6 +134,21 @@
   }
   /* L'œil hors des animaux : chaque boule de l'animal repousse la caméra. */
   function horsDe(L, cam, marge) { var p = cam.position; L.forEach(function (b) { var dx = p.x - b.p.x, dy = p.y - b.p.y, dz = p.z - b.p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), m = b.r + marge; if (d < m && d > 1e-6) { var k = (m - d) / d; p.x += dx * k; p.y += dy * k; p.z += dz * k; } }); return p; }
+
+  /* ------------------------------------------------------------ poser un modèle dans un feuillage serré, voler sans rien traverser */
+  /* G : lignes [ax, ay, az, bx, by, bz, ...] dans le repère du modèle, d'un os vers un point de sa peau. Une ligne coupée = ce point est de l'autre côté d'une feuille ou dans le bois.
+     Rend la somme des profondeurs, plus « pas » par ligne coupée : zéro veut dire que rien ne se traverse. */
+  var _t0 = null, _t1 = null, _tr = {}; function traverse(S, G, M, pas, max) {
+    if (!S || !G) return 0; var V = S.V3; _t0 = _t0 || new V(); _t1 = _t1 || new V(); var n = 0, i; pas = pas || 0; for (i = 0; i < G.length; i += 6) {
+      _t0.set(G[i], G[i + 1], G[i + 2]).applyMatrix4(M); _t1.set(G[i + 3], G[i + 4], G[i + 5]).applyMatrix4(M).sub(_t0); var l = _t1.length(); if (l < 1e-6) continue; _t1.multiplyScalar(1 / l); var h = S.rayon(_t0, _t1, l, _tr); if (h) { n += pas + Math.abs((l - h.t) * (h.nx * _t1.x + h.ny * _t1.y + h.nz * _t1.z)); if (n > max) return n; } } return n;
+  }
+  /* o : rayon (la distance à garder), loin (jusqu'où il regarde devant), force. Rend vrai si la direction a changé. */
+  var _ev = {}; function eviter(S, p, d, o) {
+    if (!S) return false; var R = o.rayon, F = o.force || 1, x = d.x, y = d.y, z = d.z, vu = false, h = S.rayon(p, d, o.loin, _ev), s, k;
+    if (h) { k = (1 - h.t / o.loin) * F; s = h.nx * d.x + h.ny * d.y + h.nz * d.z > 0 ? -1 : 1; var c = -s * (h.nx * d.x + h.ny * d.y + h.nz * d.z); x += h.nx * s * k * (.6 + 1.2 * c); y += h.ny * s * k * (.6 + 1.2 * c) + k * c * .7; z += h.nz * s * k * (.6 + 1.2 * c); if (c > .9) { x += -h.nz * k * .5; z += h.nx * k * .5; } vu = true; }
+    h = R > 0 ? S.proche(p.x, p.y, p.z, R, _ev) : null; if (h) { var ex = p.x - h.x, ey = p.y - h.y, ez = p.z - h.z, l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l > 1e-5) { k = (1 - l / R) * 1.6 * F / l; x += ex * k; y += ey * k; z += ez * k; vu = true; } }
+    if (vu) { s = Math.sqrt(x * x + y * y + z * z) || 1; d.set(x / s, y / s, z / s); } return vu;
+  }
 
   /* ------------------------------------------------------------ le décor réagit : herbe et feuilles mortes sous les pas, feuillage qui frémit */
   /* Les corps proches sont donnés au shader sous forme de boules (x, y, z, rayon). Ce qui est souple s'écarte et se couche, puis se relève lentement. */
@@ -460,12 +477,14 @@
       'L\'animal voit l\'obstacle avant de le toucher : il tourne de loin, ralentit, et la poussée ne sert qu\'en dernier recours.',
       'La tête est un volume à part : elle bouge plus que le corps, donc elle se corrige après le regard.',
       'Une place (perchoir, coupe du nid) n\'a qu\'un occupant, réservée dès le départ et rendue en partant.',
+      'Dans un feuillage serré, un petit animal choisit sa place : on essaie des positions et on garde la première où rien ne se traverse (traverse), avant de se poser et non après.',
+      'En vol, on contourne ce qui est devant (eviter) ; le pas qui entrerait dans la matière glisse le long, il ne traverse jamais.',
       'La caméra est un corps comme un autre : elle ne traverse ni un tronc ni un animal, sinon on voit à travers.'
     ],
     pieges: ['Compter le feuillage comme un solide : l\'animal reste bloqué dans l\'herbe. Le feuillage plie.', 'Pousser sans prévenir : l\'animal vibre contre l\'obstacle. Il faut d\'abord le faire tourner.', 'Mesurer les volumes dans une pose déjà tournée : les boules partent à côté des os.'],
     sources: ['C. Ericson, Real-Time Collision Detection (2005), point le plus proche d\'un triangle', 'A. Amanatides et A. Woo, A Fast Voxel Traversal Algorithm for Ray Tracing (1987)', 'C. Reynolds, Steering Behaviors for Autonomous Characters (1999)']
   };
-  var A = { VERSION: VERSION, solide: solide, solMaille: solMaille, asseoir: asseoir, volumes: volumes, placerVolumes: placerVolumes, degager: degager, horsDe: horsDe, foulage: foulage, feuillage: { decouper: decouper, separer: separer, croisent: croisent, tournee: tournee, casier: casier, uneFeuille: uneFeuille }, demeleur: demeleur, animaux: animaux, SOUPLE: SOUPLE, SAVOIR: SAVOIR };
+  var A = { VERSION: VERSION, solide: solide, solMaille: solMaille, asseoir: asseoir, volumes: volumes, placerVolumes: placerVolumes, degager: degager, horsDe: horsDe, traverse: traverse, eviter: eviter, foulage: foulage, feuillage: { decouper: decouper, separer: separer, croisent: croisent, tournee: tournee, casier: casier, uneFeuille: uneFeuille }, demeleur: demeleur, animaux: animaux, SOUPLE: SOUPLE, SAVOIR: SAVOIR };
   global.KwFX_CONTACTS = A; if (typeof module !== 'undefined' && module.exports) module.exports = A;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, A); } catch (e) { /* iakwfx absent */ } }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,12 +4,14 @@ Demande de KWélafé : un labo qui part de vrais modèles de voitures, les reman
 
 Deuxième demande, le même jour : des 4 × 4, des voitures de sport, des berlines haut de gamme et des motos ; des portières qui s'ouvrent, un conducteur avec ou sans passagers ; prendre n'importe quel véhicule, ses occupants descendent et s'enfuient ; une conduite poussée.
 
-- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.2, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.1, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.1, les gens).
+Troisième demande, le même jour : des véhicules plus beaux, avec des courbes, des feux et un dessin de grands créateurs ; et deux véhicules d'autrefois, le car courant d'air et la charrette à bœufs.
+
+- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.3, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.2, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.1, les gens).
 - Labo : `jeux/vehicules-labo/` (outil, pas un jeu : ni score, ni minuteur, ni voix), section « Véhicules péi » du Directeur d'effets.
-- Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), neuf `.glb` dans `jeux/vehicules-labo/modeles/`.
+- Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), onze `.glb` dans `jeux/vehicules-labo/modeles/`.
 - Cotes : `jeux/vehicules-labo/cotes.js`, fabriqué par `outils/vehicules-blender/cotes.py`.
 
-## Les trente véhicules
+## Les trente-deux véhicules
 
 | Famille | Véhicules |
 |---|---|
@@ -19,6 +21,7 @@ Deuxième demande, le même jour : des 4 × 4, des voitures de sport, des berlin
 | Motos | Moustik (roadster), Zirondel (sportive), Kabri (trail) |
 | Utilitaires | Bertel (fourgonnette), Goni (fourgon), kamion bar |
 | Camions et car | Karyol (porteur), Galé (benne), Gro Karyol (semi-remorque), Kashalo (cachalot, camion de cannes), kar péi |
+| Lontan | Payanké (car courant d'air), Sarèt bèf (charrette à bœufs) |
 | Police et secours | voiture et fourgon de police, ambulance, médecin, secours aux victimes, pick-up des pompiers, fourgon-pompe, camion de feux de forêts |
 
 Les noms sont inventés. Graphie créole à relire.
@@ -28,6 +31,27 @@ Les noms sont inventés. Graphie créole à relire.
 1. **La taille, d'après les vrais.** Longueur, largeur, hauteur et empattement de 2 709 véhicules relevés dans Wikidata (CC0) donnent la fourchette de chaque famille. Rien d'autre n'est pris : ni dessin, ni photo, ni plan de constructeur.
 2. **La forme, à nous.** Chaque carrosserie est une surface écrite par le calcul (`champ.py`), découpée le long des lignes des vitres, des portes et des feux, puis montée dans Blender. Aucun contour n'est suivi sur une vraie voiture.
 3. **Les coupes d'or.** Longueur = empattement × φ. Roue = largeur ÷ φ² (3 cm de plus pour le pick-up et le tracteur, 13 % de plus pour le camion de feux de forêts). Pied du pare-brise = hauteur ÷ φ. Montant central = empattement ÷ φ depuis l'essieu avant. Caisse du porteur = hauteur × φ². Essieux de la remorque = longueur derrière le pivot ÷ φ. Porte-à-faux du kar = longueur ÷ φ³. Le labo montre la règle, la valeur et l'écart (au plus 3 %, sur le pare-brise du pick-up).
+
+## Le dessin (lot 3)
+
+`style.py` est l'atelier de style : les feux, les calandres et les lignes de caisse ne sont plus posés sur la carrosserie, ils sont taillés dedans.
+
+- **La carrosserie** : épaules, hanches et creux de flanc sont des traits tendus sur la surface (`pli`, `creux`), donc la lumière les suit. Montants, bas de caisse, lames avant et arrière, prises d'air en nid d'abeille, sorties d'échappement dans la peau.
+- **Les feux** : une cuvette, des lentilles, un guide de lumière, des modules rouges, puis un cristal par-dessus. Chaque famille a sa signature, inventée : la « plume » du paille-en-queue revient d'un modèle à l'autre.
+- **Les roues** : dix jantes taillées dans la masse, disques percés, étriers, écrous, pneus avec leurs flancs ; roues de poids lourd à dix trous ; roues de moto à branches en Y.
+- **Les matières** : cristal, cristal rouge, lentille et carbone en plus ; la peinture a ses paillettes sous le vernis et fonce quand la surface fuit.
+- **Les motos** : réservoir, carénage, écopes, sabot et garde-boue sont des surfaces tendues entre des lignes de points (`nappes.py`), avec un bord ourlé et une arête vive quand on la demande. Une peau mince ne se découpe pas dans un volume : ses bords sortaient en dents de scie.
+- **Le labo** : bouton « Studio photo » (grandes boîtes à lumière, sol qui reflète) pour regarder une ligne sans le paysage.
+- Aucun de ces dessins n'a été comparé aux dessins déposés : voir plus bas.
+
+## Le car courant d'air et la charrette à bœufs
+
+- **Payanké**, le car courant d'air : long capot, ailes séparées qui coulent dans le marchepied, flancs ouverts, bâches roulées, bancs de bois et de moleskine, casquette au nom du car, galerie chargée de sacs de goni, de malles et de paniers de vacoa, échelle et roue de secours derrière. Ces cars portaient un nom : celui-ci est inventé, ce n'est celui d'aucun vrai car. La frise de losanges est un clin d'œil aux lambrequins, pas un relevé.
+- **Sarèt bèf**, la charrette : caisse de tôle sur deux roues à pneus, ranchers de bois, un seul timon, joug droit lié aux cornes, guides de corde, frein à manivelle, cannes couchées et leurs feuilles. C'est la charrette d'après les années 1940 à 1960 ; avant, elle était en bois avec des roues cerclées de fer.
+- **Les deux bœufs** sont le bœuf moka du labo de la basse-cour, pas une copie : `boeufs.cjs` relève sa peau à seize moments d'une foulée calculée, `boeufs.py` la range (`attelage.glb`), le module la relit dans une image. Les pattes avancent d'après le chemin fait : pas de pied qui glisse en ligne droite. Le second bœuf a la robe plus foncée et marche en décalé.
+- **Conduire** : la charrette n'a ni moteur ni pneu qui glisse. Les bœufs marchent à 4 km/h environ, partent doucement, ralentissent dans la montée, tournent autour de l'essieu. Le klaxon est leur voix (bruitage de la vache du labo de la basse-cour).
+- **Circulation** : « La route lontan », les cars d'un côté, les charrettes de l'autre. Aucune charrette dans le trafic d'aujourd'hui.
+- **Repères** : aucune cote publiée n'a été trouvée. Toutes les tailles, la puissance du car (66 kW), la charge et la vitesse sont des repères, d'après des photos anciennes et des charrettes encore en service. À faire relire par un ancien charretier ou une association.
 
 ## Le plagiat : ce qui est vrai et ce qui ne l'est pas
 
@@ -112,7 +136,7 @@ const cam = KwFX_CONDUITE.camera(C), o = cam.maj(dt, 'poursuite', camera.aspect)
 
 - **Atelier** : choisir, tourner autour, voir les coupes d'or tracées sur l'image, remanier avec cinq curseurs, changer la couleur, allumer les feux. Tableau et nuage de points des vrais véhicules. « Faire les images sans fond » donne trois images (dessus, côté, trois quarts) pour une carte en 2D : appui long pour enregistrer.
 - **Tout le parc**, **Piste d'essai** (un anneau de deux voies), **Barachois** (la vraie route du labo Voirie péi, 81 vraies places de parking ; le trafic est inventé).
-- **Conduire** : une cour où les trente véhicules sont garés, une route de 3,4 km (bord de mer, virages, pente), un chemin de terre de 1,4 km avec bosses et deux tremplins, de la circulation dans les deux sens, 48 personnes. On marche, on court, on touche « Monter », on conduit, on descend où l'on veut. Lieu **inventé**. Au doigt : glisser à gauche pour marcher ou tourner, à droite pour regarder, pédales à droite ; au clavier : ZQSD ou flèches, E, Espace, C ; une manette marche aussi. La nuit, les phares et les lampadaires éclairent ; sous la pluie, la route glisse.
+- **Conduire** : une cour où tous les véhicules sont garés, une route de 3,4 km (bord de mer, virages, pente), un chemin de terre de 1,4 km avec bosses et deux tremplins, de la circulation dans les deux sens, 48 personnes. On marche, on court, on touche « Monter », on conduit, on descend où l'on veut. Lieu **inventé**. Au doigt : glisser à gauche pour marcher ou tourner, à droite pour regarder, pédales à droite ; au clavier : ZQSD ou flèches, E, Espace, C ; une manette marche aussi. La nuit, les phares et les lampadaires éclairent ; sous la pluie, la route glisse.
 - Tests : `?pause=1`, `?qualite=0|1|2`, `?mode=atelier|parc|piste|barachois|conduire`, `?id=`, `?heure=`, `window.KwVehiculesLabo`.
 
 ## Refaire les modèles
@@ -122,6 +146,7 @@ cd outils/vehicules-blender
 python3 fabriquer.py                       # .blend dans blend/, .glb bruts dans /tmp/vehicules (KW_TMP) ; demande bpy, numpy, scikit-image, meshoptimizer
 python3 fabriquer.py sport motos           # un ou plusieurs groupes seulement ; gens.py (les personnes), route.py (le mobilier), plantes.py (les plantes de la route)
 cp /tmp/vehicules/*.glb <dossier> && node alleger.cjs <dossier>    # KW_NPM : @gltf-transform et meshoptimizer
+NODE_PATH=<playwright> node boeufs.cjs /tmp/boeufs.json 16 .30 && python3 boeufs.py /tmp/boeufs.json    # l'attelage ; seulement si le bœuf de la basse-cour change ; ne passe pas par alleger.cjs
 python3 cotes.py                           # à relancer ensuite
 ```
 
@@ -145,6 +170,8 @@ Le Bestiaire ayant maintenant sa propre page, le labo tient entier dans l'artefa
 
 ## Sources
 
+- Car courant d'air : Département de La Réunion, livret « 20 ans Car Jaune » (« Les cars courant d'air, rois de la route ») ; Région Réunion sur data.gouv.fr (premier car en 1912) ; mémoire d'Eugénie Benoit, « De l'abandon du chemin de fer au tout-automobile à La Réunion : 1953-1976 », Université de La Réunion, 2020. Photos anciennes regardées, aucune copiée.
+- Charrette et bœuf moka : Territoire de la Côte Ouest, panneau « Site de quarantaine des bœufs moka » ; site charretteboeufreunion.re ; Fontaine et al. 2010 (taille et poids du moka). Photos regardées, aucune copiée.
 - Wikidata, tailles de véhicules, CC0 1.0 (`outils/vehicules-blender/cotes/requete.rq`, 23 décembre 2026).
 - Limites de longueur et de largeur : Code de la route, articles R312-10 et R312-11.
 - Fiche UGAP du camion de feux de forêts moyen (6,80 × 2,50 × 3,20 m, empattement 3,50 m).
