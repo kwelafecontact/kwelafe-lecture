@@ -1316,6 +1316,7 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
     <button class="b" type="button" data-lg="nuit">La nuit</button>
     <button class="b" type="button" id="lagonNourrir">Le courant apporte du plancton</button>
     <button class="b" type="button" id="lagonMange">Suivre un poisson qui mange</button>
+    <button class="b" type="button" id="lagonRobe">Un jeune ou une femelle au hasard</button>
     <button class="b" type="button" id="lagonHasard">Un poisson au hasard</button>
     <button class="b" type="button" id="lagonPeur">Une ombre passe</button>
     <button class="b" type="button" id="lagonTemps">Arrêter le temps</button>
@@ -1324,7 +1325,7 @@ ill.ouvrir('p'); ill.nuit(true); ill.toutFermer();</pre>
   <iframe id="lagonCadre" data-src="jeux/lagon-labo/index.html" title="Labo du lagon de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06101a"></iframe>
   <p class="sous"><a href="jeux/lagon-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-LAGON.md">Mode d’emploi, sources et limites</a></p>
   <pre id="lagonCode">// kwelafe-fx-eau-vive.js, kwelafe-fx-lagon.js (option « lagon » du Cœur) et poissons.js chargés, jeu three.js
-const L = KwFX_LAGON.creer({ THREE, scene, camera, renderer, fiches: KwLagonPoissons, modeles: { coraux, fond, habitants, cote }, qualite: 1, vent: 4, heure: 10.5 });
+const L = KwFX_LAGON.creer({ THREE, scene, camera, renderer, fiches: KwLagonPoissons.concat(KwLagonFormes), modeles: { coraux, fond, habitants, cote }, qualite: 1, vent: 4, heure: 10.5 });
 L.grains(image);                                              // grains.webp, le relief fin des coraux
 L.poissons(await (await fetch('modeles/poissons-chirurgiens.glb')).arrayBuffer());   // un fichier par famille
 // dans la boucle, juste avant le dessin :
@@ -1344,6 +1345,7 @@ KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements 
     document.querySelectorAll('#lagon [data-lg]').forEach(function (b) {
       b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.scenario(b.dataset.lg); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); setTimeout(dire, 400); });
     });
+    document.getElementById('lagonRobe').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bForme').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
     document.getElementById('lagonHasard').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } fr.contentDocument.getElementById('bHasard').click(); document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
     document.getElementById('lagonNourrir').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.nourrir(); dire(); });
     document.getElementById('lagonMange').addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } if (L.manger() >= 0) document.querySelectorAll('#lagon [data-lg]').forEach(function (x) { x.classList.remove('ok'); }); dire(); });
@@ -1590,6 +1592,42 @@ KwFX_VOYAGES.pollen({ qui: 'grillon' }).fruits;                     // part des 
     function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire); }
     tous('[data-vy]', function (b) { b.addEventListener('click', function () { fais(function (L) { return L.choisir({ voyage: b.dataset.vy }); }); }); });
     document.getElementById('vyAutre').addEventListener('click', function () { fais(function (L) { return L.autre(); }); }); window.KwDirecteurVoyages = { labo: labo, dire: dire };
+  })();
+  </script>
+</section>
+
+<section class="band" id="recif">
+  <h2>Le récif vivant</h2>
+  <p class="sous">Le module <code>KwFX_RECIF</code> calcule comment un récif se construit, blanchit quand l’eau chauffe, puis se répare ou non. La chaleur est celle des satellites, au large de Saint-Gilles, et les relevés publiés sont montrés à côté du calcul, écarts compris. Ce n’est pas une prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b ok" type="button" data-rc="polype">Un polype</button>
+    <button class="b" type="button" data-rc="chantier">Le chantier</button>
+    <button class="b" type="button" data-rc="ete">L’été 2025</button>
+    <button class="b" type="button" data-rc="histoire">De 1999 à 2026</button>
+    <button class="b" type="button" data-rc="apres">Et après ?</button>
+    <button class="b" type="button" id="rcJouer">Avancer</button>
+    <span id="rcEtat" class="note" aria-live="polite"></span>
+  </div>
+  <iframe id="recifCadre" data-src="jeux/recif-labo/index.html" title="Labo « Le récif vivant »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d5a75"></iframe>
+  <p class="sous"><a href="jeux/recif-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-RECIF.md">Mode d’emploi et limites</a></p>
+  <pre id="rcCode">// kwelafe-fx-recif.js (option « recif » du Cœur) : du calcul seul, sans image
+const C = KwFX_RECIF.carre({ graine: 974, couvert: 0.43, brouteurs: 0.5 });
+const images = KwFX_RECIF.derouler(C, { de: 1999, a: 2026,
+  serie: KW_RECIF_MER, coups: KwFX_RECIF.evenements() });
+images[0].mesure.vivant;                 // part du fond couverte de corail vivant
+// à l'image : un lagon KwFX_LAGON créé avec site: KwFX_RECIF.fond(C), vif: { types, place }
+L.peupler(KwFX_RECIF.planter(images[0].colonies, 16));   // chaque colonie, blanche, morte ou vive
+KwFX_RECIF.chantier().epaisseur;         // la coupe des 8 500 ans</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('recifCadre'), et = document.getElementById('rcEtat');
+    if (!fr) { var pad = document.querySelector('#recif .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwRecifLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    function tous(q, f) { document.querySelectorAll('#recif ' + q).forEach(f); }
+    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); tous('[data-rc]', function (x) { x.classList.toggle('ok', x.dataset.rc === e.scene); }); et.textContent = e.nom + (e.scene === 'polype' || e.scene === 'chantier' ? '' : ' : ' + Math.round(e.vivant * 100) + ' % de corail vivant'); }
+    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire); }
+    tous('[data-rc]', function (b) { b.addEventListener('click', function () { fais(function (L) { return L.scene(b.dataset.rc); }); }); });
+    document.getElementById('rcJouer').addEventListener('click', function () { fais(function (L) { return L.etat().scene === 'polype' ? L.scene('ete').then(function () { L.jouer(true); }) : L.jouer(true); }); }); window.KwDirecteurRecif = { labo: labo, dire: dire };
   })();
   </script>
 </section>
@@ -2047,6 +2085,10 @@ V.maj(dt, camera);                            // dans la boucle, avant le rendu
     <button class="b" data-p3="fp:fleur-jaune">Fleur jaune</button><button class="b" data-p3="fp:ambaville">Ambaville</button><button class="b" data-p3="fp:mahot-rouge">Mahot rouge</button><button class="b" data-p3="fp:petit-tamarin">Petit tamarin des Hauts</button><button class="b" data-p3="fp:petit-rempart">Petit bois de rempart</button><button class="b" data-p3="fp:losto-cafe">Losto café</button><button class="b" data-p3="fp:calanthe">Calanthe</button><button class="b" data-p3="fp:longose-jaune">Longose jaune</button>
     <button class="b" data-p3="fp:bois-corail">Bois de corail</button><button class="b" data-p3="fp:laurent-martin">Bois de Laurent Martin</button><button class="b" data-p3="fp:quinquina-pays">Quinquina pays</button><button class="b" data-p3="fp:mahot-blanc">Mahot blanc</button><button class="b" data-p3="fp:petit-mahot">Petit mahot</button><button class="b" data-p3="fp:joli-coeur">Joli cœur</button><button class="b" data-p3="fp:change-ecorce">Change écorce</button>
   </div>
+  <p class="sous" style="margin:8px 0 4px"><b>Bois de clochette et orchidées de terre</b> : une grande cloche blanche que visitent les zoizos, un arbuste aux jeunes feuilles de petit chêne, et trois orchidées qui poussent par terre.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" data-p3="fp:bois-quivi">Bois de quivi</button><button class="b" data-p3="fp:bois-clochette">Bois de clochette</button><button class="b" data-p3="fp:arnottie">Arnottie</button><button class="b" data-p3="fp:cynorkis-ecailles">Cynorkis à écailles</button><button class="b" data-p3="fp:satyrium">Satyrium rose</button>
+  </div>
   <p class="sous" style="margin:8px 0 4px"><b>Arbres de la forêt de bois de couleurs</b> : touche « Voir la fleur » sur le bois de bombarde, ses fleurs et ses fruits orange sortent du tronc.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b" data-p3="fp:bois-maigre">Bois maigre</button><button class="b" data-p3="fp:bombarde">Bois de bombarde</button><button class="b" data-p3="fp:bois-raisin">Bois de raisin</button><button class="b" data-p3="fp:bois-lait">Bois de lait</button>
@@ -2148,7 +2190,7 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
 </section>
 <section class="band" id="vehicules">
   <h2>Véhicules péi</h2>
-  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec trente véhicules dessinés par Kwélafé : citadine, berline, SUV, 4 × 4, sportives, motos, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers. Les portières s’ouvrent, il y a du monde dedans, et tu peux tous les prendre et les conduire sur la route d’essai (<code>KwFX_CONDUITE</code> et <code>KwFX_OCCUPANTS</code>). On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec trente-deux véhicules dessinés par Kwélafé : citadine, berline, SUV, 4 × 4, sportives, motos, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers, et deux véhicules lontan : le car courant d’air et la charrette à bœufs. Les portières s’ouvrent, il y a du monde dedans, et tu peux tous les prendre et les conduire sur la route d’essai (<code>KwFX_CONDUITE</code> et <code>KwFX_OCCUPANTS</code>). On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b" type="button" data-vh="v:citadine">La citadine</button>
     <button class="b" type="button" data-vh="v:pickup">Le pick-up</button>
@@ -2158,6 +2200,8 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
     <button class="b" type="button" data-vh="v:moto-sport">La moto</button>
     <button class="b" type="button" data-vh="v:cachalot">Le cachalot</button>
     <button class="b" type="button" data-vh="v:kar">Le kar péi</button>
+    <button class="b" type="button" data-vh="v:courant-dair">Le car courant d’air</button>
+    <button class="b" type="button" data-vh="v:charrette">La charrette à bœufs</button>
     <button class="b" type="button" data-vh="v:police">La police</button>
     <button class="b" type="button" data-vh="v:ambulance">L’ambulance</button>
     <button class="b" type="button" data-vh="v:fpt">Les pompiers</button>
@@ -14237,7 +14281,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['lagonMayotteCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre', 'sousboisCadre', 'envahissantesCadre', 'voyagesCadre'], T = {};
+  var ids = ['lagonMayotteCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre', 'sousboisCadre', 'envahissantesCadre', 'voyagesCadre', 'recifCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

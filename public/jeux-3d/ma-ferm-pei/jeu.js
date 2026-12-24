@@ -466,6 +466,7 @@ function demarrer() {
 $('#jouer').onclick = () => { demarrer(); son('clic'); };
 if (E.niveau > 1 || E.t > 30) $('#reprise').textContent = `Marché ${E.niveau} sur ${NB_NIVEAUX} · ${E.pieces} pièces`;
 appliquerEtat(); appliquerQualite(); barre(); maj_hud(); chargerPrecieux();
+monde.chargerCultures().then(ok => { if (ok) { barre(); maj_hud(); } });          // les vraies plantes et leurs récoltes remplacent les dessins dès qu'elles sont là
 document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });
 addEventListener('pagehide', sauver);
 requestAnimationFrame(t => { derniere = t; boucle(t); });

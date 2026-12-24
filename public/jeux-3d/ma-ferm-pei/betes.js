@@ -36,6 +36,12 @@ export class Betes {
         if (Math.hypot(px - ox - so * u, pz - oz - co * u) < r + O.r) return false;
       }
     }
+    // et les deux bouts de chaque voisine contre toute la longueur de ce corps : le museau d'une vache passait entre deux points
+    const ax = x + s * B.c, az = z + c * B.c;
+    for (const o of tous) {
+      if (o === a || o.cap === undefined) continue; const O = BETES[o.type];
+      for (const e of [-1, 1]) { const qx = o.cx + Math.sin(o.cap) * (O.c + O.L * e) - ax, qz = o.cz + Math.cos(o.cap) * (O.c + O.L * e) - az, u = Math.max(-B.L, Math.min(B.L, qx * s + qz * c)); if (Math.hypot(qx - s * u, qz - c * u) < B.r + O.r + marge) return false; }
+    }
     return true;
   }
   // une place où elle pourra se retourner sans toucher la clôture ni la case
@@ -68,6 +74,7 @@ export class Betes {
       return [u];
     }
     for (const d of [1.6, 0.8, 0.35]) for (const e of [0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6]) { const k = a.cap + e, u = this.trajet(a, a.cx, a.cz, a.cap, a.cx + Math.sin(k) * d, a.cz + Math.cos(k) * d, tous); if (u) return [u]; }      // serrée contre une autre : quelques pas de côté ou droit devant suffisent souvent
+    for (const d of [0.7, 0.4, 0.2]) { let ok = true; for (let u = 0.1; u <= d + 0.01 && ok; u += 0.1) ok = this.libre(a, a.cx - Math.sin(a.cap) * u, a.cz - Math.cos(a.cap) * u, a.cap, tous, 0); if (ok) return [{ x: a.cx - Math.sin(a.cap) * d, z: a.cz - Math.cos(a.cap) * d, dir: a.cap, d, recul: true }]; }      // sinon elle recule un peu, puis cherche encore
     tous.forEach(o => { if (o !== a && o.cap !== undefined && !o.but && Math.hypot(o.cx - a.cx, o.cz - a.cz) < 2.2) o.reste = Math.min(o.reste, 0.4 + Math.random()); });      // coincée : ses voisines iront faire un tour
     return null;
   }
@@ -101,16 +108,17 @@ export class Betes {
     let vb = 0, wb = 0;
     if (a.but) {
       const dx = a.but.x - a.cx, dz = a.but.z - a.cz, d = Math.hypot(dx, dz), e = angle(Math.atan2(dx, dz) - a.cap); a.duree += dt;
-      if (d < 0.12 || a.duree > 16) { a.but = a.duree > 16 ? null : a.suite; a.suite = null; a.duree = 0; if (!a.but) this.geste(a); }
+      if (a.but.recul) { const reste = -(dx * Math.sin(a.cap) + dz * Math.cos(a.cap)); vb = -B.v * 0.45; if (reste < 0.03 || a.duree > 4) { a.but = null; vb = 0; a.reste = 0.1; } }
+      else if (d < 0.12 || a.duree > 16) { a.but = a.duree > 16 ? null : a.suite; a.suite = null; a.duree = 0; if (!a.but) this.geste(a); }
       else { if (Math.abs(e) < 1.5) a.but.sens = 0; wb = a.but.sens ? a.but.sens * 1.3 : Math.max(-1.3, Math.min(1.3, e * 2.4)); vb = B.v * Math.min(1, d * 1.6 + 0.25); if (Math.abs(e) > 0.12) vb = 0; }      // presque sur place tant qu'elle n'est pas tournée vers son but
     }
     a.v += (vb - a.v) * Math.min(1, dt * 5); a.vir += (wb - a.vir) * Math.min(1, dt * 6);
-    if (a.v > 0.02 || Math.abs(a.vir) > 0.02) {
+    if (Math.abs(a.v) > 0.02 || Math.abs(a.vir) > 0.02) {
       const cap = a.cap + a.vir * dt, x = a.cx + Math.sin(cap) * a.v * dt, z = a.cz + Math.cos(cap) * a.v * dt;
       if (this.libre(a, x, z, cap, tous, 0)) { a.cx = x; a.cz = z; a.cap = angle(cap); a.bloc = 0; }
       else { a.bloc = (a.bloc || 0) + 1; a.v = 0; a.vir = 0; a.but = null; this.geste(a, 1.2); }
     }
-    if (a.but) S.marcher(Math.max(a.v, B.v * 0.35) / B.k, 0.25);
+    if (a.but) S.marcher((a.but.recul ? Math.min(a.v, -B.v * 0.2) : Math.max(a.v, B.v * 0.35)) / B.k, 0.25);
     S.maj(dt); this.placer(a);
   }
   geste(a, court) {      // un geste sur place, court si elle vient d'être gênée
