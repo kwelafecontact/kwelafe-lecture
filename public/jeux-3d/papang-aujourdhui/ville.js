@@ -6,6 +6,7 @@ import {creerFlore} from './flore.js';
 import {creerBords} from './clotures.js';
 import {creerCirculation} from './circulation.js';
 import {creerMaison,meubler} from './maison.js';
+import {eclairer} from './lumiere.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const CM5=5e-5, clamp=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export async function octets(url){ // données rangées dans un PNG sans perte
@@ -65,7 +66,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   function solJE(x,z){const a=(x+7.60895)*1000,b=(z+26.48203)*1000;if(a*a+b*b>36100)return 0;const u=a*JC-b*JS,v=-(a*JS+b*JC);const d=(u-35.5)*(u-35.5)+(v+90.35)*(v+90.35);if(d<25)return .00003+.00009*(1-clamp((Math.sqrt(d)-2)/3,0,1));return v>-178.2&&v<-11.2&&u>-14.5&&u<30.5?.000055:0}   // allées et pelouse du Jardin de l'État, posées sur le relief
   function buteJE(x,z){const a=(x+7.60895)*1000,b=(z+26.48203)*1000;if(a*a+b*b>32400)return false;const v=-(a*JS+b*JC),u=a*JC-b*JS-.0135*(v+129);{const p=a*JC-b*JS-35.5,q=v+90.35,d=p*p+q*q;if(d<5.3&&d>1.8&&Math.abs(Math.atan2(Math.min(Math.abs(p),Math.abs(q)),Math.max(Math.abs(p),Math.abs(q))))<.59)return true}return u>14.95&&u<24.05&&(v>-161.65&&v<-95.85||v>-85.65&&v<-48.35)}   // les margelles des deux bassins
   const SOLS=[]; // sols ajoutés par un autre fichier (la voie du Ti train et son quai, lontan.js) : hauteur en km, 0 si rien
-  let BV=null,BVI=null; // lot 15 : la maison de Boisvilliers, où l'on entre (maison.js)
+  let BV=null,BVI=null,BVP=null,BVL=null; // lot 15 : la maison de Boisvilliers, où l'on entre (maison.js)
   function sol(x,z){if(BV){const h=BV.sol(x,z);if(h!==null)return h}if(routes){const r=routes.surVille(x,z);if(r!=null)return r}return solJeu(x,z)}
   function solJeu(x,z){let h=Math.max(solNu(x,z)+solJE(x,z),solFM(x,z));for(const f of SOLS)h=Math.max(h,f(x,z));for(const [mx,mz,,y,R,f,c,s] of PERRON){const a=x-mx,b=z-mz;if(a>R||a<-R||b>R||b<-R)continue;const t=f((a*c-b*s)*1000,-(a*s+b*c)*1000);if(t!==null)h=Math.max(h,y+t/1000)}
     if(Math.abs(x-TERR.mx)>.045||Math.abs(z-TERR.mz)>.045)return h;const [u,v]=TERR.loc(x,z),t=TERR.haut(u,v);return t===null?h:TERR.y+t/1000}
@@ -272,7 +273,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   const MB=await paquet(base+'modeles.png'),MT=4+MB.getUint32(0,true),MD=JSON.parse(new TextDecoder().decode(new Uint8Array(MB.buffer,MB.byteOffset+4,MT-4))),gl=new GLTFLoader(),MOD={};
   for(const n in MD){const u=new Uint8Array(MB.buffer,MB.byteOffset+MT+MD[n][0],MD[n][1]).slice(),g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q)});MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001)}
   const mMod=air(new T.MeshLambertMaterial({vertexColors:true}),'mod',{}, {tete:'',emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.10;'});
-  {const plan=await (await fetch(base+'boisvilliers.json')).json();BV=creerMaison(plan);BVI=meubler(T,sc,MOD['boisvilliers-int'],plan)}
+  {const plan=await (await fetch(base+'boisvilliers.json')).json();BV=creerMaison(plan);BVI=meubler(T,sc,MOD['boisvilliers-int'],plan);BVP=plan}
   // terre rouge et herbe du front de mer : le même grain que le sol autour
   const mFront=air(new T.MeshLambertMaterial({vertexColors:true}),'front',{},{tete:'uniform sampler2D uBr;\n',couleur:`{vec3 k=diffuseColor.rgb;float n0=texture2D(uBr,vPw.xz*2900.).b,n1=texture2D(uBr,vPw.xz*230.).b,n2=texture2D(uBr,vPw.zx*61.).r,n3=texture2D(uBr,vPw.xz*17.).g,pr=1.-smoothstep(.01,.05,distance(cameraPosition,vPw));
     if(k.g>k.r)k=mix(vec3(.050,.075,.022),vec3(.17,.18,.075),smoothstep(.25,.75,n1*.5+n2*.5))*(.75+.8*n3)*(1.+pr*(n0-.5)*.7);
@@ -351,6 +352,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
   return{interne:{SOLS,FM,JE,MONUM,RU,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ},V,U,sol,toitEn,bute:(x,z)=>BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||BV.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
     FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
+    eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
     etat:()=>({bat:DAL.filter(d=>d.bat).length,rues:DAL.filter(d=>d.rue).length,photo:DAL.filter(d=>d.tex&&d.tex.pret).length,flore:FL.etat(),somm:DAL.reduce((a,d)=>a+(d.bat?d.bat.geometry.userData.n:0),0),autos:AUT.filter(a=>a.r).length})};
 }
