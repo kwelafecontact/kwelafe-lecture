@@ -40,7 +40,7 @@ function majLetchis() { try { $('#nLetchis').textContent = String(+localStorage.
 
 /* ---------- la scène ---------- */
 let T3, r3, sc, cam, ciel, lampe, Sky, R = null, L = null, GLTF = null, pos, vise, centre = [99, 99], prof = 99, requin = null, sachet = null;
-const E = { t: 0, moi: -1, vie: 0, etape: 0, jeu: null, eau: false, cap: 0, pente: 0, tenu: null, elan: 0, nuit: false, pause: Q.get('pause') === '1', pret: false, complet: false, erreur: null, images: 0, touches: {} };
+const E = { t: 0, moi: -1, vie: 0, etape: 0, jeu: null, eau: false, cap: 0, pente: 0, tenu: null, vert: 0, elan: 0, nuit: false, pause: Q.get('pause') === '1', pret: false, complet: false, erreur: null, images: 0, touches: {} };
 function qualite() { const q = Q.get('qualite'); if (q != null) return +q; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function lumiere() {
   const nuit = E.nuit, h = nuit ? 18.2 : 10.2, d = nuit ? [0.35, 0.86, -0.37] : [0.45, 0.82, 0.35]; let c;
@@ -82,14 +82,33 @@ const mpos = () => L.position(E.moi);
 function placer(x, z, haut) { const V = L.vie, i = E.moi, l = V.longueur[i]; let m = null, mn = -99; const O = V.obstacles(); for (let k = 0; k < 30; k++) { const a = k * 2.39996, d = 0.06 * k, px = borne(x + Math.sin(a) * d, -18, 18), pz = borne(z + Math.cos(a) * d, -15, 27), y = Math.min(-0.14, toit(px, pz) + 0.14 + (haut || 0) + l), n = Math.min(O ? O.pres(px, y, pz, 0.5) : 0.3, 0.25) - k * 0.002; if (n > mn) { mn = n; m = [px, y, pz]; } } V.x[i] = m[0]; V.y[i] = m[1]; V.z[i] = m[2]; }
 function toit(x, z) { let h = L.relief.sol(x, z); L.decor.proches(x, z, 0.6).forEach(c => { if (Math.hypot(c.x - x, c.z - z) < c.r + 0.1) h = Math.max(h, c.y + c.h); }); return h; }
 function etre(id, x, z) { L.vie.piloter(-1); const i = L.individu(id, [x, -0.6, z]); if (i < 0) return false; E.moi = i; placer(x, z); E.cap = L.vie.cap[i]; E.pente = 0; L.vie.piloter(i, { cap: E.cap, pente: 0, allure: 0.15 }); poserCamera(true); L.trier(true); return true; }
+/* la manette dit comment nager : de côté on tourne, en haut on avance (plus on pousse, plus on va vite), en bas on freine, tout en bas on fait demi-tour ; les boutons ▲ ▼ disent la hauteur */
+const courbe = (x, mort) => Math.sign(x) * Math.pow(borne((Math.abs(x) - mort) / (1 - mort), 0, 1), 1.35);
+let demi = null, demiFait = false, biais = 0.72;
 function conduire(dt) {
-  const V = L.vie, i = E.moi, m = mpos(), l = V.longueur[i], K = E.touches; let tx = 0, ty = 0, actif = false, allure = 0.12; if (E.tenu) { tx = E.tenu.x; ty = E.tenu.y; actif = true; } if (K.g || K.d || K.h || K.b) { tx = (K.d ? 0.8 : 0) - (K.g ? 0.8 : 0); ty = (K.b ? 0.7 : 0) - (K.h ? 0.7 : 0); actif = true; } if (E.elan > 0) { E.elan -= dt; actif = true; }
-  if (actif) { const c = V.cap[i], z = x => Math.sign(x) * Math.pow(Math.max(0, Math.abs(x) - 0.06), 1.25); E.cap = c - borne(z(tx) * 0.72, -0.62, 0.62); E.pente += (borne(-z(ty) * 1.5, -0.95, 0.95) - E.pente) * Math.min(1, dt * 5); allure = 1; E.aide = null; }
+  const V = L.vie, i = E.moi, m = mpos(), l = V.longueur[i], K = E.touches; let sx = 0, sy = 0, actif = false, allure = 0.12;
+  if (E.tenu) { sx = E.tenu.x; sy = E.tenu.y; actif = true; }
+  if (K.g || K.d || K.h || K.b) { sx = (K.d ? 0.85 : 0) - (K.g ? 0.85 : 0); sy = (K.b ? 1 : 0) - (K.h ? 1 : 0); actif = true; }
+  const v = borne((E.vert || (E.tenu && E.tenu.v) || 0) + (K.m ? 1 : 0) - (K.p ? 1 : 0), -1, 1); if (v) actif = true;
+  if (E.elan > 0) { E.elan -= dt; actif = true; }
+  if (actif) {
+    const c = V.cap[i], tourne = courbe(sx, 0.1), avance = courbe(-sy, 0.12);
+    if (sy > 0.8 && Math.abs(sx) < 0.35) { if (!demiFait) { demi = c + Math.PI; demiFait = true; } } else demiFait = false;
+    if (Math.abs(sx) > 0.35 || avance > 0) demi = null;
+    if (demi != null) { const e = Math.atan2(Math.sin(demi - c), Math.cos(demi - c)); if (Math.abs(e) < 0.15) demi = null; E.cap = c + borne(e, -0.8, 0.8); allure = 0.3; }
+    else { E.cap = c - tourne * 0.66; allure = Math.max(avance, Math.abs(tourne) * 0.3, v ? 0.35 : 0); }
+    if (E.elan > 0) allure = 1;
+    let pente = v * 0.9;
+    /* sans ▲ ▼, près du but, le poisson se met de lui-même à la bonne hauteur */
+    const b = !v && allure > 0.05 && E.jeu ? E.jeu.cible : null; if (b) { const d = distH(m, b); if (d < 2.2) pente = borne(Math.atan2(b[1] - m[1], Math.max(d, 0.35)), -0.7, 0.7); }
+    E.pente += (pente - E.pente) * Math.min(1, dt * 6); E.aide = null;
+  }
   else {
-    /* lâché près du but, le poisson s'y glisse tout seul : un enfant n'a pas à viser au centimètre */
+    demi = null; demiFait = false;
+    /* lâché tout près du but, le poisson s'y glisse tout seul : un enfant n'a pas à viser au centimètre */
     const b = E.jeu && E.jeu.aimant ? E.jeu.aimant() : null; E.cap = V.cap[i];
-    if (b) { const dx = b[0] - m[0], dz = b[2] - m[2], d = Math.hypot(dx, dz); if (d < 1.4 && d > 0.12) { const u = Math.atan2(dx, dz), e = Math.atan2(Math.sin(u - V.cap[i]), Math.cos(u - V.cap[i])); E.cap = V.cap[i] + borne(e, -0.8, 0.8); allure = 0.2 + 0.35 * Math.min(1, d); E.pente += (borne(Math.atan2(b[1] - m[1], Math.max(d, 0.4)), -0.7, 0.7) - E.pente) * Math.min(1, dt * 3); } else { E.pente *= Math.exp(-dt * 2); allure = 0.04; } }
-    else E.pente *= Math.exp(-dt * 1.5);
+    if (b) { const dx = b[0] - m[0], dz = b[2] - m[2], d = Math.hypot(dx, dz); if (d < 0.9 && d > 0.12) { const u = Math.atan2(dx, dz), e = Math.atan2(Math.sin(u - V.cap[i]), Math.cos(u - V.cap[i])); E.cap = V.cap[i] + borne(e, -0.8, 0.8); allure = 0.2 + 0.35 * Math.min(1, d); E.pente += (borne(Math.atan2(b[1] - m[1], Math.max(d, 0.4)), -0.7, 0.7) - E.pente) * Math.min(1, dt * 3); } else { E.pente *= Math.exp(-dt * 2); allure = 0.02; } }
+    else { E.pente *= Math.exp(-dt * 3); allure = 0.02; }
     if (m[1] < toit(m[0], m[2]) + 0.04 + l * 0.3) E.pente = Math.max(E.pente, 0.25);
   }
   /* on reste dans le lagon */
@@ -97,7 +116,7 @@ function conduire(dt) {
   V.piloter(i, { cap: E.cap, pente: E.pente, allure, elan: E.elan > 0 });
 }
 function poserCamera(net, dt) {
-  const V = L.vie, i = E.moi, m = mpos(), l = V.longueur[i], c = V.cap[i], pe = V.tangage[i]; let r = Math.max(l * 3.6, 0.23) * (cam.aspect < 0.8 ? 1.3 : 1); const O = V.obstacles(), a = c + 0.72, k = net ? 1 : 1 - Math.exp(-dt * 3.2), kv = net ? 1 : 1 - Math.exp(-dt * 7);
+  const V = L.vie, i = E.moi, m = mpos(), l = V.longueur[i], c = V.cap[i], pe = V.tangage[i]; let r = Math.max(l * 3.6, 0.23) * (cam.aspect < 0.8 ? 1.3 : 1); const O = V.obstacles(); biais += ((E.eau && (E.tenu || E.vert || Object.values(E.touches).some(Boolean)) ? 0.2 : 0.72) - biais) * (net ? 1 : 1 - Math.exp(-(dt || 0) * 2.2)); const a = c + biais, k = net ? 1 : 1 - Math.exp(-dt * 3.2), kv = net ? 1 : 1 - Math.exp(-dt * 7);
   const p = [m[0] - Math.sin(a) * Math.cos(pe * 0.6) * r, Math.min(-0.05, m[1] - Math.sin(pe) * r * 0.45 + r * 0.36), m[2] - Math.cos(a) * Math.cos(pe * 0.6) * r];
   if (O) { let q = 1; for (let n = 2; n <= 8; n++) { const u = n / 8, x = m[0] + (p[0] - m[0]) * u, y = m[1] + (p[1] - m[1]) * u, z = m[2] + (p[2] - m[2]) * u; if (n > 2 && (O.pres(x, y, z, 0.05) < 0.035 || y < L.relief.sol(x, z) + 0.02)) { q = Math.max(0.55, (n - 1) / 8); p[1] += r * 0.22; break; } } p[0] = m[0] + (p[0] - m[0]) * q; p[2] = m[2] + (p[2] - m[2]) * q; }
   if (!net && Math.hypot(pos.x - m[0], pos.y - m[1], pos.z - m[2]) > 4 * r) net = true; pos.x += (p[0] - pos.x) * (net ? 1 : k); pos.y += (Math.min(-0.05, p[1]) - pos.y) * (net ? 1 : k); pos.z += (p[2] - pos.z) * (net ? 1 : k);
@@ -185,7 +204,7 @@ function creerMission(v, k, dur) {
 function lancer(v, m) {
   if (!E.pret) return false; SON.lancer(); fermerEcran(); finMission(false); E.vie = v; E.etape = m; const z = ZONES[VIES[v][1]], f = petit(v), dur = P && P.mode() === 'probleme';
   if (!etre(f.id, z[0] + (Math.random() - 0.5) * 3, z[1] + (Math.random() - 0.5) * 3)) { dire('Ce poisson arrive, patiente un instant.'); titre(); return false; }
-  $('#haut').hidden = false; $('#elan').hidden = false; $('#jauge').hidden = false; jauge(0); $('#tT').textContent = MISSIONS[m].nom + (innerWidth > 560 ? ' · ' + nomCourt(f) : ''); E.eau = true; E.jeu = creerMission(v, MISSIONS[m].k, dur); setTimeout(() => ev('trouve'), 900); return true;
+  $('#haut').hidden = false; montrerCommandes(true); $('#jauge').hidden = false; jauge(0); $('#tT').textContent = MISSIONS[m].nom + (innerWidth > 560 ? ' · ' + nomCourt(f) : ''); E.eau = true; E.jeu = creerMission(v, MISSIONS[m].k, dur); setTimeout(() => ev('trouve'), 900); return true;
 }
 function finMission(ok) { const j = E.jeu; if (!j) return; E.jeu = null; if (j.fin) j.fin(ok); viderBulles(); }
 function gagner() {
@@ -206,32 +225,52 @@ function question(v, et) {
 }
 
 /* ---------- les écrans ---------- */
-function ecran_(h, act) { const s = $('#screen'); s.innerHTML = '<div class="card" data-kw-menu>' + h + '</div>'; s.hidden = false; E.eau = false; E.tenu = null; $('#haut').hidden = true; $('#elan').hidden = true; $('#jauge').hidden = true; $('#dit').classList.remove('vu'); ditT = 0; s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act[b.dataset.a](b); }); try { window.KwFX_DRAPEAU && KwFX_DRAPEAU.placer(); } catch (e) {} }
+function ecran_(h, act) { const s = $('#screen'); s.innerHTML = '<div class="card" data-kw-menu>' + h + '</div>'; s.hidden = false; E.eau = false; lacher(); montrerCommandes(false); $('#haut').hidden = true; $('#jauge').hidden = true; $('#dit').classList.remove('vu'); ditT = 0; s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act[b.dataset.a](b); }); try { window.KwFX_DRAPEAU && KwFX_DRAPEAU.placer(); } catch (e) {} }
 function fermerEcran() { $('#screen').hidden = true; }
 function prochain() { const T = lireEtoiles(); for (let n = 1; n <= NIV; n++) if (!T[n]) return n; return NIV; }
 const jouerN = n => lancer(Math.floor((n - 1) / MISSIONS.length), (n - 1) % MISSIONS.length);
 function titre() { finMission(false); const n = prochain();
-  ecran_('<h1>Grandir dans le lagon</h1><p>Tu nais petit poisson. Mange, cache-toi, fais ta toilette et deviens grand.</p><button class="big" data-a="j">' + (n > 1 ? 'Continuer' : 'Plonger') + '</button><div class="row"><button class="alt" data-a="v">Les douze vies</button><button class="alt" data-a="r">Réglages</button></div><p class="small">Glisse le doigt : ton poisson va de ce côté.<br><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>', { j: () => jouerN(n), v: vies, r: reglages }); }
+  ecran_('<h1>Grandir dans le lagon</h1><p>Tu nais petit poisson. Mange, cache-toi, fais ta toilette et deviens grand.</p><button class="big" data-a="j">' + (n > 1 ? 'Continuer' : 'Plonger') + '</button><div class="row"><button class="alt" data-a="v">Les douze vies</button><button class="alt" data-a="r">Réglages</button></div><p class="small">Pose ton pouce et pousse la manette pour nager. ▲ ▼ : monter et descendre.<br><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>', { j: () => jouerN(n), v: vies, r: reglages }); }
 function vies() { finMission(false); const T = lireEtoiles(), max = prochain();
   ecran_('<h2>Les douze vies</h2><div class="vies">' + VIES.map((v, i) => { const n = i * MISSIONS.length, fait = MISSIONS.filter((_, m) => T[n + m + 1]).length; return '<button data-a="v" data-v="' + i + '"' + (n + 1 > max ? ' disabled' : '') + '>' + esc(adulte(i).nom) + '<small>' + (fait === 6 ? 'devenu grand ★' : fait + ' / 6 missions') + '</small></button>'; }).join('') + '</div><button class="alt" data-a="t">Retour</button>', { v: b => missions(+b.dataset.v), t: titre }); }
 function missions(v) { const T = lireEtoiles(), max = prochain(), g = adulte(v);
   ecran_('<h2>' + esc(g.nom) + '</h2><p class="small">' + esc(g.latin) + '</p><p>' + esc(petit(v).dit) + '</p><div class="etapes">' + MISSIONS.map((m, i) => { const n = v * 6 + i + 1, e = T[n] || 0; return '<button data-a="m" data-m="' + i + '"' + (n > max ? ' disabled' : '') + '>' + m.nom + '<b>' + '★'.repeat(e) + '☆'.repeat(3 - e) + '</b></button>'; }).join('') + '</div><button class="alt" data-a="t">Retour</button>', { m: b => lancer(v, +b.dataset.m), t: vies }); }
 function reglages() { const m = P ? P.mode() : 'trankil';
   ecran_('<h2>Réglages</h2><div class="row"><button class="alt" data-a="mode">' + (m === 'probleme' ? 'Mode : Mi rode problèm' : 'Mode : Mi vé zoué trankil') + '</button><button class="alt" data-a="son">Son : ' + (son ? 'oui' : 'non') + '</button></div><button class="big" data-a="t">Retour</button>', { mode: () => { if (P) P.regler(m === 'probleme' ? 'trankil' : 'probleme'); reglages(); }, son: () => { SON.regler(!son); reglages(); }, t: titre }); }
-function menu() { const v = E.vie, m = E.etape; ecran_('<h2>Pause</h2><button class="big" data-a="c">Continuer</button><div class="row"><button class="alt" data-a="rec">Recommencer</button><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="s">Son : ' + (son ? 'oui' : 'non') + '</button></div>', { c: () => { fermerEcran(); E.eau = true; $('#haut').hidden = false; $('#elan').hidden = false; $('#jauge').hidden = false; }, rec: () => lancer(v, m), v: vies, s: () => { SON.regler(!son); menu(); } }); }
+function menu() { const v = E.vie, m = E.etape; ecran_('<h2>Pause</h2><button class="big" data-a="c">Continuer</button><div class="row"><button class="alt" data-a="rec">Recommencer</button><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="s">Son : ' + (son ? 'oui' : 'non') + '</button></div>', { c: () => { fermerEcran(); E.eau = true; $('#haut').hidden = false; montrerCommandes(true); $('#jauge').hidden = false; }, rec: () => lancer(v, m), v: vies, s: () => { SON.regler(!son); menu(); } }); }
 
 /* ---------- les gestes ---------- */
-const zone = $('#scene'); let dep = null;
-function tenir(e) { const m = Math.min(innerWidth, innerHeight) * 0.42; E.tenu = { x: borne((e.clientX - innerWidth / 2) / m, -1, 1), y: borne((e.clientY - innerHeight / 2) / m, -1, 1) }; }
-zone.addEventListener('pointerdown', e => { if (!E.eau) return; dep = { id: e.pointerId }; try { zone.setPointerCapture(e.pointerId); } catch (x) {} tenir(e); });
+/* la manette apparaît sous le pouce, où qu'il se pose ; un second doigt tient ▲ ▼ ou touche Élan */
+const zone = $('#scene'), man = $('#manette'), pommeau = $('#manette i'); let dep = null;
+const rayon = () => man.offsetWidth * 0.42;
+function marges() { const s = getComputedStyle($('#repos')); return { g: parseFloat(s.left) || 16, b: parseFloat(s.bottom) || 56 }; }
+function poserManette(x, y) { const d = man.offsetWidth / 2 + 8; dep.x = borne(x, d, innerWidth - d); dep.y = borne(y, d, innerHeight - d); man.style.transform = 'translate(' + (dep.x - man.offsetWidth / 2) + 'px,' + (dep.y - man.offsetHeight / 2) + 'px)'; }
+function tenir(e) {
+  const R = rayon(); let dx = e.clientX - dep.x, dy = e.clientY - dep.y, d = Math.hypot(dx, dy);
+  if (d > R) { poserManette(dep.x + dx * (1 - R / d), dep.y + dy * (1 - R / d)); dx = e.clientX - dep.x; dy = e.clientY - dep.y; d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } }  /* la manette suit le pouce qui s'éloigne */
+  pommeau.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; E.tenu = { x: borne(dx / R, -1, 1), y: borne(dy / R, -1, 1) };
+}
+zone.addEventListener('pointerdown', e => { if (!E.eau || dep) return; e.preventDefault(); dep = { id: e.pointerId, x: 0, y: 0 }; try { zone.setPointerCapture(e.pointerId); } catch (x) {} man.hidden = false; $('#repos').hidden = true; poserManette(e.clientX, e.clientY); tenir(e); });
 zone.addEventListener('pointermove', e => { if (dep && e.pointerId === dep.id) tenir(e); });
-const lacher = () => { dep = null; E.tenu = null; }; zone.addEventListener('pointerup', lacher); zone.addEventListener('pointercancel', lacher);
-const CLE = { ArrowLeft: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'h', KeyW: 'h', ArrowDown: 'b', KeyS: 'b' }; addEventListener('keydown', e => { if (!E.eau) return; if (CLE[e.code]) { E.touches[CLE[e.code]] = true; e.preventDefault(); } if (e.code === 'Space') { elan(); e.preventDefault(); } }); addEventListener('keyup', e => { if (CLE[e.code]) E.touches[CLE[e.code]] = false; }); addEventListener('blur', () => { E.touches = {}; lacher(); });
+function lacherManette(e) { if (e && dep && e.pointerId !== dep.id) return; dep = null; E.tenu = null; man.hidden = true; pommeau.style.transform = ''; $('#repos').hidden = !E.eau; }
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, lacherManette);
+const boutons = { monter: 1, descendre: -1 }, presses = new Map();
+function vertical() { let v = 0; presses.forEach(x => { v += x; }); E.vert = borne(v, -1, 1); for (const id in boutons) $('#' + id).classList.toggle('tenu', [...presses.values()].includes(boutons[id])); }
+for (const id in boutons) { const b = $('#' + id);
+  b.addEventListener('pointerdown', e => { if (!E.eau) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} presses.set(e.pointerId, boutons[id]); vertical(); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, e => { if (presses.delete(e.pointerId)) vertical(); }); }
+function lacher() { lacherManette(); presses.clear(); vertical(); }
+function montrerCommandes(v) { for (const id of ['elan', 'monter', 'descendre', 'repos']) $('#' + id).hidden = !v; }
+/* iPhone et iPad : ni page qui rebondit, ni zoom à deux doigts, ni menu d'appui long pendant la nage */
+document.addEventListener('touchmove', e => { if (E.eau) e.preventDefault(); }, { passive: false });
+for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+const CLE = { ArrowLeft: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'h', KeyW: 'h', ArrowDown: 'b', KeyS: 'b', KeyE: 'm', PageUp: 'm', KeyC: 'p', PageDown: 'p' }; addEventListener('keydown', e => { if (!E.eau) return; if (CLE[e.code]) { E.touches[CLE[e.code]] = true; e.preventDefault(); } if (e.code === 'Space') { elan(); e.preventDefault(); } }); addEventListener('keyup', e => { if (CLE[e.code]) E.touches[CLE[e.code]] = false; }); addEventListener('blur', () => { E.touches = {}; lacher(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { E.touches = {}; lacher(); } });
 function elan() { if (E.eau) { E.elan = 1.1; SON.nage(); joue('anneau', innerWidth / 2, innerHeight * 0.55, 0.35); } }
-$('#elan').addEventListener('click', elan); $('#bMenu').addEventListener('click', menu);
+$('#elan').addEventListener('pointerdown', e => { e.preventDefault(); elan(); }); $('#bMenu').addEventListener('click', menu);
 /* ---------- le letchi précieux : toutes les 3 à 5 minutes de jeu ---------- */
 let precT = 0, precN = 180 + Math.random() * 120, precVie = 0;
-function precLoop(dt) { const b = $('#prec'); if (!E.eau) { b.hidden = true; return; } if (precVie > 0) { b.hidden = false; precVie -= dt; if (precVie <= 0) b.hidden = true; return; } precT += dt; if (precT >= precN) { precT = 0; precN = 180 + Math.random() * 120; precVie = 45; ev('trouve'); joue('etoiles', innerWidth * 0.85, innerHeight * 0.45, 0.4); dire('Un letchi précieux brille à droite. Touche-le !', 3); } }
+function precLoop(dt) { const b = $('#prec'); if (!E.eau) { b.hidden = true; return; } if (precVie > 0) { b.hidden = false; precVie -= dt; if (precVie <= 0) b.hidden = true; return; } precT += dt; if (precT >= precN) { precT = 0; precN = 180 + Math.random() * 120; precVie = 45; ev('trouve'); joue('etoiles', innerWidth * 0.12, innerHeight * 0.45, 0.4); dire('Un letchi précieux brille à gauche. Touche-le !', 3); } }
 $('#prec').addEventListener('click', () => { precVie = 0; $('#prec').hidden = true; ev('pepite'); addLetchis(3); geste('richesse', 'Un letchi précieux ramassé'); celeb(); });
 
 /* ---------- la boucle ---------- */
@@ -249,4 +288,4 @@ addEventListener('resize', taille);
 /* les tests passent par ici */
 window.__g = { E, lancer, titre, vies, menu, gagner, question, niveaux: NIV, lagon: () => L, erreur: () => E.erreur, moi: () => E.moi >= 0 ? mpos() : null, ecranVisible: () => !$('#screen').hidden, cible: () => E.jeu && E.jeu.cible, avancerSans: n => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(0.1, true); } }, avancer: (n, dt) => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(dt || 0.05, true); } cam.updateMatrixWorld(); dessiner(0.016); }, tenir: (x, y) => { E.tenu = x == null ? null : { x, y }; },
   /* le joueur automatique : il se dirige vers le but et lâche quand il y est */
-  robot() { const j = E.jeu; if (!j || !j.cible) { E.tenu = null; return; } const m = mpos(), c = L.vie.cap[E.moi]; let t = j.cible; if (j.pousser) { const [p, b] = j.pousser(), g = Math.hypot(b[0] - p[0], b[2] - p[2]) || 1; t = distH(m, b) > distH(p, b) + 0.05 ? p : [p[0] - (b[0] - p[0]) / g * 0.35, p[1], p[2] - (b[2] - p[2]) / g * 0.35]; } const u = Math.atan2(t[0] - m[0], t[2] - m[2]), e = Math.atan2(Math.sin(u - c), Math.cos(u - c)), d = Math.hypot(t[0] - m[0], t[2] - m[2]); E.tenu = d < (j.pousser ? 0.05 : 0.7) ? null : { x: borne(-e * 1.4, -1, 1), y: borne(-(t[1] - m[1]) * 1.2, -1, 1) }; } };
+  robot() { const j = E.jeu; if (!j || !j.cible) { E.tenu = null; return; } const m = mpos(), c = L.vie.cap[E.moi]; let t = j.cible; if (j.pousser) { const [p, b] = j.pousser(), g = Math.hypot(b[0] - p[0], b[2] - p[2]) || 1; t = distH(m, b) > distH(p, b) + 0.05 ? p : [p[0] - (b[0] - p[0]) / g * 0.35, p[1], p[2] - (b[2] - p[2]) / g * 0.35]; } const u = Math.atan2(t[0] - m[0], t[2] - m[2]), e = Math.atan2(Math.sin(u - c), Math.cos(u - c)), d = Math.hypot(t[0] - m[0], t[2] - m[2]); E.tenu = d < (j.pousser ? 0.05 : 0.7) ? null : { x: borne(e * -1.4, -1, 1), y: -1, v: borne((t[1] - m[1]) * 1.2, -1, 1) }; } };

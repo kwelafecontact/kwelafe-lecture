@@ -13,11 +13,17 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 #letchis{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:0 10px;font-weight:800;pointer-events:none}#letchis img{width:22px;height:22px;object-fit:contain}
 #dit{position:fixed;z-index:5;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 68px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));padding:8px 15px;border-radius:15px;background:var(--verre);border:1px solid var(--trait);text-align:center;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}#dit.vu{opacity:1}
 #elan{position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:80px;height:80px;border-radius:50%;padding:0;font-weight:800}
+#manette,#repos{position:fixed;width:128px;height:128px;border-radius:50%;border:2px solid rgba(220,245,255,.55);background:radial-gradient(circle,rgba(4,30,50,.18) 40%,rgba(4,30,50,.5));pointer-events:none;z-index:6}
+#manette{left:0;top:0;will-change:transform}#manette i,#repos i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4cf,var(--jaune) 65%,#d99a2b);box-shadow:0 3px 12px rgba(0,0,0,.45)}
+#repos{left:max(22px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 54px);opacity:.55}#repos i{opacity:.7}
+.haut-bas{position:fixed;z-index:6;right:max(27px,calc(env(safe-area-inset-right) + 9px));width:64px;height:64px;border-radius:50%;padding:0;font-size:24px;touch-action:none;-webkit-touch-callout:none}
+#monter{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 166px)}#descendre{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 92px)}.haut-bas.tenu{background:var(--jaune);color:#2a2300}
+#elan{touch-action:none;-webkit-touch-callout:none}
 #jauge{position:fixed;z-index:5;left:max(16px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:min(280px,calc(100vw - 150px));height:16px;border-radius:9px;background:rgba(0,0,0,.45);box-shadow:0 0 0 2px var(--trait);overflow:hidden;pointer-events:none}#jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fd6a8,var(--jaune));transition:width .2s}
 #bulles{position:fixed;inset:0;z-index:3;pointer-events:none}
 .bulle{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;width:120px;margin:-24px 0 0 -60px}.bulle i{width:48px;height:48px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 14px var(--c),inset 0 0 14px var(--c)}.bulle span{font-size:12.5px;font-weight:800;background:var(--verre);border-radius:9px;padding:2px 8px;white-space:nowrap}
 #fleche{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px}#fleche::before{content:"";position:absolute;left:10px;top:7px;border-left:26px solid var(--jaune);border-top:15px solid transparent;border-bottom:15px solid transparent;filter:drop-shadow(0 0 6px #000)}
-#prec{position:fixed;z-index:7;right:max(14px,env(safe-area-inset-right));top:45%;width:60px;height:60px;border-radius:50%;padding:0;animation:pulse .8s infinite alternate}#prec img{width:38px;height:38px;object-fit:contain}
+#prec{position:fixed;z-index:7;left:max(14px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 140px);width:60px;height:60px;border-radius:50%;padding:0;animation:pulse .8s infinite alternate}#prec img{width:38px;height:38px;object-fit:contain}
 @keyframes pulse{to{box-shadow:0 0 0 3px var(--jaune),0 0 28px 10px rgba(255,209,102,.8)}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:30}
 #screen{position:fixed;inset:0;z-index:20;display:flex;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(3,30,50,.45)}
@@ -28,6 +34,7 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 .vies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.vies button{line-height:1.2;min-height:60px}.vies small{display:block;color:var(--doux);font-size:12px}
 .etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.etapes button{font-size:13px;line-height:1.15;min-height:58px;padding:6px}.etapes b{display:block;color:var(--jaune);letter-spacing:2px}
 button:disabled{opacity:.4}#expl:empty{display:none}.stars{font-size:36px;color:var(--jaune);letter-spacing:6px}a{color:var(--jaune)}
+@media (min-width:700px) and (min-height:700px){#manette,#repos{width:168px;height:168px}#manette i,#repos i{width:74px;height:74px;margin:-37px 0 0 -37px}#elan{width:104px;height:104px;font-size:19px}.haut-bas{width:82px;height:82px;font-size:30px;right:max(29px,calc(env(safe-area-inset-right) + 11px))}#monter{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 214px)}#descendre{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 120px)}}
 @media (max-height:460px){.reps{display:flex;gap:8px}.reps>button{flex:1;font-size:14px;line-height:1.2;padding:6px}.card{padding:10px 14px}.card h1{font-size:24px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}#mission b{font-size:13px}#elan{width:70px;height:70px}}
 </style></head><body>
 <div id="scene"><canvas id="c3" aria-label="Le lagon en 3D"></canvas><div id="voile"></div></div>
@@ -35,6 +42,10 @@ button:disabled{opacity:.4}#expl:empty{display:none}.stars{font-size:36px;color:
 <header id="haut" hidden><button type="button" id="bMenu" aria-label="Menu">☰</button><div id="mission"><b id="tT">Grandir dans le lagon</b><span id="tS" aria-live="polite"></span></div><div id="letchis" aria-label="Letchis"><img src="img/letchi-precieux.webp" alt=""><span id="nLetchis">0</span></div></header>
 <div id="dit" aria-live="polite"></div>
 <div id="jauge" hidden><i></i></div>
+<div id="repos" hidden aria-hidden="true"><i></i></div>
+<div id="manette" hidden aria-hidden="true"><i></i></div>
+<button type="button" id="monter" class="haut-bas" hidden aria-label="Monter">▲</button>
+<button type="button" id="descendre" class="haut-bas" hidden aria-label="Descendre">▼</button>
 <button type="button" id="elan" hidden>Élan</button>
 <button type="button" id="prec" hidden aria-label="Letchi précieux"><img src="img/letchi-precieux.webp" alt=""></button>
 <div id="screen"><div class="card"><p>Le lagon se remplit…</p></div></div>
