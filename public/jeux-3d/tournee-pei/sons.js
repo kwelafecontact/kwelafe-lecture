@@ -1,0 +1,23 @@
+/* Les sons de la tournée : ceux du Studio (moteur et gravier du labo Véhicules, sonothèque du Directeur). Rien ne joue avant un toucher ; page cachée, silence. */
+const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade'];
+export function creerSons() {
+  let ac = null, bus = null, actif = true; const S = {}, V = {}, dernier = {};
+  function boucle(n, filtre) { const b = S[n]; if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = filtre || 9000; g.gain.value = 0; s.connect(f).connect(g).connect(bus); s.start(0, (n.length * .37) % 1 * b.duration); return { s, g, f }; }
+  function eveiller() {
+    if (ac) { if (ac.state === 'suspended' && actif) ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    bus = ac.createGain(); bus.gain.value = actif ? .8 : 0; bus.connect(ac.destination);
+    Promise.all(NOMS.map(n => fetch('sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { S[n] = b; }).catch(e => console.warn('son', n, e.message)))).then(() => { V.moteur = boucle('moteur'); V.boue = boucle('boue', 5000); AMB.forEach(n => { V[n] = boucle(n); }); });
+  }
+  function coup(n, vol, vit, repos) { if (!ac || !actif || !S[n]) return; const t = ac.currentTime; if (repos && t - (dernier[n] || -9) < repos) return; dernier[n] = t; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = S[n]; s.playbackRate.value = vit || 1; g.gain.value = vol; s.connect(g).connect(bus); s.start(); }
+  function maj(v, gaz, pluie, amb) {
+    if (!ac || !V.moteur) return; const t = ac.currentTime, p = (a, x, k) => a.setTargetAtTime(x, t, k || .12);
+    /* la boîte : le régime monte, retombe au rapport suivant */
+    const r = v < 2.6 ? v / 2.6 : .35 + ((v - 2.6) % 3.2) / 3.2 * .65;
+    p(V.moteur.s.playbackRate, .72 + r * .55 + gaz * .08); p(V.moteur.g.gain, .3 + gaz * .25 + r * .1);
+    if (V.boue) { p(V.boue.g.gain, borne(v / 8, 0, 1) * .5); p(V.boue.s.playbackRate, .75 + v * .035); }
+    for (const n of AMB) if (V[n]) p(V[n].g.gain, ((amb && amb[n]) || 0) * (pluie ? .4 : 1), 1.2);
+  }
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : actif && ac.resume(); });
+  return { eveiller, coup, maj, basculer() { actif = !ac ? true : !actif; eveiller(); if (bus) bus.gain.value = actif ? .8 : 0; return actif; }, etat: () => ({ pret: !!V.moteur, charges: Object.keys(S).length }) };
+}
