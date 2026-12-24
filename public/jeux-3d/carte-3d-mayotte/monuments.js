@@ -6,6 +6,7 @@
 // Les voiles tendues de la gare de Mamoudzou (cabinet AMA, 2014) ne sont pas reproduites : des abris courants tiennent leur place.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {creerPassants} from './passants.js';
 const GENRE={c:9,f:1,b:2,l:3,t:4,d:5,s:6,h:7,g:8,o:0};
 // centre [est, nord] en EPSG:4471, angle du modèle, emprise vidée de ses bâtiments et de ses arbres, murs [x0,x1,y0,y1,haut], pose : où prendre le niveau du sol
 function cale(a,b,l,za,zb){const x=b[0]-a[0],y=b[1]-a[1],L=Math.hypot(x,y),u=x/L,v=y/L,h=l/2,g=(zb-za)/L;return[[[a[0]+v*h,a[1]-u*h],[b[0]+v*h,b[1]-u*h],[b[0]-v*h,b[1]+u*h],[a[0]-v*h,a[1]+u*h]],za-g*(a[0]*u+a[1]*v),g*u,g*v]}
@@ -23,9 +24,11 @@ export const MONU=[
   {id:'marche',nom:'Le marché couvert de Mamoudzou',e:525259,n:8587497,r:0,mer:1,halle:1,zone:[-34,60,-57,50],vide:[[-31,59,-55.5,-21.5],[-20,59,-21.5,-7],[-9,59,-7,9],[3,59,9,27],[14,59,27,47.5]],murs:[],sols:[]}];
 // les coins du marché : [x0, x1, y0, y1, nom] ; places imaginées
 const COINS=[[27.4,46.4,33.7,40.2,'poisson et viande'],[-10,50,8.6,41,'fruits et épices'],[-24,50,-48,8.6,'tissus et bazar']];
+// les murs du marché, dans l'ordre inverse des aiguilles (MURS dans marche.py)
+const MURS_HALLE=[[-23.6,-48],[50,-48],[50,41],[22.35,41],[-23.6,-23.7]];
 export async function creerMonuments({sc,gl,air,paquet,sol,fichier='monuments.png'}){
   const B=await paquet(fichier),t=4+B.getUint32(0,true),D=JSON.parse(new TextDecoder().decode(new Uint8Array(B.buffer,B.byteOffset+4,t-4)));
-  const faire=o=>air(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...o}),'monu',{tete:'attribute vec3 aP;attribute vec4 aG;varying vec3 vP;flat varying vec4 vG;\n',corps:'vP=aP;vG=aG;'},{tete:`varying vec3 vP;flat varying vec4 vG;
+  const faire=(o,cle='monu')=>air(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...o}),cle,{tete:'attribute vec3 aP;attribute vec4 aG;varying vec3 vP;flat varying vec4 vG;\n',corps:'vP=aP;vG=aG;'},{tete:`varying vec3 vP;flat varying vec4 vG;
     float hm(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x*7.13);}
     float bm(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hm(i),hm(i+vec2(1,0)),f.x),mix(hm(i+vec2(0,1)),hm(i+vec2(1,1)),f.x),f.y);}\n`,couleur:`
     {float g=floor(vG.w+.5);vec3 n=normalize(vG.xyz);bool plat=abs(n.y)>.6;vec2 q=plat?vP.xz:vec2(vP.x*n.z-vP.z*n.x,vP.y);vec2 w=max(fwidth(q),vec2(1e-4));float px=max(w.x,w.y);vec3 c=diffuseColor.rgb;
@@ -50,14 +53,13 @@ export async function creerMonuments({sc,gl,air,paquet,sol,fichier='monuments.pn
       for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=N.getX(i),b=N.getY(i),e=N.getZ(i);W.set([x/1000,y/1000,z/1000],i*3);M.set([x,y,z],i*3);V.set([a,b,e],i*3);G.set([a,b,e,k],i*4);C.set(K?[K.getX(i),K.getY(i),K.getZ(i)]:[c.r,c.g,c.b],i*3)}
       const h=new T.BufferGeometry();h.setAttribute('aP',new T.BufferAttribute(M,3));h.setAttribute('aG',new T.BufferAttribute(G,4));h.setAttribute('position',new T.BufferAttribute(W,3));h.setAttribute('normal',new T.BufferAttribute(V,3));h.setAttribute('color',new T.BufferAttribute(C,3));h.setIndex(q.index);A.push(h)});return mergeGeometries(A)}
   const lire=id=>new Uint8Array(B.buffer,B.byteOffset+t+D[id][0],D[id][1]).slice();
-  const PLAN=D['marche-plan']?JSON.parse(new TextDecoder().decode(lire('marche-plan'))):null;let etals=null;
+  const PLAN=D['marche-plan']?JSON.parse(new TextDecoder().decode(lire('marche-plan'))):null;let etals=null,passants=null;
   if(PLAN){const m=MONU.find(m=>m.halle),z=PLAN.z;m.sols=[[PLAN.sol,z,0,0]];m.murs=[...PLAN.pleins.map(([x,y,l,a])=>[-l/2-.2,l/2+.2,-.55,.55,z+3.1,x,y,a]),...PLAN.blocs.map(([a,b,c,d,h,x,y,r])=>[b-a<.3?a-.45:a,b-a<.3?b+.45:b,d-c<.3?c-.45:c,d-c<.3?d+.45:d,z+h,...(x===undefined?[]:[x,y,r])]),...PLAN.pot.map(([x,y])=>[x-.2,x+.2,y-.2,y+.2,z+4])];m.gens=PLAN.gens.map(g=>[g[1],g[2]])}
   // box, étals, tas et gens : en détail près de l'œil, à grands traits plus loin, rien au-delà
-  async function garnir(m){const g=await gl.parseAsync(lire('marche-etals').buffer,''),MO={};for(const o of g.scene.children)MO[o.userData.name||o.name]=o;
-    const F=[['pose',34,250,n=>'b_'+n,n=>/etal|comptoir|ferme/.test(n)?'b_'+n:'b_loin'],['tas',10,60,n=>'t_'+n,n=>'l_'+n],['gens',14,75,n=>'t_'+n,n=>'l_'+n]],I={},gr=new T.Group();
+  async function garnir(m,gr){const g=await gl.parseAsync(lire('marche-etals').buffer,''),MO={};for(const o of g.scene.children)MO[o.userData.name||o.name]=o;
+    const F=[['pose',34,250,n=>'b_'+n,n=>/etal|comptoir|ferme/.test(n)?'b_'+n:'b_loin'],['tas',10,60,n=>'t_'+n,n=>'l_'+n],['gens',14,75,n=>'t_'+n,n=>'l_'+n]],I={};
     const mesh=(n,max)=>{if(I[n]){I[n].max+=max;return}I[n]={max,n:0}};for(const[c,,,a,b]of F)for(const p of PLAN[c]){mesh(a(p[0]),1);if(b(p[0])!==a(p[0]))mesh(b(p[0]),1)}
     for(const n in I){if(!MO[n]){console.warn('modèle absent',n);delete I[n];continue}const q=new T.InstancedMesh(moule(MO[n]),mat,I[n].max);q.count=0;q.frustumCulled=false;q.receiveShadow=true;q.castShadow=false;gr.add(q);I[n].q=q}
-    gr.position.set(m.ox,PLAN.z/1000,m.oz);gr.visible=false;sc.add(gr);
     const P=[];const X=new T.Matrix4();for(const[c,d1,d2,a,b]of F)for(const p of PLAN[c])P.push({x:p[1]/1000,z:-p[2]/1000,d1:d1/1000,d2:d2/1000,a:a(p[0]),b:b(p[0]),M:new T.Matrix4().makeRotationY(p[3]).setPosition(p[1]/1000,0,-p[2]/1000)});
     // le dessus des étals : les cagettes posent dessus
     for(const p of P)if(/^t_/.test(p.a)&&/^l_/.test(p.b)&&!/_[vc]\d$/.test(p.a))p.M.elements[13]=.00086;
@@ -71,7 +73,9 @@ export async function creerMonuments({sc,gl,air,paquet,sol,fichier='monuments.pn
       for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=N.getX(i),b=N.getY(i),e=N.getZ(i),[X,Z]=vers(x,-z);W[i*3]=X-ox;W[i*3+1]=y/1000;W[i*3+2]=Z-oz;V[i*3]=a*cs+e*sn;V[i*3+1]=b;V[i*3+2]=-a*sn+e*cs;G.set([a,b,e,k],i*4);C[i*3]=c.r;C[i*3+1]=c.g;C[i*3+2]=c.b}
       const h=new T.BufferGeometry();h.setAttribute('aP',P);h.setAttribute('aG',new T.BufferAttribute(G,4));h.setAttribute('position',new T.BufferAttribute(W,3));h.setAttribute('normal',new T.BufferAttribute(V,3));h.setAttribute('color',new T.BufferAttribute(C,3));h.setIndex(q.index);A.push(h)});
     const M=new T.Mesh(mergeGeometries(A),mat);if(m.barge){M.castShadow=M.receiveShadow=true;M.visible=false;sc.add(M);barges[m.id]=M;continue}M.position.set(ox,0,oz);M.castShadow=M.receiveShadow=true;M.visible=false;sc.add(M);L.push({...m,ox,oz,y0:0,vers,de,mesh:M,cale:false})}
-  if(PLAN)garnir(L.find(m=>m.halle)).then(e=>{etals=e}).catch(e=>console.warn('étals',e));
+  // une partie des clients marche (passants.js) : ils quittent leur place d'avant ; s'ils ne se chargent pas, tout le monde reste debout
+  if(PLAN){const m=L.find(m=>m.halle),gr=new T.Group();gr.position.set(m.ox,PLAN.z/1000,m.oz);gr.visible=false;sc.add(gr);const debout=o=>PLAN.gens.filter((_,k)=>!o.includes(k));
+    creerPassants({T,mergeGeometries,GENRE,mat:faire({},'passant'),gl,gr,paquet,debout:o=>debout(o).map(g=>[g[1],g[2]])}).then(p=>{passants=p;PLAN.gens=debout(p.P.ote);m.gens=PLAN.gens.map(g=>[g[1],g[2]])}).catch(e=>console.warn('passants',e)).then(()=>garnir(m,gr)).then(e=>{etals=e}).catch(e=>console.warn('étals',e))}
   // le relief fin arrive avec le carré de 5 km : le niveau du monument se relit à ce moment-là
   function caler(){for(const m of L){if(m.mer)continue;const[a,b,c,e,h]=m.pose;let y=-1e9;for(let i=0;i<=12;i++)for(let j=0;j<=12;j++){const[X,Z]=m.vers(a+(b-a)*i/12,c+(e-c)*j/12);y=Math.max(y,sol(X,Z))}m.y0=y+h/1000;m.mesh.position.y=m.y0}}
   caler();
@@ -97,7 +101,9 @@ export async function creerMonuments({sc,gl,air,paquet,sol,fichier='monuments.pn
     // « Marcher ici » au-dessus du marché : on commence devant la porte de l'ouest
     entree:(X,Z)=>{const m=L.find(m=>m.halle);if(!m||Math.hypot(X-m.ox,Z-m.oz)>.06)return null;const P=m.vers(-33.5,-36.3);return{x:P[0],z:P[1],cap:Math.PI/2}},
     halle:(X,Z)=>pres(X,Z).some(m=>m.halle&&dans([[-31,59,-56,48]],m.de(X,Z))),
-    bute:(X,Z)=>pres(X,Z).some(m=>{if(!m.gens)return false;const p=m.de(X,Z);return m.murs.some(r=>mur(r,p))||m.gens.some(g=>Math.abs(g[0]-p[0])<.3&&Math.abs(g[1]-p[1])<.3)}),
+    bute:(X,Z)=>pres(X,Z).some(m=>{if(!m.gens)return false;const p=m.de(X,Z);return m.murs.some(r=>mur(r,p))||m.gens.some(g=>Math.abs(g[0]-p[0])<.3&&Math.abs(g[1]-p[1])<.3)||!!passants&&passants.pres(...p)}),
+    // le bruit du marché : 1 entre les murs, 0,35 sous le préau, rien dehors
+    abri:(X,Z)=>{const m=pres(X,Z).find(m=>m.halle);if(!m)return null;const[x,y]=m.de(X,Z);return bord(MURS_HALLE,x,y)>0?{k:1,x,y}:bord(m.sols[0][0],x,y)>0?{k:.35,x,y}:null},
     nom:(X,Z)=>{if(abord(X,Z))return'À bord de la barge';const m=pres(X,Z).find(m=>m.zone?dans([m.zone],m.de(X,Z)):dans(m.vide,m.de(X,Z),12));if(m&&m.halle){const p=m.de(X,Z),c=COINS.find(c=>dans([c],p));return c?'Marché : '+c[4]:m.nom}return m?m.nom:''},
-    etals:()=>etals,montrer:(x,z,h,v)=>{for(const m of L)m.mesh.visible=v&&Math.hypot(x-m.ox,z-m.oz,h)<7;if(etals){if(v)etals.maj(x,z,h);else etals.gr.visible=false}}};
+    etals:()=>etals,passants:()=>passants,montrer:(x,z,h,v,t,pieton)=>{for(const m of L)m.mesh.visible=v&&Math.hypot(x-m.ox,z-m.oz,h)<7;if(etals){const g=etals.gr;if(v)etals.maj(x,z,h);else g.visible=false;if(passants&&g.visible)passants.maj(x-g.position.x,z-g.position.z,h,t,pieton)}}};
 }
