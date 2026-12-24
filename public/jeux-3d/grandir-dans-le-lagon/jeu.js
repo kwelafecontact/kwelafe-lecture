@@ -1,0 +1,252 @@
+/* « Grandir dans le lagon » : on naît petit poisson du lagon de La Réunion et l'on vit sa journée, jusqu'à devenir grand.
+   Le lagon, ses poissons et leur nage : kwelafe-fx-lagon.js (non modifié). Ici : les missions. */
+import { VIES, MISSIONS, PROIES, COULEURS, ZONES, LIEU, QUESTIONS } from './donnees.js';
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), X = window.KwFX_LAGON, POI = window.KwLagonPoissons, TOUS = POI.concat(window.KwLagonFormes || []);
+const LABO = './voisins/lagon-labo/modeles/', ID = 'grandir-dans-le-lagon', NIV = VIES.length * MISSIONS.length, PF = window.KwFX_PERF, PL = window.KwFX_PLAISIR;
+const borne = (x, a, b) => Math.max(a, Math.min(b, x)), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fiche = id => TOUS.find(p => p.id === id), adulte = v => fiche(VIES[v][0]), petit = v => fiche(VIES[v][0] + '-jeune');
+const nomCourt = f => f.nom.replace(/, le jeune$/, '');
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lireEtoiles = () => lsGet('kw:grandir:etoiles', {});
+
+/* ---------- le Cœur : effets, sons, gardiens, letchis ---------- */
+let P = null, fx = null, son = lsGet('kw:grandir:son', true), resPerf = null, SC = 1;
+/* des réponses douces, faites d'eau : thème « lagon » de KwFX (bulles, éclats, ondes), jamais de confettis */
+const ev = (t, x, y) => { if (!fx || (!$('#screen').hidden && t !== 'niveau')) return; calme = 0; try { fx.evenement(t, { x: x == null ? innerWidth / 2 : x, y: y == null ? innerHeight * 0.52 : y }); } catch (e) {} };
+const celeb = () => { ev('niveau'); joue('anneau', innerWidth / 2, innerHeight * 0.42, 0.4); };
+const joue = (n, x, y, k) => { if (!fx || !$('#screen').hidden) return; try { fx.joue(n, { x, y, intensite: k }); } catch (e) {} };
+/* le lagon respire : quelques bulles montent quand rien ne s'est passé depuis un moment */
+let calme = 0, souffle = 0; const respirer = dt => { if (!E.eau) return; calme += dt; if (calme > 2.6) { calme = 0; joue(['bulles', 'eclat', 'vague'][souffle++ % 3], innerWidth * (0.2 + 0.6 * ((souffle * 0.618) % 1)), innerHeight * 0.72, 0.28); } };
+function initFx() {
+  P = window.KwProgression ? KwProgression.creer({ jeu: ID, niveaux: NIV, saisons: VIES.length }) : null;
+  try { fx = KwFX.init({ theme: 'lagon', messages: false, bonusRares: false, collection: false, secousses: false, sons: son, public: 'enfant', mode: 'trankil', support: 'web', jeu: ID, manga: 0, conteneur: $('#fx'), sonotheque: 'kwfx-sons/biblio/', sonsPack: { bonne: 'kwfx-sons/biblio/base/bonne.mp3', clic: 'kwfx-sons/biblio/base/clic.mp3' } }); } catch (e) { console.warn('KwFX', e); }
+  try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: ID }).maitre({ auto: true, journal: false }); } catch (e) {}
+  /* après le Maître de jeu : il doit voir le toucher avant la réponse */
+  try { if (PL && fx) PL.echoToucher(fx, { effet: 'bulles', intensite: 0.35, actif: () => true }); } catch (e) {}
+  try { resPerf = PF && PF.resolution ? PF.resolution({ min: 0.6, max: 1, cibleMs: 28, appliquer: e => { const n = Math.round(e * 10) / 10; if (Math.abs(n - SC) > 0.05) { SC = n; taille(); } } }) : null; } catch (e) {}
+}
+let GF = false; const GA = () => window.KwFX_GARDIENS;
+function gfiche() { const G = GA(); if (GF || !G) return G; GF = true; try { G.declarer({ nom: 'Grandir dans le lagon',
+  richesse: 'Le lagon de l\'Ouest de La Réunion, son corail et les poissons qui y grandissent',
+  menace: 'Le corail piétiné, les déchets qui partent à la mer, les poissons nourris ou dérangés',
+  action: 'Ne rien casser, ramener ses déchets, repousser le sachet hors du lagon, regarder sans toucher',
+  savoir: 'Ce que mange chaque poisson, comment il se protège, et la robe qu\'il prend en grandissant',
+  responsabilite: 'Un jeune poisson a besoin du corail pour grandir : tu peux le protéger à chaque baignade',
+  sources: ['Réserve naturelle nationale marine de La Réunion', 'Fiches KwFX Lagon (jeux/lagon-labo/references.json)'],
+  piliers: { nature: 'Le corail et les jeunes poissons du lagon', patrimoine: 'Le lagon de l\'Ouest, lieu de baignade de générations de Réunionnais', richesse: 'Les espèces qui grandissent derrière la barrière', histoire: 'La Réserve marine, créée en 2007', langue: 'Lagon, barrière, platier : les mots d\'ici pour dire la mer', gardien: 'Le joueur ramène les déchets et ne casse rien' } }); } catch (e) { console.warn(e); } return G; }
+const geste = (pil, lib) => { const G = gfiche(); if (G) try { G.geste(pil, lib, 1); } catch (e) {} };
+function addLetchis(n) { try { localStorage.setItem('kw_letchis', String((+localStorage.getItem('kw_letchis') || 0) + n)); } catch (e) {} majLetchis(); }
+function majLetchis() { try { $('#nLetchis').textContent = String(+localStorage.getItem('kw_letchis') || 0); } catch (e) {} }
+
+/* ---------- la scène ---------- */
+let T3, r3, sc, cam, ciel, lampe, Sky, R = null, L = null, GLTF = null, pos, vise, centre = [99, 99], prof = 99, requin = null, sachet = null;
+const E = { t: 0, moi: -1, vie: 0, etape: 0, jeu: null, eau: false, cap: 0, pente: 0, tenu: null, elan: 0, nuit: false, pause: Q.get('pause') === '1', pret: false, complet: false, erreur: null, images: 0, touches: {} };
+function qualite() { const q = Q.get('qualite'); if (q != null) return +q; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function lumiere() {
+  const nuit = E.nuit, h = nuit ? 18.2 : 10.2, d = nuit ? [0.35, 0.86, -0.37] : [0.45, 0.82, 0.35]; let c;
+  if (R) { R.regler({ heure: h, nuages: 0.12, soleil: { direction: d }, exposition: (nuit ? 0.62 : 0.5) * (1 + 0.16 * Math.max(0, -vise.y - 1.5)) }); const l = R.soleil; if (nuit) { l.color.setRGB(0.42, 0.62, 1); l.intensity = 0.3; } c = [l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity]; }
+  else { lampe.intensity = nuit ? 0.5 : 3; lampe.color.set(nuit ? '#6f9cff' : '#fff0d8'); c = [lampe.color.r * lampe.intensity, lampe.color.g * lampe.intensity, lampe.color.b * lampe.intensity]; }
+  const k = nuit ? 0.22 : (R ? 2.1 : 1.15);
+  if (L) L.lumiere({ direction: d, couleur: c, ciel: [k * 0.72, k * 0.87, k * 1.12], direct: nuit ? 0.15 : 1 });
+}
+function nuit(v) { E.nuit = v; if (L) L.heure(v ? 19.6 : 10.2); lumiere(); }
+async function tampon(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' : ' + r.status); return r.arrayBuffer(); }
+function taille() { if (!r3) return; const w = innerWidth, h = innerHeight, q = qualite(); r3.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][q]) * SC); r3.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 56; cam.updateProjectionMatrix(); }
+const LOTS_VIES = () => [...new Set(VIES.map(v => fiche(v[0]).lot))];
+async function monter() {
+  T3 = await import('three'); try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {} GLTF = (await import('three/addons/loaders/GLTFLoader.js')).GLTFLoader; const q = qualite();
+  r3 = new T3.WebGLRenderer({ canvas: $('#c3'), antialias: true, powerPreference: 'high-performance' });
+  sc = new T3.Scene(); sc.background = new T3.Color('#9fc4e0'); cam = new T3.PerspectiveCamera(58, 1.6, 0.02, 900); ciel = new T3.HemisphereLight('#cfe2ff', '#5a5a48', 1.2); lampe = new T3.DirectionalLight('#fff0d8', 3); sc.add(ciel, lampe, lampe.target); pos = new T3.Vector3(0, -1, 10); vise = new T3.Vector3(0, -1, 11);
+  if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: 10, lumieres: [ciel, lampe], sol: false, rayon: 5, brume: [60, 900], nuages: 0.12, exposition: 0.48, adaptation: false, biaisNormal: 0.045, profil: ['bas', 'moyen', 'haut'][q], image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false, rayons: false } }); } catch (e) { console.warn('Chaîne de rendu indisponible', e); } }
+  if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; } taille();
+  const [coraux, fond, habitants, cote] = await Promise.all(['coraux', 'fond', 'habitants', 'cote'].map(n => tampon(LABO + n + '.glb')));
+  L = X.creer({ THREE: T3, scene: sc, camera: cam, renderer: r3, fiches: TOUS, modeles: { coraux, fond, habitants, cote }, qualite: q, vent: 3, heure: 10.2 }); if (!L) throw new Error('rendu coupé'); const g = new Image(); g.src = LABO + 'grains.webp'; await g.decode(); L.grains(g);
+  for (const l of ['formes-jeunes', 'formes-adultes', ...LOTS_VIES()]) { try { L.poissons(await tampon(LABO + 'poissons-' + l + '.glb')); } catch (e) { E.erreur = String(e); console.error(e); } }
+  /* le requin corail du Bestiaire, et le sachet (Blender : outils/grandir-lagon-blender/) */
+  const charger = async (u, lg) => { const m = await new GLTF().parseAsync(await tampon(u), ''), o = m.scene; o.updateMatrixWorld(true); const bb = new T3.Box3(); o.traverse(x => { if (!x.isMesh) return; const n = (x.name + ' ' + (x.parent && x.parent.name)).toLowerCase(); x.visible = !/haut|loin/.test(n); if (!x.visible) return; x.frustumCulled = false; [].concat(x.material).forEach(w => { if (!w.userData.eau) { w.userData.eau = true; L.eau.baigner(w, { cle: 'g-' + u + w.name }); } }); bb.expandByObject(x); }); const k = lg / Math.max(bb.getSize(new T3.Vector3()).z, bb.getSize(new T3.Vector3()).y, 0.001), G = new T3.Group(); o.scale.multiplyScalar(k); G.add(o); G.visible = false; G.rotation.order = 'YXZ'; sc.add(G); const mix = new T3.AnimationMixer(o); if (m.animations.length) mix.clipAction(m.animations.find(a => a.name === 'nage') || m.animations[0]).play(); return { G, mix }; };
+  requin = await charger('./voisins/bestiaire-reunion/modeles/requin-corail-adulte.glb', 1.2); sachet = await charger('modeles/sachet.glb', 0.32);
+  E.pret = true;
+}
+async function peupler() { if (qualite() < 2) { E.complet = true; return; }  /* sur les appareils modestes, on garde moins de poissons : c'est plus fluide */
+  for (const l of ['demoiselles-2', 'papillons', 'labres-1', 'labres-2', 'chirurgiens', 'perroquets', 'capucins', 'balistes', 'nuit', 'fond']) { if (LOTS_VIES().includes(l)) continue; try { L.poissons(await tampon(LABO + 'poissons-' + l + '.glb')); } catch (e) { console.warn('lot absent', l); } await new Promise(r => setTimeout(r, 120)); } E.complet = true; }
+
+/* ---------- le son du récif ---------- */
+const SON = { c: null, b: {}, recif: null,
+  lancer() { if (!son) return; if (SON.c) { SON.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { SON.c = new C(); } catch (e) { return; } SON.c.resume(); ['recif', 'nage'].forEach(async n => { try { SON.b[n] = await SON.c.decodeAudioData(await tampon('./voisins/lagon-mayotte/sons/' + n + '.mp3')); if (n === 'recif') { const s = SON.c.createBufferSource(), g = SON.c.createGain(); s.buffer = SON.b[n]; s.loop = true; s.loopStart = 0.5; s.loopEnd = s.buffer.duration - 0.5; g.gain.value = 0.3; s.connect(g); g.connect(SON.c.destination); s.start(); } } catch (e) { console.warn('son absent : ' + n, e); } }); },
+  nage() { if (!son || !SON.c || !SON.b.nage) return; const s = SON.c.createBufferSource(), g = SON.c.createGain(); s.buffer = SON.b.nage; g.gain.value = 0.25; s.connect(g); g.connect(SON.c.destination); s.start(); },
+  regler(v) { son = v; if (fx) fx.opt.sons = v; lsSet('kw:grandir:son', v); if (v) SON.lancer(); else if (SON.c) SON.c.suspend(); } };
+document.addEventListener('visibilitychange', () => { if (SON.c && son) document.hidden ? SON.c.suspend() : SON.c.resume(); });
+
+/* ---------- le poisson ---------- */
+const mpos = () => L.position(E.moi);
+function placer(x, z, haut) { const V = L.vie, i = E.moi, l = V.longueur[i]; let m = null, mn = -99; const O = V.obstacles(); for (let k = 0; k < 30; k++) { const a = k * 2.39996, d = 0.06 * k, px = borne(x + Math.sin(a) * d, -18, 18), pz = borne(z + Math.cos(a) * d, -15, 27), y = Math.min(-0.14, toit(px, pz) + 0.14 + (haut || 0) + l), n = Math.min(O ? O.pres(px, y, pz, 0.5) : 0.3, 0.25) - k * 0.002; if (n > mn) { mn = n; m = [px, y, pz]; } } V.x[i] = m[0]; V.y[i] = m[1]; V.z[i] = m[2]; }
+function toit(x, z) { let h = L.relief.sol(x, z); L.decor.proches(x, z, 0.6).forEach(c => { if (Math.hypot(c.x - x, c.z - z) < c.r + 0.1) h = Math.max(h, c.y + c.h); }); return h; }
+function etre(id, x, z) { L.vie.piloter(-1); const i = L.individu(id, [x, -0.6, z]); if (i < 0) return false; E.moi = i; placer(x, z); E.cap = L.vie.cap[i]; E.pente = 0; L.vie.piloter(i, { cap: E.cap, pente: 0, allure: 0.15 }); poserCamera(true); L.trier(true); return true; }
+function conduire(dt) {
+  const V = L.vie, i = E.moi, m = mpos(), l = V.longueur[i], K = E.touches; let tx = 0, ty = 0, actif = false, allure = 0.12; if (E.tenu) { tx = E.tenu.x; ty = E.tenu.y; actif = true; } if (K.g || K.d || K.h || K.b) { tx = (K.d ? 0.8 : 0) - (K.g ? 0.8 : 0); ty = (K.b ? 0.7 : 0) - (K.h ? 0.7 : 0); actif = true; } if (E.elan > 0) { E.elan -= dt; actif = true; }
+  if (actif) { const c = V.cap[i], z = x => Math.sign(x) * Math.pow(Math.max(0, Math.abs(x) - 0.06), 1.25); E.cap = c - borne(z(tx) * 0.72, -0.62, 0.62); E.pente += (borne(-z(ty) * 1.5, -0.95, 0.95) - E.pente) * Math.min(1, dt * 5); allure = 1; E.aide = null; }
+  else {
+    /* lâché près du but, le poisson s'y glisse tout seul : un enfant n'a pas à viser au centimètre */
+    const b = E.jeu && E.jeu.aimant ? E.jeu.aimant() : null; E.cap = V.cap[i];
+    if (b) { const dx = b[0] - m[0], dz = b[2] - m[2], d = Math.hypot(dx, dz); if (d < 1.4 && d > 0.12) { const u = Math.atan2(dx, dz), e = Math.atan2(Math.sin(u - V.cap[i]), Math.cos(u - V.cap[i])); E.cap = V.cap[i] + borne(e, -0.8, 0.8); allure = 0.2 + 0.35 * Math.min(1, d); E.pente += (borne(Math.atan2(b[1] - m[1], Math.max(d, 0.4)), -0.7, 0.7) - E.pente) * Math.min(1, dt * 3); } else { E.pente *= Math.exp(-dt * 2); allure = 0.04; } }
+    else E.pente *= Math.exp(-dt * 1.5);
+    if (m[1] < toit(m[0], m[2]) + 0.04 + l * 0.3) E.pente = Math.max(E.pente, 0.25);
+  }
+  /* on reste dans le lagon */
+  if (Math.abs(m[0]) > 19 || m[2] < -16 || m[2] > 28) { const u = Math.atan2(-m[0], 6 - m[2]); E.cap = V.cap[i] + borne(Math.atan2(Math.sin(u - V.cap[i]), Math.cos(u - V.cap[i])), -0.8, 0.8); }
+  V.piloter(i, { cap: E.cap, pente: E.pente, allure, elan: E.elan > 0 });
+}
+function poserCamera(net, dt) {
+  const V = L.vie, i = E.moi, m = mpos(), l = V.longueur[i], c = V.cap[i], pe = V.tangage[i]; let r = Math.max(l * 3.6, 0.23) * (cam.aspect < 0.8 ? 1.3 : 1); const O = V.obstacles(), a = c + 0.72, k = net ? 1 : 1 - Math.exp(-dt * 3.2), kv = net ? 1 : 1 - Math.exp(-dt * 7);
+  const p = [m[0] - Math.sin(a) * Math.cos(pe * 0.6) * r, Math.min(-0.05, m[1] - Math.sin(pe) * r * 0.45 + r * 0.36), m[2] - Math.cos(a) * Math.cos(pe * 0.6) * r];
+  if (O) { let q = 1; for (let n = 2; n <= 8; n++) { const u = n / 8, x = m[0] + (p[0] - m[0]) * u, y = m[1] + (p[1] - m[1]) * u, z = m[2] + (p[2] - m[2]) * u; if (n > 2 && (O.pres(x, y, z, 0.05) < 0.035 || y < L.relief.sol(x, z) + 0.02)) { q = Math.max(0.55, (n - 1) / 8); p[1] += r * 0.22; break; } } p[0] = m[0] + (p[0] - m[0]) * q; p[2] = m[2] + (p[2] - m[2]) * q; }
+  if (!net && Math.hypot(pos.x - m[0], pos.y - m[1], pos.z - m[2]) > 4 * r) net = true; pos.x += (p[0] - pos.x) * (net ? 1 : k); pos.y += (Math.min(-0.05, p[1]) - pos.y) * (net ? 1 : k); pos.z += (p[2] - pos.z) * (net ? 1 : k);
+  const s = L.decor.fond(pos.x, pos.z, true) + 0.07; if (pos.y < s) pos.y = s; pos.y = Math.min(pos.y, -0.04); L.oeil(pos, i);
+  const av = l * 0.5 + 0.05, w = [m[0] + Math.sin(c) * av, m[1] + Math.sin(pe) * av + r * 0.04, m[2] + Math.cos(c) * av]; vise.x += (w[0] - vise.x) * (net ? 1 : kv); vise.y += (w[1] - vise.y) * (net ? 1 : kv); vise.z += (w[2] - vise.z) * (net ? 1 : kv); cam.position.copy(pos); cam.lookAt(vise);
+}
+
+/* ---------- les repères à l'écran : bulles et flèche ---------- */
+let vProj = null;
+function projeter(p) { vProj = vProj || new T3.Vector3(); vProj.set(p[0], p[1], p[2]).project(cam); return { x: (vProj.x + 1) / 2 * innerWidth, y: (1 - vProj.y) / 2 * innerHeight, devant: vProj.z < 1 }; }
+const bulles = [];
+function bulle(p, texte, coul) { const e = document.createElement('div'); e.className = 'bulle'; e.style.setProperty('--c', coul); e.innerHTML = '<i></i><span></span>'; e.lastChild.textContent = texte; $('#bulles').append(e); const b = { p, e, ox: 0 }; bulles.push(b); return b; }
+function oter(b) { b.e.remove(); const i = bulles.indexOf(b); if (i >= 0) bulles.splice(i, 1); }
+function viderBulles() { bulles.slice().forEach(oter); $('#fleche').hidden = true; }
+/* les bulles restent entre le bandeau et le bas, et ne se recouvrent pas */
+function placerBulles(cible) {
+  const W = innerWidth, H = innerHeight, mini = 130, maxi = H - 130, pris = [];
+  bulles.map(b => ({ b, q: projeter(b.p) })).sort((u, v) => (v.b.p === cible) - (u.b.p === cible)).forEach(o => { const q = o.q; const ok = q.devant && q.x > 62 && q.x < W - 62 && q.y > mini && q.y < maxi && !pris.some(a => Math.abs(a[0] - q.x) < 118 && Math.abs(a[1] - q.y) < 84); o.b.e.style.display = ok ? '' : 'none'; if (ok) { pris.push([q.x, q.y]); o.b.e.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px)'; } });
+  const f = $('#fleche'); if (!cible) { f.hidden = true; return; } const q = projeter(cible); if (q.devant && q.x > 40 && q.x < W - 40 && q.y > mini - 20 && q.y < maxi + 30) { f.hidden = true; return; }
+  let dx = q.x - W / 2, dy = q.y - H / 2; if (!q.devant) { dx = -dx; dy = Math.abs(dy) + H; } const k = Math.min((W / 2 - 46) / Math.abs(dx || 1e-3), (H / 2 - 150) / Math.abs(dy || 1e-3)); f.hidden = false; f.style.transform = 'translate(' + (W / 2 + dx * k) + 'px,' + (H / 2 + dy * k) + 'px) rotate(' + Math.atan2(dy, dx) + 'rad)';
+}
+let ditT = 0; function dire(t, s) { const d = $('#dit'); d.textContent = t; d.classList.add('vu'); ditT = s || 4; }
+/* chaque quart de jauge franchi répond par une bulle : on voit que l'on avance */
+let palier = 0; const but = t => { $('#tS').textContent = t; }, jauge = v => { const p = Math.floor(borne(v, 0, 1) * 4 + 1e-6); if (p > palier && p < 4) ev(p === 2 ? 'trouve' : 'bonne'); palier = p; $('#jauge i').style.width = Math.round(borne(v, 0, 1) * 100) + '%'; };
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), distH = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/* un point autour de nous, devant de préférence, hors du corail */
+function autour(d0, d1, hauteur, angle) { const m = mpos(), c = L.vie.cap[E.moi]; let mieux = null, mn = -99; const O = L.vie.obstacles(); for (let k = 0; k < 14; k++) { const a = c + (angle == null ? (Math.random() - 0.5) * 2.6 : angle) + (k > 6 ? (Math.random() - 0.5) * 5 : 0), d = d0 + Math.random() * (d1 - d0), x = borne(m[0] + Math.sin(a) * d, -17, 17), z = borne(m[2] + Math.cos(a) * d, -14, 26), y = Math.min(-0.16, toit(x, z) + hauteur), n = Math.min(O ? O.pres(x, y, z, 0.4) : 0.2, 0.2); if (n > mn) { mn = n; mieux = [x, y, z]; } } return mieux; }
+const colonies = (x, z, r) => L.decor.proches(x, z, r).filter(c => c.h > 0.14 && !/^(dalle|mort)/.test(c.type));
+/* où le poisson se cache : le creux d'une colonie de corail assez haute */
+function abriProche(x, z, min) { let l = []; for (let r = 2; r <= 14 && !l.length; r += 3) l = colonies(x, z, r).filter(c => Math.hypot(c.x - x, c.z - z) > (min || 0) && Math.abs(c.x) < 17 && c.z > -14 && c.z < 26); l.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); const c = l[0]; if (!c) return null; return { c, p: [c.x, Math.min(-0.14, c.y + c.h + 0.1), c.z] }; }
+function aLAbri(m) { return colonies(m[0], m[2], 0.8).some(c => Math.hypot(c.x - m[0], c.z - m[2]) < c.r + 0.28 && m[1] < c.y + c.h + 0.32); }
+
+/* ---------- les six missions ---------- */
+function creerMission(v, k, dur) {
+  const j = { fautes: 0, cible: null, fait: 0 }, f = petit(v), regime = [...new Set([...(f.mange || adulte(v).mange || 'p')])], nom = nomCourt(f);
+  if (k === 'manger') {
+    const n = 4 + Math.floor(v / 3) + (dur ? 1 : 0), autres = Object.keys(PROIES).filter(x => !regime.includes(x) && x !== 'n'); let bons = [], faux = [], att = 0;
+    const poser = bon => { const liste = bon ? regime : autres, c = liste[Math.floor(Math.random() * liste.length)], p = autour(0.9, 2.6, c === 'p' || c === 'x' || c === 'n' ? 0.45 : 0.12), b = bulle(p, PROIES[c], COULEURS[c]); Object.assign(b, { bon, c, t: 0 }); (bon ? bons : faux).push(b); if (c === 'p') L.nourrir(p[0], p[1], p[2]); else L.bouffee(p[0], p[1] - 0.05, p[2], 0.5); };
+    but('Mange : ' + regime.map(c => PROIES[c]).join(', ')); dire('Tu es un jeune : ' + nom + '. Touche seulement ce que tu manges.', 6); poser(true); poser(true); poser(false); poser(false);
+    j.aimant = () => j.cible; j.maj = dt => { att += dt; const m = mpos();
+      bons.concat(faux).forEach(b => { b.t += dt; const d = dist(m, b.p); if (d < 0.2 + L.vie.longueur[E.moi] * 0.6) { oter(b); (b.bon ? bons : faux).splice((b.bon ? bons : faux).indexOf(b), 1); if (b.bon) { j.fait++; const q = projeter(b.p); ev('bonne', q.x, q.y); dire('Miam, ' + PROIES[b.c] + ' !', 2); L.bouffee(b.p[0], b.p[1], b.p[2], 0.6); } else { j.fautes++; ev('erreur'); joue('poussiere', innerWidth / 2, innerHeight * 0.55, 0.3); dire(b.c === 'x' || b.c === 'm' ? 'Pas pour ta petite bouche.' : 'Beurk ! Ton espèce ne mange pas ça : ' + PROIES[b.c] + '.', 3); } } else if (b.t > 25 || distH(m, b.p) > 6) { oter(b); (b.bon ? bons : faux).splice((b.bon ? bons : faux).indexOf(b), 1); } });
+      if (bons.length < 2) poser(true); if (faux.length < 2 && att > 3) { att = 0; poser(false); }
+      let c = null; bons.forEach(b => { if (!c || dist(m, b.p) < dist(m, c)) c = b.p; }); j.cible = c; jauge(j.fait / n); return j.fait >= n; };
+  } else if (k === 'abri') {
+    const n = 2 + (v > 5 ? 1 : 0); let phase = 'calme', t = 0, a = null, dir = [1, 0];
+    const annonce = () => { const m = mpos(); a = abriProche(m[0], m[2], 0.6); phase = 'alerte'; t = 0; const u = Math.random() * 6.28; dir = [Math.sin(u), Math.cos(u)]; dire('Un requin corail approche ! Glisse vers le corail et ne bouge plus.', 6); but('Cache-toi dans le corail (' + (j.fait + 1) + ' / ' + n + ')'); ev('erreur'); if (a) j.bulle = bulle(a.p, 'abri', '#8fe39a'); };
+    but('Regarde bien autour de toi…'); dire('Les chasseurs passent. Le corail est ta maison.', 5);
+    j.aimant = () => phase === 'calme' ? null : j.cible;
+    j.maj = dt => { t += dt; const m = mpos(), Tm = dur ? 7 : 9;
+      if (phase === 'calme' && t > 3) annonce();
+      else if (phase !== 'calme') { if (!a) { phase = 'calme'; return false; } j.cible = a.p; const s = (t - Tm) * 1.4, qx = a.p[0] + dir[0] * s - dir[1] * 0.9, qz = a.p[2] + dir[1] * s + dir[0] * 0.9, qy = Math.min(-0.3, toit(qx, qz) + 0.45); requin.G.visible = t > Tm - 5; requin.G.position.set(qx, qy, qz); requin.G.rotation.y = Math.atan2(dir[0], dir[1]); requin.mix.update(dt);
+        const cache = aLAbri(m) && !E.tenu; if (phase === 'alerte') { jauge(t / Tm); if (cache) but('Caché ! Ne bouge plus.'); if (t >= Tm) { phase = 'passe'; if (cache) { j.fait++; ev('bonne'); dire('Il ne t\'a pas vu. Bravo !', 3); } else { j.fautes++; dire('Ouf, il t\'a frôlé ! La prochaine fois, colle-toi au corail.', 4); } } } else if (t > Tm + 4) { requin.G.visible = false; if (j.bulle) oter(j.bulle); j.cible = null; phase = 'calme'; t = 0; jauge(0); } }
+      return j.fait >= n; };
+    j.fin = () => { requin.G.visible = false; };
+  } else if (k === 'station') {
+    const D = L.decor.nettoyage, pst = [D.x, Math.min(-0.15, D.y + D.h + 0.16), D.z], soigne = VIES[v][0] === 'labroides-dimidiatus';
+    if (soigne) { const n = 4; const nouveau = () => { const p = autour(0.8, 2, 0.35); j.b = bulle(p, 'client', COULEURS.n); j.cible = p; }; but('C\'est toi le nettoyeur : va vers tes clients'); dire('Tu es un labre nettoyeur. Les autres poissons comptent sur toi.', 6); nouveau(); let tient = 0; j.aimant = () => j.cible; j.maj = dt => { const m = mpos(); tient = dist(m, j.cible) < 0.4 ? tient + dt : 0; jauge((j.fait + Math.min(1, tient / 1.5)) / n); if (tient >= 1.5) { tient = 0; oter(j.b); j.fait++; ev('bonne'); dire('Client content ! Il repart sans parasites.', 2.5); if (j.fait < n) nouveau(); } return j.fait >= n; }; }
+    else { j.cible = pst; j.b = bulle(pst, 'station de nettoyage', '#d9d9d9'); but('Va à la station du labre nettoyeur'); dire('Des parasites te grattent. Va voir le labre nettoyeur, puis ne bouge plus.', 6); L.inviter && L.inviter(); const n = dur ? 6 : 4.5; j.aimant = () => pst; j.maj = dt => { const m = mpos(), ici = distH(m, pst) < 0.9 && Math.abs(m[1] - pst[1]) < 0.7; if (ici && !E.tenu) { j.fait += dt; but('Ne bouge plus, il te nettoie…'); } else { j.fait = Math.max(0, j.fait - dt * 0.5); but(ici ? 'Lâche l\'écran et reste tranquille' : 'Va à la station du labre nettoyeur'); } jauge(j.fait / n); return j.fait >= n; }; }
+  } else if (k === 'sachet') {
+    const s = autour(1, 1.4, 0.3, 0), m0 = mpos(); const u = Math.atan2(s[0] - m0[0], s[2] - m0[2]), long = dur ? 5 : 3.6; let bx = borne(s[0] + Math.sin(u) * long, -16, 16), bz = borne(s[2] + Math.cos(u) * long, -13, 25); if (distH([bx, 0, bz], s) < 2) { bx = borne(s[0] - Math.sin(u) * long, -16, 16); bz = borne(s[2] - Math.cos(u) * long, -13, 25); }
+    const bouee = [bx, Math.min(-0.2, toit(bx, bz) + 0.3), bz], d0 = distH(s, bouee), p = s.slice(); let vx = 0, vz = 0;
+    j.b = bulle(bouee, 'bouée du plongeur', '#ffd166'); j.bs = bulle(p, 'sachet', '#ffffff'); sachet.G.visible = true; but('Pousse le sachet jusqu\'à la bouée'); dire('Un sachet plastique ! Ne le mange pas. Pousse-le vers la bouée : le plongeur le ramassera.', 7);
+    j.cible = p; j.pousser = () => [p, bouee]; j.aimant = () => null; j.maj = dt => { const m = mpos(), r = 0.3 + L.vie.longueur[E.moi] * 0.6, dx = p[0] - m[0], dz = p[2] - m[2], d = Math.hypot(dx, dz);
+      if (d < r && Math.abs(p[1] - m[1]) < 0.55) { const gx = bouee[0] - p[0], gz = bouee[2] - p[2], g = Math.hypot(gx, gz) || 1; vx += (dx / (d || 1) * 0.5 + gx / g * 0.7) * dt * 4; vz += (dz / (d || 1) * 0.5 + gz / g * 0.7) * dt * 4; }
+      const vm = Math.hypot(vx, vz); if (vm > 0.8) { vx *= 0.8 / vm; vz *= 0.8 / vm; } p[0] += vx * dt; p[2] += vz * dt; vx *= Math.exp(-dt * 1.4); vz *= Math.exp(-dt * 1.4); p[1] += (Math.min(-0.16, toit(p[0], p[2]) + 0.24) - p[1]) * Math.min(1, dt * 1.5);
+      sachet.G.position.set(p[0], p[1] + 0.02 * Math.sin(E.t * 2), p[2]); sachet.G.rotation.set(0.25 * Math.sin(E.t * 1.3), E.t * 0.3, 0.2 * Math.cos(E.t * 0.9)); j.cible = d < 0.6 ? bouee : p; const reste = distH(p, bouee); jauge(1 - reste / d0); return reste < 0.45; };
+    j.fin = ok => { sachet.G.visible = false; if (ok) geste('gardien', 'Un sachet sorti du lagon'); };
+  } else if (k === 'nuit') {
+    nuit(true); const m0 = mpos(), a = abriProche(m0[0], m0[2], 2.5) || abriProche(m0[0], m0[2], 0); j.b = bulle(a.p, 'ton abri', '#9fe3ff'); j.cible = a.p; let t = 0; const n = dur ? 9 : 7;
+    but('La nuit tombe : rejoins ton abri'); dire('La nuit, les chasseurs sortent. Va dormir dans ton abri.', 6); j.aimant = () => a.p;
+    j.maj = dt => { t += dt; const m = mpos(), ici = aLAbri(m) && distH(m, a.p) < 1; if (ici && !E.tenu) { j.fait += dt; but('Chut… tu t\'endors.'); } else { but('La nuit tombe : rejoins ton abri'); j.fait = Math.max(0, j.fait - dt); }
+      const s = ((t * 0.5) % 8) - 4; requin.G.visible = j.fait > 1.5; requin.G.position.set(a.p[0] + s, Math.min(-0.3, a.p[1] + 0.6), a.p[2] + 1.6); requin.G.rotation.y = Math.PI / 2; requin.mix.update(dt); jauge(j.fait / n); return j.fait >= n; };
+    j.fin = () => { requin.G.visible = false; nuit(false); };
+  } else {
+    const g = adulte(v); let n = 3, pts = [];
+    for (let i = 0; i < n; i++) { const p = autour(1.2 + i * 1.3, 2 + i * 1.3, 0.3, (i - 1) * 0.9); pts.push(bulle(p, 'courant de vie ' + (i + 1), '#ffd166')); }
+    but('Traverse les trois courants pour grandir'); dire('Tu as bien vécu. Il est temps de devenir grand.', 5); j.cible = pts[0].p; j.aimant = () => j.cible;
+    j.maj = () => { const m = mpos(); if (pts.length && dist(m, pts[0].p) < 0.45) { L.bouffee(pts[0].p[0], pts[0].p[1], pts[0].p[2], 1); oter(pts.shift()); j.fait++; ev('bonne'); } j.cible = pts.length ? pts[0].p : null; jauge(j.fait / n); if (j.fait >= n && !j.mue) { j.mue = 1; const p = mpos(); $('#voile').classList.add('vu'); setTimeout(() => { etre(g.id, p[0], p[2]); $('#voile').classList.remove('vu'); celeb(); dire('Regarde-toi ! Adulte, tu mesures environ ' + g.cm + ' cm et ta robe a changé.', 6); but(g.nom); setTimeout(() => { j.fini = true; }, E.pause ? 0 : 5200); }, E.pause ? 0 : 600); } return !!j.fini; };
+  }
+  return j;
+}
+
+/* ---------- le déroulé ---------- */
+function lancer(v, m) {
+  if (!E.pret) return false; SON.lancer(); fermerEcran(); finMission(false); E.vie = v; E.etape = m; const z = ZONES[VIES[v][1]], f = petit(v), dur = P && P.mode() === 'probleme';
+  if (!etre(f.id, z[0] + (Math.random() - 0.5) * 3, z[1] + (Math.random() - 0.5) * 3)) { dire('Ce poisson arrive, patiente un instant.'); titre(); return false; }
+  $('#haut').hidden = false; $('#elan').hidden = false; $('#jauge').hidden = false; jauge(0); $('#tT').textContent = MISSIONS[m].nom + (innerWidth > 560 ? ' · ' + nomCourt(f) : ''); E.eau = true; E.jeu = creerMission(v, MISSIONS[m].k, dur); setTimeout(() => ev('trouve'), 900); return true;
+}
+function finMission(ok) { const j = E.jeu; if (!j) return; E.jeu = null; if (j.fin) j.fin(ok); viderBulles(); }
+function gagner() {
+  const j = E.jeu, v = E.vie, m = E.etape, n = v * MISSIONS.length + m + 1, et = j.fautes === 0 ? 3 : j.fautes < 3 ? 2 : 1; finMission(true); const T = lireEtoiles(); T[n] = Math.max(T[n] || 0, et); lsSet('kw:grandir:etoiles', T);
+  if (P) try { P.terminer(n, { etoiles: et, pct: et / 3 }); } catch (e) { console.warn(e); } majLetchis(); celeb(); geste('nature', 'Un jeune poisson a grandi sans casser le corail');
+  if (MISSIONS[m].k === 'grandir') question(v, et); else bilan(v, m, et);
+}
+function bilan(v, m, et, extra) {
+  const f = petit(v), suite = m + 1 < MISSIONS.length ? [v, m + 1] : v + 1 < VIES.length ? [v + 1, 0] : null;
+  ecran_('<h2>' + (et === 3 ? 'Superbe !' : et === 2 ? 'Bien joué !' : 'Tu y es arrivé') + '</h2><div class="stars">' + '★'.repeat(et) + '☆'.repeat(3 - et) + '</div>' + (extra || '<p>' + esc(f.dit) + '</p>') + (suite ? '<button class="big" data-a="suite">' + (suite[0] === v ? 'Mission suivante' : 'Une nouvelle vie') + '</button>' : '<p><b>Tu as vécu les douze vies du lagon.</b></p>') + '<div class="row"><button class="alt" data-a="rejouer">Rejouer</button><button class="alt" data-a="vies">Les vies</button></div>', { suite: () => lancer(suite[0], suite[1]), rejouer: () => lancer(v, m), vies });
+}
+function question(v, et) {
+  const g = adulte(v), regime = [...(g.mange || '')].map(c => PROIES[c]).join(', '), qs = QUESTIONS[v % QUESTIONS.length], sien = v % 2 === 0;
+  const q = sien && regime ? ['Que mange un adulte : ' + g.nom + ' ?', regime, Object.keys(PROIES).filter(c => !(g.mange || '').includes(c)).slice(v % 3, v % 3 + 2).map(c => PROIES[c]), 'Devenu grand, il vit ' + [...g.zones].map(z => LIEU[z]).filter(Boolean).join(', ') + '.'] : qs;
+  const rep = [q[1], ...q[2]].map((t, i) => [t, i]).sort(() => Math.random() - 0.5);
+  ecran_('<h2>Devenu grand !</h2><p><b>' + esc(g.nom) + '</b> <i>' + esc(g.latin) + '</i><br>' + esc(g.dit) + '</p><p>' + esc(q[0]) + '</p><div class="reps">' + rep.map(r => '<button class="alt" data-i="' + r[1] + '">' + esc(r[0]) + '</button>').join('') + '</div><p id="expl"></p><button class="big" data-a="ok">Passer la question</button>', { ok: () => bilan(v, MISSIONS.length - 1, et) });
+  document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const bon = +b.dataset.i === 0; document.querySelectorAll('[data-i]').forEach(x => { x.disabled = true; if (+x.dataset.i === 0) { x.style.background = '#1e7a55'; x.style.opacity = 1; } }); if (bon) { celeb(); addLetchis(1); geste('langue', 'Une question sur le lagon réussie'); } $('#expl').textContent = (bon ? 'Bravo ! ' : 'La bonne réponse est en vert. ') + q[3]; $('[data-a="ok"]').textContent = 'Continuer'; });
+}
+
+/* ---------- les écrans ---------- */
+function ecran_(h, act) { const s = $('#screen'); s.innerHTML = '<div class="card" data-kw-menu>' + h + '</div>'; s.hidden = false; E.eau = false; E.tenu = null; $('#haut').hidden = true; $('#elan').hidden = true; $('#jauge').hidden = true; $('#dit').classList.remove('vu'); ditT = 0; s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act[b.dataset.a](b); }); try { window.KwFX_DRAPEAU && KwFX_DRAPEAU.placer(); } catch (e) {} }
+function fermerEcran() { $('#screen').hidden = true; }
+function prochain() { const T = lireEtoiles(); for (let n = 1; n <= NIV; n++) if (!T[n]) return n; return NIV; }
+const jouerN = n => lancer(Math.floor((n - 1) / MISSIONS.length), (n - 1) % MISSIONS.length);
+function titre() { finMission(false); const n = prochain();
+  ecran_('<h1>Grandir dans le lagon</h1><p>Tu nais petit poisson. Mange, cache-toi, fais ta toilette et deviens grand.</p><button class="big" data-a="j">' + (n > 1 ? 'Continuer' : 'Plonger') + '</button><div class="row"><button class="alt" data-a="v">Les douze vies</button><button class="alt" data-a="r">Réglages</button></div><p class="small">Glisse le doigt : ton poisson va de ce côté.<br><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>', { j: () => jouerN(n), v: vies, r: reglages }); }
+function vies() { finMission(false); const T = lireEtoiles(), max = prochain();
+  ecran_('<h2>Les douze vies</h2><div class="vies">' + VIES.map((v, i) => { const n = i * MISSIONS.length, fait = MISSIONS.filter((_, m) => T[n + m + 1]).length; return '<button data-a="v" data-v="' + i + '"' + (n + 1 > max ? ' disabled' : '') + '>' + esc(adulte(i).nom) + '<small>' + (fait === 6 ? 'devenu grand ★' : fait + ' / 6 missions') + '</small></button>'; }).join('') + '</div><button class="alt" data-a="t">Retour</button>', { v: b => missions(+b.dataset.v), t: titre }); }
+function missions(v) { const T = lireEtoiles(), max = prochain(), g = adulte(v);
+  ecran_('<h2>' + esc(g.nom) + '</h2><p class="small">' + esc(g.latin) + '</p><p>' + esc(petit(v).dit) + '</p><div class="etapes">' + MISSIONS.map((m, i) => { const n = v * 6 + i + 1, e = T[n] || 0; return '<button data-a="m" data-m="' + i + '"' + (n > max ? ' disabled' : '') + '>' + m.nom + '<b>' + '★'.repeat(e) + '☆'.repeat(3 - e) + '</b></button>'; }).join('') + '</div><button class="alt" data-a="t">Retour</button>', { m: b => lancer(v, +b.dataset.m), t: vies }); }
+function reglages() { const m = P ? P.mode() : 'trankil';
+  ecran_('<h2>Réglages</h2><div class="row"><button class="alt" data-a="mode">' + (m === 'probleme' ? 'Mode : Mi rode problèm' : 'Mode : Mi vé zoué trankil') + '</button><button class="alt" data-a="son">Son : ' + (son ? 'oui' : 'non') + '</button></div><button class="big" data-a="t">Retour</button>', { mode: () => { if (P) P.regler(m === 'probleme' ? 'trankil' : 'probleme'); reglages(); }, son: () => { SON.regler(!son); reglages(); }, t: titre }); }
+function menu() { const v = E.vie, m = E.etape; ecran_('<h2>Pause</h2><button class="big" data-a="c">Continuer</button><div class="row"><button class="alt" data-a="rec">Recommencer</button><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="s">Son : ' + (son ? 'oui' : 'non') + '</button></div>', { c: () => { fermerEcran(); E.eau = true; $('#haut').hidden = false; $('#elan').hidden = false; $('#jauge').hidden = false; }, rec: () => lancer(v, m), v: vies, s: () => { SON.regler(!son); menu(); } }); }
+
+/* ---------- les gestes ---------- */
+const zone = $('#scene'); let dep = null;
+function tenir(e) { const m = Math.min(innerWidth, innerHeight) * 0.42; E.tenu = { x: borne((e.clientX - innerWidth / 2) / m, -1, 1), y: borne((e.clientY - innerHeight / 2) / m, -1, 1) }; }
+zone.addEventListener('pointerdown', e => { if (!E.eau) return; dep = { id: e.pointerId }; try { zone.setPointerCapture(e.pointerId); } catch (x) {} tenir(e); });
+zone.addEventListener('pointermove', e => { if (dep && e.pointerId === dep.id) tenir(e); });
+const lacher = () => { dep = null; E.tenu = null; }; zone.addEventListener('pointerup', lacher); zone.addEventListener('pointercancel', lacher);
+const CLE = { ArrowLeft: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'h', KeyW: 'h', ArrowDown: 'b', KeyS: 'b' }; addEventListener('keydown', e => { if (!E.eau) return; if (CLE[e.code]) { E.touches[CLE[e.code]] = true; e.preventDefault(); } if (e.code === 'Space') { elan(); e.preventDefault(); } }); addEventListener('keyup', e => { if (CLE[e.code]) E.touches[CLE[e.code]] = false; }); addEventListener('blur', () => { E.touches = {}; lacher(); });
+function elan() { if (E.eau) { E.elan = 1.1; SON.nage(); joue('anneau', innerWidth / 2, innerHeight * 0.55, 0.35); } }
+$('#elan').addEventListener('click', elan); $('#bMenu').addEventListener('click', menu);
+/* ---------- le letchi précieux : toutes les 3 à 5 minutes de jeu ---------- */
+let precT = 0, precN = 180 + Math.random() * 120, precVie = 0;
+function precLoop(dt) { const b = $('#prec'); if (!E.eau) { b.hidden = true; return; } if (precVie > 0) { b.hidden = false; precVie -= dt; if (precVie <= 0) b.hidden = true; return; } precT += dt; if (precT >= precN) { precT = 0; precN = 180 + Math.random() * 120; precVie = 45; ev('trouve'); joue('etoiles', innerWidth * 0.85, innerHeight * 0.45, 0.4); dire('Un letchi précieux brille à droite. Touche-le !', 3); } }
+$('#prec').addEventListener('click', () => { precVie = 0; $('#prec').hidden = true; ev('pepite'); addLetchis(3); geste('richesse', 'Un letchi précieux ramassé'); celeb(); });
+
+/* ---------- la boucle ---------- */
+function dessiner(dt, aveugle) {
+  if (!L || !E.pret) return; E.t += dt; if (E.moi >= 0 && E.eau) conduire(dt); else if (E.moi >= 0) L.vie.piloter(E.moi, { cap: L.vie.cap[E.moi] + 0.03, pente: 0, allure: 0.15 });
+  const actif = E.eau || !$('#screen').hidden; if (actif) L.maj(dt); if (E.moi >= 0) poserCamera(false, dt || 0.0001);
+  if (E.jeu && E.eau) { if (E.jeu.maj(dt)) gagner(); }
+  const x = vise.x, z = vise.z, y = vise.y; if (Math.hypot(centre[0] - x, centre[1] - z) > 1.2 || Math.abs(prof - y) > 0.5) { centre = [x, z]; prof = y; if (R) R.cadrer([x, y, z], 5); else lampe.target.position.set(x, y, z); lumiere(); }
+  if (!aveugle) { L.preparer(); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); E.images++; }
+  respirer(dt); if (E.eau) placerBulles(E.jeu && E.jeu.cible); if (ditT > 0) { ditT -= dt; if (ditT <= 0) $('#dit').classList.remove('vu'); } precLoop(dt);
+}
+let der = 0; function boucle(t) { requestAnimationFrame(boucle); if (E.pause || document.hidden) { der = 0; return; } const brut = der ? t - der : 16; der = t; if (resPerf) try { resPerf.image(brut); } catch (e) {} dessiner(Math.min(0.05, brut / 1000), Q.get('aveugle') === '1'); }
+addEventListener('resize', taille);
+(async () => { try { initFx(); majLetchis(); await monter(); const z = ZONES.j; etre(petit(0).id, z[0], z[1]); lumiere(); titre(); if (!E.pause) requestAnimationFrame(boucle); await peupler(); } catch (e) { E.erreur = String(e && e.stack || e); console.error(e); $('#screen').innerHTML = '<div class="card"><p>La scène 3D ne peut pas s\'ouvrir sur cet appareil.</p></div>'; } window.PRET = true; })();
+/* les tests passent par ici */
+window.__g = { E, lancer, titre, vies, menu, gagner, question, niveaux: NIV, lagon: () => L, erreur: () => E.erreur, moi: () => E.moi >= 0 ? mpos() : null, ecranVisible: () => !$('#screen').hidden, cible: () => E.jeu && E.jeu.cible, avancerSans: n => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(0.1, true); } }, avancer: (n, dt) => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(dt || 0.05, true); } cam.updateMatrixWorld(); dessiner(0.016); }, tenir: (x, y) => { E.tenu = x == null ? null : { x, y }; },
+  /* le joueur automatique : il se dirige vers le but et lâche quand il y est */
+  robot() { const j = E.jeu; if (!j || !j.cible) { E.tenu = null; return; } const m = mpos(), c = L.vie.cap[E.moi]; let t = j.cible; if (j.pousser) { const [p, b] = j.pousser(), g = Math.hypot(b[0] - p[0], b[2] - p[2]) || 1; t = distH(m, b) > distH(p, b) + 0.05 ? p : [p[0] - (b[0] - p[0]) / g * 0.35, p[1], p[2] - (b[2] - p[2]) / g * 0.35]; } const u = Math.atan2(t[0] - m[0], t[2] - m[2]), e = Math.atan2(Math.sin(u - c), Math.cos(u - c)), d = Math.hypot(t[0] - m[0], t[2] - m[2]); E.tenu = d < (j.pousser ? 0.05 : 0.7) ? null : { x: borne(-e * 1.4, -1, 1), y: borne(-(t[1] - m[1]) * 1.2, -1, 1) }; } };

@@ -1,0 +1,64 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,"><title>Grandir dans le lagon · Kwélafé</title>
+<style>
+:root{--jaune:#ffd166;--nuit:#04213a;--verre:rgba(4,30,50,.82);--trait:rgba(160,220,235,.28);--texte:#f1fafc;--doux:#b9d8e2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--texte);font:15px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);border:1px solid var(--trait);border-radius:15px;min-height:46px;padding:9px 14px}button:active{transform:scale(.97)}
+#scene{position:fixed;inset:0;touch-action:none;background:linear-gradient(#0e5f86,#06283d)}#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#voile{position:absolute;inset:0;background:#dff8ff;opacity:0;pointer-events:none;transition:opacity .5s}#voile.vu{opacity:1}
+#haut{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:stretch;pointer-events:none}#haut>*{pointer-events:auto}
+#bMenu{width:48px;flex:0 0 48px;padding:0;font-size:21px}
+#mission{flex:1;min-width:0;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:4px 12px;pointer-events:none}#mission b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mission span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.25;color:var(--jaune)}
+#letchis{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:0 10px;font-weight:800;pointer-events:none}#letchis img{width:22px;height:22px;object-fit:contain}
+#dit{position:fixed;z-index:5;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 68px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));padding:8px 15px;border-radius:15px;background:var(--verre);border:1px solid var(--trait);text-align:center;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}#dit.vu{opacity:1}
+#elan{position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:80px;height:80px;border-radius:50%;padding:0;font-weight:800}
+#jauge{position:fixed;z-index:5;left:max(16px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:min(280px,calc(100vw - 150px));height:16px;border-radius:9px;background:rgba(0,0,0,.45);box-shadow:0 0 0 2px var(--trait);overflow:hidden;pointer-events:none}#jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fd6a8,var(--jaune));transition:width .2s}
+#bulles{position:fixed;inset:0;z-index:3;pointer-events:none}
+.bulle{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;width:120px;margin:-24px 0 0 -60px}.bulle i{width:48px;height:48px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 14px var(--c),inset 0 0 14px var(--c)}.bulle span{font-size:12.5px;font-weight:800;background:var(--verre);border-radius:9px;padding:2px 8px;white-space:nowrap}
+#fleche{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px}#fleche::before{content:"";position:absolute;left:10px;top:7px;border-left:26px solid var(--jaune);border-top:15px solid transparent;border-bottom:15px solid transparent;filter:drop-shadow(0 0 6px #000)}
+#prec{position:fixed;z-index:7;right:max(14px,env(safe-area-inset-right));top:45%;width:60px;height:60px;border-radius:50%;padding:0;animation:pulse .8s infinite alternate}#prec img{width:38px;height:38px;object-fit:contain}
+@keyframes pulse{to{box-shadow:0 0 0 3px var(--jaune),0 0 28px 10px rgba(255,209,102,.8)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+#screen{position:fixed;inset:0;z-index:20;display:flex;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(3,30,50,.45)}
+.card{margin:auto;width:min(640px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;text-align:center;background:linear-gradient(160deg,rgba(7,58,86,.95),rgba(4,28,47,.97));border:1px solid var(--trait);border-radius:24px;padding:16px 18px}
+.card h1{margin:4px 0;font-size:clamp(26px,6vw,40px);line-height:1.08}.card h2{margin:2px 0 6px;font-size:clamp(20px,4.6vw,26px)}.card p{margin:6px 0 10px}.small{font-size:13px;color:var(--doux)}
+.big,.alt{display:block;width:100%;margin:8px 0 0;font-weight:800;min-height:52px}.big{background:var(--jaune);color:#2a2300;font-size:19px;border-color:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.vies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.vies button{line-height:1.2;min-height:60px}.vies small{display:block;color:var(--doux);font-size:12px}
+.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.etapes button{font-size:13px;line-height:1.15;min-height:58px;padding:6px}.etapes b{display:block;color:var(--jaune);letter-spacing:2px}
+button:disabled{opacity:.4}#expl:empty{display:none}.stars{font-size:36px;color:var(--jaune);letter-spacing:6px}a{color:var(--jaune)}
+@media (max-height:460px){.reps{display:flex;gap:8px}.reps>button{flex:1;font-size:14px;line-height:1.2;padding:6px}.card{padding:10px 14px}.card h1{font-size:24px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}#mission b{font-size:13px}#elan{width:70px;height:70px}}
+</style></head><body>
+<div id="scene"><canvas id="c3" aria-label="Le lagon en 3D"></canvas><div id="voile"></div></div>
+<div id="bulles"><div id="fleche" hidden></div></div>
+<header id="haut" hidden><button type="button" id="bMenu" aria-label="Menu">☰</button><div id="mission"><b id="tT">Grandir dans le lagon</b><span id="tS" aria-live="polite"></span></div><div id="letchis" aria-label="Letchis"><img src="img/letchi-precieux.webp" alt=""><span id="nLetchis">0</span></div></header>
+<div id="dit" aria-live="polite"></div>
+<div id="jauge" hidden><i></i></div>
+<button type="button" id="elan" hidden>Élan</button>
+<button type="button" id="prec" hidden aria-label="Letchi précieux"><img src="img/letchi-precieux.webp" alt=""></button>
+<div id="screen"><div class="card"><p>Le lagon se remplit…</p></div></div>
+<div id="fx"></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="../commun/letchis-pont-studio.js" data-jeu="grandir-dans-le-lagon"></script>
+<script src="kwelafe-fx-sonotheque.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
+<script src="kwelafe-fx-competences.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-textures.js"></script>
+<script src="kwelafe-fx-boucles.js"></script>
+<script src="kwelafe-fx-progression.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-eau-vive.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-lagon.js"></script>
+<script src="./voisins/lagon-labo/poissons.js"></script>
+<script src="./voisins/lagon-labo/formes.js"></script>
+<script type="module" src="jeu.js"></script>
+</body></html>
