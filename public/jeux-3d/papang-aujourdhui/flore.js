@@ -1,12 +1,12 @@
 // La flore du labo des plantes, plantée dans la ville : quarante plantes de KwFX_PLANTES et KwFX_FLEURS, cuites par outils/papang-aujourdhui/flore/.
 // De près, la plante en feuilles ; plus loin, ses photos prises sous huit côtés et deux hauteurs. La place des arbres est relevée, l'espèce est supposée.
 import * as T from 'three';
-const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
-export async function creerFlore({cache=null,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
-  const [J,G,DA,DJ]=await Promise.all([fetch(base+'flore.json').then(r=>r.json()),paquet(base+'flore.png'),paquet(base+'arbres.png'),paquet(base+'jardins.png')]);
+const IMAGES=new Map(),clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
+export async function creerFlore({cache=null,sc,base,semis=base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
+  const [J,G,DA,DJ]=await Promise.all([fetch(base+'flore.json').then(r=>r.json()),paquet(base+'flore.png'),paquet(semis+'arbres.png'),paquet(semis+'jardins.png')]);
   const ID=Object.keys(J.plantes),PL=ID.map(i=>({id:i,...J.plantes[i]})),NE=PL.length,[LW,LH]=J.loin;
   const PIED=PL.map(p=>p.id==='manguier'?.41:0);   // le manguier cuit commence 39 cm au-dessus de son pied : on le redescend
-  const image=async(u,k)=>{const b=await(await fetch(u)).blob();let im;try{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'};im=await createImageBitmap(b,k<1?{...o,resizeWidth:Math.round(LW*k),resizeHeight:Math.round(LH*k),resizeQuality:'medium'}:o)}catch(e){im=await createImageBitmap(b)}const t=new T.Texture(im);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=Math.min(4,aniso);t.needsUpdate=true;return t};
+  const image=(u,k)=>IMAGES.get(u)||IMAGES.set(u,lire_(u,k)).get(u),lire_=async(u,k)=>{const b=await(await fetch(u)).blob();let im;try{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'};im=await createImageBitmap(b,k<1?{...o,resizeWidth:Math.round(LW*k),resizeHeight:Math.round(LH*k),resizeQuality:'medium'}:o)}catch(e){im=await createImageBitmap(b)}const t=new T.Texture(im);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=Math.min(4,aniso);t.needsUpdate=true;return t};
   const [tF,tL]=await Promise.all([image(base+'flore-feuilles.webp',1),image(base+'flore-loin.webp',petit?.75:1)]);
   const uR={value:petit?.028:.034},VENT='float vk=uT*1.25+kb.x*620.+kb.z*480.;float vr=sin(vk)+.45*sin(vk*2.3+1.7);';
   // ---------- de près : les vraies feuilles
