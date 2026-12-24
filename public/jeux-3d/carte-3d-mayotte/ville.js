@@ -172,7 +172,7 @@ export async function creerVille({ren,sc,UC,sol:sol0,petit,tablette,base='ville/
       const T_=alt<.006?ESP.cote:lu===7||ville?(h<5?ESP.basse:h<9?ESP.kour:ESP.haute):lu===1?ESP.foret:ESP.bois,e=E(tire(T_,r)),p=FL.PL[e],ky=clamp(h/p.h,.45,h>11?2.6:1.9),kx=FL.palm(e)?Math.min(ky,1.4):clamp(ky*(.80+.35*r2),.5,2.1);L.push({x,z,e,ky,kx,t:.68+.26*r2})}
     return d.arbL=L}
   // la mangrove : de vrais palétuviers sur les mailles relevées
-  const MG=await creerMangrove({T,sc,ren,gl:new GLTFLoader(),air,U,sol,petit});
+  const MG=await creerMangrove({T,sc,ren,gl:new GLTFLoader(),air,U,sol,petit,bru,lu:(x,z)=>luEn(x,z)});
   const luEn=(x,z)=>{const d=dalleEn(x,z),c=d&&d.car;if(!c)return 0;const a=Math.floor((x-c.x)/.01),b=Math.floor((z-c.z)/.01);return a<0||b<0||a>499||b>499?0:c.D.getUint8(c.arb+500000+b*500+a)};
   function mangrove(d){const c=d.car,a0=(d.q%10)*50,b0=(d.q/10|0)*50;let la=false;for(let b=0;b<50&&!la;b++)for(let a=0;a<50;a++)if(c.D.getUint8(c.arb+500000+(b0+b)*500+a0+a)===6){la=true;break}
     return la?MG.lot(semer({x0:d.x,z0:d.z,cle:d.k,lu:luEn,alt:sol,haut:(a,b)=>c.D.getUint8(c.arb+(b0+b)*500+a0+a),libre:(x,z)=>!(toitEn(x,z)>0)&&!surRue(d,x,z)&&!MO.emprise(x,z)}),d.x,d.z):null}
