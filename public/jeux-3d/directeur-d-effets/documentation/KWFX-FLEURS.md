@@ -149,6 +149,16 @@ Bois maigre (*Nuxia verticillata*), bois de bombarde ou bois de tambour (*Tambou
 - Les plantes des lots 1 à 8 sont calculées exactement comme avant (684 plans comparés, aucune différence).
 - Contacts : avant le démêlage, 14 029 feuilles sur 62 592 touchaient autre chose (22 %) ; après, 130 (0,2 %). Quatre âges, graine 1.
 
+## Lot 12 : six arbres et arbustes de la forêt (24 décembre 2026)
+
+Corce blanc, bois de nèfles, bois de senteur bleu, tan Georges, bois de violon, bois d'éponge. Organes `modeles/fleurs-pei-12.glb` (`outils/fleurs-blender/organes12.py`, `.blend` gardé), chargés seulement pour ce lot. Le moteur ne change pas.
+
+- Dimensions : Conservatoire botanique national de Mascarin (2023) et Randopitons ; la forme vient de photos regardées (iNaturalist, Randopitons), jamais copiées.
+- Aucun mois de floraison n'est prouvé : les six s'affichent « à confirmer ».
+- Les sources se contredisent sur la couleur de la fleur et du fruit du bois de nèfles et sur le niveau de menace du bois d'éponge : écrit dans les fiches.
+- Les feuilles de jeunesse du bois de senteur bleu sont très différentes, leur forme n'a pas été trouvée : elles ne sont pas montrées.
+- Bois de senteur bleu protégé, bois d'éponge très rare : aucun lieu. Bois de violon médicinal : aucune préparation, renvoi au tisaneur, au pharmacien ou au médecin.
+
 ## Usage dans un jeu three.js (WebGLRenderer)
 
 ```js
@@ -216,12 +226,12 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
 - Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près). Au lot 6, la fougère mariée approche 290 000 triangles, les autres restent sous 75 000. Au lot 9, le bois maigre approche 300 000 en entier et 470 000 de près.
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante-douze plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante-dix-huit plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Les lots 1 à 11 sont faits. Il reste sur la page beaucoup d'arbres de la forêt de bois de couleurs (bois de rongue, bois de nèfles, bois de balai, bois de senteur bleu, bois noir des Hauts, corce blanc, petit et grand natte, bois de merle, figuiers, bois de poivre, bois de fer, tan Georges, bois de pintade, bois de source, bois d'éponge, bois de perroquet, patte poule, bois de violon, peau gris...), d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*) et d'autres fougères. Avant de commencer : regarder les branches et les demandes ouvertes (le lot 8 a été fait deux fois le même soir), puis vérifier qu'une plante n'existe pas déjà dans `KwFX_PLANTES`, le potager ou les labos Reverdir, Sous-bois, Envahissantes et Voyages. Écartés : bois de quivi (sources confuses), mahot rempart (règle « pas d'hibiscus »).
+Les lots 1 à 12 sont faits. Il reste sur la page beaucoup d'arbres de la forêt de bois de couleurs (bois de rongue, bois de balai, bois noir des Hauts, petit et grand natte, bois de merle, figuiers, bois de poivre, bois de fer, bois de pintade, bois de source, bois de perroquet, patte poule, peau gris...), d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*) et d'autres fougères. Avant de commencer : regarder les branches et les demandes ouvertes (le lot 8 a été fait deux fois le même soir), puis vérifier qu'une plante n'existe pas déjà dans `KwFX_PLANTES`, le potager ou les labos Reverdir, Sous-bois, Envahissantes et Voyages. Écartés : bois de quivi (sources confuses), mahot rempart (règle « pas d'hibiscus »).
 
 ## Version 1.7 : contacts (23 décembre 2026)
 
@@ -246,4 +256,4 @@ Mesure (`node tests/contacts-fleurs.cjs - avant`, puis `apres`) : cinquante plan
 
 - `node --test tests/kwfx-fleurs.test.cjs` : 49 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
 - `node tests/contacts-fleurs.cjs [plantes|-] [avant|apres]` : ce qui se traverse, mesuré sur les vrais organes.
-- `node tests/plante3d-fleurs-browser.cjs` : les soixante-douze plantes (`--lot 11` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node tests/plante3d-fleurs-browser.cjs` : les soixante-dix-huit plantes (`--lot 12` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
