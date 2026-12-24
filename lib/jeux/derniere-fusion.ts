@@ -40,7 +40,7 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "apiculteur-pei": { date: "2026-12-14T02:02:00+01:00", pr: null },
   "potager-pei": { date: "2026-12-14T02:01:00+01:00", pr: null },
   "3d:volcan-alerte": { date: "2026-12-14T02:00:00+01:00", pr: null },
-  "3d:labos-pei": { date: "2026-12-13T01:49:00+01:00", pr: null },
+  "3d:labos-pei": { date: "2026-12-24T16:54:00+01:00", pr: null },
   "3d:pourquoi-enfants": { date: "2026-12-11T02:03:00+01:00", pr: null },
   "3d:defrichage-pei": { date: "2026-12-10T13:05:00+01:00", pr: null },
   "3d:ti-zan-pei": { date: "2026-12-07T10:59:00+01:00", pr: null },
