@@ -77,7 +77,7 @@ export async function creerRue({sc,air,sol,petit,bru,aniso,DAL,cle,toitEn,batEn,
       if(b.k===12&&se%6===0){const e=b.a[0],cx=(b.bb[0]+b.bb[2])/2,cz=(b.bb[1]+b.bb[3])/2;for(let i=0;i<e.length;i+=2){const l=Math.hypot(cx-e[i],cz-e[i+1])||1;met('fers',d.x+(e[i]+(cx-e[i])/l*.45)/1000,(b.y+b.h)/1000,d.z+(e[i+1]+(cz-e[i+1])/l*.45)/1000,i)}}}
     if(d.cli)for(let q=0;q<d.cli.length;q+=4)met('clim',d.cli[q],d.cli[q+1],d.cli[q+2],d.cli[q+3]);
     // garde-corps le long des trottoirs des grandes rues, près des carrefours
-    for(const r of d.ru){if(!pave(r)||r.im>3||r.w<.006||r.L<.03||hash(r.X[0]*91,r.Z[0]*37)>.62)continue;const pts=q=>{let i=1;while(i<r.S.length-1&&r.S[i]<q)i++;const f=(q-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),dx=r.X[i]-r.X[i-1],dz=r.Z[i]-r.Z[i-1],l=Math.hypot(dx,dz)||1;return[r.X[i-1]+dx*f,r.Z[i-1]+dz*f,-dz/l,dx/l]};
+    for(const r of d.ru){if(r.haut||!pave(r)||r.im>3||r.w<.006||r.L<.03||hash(r.X[0]*91,r.Z[0]*37)>.62)continue;const pts=q=>{let i=1;while(i<r.S.length-1&&r.S[i]<q)i++;const f=(q-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),dx=r.X[i]-r.X[i-1],dz=r.Z[i]-r.Z[i-1],l=Math.hypot(dx,dz)||1;return[r.X[i-1]+dx*f,r.Z[i-1]+dz*f,-dz/l,dx/l]};
       for(const bout of[0,1]){if(!(r.f>>(3+bout)&1))continue;for(let q=0;q<6;q++){const a=.0098+q*.002;if(a>r.L-.012)break;const[x,z,nx,nz]=pts(bout?r.L-a:a);for(const c of[-1,1]){const o=r.w/2+.00027,X=x+nx*o*c,Z=z+nz*o*c;if(surChaussee(X,Z,r,.0002)||toitEn(X,Z)>0)continue;met('garde-corps',X,sol(X,Z)+HAUT,Z,Math.atan2(nx*c,nz*c));d.obs.push([X-nz*.001,Z+nx*.001,X+nz*.001,Z-nx*.001,.00004])}}}}
     cloturer(d,met);
     for(const n in O)O[n]=new Float32Array(O[n]);return O}
@@ -119,7 +119,7 @@ export async function creerRue({sc,air,sol,petit,bru,aniso,DAL,cle,toitEn,batEn,
      diffuseColor.rgb=c;}`});mTr.userData.u=uM;
   function trottoirs(d){ranger(d.x+.25,d.z+.25);const P=[],N=[],R=[],I=[],ox=d.x,oz=d.z;let n=0;const w=TR/1000,vu=(x,z)=>!surRail(x,z)&&!surChaussee(x,z,null,-.00005)&&toitEn(x,z)<0&&!MO.emprise(x,z);
     const v=(x,y,z,nx,ny,nz,a,b,k,g)=>{P.push(x-ox,y,z-oz);N.push(nx*127,ny*127,nz*127);R.push(a,b,k,g);return n++},quad=(a,b,c,e)=>I.push(a,b,c,b,e,c);
-    for(const r of d.ru){if(!pave(r))continue;const g=hash(r.X[0]*53,r.Z[0]*29);
+    for(const r of d.ru){if(r.haut||!pave(r))continue;const g=hash(r.X[0]*53,r.Z[0]*29);
       // points tous les 2 m, resserrés près des bouts
       const S=[];for(let q=0;q<r.L;q+=(q<.012||q>r.L-.014)?.0006:.0025)S.push(q);S.push(r.L);for(const q of r.S)S.push(q);S.sort((a,b)=>a-b);const C=[];let i=1;for(let q=0;q<S.length;q++){if(q&&S[q]-S[q-1]<.0002)continue;while(i<r.S.length-1&&r.S[i]<S[q])i++;const f=clamp((S[q]-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),0,1);C.push([r.X[i-1]+(r.X[i]-r.X[i-1])*f,r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f,S[q]])}
       for(let q=0;q<C.length;q++){const a=C[Math.max(0,q-1)],b=C[Math.min(C.length-1,q+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;C[q].push(-(b[1]-a[1])/l,(b[0]-a[0])/l)}
