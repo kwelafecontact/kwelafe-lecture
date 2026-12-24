@@ -208,3 +208,19 @@ Le Bestiaire ayant maintenant sa propre page, le labo tient entier dans l'artefa
 - Bakker, Nyborg, Pacejka, « Tyre modelling for use in vehicle dynamics studies », SAE 870421, 1987 (forme de la courbe du pneu).
 - Alexander, « Estimates of speeds of dinosaurs », Nature 261, 1976 (longueur de la foulée selon la vitesse et la hauteur de hanche).
 - Plantes de la route d'essai : labo Plante 3D de Kwélafé (`outils/papang-aujourdhui/flore/`).
+
+
+## Lot 5 (24 décembre 2026) : six engins de plus (KwFX_VEHICULES 1.5, KwFX_CONDUITE 1.3, KwFX_OCCUPANTS 1.2)
+
+Demande de KWélafé : les six idées encore en attente. Modèles faits dans Blender par `outils/vehicules-blender/pionniers.py` (`blend/pionniers.blend`, `portage.blend`, `air.blend`, `cable.blend`), rangés dans `modeles/{pionniers,portage,air,cable}.glb`. Noms inventés (créole à faire relire), aucune marque, aucun logo, aucune photo copiée.
+
+| Engin | Nom | Ce qu'il fait dans « Conduire » | Ce qui est sourcé | Ce qui est repère |
+|---|---|---|---|---|
+| Autocar des années 1910 | Prémié kar | roule à 30 km/h au plus | première automobile et ligne Le Port – Saint-Pierre en 1912 (historique Car Jaune, Région Réunion) | formes d'un autocar torpédo de l'époque, cotes, conduite à droite ; aucune photo du car de 1912 trouvée |
+| Chaise à porteurs de Cilaos | Sèz portèr | deux porteurs marchent, 4 km/h | chaise restaurée à l'office du tourisme de Cilaos, tamarin et goni ; usage jusqu'aux années 1960 ; relais (detakcilaos.wordpress.com) | cotes ; deux porteurs montrés alors qu'ils se relayaient à une douzaine |
+| Fauteuil de sentier à une roue | Fotèy ronn | deux accompagnateurs, 4 km/h | 2,40 × 0,64 × 1,40 m, roue de 20 pouces, frein à disque (documentation wal.autonomia.org) | couleurs, dessin du cadre |
+| Hélicoptère de montagne | Timize | monte, avance, pivote, se pose | classe AS350 : rotor 10,69 m, fuselage 10,93 m, hauteur 3,14 m ; ravitaillement de Mafate | livrée inventée ; vol simplifié, ce n'est pas un simulateur ; pas d'élingue |
+| Cabine de téléphérique | Niaz | suit une boucle de câble avec pylônes, 5 m/s | téléphérique de Saint-Denis : cabines de 10 places, 5 m/s (POMA) | forme, ligne imaginée dans le labo |
+| Triporteur de sorbets | Sorbé koko | roule à la pédale, cloche | aucune source réunionnaise trouvée | tout : forme, cotes, sorbetière de bois à glace et sel |
+
+Règles de ces engins : un passager d'hélicoptère ne descend qu'une fois posé, de cabine qu'à la gare ; un porteur est une personne du labo qui marche au pas de l'engin. Ils sont marqués `atelier: 1` et **ne roulent pas dans Papang, l'île d'aujourd'hui** (`ranger_vehicules.cjs` écarte leurs modèles). Sons `sons/helico.mp3` et `sons/cloche.mp3` repris de la sonothèque du Directeur, non écoutés. Pas fait : élingue de l'hélicoptère, jambes qui pédalent sur le triporteur, vraie ligne de téléphérique, comparaison aux dessins déposés avant une vente. Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.

@@ -213,3 +213,46 @@ Tests : `tests/kwfx-voirie.test.cjs` (33), `tests/voirie-labo-browser.cjs` (quat
 - Ne pas lisser le dessus d'un mur : un filtre a transformé une arche, des paliers et des piliers en une colline de pierre. Tracer d'abord le profil des points, puis regarder une photo.
 - Au pied d'un mur, un point de trottoir prend l'altitude du trottoir, pas celle de la paroi ; contrôler l'altitude la plus basse et la plus haute de la zone, un seul point à zéro fausse tout le reste.
 - Une ligne de 4 à 5 points par poteau suffit à trouver le pas d'un mur : chercher les surhauteurs de 15 à 35 cm.
+
+## Étape 4, lot 1 : le viaduc des Trois-Bassins (24 décembre 2026)
+
+Page `jeux/voirie-labo/viaduc.html`, module `KwFX_VOIRIE` 1.8 (`lireViaduc`, `creerViaduc`). Des quatre grands ouvrages de la route des Tamarins, celui-ci a été choisi parce que le laser y voit le tablier, les deux mâts, les câbles un par un et le haut des deux grandes piles.
+
+| Contrôle | Résultat |
+|---|---|
+| Altitude de la chaussée, 22 048 points mis à part | médiane 2,7 cm, 95 % sous 8,3 cm (seuils : 10 et 20 cm) |
+| Câbles, 2 283 points mis à part | médiane 3,7 cm, 95 % sous 12,4 cm |
+| Largeur du tablier | 22,23 m mesurés, 22 m publiés |
+| Pente en long | 3,00 % mesurés, 3 % publiés |
+| Entre les piles P1 et P2 | 104,41 m mesurés, 104,4 m publiés |
+
+Mesuré : 34 câbles (7 par côté et par nappe, deux nappes sur P1 ; 3 par côté, une nappe sur P2), ancrés tous les 10,8 m ; mâts à 19,9 et 10,1 m au-dessus de la chaussée (publié : 18 et 9 m, la mesure est gardée) ; piles P1 (7,9 × 6,8 m) et P2 (8,4 × 6,2 m, en long à 1 m près) ; six lignes peintes, pointillé de 3 m tous les 13 m.
+
+Lu dans l'article AFGC / IABSE 2008 (Charlon, Bonnefous, Frappart), parce que le ciel ne le voit pas : caisson de 4 m (7, 5,8 et 5,2 m sur les piles), bracons, hauteur des piles (48, 37, 8 m), portées, contrepoids. Déduit (niveau C, masquable) : espacement des bracons (3,60 m), forme des garde-corps BN4, corniches, gaines d'ancrage, culées.
+
+Photos de rue : celles trouvées autour du viaduc sont toutes en CC BY-SA, aucune n'est utilisée. La forme n'a donc pas été comparée à des photos prises au sol.
+
+Pour refaire : `VOIRIE_DONNEES=<dossier> python3 -I outils/kwfx-voirie/viaduc_releve.py` puis `python3 outils/voirie-blender/viaduc.py`. Tests : `tests/kwfx-voirie-viaduc.test.cjs`, `tests/voirie-viaduc-browser.cjs`.
+
+Limites : végétation d'après les points du laser (place vraie, forme et espèces non relevées) ; photo aérienne effacée sous le pont, avec les ombres d'un autre moment de la journée ; parois raides étirées ; panneaux non relevés ; sens de circulation déduit de la conduite à droite ; fluidité non mesurée sur iPhone et iPad. La zone ne part pas dans l'artefact du Directeur.
+
+Suite : le tunnel de la route de Cilaos.
+
+## Étape 4, lot 2 : le tunnel de Peter Both, route de Cilaos (24 décembre 2026)
+`KwFX_VOIRIE` 1.9 (`lireTunnel`, `creerTunnel`), page `jeux/voirie-labo/tunnel.html` (bouton dans « Choisir une zone »), relevé `outils/kwfx-voirie/tunnel_releve.py`, modèle `outils/voirie-blender/tunnel.py` (`tunnel.blend` gardé). La zone ne part pas dans l'artefact du Directeur.
+
+| Donnée | Source | Valeur | Confiance |
+|---|---|---|---|
+| Nom et axe | IGN BD TOPO | « Tunnel de Peter Both », 175,4 m | A |
+| Route à l'air libre | LiDAR HD | médiane 3,2 cm, 95 % sous 9,7 cm (1 934 points à part ; seuils 10 et 20 cm) | A |
+| Pente | altitudes mesurées aux deux bouches | 3,87 % vers Cilaos | B |
+| Gabarit | photos 360° IGN, panneau « 3 m », largeur BD TOPO (3,5 m) | 3,7 × 4,2 m, ± 0,3 m | B (forme) |
+| Béton et roche | photos prises toutes les 2 s | 12 m bétonnés à l'ouest, 22 m à l'est, ± 5 m | B / C |
+| Portails, panneaux | photos 13, 14, 50 | contour ± 0,5 m | B |
+| Lampes, coffrets, câble, relief de la roche, massif des bouches | | déduits | C |
+
+Ce qui n'est pas tenu ou pas fait : rien sous la roche n'est contrôlable au laser ; le calage complet des caméras sur l'orthophoto a échoué (abandonné), l'échelle du gabarit est donc croisée et non mesurée ; hors des bouches le relief est grossier dans la gorge (falaises vues de dessus) et les versants à l'ombre de la photo aérienne restent ternes ; panneaux et feux côté Saint-Louis non relevés ; non testé sur iPhone/iPad. Le tunnel de Gueule Rouge (122 m) n'est pas fait.
+
+À savoir : sur les images 360° de cette série, l'avant de la voiture est à 90° du centre de l'image (`view:azimuth` est le cap du centre).
+
+Tests : `tests/kwfx-voirie-tunnel.test.cjs`, `tests/voirie-tunnel-browser.cjs`.

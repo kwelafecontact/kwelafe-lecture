@@ -112,11 +112,13 @@ Environ 150 espèces de coraux durs sont recensées dans l'île (Faure 1982 ; Bi
 | Corrigé | Les lames de rose s'appellent *Montipora aequituberculata* et se font rares ; elles tenaient la place de *Montipora circumvallata* |
 | Modelé mais jamais posé, corrigé | *Fungia fungites* |
 | Ajouté | *Montipora circumvallata*, *Pavona divaricata*, *Pavona decussata*, *Pavona varians*, *Acropora tenuis*, *Acropora abrotanoides*, *Porites nigrescens*, *Psammocora contigua*, *Leptoria phrygia*, *Goniastrea retiformis*, *Cyphastrea*, *Millepora exaesa*, *Sinularia* (corail mou) |
-| Relevés sur le platier, pas modelés | *Acropora austera*, *cytherea*, *robusta*, *gemmifera*, *hemprichii*, *Pavona frondifera*, *cactus*, *venosa*, *Goniastrea pectinata*, *Montipora edwardsi*, *Millepora tenera*, *Favia* (*Dipsastraea*) : formes proches de celles qui sont là |
+| Ajouté le 24 décembre | *Acropora austera*, *cytherea*, *robusta*, *gemmifera*, *hemprichii*, *Pavona frondifera*, *cactus*, *venosa*, *Goniastrea pectinata*, *Montipora edwardsi*, *Millepora tenera*, *Dipsastraea* (ancien *Favia*) |
 | Dans l'île, place dans le lagon non trouvée | *Goniopora*, *Astreopora*, *Hydnophora*, *Echinopora*, *Turbinaria*, *Lobophyllia*, *Tubastraea*, *Sarcophyton*, *Lobophytum*, gorgones, corail noir |
 | Disparu du platier de La Saline en 2009 | *Stylophora* : pas ajouté, exprès |
 
 Parts de chacun : au plus près des relevés (*Montipora circumvallata* 58 % et *Porites rus* 19 % du corail vivant à Planch'Alizés, *Acropora muricata* 52 % au Toboggan, 1993-2002), sans les reproduire. Repères : tailles, couleurs. *Pavona divaricata*, *Montipora circumvallata* et *Goniastrea retiformis* sont modelés d'après une seule photo libre, prise ailleurs. Liste rouge (UICN France, 2020) : *Acropora abrotanoides* et *hyacinthus* en danger ; *A. muricata*, *A. tenuis* et *Pavona decussata* quasi menacés.
+
+Les douze du 24 décembre viennent des mêmes relevés du platier. Formes et couleurs sont des repères, à faire relire par la Réserve marine. Photos libres regardées pour onze d'entre eux (beaucoup prises hors de l'île). Pour *Montipora edwardsi* aucune photo n'a été trouvée : forme d'après une description écrite (colonnettes basses, serrées et soudées). *Dipsastraea* est montré au genre, sans espèce. Leur Liste rouge n'a pas été relue : la fiche n'en affiche pas.
 
 Après `coraux.py`, `lointain.cjs` et `ranger.cjs` réécrivent aussi les autres modèles : remettre ceux qu'on n'a pas refaits (`git checkout`).
 
