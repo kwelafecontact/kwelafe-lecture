@@ -149,7 +149,7 @@ export class Monde {
   chargerCultures() {
     this.champ = new Champ(this.scene);
     const vrai = actif && window.KwFX_RESERVE && window.KwReserveCatalogue, R = vrai && KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' });
-    this.arbresPrets = !vrai ? this.etal(null) : Promise.all([this.flore.vraisArbres(R).then(() => true, e => { console.warn('Arbres allégés (repli) : ' + (e && e.message)); return false; }), this.etal(R)]);
+    this.arbresPrets = Promise.all([this.flore.vraisArbres(R || null), this.etal(R || null), this.oiseau(R || null)]);
     return this.champ.charger().catch(e => console.warn('Cultures dessinées (repli) : ' + (e && e.message))).then(() => { this.champLu = true; if (this.champ.pret) { this._ic = {}; this._bc = {}; } this.parcelles.forEach((o, i) => { if (o.culture) this.poserCulture(i, o.culture, o.stade); }); return this.champ.pret; });
   }
   /** Les fruits de l'étal du marché : ceux de la réserve commune, en tas ; des boules si elle manque. */
@@ -282,8 +282,13 @@ export class Monde {
 
   // ---------------------------------------------------------------- paille-en-queue, assistant
   construirePaille() {
-    this.paille = new THREE.Mesh(modelePaille(), this.mat); this.paille.scale.setScalar(1.6); this.paille.castShadow = true; this.paille.visible = false; this.scene.add(this.paille);
+    this.paille = new THREE.Group(); this.paille.visible = false; this.scene.add(this.paille);
     this.paille.userData = { phase: 0, cible: null, attente: 0, a: 0 };
+  }
+  /** Papang : le paille-en-queue du Bestiaire, pris dans la réserve commune ; l'ancien dessin s'il manque. */
+  async oiseau(R) {
+    try { if (!R) throw new Error('réserve absente'); const S = this.vol = await R.animal('paille-en-queue', { rythme: 0.8 }); S.objet.scale.setScalar(2.3); this.paille.add(S.objet); return true; }          // montré plus grand que nature : on le suit des yeux au-dessus des parcelles
+    catch (e) { const m = new THREE.Mesh(modelePaille(), this.mat); m.scale.setScalar(1.6); m.castShadow = true; this.paille.add(m); return false; }
   }
 
   // ---------------------------------------------------------------- météo et particules
@@ -360,6 +365,7 @@ export class Monde {
     this.t += dt; const t = this.t;
     if (this.flore.reserve) this.flore.reserve.vent(t * (0.5 + this.vent));
     if (this.champ && this.champ.pret) this.champ.maj(dt, t, this.az, this.el, this.vent);
+    if (this.flore.photos) this.flore.photos.maj(dt, t, this.az, this.el, this.vent);
     // parcelles : léger balancement, pop à la pousse
     for (const o of this.parcelles) if (o.plante.visible) {
       const m = o.plante; let pop = m.userData.pop || 0;
@@ -388,7 +394,11 @@ export class Monde {
         if (d > 0.4) { const v = Math.min(d, 5.5 * dt); p.position.x += dx / d * v; p.position.z += dz / d * v; p.position.y += (2.1 - p.position.y) * dt * 3; p.rotation.y = Math.atan2(dx, dz); }
         else { p.position.y += (1.2 - p.position.y) * dt * 4; u.attente -= dt; if (u.attente <= 0) { const f = u.fini; u.cible = null; if (f) f(); } }
       } else { const r = 7; const nx = Math.cos(u.a) * r + 0.5, nz = Math.sin(u.a) * r * 0.7 + 0.5; p.rotation.y = Math.atan2(nx - p.position.x, nz - p.position.z); p.position.x += (nx - p.position.x) * Math.min(1, dt * 1.5); p.position.z += (nz - p.position.z) * Math.min(1, dt * 1.5); p.position.y += (5 + Math.sin(t) * 0.5 - p.position.y) * dt * 2; }
-      p.rotation.z = Math.sin(t * 6) * 0.1;
+      if (!this.vol) p.rotation.z = Math.sin(t * 6) * 0.1;
+      else {          // il bat des ailes pour avancer, plane en rond, freine au-dessus de la parcelle ; il se penche dans le virage
+        const sur = u.cible && Math.hypot(u.cible.x - p.position.x, u.cible.z - p.position.z) <= 0.6; this.vol.geste(sur ? 'freinage' : u.cible || Math.sin(t * 0.55) < 0.2 ? 'battement' : 'plane', 0.4); this.vol.maj(dt);
+        const c = p.rotation.y, d = u.cap === undefined ? 0 : Math.atan2(Math.sin(c - u.cap), Math.cos(c - u.cap)); u.cap = c; p.rotation.z += (Math.max(-0.5, Math.min(0.5, -d / Math.max(dt, 1e-3) * 0.35)) - p.rotation.z) * Math.min(1, dt * 3);
+      }
     }
     // particules
     for (let i = 0; i < this.pn; i++) {

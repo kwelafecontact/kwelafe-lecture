@@ -23,8 +23,8 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 #hud{position:fixed;z-index:10;left:var(--gch);right:var(--drt);top:var(--haut);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 #hud>*{pointer-events:auto}
 #profil{display:flex;align-items:center;gap:0;height:54px;padding:0 14px 0 0;min-width:170px}
-#avatar{width:58px;height:58px;margin:-4px 8px -4px -6px;border-radius:50%;border:3px solid #fff6e0;background:radial-gradient(circle at 35% 30%,#ffe6a8,#f0a060);box-shadow:var(--ombre);position:relative;display:grid;place-items:center;flex:none}
-#avatar svg{width:38px;height:38px}
+#avatar{width:58px;height:58px;margin:-4px 8px -4px -6px;border-radius:50%;border:3px solid #fff6e0;background:radial-gradient(circle at 35% 30%,#bfe6f2,#4fa3c8);box-shadow:var(--ombre);position:relative;display:grid;place-items:center;flex:none}
+#avatar img{width:52px;height:52px;border-radius:50%;display:block}
 #niv{position:absolute;left:-2px;bottom:-6px;min-width:34px;padding:0 6px;height:20px;border-radius:10px;background:linear-gradient(#5aa8f0,#2a6ab8);color:#fff;font-weight:800;font-size:13px;line-height:20px;text-align:center;border:2px solid #fff6e0}
 #nom{font-weight:800;font-size:15px;line-height:1.1;white-space:nowrap}
 #xpBar{height:12px;margin-top:3px;width:min(34vw,150px);border-radius:7px;background:#e4d3ad;border:1.5px solid rgba(122,82,50,.4);overflow:hidden}
@@ -106,6 +106,7 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 #alerte{position:fixed;z-index:9;left:50%;top:calc(var(--haut) + 112px);transform:translateX(-50%);padding:8px 18px;border-radius:18px;background:linear-gradient(#ff7a50,#d8302a);color:#fff;font-weight:800;font-size:16px;border:2px solid #fff6e0;box-shadow:var(--ombre);text-align:center;pointer-events:none}
 #menuListe{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 #drap{display:flex;justify-content:center;margin:2px 0 8px}
+@media (max-width:1130px){#marque{right:calc(var(--drt) + 6px);bottom:calc(var(--bas) + 94px)}}
 @media (max-width:520px){
   #aide{top:calc(var(--haut) + 124px);left:calc(50% + 34px);max-width:calc(100vw - 104px)}
   #xpBar{max-width:98px}
@@ -127,7 +128,7 @@ body:not(.en-jeu) #hud,body:not(.en-jeu) #gauche,body:not(.en-jeu) #barre,body:n
 
 <div id="hud">
   <div id="profil" class="pastille">
-    <div id="avatar" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="9" ry="7" fill="#fbf8f2"/><circle cx="27" cy="16" r="6" fill="#fbf8f2"/><path d="M33 15 40 14 34 18z" fill="#e83a30"/><path d="M12 24 1 33 14 28z" fill="#e83a30"/><circle cx="29" cy="14.5" r="1.4" fill="#161616"/><path d="M14 20 6 12 17 17z" fill="#fbf8f2" stroke="#d8d0c0" stroke-width=".6"/></svg><div id="niv">1</div></div>
+    <div id="avatar" aria-hidden="true"><img src="img/papang.webp" alt="" width="52" height="52"><div id="niv">1</div></div>
     <div><div id="nom">Ma fèrm péi</div><div id="xpBar"><div id="xpFill"></div></div><div id="xpTxt">Marché 1 sur 70</div></div>
   </div>
   <div id="droite">
