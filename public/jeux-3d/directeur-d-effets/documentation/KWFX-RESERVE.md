@@ -14,7 +14,7 @@ Demande de KWélafé : retirer des labos les objets dessinés par le code (« ve
 |---|---|
 | Carte 3D, Simulation (`promenade.html`) | paille-en-queue, pétrel, baleine ; en plus dans la Simulation : merle Maurice, zoizo la vierge, tec-tec, papillons, tangue |
 | Labos Kaz, Caméra, Vitre, Ombres (réglage), Potager (kaz au fond), visite Kaz et jardin | paille-en-queue, papillons, poules |
-| Labos péi, 21 ateliers de l'ancien moteur | fruits, légumes, graines, feuilles, poisson, zourit, viande (`labo3d-vivres.js` dit quoi et où) |
+| Labos péi, 18 ateliers de l'ancien moteur | fruits, légumes, graines, feuilles, poisson, zourit, viande (`labo3d-vivres.js` dit quoi et où) |
 | Atelier Fruits et légumes | les 41 modèles 3D, entiers et coupés en deux |
 
 ## Ajouter une pièce
