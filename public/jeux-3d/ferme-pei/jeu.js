@@ -1,6 +1,7 @@
 import * as PH from './plantes-photo.js';
 import * as BP from './betes-photo.js';
 import * as ARP from './arbres-photo.js';
+import * as HAB from './habitants-photo.js';
 import { reparerCommandes } from './stability.js';
 import * as Persist from './persistence.js';
 import * as Mobile from './mobile.js';
@@ -729,7 +730,7 @@ function majHud() {
   majPuces(); $('nbPieces').textContent = S.coins; $('nbStock').textContent = total() + '/' + cap(); $('pastGrenier').classList.toggle('plein', total() >= cap() * 0.92);
 }
 function majGraines() {
-  if (!S) return; let h = ''; PH.preparer(ORDRE_CULTURES.filter(id => CULTURES[id].niv <= S.niv + 1)); if (S.niv) ARP.preparer(); BP.preparer(ORDRE_ENCLOS.filter(id => ENCLOS[id].niv <= S.niv + 1).map(id => ENCLOS[id].bete)); BP.preparerKaz();
+  if (!S) return; let h = ''; PH.preparer(ORDRE_CULTURES.filter(id => CULTURES[id].niv <= S.niv + 1)); if (S.niv) { ARP.preparer(); HAB.preparer(); } BP.preparer(ORDRE_ENCLOS.filter(id => ENCLOS[id].niv <= S.niv + 1).map(id => ENCLOS[id].bete)); BP.preparerKaz();
   for (const id of ORDRE_CULTURES) {
     const c = CULTURES[id], ok = c.niv <= S.niv;
     h += `<${ok ? 'button' : 'div'} class="graine ${graine === id ? 'actif' : ''} ${ok ? '' : 'verrou'}" data-g="${id}" aria-label="${ITEMS[id].nom}" ${ok ? `aria-pressed="${graine === id}"` : 'aria-disabled="true"'}><img src="${D.icone(id, 46)}" alt="" draggable="false"><span class="nom-graine">${ITEMS[id].nom}</span><small>${ok ? c.graine + ' <span class="pi"></span>' : 'Niv ' + c.niv}</small>${ok && avoir(id) ? `<em>${avoir(id)}</em>` : ''}</${ok ? 'button' : 'div'}>`;
@@ -1088,7 +1089,7 @@ function dessiner(ts) {
       ajout(b.x, b.y, () => { if (verrou) ctx.globalAlpha = 0.5; const sh = st.sec > 0 ? st.sec : 0; if (sh) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.sin(t * 30) * 0.045 * sh); ctx.translate(-b.x, -b.y); } D.dessinerSource(ctx, d.dessin, b.x, b.y, t, !verrou && srcPret(id)); if (sh) ctx.restore(); ctx.globalAlpha = 1; if (verrou) etiquette(b.x, b.y, 'Niv ' + d.niv, 40); }); }
     ajout(BAT.bateau.x, BAT.bateau.y, () => dessinerBateauJeu(t));
     VIE.dessiner(ctx, ajout, t, D);
-    for (const p of passants) if (!((p.dort || p.dedans) && !p.job)) ajout(p.x, p.y, () => { ctx.save(); if ((p.trav > 0 || p.agit || p.danse) && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * (p.danse ? 7 : 9))) * (p.danse ? 6 : 3)); if (false && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * 9)) * 3); D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph); ctx.restore(); OUV.dessiner(ctx, p, t); VIE.outil(ctx, p, t); VIE.parapluie(ctx, p, t); VIE.pastille(ctx, p, t, E >= 0.85); VIE.bulle(ctx, p, t, E >= 0.6); });
+    for (const p of passants) if (!((p.dort || p.dedans) && !p.job)) ajout(p.x, p.y, () => { ctx.save(); if ((p.trav > 0 || p.agit || p.danse) && !reduit) ctx.translate(0, -Math.abs(Math.sin(t * (p.danse ? 7 : 9))) * (p.danse ? 6 : HAB.actif ? 1.5 : 3)); ctx.translate(p.x, p.y); const photo = HAB.villageois(ctx, p, t); ctx.translate(-p.x, -p.y); if (!photo) D.dessinerPassant(ctx, p.look, p.x, p.y, 26, p.dir, p.pause > 0 ? 0 : p.ph); ctx.restore(); OUV.dessiner(ctx, p, t); VIE.outil(ctx, p, t); VIE.parapluie(ctx, p, t); VIE.pastille(ctx, p, t, E >= 0.85); VIE.bulle(ctx, p, t, E >= 0.6); });
     for (const m of OUV.marques()) ajout(m.y - 1, () => OUV.dessinerMarque(ctx, m, t));
     for(const o of S.constructions||[]) ajout(o.x,o.y,()=>Build.draw(ctx,o));
     VIE.faune_dessiner(ctx, ajout, t);
