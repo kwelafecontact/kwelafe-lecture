@@ -27,11 +27,17 @@ export function semer({x0,z0,cle=0,lu,alt,haut,libre}){
       const taille=h>=mi&&(e==='rhizophora'||e==='bruguiera')?Math.min(ma,h*(.85+.3*r2)):mi+(Math.min(ma,e==='rhizophora'||e==='bruguiera'?5:ma)-mi)*r2;
       L.push({x,z,e,k:taille/MODELE[e],a:hash(z*311.3,x*71.7)*6.2832,t:.86+.28*hash(x*13.1,z*17.9)})}}
   return L}
+// le sol d'une dalle : sommets tous les 5 m là où il y a de la mangrove ; a = part de mangrove autour du sommet (le bord se fond)
+export function nappe({x0,z0,lu}){
+  const n=101,A=new Float32Array(n*n),est=(i,j)=>lu(x0+i*.005,z0+j*.005)===6?1:0,I=[];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)A[j*n+i]=(est(i-.5,j-.5)+est(i+.5,j-.5)+est(i-.5,j+.5)+est(i+.5,j+.5))/4;
+  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;if(A[a]+A[a+1]+A[a+n]+A[a+n+1]>0)I.push(a,a+n,a+1,a+1,a+n,a+n+1)}
+  return{n,A,I}}
 // les troncs, rangés par cases de 5 m
 export function troncs(L){const G=new Map(),cle=(i,j)=>i*100003+j;for(const t of L){const k=cle(Math.floor(t.x/.005),Math.floor(t.z/.005));(G.get(k)||G.set(k,[]).get(k)).push(t)}
   return(x,z)=>{const i=Math.floor(x/.005),j=Math.floor(z/.005);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const t of G.get(cle(i+a,j+b))||[]){const r=TRONC[t.e]*Math.min(1,t.k)*.001;if((t.x-x)**2+(t.z-z)**2<r*r)return true}return false}}
 
-export async function creerMangrove({T,sc,ren,gl,air,U,sol,petit,url='mangrove.glb',image='mangrove.webp'}){
+export async function creerMangrove({T,sc,ren,gl,air,U,sol,petit,bru,lu,url='mangrove.glb',image='mangrove.webp'}){
   // l'atlas rendu dans Blender : feuilles nervurées, bouquets et écorces (le même pour de près, de loin et les photos du lointain)
   const tex=await new T.TextureLoader().loadAsync(image);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());
   const g3=await gl.loadAsync(url),GEO={};g3.scene.updateMatrixWorld(true);g3.scene.traverse(o=>{if(o.isMesh){const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);GEO[o.name]=q}});
@@ -56,10 +62,35 @@ export async function creerMangrove({T,sc,ren,gl,air,U,sol,petit,url='mangrove.g
     {if(vDj<uR)discard;vec2 q=fwidth(vMapUv)*vec2(${C*ESPECES.length}.,${C*2}.);diffuseColor.a=clamp(diffuseColor.a*(1.+.35*max(0.,log2(max(q.x,q.y)))),0.,1.);}`,emis:'normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);totalEmissiveRadiance+=diffuseColor.rgb*kLum*.06;'});mLoin.userData.u={uR,uVu};
   const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),S=new T.Vector3(),K=new T.Color();
   const poser=(m,n,t,ox,oz)=>{Q.setFromAxisAngle(Y,t.a);const s=t.k*.001;M.compose(V.set(t.x-ox,sol(t.x,t.z)-.0001,t.z-oz),Q,S.set(s,s,s));m.setMatrixAt(n,M);m.setColorAt(n,K.setRGB(t.t,t.t,t.t*.96))};
+  // ---------- le sol : la vase, les débris et les flaques (vase.webp et vase-eau.webp, rendus dans Blender d'après des photos)
+  const tl=new T.TextureLoader(),[tVase,tEau]=await Promise.all(['vase.webp','vase-eau.webp'].map(u=>tl.loadAsync(u)));
+  for(const t of[tVase,tEau]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy())}tVase.colorSpace=T.SRGBColorSpace;
+  const mVase=air(new T.MeshLambertMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),'mgvs',
+    {tete:'attribute float aM;varying float vM;\n',corps:'vM=aM;'},
+    {tete:'varying float vM;uniform sampler2D uVa,uEa,uBr;\n',
+     couleur:`float eau=0.;{vec2 p=vPw.xz*1000.,uv=p/4.;float g=texture2D(uBr,p/61.).r,h=texture2D(uBr,p.yx/17.).b;
+       // la même tuile, deux fois, tournée : la répétition ne se voit plus
+       vec3 c=texture2D(uVa,uv).rgb,c2=texture2D(uVa,mat2(.7986,-.6018,.6018,.7986)*uv+vec2(.37,.11)).rgb;c=mix(c,c2,smoothstep(.42,.58,texture2D(uBr,p/23.).g));
+       c*=.82+.36*g;eau=smoothstep(.45,.72,texture2D(uEa,uv).r*.45+smoothstep(.54,.72,g*.55+h*.45));
+       diffuseColor.rgb=mix(c,c*vec3(.34,.36,.30),eau);diffuseColor.a=smoothstep(.05,.75,vM+(h-.5)*.5)*(1.-smoothstep(.11,.17,distance(cameraPosition,vPw)));}`,
+     fin:`{// l'eau renvoie le ciel et le soleil, la vase mouillée luit un peu
+       vec2 p=vPw.xz*1000.;vec2 r=vec2(texture2D(uBr,p/3.1+uT*.021).r,texture2D(uBr,p.yx/2.3-uT*.017).b)-.5;
+       vec3 n=normalize(vec3(r.x*.09,1.,r.y*.09)),v=normalize(cameraPosition-vPw),ref=reflect(-v,n);float fr=.04+.96*pow(1.-max(0.,dot(n,v)),5.);
+       vec3 ciel=kwCiel(ref);float s=pow(max(0.,dot(ref,normalize(kSol))),240.);
+       // sous les arbres, l'eau renvoie aussi le feuillage : des taches vertes dans le ciel
+       float fe=smoothstep(.38,.62,texture2D(uBr,p/7.3+ref.xz*.21).r);ciel=mix(ciel*.82,vec3(.075,.13,.045)*(kLum*.6+kZen),.25+.6*fe);
+       gl_FragColor.rgb=mix(gl_FragColor.rgb,ciel,eau*clamp(fr+.2,0.,1.))+kLum*s*(eau*1.6+.05);}`});
+  mVase.userData.u={uVa:{value:tVase},uEa:{value:tEau},uBr:{value:bru}};
+  function geoVase(ox,oz){const{n,A,I}=nappe({x0:ox,z0:oz,lu});if(!I.length)return null;const P=new Float32Array(n*n*3),N=new Float32Array(n*n*3);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=ox+i*.005,z=oz+j*.005;P[k*3]=i*.005;P[k*3+1]=A[k]?sol(x,z)+.00004:0;P[k*3+2]=j*.005;N[k*3+1]=1}
+    // les sommets hors de la nappe prennent la hauteur du sol pour ne pas tirer les triangles du bord
+    for(const k of I)if(!A[k]){const i=k%n,j=k/n|0;P[k*3+1]=sol(ox+i*.005,oz+j*.005)+.00004}
+    const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(P,3));q.setAttribute('normal',new T.BufferAttribute(N,3));q.setAttribute('aM',new T.BufferAttribute(A,1));q.setIndex(I);q.computeBoundingSphere();return q}
   const LOTS=new Set();
   function lot(L,ox,oz){if(!L.length)return null;const G=new T.Group();G.position.set(ox,0,oz);ESPECES.forEach((e,i)=>{const T_=L.filter(t=>t.e===e);if(!T_.length)return;const m=new T.InstancedMesh(QUADS[i],mLoin,T_.length);T_.forEach((t,n)=>poser(m,n,t,ox,oz));m.computeBoundingSphere();m.receiveShadow=true;G.add(m)});
-    const o={G,L,bute:troncs(L),x:ox,z:oz};sc.add(G);LOTS.add(o);sig='';return o}
-  function ranger(o){if(!o||o===1)return;sc.remove(o.G);o.G.children.forEach(m=>m.dispose());LOTS.delete(o);sig=''}
+    const gv=geoVase(ox,oz);let vase=null;if(gv){vase=new T.Mesh(gv,mVase);vase.receiveShadow=true;vase.renderOrder=-1;G.add(vase)}
+    const o={G,L,vase,bute:troncs(L),x:ox,z:oz};sc.add(G);LOTS.add(o);sig='';return o}
+  function ranger(o){if(!o||o===1)return;sc.remove(o.G);o.G.children.forEach(m=>m===o.vase?m.geometry.dispose():m.dispose());LOTS.delete(o);sig=''}
   // ---------- ce qui est près du regard
   let jx=1e9,jz=1e9,sig='';
   function proches(x,z,haut){const bas=haut<RM*1.6;const P=bas?[...LOTS].filter(o=>Math.hypot(Math.max(o.x-x,0,x-o.x-.5),Math.max(o.z-z,0,z-o.z-.5))<RM):[];
@@ -70,5 +101,5 @@ export async function creerMangrove({T,sc,ren,gl,air,U,sol,petit,url='mangrove.g
     uR.value=lim;for(const p of PL)for(const[m,n]of[[p.p,p.na],[p.m,p.nb]]){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}
   const voir=(x,y,z)=>{if(x===undefined)uVu.value.w=0;else uVu.value.set(x,y,z,1)};
   return{lot,ranger,proches,voir,bute:(x,z)=>{for(const o of LOTS)if(x>=o.x-.002&&x<o.x+.502&&z>=o.z-.002&&z<o.z+.502&&o.bute(x,z))return true;return false},
-    etat:()=>({lots:LOTS.size,arbres:[...LOTS].reduce((a,o)=>a+o.L.length,0),pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})};
+    etat:()=>({lots:LOTS.size,vase:[...LOTS].filter(o=>o.vase).length,arbres:[...LOTS].reduce((a,o)=>a+o.L.length,0),pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})};
 }
