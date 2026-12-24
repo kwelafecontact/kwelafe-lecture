@@ -5,6 +5,7 @@ import * as T from 'three';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 export const REGLES={ecart:.0025,temps:1.4,acc:.0019,frein:.0032,carrefour:.0065,patience:9}; // 2,5 m à l'arrêt, plus 1,4 s de route
 export function creerCirculation({sc,MOD,mMod,sol,petit,arret}){
+  const haut=c=>c.y>0?Math.max(0,c.y-sol(c.x,c.z)):0,etage=(a,b)=>Math.abs(haut(a)-haut(b))>.003;
   const NOE=new Map(),cn=(x,z)=>Math.round(x*2e4)+','+Math.round(z*2e4),ROUL=[];
   const GRR=new Map();
   function ajouter(L){for(const r of L){if(r.t>4||r.im>5||r.w<.0036)continue;ROUL.push(r);const n=r.X.length-1;r.no=[0,0];for(const[b,i]of[[0,0],[1,n]]){const c=cn(r.X[i],r.Z[i]);let q=NOE.get(c);if(!q)NOE.set(c,q={L:[],qui:null});q.L.push([r,b]);r.no[b]=q}
@@ -42,7 +43,7 @@ export function creerCirculation({sc,MOD,mMod,sol,petit,arret}){
       if(devant(c,.007+c.v*.6,P)){let da=P.a-c.a;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));v0*=clamp(1.15-da*.62,.30,1)}
       let acc=REGLES.acc*(1-(c.v/v0)**4),ret=null;
       const suivre=(g,dv,s0)=>{const st=s0+Math.max(0,c.v*REGLES.temps+c.v*dv/(2*Math.sqrt(REGLES.acc*REGLES.frein)));acc=Math.min(acc,REGLES.acc*(1-(c.v/v0)**4-(st/Math.max(g,.0002))**2));if(g<s0)acc=Math.min(acc,-REGLES.frein)};
-      for(const o of AUT){if(o===c||!o.r)continue;const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>(vue+o.lg+.002)**2)continue;const g=libre(c,o,vue);if(g<1){const k=Math.cos(o.a-c.a);suivre(g,c.v-o.v*k,k>.5?REGLES.ecart:.0018);ret=o}}
+      for(const o of AUT){if(o===c||!o.r||etage(o,c))continue;const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>(vue+o.lg+.002)**2)continue;const g=libre(c,o,vue);if(g<1){const k=Math.cos(o.a-c.a);suivre(g,c.v-o.v*k,k>.5?REGLES.ecart:.0018);ret=o}}
       if(pieton){const o={x,z,a:0,lg:.0006,la:.0006};if(Math.hypot(x-c.x,z-c.z)<vue+.002){const g=libre(c,o,vue);if(g<1)suivre(g,c.v,.002)}}
       // carrefour : un seul véhicule à la fois ; les autres attendent avant la ligne
       const b=c.d>0?1:0,no=r.no[b],re=b?r.L-c.s:c.s;for(let k=c.tient.length-1;k>=0;k--){const[n,px,pz]=[c.tient[k],c.tient[k].x,c.tient[k].z];if(n!==no&&Math.hypot(c.x-px,c.z-pz)>c.lg+REGLES.carrefour){if(n.qui===c)n.qui=null;c.tient.splice(k,1)}}
@@ -50,7 +51,7 @@ export function creerCirculation({sc,MOD,mMod,sol,petit,arret}){
       c.v=clamp(c.v+Math.max(acc,-REGLES.frein*2.2)*dt,0,v0*1.1);
       // le pas, puis la garantie : aucun véhicule n'entre dans un autre
       const av=c.v*dt,m=avance(c,av);if(!m){lacher(c);c.r=null;cacher(c);continue}const{nr,ns,nd,nn,nx,nz,na,ex,ez,yy}=m;let bloc=false;
-      for(const o of AUT){if(o===c||!o.r)continue;if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-o.x,nz-o.z)>Math.hypot(c.x-o.x,c.z-o.z))){bloc=true;break}}
+      for(const o of AUT){if(o===c||!o.r||etage(o,c))continue;if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-o.x,nz-o.z)>Math.hypot(c.x-o.x,c.z-o.z))){bloc=true;break}}
       if(bloc)c.v=0;else{c.x=nx;c.z=nz;c.a=na;c.s=ns;c.ex=ex;c.ez=ez;c.y=yy;if(nr!==r||nn===null&&c.n){c.r=nr;c.d=nd;c.n=suite(c)}}
       // patience : bloqué trop longtemps, il repart d'ailleurs, loin des yeux si possible
       c.att=c.v<.0004?c.att+dt:0;const D=Math.hypot(c.x-x,c.z-z);if(c.att>REGLES.patience*(D>.09?1:D>.04?2.5:5)){lacher(c);if(!semer(c,x,z,true)){c.r=null;cacher(c)}}
