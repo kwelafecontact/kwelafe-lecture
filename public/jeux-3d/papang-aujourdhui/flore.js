@@ -2,7 +2,7 @@
 // De près, la plante en feuilles ; plus loin, ses photos prises sous huit côtés et deux hauteurs. La place des arbres est relevée, l'espèce est supposée.
 import * as T from 'three';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
-export async function creerFlore({sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
+export async function creerFlore({cache=null,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
   const [J,G,DA,DJ]=await Promise.all([fetch(base+'flore.json').then(r=>r.json()),paquet(base+'flore.png'),paquet(base+'arbres.png'),paquet(base+'jardins.png')]);
   const ID=Object.keys(J.plantes),PL=ID.map(i=>({id:i,...J.plantes[i]})),NE=PL.length,[LW,LH]=J.loin;
   const PIED=PL.map(p=>p.id==='manguier'?.41:0);   // le manguier cuit commence 39 cm au-dessus de son pied : on le redescend
@@ -43,6 +43,7 @@ export async function creerFlore({sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,
   const QU=new T.PlaneGeometry(1,1);
   // ---------- lecture
   const AR=[],JA=[];{let p=0;for(let k=0;k<DX*DZ;k++){const n=DA.getUint32(p,true);p+=4;AR.push([p,n]);p+=n*10}p=0;for(let k=0;k<DX*DZ;k++){const n=DJ.getUint32(p,true);p+=4;JA.push([p,n]);p+=n*6}}
+  if(cache)for(const[D,T0,pas]of[[DA,AR,10],[DJ,JA,6]]){const o8=new Uint8Array(D.buffer,D.byteOffset,D.byteLength);T0.forEach((t,k)=>{const[p0,n]=t,i=k%DX,j=k/DX|0;let m=0;for(let q=0;q<n;q++){const p=p0+q*pas;if(cache(X0+(i+D.getUint16(p,true)/65535)*LX,Z0+(j+D.getUint16(p+2,true)/65535)*LZ))continue;if(m!==q)o8.copyWithin(p0+m*pas,p,p+pas);m++}t[1]=m})}
   const ix=n=>ID.indexOf(n),PALM=new Set(['cocotier','palmiste-rouge','latanier-rouge','fanjan','vacoa','bananier'].map(ix)),TJ={bananier:[.7,.35],'canne-a-sucre':[.55,.25],'latanier-rouge':[.5,.4],'frangipanier-blanc':[.45,.35],'frangipanier-rose':[.5,.4],'frangipanier-rouge':[.5,.4],bougainvillier:[.42,.5],'bougainvillier-orange':[.42,.5],'bougainvillier-blanc':[.42,.5],'fuchsia-bolivie':[.4,.35],montbretia:[1,.6],fanjan:[.5,.5],'rose-de-porcelaine':[.45,.3],'patate-durand':[.9,1.1]};
   const o={};
   function arbre(k,q){const p=AR[k][0]+q*10,i=k%DX,j=k/DX|0;o.x=X0+(i+DA.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DA.getUint16(p+2,true)/65535)*LZ;const e=o.e=DA.getUint8(p+9),P=PL[e],h=DA.getUint8(p+4)/6,r=DA.getUint8(p+5)/20,lu=(DA.getUint8(p+6)+DA.getUint8(p+7)+DA.getUint8(p+8))/3;o.ky=h/P.h;o.kx=PALM.has(e)?Math.min(o.ky,1.45):clamp(r*1.25/P.r,o.ky*.72,o.ky*1.3);o.t=clamp(lu/88,.82,1.22);return o}

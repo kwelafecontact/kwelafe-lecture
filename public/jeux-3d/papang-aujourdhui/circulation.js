@@ -50,6 +50,8 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret}){
       // le pas, puis la garantie : aucun véhicule n'entre dans un autre
       const av=c.v*dt,m=avance(c,av);if(!m){lacher(c);c.r=null;cacher(c);continue}const{nr,ns,nd,nn,nx,nz,na,ex,ez,yy}=m;let bloc=false;
       for(const o of TOUS){if(o===c||!o.r)continue;if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-o.x,nz-o.z)>Math.hypot(c.x-o.x,c.z-o.z))){bloc=true;break}}
+      // ni dans le marcheur : s'il surgit trop près pour freiner, on s'arrête net avant lui (personne n'est renversé)
+      if(pieton&&!bloc){const o={x,z,a:0,lg:.0006,la:.0006};if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-x,nz-z)>Math.hypot(c.x-x,c.z-z)))bloc=true}
       if(bloc)c.v=0;else{c.x=nx;c.z=nz;c.a=na;c.s=ns;c.ex=ex;c.ez=ez;c.y=yy;if(nr!==r||nn===null&&c.n){c.r=nr;c.d=nd;c.n=suite(c)}}
       // patience : bloqué trop longtemps, il repart d'ailleurs, loin des yeux si possible
       c.att=c.v<.0004&&!c.halte?c.att+dt:0;const D=Math.hypot(c.x-x,c.z-z);if(c.att>REGLES.patience*(D>.09?1:D>.04?2.5:5)){lacher(c);if(!semer(c,x,z,true)){c.r=null;cacher(c)}}

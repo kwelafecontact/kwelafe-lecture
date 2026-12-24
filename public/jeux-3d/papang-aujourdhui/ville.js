@@ -17,7 +17,7 @@ const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.fl
 // ---------- palettes de façades : repères inventés, les données ne disent pas la couleur des murs
 const MURS=['#f4f1e8','#f7ecd2','#f3dfae','#e9d3b4','#dfe7ea','#cfe0e6','#f2d6c6','#e8c9a0','#ece7dc','#d9d7d0','#f6e6a8','#cfdcc4'].map(c=>{const k=new T.Color(c).convertLinearToSRGB();const q=new T.Color(c);return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]});
 
-export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}){
+export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},routes=null}){
   const K=ile.K, V=await (await fetch(base+'ville.json')).json(), C=V.cadre, {X0,Z0,X1,Z1,NI,NJ}=C;
   progres(.35,'Relief de la ville');
   const VX=NI*16+1,VZ=NJ*16+1,FH=new Float32Array(VX*VZ),MER=new Uint8Array(VX*VZ);
@@ -66,9 +66,14 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   function buteJE(x,z){const a=(x+7.60895)*1000,b=(z+26.48203)*1000;if(a*a+b*b>32400)return false;const v=-(a*JS+b*JC),u=a*JC-b*JS-.0135*(v+129);{const p=a*JC-b*JS-35.5,q=v+90.35,d=p*p+q*q;if(d<5.3&&d>1.8&&Math.abs(Math.atan2(Math.min(Math.abs(p),Math.abs(q)),Math.max(Math.abs(p),Math.abs(q))))<.59)return true}return u>14.95&&u<24.05&&(v>-161.65&&v<-95.85||v>-85.65&&v<-48.35)}   // les margelles des deux bassins
   const SOLS=[]; // sols ajoutés par un autre fichier (la voie du Ti train et son quai, lontan.js) : hauteur en km, 0 si rien
   let BV=null,BVI=null; // lot 15 : la maison de Boisvilliers, où l'on entre (maison.js)
-  function sol(x,z){if(BV){const h=BV.sol(x,z);if(h!==null)return h}let h=Math.max(solNu(x,z)+solJE(x,z),solFM(x,z));for(const f of SOLS)h=Math.max(h,f(x,z));for(const [mx,mz,,y,R,f,c,s] of PERRON){const a=x-mx,b=z-mz;if(a>R||a<-R||b>R||b<-R)continue;const t=f((a*c-b*s)*1000,-(a*s+b*c)*1000);if(t!==null)h=Math.max(h,y+t/1000)}
+  function sol(x,z){if(BV){const h=BV.sol(x,z);if(h!==null)return h}if(routes){const r=routes.surVille(x,z);if(r!=null)return r}return solJeu(x,z)}
+  function solJeu(x,z){let h=Math.max(solNu(x,z)+solJE(x,z),solFM(x,z));for(const f of SOLS)h=Math.max(h,f(x,z));for(const [mx,mz,,y,R,f,c,s] of PERRON){const a=x-mx,b=z-mz;if(a>R||a<-R||b>R||b<-R)continue;const t=f((a*c-b*s)*1000,-(a*s+b*c)*1000);if(t!==null)h=Math.max(h,y+t/1000)}
     if(Math.abs(x-TERR.mx)>.045||Math.abs(z-TERR.mz)>.045)return h;const [u,v]=TERR.loc(x,z),t=TERR.haut(u,v);return t===null?h:TERR.y+t/1000}
   const terreA=(x,z)=>MER[clamp(Math.round((z-Z0)/PZ),0,VZ-1)*VX+clamp(Math.round((x-X0)/PX),0,VX-1)];
+  // là où un relevé de « Voirie péi » redessine la rue (routes.js), le sol du jeu passe dessous et les doublons disparaissent
+  const cache=routes?routes.couvert:()=>false;
+  // sous un relevé, on marche sur le relevé, même si le sol du jeu passait plus haut
+  const masquer=routes&&routes.masquerAvec((x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1),HAUT={sol:3,solt:3,rue:3,front:3,pont:1,clo:3};
   ile.creuser((i,j)=>{let m=0;for(let b=-8;b<=8;b+=8)for(let a=-8;a<=8;a+=8)if(MER[clamp(j*16+b,0,VZ-1)*VX+clamp(i*16+a,0,VX-1)]<250)m=1;return m});
   const DX=14,DZ=10,LX=(X1-X0)/DX,LZ=(Z1-Z0)/DZ;
   // ---------- lumière et air communs
@@ -77,7 +82,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   function air(m,cle,vs={},fs={}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,m.userData.u||{});
       s.vertexShader='varying vec3 vPw;\n'+(vs.tete||'')+s.vertexShader.replace('#include <project_vertex>','vec4 kwP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nkwP=instanceMatrix*kwP;\n#endif\nvPw=(modelMatrix*kwP).xyz;\n'+(vs.corps||'')+'\n#include <project_vertex>');
       s.fragmentShader='varying vec3 vPw;uniform float uNuit,uT;uniform vec3 uJ;\n'+BRUME+(fs.tete||'')+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(fs.couleur||'')).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(fs.emis||'')).replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=brume(gl_FragColor.rgb,vPw,distance(cameraPosition,vPw));\n'+(fs.fin||''))};
-    m.customProgramCacheKey=()=>'kwville-'+cle;return m}
+    m.customProgramCacheKey=()=>'kwville-'+cle;if(masquer&&HAUT[cle])masquer(m,HAUT[cle]);return m}
   const aniso=Math.min(8,ren.capabilities.getMaxAnisotropy());
   const charge=new T.TextureLoader(),tx=(u,ok)=>{const t=charge.load(u,ok);t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false;return t};
   // ---------- sol : photo aérienne posée sur le relief fin
@@ -92,7 +97,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
     vec3 dur=mix(vec3(clamp(lu,.09,.42)),clamp(kk,vec3(.05),vec3(.5)),.18)*vec3(1.04,1.,.93)*(.52+.55*n1+.42*n2);
     float fi_=1.-smoothstep(.006,.035,dS);herbe*=mix(1.,.55+.95*mix(ng,nh,.45),fi_);dur*=mix(1.,.80+.40*mix(ng,nh,.5),fi_);vec3 pres=mix(dur,herbe,vert);float p1=1.-smoothstep(.045,.20,dS),p2=1.-smoothstep(.15,.7,dS);kk*=mix(1.,.72+.56*(n2*.6+n1*.4),p2);
     diffuseColor.rgb=mix(kk,pres,p1*.86)*.66;diffuseColor.a*=vA;`};
-  const mSol=(map,tr)=>{const m=new T.MeshLambertMaterial({map,transparent:tr});m.userData.u={uBr:{value:bru},uFin:{value:1}};return air(m,'sol'+(tr?'t':''),{tete:'attribute float aA;varying float vA;\n',corps:'vA=aA;'},SOLF)};
+  const mSol=(map,tr,cle)=>{const m=new T.MeshLambertMaterial({map,transparent:tr});m.userData.u={uBr:{value:bru},uFin:{value:1}};return air(m,cle||'sol'+(tr?'t':''),{tete:'attribute float aA;varying float vA;\n',corps:'vA=aA;'},SOLF)};
   const IDX={};
   function geoSol(i,j,pas){const n=128/pas,W=n+1,N=W*W+4*W,P=new Float32Array(N*3),Q=new Float32Array(N*3),A=new Float32Array(N),UV=new Float32Array(N*2);let ymin=9,ymax=-9;
     const o=(k,a,b,bas)=>{const gi=i*128+a*pas,gj=j*128+b*pas,g=gj*VX+gi,h=FH[g];P[k*3]=a*pas*PX;P[k*3+1]=h-(bas?.02:0);P[k*3+2]=b*pas*PZ;const l=FH[g-(gi>0?1:0)],r=FH[g+(gi<VX-1?1:0)],u=FH[g-(gj>0?VX:0)],d=FH[g+(gj<VZ-1?VX:0)];let nx=(l-r)/(2*PX),nz=(u-d)/(2*PZ);const L=Math.hypot(nx,1,nz);Q[k*3]=nx/L;Q[k*3+1]=1/L;Q[k*3+2]=nz/L;A[k]=MER[g]/255;UV[k*2]=a/n;UV[k*2+1]=b/n;ymin=Math.min(ymin,h);ymax=Math.max(ymax,h)};
@@ -135,6 +140,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   {let p=0;for(let j=0;j<DZ;j++)for(let i=0;i<DX;i++){const n=DB.getUint32(p,true);p+=4;const L=[];for(let k=0;k<n;k++){const f=DB.getUint8(p),b={rk:f&3,leg:!!(f&32),us:DB.getUint8(p+1),h:DB.getUint16(p+2,true)/20,y:DB.getUint16(p+4,true)/20,re:DB.getUint8(p+6)/20,an:DB.getUint8(p+7)/255*Math.PI,c:[DB.getUint8(p+8),DB.getUint8(p+9),DB.getUint8(p+10)],fl:DB.getUint8(p+11),mi:DB.getUint8(p+12),a:[]};p+=13;const nr=(f>>2)&7;
       for(let r=0;r<nr;r++){const m=DB.getUint8(p++),q=new Float32Array(m*2);for(let t=0;t<m*2;t++){q[t]=DB.getInt16(p,true)*.05;p+=2}b.a.push(q)}
       const e=b.a[0];let S=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let t=0,m=e.length/2;t<m;t++){const u=(t+1)%m;S+=e[t*2]*e[u*2+1]-e[u*2]*e[t*2+1];x0=Math.min(x0,e[t*2]);x1=Math.max(x1,e[t*2]);z0=Math.min(z0,e[t*2+1]);z1=Math.max(z1,e[t*2+1])}b.S=S/2;b.bb=[x0,z0,x1,z1];L.push(b)}BAT.push(L)}}
+  if(routes)BAT.forEach((L,k)=>L.forEach(b=>{if(cache(X0+(k%DX)*LX+(b.bb[0]+b.bb[2])*5e-4,Z0+Math.floor(k/DX)*LZ+(b.bb[1]+b.bb[3])*5e-4))b.cache=true})); // redessinés par le relevé des routes, leurs murs arrêtent toujours
   // emprises des monuments modelés à la main : obstacles
   const MONU=[{n:'hotel-de-ville',x:-7.9613,z:-27.4415,r:1.883,y:.03154,h:12.6,l:38,p:38,pol:[[12.4,-18.6,-18.6,18.6,18.6],[12.4,-9.2,-19.95,9.2,-18.6],[12.4,18.6,-9.2,19.95,9.2],[20,-2.1,-19.4,2.1,-15.2]]},{n:'colonne-victoire',x:-7.93485,z:-27.47987,r:3.454,h:15,l:6.4,p:6.4},{n:'cathedrale',x:-7.90497,z:-27.62993,r:-1.3405,h:17,l:25,p:55,pol:[[17,-12.45,-23.8,12.45,14.8],[6.9,-12.45,14.8,12.45,24],[6.8,-6.05,24,6.95,30],[3.2,-17.6,17.2,-13,22.8],...[-5.85,-1.95,1.95,5.85].map(x=>[8.9,x-.42,-27.5,x+.42,-26.7]),...[-5.85,5.85].map(x=>[8.9,x-.42,-24.95,x+.42,-24.1]),[2.1,-20.7,-34.6,-20.3,28.8],[2.1,-20.5,28.6,-6.1,29],[2.1,7,28.6,18.5,29],[2.1,18.3,-1.2,18.7,28.8]]},{n:'fontaine-cathedrale',x:-7.9558,z:-27.6176,r:-1.3405,h:2.6,l:7.2,p:7.2},
     {n:'delivrance',x:-8.46887,z:-27.33228,r:1.9205,y:.02619,l:20,p:46,ign:1,pol:[[14.3,-4.6,-18,4.6,26],[22,-4.9,-19.5,4.9,-16.5],[26,-.7,-19.4,.7,-18],[15.5,-10,-19.8,-8,-17.8],[15.5,8,-19.8,10,-17.8]]},
@@ -249,7 +255,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   const cote=(E,i)=>{const n=E.X.length,a=Math.max(0,i-1),b=Math.min(n-1,i+1);let tx=E.X[b]-E.X[a],tz=E.Z[b]-E.Z[a];const l=Math.hypot(tx,tz)||1;return[-tz/l,tx/l]};
   function geoRue(k){const i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ,P=[],N=[],R=[],Ee=[],I=[];let n=0;
     const rub=(r,E,hw,ty,lift,nv)=>{const c=E.X.length,t0=r.f>>3&1,t1=r.f>>4&1,div=hw>.004?4:2,m=hw*1000,sig=(r.t<=3&&r.im<=4?1:0)*((r.f&3)===0&&r.t===0?1:0)+(r.t===1||r.t===2||r.t===3?2:0);for(let q=0;q<c;q++){const o=cote(E,q);for(let a=0;a<=div;a++){const f=(a/div*2-1)*hw,x=E.X[q]+o[0]*f,z=E.Z[q]+o[1]*f;P.push(x-ox,sol(x,z)+lift,z-oz);N.push(0,1,0);R.push(f*1000,E.S[q]*1000,m,ty);Ee.push(t0?E.S[q]*1000:99,t1?(r.L-E.S[q])*1000:99,sig);n++}}
-      const w=div+1,b=n-c*w;for(let q=0;q<c-1;q++)for(let a=0;a<div;a++){const p=b+q*w+a;if(ty>4&&[p,p+1,p+w,p+w+1].some(t=>solFM(P[t*3]+ox,P[t*3+2]+oz)>0))continue;I.push(p,p+1,p+w,p+1,p+w+1,p+w)}}; // au Barachois, la terre rouge remplace le chemin
+      const w=div+1,b=n-c*w;for(let q=0;q<c-1;q++)for(let a=0;a<div;a++){const p=b+q*w+a;if(ty>4&&[p,p+1,p+w,p+w+1].some(t=>solFM(P[t*3]+ox,P[t*3+2]+oz)>0))continue;if([p,p+1,p+w,p+w+1].every(t=>cache(P[t*3]+ox,P[t*3+2]+oz)))continue;I.push(p,p+1,p+w,p+1,p+w+1,p+w)}}; // au Barachois, la terre rouge remplace le chemin
     const L=RU[k].filter(r=>r.pos===0),ech=new Map();for(const r of L)ech.set(r,echant(r,.004));
     for(const r of L)if((r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035)rub(r,ech.get(r),r.w/2+.0016,0,.00010);
     for(const r of L)if(r.t>=5)rub(r,ech.get(r),r.w/2,r.t===5?5:6,.00011);
@@ -288,14 +294,14 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
     return{G,loc,PL,voir(x,z,y){const[u,v]=loc(x,z),d=Math.hypot(Math.max(0,14-u,u-30),Math.max(0,-165-v,v+45),y*1000-40);im[0].visible=d<(petit?70:130);im[1].visible=!im[0].visible;jets.visible=d<(petit?200:350);mj.uniforms.uH.value=ren.domElement.height/2}}})();
   // ---------- flore : les plantes du labo (flore.js)
   progres(.76,'La flore du labo des plantes');
-  const FL=await creerFlore({sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
+  const FL=await creerFlore({cache,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
-  const BO=await creerBords({sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
+  const BO=await creerBords({cache,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);
   const mTe=new T.MeshBasicMaterial({color:0xffe2ae,transparent:true,opacity:0}),gTe=new T.BoxGeometry(.0003,.0001,.0008);
-  function lampes(k){const L=[],FI=[];for(const r of RU[k]){const el=r.im>=5;let av=null;if(r.pos||r.t>2||!(r.f&4)||r.im>5||r.w<.0045)continue;const pas=r.im<=3?.030:.036;for(let s=pas*.5,q=0;s<r.L;s+=pas,q++){let i=1;while(i<r.S.length-1&&r.S[i]<s)i++;const f=(s-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f,dx=r.X[i]-r.X[i-1],dz=r.Z[i]-r.Z[i-1],l=Math.hypot(dx,dz)||1,c=el?1:q%2?1:-1,nx=-dz/l*c,nz=dx/l*c,o=r.w/2+.0011,px=x+nx*o,pz=z+nz*o;if(toitEn(px,pz)>0){av=null;continue}if(el){const h=sol(px,pz);if(av)FI.push([av[0],av[1],av[2],px,h,pz]);av=[px,h,pz]}L.push([px,sol(px,pz),pz,Math.atan2(-nx,-nz),px-nx*.002,pz-nz*.002])}}
+  function lampes(k){const L=[],FI=[];for(const r of RU[k]){const el=r.im>=5;let av=null;if(r.pos||r.t>2||!(r.f&4)||r.im>5||r.w<.0045)continue;const pas=r.im<=3?.030:.036;for(let s=pas*.5,q=0;s<r.L;s+=pas,q++){let i=1;while(i<r.S.length-1&&r.S[i]<s)i++;const f=(s-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f,dx=r.X[i]-r.X[i-1],dz=r.Z[i]-r.Z[i-1],l=Math.hypot(dx,dz)||1,c=el?1:q%2?1:-1,nx=-dz/l*c,nz=dx/l*c,o=r.w/2+.0011,px=x+nx*o,pz=z+nz*o;if(toitEn(px,pz)>0||cache(px,pz)){av=null;continue}if(el){const h=sol(px,pz);if(av)FI.push([av[0],av[1],av[2],px,h,pz]);av=[px,h,pz]}L.push([px,sol(px,pz),pz,Math.atan2(-nx,-nz),px-nx*.002,pz-nz*.002])}}
     if(!L.length)return null;const G=new T.Group(),a=new T.InstancedMesh(MOD['lampadaire'],mMod,L.length),b=new T.InstancedMesh(gFl,mFl,L.length),t=new T.InstancedMesh(gTe,mTe,L.length);a.castShadow=true;L.forEach((p,q)=>{Q4.setFromAxisAngle(AY,p[3]);M4.compose(v3.set(p[0],p[1],p[2]),Q4,s3.set(1,1,1));a.setMatrixAt(q,M4);M4.makeTranslation(p[4],p[1]+.0004,p[5]);b.setMatrixAt(q,M4);M4.compose(v3.set(p[4],p[1]+.00772,p[5]),Q4,s3.set(1,1,1));t.setMatrixAt(q,M4)});G.userData.pieds=L;a.instanceMatrix.needsUpdate=true;for(const m of[a,b,t]){m.computeBoundingSphere();G.add(m)}b.renderOrder=5;G.userData.nuit=[b,t];const fi=BO.fils(FI);if(fi)G.add(fi);return G}
   // ---------- circulation (circulation.js) : distances de sécurité, carrefours, véhicules garés évités
   const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare}),AUT=CI.AUT;
@@ -311,6 +317,19 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{}}
   function poserSol(d,pas){const G=geoS(d,pas);versEns(G,d);if(!d.sol){d.sol=new T.Mesh(G,d.bord?mEt:mE);d.sol.position.set(d.x,0,d.z);d.sol.receiveShadow=true;d.sol.renderOrder=d.bord?-1:0;sc.add(d.sol)}else{d.sol.geometry.dispose();d.sol.geometry=G}d.pas=pas;habiller(d)}
   function habiller(d){const G=d.sol.geometry,p=d.tex&&d.tex.pret;G.setAttribute('uv',p?G.userData.pr:G.userData.en);d.sol.material=p?d.mat:(d.bord?mEt:mE)}
   for(const d of DAL)if(!d.mer)poserSol(d,4);
+  // là où la jonction passe sur une rue du jeu, elle est en bitume et non en photo aérienne
+  const surRue=(x,z)=>{const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(r.t>=6)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(ax+dx*t-x,az+dz*t-z)<r.w/2)return true}}}return false};
+  const mBit=air(new T.MeshLambertMaterial({color:new T.Color().setRGB(.085,.086,.09),side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),'jonction');
+  if(routes)for(const l of routes.villes){const P=routes.jonction(l,solJeu,routes.S),par=new Map(),bit=[];
+    for(let q=0;q<P.length;q+=3){const k=[0,1,2].map(i=>l.km(P[q+i][0],P[q+i][1],P[q+i][2]));if(surRue((k[0][0]+k[1][0]+k[2][0])/3,(k[0][2]+k[1][2]+k[2][2])/3)){bit.push(...k);continue}const i=clamp(Math.floor(((k[0][0]+k[1][0]+k[2][0])/3-X0)/LX),0,DX-1),j=clamp(Math.floor(((k[0][2]+k[1][2]+k[2][2])/3-Z0)/LZ),0,DZ-1),c=i+'_'+j;if(!par.has(c))par.set(c,{i,j,p:[]});par.get(c).p.push(...k)}
+    if(bit.length){const G=new T.BufferGeometry(),ox=bit[0][0],oz=bit[0][2];G.setAttribute('position',new T.Float32BufferAttribute(bit.flatMap(q=>[q[0]-ox,q[1],q[2]-oz]),3));G.setAttribute('normal',new T.Float32BufferAttribute(bit.flatMap(()=>[0,1,0]),3));
+      const m=new T.Mesh(G,mBit);m.name='jonction';m.position.set(ox,0,oz);m.receiveShadow=true;sc.add(m)}
+    for(const [c,{i,j,p}]of par){const G=new T.BufferGeometry(),ox=X0+i*LX,oz=Z0+j*LZ,pos=new Float32Array(p.length*3),uv=new Float32Array(p.length*2),en=new Float32Array(p.length*2),nor=new Float32Array(p.length*3);
+      p.forEach((q,n)=>{pos[n*3]=q[0]-ox;pos[n*3+1]=q[1];pos[n*3+2]=q[2]-oz;nor[n*3+1]=1;uv[n*2]=(q[0]-ox)/LX;uv[n*2+1]=(q[2]-oz)/LZ;en[n*2]=(q[0]-X0)/(DX*LX);en[n*2+1]=(q[2]-Z0)/(DZ*LZ)});
+      G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));G.setAttribute('aA',new T.BufferAttribute(new Float32Array(p.length).fill(1),1));G.setAttribute('uv',new T.BufferAttribute(en,2));
+      const mat=mSol(ensemble,false,'jonction');mat.side=T.DoubleSide;mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2;
+      const m=new T.Mesh(G,mat);m.name='jonction';m.position.set(ox,0,oz);m.receiveShadow=true;sc.add(m);
+      if(aDalle.has(c)){const t=tx(base+'sol/'+c+'.webp',()=>{G.setAttribute('uv',new T.BufferAttribute(uv,2));const n=mSol(t,false,'jonction');n.side=T.DoubleSide;n.polygonOffset=true;n.polygonOffsetFactor=-1;n.polygonOffsetUnits=-2;m.material=n})}}}
   const dist=(d,x,z)=>Math.hypot(clamp(x,d.x,d.x+LX)-x,clamp(z,d.z,d.z+LZ)-z);
   let enVol=0;const RX=petit?.55:1.0;
   function dalles(x,z,y,budget){ // au plus une construction lourde par image
