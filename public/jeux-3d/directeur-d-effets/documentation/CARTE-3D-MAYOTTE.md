@@ -60,6 +60,18 @@ Trois quais (`monuments.js`, `monuments.png`, modèles `outils/carte-mayotte/mon
 - **La date compte** : la photo du quai Issoufali est d'avant les travaux de 2025-2026. Le quai a rouvert le 1er février 2026, l'ancienne gare doit être rasée (Mayotte Hebdo, 3 février 2026) ; un abri et deux conteneurs tiennent sa place. Pas de photo de rue sous Licence Ouverte du quai Ballou : il ne vient que des vues du ciel.
 Test : `tests/carte-3d-mayotte-barge-browser.cjs`.
 
+## Le marché couvert de Mamoudzou (24 décembre 2026)
+Une halle où l'on entre à pied : 235 box (tissus, habits, bassines, épicerie, tapis, vannerie, sacs), 60 places de fruits, légumes et épices, 8 comptoirs de poisson, des étals sous le préau, 100 vendeurs et clients immobiles. Menu « Aller à », « Le marché couvert de Mamoudzou », puis « Marcher ici » : on commence devant la porte de l'ouest.
+- **Fabrication** : `outils/carte-mayotte/marche.py` (Blender, `.blend` gardés), puis `ranger_monuments.py`. La halle est un modèle ; box, étals, cagettes et gens sont des modèles répétés, posés d'après `marche-plan.json` (rangé dans `monuments.png`), en deux finesses selon la distance (`garnir` dans `monuments.js`).
+- **Relevé** : emprise au sol et hauteur au faîte, 8,60 m (BD TOPO), niveau du sol (relief de la carte). **Publié** : le nombre de box, de places et de comptoirs, le préau (Mayotte Hebdo, 16 novembre 2007, pendant le chantier ; le compte d'aujourd'hui n'est pas connu).
+- **Imaginé** : la halle elle-même, les portes, les allées, la place de chaque commerce, les marchandises, les gens. Personnes inventées ; robes, châles et étoffes à fleurs sont des repères.
+- **Pas reproduit, exprès** : le vrai bâtiment de 2009 (toits en vagues, brique, volets bleus). Son architecte n'a pas été trouvé ; il est traité comme protégé. Même raison que pour le minaret de Tsingoni ; ce n'est pas un avis juridique.
+- La toiture réelle est abîmée depuis le cyclone Chido (Le Journal de Mayotte, novembre 2026) ; la carte montre une halle en bon état.
+- Fruits et légumes : les modèles de `jeux/commun/reserve/`, allégés. À faire relire par une personne de Mayotte (ce qui se vend, les tenues).
+- Environ 340 000 à 670 000 triangles d'étals et de gens selon l'endroit ; fluidité non mesurée.
+
+Test : `tests/carte-3d-mayotte-marche-browser.cjs`.
+
 ## Contrôles
 - Sommets lus sur le relief : Mlima Bénara 660 m, Mont Choungui 593 m, Mlima Mtsapéré 571 m.
 - Mer plus basse, calculé sur ce relief : Petite-Terre rejoint Grande-Terre entre 18 et 20 m, l'îlot Mbouzi vers 28 m, l'îlot Mtsamboro vers 46 m ; lagon vide, l'île fait 4,6 fois sa surface d'aujourd'hui (Mayotte Hebdo, d'après B. Thomassin et le BRGM, écrit « cinq fois »). Ces niveaux passent par le modèle à 111 m : ce sont des repères.
