@@ -1,4 +1,4 @@
-/* KwFX Houle 1.0 : la mer de La Réunion, de la houle du large jusqu'au déferlement sur la barrière de corail.
+/* KwFX Houle 1.1 : la mer de La Réunion, de la houle du large jusqu'au déferlement sur la barrière de corail.
  *
  * Deux parties. L'état de mer est du calcul pur (il se teste sans navigateur) ; le rendu se pose dans une scène three.js.
  *
@@ -10,6 +10,7 @@
  *   KwFX_HOULE.abri(fond, direction, periode, hauteur);       // ce qui reste de la houle derrière un récif ou une pointe
  *
  *   const V = KwFX_HOULE.creer({ THREE, scene, etat: E, fond: { l, h, pas, origine: [x, z], z, nature }, qualite: 0 | 1 | 2 });   // WebGLRenderer seulement
+ *   // niveau: -4 pose la mer plus bas que zéro (le fond se compte toujours depuis la mer) ; V.terre.visible = false si le jeu dessine déjà sa côte
  *   V.soleil(direction, couleur, force); V.ciel(haut, bas);   // la lumière : la mer renvoie ce ciel
  *   V.maj(dt, x, z);                                          // à chaque image, avant le dessin ; (x, z) : là où le maillage doit être fin (sous l'œil)
  *   V.changer(E2);                                            // une autre mer, sans refaire le maillage
@@ -26,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', G = 9.81, PI2 = Math.PI * 2, RAD = Math.PI / 180;
+  var VERSION = '1.1', G = 9.81, PI2 = Math.PI * 2, RAD = Math.PI / 180;
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function alea(g) { var s = (g >>> 0) || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function param(n) { try { return new URLSearchParams(global.location.search).get(n); } catch (e) { return null; } }
@@ -167,12 +168,12 @@
     'float kwOnde(float k, float d, float houle){ return mix(k, k / sqrt(tanh(max(k*max(d, .25), 1e-4))), houle); }'
   ].join('\n');
   var VS_MER = [
-    '#define NB __NB__', 'attribute float maille;', COMMUN, 'uniform vec2 uCentre; varying vec3 vMonde; varying vec2 vRepos; varying float vFact; varying float vRet;', '#include <fog_pars_vertex>',
+    '#define NB __NB__', 'attribute float maille;', COMMUN, 'uniform vec2 uCentre; uniform float uNiveau; varying vec3 vMonde; varying vec2 vRepos; varying float vFact; varying float vRet;', '#include <fog_pars_vertex>',
     'void main(){ vec2 p0 = position.xz + uCentre; vec4 f = kwFond(p0); float fa = kwFacteur(f); float ret = kwRetard(p0); vec3 dep = vec3(0.);',
     '  for (int i = 0; i < NB; i++) { vec4 A = uOndeA[i]; vec4 B = uOndeB[i]; float ho = 1. - B.z; float kl = kwOnde(A.z, f.x, ho);',
     '    float filtre = clamp(6.2832/(kl*maille*2.6) - .55, 0., 1.);                                    /* pas d\'onde plus courte que la maille */',
     '    float a = A.w*filtre*fa; float ph = A.z*dot(A.xy, p0) + ret*(B.x/uWp)*ho - B.x*uTemps + B.y; dep.y += a*cos(ph); dep.xz -= uRaideur*a*A.xy*sin(ph); }',
-    '  vec3 P = vec3(p0.x + dep.x, dep.y, p0.y + dep.z); vMonde = P; vRepos = p0; vFact = fa; vRet = ret;',
+    '  vec3 P = vec3(p0.x + dep.x, dep.y + uNiveau, p0.y + dep.z); vMonde = P; vRepos = p0; vFact = fa; vRet = ret;',
     '  vec4 mvPosition = viewMatrix * vec4(P, 1.); gl_Position = projectionMatrix * mvPosition;', '  #include <fog_vertex>', '}'
   ].join('\n');
   var FS_MER = [
@@ -264,8 +265,8 @@
     '  c = mix(c, blanc, clamp(ecume, 0., 1.));',
     '  gl_FragColor = vec4(c * uGain, 1.);', '  #include <tonemapping_fragment>', '  #include <colorspace_fragment>', '  #include <fog_fragment>', '}'
   ].join('\n');
-  var VS_TERRE = ['attribute float nature; varying vec3 vMonde; varying vec3 vNor; varying float vNat;', '#include <fog_pars_vertex>',
-    'void main(){ vMonde = position; vNor = normal; vNat = nature; vec4 mvPosition = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;', '  #include <fog_vertex>', '}'].join('\n');
+  var VS_TERRE = ['attribute float nature; uniform float uNiveau; varying vec3 vMonde; varying vec3 vNor; varying float vNat;', '#include <fog_pars_vertex>',
+    'void main(){ vMonde = position; vNor = normal; vNat = nature; vec4 mvPosition = viewMatrix * vec4(position + vec3(0., uNiveau, 0.), 1.); gl_Position = projectionMatrix * mvPosition;', '  #include <fog_vertex>', '}'].join('\n');
   var FS_TERRE = [BRUIT, 'uniform vec3 uSoleilDir, uSoleilCol, uCielHaut; uniform float uMouille, uTemps, uGain; varying vec3 vMonde; varying vec3 vNor; varying float vNat;', '#include <fog_pars_fragment>',
     'void main(){ if (vMonde.y < -1.2) discard; vec2 p = vMonde.xz; float g = kwF(p*.6), g2 = kwF(p*.07 + 9.), grain = kwB(p*11.) - .5, pas_ = smoothstep(.62, .8, kwB(p*1.6 + 4.));',
     '  vec3 sable = mix(vec3(.86, .75, .56), vec3(.76, .64, .46), g2) * (.93 + .1*g + .09*grain - .05*pas_); vec3 basalte = vec3(.055, .052, .055) * (.55 + 1.1*kwF(p*.45)) + vec3(.02)*step(.72, kwB(p*2.3));',
@@ -295,7 +296,7 @@
     for (i = 0; i < NR - 1; i++) for (j = 0; j < NT; j++) { var p = 1 + i * NT + j, q = 1 + i * NT + (j + 1) % NT, p2 = p + NT, q2 = q + NT; idx.push(p, q, p2, q, q2, p2); }
     var geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setAttribute('maille', new T3.BufferAttribute(mail, 1)); geo.setIndex(idx); libere.push(geo);
     var U = T3.UniformsUtils.merge([T3.UniformsLib.fog, {}]), oa = new Float32Array(NB * 4), ob = new Float32Array(NB * 4);
-    U.uOndeA = { value: oa }; U.uOndeB = { value: ob }; U.uTemps = { value: 0 }; U.uRaideur = { value: 0.9 }; U.uHs = { value: 1 }; U.uKp = { value: 0.05 }; U.uCentre = { value: new T3.Vector2() };
+    U.uOndeA = { value: oa }; U.uOndeB = { value: ob }; U.uTemps = { value: 0 }; U.uRaideur = { value: 0.9 }; U.uHs = { value: 1 }; U.uKp = { value: 0.05 }; U.uCentre = { value: new T3.Vector2() }; U.uNiveau = { value: +o.niveau || 0 };
     U.tFond = { value: null }; U.tRetard = { value: null }; U.uWp = { value: 1 }; U.uFondBoite = { value: new T3.Vector4(0, 0, 1, 1) }; U.uFondActif = { value: 0 };
     U.uSoleilDir = { value: new T3.Vector3(0.3, 0.8, 0.4).normalize() }; U.uSoleilCol = { value: new T3.Vector3(1.4, 1.3, 1.15) }; U.uCielHaut = { value: new T3.Vector3(0.2, 0.42, 0.8) }; U.uCielBas = { value: new T3.Vector3(0.62, 0.76, 0.92) };
     U.uEauLarge = { value: new T3.Vector3(0.012, 0.07, 0.16) }; U.uEauClaire = { value: new T3.Vector3(0.05, 0.42, 0.44) }; U.uVent = { value: 0.2 }; U.uJour = { value: 1 }; U.uSeuil = { value: 0.8 }; var da = new Float32Array(ND * 4), db = new Float32Array(ND * 4);
@@ -309,7 +310,7 @@
       var LOIN = o.prolonge == null ? 9000 : +o.prolonge, ci, cj;                 /* le bord de la carte se prolonge : la côte continue tout droit jusqu'à l'horizon */
       for (i = 0; i < F.l * F.h; i++) { ci = i % F.l; cj = Math.floor(i / F.l); pp.setY(i, F.z[i]); pp.setX(i, F.origine[0] + ci * F.pas + (ci === 0 ? -LOIN : ci === F.l - 1 ? LOIN : 0)); pp.setZ(i, F.origine[1] + cj * F.pas + (cj === 0 ? -LOIN : cj === F.h - 1 ? LOIN : 0)); nat[i] = (F.nature ? F.nature[i] : 0) / 255; }
       gl.setAttribute('nature', new T3.BufferAttribute(nat, 1)); gl.computeVertexNormals(); libere.push(gl);
-      UT = T3.UniformsUtils.merge([T3.UniformsLib.fog, {}]); UT.uSoleilDir = U.uSoleilDir; UT.uSoleilCol = U.uSoleilCol; UT.uCielHaut = U.uCielHaut; UT.uMouille = { value: 0.3 }; UT.uTemps = U.uTemps; UT.uGain = U.uGain;
+      UT = T3.UniformsUtils.merge([T3.UniformsLib.fog, {}]); UT.uSoleilDir = U.uSoleilDir; UT.uSoleilCol = U.uSoleilCol; UT.uCielHaut = U.uCielHaut; UT.uMouille = { value: 0.3 }; UT.uTemps = U.uTemps; UT.uGain = U.uGain; UT.uNiveau = U.uNiveau;
       var mt = new T3.ShaderMaterial({ uniforms: UT, vertexShader: VS_TERRE, fragmentShader: FS_TERRE, fog: true }); libere.push(mt);
       terre = new T3.Mesh(gl, mt); terre.renderOrder = 1; grp.add(terre);
       donnees = new Uint8Array(F.l * F.h * 4); texFond = new T3.DataTexture(donnees, F.l, F.h, T3.RGBAFormat); texFond.magFilter = texFond.minFilter = T3.LinearFilter; texFond.wrapS = texFond.wrapT = T3.ClampToEdgeWrapping; libere.push(texFond);
@@ -326,7 +327,7 @@
       for (p = 0; p < 3; p++) { y = 0; ox = 0; oz = 0;
         for (i = 0; i < trains.length; i++) { g = trains[i]; ho = g.type === 'vent' ? 0 : 1; ph = g.k * (g.dx * u + g.dz * v) + ret * (g.w / wp) * ho - g.w * temps + g.phase; y += g.a * fa * Math.cos(ph); ox -= q * g.a * fa * g.dx * Math.sin(ph); oz -= q * g.a * fa * g.dz * Math.sin(ph); }
         u = x - ox; v = z - oz; }
-      return y;
+      return y + U.uNiveau.value;
     }
     function changer(E2) {
       E = E2 || E; var l = E.pour(NB), c = E.reglages, g; trains = l;

@@ -6,12 +6,14 @@ Deuxième demande, le même jour : des 4 × 4, des voitures de sport, des berlin
 
 Troisième demande, le même jour : des véhicules plus beaux, avec des courbes, des feux et un dessin de grands créateurs ; et deux véhicules d'autrefois, le car courant d'air et la charrette à bœufs.
 
-- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.3, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.2, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.1, les gens).
+Quatrième demande, le 24 décembre 2026 : cinq véhicules typiques de l'île, le Ti train et ses voitures, l'autorail, le pick-up bâché, le tracteur de cannes et la barque de pêche.
+
+- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.4, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.3, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.2, les gens).
 - Labo : `jeux/vehicules-labo/` (outil, pas un jeu : ni score, ni minuteur, ni voix), section « Véhicules péi » du Directeur d'effets.
-- Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), onze `.glb` dans `jeux/vehicules-labo/modeles/`.
+- Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), quinze `.glb` dans `jeux/vehicules-labo/modeles/`.
 - Cotes : `jeux/vehicules-labo/cotes.js`, fabriqué par `outils/vehicules-blender/cotes.py`.
 
-## Les trente-deux véhicules
+## Les quarante véhicules
 
 | Famille | Véhicules |
 |---|---|
@@ -21,7 +23,10 @@ Troisième demande, le même jour : des véhicules plus beaux, avec des courbes,
 | Motos | Moustik (roadster), Zirondel (sportive), Kabri (trail) |
 | Utilitaires | Bertel (fourgonnette), Goni (fourgon), kamion bar |
 | Camions et car | Karyol (porteur), Galé (benne), Gro Karyol (semi-remorque), Kashalo (cachalot, camion de cannes), kar péi |
-| Lontan | Payanké (car courant d'air), Sarèt bèf (charrette à bœufs) |
+| Lontan | Payanké (car courant d'air), Bashé (pick-up bâché des années 60), Sarèt bèf (charrette à bœufs) |
+| Rail | Ti train (locomotive à vapeur), Kaz roulant (voiture de voyageurs), Vagon kann (wagon de cannes), Otoray péi (autorail) |
+| Campagne de cannes | Traktèr (tracteur), Traktèr kann (tracteur et sa remorque chargée) |
+| Mer | Kano (barque de pêche) |
 | Police et secours | voiture et fourgon de police, ambulance, médecin, secours aux victimes, pick-up des pompiers, fourgon-pompe, camion de feux de forêts |
 
 Les noms sont inventés. Graphie créole à relire.
@@ -52,6 +57,21 @@ Les noms sont inventés. Graphie créole à relire.
 - **Conduire** : la charrette n'a ni moteur ni pneu qui glisse. Les bœufs marchent à 4 km/h environ, partent doucement, ralentissent dans la montée, tournent autour de l'essieu. Le klaxon est leur voix (bruitage de la vache du labo de la basse-cour).
 - **Circulation** : « La route lontan », les cars d'un côté, les charrettes de l'autre. Aucune charrette dans le trafic d'aujourd'hui.
 - **Repères** : aucune cote publiée n'a été trouvée. Toutes les tailles, la puissance du car (66 kW), la charge et la vitesse sont des repères, d'après des photos anciennes et des charrettes encore en service. À faire relire par un ancien charretier ou une association.
+
+## Le Ti train, le bâché, le tracteur et la barque (lot 4)
+
+- **Ti train** : locomotive à trois essieux, 6,20 m de tampon à tampon, 2,05 m de large, 15 tonnes en ordre de marche, sur voie d'un mètre. Ces chiffres sont ceux de la vraie n° 8 (Schneider, 1878), conservée à la Grande Chaloupe et classée monument historique. Roues, empattement, hauteurs et couleurs sont des repères d'après des photos. La plaque « TI TRAIN » et le « 974 » sont inventés.
+- **Kaz roulant et Vagon kann** : la voiture de voyageurs et le wagon de cannes sont des dessins de Kwélafé. Le vrai chemin de fer a compté 29 locomotives, 67 voitures et 676 wagons à deux essieux ; aucune cote de voiture n'a été trouvée.
+- **Otoray péi** : 13,44 × 2,40 × 2,76 m, 150 chevaux, 55 km/h, la taille des petits autorails à voie métrique venus prendre la place de la vapeur. La caisse est à nous.
+- **Bashé** : la taille d'une berline des années 60 (Wikidata), une cabine, une benne, des arceaux et une bâche. Il part d'un usage bien réel, le transport sous bâche, et d'aucun modèle précis.
+- **Traktèr** et sa remorque : 90 chevaux, tailles relevées sur des fiches de tracteurs de cette puissance ; remorque de 10 tonnes de charge. Il ne sort en convoi que de juillet à décembre.
+- **Kano** : barque de bois de 5,50 m, moteur hors-bord de 15 chevaux, d'après les relevés de l'Ifremer sur la petite pêche de l'île. Forme et couleurs en repères, à faire relire par un pêcheur.
+- **Le nombre d'or, honnêtement** : la voie commande la locomotive, le champ commande le tracteur et la mer commande la barque. Le labo le dit et explique d'où viennent les tailles, au lieu d'inventer une coupe d'or. Voitures du train, autorail, remorque et bâché en ont.
+- **La voie** : `KwFX_CONDUITE.voieFerree(points, { boucle })`, puis `P.rails(voie, { talus })` pour le ballast, les traverses et les rails ; `P.vapeur()` pour la fumée, les purges et le jet du sifflet ; `P.sillage()` derrière la barque.
+- **Conduire le train** : `KwFX_CONDUITE.train({ voie, compo, s })`. La vapeur bat quatre fois par tour de roue, la pression baisse si l'on tire trop fort, il faut 82 m pour s'arrêter depuis 42 km/h. L'aide lève le pied dans les courbes. Le jeu regarde devant : quelqu'un sur la voie, le train s'arrête seul.
+- **Conduire la barque** : `KwFX_CONDUITE.bateau({ id: 'kano', monde: { eau: { y, fond }, sol } })`. Elle se cabre puis déjauge, 10,8 nœuds au plus, s'échoue doucement sur le sable. On ne descend qu'au ponton ou au bord.
+- **Pas de phares** aux voitures, aux wagons, à la charrette ni à la barque : le module leur en dessinait la lumière par terre, la nuit (corrigé).
+- `v.bord` (1 à gauche, -1 à droite) impose le côté où l'on monte et descend : le quai, le ponton.
 
 ## Le plagiat : ce qui est vrai et ce qui ne l'est pas
 
@@ -136,10 +156,12 @@ const cam = KwFX_CONDUITE.camera(C), o = cam.maj(dt, 'poursuite', camera.aspect)
 
 - **Atelier** : choisir, tourner autour, voir les coupes d'or tracées sur l'image, remanier avec cinq curseurs, changer la couleur, allumer les feux. Tableau et nuage de points des vrais véhicules. « Faire les images sans fond » donne trois images (dessus, côté, trois quarts) pour une carte en 2D : appui long pour enregistrer.
 - **Tout le parc**, **Piste d'essai** (un anneau de deux voies), **Barachois** (la vraie route du labo Voirie péi, 81 vraies places de parking ; le trafic est inventé).
-- **Conduire** : une cour où tous les véhicules sont garés, une route de 3,4 km (bord de mer, virages, pente), un chemin de terre de 1,4 km avec bosses et deux tremplins, de la circulation dans les deux sens, 48 personnes. On marche, on court, on touche « Monter », on conduit, on descend où l'on veut. Lieu **inventé**. Au doigt : glisser à gauche pour marcher ou tourner, à droite pour regarder, pédales à droite ; au clavier : ZQSD ou flèches, E, Espace, C ; une manette marche aussi. La nuit, les phares et les lampadaires éclairent ; sous la pluie, la route glisse.
+- **Conduire** : une cour où tous les véhicules sont garés, une route de 3,4 km (bord de mer, virages, pente), une voie ferrée en boucle avec sa halte, un ponton sur le lagon (`KwFX_HOULE`), un chemin de terre de 1,4 km avec bosses et deux tremplins, de la circulation dans les deux sens, 48 personnes. On marche, on court, on touche « Monter », on conduit, on descend où l'on veut. Lieu **inventé**. Au doigt : glisser à gauche pour marcher ou tourner, à droite pour regarder, pédales à droite ; au clavier : ZQSD ou flèches, E, Espace, C ; une manette marche aussi. La nuit, les phares et les lampadaires éclairent ; sous la pluie, la route glisse.
 - Tests : `?pause=1`, `?qualite=0|1|2`, `?mode=atelier|parc|piste|barachois|conduire`, `?id=`, `?heure=`, `window.KwVehiculesLabo`.
 
 ## Refaire les modèles
+
+Le train et l'autorail : `rail.py` ; le tracteur, sa remorque, le bâché et la barque : `pei.py` (`python3 fabriquer.py rail champs bashe mer`). La halte de Papang : `KW_HALTE="BORD DE MER" python3 route.py`.
 
 ```
 cd outils/vehicules-blender
@@ -162,6 +184,7 @@ La couleur d'un sommet porte la teinte (÷ 1,6) et l'ombre des recoins ; `UV.x` 
 - Sons mesurés et pas écoutés : dix bruitages ElevenLabs rangés par `outils/vehicules-sons/ranger.py`, le klaxon vient de Kar Péi. La hauteur du bruit suit le régime.
 - Aucune taille de moto dans le relevé libre : empattement, roues et selle sont des repères.
 - Le trafic ne connaît ni carrefour, ni feu, ni dépassement ; au Barachois, un véhicule qui sort de la zone revient au début.
+- Ti train, tracteur et barque : charges, couleurs, frottements et vitesses en partie des repères. Pas d'aiguillage, pas de dételage, pas de chauffe à la pelle ; la barque ne pêche pas encore.
 - Premier jeu branché : Papang, l'île d'aujourd'hui (`jeux/papang-aujourdhui/vehicules.js`, notice `documentation/PAPANG-AUJOURDHUI.md`).
 
 ## Place dans l'artefact du Directeur
@@ -169,6 +192,11 @@ La couleur d'un sommet porte la teinte (÷ 1,6) et l'ombre des recoins ; `UV.x` 
 Le Bestiaire ayant maintenant sa propre page, le labo tient entier dans l'artefact du Directeur (457 fichiers, 188,9 Mo avec lui). Il a aussi sa page seule, « Véhicules péi » (`node outils/artefact-partie.cjs vehicules <dossier>`), plus légère à ouvrir.
 
 ## Sources
+
+- Locomotive : DAC et service de l'archéologie, archeologie.culture.gouv.fr (« Locomotive à vapeur, Schneider et Cie ») ; patrimoine-ferroviaire.fr (030 Schneider n° 8, Vapeur de la Grande Chaloupe). Parc et ligne : reunionweb.org, « Le chemin de fer de La Réunion ». Photos de Wikimedia Commons (catégorie « 030 T 8 CPR », Ckaid, Patrick Barthet) regardées, aucune copiée.
+- Autorail : patrimoine-ferroviaire.fr (autorails métriques de 150 ch) ; passion-metrique.net et internationalsteam.co.uk pour ceux de l'île.
+- Tracteur : fiches techniques de terre-net.fr ; remorque : techni-contact.com et agriexpo.online. Tailles seulement.
+- Barque : Ifremer, archimer.ifremer.fr (doc 00000/1455, 1992, et 00042/15294) ; navigae.fr (« petites baleinières »).
 
 - Car courant d'air : Département de La Réunion, livret « 20 ans Car Jaune » (« Les cars courant d'air, rois de la route ») ; Région Réunion sur data.gouv.fr (premier car en 1912) ; mémoire d'Eugénie Benoit, « De l'abandon du chemin de fer au tout-automobile à La Réunion : 1953-1976 », Université de La Réunion, 2020. Photos anciennes regardées, aucune copiée.
 - Charrette et bœuf moka : Territoire de la Côte Ouest, panneau « Site de quarantaine des bœufs moka » ; site charretteboeufreunion.re ; Fontaine et al. 2010 (taille et poids du moka). Photos regardées, aucune copiée.
