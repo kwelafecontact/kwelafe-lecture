@@ -46,6 +46,7 @@
     <div id="sites" role="group" aria-label="Lieux de plongée"></div>
     <p class="doux" id="siteDit" style="margin-top:10px"></p>
     <div class="reg"><label for="heure">Le soleil</label><output id="heureO"></output><input id="heure" type="range" min="5" max="21" step="0.25" value="10"></div>
+    <div class="ligne"><button type="button" id="bSon" aria-pressed="true">Son : oui</button></div>
     <h2>Le fond autour de toi</h2><canvas id="mm" width="300" height="300" role="img" aria-label="Carte du fond, 300 mètres de côté"></canvas><p class="doux" id="mmT"></p>
     <h2 id="lT">Les poissons relevés ici</h2><input id="cherche" type="search" placeholder="Chercher un poisson" aria-label="Chercher un poisson"><div class="liste" id="poissons"></div>
     <h2 id="gT">Les grands visiteurs</h2><div class="vues" id="grands"></div>
@@ -61,9 +62,10 @@
 <script src="iles.js"></script>
 <script src="kwelafe-fx-atoll.js"></script>
 <script src="mer.js"></script>
+<script src="son.js"></script>
 <script src="plongee-sites.js"></script>
-<script src="voisins/kwfx-eau-labo/kwelafe-fx-eau-vive.js"></script>
-<script src="voisins/lagon-labo/kwelafe-fx-lagon.js"></script>
+<script src="./voisins/kwfx-eau-labo/kwelafe-fx-eau-vive.js"></script>
+<script src="./voisins/lagon-labo/kwelafe-fx-lagon.js"></script>
 <script type="module" src="plongee.js"></script>
 </body>
 </html>
