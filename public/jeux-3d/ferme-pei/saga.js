@@ -1,3 +1,4 @@
+import { lisse } from './parcs.js';
 import * as Env from './environment.js';
 import * as Saison from './seasonal.js';
 import * as Agri from './agriculture.js';
@@ -10,6 +11,19 @@ import { ITEMS, CULTURES, ENCLOS, ATELIERS, ZONES, ORDRE_ZONES, zoneDe, zoneParc
   ESSENCES, ORDRE_ESSENCES, NB_ARBRES_FORET, SOUCHES_MAX, EAU, NB_FOYERS, FOYERS_NOMS, POISSONS, ORDRE_POISSONS, POISSON_ITEM, LIEUX_PECHE, METEOS, CYCLONE,
   saisonCyclonique, campagneSucriere, CHAPITRES, chapitreDe, FETES, feteDuJour, OBJECTIFS, itemsDispo, xpItem } from './donnees.js';
 
+// l'eau douce : la rivière et la ravine des Hauts, tracées en courbes
+const RIVIERE = lisse([[3280, 172], [3230, 330], [3330, 500], [3200, 650], [3260, 800], [3110, 985]], 14), RAVINE = lisse([[1040, 1900], [1018, 2030], [1034, 2150], [1000, 2260], [960, 2360]], 14);
+function bords(P, l, b) { return P.map((p, i) => { const a = P[Math.max(0, i - 1)], z = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1, nx = -(z[1] - a[1]) / L, ny = (z[0] - a[0]) / L, w = l / 2 * (.88 + .3 * b(i * 1.7 + P[0][0])); return [p[0] + nx * w, p[1] + ny * w, p[0] - nx * w, p[1] - ny * w, nx, ny]; }); }
+function ruban(c, B, k) { c.beginPath(); B.forEach((q, i) => { const mx = (q[0] + q[2]) / 2, my = (q[1] + q[3]) / 2, x = mx + (q[0] - mx) * k, y = my + (q[1] - my) * k; i ? c.lineTo(x, y) : c.moveTo(x, y); }); for (let i = B.length - 1; i >= 0; i--) { const q = B[i], mx = (q[0] + q[2]) / 2, my = (q[1] + q[3]) / 2; c.lineTo(mx + (q[2] - mx) * k, my + (q[3] - my) * k); } c.closePath(); }
+function coursDeau(c, P, l, b) {
+  const B = bords(P, l, b); c.lineJoin = 'round'; ruban(c, B, 1.75); c.fillStyle = 'rgba(70,92,50,.35)'; c.fill(); ruban(c, B, 1.55); c.fillStyle = '#968a76'; c.fill();
+  B.forEach((q, i) => { for (let k = 0; k < 12; k++) { const s = k % 2 ? 0 : 2, r = b(i * 13.1 + k * 3.7), d = (r - .25) * l * .42, x = q[s] + (s ? -1 : 1) * q[4] * d + (b(i + k * 9) - .5) * 26, y = q[s + 1] + (s ? -1 : 1) * q[5] * d + (b(i * 3 + k) - .5) * 26, g = 1.6 + b(i * 7 + k) * (l > 40 ? 6 : 3.4); c.fillStyle = 'rgba(30,28,24,.35)'; c.beginPath(); c.ellipse(x + 1, y + 1.4, g, g * .8, 0, 0, 7); c.fill(); c.fillStyle = ['#6f6a64', '#8b847a', '#a59c8e', '#5c5854'][k % 4]; c.beginPath(); c.ellipse(x, y, g, g * .78, r * 3, 0, 7); c.fill(); } });
+  for (const [k, col] of [[1.04, 'rgba(214,232,226,.55)'], [1, '#7fb3a4'], [.82, '#5a9a98'], [.6, '#3f8088'], [.34, '#2f6b76']]) { ruban(c, B, k); c.fillStyle = col; c.fill(); }
+  B.forEach((q, i) => { if (b(i * 9.7) > .3) return; const s = b(i * 5.1) * 2 - 1, x = (q[0] + q[2]) / 2 + (q[0] - q[2]) / 2 * s * .8, y = (q[1] + q[3]) / 2 + (q[1] - q[3]) / 2 * s * .8, g = (l > 40 ? 3.5 : 2) + b(i * 4.3) * (l > 40 ? 9 : 4); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y, g * 1.25, g, 0, 3.4, 6); c.stroke(); c.fillStyle = '#5f5a55'; c.beginPath(); c.ellipse(x, y, g, g * .8, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,250,235,.28)'; c.beginPath(); c.ellipse(x - g * .25, y - g * .25, g * .45, g * .3, 0, 0, 7); c.fill(); });
+}
+function courant(c, P, l, t, b, s) {      // l'eau descend : de petites rides claires qui filent
+  c.lineCap = 'round'; const n = P.length - 1; if (n < 2) return; for (let i = 0; i < 18; i++) { const f = ((t * (.05 + .03 * b(i)) + b(i * 3.3 + s)) % 1) * n, j = Math.min(n - 1, Math.floor(f)), g = f - j, a = P[j], z = P[j + 1], L = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1, dx = (z[0] - a[0]) / L, dy = (z[1] - a[1]) / L, o = (b(i * 7.7 + s) - .5) * l * .72, x = a[0] + (z[0] - a[0]) * g - dy * o, y = a[1] + (z[1] - a[1]) * g + dx * o, w = 5 + b(i * 2.2) * 11; c.strokeStyle = `rgba(255,255,255,${.5 * Math.sin(Math.PI * f / n)})`; c.lineWidth = l > 40 ? 1.8 : 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * w, y + dy * w); c.stroke(); }
+}
 // positions des nouveaux lieux (les bâtiments « généraux » sont dans BAT_PLUS)
 export const BAT_PLUS = {
   puits:   { x: 1160, y: 1100, w: 80, h: 90 }, citerne: { x: 1160, y: 1250, w: 70, h: 80 },
@@ -537,6 +551,7 @@ export function creerSaga(A) {
       if (a.etat === 'souche') A.D.dessinerArbre(ctx, 'souche', pos.x, pos.y, 1, t);
       else { const gr = grandeur(a); if (gr < 0.3) A.D.dessinerArbre(ctx, 'pousse', pos.x, pos.y, 1.2, t); else A.D.dessinerArbre(ctx, a.e, pos.x, pos.y, 0.55 + 0.45 * gr, t); if (gr >= 1) { ctx.fillStyle = `rgba(255,230,120,${0.5 + 0.3 * Math.sin(t * 4 + i)})`; ctx.beginPath(); ctx.arc(pos.x + 30, pos.y - 90, 4 + Math.sin(t * 5 + i), 0, 7); ctx.fill(); } }
       ctx.globalAlpha = 1; }); }
+    for (const [P, l] of [[RIVIERE, 62], [RAVINE, 24]]) for (let k = 0; k < 4; k++) { const n = P.length / 4, d = P.slice(Math.floor(k * n), Math.floor((k + 1) * n) + 1), m = d[d.length >> 1]; ajout(m[0], m[1], () => { ctx.save(); A.sol(); courant(ctx, d, l, t, A.bruit, k); ctx.restore(); }, -1e9); }
     for (const id of ['puits', 'citerne', 'ravine', 'riviere', 'pecheriv', 'pechelagon', 'foretpanneau']) { const b = A.BAT[id]; ajout(b.x, b.y, () => { const lock = s.niv < nivBatPlus(id); if (lock) ctx.globalAlpha = 0.55;
       A.D.dessinerPoint(ctx, id === 'pechelagon' || id === 'pecheriv' ? 'pecheur' : id, b.x, b.y, t, id === 'citerne' ? s.eau.citerne.n / EAU.points.citerne.cuve : 1); ctx.globalAlpha = 1; if (lock) A.etiquette(b.x, b.y, 'Niv ' + nivBatPlus(id), 50); }); }
     for (let i = 0; i < NB_FOYERS; i++) { const b = A.BAT['foyer' + i]; ajout(b.x, b.y, () => A.D.dessinerBatiment(ctx, 'foyer', b.x, b.y, t)); }
@@ -566,12 +581,11 @@ export function creerSaga(A) {
     const route = (pts, l) => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [col, w] of [['#b88e58', l + 8], ['#d8b078', l]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } };
     route([[1240, 1360], [430, 1360]], 26); route([[1240, 1360], [1700, 1360]], 26); route([[1240, 1480], [620, 1480], [620, 1660]], 28); route([[620, 1480], [900, 1480], [900, 2200]], 28);
     route([[1240, 1590], [1360, 1640]], 22); route([[1240, 2110], [1580, 2110]], 28); route([[1240, 2110], [1240, 2200], [1500, 2200]], 24); route([[1000, 1250], [780, 1250], [780, 1400]], 24);
-    // rivière
-    c.lineCap = 'round'; c.lineJoin = 'round'; const riv = [[3280, 172], [3230, 330], [3330, 500], [3200, 650], [3260, 800], [3110, 985]];
-    for (const [col, w] of [['#c8b080', 84], ['#4aa8d0', 62], ['#8ed4ec', 30]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); riv.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
+    // rivière : lit de galets plus large que l'eau, eau profonde au milieu
+    coursDeau(c, RIVIERE, 62, A.bruit);
     c.fillStyle = '#a8743a'; c.fillRect(3190, 380, 150, 54); c.strokeStyle = '#5a3418'; c.lineWidth = 2.4; c.strokeRect(3190, 380, 150, 54); for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(3190 + i * 19, 380); c.lineTo(3190 + i * 19, 434); c.strokeStyle = 'rgba(60,30,8,.4)'; c.lineWidth = 1.4; c.stroke(); }
     // ravine dans les Hauts : un sillon sombre
-    c.strokeStyle = 'rgba(40,60,50,.35)'; c.lineWidth = 26; c.beginPath(); c.moveTo(1040, 1900); c.bezierCurveTo(1000, 2100, 1060, 2200, 960, 2360); c.stroke();
+    coursDeau(c, RAVINE, 24, A.bruit);
     // plage du littoral
     c.fillStyle = 'rgba(240,222,170,.4)'; c.beginPath(); c.moveTo(2110, 1450); c.lineTo(2170, 1570); c.lineTo(2290, 1680); c.lineTo(2450, 1760); c.lineTo(2500, 1900); c.lineTo(2400, 2100); c.lineTo(2300, 2300); c.lineTo(2200, 2600); c.lineTo(2090, 2600); c.lineTo(2090, 1450); c.fill(); void MW; void MH;
   };

@@ -177,7 +177,8 @@
   var VEILLE = null;
   function creerVeille() {
     if (Q.get('veille') === '0') return;
-    VEILLE = K().veilleCalques({ conteneur: '#scene', ignorer: '#toile', calme: 5000 });
+    // #vue3d : un canevas WebGL se relit toujours vide hors de son image ; endormi, il emportait le sol, les routes et la rivière
+    VEILLE = K().veilleCalques({ conteneur: '#scene', ignorer: '#toile,#vue3d', calme: 5000 });
     var a = A();   /* tout appel d'effet réveille les calques avant de dessiner */
     ['FX', 'EV'].forEach(function (k) { var f = a[k]; if (typeof f === 'function') a[k] = function () { VEILLE.reveil(); return f.apply(this, arguments); }; });
     VEILLE.envelopper(a.fx && a.fx(), /^(regler|pause|reprendre|etat|sonBiblio|prechargerSons|son|jouer|conseiller)$/);

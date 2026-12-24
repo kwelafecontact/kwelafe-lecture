@@ -746,7 +746,7 @@ export function creerVie(A) {
     { // lampadaires (allumés de 18 h à 6 h) et parcs fleuris
       const h = s.h, lum = h >= 17.6 ? Math.min(1, (h - 17.6) / 1.2) : h < 6.4 ? Math.min(1, (6.4 - h) / 1.0) : 0, on = lum > 0.08;
       V.glows = V.glows || []; if (!V.lamp) V.lamp = [...lampadaires((x, y) => A.lampeOK(x, y)), ...PARCS.flatMap(p => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ({ x: p.x + a * (p.rx - 10), y: p.y + b * (p.ry - 6) })))];
-      for (const L of V.lamp) ajout(L.x, L.y, () => { dessinerLampadaire(c, L.x, L.y, on); if (on) V.glows.push([L.x + 10, L.y - 62, 120, lum]); });
+      for (const L of V.lamp) ajout(L.x, L.y, () => { dessinerLampadaire(c, L.x, L.y, on); if (on) { const l = BAP.lampe() || [10, -62]; V.glows.push([L.x, L.y, 120, lum, l[0], l[1]]); } });
       for (const P of PARCS) { ajout(P.x, P.y, () => { c.save(); if (A.sol) A.sol(); dessinerParc(c, P, t, 'sol'); c.restore(); }, -1e9); ajout(P.x, P.y + P.ry * 0.3, () => { c.save(); if (A.bill) A.bill(P.x, P.y); dessinerParc(c, P, t, 'debout', A.bill); c.restore(); }); }
     }
     { const nw = performance.now(), B = COMM;

@@ -813,6 +813,12 @@ Object.assign(ICONES, {
 export function dessinerSource(c, dessin, x, y, t, pret = false) {
   if (dessin === 'manguier' || dessin === 'cocotier' || dessin === 'bananier') { dessinerArbre(c, dessin, x, y, dessin === 'cocotier' ? 1.1 : 1.15, t); return; }
   c.save(); c.translate(x, y);
+  if (BAP.actif && dessin === 'bassin') { if (pret) BAP.camarons(c, t); c.restore(); return; }
+  if (BAP.batiment(c, dessin, t)) {
+    if (dessin === 'ruche') for (let i = 0, n = pret ? 9 : 5; i < n; i++) { const a = t * (1.5 + (i % 3) * .3) + i * 2.4, bx = 4 + Math.cos(a) * (20 + (i % 4) * 6), by = -20 + Math.sin(a * 1.37) * 15, v = Math.sin(t * 60 + i) > 0 ? 1.5 : .7; ell(c, bx, by, 1.9, 1.3, i % 2 ? '#c98a1e' : '#5a3c14', false); ell(c, bx - .5, by - 1.5, 1.5, v, 'rgba(255,255,255,.75)', false); }
+    if (dessin === 'filet' && pret) for (let i = 0; i < 3; i++) { c.save(); c.translate(-20 + i * 20, -34 + i * 10 + Math.sin(t * 3 + i) * 1.2); c.scale(.32, .32); c.translate(-34, -34); poisson(c, '#ff7a6a', '#c8302a'); c.restore(); }
+    c.restore(); return;
+  }
   if (dessin === 'ruche') {
     ombre(c, 0, 4, 36, 8, 0.25);
     for (const dx of [-26, 26]) rr(c, dx - 3, -16, 6, 18, 2, '#8a5a30', true, 1.4);
@@ -849,7 +855,7 @@ export function dessinerBateau(c, x, y, t, echelle = 1) {
 }
 
 export function dessinerCascade(c, x, y, t = 0) {
-  c.save(); c.translate(x, y);
+  c.save(); c.translate(x, y); if (BAP.cascade(c, t)) { c.restore(); return; }
   // bassin d'écume et brume au pied
   ell(c, -4, 6, 150, 26, lg(c, 0, -14, 0, 30, '#9fe0e8', '#4aa6c0'), false);
   ell(c, -4, 4, 118, 17, 'rgba(255,255,255,.28)', false);
@@ -910,7 +916,7 @@ BATIMENTS.kazcari = (c, t, e) => {
 
 // paillote de plage, décor non cliquable
 export function dessinerPaillote(c, x, y) {
-  c.save(); c.translate(x, y); ombre(c, 0, 4, 50, 9, 0.25);
+  c.save(); c.translate(x, y); if (BAP.batiment(c, 'paillote', 0)) { c.restore(); return; } ombre(c, 0, 4, 50, 9, 0.25);
   for (const dx of [-34, 34]) rr(c, dx - 3, -44, 6, 46, 1, '#a8743a', true, 1.4);
   poly(c, [[-58, -40], [0, -84], [58, -40]], lg(c, 0, -84, 0, -40, '#d8b060', '#a8803a'));
   c.strokeStyle = 'rgba(90,52,24,.45)'; c.lineWidth = 1.6; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * 4, -80 + Math.abs(i) * 2); c.lineTo(i * 15, -40); c.stroke(); }
@@ -967,7 +973,8 @@ function batGen(c, t, e, d) {
 // points d'eau, forêt, pêche
 export function dessinerPoint(c, type, x, y, t = 0, plein = 1) {
   c.save(); c.translate(x, y);
-  if (BAP.batiment(c, type, t)) { if (type === 'citerne') { rr(c, -20, 8, 40, 6, 3, 'rgba(40,60,70,.55)', false); rr(c, -19, 9, 38 * Math.max(.04, plein), 4, 2, '#6fc3e6', false); } }
+  const photo = { ravine: 'berge', riviere: 'berge', pecheur: 'ponton', foretpanneau: 'panneaubois' }[type] || type;
+  if (BAP.batiment(c, photo, t)) { if (type === 'foretpanneau') { c.save(); c.transform(.707, .354, 0, 1, 0, -36); c.fillStyle = '#4a2c14'; c.font = '800 11px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FORÊT', 0, 0); c.restore(); } if (type === 'citerne') { rr(c, -20, 8, 40, 6, 3, 'rgba(40,60,70,.55)', false); rr(c, -19, 9, 38 * Math.max(.04, plein), 4, 2, '#6fc3e6', false); } }
   else if (type === 'puits') {
     ombre(c, 0, 5, 40, 9, 0.25); rr(c, -26, -26, 52, 28, 6, lg(c, 0, -26, 0, 2, '#b8b0a0', '#807868'), true, 2);
     ell(c, 0, -26, 26, 9, '#3a6a8a', true, 2); rr(c, -30, -64, 5, 40, 1, '#8a5a30'); rr(c, 25, -64, 5, 40, 1, '#8a5a30'); poly(c, [[-38, -60], [0, -84], [38, -60]], '#a8502a');
@@ -992,6 +999,7 @@ export function dessinerPoint(c, type, x, y, t = 0, plein = 1) {
 }
 // herbe : g de 0 (coupée) à 1 (haute) ; zerbaz : mauvaises herbes touffues et sombres
 export function dessinerHerbe(c, x, y, g, t = 0, s = 1) {
+  if (BAP.actif && PH.actif) { c.save(); c.translate(x, y); let ok = true; for (const [dx, dy, k] of [[-13, -4, .8], [14, -1, .88], [0, 5, 1]]) { c.save(); c.translate(dx * s, dy * s); ok = PH.plante(c, 'fouraj', .12 + .88 * g, 46 * s * k) && ok; c.restore(); } c.restore(); if (ok) return; }
   if (VEG.size) { const sp = VEG.get('h:' + Math.max(0, Math.min(4, Math.round(g * 4)))); if (sp) { c.save(); c.translate(x, y); poser(c, sp, 100 * s); c.restore(); return; } }
   c.save(); c.translate(x, y); c.lineCap = 'round';
   const n = 7, h = (8 + 26 * g) * s;
