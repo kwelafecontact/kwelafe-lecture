@@ -6,7 +6,7 @@ Demande de KWélafé (22 décembre 2026) : ajouter des labos au Directeur d'effe
 
 ## Ce que c'est
 
-Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-houle.js` (`KwFX_HOULE` 1.0), option `houle` du Cœur, savoir inscrit par le module dans la mémoire d'iakwfx. Labo `jeux/kwfx-houle-labo/` (outil, pas un jeu) et labo « Mer et houle » du Directeur d'effets (famille « Météo et eau », après l'Eau claire).
+Module `jeux/paille-en-queue/lib/commun/kwelafe-fx-houle.js` (`KwFX_HOULE` 1.1), option `houle` du Cœur, savoir inscrit par le module dans la mémoire d'iakwfx. Labo `jeux/kwfx-houle-labo/` (outil, pas un jeu) et labo « Mer et houle » du Directeur d'effets (famille « Météo et eau », après l'Eau claire).
 
 Deux parties, séparées exprès :
 
@@ -113,3 +113,7 @@ Le réalisme est jugé à l'œil sur ces captures. Rien n'est mesuré contre des
 - Les côtes du labo sont inventées.
 - Calcul au pixel lourd (jusqu'à 20 trains, 16 vaguelettes et plusieurs bruits) : coût non mesuré sur tablette ; trois qualités.
 - Mesuré dans Chromium (rendu logiciel) seulement. Non testé sur iPhone ni iPad. Aucun jeu branché. Pas de son.
+
+## Version 1.1 (24 décembre 2026)
+
+Option `niveau` : la mer peut être posée plus bas ou plus haut que zéro dans la scène, la profondeur se compte toujours depuis la mer. Demandée par la route d'essai du labo des véhicules, où un ponton et des barques sont posés sur ce lagon. Sans cette option, rien ne change.
