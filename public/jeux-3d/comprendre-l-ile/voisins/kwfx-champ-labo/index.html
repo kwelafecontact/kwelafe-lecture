@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le champ péi · Kwélafé Production</title>
+<!-- Le champ en 2D (fx.champ du moteur KwFX 5.8), sorti du Directeur d'effets le 24 déc. 2026 : documentation/DIRECTEUR-TRI.md. Atelier, pas un jeu. -->
+<style>
+  :root { --terre: #5b3a22; --feuille: #2f6b2d; --paille: #f3e3b4; --encre: #2b2416; --page: #dfe9c8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--page); color: var(--encre); font: 17px/1.5 ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 1120px; margin: 0 auto; padding: 14px calc(18px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
+  h1 { font-size: 24px; line-height: 1.2; margin: 0 0 10px; }
+  .choix { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .choix button, .choix select { font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; min-height: 46px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--terre); background: #fffaf0; color: var(--encre); cursor: pointer; }
+  .choix button.on { background: var(--feuille); border-color: var(--feuille); color: #fff; }
+  .choix button:focus-visible, .choix select:focus-visible, summary:focus-visible { outline: 3px solid #0b4bb3; outline-offset: 2px; }
+  .choix label { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+  #chDesc { margin: 0 0 10px; min-height: 1.5em; }
+  #champZone { border-radius: 12px; }
+  details { margin: 16px 0 0; background: #fffaf0; border-radius: 12px; padding: 0 16px; } summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } details p { margin: 0 0 14px; max-width: 68ch; }
+  .pied { margin: 18px 0 0; } .pied a { color: var(--terre); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+</style></head>
+<body><main id="champ">
+  <h1>Le champ péi</h1>
+  <div class="choix">
+    <button type="button" data-v40="coupeCanne">Coupe la canne</button>
+    <button type="button" data-v40="potager">Mon ti zardin</button>
+    <button type="button" data-v40="libre">Champ libre</button>
+    <button type="button" data-v40="marche">Jour de marché</button>
+    <button type="button" id="chRecom">Recommencer</button>
+    <label>Pousse <select id="chVit" aria-label="Vitesse de pousse"><option value="0.6">Lente</option><option value="1" selected>Normale</option><option value="2">Rapide</option><option value="3">Très rapide</option></select></label>
+  </div>
+  <p id="chDesc" aria-live="polite"></p>
+  <div id="champZone"></div>
+  <details><summary>Les gestes et les saisons</summary>
+    <p>Chaque récolte a son geste. Un trait de sabre au ras du sol pour la canne : la souche repousse mieux. La faucille pour les brèdes. La main pour cueillir les fruits bien mûrs, ou pour tirer les carottes et le songe vers le haut.</p>
+    <p>La terre se fatigue si on replante toujours la même chose. Change de culture, ou étale du compost.</p>
+    <p>Le calendrier suit les saisons de La Réunion et l'altitude compte : certaines cultures ne montent pas dans les Hauts, d'autres n'aiment pas le littoral. Une gelée blanche demande un voile, une sécheresse un paillage, un cyclone des tuteurs, une crue de ravine un fossé.</p>
+    <p>Le mode Enseignant pose des questions, fait le bilan de la classe et imprime des fiches.</p>
+  </details>
+  <p class="pied"><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>
+</main>
+<script src="kwelafe-fx-sons.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-matieres.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, zone = $('champZone'), fx = null, ch = null, courant = null;
+  var DESC = {
+    coupeCanne: 'Trace un trait de sabre au ras du sol à travers les cannes, puis ramasse-les dans la charrette.',
+    potager: 'Bêche, sème, arrose, puis cueille les légumes quand ils sont mûrs.',
+    libre: 'Plusieurs cultures qui poussent vite, pour essayer tous les gestes sans consigne.',
+    marche: 'Récolte, vends, rachète des graines. Alterne les cultures, ou mets du compost quand la terre est fatiguée.'
+  };
+  function lancer(m) {
+    if (!fx) fx = KwFX.init({ conteneur: zone, theme: 'reunion', public: 'enfant', mode: 'trankil', support: 'web', sons: true, bloquerPropagation: false });
+    if (ch) ch.arreter();
+    courant = m; document.querySelectorAll('[data-v40]').forEach(function (b) { var on = b.dataset.v40 === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    ch = fx.champ(zone, { mission: m, vitesse: +$('chVit').value || 1 }); $('chDesc').textContent = DESC[m] || '';
+    window.__ch = ch; window.__fxH = fx;
+  }
+  document.querySelectorAll('[data-v40]').forEach(function (b) { b.addEventListener('click', function () { lancer(b.dataset.v40); }); });
+  $('chRecom').addEventListener('click', function () { lancer(courant || 'coupeCanne'); });
+  $('chVit').addEventListener('change', function () { if (courant) lancer(courant); });
+  window.KwChampLabo = { pret: function () { return !!ch; }, lancer: lancer, etat: function () { return ch ? ch.etat() : null; } };
+  lancer('coupeCanne');
+})();
+</script>
+</body></html>

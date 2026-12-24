@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Comprendre l’île · Kwélafé Production</title>
+<!-- Accueil des labos de découverte sortis du Directeur d'effets le 24 déc. 2026 (documentation/DIRECTEUR-TRI.md). La page descend du ciel au récif. Aucun labo n'est modifié : chacun s'ouvre dans un cadre. -->
+<style>
+  :root { --clair: #fbfaf4; --police: ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html { background: #0b1430; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--clair); font: 18px/1.5 var(--police); }
+  body.dedans { overflow: hidden; }
+  .tete { background: #0b1430; padding: calc(26px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) 34px calc(28px + env(safe-area-inset-left)); }
+  .tete img { display: block; height: 58px; width: auto; background: #fff; border-radius: 10px; padding: 5px 12px; }
+  .tete h1 { font-size: clamp(38px, 7vw, 76px); line-height: 1; letter-spacing: -.02em; font-weight: 800; margin: 30px 0 14px; }
+  .tete p { margin: 0; max-width: 46ch; font-size: 20px; }
+  .lieu { display: grid; grid-template-columns: minmax(300px, 40%) 1fr; min-height: 340px; background: var(--c); color: inherit; text-decoration: none; }
+  .mots { padding: 30px 30px 30px calc(28px + env(safe-area-inset-left)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .haut { font-weight: 700; font-size: 17px; color: var(--h, #ffe08a); }
+  .mots h2 { font-size: clamp(26px, 3.1vw, 38px); line-height: 1.12; letter-spacing: -.01em; margin: 6px 0 10px; font-weight: 800; }
+  .mots p { margin: 0 0 18px; max-width: 42ch; }
+  .entrer { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 8px; background: var(--clair); color: #14213d; font-weight: 800; }
+  .vue { width: 100%; height: 100%; min-height: 340px; object-fit: cover; display: block; }
+  .lieu:focus-visible { outline: 5px solid #ffd23f; outline-offset: -5px; }
+  .pied { background: #053a49; padding: 34px calc(28px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left)); }
+  .pied p { margin: 0 0 12px; max-width: 66ch; } .pied a { color: #ffe08a; font-weight: 800; display: inline-flex; align-items: center; min-height: 44px; }
+  #labo { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #14213d; } #labo[hidden] { display: none; }
+  .barre { display: flex; align-items: center; gap: 14px; padding: calc(6px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 6px calc(20px + env(safe-area-inset-left)); }
+  .barre button { font: inherit; font-size: 16px; font-weight: 800; min-height: 46px; padding: 0 20px; border: 0; border-radius: 8px; background: #ffd23f; color: #14213d; cursor: pointer; }
+  .barre button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .barre h2 { margin: 0; font-size: 18px; font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #labo iframe { flex: 1; width: 100%; border: 0; display: block; background: #14213d; }
+  @media (max-width: 760px) {
+    body { font-size: 17px; } .tete { padding-bottom: 28px; } .tete p { font-size: 18px; }
+    .lieu { grid-template-columns: 1fr; min-height: 0; } .vue { order: -1; min-height: 0; height: auto; aspect-ratio: 16 / 10; } .mots { padding: 22px 24px 34px; }
+    .barre { gap: 10px; } .barre h2 { font-size: 16px; }
+  }
+</style></head>
+<body>
+<header class="tete">
+  <img src="img/logo.webp" alt="Kwélafé Production">
+  <h1>Comprendre l’île</h1>
+  <p>Dix lieux de La Réunion à visiter, du ciel jusqu’au récif. Choisis-en un et entre.</p>
+</header>
+<main id="descente"></main>
+<footer class="pied">
+  <p>Ce sont des ateliers : pas de score, pas de chronomètre. Chacun dit d’où viennent ses chiffres et ce qui reste à faire vérifier par un spécialiste.</p>
+  <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+</footer>
+<section id="labo" hidden aria-label="Atelier ouvert"><div class="barre"><button type="button" id="retour">Retour</button><h2 id="titre"></h2></div></section>
+<script>
+(function () {
+  /* du plus haut au plus bas ; les altitudes sont celles que les labos utilisent */
+  var LIEUX = [
+    { id: 'nuit', page: './voisins/kwfx-nuit-labo/index.html', haut: 'Au-dessus de l’île', nom: 'Nuit péi', dit: 'Le vrai ciel de La Réunion, à la date et à l’heure que tu veux. Éteins les lampes des villes : les étoiles reviennent.', c: '#111d42' },
+    { id: 'naissance', page: './voisins/kwfx-naissance-labo/index.html', haut: 'Piton des Neiges, 3 071 m', nom: 'La naissance de l’île', dit: 'Un volcan sort de la mer, puis l’eau creuse Mafate, Cilaos et Salazie. Fais glisser deux millions d’années sous ton doigt.', c: '#2a4433' },
+    { id: 'sousbois', page: './voisins/sousbois-labo/index.html', haut: 'Forêts, de 150 à 1 750 m', nom: 'La forêt vue de l’intérieur', dit: 'Entre à Mare Longue, à Bébour ou sous les tamarins, puis monte du sol jusqu’à la cime des arbres.', c: '#1c3a22' },
+    { id: 'envahissantes', page: './voisins/envahissantes-labo/index.html', haut: 'Forêts, de 150 à 1 500 m', nom: 'Les plantes envahissantes', dit: 'Après un cyclone, le goyavier, le longose et la vigne marronne gagnent du terrain. Coupe, arrache, replante, et compare.', c: '#33451f' },
+    { id: 'voyages', page: './voisins/voyages-labo/index.html', haut: 'De la forêt à la mer', nom: 'Le voyage des graines et du pollen', dit: 'Suis une spore dans le vent, une baie dans le ventre du merle ou une graine qui traverse l’océan.', c: '#4a4a1c' },
+    { id: 'kann', page: './voisins/kwfx-kann-labo/index.html', haut: 'Champs, de 43 à 798 m', nom: 'Karo de kann', dit: 'Un champ de canne pousse jour après jour avec le climat de l’endroit. Regarde sous la terre, puis coupe.', c: '#5c5a16' },
+    { id: 'champ', page: './voisins/kwfx-champ-labo/index.html', haut: 'Champs, du littoral aux Hauts', nom: 'Le champ péi', dit: 'Sabre, faucille, bêche et arrosoir : chaque culture a son geste, sa saison et son altitude. Avec des fiches pour la classe.', c: '#6b431f' },
+    { id: 'reverdir', page: './voisins/reverdir-labo/index.html', haut: 'Bas du Grand Brûlé', nom: 'La vie revient sur la lave', dit: 'De la roche nue à la grande forêt en cinq cents ans. Enlève les oiseaux et regarde ce qui change.', c: '#33302d' },
+    { id: 'roches', page: './voisins/kwfx-pierre-labo/roches.html', haut: 'Des cirques à la plage', nom: 'Roches et sables', dit: 'Ouvre une roche pour voir ses cristaux. Puis regarde à la loupe le sable noir, le vert et le blanc.', c: '#4a3a30' },
+    { id: 'recif', page: './voisins/recif-labo/index.html', haut: 'Sous l’eau', nom: 'Le récif vivant', dit: 'Un polype de tout près, 8 500 ans de construction, et le corail qui blanchit pendant l’été 2025.', c: '#075564' }
+  ];
+  var D = document, main = D.getElementById('descente'), boite = D.getElementById('labo'), titre = D.getElementById('titre'), cadre = null, place = 0;
+  LIEUX.forEach(function (L, i) {
+    var a = D.createElement('a'); a.className = 'lieu'; a.href = '#' + L.id; a.id = 'lieu-' + L.id; a.style.setProperty('--c', L.c);
+    var m = D.createElement('div'); m.className = 'mots';
+    [['span', 'haut', L.haut], ['h2', '', L.nom], ['p', '', L.dit], ['span', 'entrer', 'Entrer']].forEach(function (x) { var e = D.createElement(x[0]); if (x[1]) e.className = x[1]; e.textContent = x[2]; m.appendChild(e); });
+    var v = D.createElement('img'); v.className = 'vue'; v.src = 'img/' + L.id + '.webp'; v.alt = ''; v.width = 1200; v.height = 750; if (i > 1) v.loading = 'lazy';
+    a.appendChild(m); a.appendChild(v); main.appendChild(a);
+  });
+  function fermer() { if (cadre) { cadre.remove(); cadre = null; } if (boite.hidden) return; boite.hidden = true; D.body.classList.remove('dedans'); D.title = 'Comprendre l’île · Kwélafé Production'; scrollTo(0, place); }
+  function ouvrir(L) {
+    if (boite.hidden) place = scrollY; if (cadre) cadre.remove();
+    cadre = D.createElement('iframe'); cadre.title = L.nom; cadre.setAttribute('allow', 'fullscreen'); cadre.src = L.page; boite.appendChild(cadre);
+    titre.textContent = L.nom; D.title = L.nom + ' · Kwélafé Production'; boite.hidden = false; D.body.classList.add('dedans'); D.getElementById('retour').focus({ preventScroll: true });
+  }
+  function lire() { var h = location.hash.slice(1), L = LIEUX.filter(function (x) { return x.id === h; })[0]; if (L) ouvrir(L); else fermer(); }
+  var venu = false; addEventListener('hashchange', function () { venu = true; lire(); });
+  D.getElementById('retour').addEventListener('click', function () { if (venu && history.length > 1) history.back(); else { history.replaceState(null, '', location.pathname + location.search); fermer(); } });
+  window.KwComprendre = { lieux: function () { return LIEUX.map(function (L) { return L.id; }); }, page: function (id) { return LIEUX.filter(function (x) { return x.id === id; })[0].page; }, ouvert: function () { return cadre ? location.hash.slice(1) : null; }, cadre: function () { return cadre; } };
+  lire();
+})();
+</script>
+</body></html>
