@@ -251,7 +251,7 @@ export async function creerVille({ren,sc,UC,sol:sol0,petit,tablette,base='ville/
       if(D>R+.6&&!d.mb&&!d.mr&&!d.ma&&!d.mj)VIFS.delete(d)}
     if(best){best();return true}return reste}
   let ph=1e9;
-  function maj(dt,t,x,z,h,pieton){U.uT.value=t;U.uJ.value.set(x,sol(x,z)+h,z);lumiere(x,z,h);const v=h<.4&&visibles.bat;CI.montrer(v);MO.montrer(x,z,h,actif&&visibles.bat);if(v)CI.circuler(dt,x,z,pieton);
+  function maj(dt,t,x,z,h,pieton){U.uT.value=t;U.uJ.value.set(x,sol(x,z)+h,z);lumiere(x,z,h);const v=h<.4&&visibles.bat;CI.montrer(v);MO.montrer(x,z,h,actif&&visibles.bat,t,pieton);if(v)CI.circuler(dt,x,z,pieton);
     if(h<.5&&visibles.arb){const L=[];for(const d of VIFS)if(d.ma&&boite2(d.x,d.z,.5,x,z)<.05){if(d.arbL)L.push(d.arbL);if(d.jarL)L.push(d.jarL)}FL.proches(x,z,h,L,L.length)}else FL.proches(x,z,9,[],0)}
   function rue(x,z,max=.03){const d0=dalleEn(x,z);if(!d0)return'';let m=max,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const d=DAL.get(cle(d0.gi+a,d0.gj+b));if(!d)continue;for(const r of d.ru){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),q=Math.hypot(ax+dx*t-x,az+dz*t-z);if(q<m){m=q;n=r.nom}}}}return n?V.noms[n]:''}
   function placeLibre(x,z){let m=1e9,o=null;for(const d of VIFS)for(const r of d.ru){if(r.t>=5||r.im>5||r.im<2||r.L<.02)continue;for(let k=1;k<r.X.length;k++){const X=(r.X[k]+r.X[k-1])/2,Z=(r.Z[k]+r.Z[k-1])/2,q=Math.hypot(X-x,Z-z);if(q<m&&toitEn(X,Z)<0){m=q;o={x:X,z:Z,cap:Math.atan2(r.X[k]-r.X[k-1],r.Z[k]-r.Z[k-1]),w:r.w}}}}return o}
