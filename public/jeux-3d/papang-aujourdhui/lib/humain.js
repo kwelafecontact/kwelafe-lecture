@@ -1,7 +1,9 @@
 // Humain (10 déc. 2026) : un bouton transforme le papangue en petit personnage qui marche sur l'île.
 // Aucun moteur modifié : le personnage pilote la même position E (x, z, y, cap) que l'oiseau, la forêt, l'habitat et la faune le suivent donc.
 // Unité du monde : 1 u = 1 km, donc 1,7 m = 0,0017.
-export function creerHumain({T,scene,solKm,limites,interdit=()=>false,obstacle=()=>false}){
+export function creerHumain({T,scene,solKm,limites,interdit=()=>false,obstacle=()=>false,marche=0}){
+  // marche (km) : hauteur qu'on franchit d'un pas (bordure de trottoir, perron). La pente se juge sur une enjambée de 35 cm, pas sur l'avance d'une image :
+  // à 120 images par seconde cette avance ne fait que 5 cm et une bordure de 14 cm passait pour un mur. 0 = comportement d'avant.
   const H=.00178,g=new T.Group();g.visible=false;scene.add(g);
   const M=(c,r=.85)=>new T.MeshStandardMaterial({color:c,roughness:r});
   const peau=M('#b97a4e',.7),peauClaire=M('#c68a5c',.7),tshirt=M('#c8322b'),short=M('#25476e'),cheveux=M('#1f150f',.9),chaussure=M('#f4f1e8'),semelle=M('#8f8a80'),blanc=M('#fbfbf6',.5),noir=M('#14110f',.4),casq=M('#c8322b');
@@ -54,12 +56,13 @@ export function creerHumain({T,scene,solKm,limites,interdit=()=>false,obstacle=(
     const libre=obstacle(E.x,E.z); // déjà dans un obstacle (kaz, tronc) : on peut en sortir, jamais y entrer
     const ok=(x,z)=>solKm(x,z)>.0004&&!interdit(x,z)&&(libre||!obstacle(x,z))&&Math.abs(x)<limites.x&&Math.abs(z)<limites.z;
     const y0=solKm(E.x,E.z),nx=E.x+dx,nz=E.z+dz;
-    const pente=(solKm(nx,nz)-y0)/Math.max(1e-6,Math.hypot(dx,dz));   // trop raide : on glisse, on ne monte pas un mur
-    if(ok(nx,nz)&&pente<1.4){E.x=nx;E.z=nz;}
-    else if(ok(nx,E.z)&&(solKm(nx,E.z)-y0)/Math.max(1e-6,Math.abs(dx))<1.4)E.x=nx;
-    else if(ok(E.x,nz)&&(solKm(E.x,nz)-y0)/Math.max(1e-6,Math.abs(dz))<1.4)E.z=nz;
+    const passe=(x,z)=>{const ax=x-E.x,az=z-E.z,l=Math.hypot(ax,az);if((solKm(x,z)-y0)/Math.max(1e-6,l)<1.4)return true;if(!marche||l<1e-9)return false;return solKm(x,z)-y0<=marche&&solKm(E.x+ax/l*.00035,E.z+az/l*.00035)-y0<=marche};
+    // trop raide : on glisse, on ne monte pas un mur
+    if(ok(nx,nz)&&passe(nx,nz)){E.x=nx;E.z=nz;}
+    else if(ok(nx,E.z)&&passe(nx,E.z))E.x=nx;
+    else if(ok(E.x,nz)&&passe(E.x,nz))E.z=nz;
     else HM.vit*=.4;
-    const gr=Math.max(0,solKm(E.x,E.z));HM.y+=(gr-HM.y)*Math.min(1,dt*14);E.y=HM.y;E.cap=HM.cap;
+    const gr=Math.max(0,solKm(E.x,E.z));HM.y+=(gr-HM.y)*Math.min(1,dt*(marche&&gr>HM.y?30:14));E.y=HM.y;E.cap=HM.cap;
     HM.pas+=Math.abs(HM.vit)*dt*1400;E.distance=(E.distance||0)+Math.abs(HM.vit)*dt*.25;
   };
   HM.maj=()=>{if(!HM.actif)return;const k=Math.min(1,Math.abs(HM.vit)/VITESSE),ph=HM.pas*.5,sn=Math.sin(ph),sn2=Math.sin(ph+Math.PI),rep=1-k;
@@ -71,7 +74,7 @@ export function creerHumain({T,scene,solKm,limites,interdit=()=>false,obstacle=(
     // à l'arrêt : une légère respiration
     const t=HM.pas*.02+performance.now()*.0015;
     buste_(Math.sin(ph)*.08*k,Math.sin(t)*.008*rep);
-    g.position.set(HM.ex,HM.y+Math.abs(Math.cos(ph))*.00006*k,HM.ez);g.rotation.y=HM.cap;};
+    g.position.set(HM.ex,HM.y+(marche?H*.036:0)+Math.abs(Math.cos(ph))*.00006*k,HM.ez);g.rotation.y=HM.cap;};
   const buste_=(tw,resp)=>{buste.rotation.y=tw;buste.rotation.x=.04*(HM.vit>0?1:0)+resp;};
   HM.suivre=E=>{HM.ex=E.x;HM.ez=E.z;};
   return HM;

@@ -40,7 +40,8 @@ const [bx,bz]=xz(-20.8705,55.4478);
 const E={x:bx,z:bz-.35,y:.105,cap:.05,tangage:0,roulis:0,vit:.03,pose:false,distance:0};
 heure(hi);
 const dansBat=(x,z)=>ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018;
-const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},obstacle:(x,z)=>dansBat(x,z)||ville.dans(x,z)&&ville.bute(x,z)||!!PARC&&PARC.bute(x,z)});
+const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},marche:.00034, // deux contremarches du grand escalier dans la même enjambée
+  obstacle:(x,z)=>dansBat(x,z)||ville.dans(x,z)&&ville.bute(x,z)||!!PARC&&PARC.bute(x,z)});
 // ---------- commandes : glisser n'importe où
 const ent={x:0,y:0,vite:false,place:false},touches=new Set();let ptr=null,ox=0,oy=0,jeu='titre',humain=false;
 const RAY=62,cv=$('c'),man=$('manche');
