@@ -11,6 +11,7 @@ import * as BP from './betes-photo.js';
 import * as BAP from './batiments-photo.js';
 import * as ARP from './arbres-photo.js';
 import * as HAB from './habitants-photo.js';
+import * as PROD from './produits-photo.js';
 import { VILLAGEOIS } from './donnees.js';
 import { CULTURES, ITEMS } from './donnees.js';
 const CONTOUR = '#594535';
@@ -723,7 +724,8 @@ const SPRITES = new Map();
 export function surchargerObjet(id, canvas) { SPRITES.set(id, canvas); for (const k of [...cacheIcones.keys()]) if (k.startsWith(id + '@')) cacheIcones.delete(k); }
 // Les récoltes photographiées remplacent les icônes dessinées. Au plus 2,5 s d'attente au chargement, puis elles arrivent en route.
 const iconesPhoto = PH.pret.then(ok => { if (ok) for (const id of PH.RECOLTES_ID) { const cv = PH.recolte(id); if (cv) surchargerObjet(id, cv); } });
-await Promise.race([Promise.all([iconesPhoto, HAB.pret]), new Promise(r => setTimeout(r, 2500))]);
+const produitsPhoto = PROD.pret.then(o => { if (o) for (const [id, cv] of Object.entries(o)) surchargerObjet(id, cv); });
+await Promise.race([Promise.all([iconesPhoto, produitsPhoto, HAB.pret]), new Promise(r => setTimeout(r, 2500))]);
 export function objetAtelier(id) { return SPRITES.get(id) || null; }
 // Végétation 3D de l'Atelier (vegetation-3d.js) : { cv, ax, ay, ppu } par clé ; le dessin vectoriel reste le repli.
 const VEG = new Map();
