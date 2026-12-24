@@ -1,10 +1,12 @@
 // Ma fèrm péi · Kwélafé Production : flore, kaz et fleurs issues des labos du Directeur d'effets.
-// Arbres (manguier, letchi, vacoa, cocotier, tamarin) et fleurs (hibiscus, bougainvillier, ixora…) : modèles Blender allégés des labos (positions int16, normales int8, couleurs uint8, base64).
+// Arbres proches (manguier, letchi, vacoa) : ceux de la réserve commune, en 3D. Cocotiers, arbres des collines, flamboyants et bougainvilliers : photos des mêmes plantes du labo Plante 3D (arbres-donnees.js).
+// ?photos=0, ou une image absente : anciens arbres allégés (arbres3d-data.js, lu seulement dans ce cas). Autres fleurs (hibiscus, ixora…) : modèles allégés (positions int16, normales int8, couleurs uint8, base64).
 // Kaz créole : Kaz-Creole-Photorealistic-V3.glb. Fleurs de jardin : hortensia, rose Édouard, oiseau de paradis (flore3d-labo).
 // Si un fichier .glb ne se charge pas, la kaz procédurale de modeles.js reste en place.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ARBRES3D } from './arbres3d-data.js';
+import { Champ, actif } from './cultures.js';
+import { PLANCHE, POINTS, HAUT, PHOTOS } from './arbres-donnees.js';
 import { FLEURS3D } from './fleurs3d-data.js';
 
 const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -31,23 +33,33 @@ export class Flore {
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; this.m.scene.add(im); this.groupes.push(im); return im;
   }
 
-  // les arbres proches : le modèle allégé tout de suite, puis celui de la réserve commune (labo Plante 3D) dès qu'il est lu
-  pres(nom, liste) { (this.proches = this.proches || []).push({ nom, liste, ancien: this.instances(ARBRES3D[nom], liste) }); }
+  // un groupe d'arbres : [espèce, liste, vrai] ; vrai = en 3D depuis la réserve, sinon en photo
+  arbres(nom, liste, proche = false) { (this.bois = this.bois || []).push({ nom, liste, proche }); }
+  async anciens(B) { const { ARBRES3D } = await import('./arbres3d-data.js'); B.forEach(q => this.instances(ARBRES3D[q.nom] || FLEURS3D[q.nom], q.liste)); }
+  /** R : la réserve commune, ou null. Rend vrai si tous les arbres sont ceux du Directeur d'effets. */
   async vraisArbres(R) {
-    this.reserve = R; const clair = new THREE.Color(1.32, 1.32, 1.2);          // le feuillage de la réserve est réglé pour une lumière de labo, plus forte que celle du jeu
-    await Promise.all(this.proches.map(async q => {
+    const manque = []; this.reserve = R; const clair = new THREE.Color(1.32, 1.32, 1.2);          // le feuillage de la réserve est réglé pour une lumière de labo, plus forte que celle du jeu
+    await Promise.all(this.bois.filter(q => q.proche).map(async q => { try {
+      if (!R) throw new Error('réserve absente');
       const P = await R.plante(q.nom), im = P.rang(q.liste.map(([x, z, H, r]) => [x, this.h(x, z) - 0.02, z, H / P.info.haut, r]), 'b'); q.liste.forEach((l, i) => im.setColorAt(i, clair));
-      im.frustumCulled = false; this.m.scene.add(im); this.m.scene.remove(q.ancien); this.groupes = this.groupes.filter(g => g !== q.ancien); q.ancien.geometry.dispose();
-    }));
+      im.frustumCulled = false; this.m.scene.add(im);
+    } catch (e) { manque.push(q); } }));
+    const loin = this.bois.filter(q => !q.proche), n = loin.reduce((a, q) => a + q.liste.length, 0);
+    try {
+      const F = this.photos = await new Champ(this.m.scene, { nom: 'arbres', taille: PLANCHE, max: n }).charger();
+      loin.forEach(q => q.liste.forEach(([x, z, H, r], i) => F.planter(q.nom + i, PHOTOS[q.nom + '-' + i % 2], H / HAUT[q.nom] / POINTS, x, this.h(x, z) - 0.02, z, (r || 0) * 5 + i, q.nom === 'cocotier' ? 0.8 : 0.35)));
+    } catch (e) { manque.push(...loin); }
+    if (manque.length) { if (actif) console.warn('Arbres allégés (repli) : ' + manque.map(q => q.nom).join(', ')); await this.anciens(manque); }
+    return !manque.length;
   }
 
   construire() {
     const R = this.alea(31);
     // arbres autour de la ferme (hauteurs en unités du jeu : une parcelle fait 2)
-    this.instances(ARBRES3D.cocotier, [[-4.5, 9.4, 4.6, 0.3], [3.5, 10.4, 4.2, 1.1], [8.8, 9.8, 4.8, 2.0], [-12, 5, 4.4, 0.7], [-16, 11, 5.0, 2.4], [15, -1, 4.6, 1.7], [14.5, 12, 4.3, 0.2]]);
-    this.pres('manguier', [[-17, -2, 3.8, 0.4], [-8, -13.5, 3.9, 1.6], [15.5, -5, 3.6, 2.2], [-13, 14, 3.7, 3.0], [-1, 16, 3.4, 0.9], [4.8, -11.5, 3.5, 2.6]]);
-    this.pres('letchi', [[-16, -7, 3.4, 1.0], [8, -13, 3.3, 2.0], [17, 3, 3.5, 0.5], [12, 15, 3.2, 1.8], [-3.2, -12, 3.1, 0.2]]);
-    this.pres('vacoa', [[-15.4, -9, 2.8, 0.4], [14, -9.5, 2.9, 1.3], [-9.5, 11.5, 2.6, 2.0], [9.5, 11.8, 2.5, 0.8], [2.4, -12.5, 2.4, 3.1]]);
+    this.arbres('cocotier', [[-4.5, 9.4, 4.6, 0.3], [3.5, 10.4, 4.2, 1.1], [8.8, 9.8, 4.8, 2.0], [-12, 5, 4.4, 0.7], [-16, 11, 5.0, 2.4], [15, -1, 4.6, 1.7]]);
+    this.arbres('manguier', [[-17, -2, 3.8, 0.4], [-8, -13.5, 3.9, 1.6], [15.5, -5, 3.6, 2.2], [-13, 14, 3.7, 3.0], [-1, 16, 3.4, 0.9], [4.8, -11.5, 3.5, 2.6]], true);
+    this.arbres('letchi', [[-16, -7, 3.4, 1.0], [8, -13, 3.3, 2.0], [17, 3, 3.5, 0.5], [18, -8, 3.2, 1.8], [-3.2, -12, 3.1, 0.2]], true);
+    this.arbres('vacoa', [[-15.4, -9, 2.8, 0.4], [14, -9.5, 2.9, 1.3], [-9.5, 11.5, 2.6, 2.0], [9.5, 11.8, 2.5, 0.8], [2.4, -12.5, 2.4, 3.1]], true);
     // collines boisées au fond et sur les côtés : tamarins des Hauts, manguiers, vacoas
     const L = { tamarin: [], manguier: [], vacoa: [] }, Rb = this.alea(77), noms = ['tamarin', 'manguier', 'tamarin', 'vacoa'];
     for (let k = 0; k < 64; k++) {
@@ -55,7 +67,7 @@ export class Flore {
       if (Math.abs(v) < 4 && u < 22) continue;
       const nom = noms[k % 4]; L[nom].push([x, z, nom === 'tamarin' ? 4.6 + Rb() * 1.6 : nom === 'manguier' ? 3.6 + Rb() * 1.0 : 2.8 + Rb() * 0.8, Rb() * 6.28]);
     }
-    Object.keys(L).forEach(n => this.instances(ARBRES3D[n], L[n]));
+    Object.keys(L).forEach(n => this.arbres(n, L[n]));
     // massifs de fleurs : jardin de la kaz, bords des chemins, enclos
     const F = { hibiscus: [], bougainvillier: [], ixora: [], laurierrose: [], flamboyant: [], ambaville: [], pervenche: [] };
     const pose = (nom, x, z, h) => F[nom].push([x, z, h * (0.85 + R() * 0.3), R() * 6.28]);
@@ -64,8 +76,9 @@ export class Flore {
     [[3.5, -6.9], [-4.5, -6.8], [-8, -9]].forEach(([x, z]) => { pose('ixora', x, z, 1.1); pose('ixora', x + 0.7, z - 0.3, 0.9); pose('ixora', x - 0.6, z + 0.5, 1.0); });
     [[-3.5, -6.8], [2.4, -6.7], [9.6, 8.6]].forEach(([x, z]) => pose('laurierrose', x, z, 1.7));
     [[-6.2, 7.2], [6.4, 7.1], [-11.4, 6.5]].forEach(([x, z]) => { pose('ambaville', x, z, 1.5); });
-    pose('flamboyant', 12.4, -3.4, 3.4); pose('flamboyant', -11, 10, 3.0); pose('flamboyant', 3.2, 12.4, 3.2);
+    F.flamboyant.push([12.3, -7.4, 2.1, 0], [-11.6, 10.6, 1.9, 1], [2.6, 13, 2.0, 2]);
     for (let k = 0; k < 18; k++) pose('pervenche', -5.4 + k * 0.72, 7.55, 0.5);
+    ['bougainvillier', 'flamboyant'].forEach(n => { this.arbres(n, F[n]); F[n] = []; });
     Object.keys(F).forEach(n => { if (F[n].length) this.instances(FLEURS3D[n], F[n]); });
   }
 

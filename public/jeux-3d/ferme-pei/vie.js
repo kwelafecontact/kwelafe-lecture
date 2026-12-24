@@ -6,6 +6,7 @@
 import * as BAP from './batiments-photo.js';
 import * as BP from './betes-photo.js';
 import * as HAB from './habitants-photo.js';
+import * as ARP from './arbres-photo.js';
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
 import { FAITS } from './patrimoine.js';
@@ -60,6 +61,8 @@ export const CHAMPS_VIVRIERS = [{ c: 'mais', x0: 1900, y0: 840, x1: 2100, y1: 99
 const PANTRY = ['luil', 'farine', 'ris', 'sik'], NOM_PAN = { luil: 'huile', farine: 'farine', ris: 'riz', sik: 'sucre' }, DON_PAN = { luil: 'in boutèy luil', farine: 'in sak farine', ris: 'in sak ri', sik: 'in ti sak sik' };
 const PRIX_BASE = { luil: 8, farine: 5, ris: 6, sik: 4 };
 const FUMOIRS = [0, 3, 5];
+// devant la kaz, à gauche de la plate-bande : contre le pignon, la vue isométrique le cachait
+const fumPos = i => BAP.actif ? { x: KAZ_X[i] - 140, y: KAZ_Y + 58 } : { x: KAZ_X[i] - KAZ_STYLES[i % KAZ_STYLES.length].W / 2 - 40, y: KAZ_Y - 8 };
 // vraies recettes réunionnaises, étape par étape
 const RECETTES = [
   { nom: 'carry poulet', e: ['Je coupe l’oignon, l’ail et le gingembre', 'Je fais dorer le poulet avec l’oignon', 'Le carry mijote avec le thym et le safran péi', 'Carry poulet, riz et rougail tomate : à table !'] },
@@ -117,6 +120,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), choix = l => l[Math.floor(Mat
 function D_plante(c, q, x, y, t, seed) {
   const g = q.g, sc = 0.34 + 0.66 * g, soif = q.w < 0.2, bal = Math.sin(t * 1.4 + seed) * 0.03 + (soif ? 0.22 : 0), fl = g > 0.7 && !soif || g > 0.9;
   c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 1, 14 * sc, 3.4 * sc, 0, 0, 7); c.fill(); c.rotate(bal); c.scale(sc, sc);
+  if (ARP.actif) { c.restore(); c.save(); c.translate(x, y); if (ARP.fleur(c, q.t, g, soif, bal, seed)) { if (soif) { c.font = '12px serif'; c.textAlign = 'center'; c.fillText('💧', 0, -42 * sc - 8); } c.restore(); return; } c.rotate(bal); c.scale(sc, sc); }
   const vert = soif ? '#7a8a3a' : '#2f8a3a', feuille = (a, l, w2) => { c.save(); c.rotate(a); c.fillStyle = vert; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(w2, -l * 0.5, 0, -l); c.quadraticCurveTo(-w2, -l * 0.5, 0, 0); c.fill(); c.restore(); };
   const petales = (cx2, cy2, n, r, col, cen) => { c.fillStyle = col; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + seed; c.beginPath(); c.ellipse(cx2 + Math.cos(a) * r * 0.7, cy2 + Math.sin(a) * r * 0.7, r * 0.6, r * 0.4, a, 0, 7); c.fill(); } if (cen) { c.fillStyle = cen; c.beginPath(); c.arc(cx2, cy2, r * 0.3, 0, 7); c.fill(); } };
   switch (q.t) {
@@ -145,7 +149,7 @@ export function creerVie(A) {
   const lieu = (cle, p) => {
     const nb = Math.max(1, A.nbParcelles());
     if (cle === 'mais' || cle === 'patate' || cle === 'chouchou') { const f = choix(CHAMPS_VIVRIERS.filter(q => q.c === cle)); return { x: rnd(f.x0 + 24, f.x1 - 24), y: f.y1 + 22 }; }
-    if (cle === 'fumer') { const i = KAZ_DE[p.id], st = KAZ_STYLES[i % KAZ_STYLES.length]; return { x: KAZ_X[i] - st.W / 2 - 40 + 26, y: KAZ_Y + 12, fum: i }; }
+    if (cle === 'fumer') { const i = KAZ_DE[p.id], f = fumPos(i); return { x: f.x + 26, y: f.y + 20, fum: i }; }
     if (cle === 'vouve') { const l = rivages(); if (l.length) { const q = choix(l); return { x: q.x, y: q.y }; } cle = 'bois'; }
     if (cle === 'releve') { const q = sim().vouves.find(v => v.pret); if (q) return { x: q.x - 36, y: q.y, vv: q }; cle = 'bois'; }
     if (cle === 'peche') { const l = rivages(); if (l.length) { const q = choix(l); return { x: q.x, y: q.y }; } cle = 'bois'; }
@@ -266,7 +270,7 @@ export function creerVie(A) {
   const near = (e, p) => ({ x: e.x + (p.id % 5 - 2) * 34, y: e.y + 40 + Math.floor(p.id / 5) * 22 });
   // les barques de pêche : échouées sur la plage, mises à l'eau par les pêcheurs
   let plageBq = null;
-  const barquesPlage = () => { if (plageBq) return plageBq; const l = rivages(); plageBq = []; if (!l.length) return plageBq; BARQUES.forEach((b, i) => { const q = l[Math.min(l.length - 1, Math.floor((i + 0.5) * l.length / BARQUES.length))]; plageBq.push({ ...b, x: q.x - 40, y: q.y, i }); }); return plageBq; };
+  const barquesPlage = V.barques = () => { if (plageBq) return plageBq; const l = rivages(); plageBq = []; if (!l.length) return plageBq; BARQUES.forEach((b, i) => { const q = l[Math.min(l.length - 1, Math.floor((i + 0.5) * l.length / BARQUES.length))]; plageBq.push({ ...b, x: q.x - 40, y: q.y, i }); }); return plageBq; };
   const barqueLibre = () => { const util = new Set(A.passants().filter(q => q.vie && q.vie.barque != null).map(q => q.vie.barque)); return barquesPlage().find(b => !util.has(b.i)); };
   const passantsAutre = p => { const l = A.passants().filter(q => q !== p); return l[(p.id + 1 + (sim().jour % 4)) % l.length] || p; };
 
@@ -416,7 +420,7 @@ export function creerVie(A) {
   const PLOTS = []; KAZ_X.forEach((x, i) => { const own = JARDINIERS.filter(id => KAZ_DE[id] === i); own.forEach((id, k) => { const w = 224 / own.length; PLOTS.push({ kaz: i, owner: id, x0: x - 112 + k * w + 6, x1: x - 112 + (k + 1) * w - 6, y: KAZ_Y + 70, n: own.length > 1 ? 4 : 5 }); }); });
   const jardins = () => { const sm = sim(); if (!sm) return []; if (!sm.jardin || sm.jardin.length !== PLOTS.length) sm.jardin = PLOTS.map((pl, j) => Array.from({ length: pl.n }, (_, m) => ({ t: FLEURS[(pl.kaz * 3 + j * 2 + m * 5) % FLEURS.length], g: 0.5 + ((m * 37 + j * 11) % 50) / 100, w: 0.7, r: 0 }))); return sm.jardin; };
   const pPos = (pl, m) => ({ x: pl.x0 + (m + 0.5) * (pl.x1 - pl.x0) / pl.n, y: pl.y });
-  V.PLOTS = PLOTS; V.jardins = jardins; V.gouttes = [];
+  V.PLOTS = PLOTS; V.fumPos = fumPos; V.FUMOIRS = FUMOIRS; V.jardins = jardins; V.gouttes = [];
   V.arroser = (pl, m, p) => { const pl2 = jardins()[PLOTS.indexOf(pl)][m], q = pPos(pl, m); pl2.w = 1; pl2.g = Math.min(1, pl2.g + 0.06); for (let k = 0; k < 8; k++) V.gouttes.push({ x: q.x + rnd(-8, 8), y: q.y - 24 - rnd(0, 8), vy: rnd(30, 60), t: 0.5 }); A.son('tink', 0.08, 1.6, 900, 1300); if (p) A.flotte(q.x, q.y, '💧', '#cfe8ff', 64); };
   const talk = { cool: 6 }, faune = { oiseaux: [], papillons: [], abeilles: [] };
   const fleursPos = () => { const l = []; for (let i = 0; i < KAZ_X.length; i++) { const st = KAZ_STYLES[i % KAZ_STYLES.length], x = KAZ_X[i]; l.push({ x: x - st.W / 2 - 4, y: KAZ_Y + 14 }, { x: x + 30, y: KAZ_Y + 18 }, { x: x - 26, y: KAZ_Y + 18 }); } for (const b of ['ruche1', 'ruche2']) if (A.BAT[b]) l.push({ x: A.BAT[b].x, y: A.BAT[b].y - 30 }); return l; };
@@ -752,7 +756,7 @@ export function creerVie(A) {
       ajout(B.police.x, B.police.y, () => { c.save(); c.translate(B.police.x, B.police.y); dessinerPolice(c, t, svcOK('police'), (V.policeT || 0) > nw); c.restore(); }); }
     ajout(BOUTIQUE.x, BOUTIQUE.y, () => { c.save(); c.translate(BOUTIQUE.x, BOUTIQUE.y); dessinerBoutique(c, t, eco().prix, boutiqueOuverte(s)); c.restore(); });
     for (const q of s.vouves || []) ajout(q.x, q.y, () => dessinerVouve(c, q.x, q.y, t, q.pret ? 1 : 0));
-    for (const i of FUMOIRS) { const st = KAZ_STYLES[i % KAZ_STYLES.length], fx = KAZ_X[i] - st.W / 2 - 40, fy = KAZ_Y - 8; ajout(fx, fy, () => { c.save(); c.translate(fx, fy); dessinerFumoir(c, t, V.kz[i].fumeT > 0); c.restore(); }); }
+    for (const i of FUMOIRS) { const { x: fx, y: fy } = fumPos(i); ajout(fx, fy, () => { c.save(); c.translate(fx, fy); dessinerFumoir(c, t, V.kz[i].fumeT > 0); c.restore(); }); }
     const hz2 = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
     // boue sur les chemins de terre quand il pleut
     const bo = A.S().boue || 0;
@@ -775,7 +779,8 @@ export function creerVie(A) {
         if (v.etape === 1) for (let k = 0; k < 5; k++) { const a = ((t * 0.7 + k / 5) % 1); c.globalAlpha = (1 - a) * 0.5; c.fillStyle = '#ccc'; c.beginPath(); c.arc(Math.sin(t + k * 2) * 8, 18 - a * 40, 5 + a * 8, 0, 7); c.fill(); } c.restore(); });
       if (v.k === 'tangue' && v.dog) { const dg = v.dog; ajout(dg.x, dg.y, () => { D.dessinerAnimalKaz(c, { t: 'chien', c: '#8a5a2a' }, dg.x, dg.y, dg.dir, dg.ph, t, v.aboie ? 3 : 0); if (v.aboie) { c.save(); c.font = '700 12px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#4a2c12'; c.lineWidth = 3; c.strokeText('Ouah !', dg.x, dg.y - 26); c.fillText('Ouah !', dg.x, dg.y - 26); c.restore(); } }); if (v.etape === 1 || v.etape === 2) ajout(dg.x + 40, dg.y - 2, () => { if (v.etape === 2) return; c.save(); c.translate(dg.x + dg.dir * 36, dg.y); c.fillStyle = '#7a5a3a'; c.beginPath(); c.ellipse(0, -5, 10, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#4a3220'; c.lineWidth = 1.2; for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(k * 2.6, -9); c.lineTo(k * 3.4, -14); c.stroke(); } c.restore(); }); }
       if (v.k === 'peche' && v.etape >= 1) ajout(p.x + p.dir * 24, p.y + 2, () => { const fx = p.x + p.dir * 24 + p.dir * 24, fy = p.y + 8; c.save(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.beginPath(); c.ellipse(fx, fy, 8 + (t * 8 % 8), 3 + (t * 3 % 3), 0, 0, 7); c.stroke(); if (v.etape === 2) { c.font = '16px serif'; c.textAlign = 'center'; c.fillText('🐟', fx, fy - 12 - Math.abs(Math.sin(t * 7)) * 8); } c.restore(); }); }
-    { const J = jardins(); PLOTS.forEach((pl, j) => ajout((pl.x0 + pl.x1) / 2, pl.y + 12, () => {
+    if (BAP.actif) { const J = jardins(); PLOTS.forEach((pl, j) => { const mx = (pl.x0 + pl.x1) / 2; ajout(mx, pl.y - 12, () => { c.save(); c.translate(mx, pl.y - 12); c.transform(1, 0, 0, 1, 0, 0); BAP.batiment(c, pl.n > 4 ? 'bande' : 'demibande', t); c.restore(); }); J[j].forEach((q, m) => { const o = pPos(pl, m); ajout(o.x, o.y + 2, () => D_plante(c, q, o.x, o.y + 2, t, m + j)); }); }); }
+    else { const J = jardins(); PLOTS.forEach((pl, j) => ajout((pl.x0 + pl.x1) / 2, pl.y + 12, () => {
         c.save(); c.fillStyle = '#6a4a2a'; rr(c, pl.x0 - 4, pl.y - 6, pl.x1 - pl.x0 + 8, 30, 8); c.fill(); c.fillStyle = '#4a3220'; rr(c, pl.x0, pl.y - 2, pl.x1 - pl.x0, 22, 6); c.fill();
         c.fillStyle = '#9a9a92'; for (let k = 0; k < 9; k++) { c.beginPath(); c.ellipse(pl.x0 - 3 + k * (pl.x1 - pl.x0 + 6) / 8, pl.y + 24, 4, 2.4, 0, 0, 7); c.fill(); }   // bordure de pierres
         J[j].forEach((q, m) => { const o = pPos(pl, m); D_plante(c, q, o.x, o.y + 10, t, m + j); }); c.restore(); })); }

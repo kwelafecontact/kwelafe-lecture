@@ -1,7 +1,7 @@
 // Fabriqué par outils/plantes-jeux/ranger-ma-ferm.cjs : ne pas modifier à la main.
 // Chaque photo : [x, y, largeur, hauteur, pied à gauche, pied en bas] en points de la planche ; POINTS points font une unité du jeu.
 export const PLANCHE = [2048, 1260], POINTS = 150, CASE = 160;
-export const RECOLTES = ["mais","tomate","chouchou","patate","bringelle","canne","ananas","geranium","vanille","letchi","cafe","mangue","vanseche"];
+export const RECOLTES = ["mais","tomate","chouchou","patate","bringelle","canne","ananas","geranium","vanille","letchi","cafe","mangue","vanseche","oeuf","oeufc","lait","laitc","sirop","farine","rougail","gateau","huile","confiture","cafetor","arrosoir"];
 export const PHOTOS = {
   'ananas-0-0': [631, 1094, 139, 103, 71.0, 26.2],
   'ananas-0-1': [513, 1094, 114, 105, 56.5, 26.1],
