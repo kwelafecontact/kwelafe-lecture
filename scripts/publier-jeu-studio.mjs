@@ -24,13 +24,14 @@ const copier = (a, b) => {
 copier(src, dst);
 // Un jeu qui se sert de fichiers de labos voisins (plongée des îles Éparses) les donne dans outils/<dossier>/voisins.cjs : ils sont
 // rangés dans <dossier>/voisins/ et ses pages les y cherchent, sans dépendre du Directeur, réservé à l'éditeur.
+// Le « ./ » compte : une carte d'imports (importmap) refuse une adresse qui n'en a pas.
 const emprunts = path.resolve(studio, "outils", dossier, "voisins.cjs");
 if (fs.existsSync(emprunts)) {
   const L = createRequire(import.meta.url)(emprunts)(path.resolve(studio)), noms = [...new Set(L.map((f) => f.split("/")[0]))];
   fs.rmSync(path.join(dst, "voisins"), { recursive: true, force: true });
   for (const f of L) { const y = path.join(dst, "voisins", f); fs.mkdirSync(path.dirname(y), { recursive: true }); fs.copyFileSync(path.join(studio, "jeux", f), y); n++; }
   for (const f of fs.readdirSync(dst).filter((f) => /\.(html|js)$/.test(f))) {
-    const y = path.join(dst, f), a = fs.readFileSync(y, "utf8"), b = noms.reduce((t, d) => t.replaceAll(`../${d}/`, `voisins/${d}/`), a);
+    const y = path.join(dst, f), a = fs.readFileSync(y, "utf8"), b = noms.reduce((t, d) => t.replaceAll(`../${d}/`, `./voisins/${d}/`), a);
     if (a !== b) fs.writeFileSync(y, b);
   }
 }

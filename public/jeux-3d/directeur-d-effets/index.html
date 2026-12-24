@@ -1076,46 +1076,6 @@ R.vent(.2); R.pluie(1); R.maj(dt, camera);   // dans la boucle</pre>
   </script>
 </section>
 
-<section class="band" id="atelier">
-  <h2>Fabrication : le géranium et le sucre de Bourbon</h2>
-  <p class="sous">Deux fabrications de l’île montées pièce par pièce, puis mises en marche : l’alambic à géranium des Hauts, et une sucrerie vers 1840, du champ de canne au sac de vacoa. Ce sont les ateliers des Labos péi, ouverts tels quels : mêmes modèles faits dans Blender, mêmes sons, mêmes sources. Ce qu’on améliore là-bas s’améliore ici. Pour conduire le feu et voir la distillation calculée, ouvre l’onglet « Feu de bois et alambic ».</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-fab="geranium">La cuite du géranium</button>
-    <button class="b" type="button" data-fab="canne">Le sucre de Bourbon</button>
-    <button class="b" type="button" data-fab-g="moins">Étape d’avant</button>
-    <button class="b" type="button" data-fab-g="plus">Étape suivante</button>
-    <button class="b" type="button" data-fab-g="marche">Mettre en marche</button>
-    <span id="fabEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="fabriqueCadre" data-src="jeux/kwfx-fabrication-labo/index.html" title="Labo Fabrication : géranium et sucre de Bourbon" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d1614"></iframe>
-  <p class="sous"><a href="jeux/kwfx-fabrication-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-FABRICATION.md">Mode d’emploi, sources et limites</a></p>
-  <details id="atelier2d" class="carte" style="margin-top:14px">
-    <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800">Version 2D : pour un jeu léger (géranium, rhum, sucre roux, jus de canne)</summary>
-  <p class="note" style="margin:0 0 10px">Des jeux où l'on expérimente un vrai procédé : la chaleur, l'ébullition, la vapeur, la fermentation et la cristallisation sont calculées. Choisis une fabrication, puis suis les étapes.</p>
-  <div class="pad" style="margin-top:0">
-    <button class="b bl" data-v36="geranium">Essence de géranium</button>
-    <button class="b" data-v36="rhum">Rhum de canne</button>
-    <button class="b" data-v36="sucre">Sucre roux</button>
-    <button class="b" data-v36="jus">Jus de canne</button>
-    <button class="b or" id="atRecom" type="button">Recommencer</button>
-  </div>
-  <p class="note" id="atDesc" style="margin:8px 0 0" aria-live="polite"></p>
-  <div id="atelierZone" style="margin-top:10px"></div>
-  </details>
-  <script>
-  (function () {
-    var fr = document.getElementById('fabriqueCadre'), et = document.getElementById('fabEtat');
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwFabricationLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function dire() { var L = labo(); et.textContent = L ? 'Étape ' + L.etat().k + ' sur ' + L.etapes() + '.' : 'L’atelier se charge : fais défiler jusqu’au cadre.'; if (L) document.querySelectorAll('[data-fab]').forEach(function (b) { b.classList.toggle('ok', b.dataset.fab === L.atelier()); }); }
-    document.querySelectorAll('[data-fab]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.choisir(b.dataset.fab); setTimeout(dire, 60); }); });
-    document.querySelectorAll('[data-fab-g]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(), g = b.dataset.fabG; if (L) { if (g === 'marche') L.marche(); else L.suivre(g === 'plus' ? 1 : -1); } dire(); }); });
-    setInterval(function () { if (fr.getAttribute('src') && fr.offsetParent !== null) dire(); }, 1200);
-    window.KwDirecteurFabrique = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
-
 <section class="band" id="cuisine">
   <h2>La cuisine péi : couper, piler, cuire</h2>
   <p class="sous">Un boucan aux planches noircies, un foyer de pierres, une marmite en fonte d’aluminium de 28 cm. Le module <code>KwFX_CUISSON</code> calcule tout : l’aliment est plein, donc la lame montre son vrai dedans ; la chaleur passe du feu au fond, du fond à la viande, puis jusqu’au cœur. Trois recettes : rougail tomat, cari poulé, zachar légim. Dans le cadre, trace un trait sur la planche pour couper, touche le pilon pour piler, touche la marmite pour y mettre l’aliment et remuer. Force du feu et vitesse à laquelle ça roussit sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -1356,13 +1316,6 @@ KwFX_LAGON.allure('dorsale', 1.2, .15);                       // les battements 
   </script>
 </section>
 
-<section class="band" id="lagonMayotte">
-  <h2>Mayotte : dans la peau d’un poisson</h2>
-  <p class="sous">Le même module <code>KwFX_LAGON</code>, avec <code>lieu: 'mayotte'</code> : l’herbier aux tortues, le jardin de corail, les anémones et leurs poissons-clowns, puis le tombant et ses bancs. On choisit son poisson parmi 206, on nage en glissant le doigt, et chaque espèce croisée se présente. Le carnet range aussi toutes les espèces marines relevées à Mayotte.</p>
-  <iframe id="lagonMayotteCadre" data-src="jeux/lagon-mayotte/index.html" title="Le lagon de Mayotte, dans la peau d’un poisson" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#06283d"></iframe>
-  <p class="sous"><a href="jeux/lagon-mayotte/index.html">Ouvrir en plein écran</a> · <a href="documentation/LAGON-MAYOTTE.md">Sources et limites</a></p>
-</section>
-
 <section class="band" id="eauVive">
   <h2>Eau claire et alevins : la rivière, le lagon et les bichiques</h2>
   <p class="sous">Le module <code>KwFX_EAU_VIVE</code> calcule un bassin de rivière avec sa petite cascade et un coin de lagon : le courant qui contourne les blocs, la lumière qui baisse avec la profondeur, les caustiques, l’eau qui brunit en crue. Les bichiques arrivent de la mer, remontent par les bords et grimpent la cascade à la vitesse mesurée à La Réunion. Au lagon, les demoiselles rentrent dans leur corail au moindre danger. Les lieux sont inventés ; la turbidité et les vitesses de nage sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -1407,231 +1360,6 @@ A.courant.sonde(x, z);                                        // hauteur d’eau
   </script>
 </section>
 
-<section class="band" id="naissance">
-  <h2>La naissance de l’île et des cirques</h2>
-  <p class="sous">Le module <code>KwFX_NAISSANCE</code> bâtit La Réunion puis la creuse, par le calcul : les phases datées des deux volcans, les flancs qui glissent, la pluie, les rivières qui percent le couvercle de lave et les remparts qui s’écroulent. Les volumes creusés s’affichent à côté de ceux qu’ont publiés les géologues. L’origine des cirques est encore discutée : ce modèle en suit une, il le dit, et ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b" type="button" data-na="mer">Sous la mer</button>
-    <button class="b" type="button" data-na="montagne">L’île sort de l’eau</button>
-    <button class="b" type="button" data-na="neiges3">Le grand Piton des Neiges</button>
-    <button class="b" type="button" data-na="cirques">Les cirques se creusent</button>
-    <button class="b" type="button" data-na="aujourdhui">Aujourd’hui</button>
-    <button class="b" type="button" id="naCoupe">Trancher l’île</button>
-    <button class="b" type="button" id="naBreches">Sans les brèches</button>
-    <button class="b" type="button" id="naTemps">Faire passer le temps</button>
-    <span id="naEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="naissanceCadre" data-src="jeux/kwfx-naissance-labo/index.html" title="Labo de la naissance de l’île et des cirques" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b141c"></iframe>
-  <p class="sous"><a href="jeux/kwfx-naissance-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-NAISSANCE.md">Mode d’emploi et limites</a></p>
-  <pre id="naCode">// kwelafe-fx-naissance.js chargé (option « naissance » du Cœur) et donnees.js du labo, jeu three.js
-const I = KwFX_NAISSANCE.ile(KW_NAISSANCE_ILE);
-const F = KwFX_NAISSANCE.film(I, { breches: true, pluie: 1 });
-const V = KwFX_NAISSANCE.creer({ THREE, scene, camera, ile: I, roches: F.sim, qualite: 1 });
-// dans la boucle, tant que l’histoire n’est pas calculée :
-F.avancer(20); V.poser(F, F.faites - 1); V.maj(dt); renderer.render(scene, camera);
-V.couper(-1); V.roches(true);              // trancher l’île, roches en couleurs
-F.volumes[F.n - 1];                        // km³ creusés dans chaque cirque</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('naissanceCadre'), et = document.getElementById('naEtat'), bc = document.getElementById('naCoupe'), bb = document.getElementById('naBreches'), bt = document.getElementById('naTemps');
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwNaissanceLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(), v = e.volumes; bc.textContent = e.coupe ? 'Remettre l’île entière' : 'Trancher l’île'; bc.classList.toggle('ok', !!e.coupe); bb.classList.toggle('ok', e.essai === 'sans'); bt.textContent = e.joue ? 'Arrêter le temps' : 'Faire passer le temps'; bt.classList.toggle('ok', !!e.joue);
-      et.textContent = e.dit + (e.faites < e.n ? ' · calcul ' + Math.round(100 * e.faites / e.n) + ' %' : e.age < 211 && v ? ' · creusé : ' + Math.round(v.mafate + v.cilaos + v.salazie) + ' km³' : ''); }
-    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } f(L); setTimeout(dire, 300); }
-    document.querySelectorAll('#naissance [data-na]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.moment(b.dataset.na); }); document.querySelectorAll('#naissance [data-na]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
-    bc.addEventListener('click', function () { fais(function (L) { L.couper(!L.etat().coupe); }); }); bb.addEventListener('click', function () { fais(function (L) { L.essai(L.etat().essai === 'sans' ? 'avec' : 'sans'); }); }); bt.addEventListener('click', function () { fais(function (L) { L.jouer(!L.etat().joue); }); });
-    window.KwDirecteurNaissance = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
-<section class="band" id="reverdir">
-  <h2>La vie revient sur la lave</h2>
-  <p class="sous">Le module <code>KwFX_REVERDIR</code> fait pousser une coulée du Grand Brûlé, année après année, pendant cinq cents ans : le lichen argenté, la mousse, l’humus dans les fentes, les fougères, puis les arbres que sèment le vent et les oiseaux. Les relevés des botanistes s’affichent à côté du calcul, écarts compris. Les vitesses de pousse sont des repères à faire relire, et ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b" type="button" data-rv="1">La roche nue</button>
-    <button class="b" type="button" data-rv="14">Le lichen</button>
-    <button class="b" type="button" data-rv="30">Les fougères</button>
-    <button class="b" type="button" data-rv="65">Le fourré</button>
-    <button class="b" type="button" data-rv="125">Le tapis de fougères</button>
-    <button class="b" type="button" data-rv="450">La grande forêt</button>
-    <button class="b" type="button" id="rvOiseaux">Sans les oiseaux</button>
-    <button class="b" type="button" id="rvFilaos">Avec des filaos</button>
-    <button class="b" type="button" id="rvTemps">Faire passer le temps</button>
-    <span id="rvEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="reverdirCadre" data-src="jeux/reverdir-labo/index.html" title="Labo « La vie revient sur la lave »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b120c"></iframe>
-  <p class="sous"><a href="jeux/reverdir-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-REVERDIR.md">Mode d’emploi et limites</a></p>
-  <pre id="rvCode">// kwelafe-fx-reverdir.js chargé (option « reverdir » du Cœur), jeu three.js
-const S = KwFX_REVERDIR.simuler({ roche: 'gratons', distance: 100, oiseaux: true, filaos: false });
-const M = await KwFX_REVERDIR.charger({ THREE, base: '../reverdir-labo/modeles/' });
-const V = KwFX_REVERDIR.creer({ THREE, scene, modeles: M, simulation: S, qualite: 1 });
-V.montrer(S.a(62));                        // 62 ans après la coulée
-V.maj(dt, camera); renderer.render(scene, camera);
-S.bilan(62);                               // lichen, fougères, arbres, humus, lumière au sol</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('reverdirCadre'), et = document.getElementById('rvEtat'), bo = document.getElementById('rvOiseaux'), bf = document.getElementById('rvFilaos'), bt = document.getElementById('rvTemps');
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwReverdirLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(), b = e.bilan, o = e.options || {}; bo.classList.toggle('ok', o.oiseaux === false); bf.classList.toggle('ok', !!o.filaos); bt.textContent = e.joue ? 'Arrêter le temps' : 'Faire passer le temps'; bt.classList.toggle('ok', !!e.joue);
-      et.textContent = Math.round(e.an) + ' ans' + (e.calcule ? '' : ' · calcul en cours') + ' · lichen ' + Math.round(b.lichen * 100) + ' % · ' + (b.hauteur > .3 ? 'plus grand arbre ' + b.hauteur.toFixed(1).replace('.', ',') + ' m' : 'pas encore d’arbre'); }
-    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } f(L); setTimeout(dire, 300); }
-    document.querySelectorAll('#reverdir [data-rv]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.an(+b.dataset.rv); }); document.querySelectorAll('#reverdir [data-rv]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
-    bo.addEventListener('click', function () { fais(function (L) { L.regler('oiseaux', !!bo.classList.contains('ok')); }); setTimeout(dire, 4000); }); bf.addEventListener('click', function () { fais(function (L) { L.regler('filaos', !bf.classList.contains('ok')); }); setTimeout(dire, 4000); }); bt.addEventListener('click', function () { fais(function (L) { L.jouer(!L.etat().joue); }); });
-    window.KwDirecteurReverdir = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
-<section class="band" id="sousbois">
-  <h2>La forêt vue de l’intérieur</h2>
-  <p class="sous">Le module <code>KwFX_SOUSBOIS</code> plante trois forêts de l’île d’après des relevés au laser, puis fait passer la lumière à travers les feuilles, mètre cube par mètre cube. L’heure, le nuage et la hauteur changent ce qu’on voit. La température, l’heure du nuage et la place préférée des plantes perchées sont des repères à faire relire par un botaniste. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b" type="button" data-sb="bas">La forêt des Bas</button>
-    <button class="b ok" type="button" data-sb="nuages">La forêt de nuages</button>
-    <button class="b" type="button" data-sb="tamarins">La forêt de tamarins</button>
-    <button class="b" type="button" data-sbv="ras">Au ras de la mousse</button>
-    <button class="b" type="button" data-sbv="couronne">Dans la couronne</button>
-    <button class="b" type="button" data-sbv="toit">Au-dessus de la forêt</button>
-    <button class="b" type="button" data-sbv="perchee">Une plante perchée</button>
-    <button class="b" type="button" id="sbJour">Faire passer la journée</button>
-    <span id="sbEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="sousboisCadre" data-src="jeux/sousbois-labo/index.html" title="Labo « La forêt vue de l’intérieur »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b120c"></iframe>
-  <p class="sous"><a href="jeux/sousbois-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-SOUSBOIS.md">Mode d’emploi et limites</a></p>
-  <pre id="sbCode">// kwelafe-fx-sousbois.js chargé (option « sousbois » du Cœur), jeu three.js
-const M = await KwFX_SOUSBOIS.charger({ THREE, base: '../sousbois-labo/modeles/' });
-const S = KwFX_SOUSBOIS.simuler({ foret: 'nuages', modeles: M });
-const V = KwFX_SOUSBOIS.creer({ THREE, renderer, scene, modeles: M, simulation: S, qualite: 1 });
-V.regler({ heure: 9.5, brume: 0.4 });
-V.rendre(camera, dt);                      // à chaque image, seul
-S.lire(S.ciel, x, y, z);                   // part de la lumière du ciel à cet endroit</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('sousboisCadre'), et = document.getElementById('sbEtat'), bj = document.getElementById('sbJour');
-    if (!fr) { var pad = document.querySelector('#sousbois .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwSousboisLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(), p = e.lumiere * 100; bj.textContent = e.jour ? 'Arrêter la journée' : 'Faire passer la journée'; bj.classList.toggle('ok', !!e.jour); document.querySelectorAll('#sousbois [data-sb]').forEach(function (x) { x.classList.toggle('ok', x.dataset.sb === e.foret); }); document.querySelectorAll('#sousbois [data-sbv]').forEach(function (x) { x.classList.toggle('ok', x.dataset.sbv === e.vue); });
-      et.textContent = 'À ' + e.h.toFixed(1).replace('.', ',') + ' m · ' + p.toFixed(p < 10 ? 1 : 0).replace('.', ',') + ' % de la lumière du ciel'; }
-    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } f(L); dire(); }
-    document.querySelectorAll('#sousbois [data-sb]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.foret(b.dataset.sb); }); }); }); document.querySelectorAll('#sousbois [data-sbv]').forEach(function (b) { b.addEventListener('click', function () { fais(function (L) { L.vue(b.dataset.sbv); }); }); });
-    bj.addEventListener('click', function () { fais(function (L) { L.jouer(!L.etat().jour); }); }); window.KwDirecteurSousbois = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
-<section class="band" id="envahissantes">
-  <h2>Les plantes envahissantes</h2>
-  <p class="sous">Le module <code>KwFX_ENVAHISSANTES</code> fait vivre soixante ans un carré de la forêt de <code>KwFX_SOUSBOIS</code>. Chaque plante pousse selon la lumière qu’elle reçoit et fait de l’ombre aux autres. Les vitesses de pousse et une partie des jours de travail sont des repères à faire relire. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b" type="button" data-evl="bas">La forêt des Bas</button>
-    <button class="b ok" type="button" data-evl="nuages">La forêt de nuages</button>
-    <button class="b ok" type="button" data-ev="rien">Ne rien faire</button>
-    <button class="b" type="button" data-ev="couper">Couper une fois</button>
-    <button class="b" type="button" data-ev="arracher">Arracher une fois</button>
-    <button class="b" type="button" data-ev="suivre">Arracher et revenir</button>
-    <button class="b" type="button" data-ev="replanter">Arracher et replanter</button>
-    <button class="b" type="button" id="evTemps">Avancer le temps</button>
-    <span id="evEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="envahissantesCadre" data-src="jeux/envahissantes-labo/index.html" title="Labo « Les plantes envahissantes »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b120c"></iframe>
-  <p class="sous"><a href="jeux/envahissantes-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-ENVAHISSANTES.md">Mode d’emploi et limites</a></p>
-  <pre id="evCode">// kwelafe-fx-sousbois.js puis kwelafe-fx-envahissantes.js (option « envahissantes » du Cœur), jeu three.js
-const M = await KwFX_SOUSBOIS.charger({ THREE, base: '../sousbois-labo/modeles/' });
-await KwFX_ENVAHISSANTES.charger({ THREE, base: '../envahissantes-labo/modeles/', foret: M });
-const H = KwFX_ENVAHISSANTES.vivre({ lieu: 'nuages', action: 'suivre', quand: 25, modeles: M });
-const S = KwFX_ENVAHISSANTES.scene(H, 40, M);   // l'année 40
-const V = KwFX_SOUSBOIS.creer({ THREE, renderer, scene, modeles: M, simulation: S });
-V.rendre(camera, dt);                           // à chaque image, seul
-H.annees[40].bilan;                             // couvert, plantules, jours de travail</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('envahissantesCadre'), et = document.getElementById('evEtat'), bt = document.getElementById('evTemps');
-    if (!fr) { var pad = document.querySelector('#envahissantes .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwEnvahissantesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function tous(q, f) { document.querySelectorAll('#envahissantes ' + q).forEach(f); }
-    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); bt.textContent = e.joue ? 'Arrêter' : 'Avancer le temps'; bt.classList.toggle('ok', !!e.joue); tous('[data-evl]', function (x) { x.classList.toggle('ok', x.dataset.evl === e.lieu); }); tous('[data-ev]', function (x) { x.classList.toggle('ok', x.dataset.ev === e.action); });
-      et.textContent = 'Année ' + e.an + ' · ' + Math.round(e.bilan.couvert * 100) + ' % du sol envahi · ' + e.bilan.plantules.toFixed(1).replace('.', ',') + ' plantules de l’île par m²'; }
-    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } f(L); dire(); }
-    tous('[data-evl]', function (b) { b.addEventListener('click', function () { fais(function (L) { L.choisir({ lieu: b.dataset.evl }); }); }); }); tous('[data-ev]', function (b) { b.addEventListener('click', function () { fais(function (L) { L.choisir({ action: b.dataset.ev }); }); }); });
-    bt.addEventListener('click', function () { fais(function (L) { L.jouer(!L.etat().joue); }); }); window.KwDirecteurEnvahissantes = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
-<section class="band" id="voyages">
-  <h2>Le voyage des graines et du pollen</h2>
-  <p class="sous">Le module <code>KwFX_VOYAGES</code> calcule comment une plante de l’île se déplace : par le vent, dans le ventre d’un oiseau, avec la roussette, sur la mer, et son pollen avec un oiseau ou un grillon. On suit une graine de tout près, puis on voit où vont toutes les autres. Une partie des mesures vient d’espèces cousines, le labo le dit. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-vy="vent">Le vent</button>
-    <button class="b" type="button" data-vy="oiseau">Le ventre d’un oiseau</button>
-    <button class="b" type="button" data-vy="roussette">La roussette</button>
-    <button class="b" type="button" data-vy="mer">La mer</button>
-    <button class="b" type="button" data-vy="visite">Le pollen et l’oiseau</button>
-    <button class="b" type="button" data-vy="grillon">Le pollen et le grillon</button>
-    <button class="b" type="button" id="vyAutre">Une autre graine</button>
-    <span id="vyEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="voyagesCadre" data-src="jeux/voyages-labo/index.html" title="Labo « Le voyage des graines et du pollen »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b120c"></iframe>
-  <p class="sous"><a href="jeux/voyages-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-VOYAGES.md">Mode d’emploi et limites</a></p>
-  <pre id="vyCode">// kwelafe-fx-voyages.js (option « voyages » du Cœur) : du calcul seul, sans image
-const R = KwFX_VOYAGES.vent({ graine: 'spore', force: 4 });
-R.resume.mediane;                 // la moitié des graines va moins loin (m)
-R.voyages[0].piste;               // [x, y, z, secondes] : pour la suivre à l'image
-KwFX_VOYAGES.oiseau({ qui: 'merle', fruit: 7 }).voyages[0].piste;   // de branche en branche
-KwFX_VOYAGES.porteurs(25);        // qui peut porter un fruit de 25 mm, autrefois et aujourd'hui
-KwFX_VOYAGES.mer({ de: 'maurice', graine: 'patate' }).arrivent;     // part qui passe près de l'île
-KwFX_VOYAGES.pollen({ qui: 'grillon' }).fruits;                     // part des fleurs devenues fruits</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('voyagesCadre'), et = document.getElementById('vyEtat');
-    if (!fr) { var pad = document.querySelector('#voyages .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVoyagesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function tous(q, f) { document.querySelectorAll('#voyages ' + q).forEach(f); }
-    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); tous('[data-vy]', function (x) { x.classList.toggle('ok', x.dataset.vy === e.voyage); }); et.textContent = e.voyage === 'mer' ? Math.round(e.arrivent * 100) + ' % passent près de l’île' : 'La moitié va à moins de ' + (e.resume.mediane < 10 ? e.resume.mediane.toFixed(1).replace('.', ',') : Math.round(e.resume.mediane)) + ' m'; }
-    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire); }
-    tous('[data-vy]', function (b) { b.addEventListener('click', function () { fais(function (L) { return L.choisir({ voyage: b.dataset.vy }); }); }); });
-    document.getElementById('vyAutre').addEventListener('click', function () { fais(function (L) { return L.autre(); }); }); window.KwDirecteurVoyages = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
-<section class="band" id="recif">
-  <h2>Le récif vivant</h2>
-  <p class="sous">Le module <code>KwFX_RECIF</code> calcule comment un récif se construit, blanchit quand l’eau chauffe, puis se répare ou non. La chaleur est celle des satellites, au large de Saint-Gilles, et les relevés publiés sont montrés à côté du calcul, écarts compris. Ce n’est pas une prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-rc="polype">Un polype</button>
-    <button class="b" type="button" data-rc="chantier">Le chantier</button>
-    <button class="b" type="button" data-rc="ete">L’été 2025</button>
-    <button class="b" type="button" data-rc="histoire">De 1999 à 2026</button>
-    <button class="b" type="button" data-rc="apres">Et après ?</button>
-    <button class="b" type="button" id="rcJouer">Avancer</button>
-    <span id="rcEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="recifCadre" data-src="jeux/recif-labo/index.html" title="Labo « Le récif vivant »" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d5a75"></iframe>
-  <p class="sous"><a href="jeux/recif-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-RECIF.md">Mode d’emploi et limites</a></p>
-  <pre id="rcCode">// kwelafe-fx-recif.js (option « recif » du Cœur) : du calcul seul, sans image
-const C = KwFX_RECIF.carre({ graine: 974, couvert: 0.43, brouteurs: 0.5 });
-const images = KwFX_RECIF.derouler(C, { de: 1999, a: 2026,
-  serie: KW_RECIF_MER, coups: KwFX_RECIF.evenements() });
-images[0].mesure.vivant;                 // part du fond couverte de corail vivant
-// à l'image : un lagon KwFX_LAGON créé avec site: KwFX_RECIF.fond(C), vif: { types, place }
-L.peupler(KwFX_RECIF.planter(images[0].colonies, 16));   // chaque colonie, blanche, morte ou vive
-KwFX_RECIF.chantier().epaisseur;         // la coupe des 8 500 ans</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('recifCadre'), et = document.getElementById('rcEtat');
-    if (!fr) { var pad = document.querySelector('#recif .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, ce labo a sa propre page */
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwRecifLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function tous(q, f) { document.querySelectorAll('#recif ' + q).forEach(f); }
-    function dire() { var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(); tous('[data-rc]', function (x) { x.classList.toggle('ok', x.dataset.rc === e.scene); }); et.textContent = e.nom + (e.scene === 'polype' || e.scene === 'chantier' ? '' : ' : ' + Math.round(e.vivant * 100) + ' % de corail vivant'); }
-    function fais(f) { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } Promise.resolve(f(L)).then(dire); }
-    tous('[data-rc]', function (b) { b.addEventListener('click', function () { fais(function (L) { return L.scene(b.dataset.rc); }); }); });
-    document.getElementById('rcJouer').addEventListener('click', function () { fais(function (L) { return L.etat().scene === 'polype' ? L.scene('ete').then(function () { L.jouer(true); }) : L.jouer(true); }); }); window.KwDirecteurRecif = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
 <section class="band" id="etang">
   <h2>Étangs et embouchures : le cordon de galets, l’eau douce et la mer</h2>
   <p class="sous">Le module <code>KwFX_EMBOUCHURE</code> calcule un étang de la côte derrière son cordon de galets. La pluie le remplit, on creuse une tranchée, l’eau l’élargit en brèche, l’étang se vide dans la mer, la marée rapporte du sel, puis la houle referme. Les niveaux se comparent aux seuils écrits de l’étang de Saint-Paul. Le lieu est inventé, le calcul est réglé sur Saint-Paul et ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -1667,69 +1395,6 @@ L.etat();                                  // niveau, largeur de la brèche, dé
   </script>
 </section>
 
-<section class="band" id="eauclaire">
-  <h2>Effet 2D : eau claire pour les jeux à plat et les EPUB</h2>
-  <p class="note" style="margin:0 0 10px"><b>Nouveau en v5.3 :</b> le fond est en relief et éclairé, avec ses creux dans l'ombre. Au lagon : sable corallien ridé avec éclats de coquillages, herbiers, patates de corail (cerveau, branchu, encroûtant), blocs de basalte couverts d'algues, oursins, étoiles de mer. En rivière : galets de basalte bombés avec leurs bulles et leur mousse, gravier, gros blocs, feuilles tombées. Des poissons nagent entre deux eaux (alevins en banc, chirurgiens, papillons, mulets, bichiks en rivière). On les voit à travers la réfraction, ils pâlissent selon la profondeur, leur ombre glisse sur le fond, et ils fuient quand tu touches l'eau.</p>
-  <p class="note" style="margin:0 0 10px">L'eau est calculée comme de la vraie eau. Le fond se déforme selon la pente des vagues et la profondeur (loi de Snell). Le rouge disparaît en premier quand l'eau s'épaissit, donc turquoise au bord et bleu nuit au large (Beer-Lambert). Les vagues font loupe et dessinent les caustiques sur le fond, avec leur petit liseré coloré. Vue de haut l'eau est transparente, vue de loin elle devient un miroir du ciel (Fresnel). Touche ou glisse le doigt pour faire des ronds.</p>
-  <div class="reg" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-    <label>Eau<select id="ec51Type"><option value="lagon">Lagon</option><option value="riviere">Bassin de rivière</option><option value="mer">Mer profonde</option><option value="ravine">Ravine après la pluie</option></select></label>
-    <label>Fond<select id="ec51Fond"><option value="">Fond péi calculé</option><option value="carrelage">Carrelage de bassin</option><option value="photo">Image du jeu (canvas)</option></select></label>
-    <label>Clarté <input type="range" id="ec51Clarte" min="0.2" max="1.4" step="0.05" value="1" style="width:100%"></label>
-    <label>Profondeur max <input type="range" id="ec51Prof" min="0.5" max="12" step="0.5" value="5" style="width:100%"></label>
-    <label>Dispersion <input type="range" id="ec51Disp" min="0" max="4" step="0.1" value="1" style="width:100%"></label>
-    <label>Regard (de haut → au loin) <input type="range" id="ec51Incl" min="0" max="1" step="0.05" value="0.45" style="width:100%"></label>
-    <label>Vent <input type="range" id="ec51Vent" min="0" max="1.2" step="0.05" value="0.3" style="width:100%"></label>
-  </div>
-  <div class="pad">
-    <button class="b bl" id="ec51Pluie">Averse</button>
-    <button class="b or" id="ec51Soleil">Soleil</button>
-    <button class="b" id="ec51Soir">Coucher de soleil</button>
-    <button class="b ok" id="ec51Feuille">Feuille qui flotte</button>
-    <button class="b" id="ec51Gouttes">Gouttes</button>
-  </div>
-  <h3 style="margin:14px 0 6px">Scénarios d'eau</h3>
-  <div class="pad" style="margin-top:0">
-    <button class="b" data-ec51s="lagonMidi">Lagon de midi</button>
-    <button class="b" data-ec51s="lagonSoir">Lagon au coucher du soleil</button>
-    <button class="b" data-ec51s="riviere">Rivière après la pluie</button>
-    <button class="b" data-ec51s="ravine">Ravine en crue</button>
-    <button class="b" data-ec51s="large">Mer du large</button>
-  </div>
-  <p class="note" id="ec51Scen" style="margin:8px 0 0" aria-live="polite"></p>
-  <div id="ec51Zone" style="position:relative;margin-top:10px;border-radius:16px;overflow:hidden;background:#0d4a5a;min-height:300px"></div>
-  <p id="ec51Etat" class="note" style="margin:6px 0 0;font-variant-numeric:tabular-nums"></p>
-  <div class="plan" style="margin-top:14px">
-    <div class="carte">
-      <h3>Dans un jeu</h3>
-<pre>const ec = fx.eauClaire(document.querySelector('#bassin'), {
-  type: 'lagon',                  // 'riviere', 'mer', 'ravine'
-  fond: 'fond-du-lagon.webp',     // ou le canvas du jeu + fondVivant: true
-  profondeur: { min: .2, max: 5, sens: 'haut' },  // ou 'carte-profondeur.png'
-  clarte: 1, dispersion: 1, inclinaison: .45
-});
-ec.goutte(x, y, .5);              // un rond dans l'eau (les poissons fuient)
-ec.poissons([{ espece: 'bichik', nombre: 10 }]);  // ou poissons: false à la création
-ec.objets([{ x, y, r: 24 }]);     // ombre portée + sillage (bouchon, feuille)
-ec.regler({ turbidite: .6 });     // eau qui se trouble
-fx.meteo('pluie');                // gouttes partout, la rivière se trouble</pre>
-      <p class="note">fx.riviere et fx.eau profitent aussi de la v5.1 : même absorption et même Fresnel, eau plus transparente en surface (option <code>clarte</code> de fx.eau, 0 pour l'ancien rendu).</p>
-    </div>
-    <div class="carte">
-      <h3>Dans un EPUB, sans JavaScript</h3>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-        <div class="kwfx-eau-claire lagon" style="min-height:120px"><i class="caustiques"></i><i class="surface"></i></div>
-        <div class="kwfx-eau-claire riviere" style="min-height:120px"><i class="caustiques"></i><i class="surface"></i></div>
-        <div class="kwfx-eau-claire mer" style="min-height:120px"><i class="caustiques"></i><i class="surface"></i></div>
-        <div class="kwfx-eau-claire ravine" style="min-height:120px"><i class="caustiques"></i><i class="surface"></i></div>
-      </div>
-<pre>&lt;div class="kwfx-eau-claire lagon"&gt;
-  &lt;img class="fond" src="fond.jpg" alt=""&gt;
-  &lt;i class="caustiques"&gt;&lt;/i&gt;&lt;i class="surface"&gt;&lt;/i&gt;
-&lt;/div&gt;</pre>
-      <p class="note">Le fond ondule, l'eau absorbe vers le large, les caustiques glissent, la surface brille au loin. Classe <code>.svg</code> en plus pour une vraie déformation par filtre SVG dans Apple Books.</p>
-    </div>
-  </div>
-</section>
 <section class="band" id="mekanik">
   <h2>Mékanik : les mécaniques qui donnent envie de rejouer</h2>
   <p class="note" style="margin:0 0 10px">Joue 40 secondes à « Ramass letchi » : touche les letchis, évite les piments. Le volcan se remplit à chaque réussite et entre en éruption (points x3), puis le lagon se calme. La série a droit à une seconde chance. La vitesse suit ton niveau tout seul. Après 3 erreurs, Gramoun donne un conseil. Une pépite tombe au plus tard toutes les 25 réussites. À la fin : étoiles, galés, missions du jour, rang et ti-kaz à décorer, puis « Ankor in kou ». Aucun achat, aucune série qui se perd.</p>
@@ -1807,31 +1472,6 @@ fx.finPartie(score);              // ouvre l'écran de fin</pre>
   <p id="paysageEtat" class="note" style="margin:6px 0 0;font-variant-numeric:tabular-nums"></p>
   <p class="note">Version EPUB sans JavaScript :</p>
   <div class="kwfx-paysage-sansjs"><input type="radio" name="kpm" id="kpm1" checked><input type="radio" name="kpm" id="kpm2"><input type="radio" name="kpm" id="kpm3"><div class="scene"><i class="morne"></i><i class="morne m2"></i><i class="cannes"></i><i class="kaz"></i><i class="coco"><b></b><b></b><b></b><b></b><b></b></i><i class="pluie"></i></div><p><label for="kpm1" class="zone-interactive">Soleil</label><label for="kpm2" class="zone-interactive">Pluie</label><label for="kpm3" class="zone-interactive">Nuit</label></p></div>
-</section>
-
-<section class="band" id="alevins">
-  <h2>Effet 2D : bancs d’alevins</h2>
-  <p class="note" style="margin:0 0 10px">Chaque alevin suit ses voisins (il garde ses distances, s'aligne et reste avec le banc) et ne voit pas derrière lui. Son corps ondule de la tête à la queue, plus vite quand il accélère. Touche l'eau : ceux qui sont près partent en flèche, la peur gagne le banc, puis tout le monde se regroupe. Les écailles brillent dans les virages. Les bichiks remontent le courant comme dans les rivières de La Réunion.</p>
-  <div class="pad" style="margin-top:0">
-    <button class="b bl" data-v47="bichik">Bichiks de rivière</button>
-    <button class="b bl" data-v47="lagon">Alevins du lagon</button>
-    <button class="b bl" data-v47="tilapia">Tilapias du bassin</button>
-    <button class="b or" data-v47="nourrir">Jeter des miettes</button>
-    <button class="b" data-v47="goutte">Gouttes de pluie</button>
-    <button class="b" data-v47="ombre">Ombre d'un oiseau</button>
-    <button class="b" data-v47="courant">Courant fort</button>
-    <button class="b ko" data-v47="vouve">Vouve (attraper)</button>
-  </div>
-  <div class="pad" style="margin-top:6px">
-    <button class="b ok" data-al47s="matin">Matin dans la rivière</button><button class="b bl" data-al47s="festin">Festin de miettes</button><button class="b" data-al47s="heron">Le héron passe</button><button class="b ko" data-al47s="crue">Crue après la pluie</button>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Nombre <input type="range" id="al47Nb" min="10" max="120" step="10" value="60" aria-label="Nombre de poissons"> <span id="al47NbTxt">60</span></label>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Vitesse <input type="range" id="al47Vit" min="0.5" max="2" step="0.1" value="1" aria-label="Vitesse"> <span id="al47VitTxt">1</span></label>
-  </div>
-  <p id="al47Scen" class="note" style="margin:4px 0 0" aria-live="polite"></p>
-  <div id="alevinsZone" style="position:relative;height:clamp(300px,46vw,460px);margin-top:10px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 25% 30%,rgba(255,255,255,.16),transparent 40%),radial-gradient(ellipse 5% 7% at 72% 64%,#8a8f86 0,#4d5a55 70%,transparent 74%),radial-gradient(ellipse 4% 5% at 18% 72%,#9a9a8c 0,#56605a 70%,transparent 74%),radial-gradient(ellipse 3% 4% at 46% 22%,#909488 0,#4f5b56 70%,transparent 74%),linear-gradient(160deg,#4f9e95,#1f6e78 55%,#164a58)"></div>
-  <p id="alevinsEtat" class="note" style="margin:6px 0 0;font-variant-numeric:tabular-nums"></p>
-  <p class="note">Version EPUB sans JavaScript :</p>
-  <div class="kwfx-alevins-sansjs"><input type="checkbox" id="ka1"><label for="ka1" class="zone-interactive">Touche l'eau</label><div class="banc"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 </section>
 
 <section class="band" id="nettete">
@@ -2001,77 +1641,6 @@ const v = KwFX_METEO.pour3d(M.etat()); // brouillard, soleil, vent et sol mouill
     window.KwDirecteurMeteo = { labo: labo, chef: function () { return Md; }, marche: marche, lien: function () { return lien; }, scenario: function (k) { var b = document.querySelector('#meteo [data-met="' + k + '"]'); if (b) b.click(); } };
   })();
   </script>
-</section>
-
-<section class="band" id="kann">
-  <h2>Karo de kann : un champ de canne, jour après jour</h2>
-  <p class="sous">Choisis un endroit de l’île, une variété et une date : la kann lève, talle, ferme ses rangs, monte et fait son sucre avec le climat mesuré par Météo-France à cet endroit. La hauteur, le nombre de tiges, les feuilles sèches et l’eau de la terre viennent du calcul, écrit d’après les équations publiées par le Cirad et comparé à vingt et un karos d’essai. Puis on coupe, et la souche repart sous la paille. Le module <code>KwFX_KANN</code> donne tout cela à un jeu. C’est le tonnage possible quand tout va bien : la moyenne de l’île est bien plus basse. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-kl="la-mare">La Mare</button>
-    <button class="b" type="button" data-kl="saint-benoit">Saint-Benoît</button>
-    <button class="b" type="button" data-kl="petite-ile">Petite-Île</button>
-    <button class="b" type="button" data-kl="les-avirons">Les Avirons</button>
-    <button class="b" type="button" data-kl="saint-leu">Saint-Leu, 429 m</button>
-    <button class="b" type="button" data-kl="colimacons">Les Colimaçons, 798 m</button>
-  </div>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-kv="chemin">Le bord du karo</button>
-    <button class="b" type="button" data-kv="rang">Dans le rang</button>
-    <button class="b" type="button" data-kv="fosse">Sous la terre</button>
-    <button class="b" type="button" data-kv="ciel">D’en haut</button>
-    <button class="b or" type="button" id="kaPousser">Laisser pousser</button>
-    <button class="b" type="button" id="kaCouper">Couper</button>
-    <button class="b" type="button" id="kaSon" aria-pressed="false">Son</button>
-    <span id="kaEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="kannCadre" data-src="jeux/kwfx-kann-labo/index.html" title="Karo de kann : un champ de canne, jour après jour" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0e140a"></iframe>
-  <p class="sous"><a href="jeux/kwfx-kann-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-KANN.md">Mode d’emploi et limites</a></p>
-  <pre id="kannCode">// kwelafe-fx-kann.js chargé (option « kann » du Cœur) ; modeles : les maillages de kwfx-kann-labo/kann.glb, par nom
-const C = KwFX_KANN.culture({ lieu: 'la-mare', variete: 'R570', debut: KwFX_KANN.jourDe(9, 1), repousse: 1, arrose: 15, jours: 540 });
-const jour = C.jours[329];                    // 330e jour : jour.frais (t/ha), jour.richesse (% de sucre), jour.eau
-const V = KwFX_KANN.creer({ THREE, scene, modeles, rangs: 36, longueur: 60, qualite: 1 });
-V.regler(jour, C, { vent: [1, 0], force: .35 });
-V.couper(.4);                                 // la coupe, de 0 à 1
-V.maj(dt, camera);                            // dans la boucle, avant le rendu
-// lieux : la-mare, saint-benoit, petite-ile, les-avirons, saint-leu, colimacons ; variétés : R570, R579, R585</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('kannCadre'), et = document.getElementById('kaEtat'), po = document.getElementById('kaPousser'), co = document.getElementById('kaCouper'), so = document.getElementById('kaSon'), fx = null, A = null, son = false, joue = false;
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwKannLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function vir(x, n) { return x.toFixed(n || 0).replace('.', ','); }
-    function dire() {
-      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
-      var e = L.etat(); document.querySelectorAll('#kann [data-kl]').forEach(function (b) { b.classList.toggle('ok', b.dataset.kl === e.lieu); }); document.querySelectorAll('#kann [data-kv]').forEach(function (b) { b.classList.toggle('ok', b.dataset.kv === e.vue); });
-      po.textContent = e.temps ? 'Arrêter' : 'Laisser pousser'; co.textContent = e.coupe ? 'Laisser repousser' : 'Couper';
-      et.textContent = !e.actif ? 'Rendu coupé sur cet appareil' : e.date + ' · jour ' + e.jour + ' · ' + vir(e.frais) + ' t de cannes par hectare · ' + vir(e.longueur, 1) + ' m';
-    }
-    document.querySelectorAll('#kann [data-kl]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; } L.lieu(b.dataset.kl); dire(); }); });
-    document.querySelectorAll('#kann [data-kv]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.vue(b.dataset.kv); dire(); }); });
-    po.addEventListener('click', function () { var L = labo(); if (L) L.pousser(); dire(); }); co.addEventListener('click', function () { var L = labo(); if (L) L.couper(); dire(); });
-    /* le son : l'ambiance « champ » de la table de mixage (KwFX_AMBIANCE), avec l'heure et le vent du labo */
-    function taire() { if (A && joue) { A.arreter(.6); joue = false; } }
-    so.addEventListener('click', function () { son = !son; so.setAttribute('aria-pressed', son); so.classList.toggle('ok', son); if (son && !fx && window.KwFX && window.KwFX_AMBIANCE) { fx = KwFX.init({ conteneur: document.getElementById('kann'), theme: 'reunion', public: 'enfant', sons: true, bloquerPropagation: false }); A = KwFX_AMBIANCE.creer({ lecteur: KwFX_AMBIANCE.lecteurFx(fx), lieu: 'champ', volume: .6 }); } if (!son) taire(); });
-    var av = Date.now(); setInterval(function () { var n = Date.now(), dt = Math.min(1.5, (n - av) / 1000), s = document.getElementById('kann'); av = n; if (!s || !s.offsetParent) { taire(); return; } var L = labo(); if (!L) return; dire(); if (son && A) { var e = L.etat(); A.regler({ heure: e.heure, vent: e.vent, pluie: 0 }); if (!joue) { A.lancer(); joue = true; } A.maj(dt); } }, 500);
-    window.KwDirecteurKann = { labo: labo, dire: dire, son: function () { return joue; } };
-  })();
-  </script>
-</section>
-
-<section class="band" id="champ">
-  <h2>Champ : récolte et plantation</h2>
-  <p class="note" style="margin:0 0 10px">Chaque récolte a son geste : trait de sabre à travers les cannes (au ras du sol, la souche repousse mieux), faucille pour les brèdes, main pour cueillir les fruits bien mûrs ou arracher carottes et songe en tirant vers le haut. Bêche, graines et arrosoir pour replanter. Les cannes tombées se ramassent dans la charrette (ou d'un coup avec « Tout ramasser »). La terre se fatigue si on replante la même chose : alterne les cultures ou étale du compost. Le calendrier avance avec les saisons de La Réunion : certaines cultures poussent moins vite hors de leur saison, et la Loupe montre le jour de culture réel. Choisis l'altitude (littoral, mi-pentes, Hauts) : certaines cultures ne montent pas ou ne descendent pas partout. Alterne les familles de plantes pour garder une terre en forme, et réponds aux questions pour la classe. Change d'altitude : le décor change aussi. Aux Hautes Plaines, une gelée blanche demande un voile ; de novembre à avril, un cyclone se prépare avec des tuteurs. Le mode Enseignant lance une série de questions et fait le bilan de la classe. Sur la côte ouest, une sécheresse demande un paillage ; en saison des pluies, une crue de ravine demande un fossé devant les parcelles du bas. Des fiches de classe s'impriment depuis le mode Enseignant. Une averse passe de temps en temps. Au marché, on vend sa récolte et on rachète des graines.</p>
-  <div class="pad" style="margin-top:0">
-    <button class="b bl" data-v40="coupeCanne">Coupe la canne</button>
-    <button class="b" data-v40="potager">Mon ti zardin</button>
-    <button class="b" data-v40="libre">Champ libre</button>
-    <button class="b" data-v40="marche">Jour de marché</button>
-    <button class="b or" id="chRecom" type="button">Recommencer</button>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Pousse <select id="chVit" aria-label="Vitesse de pousse"><option value="0.6">Lente</option><option value="1" selected>Normale</option><option value="2">Rapide</option><option value="3">Très rapide</option></select></label>
-  </div>
-  <p id="chDesc" class="note" style="margin:6px 0 0" aria-live="polite"></p>
-  <div id="champZone" style="margin-top:10px"></div>
-  <p class="note">Version EPUB sans JavaScript :</p>
-  <div class="kwfx-champ-sansjs"><input type="checkbox" id="kh1"><label class="canne zone-interactive" for="kh1"><i></i></label><input type="checkbox" id="kh2"><label class="canne zone-interactive" for="kh2"><i></i></label><input type="checkbox" id="kh3"><label class="canne zone-interactive" for="kh3"><i></i></label><input type="checkbox" id="kt1"><label class="tomate zone-interactive" for="kt1"></label><span class="panier"></span></div>
 </section>
 
 <section class="band" id="plante3d">
@@ -2383,26 +1952,6 @@ M.maj(dt); V.maj(dt, M.chocs());                                // maj(dt * 0.1)
   <p class="sous"><a href="jeux/labo-retouche/index.html">Ouvrir en plein écran</a> · <a href="documentation/LABO-RETOUCHE.md">Mode d’emploi et limites</a></p>
 </section>
 
-<section class="band" id="studios">
-  <h2>Studios : 100 techniques de grands studios</h2>
-  <p class="sous">Le labo KwFX Studios (module <code>KwFX_STUDIOS</code>) range cent techniques inspirées des grands studios en dix familles : impact, animation, contrôle, récompense, lumière, monde vivant, particules, interface, guidage et confort. Chaque fiche se rejoue sur une scène d'essai, sans la technique à gauche et avec elle à droite, avec son réglage chiffré et une idée pour La Réunion. Ce sont des recettes inspirées de pratiques décrites publiquement, dessinées par code, sans aucune ressource d'un studio. Mesuré dans Chromium seulement, pas encore sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" id="stHasard" type="button">Au hasard</button>
-    <button class="b" data-st="quiz">Mélange pour un quiz</button><button class="b" data-st="memory">Memory</button><button class="b" data-st="course">Course</button><button class="b" data-st="match3">Match-3</button><button class="b" data-st="ferme">Ferme</button><button class="b" data-st="atelier">Atelier</button><button class="b" data-st="plateforme">Plateforme</button>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Public <select id="stPublic" aria-label="Public"><option value="grand">Grands</option><option value="petit">Petits</option></select></label>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif"><input type="checkbox" id="stCalme"> Mi vé zoué trankil</label>
-  </div>
-  <p id="stEtat" class="note" style="margin:0 0 8px" aria-live="polite"></p>
-  <iframe id="studiosCadre" data-src="jeux/kwfx-studios-labo/index.html" title="Labo KwFX Studios" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b1118;scroll-margin-top:10px"></iframe>
-  <p class="sous"><a href="jeux/kwfx-studios-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-STUDIOS.md">Mode d’emploi</a></p>
-  <pre id="studiosCode">const S = window.KwFX_STUDIOS;
-S.liste;                                            // les 100 fiches { id, fam, n, src, quoi, pei }
-S.conseiller({ type: 'course', public: 'petit' });  // { ids, texte } : les techniques à prendre pour ce jeu
-S.rendre(canvas, t, ['tremblement', 'etincelles'], 1);  // dessine la scène d'essai avec ces techniques
-S.fiche(['coyote', 'tampon-saut']);                 // texte prêt à copier
-S.maths.tremblement(age, 0.18, 0.3);                // petites fonctions à réutiliser dans un jeu</pre>
-</section>
-
 <section class="band" id="pierre">
   <h2>Pierre : tailler un pilon péi</h2>
   <p class="sous">Le module <code>KwFX_PIERRE</code> taille dans la masse. La pierre est pleine : chaque coup enlève un éclat et découvre ce qu’il y avait dessous. On part d’un galet de rivière, on le dégrossit, on sort les zorèy, on creuse, on lisse, puis l’huile noircit le pilon. Trois roches de l’île (bleue, pintade, piquée) et deux pilons, dont le grand pilon du musée de Villèle. Le kalou ne se taille pas : c’est un galet qu’on choisit. Dans le cadre, glisse le doigt sur la pierre pour la tailler, à côté pour tourner autour. Le poids, la force des coups et la profondeur du creux sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -2454,47 +2003,6 @@ V.maj(dt, camera);                                                     // dans l
   })();
   </script>
 </section>
-<section class="band" id="sables">
-  <h2>Pierre : les roches et les sables de l’île</h2>
-  <p class="sous">Le module <code>KwFX_ROCHES</code> ouvre six roches de La Réunion pour montrer leur cassure : océanite pleine d’olivine, roche bleue, roche pintade, basalte à zéolites, gabbro de Salazie et scorie rouge. Puis il regarde quatre sables à la loupe, grain par grain : le noir de l’Étang-Salé, le vert du Tremblet né de la lave de 2007, le blanc de l’Hermitage fait de récif, et le sable mêlé. Les vagues trient : le grain lourd reste, le léger repart. Touche un grain pour savoir ce que c’est. Les parts de chaque grain sont des repères. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-rs="oceanite">Océanite</button>
-    <button class="b" type="button" data-rs="bleue">Roche bleue</button>
-    <button class="b" type="button" data-rs="pintade">Roche pintade</button>
-    <button class="b" type="button" data-rs="zeolite">Zéolites</button>
-    <button class="b" type="button" data-rs="gabbro">Gabbro</button>
-    <button class="b" type="button" data-rs="scorie">Scorie</button>
-    <button class="b" type="button" data-rs="noir">Sable noir</button>
-    <button class="b" type="button" data-rs="vert">Sable vert</button>
-    <button class="b" type="button" data-rs="blanc">Sable blanc</button>
-    <button class="b" type="button" data-rs="mele">Sable mêlé</button>
-    <button class="b" type="button" id="sablesTrier">Laisser la mer trier</button>
-    <span id="sablesEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="sablesCadre" data-src="jeux/kwfx-pierre-labo/roches.html" title="Labo des roches et des sables" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0f1112"></iframe>
-  <p class="sous"><a href="jeux/kwfx-pierre-labo/roches.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-ROCHES.md">Mode d’emploi, sources et limites</a></p>
-  <pre id="sablesCode">// kwelafe-fx-roches.js chargé (option « roches » du Cœur), jeu three.js
-const V = KwFX_ROCHES.creer({ THREE, scene, modele });       // modeles/roches.glb ; null si ?roches=0
-V.roche('oceanite'); V.ouvrir(1);                            // la cassure (1 unité = 1 cm)
-const S = KwFX_ROCHES.sable('vert');                         // calcul pur, sans image
-S.vague(0.7); S.part();                                      // la mer trie : la part de chaque grain
-V.sable(S); V.actualiser(); V.maj(dt);                       // les grains (1 unité = 1 mm)</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('sablesCadre'), et = document.getElementById('sablesEtat'), bt = document.getElementById('sablesTrier');
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwRochesLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function dire() {
-      var L = labo(); if (!L) { et.textContent = 'Le labo se charge.'; return; } var e = L.etat(), K = fr.contentWindow.KwFX_ROCHES, F = K.roches[e.id] || K.sables[e.id];
-      et.textContent = (e.rendu ? '' : 'Rendu coupé sur cet appareil · ') + F.nom + ' · ' + F.lieu + (e.mode === 'sable' ? ' · ' + e.vagues + (e.vagues > 1 ? ' vagues' : ' vague') + ' (repères)' : '');
-      document.querySelectorAll('#sables [data-rs]').forEach(function (x) { x.classList.toggle('ok', x.dataset.rs === e.id); }); bt.textContent = e.trie ? 'Arrêter la mer' : 'Laisser la mer trier'; bt.classList.toggle('ok', e.trie);
-    }
-    document.querySelectorAll('#sables .pad button').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } if (b.dataset.rs) L.aller(b.dataset.rs, true); else { if (L.etat().mode !== 'sable') L.sable('vert'); L.trier(!L.etat().trie); } setTimeout(dire, 60); }); });
-    fr.addEventListener('load', function () { var n = 0, h = setInterval(function () { if (labo() || ++n > 120) { clearInterval(h); dire(); } }, 500); });
-    window.KwDirecteurSables = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
 <section class="band" id="ombresIle">
   <h2>Soleil et ombres de l’île</h2>
   <p class="sous">Le module <code>KwFX_OMBRES_ILE</code> met le soleil à sa vraie place au-dessus de La Réunion, à la minute près, et calcule l’ombre des remparts sur le vrai relief : à Cilaos ou à Mafate, le premier et le dernier rayon ne sont pas ceux de la côte. Dans la kour, une kaz à lambrequins, un bâton d’un mètre et un pied de mangue montrent l’ombre avec son vrai bord, net au pied, flou au loin. Ce sont des heures de soleil possibles, par ciel clair.</p>
@@ -2577,43 +2085,6 @@ g.demander();       // quand un objet qui projette une ombre a bougé</pre>
   <p class="sous">Toute l’île avec son vrai relief, ses routes, ses rivières, ses cascades, ses communes et ses infrastructures. Glisse pour tourner autour, pince pour zoomer. C’est la carte qui sert de base aux jeux sur l’île.</p>
   <iframe id="ileCadre" data-src="jeux/carte-3d-reunion/index.html" title="Carte 3D de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
   <p class="sous"><a href="jeux/carte-3d-reunion/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-REUNION.md">Sources et limites</a></p>
-</section>
-<section class="band" id="ileMaurice">
-  <h2>L’île Maurice en 3D</h2>
-  <p class="sous">L’île sœur avec son vrai relief, les vraies couleurs de ses champs et de son lagon, ses routes, son métro, ses rivières, ses cascades et ses neuf districts. Glisse pour tourner autour, pince pour zoomer, touche un district pour sa fiche. Toutes les données sont libres ; les crédits sont dans la carte.</p>
-  <iframe id="mauriceCadre" data-src="jeux/carte-3d-maurice/index.html" title="Carte 3D de l’île Maurice" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a1c3c"></iframe>
-  <p class="sous"><a href="jeux/carte-3d-maurice/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MAURICE.md">Sources et limites</a></p>
-</section>
-<section class="band" id="ileMayotte">
-  <h2>Mayotte et son lagon en 3D</h2>
-  <p class="sous">Le relief relevé au laser par l’IGN, le récif, les passes, les villages et leurs bâtiments. Baisse le niveau de la mer pour découvrir le fond du lagon.</p>
-  <iframe id="mayotteCadre" data-src="jeux/carte-3d-mayotte/index.html" title="Carte 3D de Mayotte" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0d3157"></iframe>
-  <p class="sous"><a href="jeux/carte-3d-mayotte/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MAYOTTE.md">Sources et limites</a></p>
-</section>
-
-<section class="band" id="madagascar">
-  <h2>Madagascar en 3D</h2>
-  <p class="sous">La grande île voisine avec son vrai relief, ses fleuves, ses routes, ses régions et ses villes, et l’archipel de Nosy Be en détail. Glisse pour tourner autour, pince pour zoomer, touche un nom pour lire sa fiche. Vu de loin le relief est accentué, et la carte le dit ; de tout près il est réel.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-mg="ile">L’île entière</button>
-    <button class="b" type="button" data-mg="nosybe">Nosy Be</button>
-    <button class="b" type="button" data-mg="nord">Le Grand Nord</button>
-    <button class="b" type="button" data-mg="hauts">Les hautes terres</button>
-    <button class="b" type="button" data-mg="baobabs">Allée des Baobabs</button>
-    <button class="b" type="button" data-mg="est">La forêt de l’Est</button>
-    <button class="b" type="button" data-mg="sud">Le Sud sec</button>
-  </div>
-  <iframe id="madagascarCadre" data-src="jeux/carte-3d-madagascar/index.html" title="Carte 3D de Madagascar" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0a2340"></iframe>
-  <p class="sous"><a href="jeux/carte-3d-madagascar/index.html">Ouvrir la carte en plein écran</a> · <a href="documentation/CARTE-3D-MADAGASCAR.md">Sources et limites</a></p>
-  <script>
-  (function () {
-    var fr = document.getElementById('madagascarCadre');
-    if (!fr) { var pad = document.querySelector('#madagascar .pad'); if (pad) pad.remove(); return; } /* dans l’artefact, la carte a sa propre page */
-    function labo() { try { return (fr.contentWindow && fr.contentWindow.KwMadagascar) || null; } catch (e) { return null; } }
-    document.querySelectorAll('#madagascar [data-mg]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (!L) { fr.loading = 'eager'; return; } L.vue(b.dataset.mg); document.querySelectorAll('#madagascar [data-mg]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }); });
-    window.KwDirecteurMadagascar = { labo: labo };
-  })();
-  </script>
 </section>
 <section class="band" id="ileSimu">
   <h2>Simulation de l’île</h2>
@@ -2996,59 +2467,6 @@ barque.position.y = V.hauteur(barque.position.x, barque.position.z);   // la mê
   </script>
 </section>
 
-<section class="band" id="nuit">
-  <h2>Nuit péi : le vrai ciel de La Réunion</h2>
-  <p class="sous">Le module <code>KwFX_NUIT</code> calcule le ciel de l’île pour une date et une heure : 5 080 étoiles à leur vraie place, la Lune et ses phases, la Croix du Sud qui montre le pôle Sud céleste, la Voie lactée et les Nuages de Magellan. Il dit aussi ce que la lumière des villes efface, et donne à un jeu l’éclairage de la nuit. Éteins les lampes : les étoiles reviennent, comme pendant les Nuits sans lumière, quand les jeunes pétrels de Barau prennent leur envol. Les étoiles, le Soleil et la Lune sont calculés ; la Voie lactée, le nombre d’étoiles visibles et l’éclairage sont des repères ; les planètes ne sont pas dessinées et le paysage du labo est inventé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" type="button" data-nu="soir">Ce soir</button>
-    <button class="b" type="button" data-nu="croix">La Croix du Sud</button>
-    <button class="b" type="button" data-nu="voie">La Voie lactée</button>
-    <button class="b" type="button" data-nu="lune">Pleine lune</button>
-    <button class="b" type="button" data-nu="ville">Ville allumée</button>
-    <button class="b" type="button" data-nu="sanslumiere">Nuits sans lumière</button>
-    <button class="b" type="button" data-nu-v="sud">Vue : le sud</button>
-    <button class="b" type="button" data-nu-v="ouest">Vue : la côte</button>
-    <button class="b" type="button" data-nu-v="zenith">Vue : au-dessus</button>
-    <button class="b" type="button" id="nuitLampes">Éteindre les lumières</button>
-    <button class="b" type="button" id="nuitTourne">La nuit tourne</button>
-    <span id="nuitEtat" class="note" aria-live="polite"></span>
-  </div>
-  <iframe id="nuitCadre" data-src="jeux/kwfx-nuit-labo/index.html" title="Labo de la nuit de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#05070d"></iframe>
-  <p class="sous"><a href="jeux/kwfx-nuit-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-NUIT.md">Mode d’emploi et limites</a></p>
-  <pre id="nuitCode">// kwelafe-fx-nuit.js chargé (option « nuit » du Cœur)
-const S = KwFX_NUIT.ciel({ date: KwFX_NUIT.date(2027, 4, 15, 20, 30), pollution: 2 });   // heure de La Réunion ; pollution de 1 (ciel noir) à 9 (centre-ville)
-S.lune.phase; S.figure('Croix du Sud').visible; S.compter();   // ce que le jeu peut dire du ciel, sans rien dessiner
-// jeu three.js :
-const V = KwFX_NUIT.creer({ THREE, scene, ciel: S });          // lineaire: true si le jeu passe par un compositeur
-// dans la boucle du jeu, avant le dessin :
-V.maj(dt, camera, renderer.domElement.height, renderer.getPixelRatio());
-const L = S.eclairage();                                       // la Lune comme une lampe, le ciel comme une ambiance
-scene.fog.color.fromArray(V.horizon(270, true));               // le décor se fond dans le ciel</pre>
-  <script>
-  (function () {
-    var fr = document.getElementById('nuitCadre'), et = document.getElementById('nuitEtat'), bl = document.getElementById('nuitLampes'), bt = document.getElementById('nuitTourne');
-    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwNuitLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
-    function dire() {
-      var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
-      var e = L.etat(), n = e.etoiles;
-      et.textContent = (e.rendu ? '' : 'Rendu coupé sur cet appareil · ') + e.moment + ' · Lune : ' + e.lune + ' · ' + (e.moment === 'jour' ? 'aucune étoile' : 'environ ' + (n < 100 ? n : Math.round(n / 10) * 10) + ' étoiles à l’œil nu') + ' · lumières de niveau ' + String(Math.round(e.pollution * 2) / 2).replace('.', ',') + ' sur 9 (repères)';
-      bl.textContent = e.eteint ? 'Rallumer les lumières' : 'Éteindre les lumières'; bl.classList.toggle('ok', !!e.eteint); bt.classList.toggle('ok', !!e.vitesse);
-    }
-    document.querySelectorAll('#nuit [data-nu],#nuit [data-nu-v]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
-        if (b.dataset.nu) { L.scenario(b.dataset.nu); document.querySelectorAll('#nuit [data-nu]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }
-        else L.vue(b.dataset.nuV);
-        setTimeout(dire, 400);
-      });
-    });
-    bl.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.eteindre(); dire(); setTimeout(dire, 6000); });
-    bt.addEventListener('click', function () { var L = labo(); if (!L) { dire(); return; } L.tourner(); dire(); });
-    window.KwDirecteurNuit = { labo: labo, dire: dire };
-  })();
-  </script>
-</section>
-
 <section class="band" id="tsl">
   <h2>Matériaux TSL : eau, lave, feu, pluie, brume, tôle et feuillage</h2>
   <p class="sous">Le module <code>KwFX_TSL</code> range dans le cœur quatorze matériaux écrits en TSL, le langage de shaders de three.js : le même code tourne en WebGPU et en WebGL2. Sept scènes à essayer, avec un décor modelé dans Blender, le ciel de l’île selon l’heure, le vent et la pluie. Sans WebGPU (Safari avant iOS 26), le jeu garde ses matériaux habituels. Non testé sur iPhone ni iPad.</p>
@@ -3205,36 +2623,6 @@ P.verifierJeu(fiche);                                    // 14 règles, note sur
 P.questions('faune', 5);                                 // questions prêtes, avec leur source</pre>
 </section>
 
-<section class="band" id="ia3d">
-  <h2>ia3D : de l’illustration au modèle 3D, toujours par Blender</h2>
-  <p class="sous">ia3D (module <code>KwFX_IA3D</code>) prépare, commande et contrôle la fabrication d’un modèle 3D réaliste à partir d’une illustration. Règle absolue : tout modèle passe par Blender (le fichier .blend est gardé, le GLB en est tiré), jamais par une géométrie écrite directement dans un jeu. Nombre d’or partout. Ce module ne lance pas Blender et ne juge pas la ressemblance : la fidélité se prouve par quatre rendus comparés à l’illustration, regardés par une personne.</p>
-  <div class="pad" style="margin:0 0 8px">
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Sujet <input id="iaSujet" type="text" value="hibiscus" style="width:150px;padding:6px 8px;border-radius:8px;border:1px solid #567"></label>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Nom créole <input id="iaCreole" type="text" placeholder="à chercher" style="width:150px;padding:6px 8px;border-radius:8px;border:1px solid #567"></label>
-    <label style="display:flex;gap:6px;align-items:center;font:700 13px system-ui,sans-serif">Hauteur réelle (cm) <input id="iaHauteur" type="number" min="0" value="" style="width:90px;padding:6px 8px;border-radius:8px;border:1px solid #567"></label>
-  </div>
-  <div class="pad" style="margin:0 0 8px">
-    <button class="b ok" id="iaPrompt" type="button">Voir le prompt d’ia3D</button>
-    <button class="b" id="iaEtapes" type="button">Les 7 étapes</button>
-    <button class="b" id="iaAnalyse" type="button">Analyser le sujet</button>
-    <button class="b" id="iaScript" type="button">Script Blender de départ</button>
-    <button class="b bl" id="iaCommande" type="button">Préparer la commande</button>
-    <button class="b bl" id="iaCopier" type="button">Copier</button>
-  </div>
-  <textarea id="iaFiche" rows="4" aria-label="Fiche du modèle à contrôler (JSON)" placeholder="Colle ici la fiche d’un modèle terminé (JSON) pour lire les règles : blender, blendFichier, references, nombreDOr, niveaux, rendus, fidelite..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #567;font:13px ui-monospace,monospace;margin:0 0 8px"></textarea>
-  <div class="pad" style="margin:0 0 8px"><button class="b" id="iaControler" type="button">Contrôler la fiche</button></div>
-  <p id="iaEtat" class="note" style="margin:0 0 8px" aria-live="polite"></p>
-  <pre id="iaSortie" style="white-space:pre-wrap;max-height:380px;overflow:auto">ia3D attend un sujet.</pre>
-  <pre id="iaCode">const I = window.KwFX_IA3D;
-I.prompt();                                   // le prompt complet d'ia3D
-I.analyser({ sujet: 'hibiscus', vues: ['face'] });   // vues absentes, références à chercher
-I.scriptBlender(fiche);                       // squelette bpy : références, nombre d'or, 3 niveaux, export GLB
-I.commande(fiche);                            // prompt + fiche + script, à confier à Blender
-I.controler(fiche);                           // { note, sur: 100, manques } : la chaîne a-t-elle été suivie ?
-I.or.phyllotaxie(55, 1);                      // disposition en angle d'or (137,5 degrés)</pre>
-</section>
-
-
 <script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-coeur.js"></script>
 <section class="band" id="coeur">
   <h2>Cœur KwFX : tout ce que le moteur sait faire</h2>
@@ -3251,7 +2639,7 @@ I.or.phyllotaxie(55, 1);                      // disposition en angle d'or (137,
     var C = window.KwFX_COEUR, L = document.getElementById('coeurListe'), et = document.getElementById('coeurEtat'), ch = document.getElementById('coeurCherche'), code = document.getElementById('coeurCode');
     if (!C || !C.catalogue) { et.textContent = 'Le catalogue du Cœur n’a pas pu être chargé.'; return; }
     /* où voir le module dans cette page, quand une section lui est consacrée */
-    var OU = { meteo: 'meteo', ombres: 'ombres', kolam: 'kolam', textures: 'textures', studios: 'studios', pierre: 'pierre', professeur: 'professeur', ia3d: 'ia3d', effets: 'galerie', flore3d: 'plante3d', mecaniques: 'mekanik', gouverneur: 'nettete', marine: 'orage', reglages: 'essai' };
+    var OU = { meteo: 'meteo', ombres: 'ombres', kolam: 'kolam', textures: 'textures', pierre: 'pierre', professeur: 'professeur', effets: 'galerie', flore3d: 'plante3d', mecaniques: 'mekanik', gouverneur: 'nettete', marine: 'orage', reglages: 'essai' };
     var cat = C.catalogue(), filtre = 'tout', choix = {};
     function majCode() { var o = Object.keys(choix).filter(function (k) { return choix[k]; }); code.textContent = '<script src="kwelafe-fx-coeur.js" data-kw-socle' + (o.length ? ' data-kw-options="' + o.join(',') + '"' : '') + '><\/script>   // le socle' + (o.length ? ', plus ' + o.length + ' option' + (o.length > 1 ? 's' : '') : ' seul'); }
     function dessiner() {
@@ -3746,7 +3134,6 @@ const ressort = U.ressortCritique({ raideur: 120 });</pre>
 })();
 </script>
 <script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-professeur.js"></script>
-<script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-ia3d.js"></script>
 <script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-gardiens.js"></script>
 <script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-webgpu.js"></script>
 <script src="jeux/paille-en-queue/lib/commun/kwelafe-fx-rapier.js"></script>
@@ -14281,7 +13668,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['lagonMayotteCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'mayotteCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'studiosCadre', 'pierreCadre', 'sablesCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'mauriceCadre', 'madagascarCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'nuitCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'fabriqueCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'kannCadre', 'imazCadre', 'naissanceCadre', 'reverdirCadre', 'sousboisCadre', 'envahissantesCadre', 'voyagesCadre', 'recifCadre'], T = {};
+  var ids = ['plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
@@ -14578,12 +13965,6 @@ document.querySelectorAll('[data-v35]').forEach(b => b.addEventListener('click',
   if (a === 'mouille') { mouille35 = !mouille35; if (!rt35) document.querySelector('[data-v35="rt"]').click(); rt35.regler({ solMouille: mouille35 }); b.classList.toggle('on', mouille35); }
 }));
 
-const AT_DESC = {
-  geranium: 'Distillation : la vapeur emporte l\'essence des feuilles, le serpentin la condense, l\'essencier la sépare de l\'eau florale. Compte 5 étapes.',
-  rhum: 'Fermentation puis distillation : les levures aiment 30 à 34 °C, l\'alcool se récolte en trois temps (têtes, cœur, queues).',
-  sucre: 'Cuisson du vesou : on retire l\'écume, le sirop épaissit, le sucre cristallise, puis on le turbine.',
-  jus: 'Pressage de la canne : le moulin extrait le jus, on retire la bagasse et on garde un jus clair.'
-};
 const CUI_DESC = {
   rougail: 'Découpe de tomates, oignon et cive, piment pilé avec le sel, puis mélange au bol. Compte 5 étapes.',
   pimentPile: 'Le pilon : on tape pour casser, on tourne pour affiner. Gingembre fibreux, gros sel qui aide à broyer.',
@@ -14619,16 +14000,6 @@ const CUI_PLUS = {
 };
 
 window.__cuiPlus = CUI_PLUS;
-function lancerAtelier(k) {
-  const zone = document.getElementById('atelierZone');
-  if (!fxA) fxA = KwFX.init({ conteneur: zone, theme: 'reunion', public: 'enfant', mode: 'trankil', support: $('#sSupport') ? $('#sSupport').value : 'web', sons: !$('#sSons') || $('#sSons').value === '1', bloquerPropagation: false });
-  if (at36) at36.arreter();
-  atCourant = k;
-  document.querySelectorAll('[data-v36]').forEach(x => x.classList.toggle('on', x.dataset.v36 === k));
-  $('#atDesc').textContent = AT_DESC[k] || '';
-  at36 = fxA.atelier(zone, { recette: k });
-  window.__at = at36;
-}
 function lancerCuisine(k) {
   const zone = document.getElementById('cuisineZone');
   if (!fxC) fxC = KwFX.init({ conteneur: zone, theme: 'reunion', public: 'enfant', mode: 'trankil', support: $('#sSupport') ? $('#sSupport').value : 'web', sons: !$('#sSons') || $('#sSons').value === '1', bloquerPropagation: false });
@@ -14639,13 +14010,10 @@ function lancerCuisine(k) {
   cu38 = fxC.cuisine(zone, { recette: CUI_PLUS[k] || k });
   window.__cu = cu38; window.__fxC = fxC;
 }
-let fxA = null, at36 = null, atCourant = null, fxC = null, cu38 = null, cuCourant = null;
-document.querySelectorAll('[data-v36]').forEach(b => b.addEventListener('click', () => lancerAtelier(b.dataset.v36)));
+let fxC = null, cu38 = null, cuCourant = null;
 document.querySelectorAll('[data-v38]').forEach(b => b.addEventListener('click', () => lancerCuisine(b.dataset.v38)));
-$('#atRecom').addEventListener('click', () => lancerAtelier(atCourant || 'geranium'));
 $('#cuRecom').addEventListener('click', () => lancerCuisine(cuCourant || 'rougail'));
-/* Les versions 2D de la fabrication et de la cuisine démarrent quand on déplie leur carte. */
-document.getElementById('atelier2d').addEventListener('toggle', e => { if (e.target.open && !atCourant) lancerAtelier('geranium'); });
+/* La version 2D de la cuisine démarre quand on déplie sa carte. */
 document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.target.open && !cuCourant) lancerCuisine('rougail'); });
 
 /* Plante 3D : commandes au-dessus du labo (même origine, on pilote ses propres contrôles). */
@@ -14667,19 +14035,6 @@ document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.tar
   document.getElementById('p3Vent').addEventListener('click', () => { if (vivante()) { ctl('bVent').click(); etat.textContent = 'Coup de vent : les feuilles arrachées sont comptées dans le labo.'; return; } const v = ctl('vent'); if (!v) return; const avant = v.value; v.value = 1.8; decl(v, 'input'); etat.textContent = 'Le vent se lève…'; setTimeout(() => { v.value = avant; decl(v, 'input'); etat.textContent = 'Le vent retombe.'; }, 3500); });
 })();
 
-
-/* Studios : commandes au-dessus du labo (même origine). */
-(function () {
-  const cadre = document.getElementById('studiosCadre'), etat = document.getElementById('stEtat');
-  const api = () => { try { return cadre.contentWindow.KwStudiosLabo || null; } catch (e) { return null; } };
-  const attente = () => { etat.textContent = 'Le labo se charge encore, réessaie dans un instant.'; };
-  document.getElementById('stHasard').addEventListener('click', () => { const a = api(); if (!a) return attente(); const id = a.hasard(); etat.textContent = 'Technique tirée au hasard : ' + id + '.'; });
-  document.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
-    const a = api(); if (!a) return attente();
-    const ids = a.conseiller(b.dataset.st, document.getElementById('stPublic').value, document.getElementById('stCalme').checked);
-    etat.textContent = ids.length + ' techniques proposées pour ce type de jeu : elles sont dans le mélange du labo.';
-  }));
-})();
 
 /* Textures : commandes au-dessus du labo (même origine). */
 (function () {
@@ -14703,22 +14058,6 @@ document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.tar
   document.getElementById('txAtlas').addEventListener('click', () => { const a = api(); if (!a) return attente(); a.atlas(); });
   cadre.addEventListener('load', () => setTimeout(() => { matieres(); dire(); }, 400));
 })();
-
-let fxH = null, ch40 = null;
-document.querySelectorAll('[data-v40]').forEach(b => b.addEventListener('click', () => {
-  const zone = document.getElementById('champZone');
-  if (!fxH) fxH = KwFX.init({ conteneur: zone, theme: 'reunion', public: 'enfant', mode: 'trankil', support: $('#sSupport') ? $('#sSupport').value : 'web', sons: !$('#sSons') || $('#sSons').value === '1', bloquerPropagation: false });
-  if (ch40) ch40.arreter();
-  document.querySelectorAll('[data-v40]').forEach(x => x.classList.toggle('on', x === b));
-  chCourant = b.dataset.v40;
-  ch40 = fxH.champ(zone, { mission: chCourant, vitesse: +document.getElementById('chVit').value || 1 });
-  document.getElementById('chDesc').textContent = CH_DESC[chCourant] || '';
-  window.__ch = ch40; window.__fxH = fxH;
-}));
-const CH_DESC = { coupeCanne: 'Trace un trait de sabre au ras du sol à travers les cannes, puis ramasse-les dans la charrette.', potager: 'Bêche, sème, arrose, puis cueille les légumes quand ils sont mûrs.', libre: 'Champ libre : plusieurs cultures qui poussent vite, pour essayer tous les gestes sans consigne.', marche: 'Jour de marché : récolte, vends, rachète des graines. Alterne les cultures (le haricot nourrit la terre) ou mets du compost quand la terre est fatiguée.' };
-let chCourant = null;
-document.getElementById('chRecom').addEventListener('click', () => document.querySelector('[data-v40="' + (chCourant || 'coupeCanne') + '"]').click());
-document.getElementById('chVit').addEventListener('change', () => { if (chCourant) document.getElementById('chRecom').click(); });
 
 let fxO = null, lo45 = null, fxV = null, av45 = null;
 [['orPluie', 'pluie'], ['orVent', 'vent'], ['orNuit', 'nuit']].forEach(([id, c]) => document.getElementById(id).addEventListener('input', e => { if (lo45) lo45.regler({ [c]: +e.target.value }); }));
@@ -14791,74 +14130,6 @@ document.querySelectorAll('[data-nt]').forEach(b => b.addEventListener('click', 
   if (!lo46) document.querySelector('[data-v46="lagon"]').click(); else $('#fsrMode').dispatchEvent(new Event('change'));
 }));
 ['#fsrMode', '#fsrNet'].forEach(sel => $(sel).addEventListener('change', () => { if (lo46) { lo46.fsr({ mode: $('#fsrMode').value, nettete: +$('#fsrNet').value }); etat46(); } if (ag46) ag46.regler({ nettete: +$('#fsrNet').value }); }));
-
-let fxAl = null, al47 = null, tic47 = 0, pris47 = 0;
-const AL_SCEN = {
-  matin: { txt: 'Un banc de bichiks remonte doucement le courant, au calme.', esp: 'bichik', nb: 60, vit: 1, cour: [-0.25, 0] },
-  festin: { txt: 'Des miettes tombent : les poissons s\'approchent et se disputent.', esp: 'tilapia', nb: 50, vit: 1, cour: [0, 0], act: a => { for (let i = 0; i < 3; i++) setTimeout(() => a.nourrir(a._W * (.25 + .25 * i), a._H * .4), i * 900); } },
-  heron: { txt: 'L\'ombre d\'un oiseau passe : le banc fuit, puis se regroupe.', esp: 'lagon', nb: 70, vit: 1, cour: [0, 0], act: a => setTimeout(() => a.ombre(), 600) },
-  crue: { txt: 'La rivière gonfle : un courant fort, les poissons luttent.', esp: 'bichik', nb: 80, vit: 1.4, cour: [-0.7, 0], act: (a, z) => { for (let i = 0; i < 8; i++) setTimeout(() => a.goutte(Math.random() * z.clientWidth, Math.random() * z.clientHeight, .5), i * 150); } }
-};
-function fondAlevins(z) {
-  /* v6.2 Matières : lit de rivière peint une fois (eau, galets en perspective, roches à relief, caustiques), plus d'aplats vectoriels ; ?matieres=0 rend l'ancien fond */
-  const M = window.KwFX_MATIERES; if (!M || !M.actif || !M.actif() || !z) return;
-  const W = Math.max(40, Math.round(z.clientWidth)), H = Math.max(40, Math.round(z.clientHeight)); if (z.__fond && z.__fond.w === W && z.__fond.h === H) return;
-  let c = z.__fond && z.__fond.c; if (!c) { c = document.createElement('canvas'); c.className = 'kwfx-alevins-fond'; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none'; z.insertBefore(c, z.firstChild); }
-  const d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.round(W * d); c.height = Math.round(H * d);
-  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
-  const g = x.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#4f9e95'); g.addColorStop(0.55, '#1f6e78'); g.addColorStop(1, '#164a58'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.beginPath(); x.rect(0, 0, W, H); M.texturer(x, 'eau-riviere', { echelle: 0.9, force: 0.5, contraste: 1.8 });
-  M.perspective(x, 'galet', 0, 0, W, H, { bandes: 6, loin: 0.35, pres: 1.4, neutre: true, mode: 'soft-light', force: 0.75, brume: 0.55 });
-  const an = x.createLinearGradient(0, 0, 0, H); an.addColorStop(0, 'rgba(10,50,60,.05)'); an.addColorStop(1, 'rgba(4,24,34,.42)'); x.fillStyle = an; x.fillRect(0, 0, W, H);
-  [[0.72, 0.64, 0.055, 0.075], [0.18, 0.72, 0.045, 0.06], [0.46, 0.22, 0.035, 0.05], [0.88, 0.3, 0.03, 0.045]].forEach((r, i) => {
-    const cx = r[0] * W, cy = r[1] * H, rx = r[2] * W + 10, ry = r[3] * H + 6;
-    x.save(); x.fillStyle = 'rgba(2,20,30,.4)'; x.beginPath(); x.ellipse(cx + rx * 0.35, cy + ry * 0.5, rx * 1.12, ry * 0.95, 0, 0, 6.283); x.fill();
-    x.fillStyle = '#6f7770'; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.283); x.fill(); x.save(); x.clip();
-    M.texturer(x, i % 2 ? 'basalte' : 'rocher-marin', { echelle: 0.5, force: 0.9, contraste: 2, graine: 3 + i });
-    x.restore(); M.volume(x, cx - rx, cy - ry, rx * 2, ry * 2, { force: 0.85 }); x.restore();
-  });
-  const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const q = L.getContext('2d'); q.scale(d, d);
-  for (let i = 0; i < 34; i++) { const cx = ((i * 137.5) % 100) / 100 * W, cy = ((i * 61.8) % 100) / 100 * H, r = 26 + (i % 5) * 14, gr = q.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(210,255,245,.5)'); gr.addColorStop(0.5, 'rgba(150,230,225,.12)'); gr.addColorStop(1, 'rgba(150,230,225,0)'); q.fillStyle = gr; q.beginPath(); q.arc(cx, cy, r, 0, 6.283); q.fill(); }
-  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'soft-light'; x.drawImage(L, 0, 0); x.restore();
-  z.__fond = { c, w: W, h: H }; z.style.background = '#1f6e78';
-}
-function demarrerAl(esp, cour) {
-  const z = document.getElementById('alevinsZone'), sup = $('#sSupport') ? $('#sSupport').value : 'web', sons = !$('#sSons') || $('#sSons').value === '1';
-  try { fondAlevins(z); } catch (e) { if (window.console) console.error(e); }
-  if (!fxAl) fxAl = KwFX.init({ conteneur: z, theme: 'lagon', public: 'enfant', mode: 'trankil', support: sup, sons, bloquerPropagation: false });
-  if (al47) al47.arreter();
-  al47 = fxAl.alevins({ dans: z, espece: esp, courant: cour, remonter: esp === 'bichik' }); window.__al = al47; window.__fxAl = fxAl;
-  al47.sur('attrape', d => { pris47 += d.nombre; fxAl.evenement('bonne', { x: d.x, y: d.y, points: d.nombre }); });
-  clearInterval(tic47); tic47 = setInterval(() => { const e = al47.etat(); document.getElementById('alevinsEtat').textContent = e.nombre + ' ' + e.espece + 's · vitesse ' + e.vitesseMoyenne + ' px/s · peur ' + Math.round(e.peurMoyenne * 100) + ' %' + (pris47 ? ' · pris à la vouve : ' + pris47 : ''); }, 400);
-  return z;
-}
-document.querySelectorAll('[data-al47s]').forEach(b => b.addEventListener('click', () => {
-  const sc = AL_SCEN[b.dataset.al47s], z = demarrerAl(sc.esp, sc.cour);
-  document.getElementById('al47Scen').textContent = sc.txt;
-  al47.regler({ nombre: sc.nb, vitesse: sc.vit });
-  document.getElementById('al47Nb').value = sc.nb; document.getElementById('al47NbTxt').textContent = sc.nb;
-  document.getElementById('al47Vit').value = sc.vit; document.getElementById('al47VitTxt').textContent = sc.vit;
-  if (sc.act) { al47._W = z.clientWidth; al47._H = z.clientHeight; sc.act(al47, z); }
-}));
-document.getElementById('al47Nb').addEventListener('input', e => { if (!al47) demarrerAl('bichik', [-0.25, 0]); document.getElementById('al47NbTxt').textContent = e.target.value; al47.regler({ nombre: +e.target.value }); });
-document.getElementById('al47Vit').addEventListener('input', e => { if (!al47) demarrerAl('bichik', [-0.25, 0]); document.getElementById('al47VitTxt').textContent = e.target.value; al47.regler({ vitesse: +e.target.value }); });
-document.querySelectorAll('[data-v47]').forEach(b => b.addEventListener('click', () => {
-  const k = b.dataset.v47, z = document.getElementById('alevinsZone'), sup = $('#sSupport') ? $('#sSupport').value : 'web', sons = !$('#sSons') || $('#sSons').value === '1';
-  try { fondAlevins(z); } catch (e) { if (window.console) console.error(e); }
-  if (!fxAl) fxAl = KwFX.init({ conteneur: z, theme: 'lagon', public: 'enfant', mode: 'trankil', support: sup, sons, bloquerPropagation: false });
-  if (!al47 || ['bichik', 'lagon', 'tilapia'].includes(k)) {
-    if (al47) al47.arreter(); const esp = ['bichik', 'lagon', 'tilapia'].includes(k) ? k : 'bichik';
-    al47 = fxAl.alevins({ dans: z, espece: esp, courant: esp === 'bichik' ? [-0.25, 0] : [0, 0] }); window.__al = al47; window.__fxAl = fxAl;
-    al47.sur('attrape', d => { pris47 += d.nombre; fxAl.evenement('bonne', { x: d.x, y: d.y, points: d.nombre }); });
-    clearInterval(tic47); tic47 = setInterval(() => { const e = al47.etat(); document.getElementById('alevinsEtat').textContent = e.nombre + ' ' + e.espece + 's · vitesse ' + e.vitesseMoyenne + ' px/s · peur ' + Math.round(e.peurMoyenne * 100) + ' %' + (pris47 ? ' · pris à la vouve : ' + pris47 : ''); }, 400);
-  }
-  const W = z.clientWidth, H = z.clientHeight;
-  if (k === 'nourrir') al47.nourrir(W * (.3 + Math.random() * .4), H * (.3 + Math.random() * .4));
-  if (k === 'goutte') for (let i = 0; i < 6; i++) setTimeout(() => al47.goutte(Math.random() * W, Math.random() * H, .3 + Math.random() * .4), i * 180);
-  if (k === 'ombre') al47.ombre();
-  if (k === 'courant') al47.regler({ courant: [-0.6, 0], remonter: true });
-  if (k === 'vouve') { const p = al47.poissons()[0]; if (p) al47.attraper(p.x, p.y, 45); }
-}));
 
 let fxP48 = null, pa48 = null, tic48 = 0, hiver48 = false;
 function init48() {
@@ -14975,69 +14246,6 @@ new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { init49(); ob.
   document.querySelectorAll('#mk49Eth button').forEach(b => b.addEventListener('click', () => { eth = b.dataset.e; document.querySelectorAll('#mk49Eth button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rendre(); }));
   rendre();
 })();
-/* v5.1 Dlo klèr : démo eau claire */
-let fx51 = null, ec51 = null, feuille51 = null, tic51 = 0;
-const z51 = document.getElementById('ec51Zone');
-function fond51(nom) {
-  if (!nom) return null;
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const x = c.getContext('2d');
-  if (nom === 'carrelage') {
-    x.fillStyle = '#eef6f8'; x.fillRect(0, 0, 1024, 640);
-    for (let j = 0; j < 640; j += 32) for (let i = 0; i < 1024; i += 32) { x.fillStyle = ((i + j) / 32) % 7 === 0 ? '#1E5AA8' : ((i * 3 + j) / 32) % 11 === 0 ? '#FFD23F' : '#dfeef3'; x.fillRect(i + 2, j + 2, 28, 28); }
-    x.fillStyle = '#E63946'; x.font = '800 120px Nunito, system-ui'; x.textAlign = 'center'; x.fillText('Kwélafé', 512, 360);
-    x.strokeStyle = '#14213D'; x.lineWidth = 10; x.beginPath(); x.moveTo(0, 520); x.lineTo(1024, 520); x.stroke();
-    return c;
-  }
-  const g = x.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, '#c9b48a'); g.addColorStop(1, '#efe0bd'); x.fillStyle = g; x.fillRect(0, 0, 1024, 640);
-  const cols = ['#E63946', '#FFD23F', '#2A9D5C', '#1E5AA8', '#F4A261', '#8E5CC4'];
-  for (let k = 0; k < 70; k++) { const px = Math.random() * 1024, py = Math.random() * 640, r = 10 + Math.random() * 26; x.fillStyle = cols[k % cols.length]; x.beginPath(); x.ellipse(px, py, r, r * 0.75, Math.random() * 3, 0, 6.3); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(px - r * .3, py - r * .25, r * .35, r * .2, 0, 0, 6.3); x.fill(); }
-  x.fillStyle = '#14213D'; x.font = '800 64px Nunito, system-ui'; x.fillText('Bichik', 380, 330);
-  return c;
-}
-function init51() {
-  if (fx51) return;
-  const sons = !$('#sSons') || $('#sSons').value === '1';
-  fx51 = KwFX.init({ conteneur: z51, public: 'enfant', mode: 'trankil', sons, jeu: 'studio-eau-claire', bloquerPropagation: false });
-  window.__fx51 = fx51; creer51();
-  tic51 = setInterval(() => { if (!ec51) return; const e = ec51.etat(); document.getElementById('ec51Etat').textContent = e.webgl ? ('WebGL2 · rendu ' + e.rendu.join('×') + ' (échelle ' + e.echelle + ') · ' + Math.round(1000 / Math.max(1, e.msImage)) + ' i/s · fond ' + e.fond + ' · profondeur ' + e.profondeur[0] + ' à ' + e.profondeur[1] + ' m · trouble ' + e.turbidite) : 'Sans WebGL2 : repli CSS (le même que dans les EPUB).'; }, 400);
-}
-function creer51() {
-  if (ec51) ec51.arreter();
-  const t = $('#ec51Type').value, f = $('#ec51Fond').value;
-  ec51 = fx51.eauClaire(z51, { type: t, fond: fond51(f), hauteur: 'clamp(320px,50vw,540px)', profondeur: { max: +$('#ec51Prof').value }, clarte: +$('#ec51Clarte').value, dispersion: +$('#ec51Disp').value, inclinaison: +$('#ec51Incl').value, vent: +$('#ec51Vent').value });
-  window.__ec51 = ec51;
-}
-$('#ec51Type').addEventListener('change', () => { const t = $('#ec51Type').value; $('#ec51Prof').value = { lagon: 5, riviere: 2.5, mer: 12, ravine: 1.8 }[t]; init51(); creer51(); });
-$('#ec51Fond').addEventListener('change', () => { init51(); creer51(); });
-[['#ec51Clarte', 'clarte'], ['#ec51Disp', 'dispersion'], ['#ec51Incl', 'inclinaison'], ['#ec51Vent', 'vent']].forEach(([s, k]) => $(s).addEventListener('input', () => { init51(); ec51.regler({ [k]: +$(s).value }); }));
-$('#ec51Prof').addEventListener('change', () => { init51(); ec51.regler({ profondeur: { max: +$('#ec51Prof').value } }); });
-const EC51_SCEN = {
-  lagonMidi: { txt: 'Lagon de midi : eau limpide, fond turquoise, caustiques nettes, vent léger.', t: 'lagon', clarte: 1.25, disp: 1.2, incl: .45, vent: .2, prof: 5, turb: 0, ciel: 'midi' },
-  lagonSoir: { txt: 'Lagon au coucher du soleil : lumière dorée, un peu plus de vent, reflets longs.', t: 'lagon', clarte: 1, disp: 1, incl: .6, vent: .3, prof: 5, turb: 0, ciel: 'soir' },
-  riviere: { txt: 'Rivière après la pluie : l\'eau se trouble, la clarté baisse, les gouttes tombent.', t: 'riviere', clarte: .6, disp: .8, incl: .4, vent: .15, prof: 2.5, turb: .6, ciel: 'pluie' },
-  ravine: { txt: 'Ravine en crue : eau brune et agitée, peu de clarté, vent fort.', t: 'ravine', clarte: .4, disp: .6, incl: .35, vent: .7, prof: 1.8, turb: .95, ciel: 'pluie' },
-  large: { txt: 'Mer du large : eau profonde bleu nuit, longues vagues, regard vers l\'horizon.', t: 'mer', clarte: .9, disp: 1.5, incl: .8, vent: .8, prof: 12, turb: 0, ciel: 'midi' }
-};
-document.querySelectorAll('[data-ec51s]').forEach(b => b.addEventListener('click', () => {
-  const sc = EC51_SCEN[b.dataset.ec51s]; init51();
-  $('#ec51Type').value = sc.t; $('#ec51Fond').value = '';
-  $('#ec51Clarte').value = sc.clarte; $('#ec51Disp').value = sc.disp; $('#ec51Incl').value = sc.incl; $('#ec51Vent').value = sc.vent; $('#ec51Prof').value = sc.prof;
-  creer51();
-  ec51.regler({ turbidite: sc.turb });
-  if (sc.ciel === 'pluie') fx51.meteo('pluie'); else { fx51.meteo(null); fx51.heure(sc.ciel); }
-  $('#ec51Scen').textContent = sc.txt; window.__ec51Scen = b.dataset.ec51s;
-}));
-$('#ec51Gouttes').addEventListener('click', () => { init51(); for (let i = 0; i < 8; i++) setTimeout(() => ec51 && ec51.goutte(.15 + Math.random() * .7, .2 + Math.random() * .6, .4 + Math.random() * .4), i * 160); });
-$('#ec51Pluie').addEventListener('click', () => { init51(); fx51.meteo('pluie'); });
-$('#ec51Soleil').addEventListener('click', () => { init51(); fx51.meteo(null); fx51.heure('midi'); });
-$('#ec51Soir').addEventListener('click', () => { init51(); fx51.heure('soir'); });
-$('#ec51Feuille').addEventListener('click', () => {
-  init51(); if (feuille51) return; const r = z51.getBoundingClientRect(), f = document.createElement('div');
-  f.style.cssText = 'position:absolute;width:46px;height:26px;border-radius:0 100% 0 100%;background:linear-gradient(135deg,#74C69D,#2D6A4F);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);pointer-events:none;z-index:3;left:0;top:0';
-  z51.appendChild(f); let t0 = performance.now();
-  feuille51 = setInterval(() => { const t = (performance.now() - t0) / 1000, W = z51.clientWidth, H = z51.clientHeight, x = (t * 40) % (W + 80) - 40, y = H * 0.45 + Math.sin(t * 0.7) * H * 0.12; f.style.transform = 'translate(' + (x - 23) + 'px,' + (y - 13) + 'px) rotate(' + (Math.sin(t) * 25) + 'deg)'; ec51.objets([{ x, y, r: 24 }]); }, 40);
-});
-if ('IntersectionObserver' in window) new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { init51(); o.disconnect(); } }, { rootMargin: '200px' }).observe(z51);
 /* ---- v5.2 Illustrations vivantes : démo kaz + outil de traçage ---- */
 {
   const KAZ = 'kaz-kreol.svg';
@@ -15736,30 +14944,6 @@ $('#copier').addEventListener('click', async () => {
   });
 })();
 
-/* ia3D : commandes de la section (module chargé directement, sans cadre). */
-(function () {
-  const I = window.KwFX_IA3D, sortie = document.getElementById('iaSortie'), etat = document.getElementById('iaEtat');
-  if (!I) { etat.textContent = 'Le module ia3D ne s’est pas chargé.'; return; }
-  let derniere = '';
-  const dire = (t, e) => { sortie.textContent = t; derniere = t; if (e) etat.textContent = e; };
-  const fiche = () => { const h = parseFloat(document.getElementById('iaHauteur').value);
-    return { id: (document.getElementById('iaSujet').value || 'modele').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'modele', nom: document.getElementById('iaSujet').value || 'modèle',
-      dimensions: h > 0 ? { hauteur: h } : {}, illustration: { sujet: document.getElementById('iaSujet').value, nomCreole: document.getElementById('iaCreole').value, vues: [], dimensionsCm: h > 0 ? { hauteur: h } : null } }; };
-  document.getElementById('iaPrompt').addEventListener('click', () => dire(I.prompt(), 'Prompt d’ia3D : Blender obligatoire, nombre d’or, trois niveaux de détail.'));
-  document.getElementById('iaEtapes').addEventListener('click', () => dire(I.ETAPES.map((e, i) => (i + 1) + '. ' + e.nom + '\n   ' + e.fait).join('\n'), '7 étapes.'));
-  document.getElementById('iaAnalyse').addEventListener('click', () => { const a = I.analyser(fiche().illustration);
-    dire('Sujet : ' + (a.sujet || 'à préciser') + '\nNom créole : ' + (a.nomCreole || 'à chercher') + '\n\nÀ chercher avant de modéliser :\n' + a.aChercher.map(x => '• ' + x).join('\n'), a.aChercher.length + ' point(s) à chercher.'); });
-  document.getElementById('iaScript').addEventListener('click', () => dire(I.scriptBlender(fiche()), 'Squelette de script Blender : la forme du sujet reste à modeler.'));
-  document.getElementById('iaCommande').addEventListener('click', () => dire(I.commande(fiche()), 'Commande prête : à confier à Blender.'));
-  document.getElementById('iaCopier').addEventListener('click', () => {
-    if (!derniere) dire(I.commande(fiche()), 'Commande prête.');
-    (navigator.clipboard ? navigator.clipboard.writeText(derniere) : Promise.reject()).then(() => { etat.textContent = 'Copié.'; }, () => { etat.textContent = 'Copie impossible ici : sélectionne le texte.'; });
-  });
-  document.getElementById('iaControler').addEventListener('click', () => {
-    let f; try { f = JSON.parse(document.getElementById('iaFiche').value || '{}'); } catch (e) { etat.textContent = 'La fiche n’est pas un JSON valide.'; return; }
-    const r = I.controler(f); dire('Chaîne ia3D : ' + r.note + '/' + r.sur + '\n\n' + r.regles.map(x => (x.ok ? '✓ ' : '✗ ') + x.texte + ' (' + x.pts + ')').join('\n'), r.manques.length ? r.manques.length + ' règle(s) manquée(s).' : 'Chaîne complète.');
-  });
-})();
 
 </script>
 <script>
