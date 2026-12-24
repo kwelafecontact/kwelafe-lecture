@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La tournée péi</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#14261a;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+#c3{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.pastille{position:fixed;background:rgba(10,24,16,.72);border-radius:14px;padding:10px 16px;font-size:17px;font-weight:700}
+#distance{top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);white-space:nowrap}
+button{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);min-height:52px;border:0;border-radius:14px;padding:0 20px;font:700 16px system-ui;background:#fff;color:#14261a;touch-action:none}
+#frein{right:22px}
+.flou,#distance,#carte,button{z-index:2}#voile{z-index:3}#pluie{left:22px;padding:0 14px}#eclair{position:fixed;inset:0;background:#eef4ff;opacity:0;pointer-events:none;z-index:1}#son{left:auto;right:118px;padding:0 14px}
+#c3{filter:saturate(1.12) contrast(1.03)}
+/* la vue « maquette » : net au milieu, flou en haut et en bas, comme une petite scène photographiée de près */
+.flou{position:fixed;left:0;right:0;pointer-events:none}
+.flou.h{top:0;height:30%;-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent)}
+.flou.b{bottom:0;height:30%;-webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%)}
+.flou.f{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.flou.g{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.flou.g.h{height:15%}.flou.g.b{height:16%}
+#carte{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);width:min(520px,86vw);box-sizing:border-box;background:#fff8ea;color:#1d2b1f;border-radius:16px;padding:14px 18px;font-size:16px;line-height:1.45;display:none}
+#carte.vu{display:block}
+#voile{position:fixed;inset:0;display:grid;place-items:center;background:#14261a;font-size:20px;font-weight:700;text-align:center;padding:24px}
+#voile[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c3" aria-label="La camionnette livre des letchis dans la forêt. Glisser le doigt pour conduire."></canvas>
+<div class="flou f h"></div><div class="flou g h"></div><div class="flou f b"></div><div class="flou g b"></div>
+<div id="distance" class="pastille">La tournée péi</div>
+<div id="carte" role="status"></div>
+<div id="eclair" aria-hidden="true"></div>
+<button id="pluie" type="button" aria-label="Météo">⟳ Soleil</button>
+<button id="son" type="button">Son : oui</button>
+<button id="frein" type="button">Frein</button>
+<div id="voile">Ouverture de la tournée…</div>
+<script type="importmap">{ "imports": { "three": "./voisins/commun/three.module.js", "three/addons/": "./voisins/commun/addons/" } }</script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="./voisins/vehicules-labo/cotes.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-conduite.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes.js"></script>
+<script src="./voisins/flore3d-labo/plantes-fiches.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
+<script src="./voisins/commun/reserve/catalogue.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-vitre.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-meteo.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-paysages.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-sousbois.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script type="module" src="tournee.js"></script>
+</body>
+</html>
