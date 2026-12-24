@@ -224,3 +224,13 @@ Demande de KWélafé : les six idées encore en attente. Modèles faits dans Ble
 | Triporteur de sorbets | Sorbé koko | roule à la pédale, cloche | aucune source réunionnaise trouvée | tout : forme, cotes, sorbetière de bois à glace et sel |
 
 Règles de ces engins : un passager d'hélicoptère ne descend qu'une fois posé, de cabine qu'à la gare ; un porteur est une personne du labo qui marche au pas de l'engin. Ils sont marqués `atelier: 1` et **ne roulent pas dans Papang, l'île d'aujourd'hui** (`ranger_vehicules.cjs` écarte leurs modèles). Sons `sons/helico.mp3` et `sons/cloche.mp3` repris de la sonothèque du Directeur, non écoutés. Pas fait : élingue de l'hélicoptère, jambes qui pédalent sur le triporteur, vraie ligne de téléphérique, comparaison aux dessins déposés avant une vente. Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.
+
+## Version 1.6 : le bœuf moka et la charrette détaillés (24 décembre 2026)
+
+Le bœuf de la charrette n'est plus la version allégée de celui de la basse-cour. `outils/vehicules-blender/boeufs.py` le modèle dans Blender (`blend/boeuf-moka-hd.blend`) sur le même gabarit et le même squelette : environ 56 000 triangles de près (7 000 avant), muscles, côtes, plis du cou, cornes annelées, yeux avec cils, naseaux, licol de corde, anneau, boucles d'oreille, toupet, touffe de la queue. Le second bœuf a la robe foncée.
+
+`attelage.glb` range la peau une fois, avec ses os et leurs poids ; `boeufs.html` relève la matrice de chaque os à seize moments de la foulée, et le module calcule les positions au chargement. La foulée reste celle de `KwFX_BASSE_COUR`. Le bœuf du labo de la basse-cour n'est pas modifié.
+
+La charrette gagne : boulons et ferrures, frise à lambrequins et losanges, ligatures des ranchers, charnières et chaînes du hayon, nœuds et bouts des cannes, coussin de goni, chapeau de paille, chabouk, bertel, bidon de fer-blanc, fanal, cale, béquille, chevilles du joug.
+
+Photos regardées (jamais copiées) : attelages de La Réunion trouvés sur le net, dont des cartes postales. Formes, teintes et accessoires restent des repères, à faire relire par un charretier. Non Stable, mesuré dans Chromium seulement, non testé sur iPhone/iPad.
