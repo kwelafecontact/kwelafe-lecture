@@ -41,13 +41,13 @@ export function peupler(V, haut, graine) {
       if (f.sortie === 'migration') o.route = chemin(x, z); liste.push(o); if (f.bande) chef = o;
     }
   });
-  /* où il est : t, l'horloge de l'écran en secondes (il tourne) ; h, l'heure de l'île ; jour, 0 à 364 ; abri, vrai pendant un cyclone. o garde sa place : rien n'est tiré au hasard ici. */
+  /* où il est : t, l'horloge de l'écran en secondes (il tourne) ; h, l'heure de l'île ; jour, 0 à 364 ; abri, de 0 à 1 (ou vrai) pendant un cyclone : à 1 il est rentré, entre les deux il rentre ou ressort. o garde sa place : rien n'est tiré au hasard ici. */
   const P = {}; function en(o, t, h, jour, abri) {
-    const f = o.f, id = o.id; P.vu = V.occupe(id, o.i) > o.u * .75 && present(id, V.moisDe(jour)); let a = dehors(id, h, o.e); if (abri && !o.marin) a = Math.min(a, f.sortie === 'large' ? 1 : 0); const w = o.sens * t * TAU / f.v + (o.ph0 === undefined ? o.ph : o.ph0), r = o.r * (f.sortie === 'large' || o.marin ? 1 : a);
+    const f = o.f, id = o.id; P.vu = V.occupe(id, o.i) > o.u * .75 && present(id, V.moisDe(jour)); let a = dehors(id, h, o.e); const ab = o.marin ? 0 : abri === true ? 1 : abri || 0; a *= 1 - ab; const w = o.sens * t * TAU / f.v + (o.ph0 === undefined ? o.ph : o.ph0), r = o.r * (f.sortie === 'large' || o.marin ? 1 : a);
     let x = o.x, z = o.z; if (o.loin) { x += (o.loin[0] - o.x) * a; z += (o.loin[1] - o.z) * a; if (f.sortie === 'large') { const d = Math.min(1, .35 + a); P.tour = d; } }
     P.part = a; P.route = false; if (o.route) { const p = voyage(jour, o.u); P.route = p > 0 && p < 1; if (p <= 0) P.vu = false; const s = sur(o.route, p); x = s[0]; z = s[1]; }
     const k = o.route && P.route ? 0 : 1, dx = (Math.cos(w) * .8 + Math.cos(w * 2 + o.ph) * .2) * r * k, dz = (Math.sin(w) * .8 + Math.sin(w * 3 + o.ph) * .14) * r * k; x += dx; z += dz; if (o.da !== undefined) { const g = Math.min(.9, .12 + o.r * .4) * (o.marin ? 1 : a); x += (o.da + .12 * Math.sin(t * .7 + o.ph)) * g; z += (o.db + .12 * Math.cos(t * .6 + o.ph)) * g; }
-    P.x = x; P.z = z; P.h = f.h * a; P.dort = a < .12 || abri && !o.marin; if (id === 'dauphin-long-bec') P.dort = false; P.cache = P.dort && V.nidSecret(id) && !o.marin; P.dx = P.route ? (jour < 200 ? 1 : -1) * (o.x - o.route.l[0][0]) : -Math.sin(w) * o.sens; P.dz = Math.cos(w) * o.sens; P.vif = o.r < .06 ? .25 : 1; return P;
+    P.x = x; P.z = z; P.h = f.h * a; P.dort = a < .12; P.abri = ab > .5; if (id === 'dauphin-long-bec') P.dort = false; P.cache = P.dort && V.nidSecret(id) && !o.marin; P.dx = P.route ? (jour < 200 ? 1 : -1) * (o.x - o.route.l[0][0]) : -Math.sin(w) * o.sens; P.dz = Math.cos(w) * o.sens; P.vif = o.r < .06 ? .25 : 1; return P;
   }
   return { liste, en };
 }
