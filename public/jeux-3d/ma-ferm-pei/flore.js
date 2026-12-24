@@ -31,13 +31,23 @@ export class Flore {
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; this.m.scene.add(im); this.groupes.push(im); return im;
   }
 
+  // les arbres proches : le modèle allégé tout de suite, puis celui de la réserve commune (labo Plante 3D) dès qu'il est lu
+  pres(nom, liste) { (this.proches = this.proches || []).push({ nom, liste, ancien: this.instances(ARBRES3D[nom], liste) }); }
+  async vraisArbres(R) {
+    this.reserve = R; const clair = new THREE.Color(1.32, 1.32, 1.2);          // le feuillage de la réserve est réglé pour une lumière de labo, plus forte que celle du jeu
+    await Promise.all(this.proches.map(async q => {
+      const P = await R.plante(q.nom), im = P.rang(q.liste.map(([x, z, H, r]) => [x, this.h(x, z) - 0.02, z, H / P.info.haut, r]), 'b'); q.liste.forEach((l, i) => im.setColorAt(i, clair));
+      im.frustumCulled = false; this.m.scene.add(im); this.m.scene.remove(q.ancien); this.groupes = this.groupes.filter(g => g !== q.ancien); q.ancien.geometry.dispose();
+    }));
+  }
+
   construire() {
     const R = this.alea(31);
     // arbres autour de la ferme (hauteurs en unités du jeu : une parcelle fait 2)
     this.instances(ARBRES3D.cocotier, [[-4.5, 9.4, 4.6, 0.3], [3.5, 10.4, 4.2, 1.1], [8.8, 9.8, 4.8, 2.0], [-12, 5, 4.4, 0.7], [-16, 11, 5.0, 2.4], [15, -1, 4.6, 1.7], [14.5, 12, 4.3, 0.2]]);
-    this.instances(ARBRES3D.manguier, [[-17, -2, 3.8, 0.4], [-8, -13.5, 3.9, 1.6], [15.5, -5, 3.6, 2.2], [-13, 14, 3.7, 3.0], [-1, 16, 3.4, 0.9], [4.8, -11.5, 3.5, 2.6]]);
-    this.instances(ARBRES3D.letchi, [[-16, -7, 3.4, 1.0], [8, -13, 3.3, 2.0], [17, 3, 3.5, 0.5], [12, 15, 3.2, 1.8], [-3.2, -12, 3.1, 0.2]]);
-    this.instances(ARBRES3D.vacoa, [[-15.4, -9, 2.8, 0.4], [14, -9.5, 2.9, 1.3], [-9.5, 11.5, 2.6, 2.0], [9.5, 11.8, 2.5, 0.8], [2.4, -12.5, 2.4, 3.1]]);
+    this.pres('manguier', [[-17, -2, 3.8, 0.4], [-8, -13.5, 3.9, 1.6], [15.5, -5, 3.6, 2.2], [-13, 14, 3.7, 3.0], [-1, 16, 3.4, 0.9], [4.8, -11.5, 3.5, 2.6]]);
+    this.pres('letchi', [[-16, -7, 3.4, 1.0], [8, -13, 3.3, 2.0], [17, 3, 3.5, 0.5], [12, 15, 3.2, 1.8], [-3.2, -12, 3.1, 0.2]]);
+    this.pres('vacoa', [[-15.4, -9, 2.8, 0.4], [14, -9.5, 2.9, 1.3], [-9.5, 11.5, 2.6, 2.0], [9.5, 11.8, 2.5, 0.8], [2.4, -12.5, 2.4, 3.1]]);
     // collines boisées au fond et sur les côtés : tamarins des Hauts, manguiers, vacoas
     const L = { tamarin: [], manguier: [], vacoa: [] }, Rb = this.alea(77), noms = ['tamarin', 'manguier', 'tamarin', 'vacoa'];
     for (let k = 0; k < 64; k++) {

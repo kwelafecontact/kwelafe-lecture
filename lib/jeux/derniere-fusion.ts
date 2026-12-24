@@ -1,9 +1,9 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:ma-ferm-pei": { date: "2026-12-24T04:05:00+01:00", pr: 1106 },
   "3d:papang-aujourdhui": { date: "2026-12-24T03:55:00+01:00", pr: 1109 },
   "3d:carte-3d-madagascar": { date: "2026-12-23T22:52:00+01:00", pr: null },
-  "3d:ma-ferm-pei": { date: "2026-12-23T21:48:00+01:00", pr: 1095 },
   "3d:ferme-pei": { date: "2026-12-23T21:48:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-23T19:10:00+01:00", pr: null },
   "3d:il-etait-une-fois-l-ile": { date: "2026-12-23T12:43:00+01:00", pr: null },
@@ -59,9 +59,9 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:naufrages-de-bourbon": { date: "2026-12-07T10:37:00+01:00", pr: null },
   "3d:prefecture-pei": { date: "2026-12-07T02:01:00+01:00", pr: null },
   "3d:paille-en-queue": { date: "2026-12-06T14:11:00+01:00", pr: null },
-  "3d:kwworld-marcheur": { date: "2026-12-06T02:58:00+01:00", pr: null },
-  "3d:kar-pei-tour-3d": { date: "2026-12-06T13:05:00+01:00", pr: null },
   "3d:kar-pei-tour": { date: "2026-12-06T13:10:00+01:00", pr: null },
+  "3d:kar-pei-tour-3d": { date: "2026-12-06T13:05:00+01:00", pr: null },
+  "3d:kwworld-marcheur": { date: "2026-12-06T02:58:00+01:00", pr: null },
   "3d:kwworld-missions": { date: "2026-12-06T02:50:00+01:00", pr: null },
   "3d:koup-koup-fruits-pei": { date: "2026-12-05T19:50:00+01:00", pr: null },
   "3d:ma-kaz-liberte": { date: "2026-12-05T18:15:00+01:00", pr: null },
