@@ -387,7 +387,6 @@ export function decorMagasin(L, x, z, ry = 0) {
   boite(l, '#7a4a2a', 0, 0, 1.12, 0.9, 1.0, 0.05);
   // caisses devant
   boite(l, '#c89a52', -1.5, 0, 1.3, 0.5, 0.45, 0.5); boite(l, '#c89a52', -1.5, 0.45, 1.3, 0.4, 0.35, 0.4); boite(l, '#b88a42', -1.0, 0, 1.55, 0.5, 0.4, 0.45);
-  boule(l, '#d8392a', -1.5, 0.64, 1.3, 0.09); boule(l, '#f2c230', -1.0, 0.52, 1.55, 0.09);
   const g = l.fin(); g.rotateY(ry); g.translate(x, 0, z); L.l.push(g);
 }
 
@@ -405,12 +404,13 @@ export function decorUsine(L, x, z, ry = 0) {
 }
 const L2cyl = (l, c, x, y, z, r, h) => l.add('cyl12', c, x, y, z, { sx: r, sy: h, sz: r });
 
+// les fruits de l'étal sont ceux de la réserve commune (monde.js, etal) ; ces boules ne servent que si elle manque
+export function fruitsEtal(l) { for (let k = 0; k < 4; k++) boule(l, ['#d8392a', '#f2c230', '#6cb53c', '#f09a28'][k], -0.7 + k * 0.46, 0.7, 0.1, 0.17, 0.12, 0.17); }
 export function decorMarche(L, x, z, ry = 0) {
   const l = new Lot();
   for (const [px, pz] of [[-0.9, -0.5], [0.9, -0.5], [-0.9, 0.5], [0.9, 0.5]]) tige(l, '#8a5a2c', px, 0, pz, 0.05, 1.5);
   for (let k = 0; k < 6; k++) boite(l, k % 2 ? '#f4efe4' : '#d8402a', -1.0 + k * 0.4, 1.4, -0.7, 0.4, 0.06, 1.6, { rx: 0.3 });
   boite(l, '#b88a52', 0, 0, 0.1, 2.0, 0.6, 0.7);
-  for (let k = 0; k < 4; k++) { boule(l, ['#d8392a', '#f2c230', '#6cb53c', '#f09a28'][k], -0.7 + k * 0.46, 0.7, 0.1, 0.17, 0.12, 0.17); }
   boite(l, '#f4ecd8', 0, 1.02, 0.48, 0.8, 0.22, 0.03);
   const g = l.fin(); g.rotateY(ry); g.translate(x, 0, z); L.l.push(g);
 }
