@@ -312,3 +312,15 @@ La carte entière, avec environ 150 bêtes de trente espèces qui vivent à l'he
 - **Temps.** Une heure par seconde (journée), cinq jours par seconde (année). La date et l'heure sont celles de la page : soleil, saisons et nids suivent.
 - **Images.** `vie-animaux.webp` : une colonne par espèce, quatre images du geste et une du repos, photographiées depuis les modèles Blender du Bestiaire. Aucun modèle 3D n'est chargé tant qu'on ne descend pas voir un animal.
 - **Limites.** Pas de chasse entre animaux sur cette vue, pas d'insectes, fluidité non mesurée sur iPhone et iPad.
+
+## Les insectes et les chasses, vus de haut (23 décembre 2026)
+
+Dans « Toute la vie, vue de haut », deux boutons de plus.
+
+- **Voir les insectes** : quinze insectes du Bestiaire (monarque africain, rhadama, voilier des citronniers, sphinx du liseron, abeille, guêpe jaune, mouche des fleurs, coccinelle, bébête l'argent, hanneton de la canne, anax empereur, pantale, criquet, sauterelle, grillon). Chacun sort à son heure et en sa saison : le hanneton vole au crépuscule d'octobre à décembre, la bébête l'argent de décembre à février. Toucher un insecte le nomme ; pour ceux qui ont un nid sur l'île, un bouton y descend.
+- **Voir une chasse** : le temps s'arrête, la carte s'approche d'un chasseur réveillé, et la chasse se joue en sept à dix secondes. Dix-sept chasses, jamais deux fois la même de suite. Si personne ne chasse à cette heure, l'heure avance. Vue de haut, une chasse se joue aussi toute seule de temps en temps.
+- **Preuves** : chaque lien « qui mange qui » est sourcé dans `KwFX_ECOSYSTEME`, ou dans la fiche du Bestiaire des insectes pour l'anax. Heures, saisons et milieux des insectes viennent de leurs fiches.
+- **Comment ça finit** : pour le papangue contre le rat ou l'agame, `chasseRase` compare le temps du chasseur et celui de la proie, seule la distance à l'abri est tirée au sort. Pour le chat, 70 % à découvert et 17 % sous couvert (McGregor et al. 2015, Australie). Pour tous les autres, une fois sur deux : c'est un repère, l'écran le dit.
+- **Ce qu'on ne montre pas** : aucune proie menacée, aucun insecte menacé ou dont le Bestiaire ne donne pas le lieu, aucune blessure. La proie prise disparaît dans quelques brins d'herbe.
+
+Limites : nombres, distances, altitudes et vitesses en repères ; animaux et scènes très agrandis ; un rat en plein jour est une scène possible, pas une habitude ; l'insecte de nuit des chauves-souris est un modèle général, pas une espèce ; le butor pêche sans que l'eau de l'étang se voie à cette échelle.
