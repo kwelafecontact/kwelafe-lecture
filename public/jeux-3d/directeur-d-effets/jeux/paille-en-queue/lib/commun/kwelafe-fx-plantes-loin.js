@@ -36,10 +36,11 @@
 float kwC = diffuseColor.a >= .5 ? 1. : 0.; if ( kwC < .5 ) discard;
 float kwL = KWLUM;
 gl_FragColor = uKwPasse < .5 ? vec4( sqrt( clamp( diffuseColor.rgb, 0., 1. ) ), 1. ) : vec4( normal.xy * .5 + .5, clamp( dot( kwW - uKwC.xyz, uKwD ) / uKwC.w * .5 + .5, 0., 1. ), .02 + .98 * clamp( kwL, 0., 1. ) ); }`;
+  let tirages = 0;
   function preparer(mat, U) {
     const av = { b: mat.onBeforeCompile, c: mat.customProgramCacheKey, s: mat.side }, cle = av.c.call(mat);
     mat.onBeforeCompile = function (s, r) { av.b.call(mat, s, r); Object.assign(s.uniforms, U); const f = s.fragmentShader, l = /varying vec4 vR;/.test(f) ? 'vR.a' : /varying float vLumB;/.test(f) ? 'vLumB' : '1.'; s.fragmentShader = 'uniform mat4 uKwCam; uniform float uKwSol; uniform float uKwPasse; uniform vec4 uKwC; uniform vec3 uKwD;\n' + f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + SORTIE.replace('KWLUM', l)); };
-    mat.customProgramCacheKey = () => cle + 'loin'; mat.needsUpdate = true;
+    const no = ++tirages; mat.customProgramCacheKey = () => cle + 'loin' + no;   /* une matière déjà photographiée garderait sinon les réglages de la première prise */ mat.needsUpdate = true;
     return () => { mat.onBeforeCompile = av.b; mat.customProgramCacheKey = av.c; mat.needsUpdate = true; };
   }
   const PLEIN = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0., 1. ); }';
