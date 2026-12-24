@@ -340,3 +340,21 @@ Tous les sons existaient déjà : Bestiaire de La Réunion, chants réglés du B
 Repères : niveaux, pauses, altitudes de passage. Les nappes sont ramenées à la même force moyenne d'après une mesure (ffmpeg). Le signal est mesuré à la sortie dans Chromium, personne ne l'a écouté. Sur iPhone et iPad, la lecture après chargement reste à confirmer ; le bouton silence de l'iPhone peut couper le son.
 
 Tests : `tests/vie-sons.test.cjs`, `tests/simulation-toute-la-vie-browser.py`.
+
+## Les familles, vues de haut (24 décembre 2026)
+
+Dans « Toute la vie, vue de haut », certains parents ont leurs petits avec eux. « Voir une famille » choisit un parent réveillé, s'approche et le suit ; si aucune famille n'est dehors à cette heure, l'heure avance.
+
+| Famille | Mois | Ce qu'on voit | Preuve |
+|---|---|---|---|
+| Papangue | mai à novembre | un ou deux jeunes volants ; le parent lâche la proie, le jeune la rattrape | nourri au moins deux mois après le nid (Clouet 1978) ; mois calculés depuis la ponte |
+| Poule d'eau | novembre à mai | trois à cinq petits autour d'elle | suivi de six à dix semaines (même espèce, hors de l'île) ; mois calculés |
+| Tangue | janvier à mars | cinq à sept petits rayés, en file | comportement sourcé ; mois de Madagascar, repère pour l'île |
+| Chat haret | toute l'année | deux ou trois chatons derrière leur mère | comportement sourcé ; saison non trouvée, repère |
+| Dauphin long bec | toute l'année | un petit contre sa mère | saison non trouvée pour l'île, repère |
+| Grand dauphin | toute l'année | un petit contre sa mère | aucune période bien marquée à La Réunion (atlas de l'IRD) |
+| Baleine à bosse | juillet à septembre | un baleineau contre sa mère | plan directeur de conservation ; suivi des mères par Globice et la DEAL |
+
+Les autres petits sont au nid (« Voir les nids ») ou vivent seuls dès la naissance : ils n'y sont pas. La part des parents qui ont des petits, leur croissance et les distances sont des repères. Les animaux sont agrandis. Les petits sont les modèles Blender du Bestiaire, photographiés.
+
+Tests : `tests/vie-familles.test.cjs`, `tests/simulation-toute-la-vie-browser.py`.
