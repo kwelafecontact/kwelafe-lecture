@@ -10,14 +10,18 @@ export function personne(c, id, geste = 8, dos = false, dir = 1) {
   const im = actif && IDS.includes(id) && image(id); if (!im) return false;
   c.save(); c.fillStyle = 'rgba(28,36,18,.26)'; c.beginPath(); c.ellipse(0, 0, 11, 5.5, 0, 0, 7); c.fill(); if (dir < 0) c.scale(-1, 1); c.drawImage(im, geste * LARGE, dos ? HAUT : 0, LARGE, HAUT, -W * PIED[0], -H * PIED[1], W, H); c.restore(); return true;
 }
+/** Une image de la taille d'un habitant (planche à part), pieds en (0, 0). */
+export function poser(c, im, sx, sy) { c.drawImage(im, sx, sy, LARGE, HAUT, -W * PIED[0], -H * PIED[1], W, H); }
 const suivi = new WeakMap();
 /** Un villageois du jeu. Le pas suit le chemin parcouru, pour que le pied posé ne glisse pas ; de dos quand il s'éloigne. */
-export function villageois(c, p, t) {
+export function villageois(c, p, t, avant) {
   if (!actif) return false; const id = 'v' + p.id; let s = suivi.get(p); if (!s) suivi.set(p, s = { x: p.x, y: p.y, pas: p.id * .37, dos: false, t: -9 });
   const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy); s.x = p.x; s.y = p.y;
   if (d > .02 && d < 60) { s.pas += d / (JUPE.test(id) ? 37 : 47); s.t = t; const e = dx - dy, a = dx + dy; if (Math.abs(e) > d * .15) p.dir = e > 0 ? 1 : -1; if (Math.abs(a) > d * .15) s.dos = a < 0; }
   const marche = t - s.t < .12, trav = p.trav > 0 || p.agit; if (!marche && !trav && t - s.t > .5) s.dos = false;
-  return personne(c, id, marche ? Math.floor(((s.pas % 1) + 1) % 1 * 8) : trav ? 9 : 8, s.dos, p.dir || 1);
+  const geste = marche ? Math.floor(((s.pas % 1) + 1) % 1 * 8) : trav ? 9 : 8, k = { id, image: geste + (s.dos ? 10 : 0), dir: p.dir || 1, trav: !!trav, pret: !!image(id) };
+  if (avant && k.pret) avant(k);      // ce qui est tenu du côté caché passe derrière le corps
+  return personne(c, id, geste, s.dos, k.dir) && k;
 }
 let planche = null;
 export const pret = !actif ? Promise.resolve(false) : new Promise(ok => { const im = new Image(); im.onload = () => { planche = im; ok(true); }; im.onerror = () => ok(false); im.src = adresse('portraits'); });
