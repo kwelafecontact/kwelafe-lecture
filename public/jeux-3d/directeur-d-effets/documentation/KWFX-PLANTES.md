@@ -261,3 +261,7 @@ Mesuré contre la vraie plante, même œil et même soleil, huit côtés et troi
 - Corrigé en chemin, dans `KwFX_PLANTES_RENDU` : au-delà de 9 000 feuilles lointaines, les dernières disparaissaient sans prévenir. Le tamarin des Hauts, le tan rouge et le manguier perdaient leur feuillage du fond.
 - Coût non mesuré sur iPhone et iPad. Une photo occupe environ 11 Mo de mémoire graphique avec des vues de 128 points, 17 Mo avec 160.
 - Pas fait : niveau intermédiaire en triangles pour les moyennes distances, ombre au sol sur un terrain en pente, fondu entre la vraie plante et la photo.
+
+### Papang, l'île d'aujourd'hui : ne pas brancher ces arbres (24 décembre 2026)
+Vérifié avant de le faire : le jeu a déjà ses arbres lointains en 2 triangles, avec ses propres photos (`jeux/papang-aujourdhui/flore.js`, 40 plantes, un fichier de 4,7 Mo, environ 59 Mio de mémoire d'image). Les photos de `jeux/commun/arbres-loin/` ne couvrent que 18 de ces 40 plantes, pèsent 12,5 Mo pour 20 plantes et demanderaient environ 427 Mio si toutes étaient chargées (calculé, pas mesuré sur appareil). À garder pour un jeu ou un labo qui n'a pas encore d'arbres lointains et qui ne montre que quelques espèces.
+
