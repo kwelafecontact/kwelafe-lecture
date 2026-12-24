@@ -21,7 +21,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--a);margin:0}table{bo
 </style></head><body><div id="app">
 <div id="scene"><canvas id="c3" aria-label="Tunnel en 3D"></canvas><div id="titre"><h1>Tunnel de Peter Both</h1><div id="etat"></div></div><svg id="nord" viewBox="0 0 44 44" aria-label="Nord"><circle cx="22" cy="22" r="21" fill="#12181dd9"/><g id="aig"><path d="M22 6l6 16h-12z" fill="#f0b13c"/><path d="M22 38l6-16h-12z" fill="#75858e"/></g></svg><div id="voile"><div><h2>Voirie péi</h2><p id="att">Chargement des mesures du tunnel…</p></div></div></div>
 <div id="panneau" role="tabpanel"></div><div id="onglets" role="tablist"></div></div>
-<script src="kwelafe-fx-perf.js"></script><script src="kwelafe-fx-ombres-ile.js"></script><script src="kwelafe-fx-meteo.js"></script><script src="kwelafe-fx-voirie.js"></script>
+<script src="kwelafe-fx-perf.js"></script><script src="kwelafe-fx-ombres-ile.js"></script><script src="kwelafe-fx-meteo.js"></script><script src="kwelafe-fx-voirie.js"></script><script src="balade.js"></script>
 <script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script><script type="module">
 /* Voirie péi, tunnel : atelier (pas un jeu). Le calcul et le rendu sont dans le module KwFX Voirie (v1.9). */
 import * as THREE from 'three';
@@ -30,6 +30,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), K = window.KwFX_VOIRIE;
 const pause = Q.get('pause') === '1', petit = Math.min(innerWidth, innerHeight) < 600, qualite = Q.has('qualite') ? +Q.get('qualite') : petit ? 1 : 2;
+let balade = null;
 const E = { vue: 'aerienne', s: 40, heure: 10.5, temps: 'beau', onglet: 'vues', phares: 1, calques: { montagne: 1, portails: 1, beton: 1, roche: 1, chaussee: 1, marquages: 1, panneaux: 1, equipements: 1, nuage: 0, confiance: 0 }, c: true, mesure: false };
 const TEMPS = { beau: { nom: 'Beau temps', type: 'beau', sol: 0 }, humide: { nom: 'Après la pluie', type: 'eclaircie', sol: .75 }, pluie: { nom: 'Pluie', type: 'pluie', sol: 1 } };
 const VUES = { aerienne: 'Vue aérienne', est: 'Entrée côté Cilaos', ouest: 'Entrée côté Saint-Louis', monte: 'Conducteur vers Cilaos', descend: 'Conducteur vers Saint-Louis', roche: 'Dans la roche', sortie: 'La sortie approche', coupe: 'Voir sous la montagne' };
@@ -46,7 +47,10 @@ async function demarrer() {
   M = window.KwFX_METEO.creer({ graine: 974 }); perf = window.KwFX_PERF.installer({ renderer: R, nom: 'voirie-tunnel', min: .6, pixelRatioMax: 2, cibleMs: 16.7 });
   orb = new OrbitControls(cam, $('c3')); orb.enableDamping = !pause; orb.minDistance = .3; orb.maxDistance = 2500; orb.zoomToCursor = true;
   onglets(); if (Q.get('s')) E.s = +Q.get('s'); if (Q.get('heure')) E.heure = +Q.get('heure'); if (Q.get('temps')) E.temps = Q.get('temps'); taille(); vue(Q.get('vue') || 'aerienne'); meteo(E.temps); addEventListener('resize', taille); new ResizeObserver(taille).observe($('scene'));
-  toucher(); $('voile').hidden = true; pret = true; if (!pause) requestAnimationFrame(boucle); else dessiner();
+  toucher(); $('voile').hidden = true; pret = true;
+  balade = window.KwBalade.installer({ THREE, scene, cam, orb, hote: $('scene'), dessiner: () => dessiner(), pause,
+    perce: (o, x, y, z) => { if (!/^(relief|lointain|massif)$/.test(o.userData.partie || '')) return false; const q = Z.sonde(x, z); if (!(q.s > -1.2 && q.s < Z.D.longueur + 1.2 && Math.abs(q.t) < Z.D.interieur.largeur / 2 + .6)) return false; const h = y - Z.altitude(q.s); return h > -2 && h < Z.D.interieur.hauteur + .75; }, nom: () => 'Tunnel de Peter Both', depart: () => { const a = Z.point(E.s, 2.5, .5), b = Z.point(E.s + 12, 2.5, .5); return { x: a[0], y: a[1], z: a[2], lacet: Math.atan2(b[0] - a[0], b[2] - a[2]) }; } });
+  $('panneau').addEventListener('click', e => { if (balade.actif() && e.target.closest('button[data-v]')) balade.sortir(); }, true); if (!pause) requestAnimationFrame(boucle); else dessiner();
 }
 function eclairer() {
   if (V && E.vue === 'coupe') setTimeout(() => { fondCoupe(true); if (pause && pret) dessiner(); });
