@@ -1,4 +1,5 @@
 // Fèrm Péi : routes sinueuses, lampadaires (allumés à la tombée de la nuit), parcs fleuris avec fontaine et points d'eau, collines et montées.
+import * as BAP from './batiments-photo.js';
 const bruit = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 // lisse une ligne brisée en courbe (Catmull-Rom) : virages naturels
 export function lisse(pts, n = 12) {
@@ -19,7 +20,7 @@ export const ROUTES_NEUVES = [
   { pts: lisse([[1600, 2126], [1640, 2078], [1700, 2050], [1770, 2044]]), l: 16, gr: 11, montee: true },                 // montée de la colline
 ];
 // routes principales (pour poser les lampadaires) : [points, côté]
-const MAIN = [[[[0, 417], [700, 408], [1400, 418], [2100, 430], [3600, 419]], -1], [[[1240, 440], [1240, 930], [1240, 2200]], 1], [[[1240, 930], [700, 930], [420, 1000]], 1], [[[700, 440], [700, 930]], 1], [[[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], -1], [[[1010, 930], [1010, 1250]], 1]];
+const MAIN = [[[[0, 417], [700, 408], [1400, 418], [2100, 430], [3600, 419]], -1], [[[1240, 440], [1240, 930], [1240, 2200]], 1], [[[1240, 930], [700, 930], [575, 972]], 1], [[[700, 440], [700, 930]], 1], [[[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], -1], [[[1010, 930], [1010, 1250]], 1]];
 export function lampadaires(valide) {      // un lampadaire tous les ~230 px, de part et d'autre, hors mer et hors champs
   const L = [];
   const poser = (pts, cote, pas, dec) => { let reste = pas / 2; for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], d = Math.hypot(x1 - x0, y1 - y0); if (!d) continue; const nx = -(y1 - y0) / d, ny = (x1 - x0) / d; for (let p = reste; p < d; p += pas) { const x = x0 + (x1 - x0) * p / d + nx * cote * dec, y = y0 + (y1 - y0) * p / d + ny * cote * dec; if (valide(x, y)) L.push({ x, y }); } reste = (reste + Math.ceil((d - reste) / pas) * pas) - d; } };
@@ -28,7 +29,7 @@ export function lampadaires(valide) {      // un lampadaire tous les ~230 px, de
   return L;
 }
 export function dessinerLampadaire(c, x, y, on) {
-  c.save(); c.translate(x, y);
+  c.save(); c.translate(x, y); { const l = BAP.lampe(); if (l && BAP.batiment(c, 'lampadaire', 0)) { if (on) { c.fillStyle = '#fff3b8'; c.beginPath(); c.ellipse(l[0], l[1], 2.6, 3.6, 0, 0, 7); c.fill(); } c.restore(); return; } }
   c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 3, 9, 4, 0, 0, 7); c.fill();
   c.fillStyle = '#34404a'; c.fillRect(-4, -8, 8, 8); c.fillRect(-2, -62, 4, 56);
   c.strokeStyle = '#34404a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -58); c.quadraticCurveTo(0, -68, 9, -68); c.stroke();
@@ -67,8 +68,8 @@ function couche(p) {      // pelouse, haie, massifs et allées : dessinés une f
 // quoi : 'sol' (la pelouse, à plat), 'debout' (fontaine, jets, bancs) ; poser(x, y) replace le dessin sur un autre point du sol
 export function dessinerParc(c, p, t, quoi = 'tout', poser = null) {
   if (quoi !== 'debout') { const F = fond.get(p.id) || couche(p); c.drawImage(F.k, p.x - F.cx, p.y - F.cy); if (quoi === 'sol') return; }
-  const x = p.x, y = p.y;
-  if (p.type === 'fontaine') {                                  // fontaine à vasque et jets
+  const x = p.x, y = p.y; c.save(); c.translate(x, y); const photo = BAP.jet(c, p.type === 'fontaine' ? 'fontaine' : 'bassinrond', t, p.type === 'fontaine' ? .8 : 1); c.restore();
+  if (photo) { /* la photo suffit */ } else if (p.type === 'fontaine') {                                  // fontaine à vasque et jets
     c.fillStyle = '#c8c0b0'; c.strokeStyle = '#6a6458'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y + 4, 34, 15, 0, 0, 7); c.fill(); c.stroke();
     c.fillStyle = '#5ab8e8'; c.beginPath(); c.ellipse(x, y + 2, 29, 11, 0, 0, 7); c.fill();
     c.fillStyle = '#c8c0b0'; c.fillRect(x - 4, y - 22, 8, 24); c.beginPath(); c.ellipse(x, y - 22, 14, 5, 0, 0, 7); c.fill(); c.stroke();
@@ -83,7 +84,7 @@ export function dessinerParc(c, p, t, quoi = 'tout', poser = null) {
     c.strokeStyle = 'rgba(210,240,255,.9)'; c.lineWidth = 2.4; c.lineCap = 'round'; for (let j = -1; j <= 1; j++) { c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x + j * 9, y - 40, x + j * 22, y + 4); c.stroke(); }
   }
   // bancs et pot de fleurs
-  for (const s of [-1, 1]) { const bx = x + s * p.rx * 0.78, by = y + p.ry * 0.3; if (poser) poser(bx, by); c.fillStyle = '#8a5a2a'; c.fillRect(bx - 11, by - 6, 22, 4); c.fillRect(bx - 11, by - 12, 22, 3); c.fillStyle = '#4a3a2a'; c.fillRect(bx - 10, by - 2, 3, 6); c.fillRect(bx + 7, by - 2, 3, 6); }
+  for (const s of [-1, 1]) { const bx = x + s * p.rx * 0.78, by = y + p.ry * 0.3; if (poser) poser(bx, by); c.save(); c.translate(bx, by); const banc = BAP.batiment(c, 'bancpublic', t); c.restore(); if (banc) continue; c.fillStyle = '#8a5a2a'; c.fillRect(bx - 11, by - 6, 22, 4); c.fillRect(bx - 11, by - 12, 22, 3); c.fillStyle = '#4a3a2a'; c.fillRect(bx - 10, by - 2, 3, 6); c.fillRect(bx + 7, by - 2, 3, 6); }
 }
 // colline et escalier (relief de la carte)
 export function colline(c, x, y, rx, ry) {

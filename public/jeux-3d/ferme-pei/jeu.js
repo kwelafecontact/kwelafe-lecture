@@ -170,7 +170,7 @@ const BAT = {
   banan1: { x: 160, y: 640, w: 90, h: 130 }, mang1: { x: 230, y: 1160, w: 100, h: 115 }, kok1: { x: 300, y: 1400, w: 80, h: 150 },
   mang2:  { x: 270, y: 720, w: 100, h: 115 }, banan2: { x: 440, y: 730, w: 90, h: 130 }, kok2: { x: 575, y: 620, w: 80, h: 150 },
   ruche1: { x: 560, y: 740, w: 70, h: 72 },  ruche2: { x: 780, y: 790, w: 70, h: 72 },
-  bassin: { x: 420, y: 1110, w: 220, h: 80 },
+  bassin: ARP.actif ? { x: 420, y: 1030, w: 200, h: 60 } : { x: 420, y: 1110, w: 220, h: 80 },      // les camarons vivent dans le bassin de la cascade
   filet1: { x: 2190, y: 1130, w: 120, h: 70 }, filet2: { x: 2215, y: 1520, w: 120, h: 70 },
   bateau: { x: 2350, y: 1330, w: 150, h: 100 },
   ...BAT_PLUS,
@@ -955,7 +955,7 @@ function dessinerFond() {
   c.fillStyle = '#d3b58a'; c.beginPath(); c.moveTo(0, 388); c.quadraticCurveTo(700, 380, 1400, 392); c.quadraticCurveTo(2100, 404, MW, 392); c.lineTo(MW, 446); c.quadraticCurveTo(2100, 456, 1400, 444); c.quadraticCurveTo(700, 436, 0, 446); c.closePath(); c.fill();
   c.strokeStyle = 'rgba(120,80,40,.4)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 446); c.quadraticCurveTo(700, 436, 1400, 444); c.quadraticCurveTo(2100, 456, MW, 446); c.stroke(); c.beginPath(); c.moveTo(0, 388); c.quadraticCurveTo(700, 380, 1400, 392); c.quadraticCurveTo(2100, 404, MW, 392); c.stroke();
   route([[1240, 440], [1240, 930], [1240, 2200]], 42);
-  route([[1240, 930], [700, 930], [420, 1000]], 32); route([[700, 440], [700, 930]], 30);
+  route([[1240, 930], [700, 930], [575, 972]], 32); route([[700, 440], [700, 930]], 30);
   route([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32);
   route([[1010, 930], [1010, 1250]], 26);
   for (const r of ROUTES_NEUVES) route(r.pts, r.l);                 // centre-bourg, route sinueuse du sud-est, sentiers en lacets
@@ -983,7 +983,7 @@ function dessinerFond() {
   for (let i = 1; i <= 40; i++) { const t = i / 40, a = 1 - t; gb.push([a * a * 1400 + 2 * a * t * 2100 + t * t * MW, a * a * 418 + 2 * a * t * 430 + t * t * 419]); }
   decor(gb, 54, 1);
   for (const r of ROUTES_NEUVES) decor(r.pts, r.l, r.gr);
-  decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [420, 1000]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
+  decor([[1240, 440], [1240, 930], [1240, 2200]], 42, 2); decor([[1240, 930], [700, 930], [575, 972]], 32, 3); decor([[700, 440], [700, 930]], 30, 4);
   decor([[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], 32, 5); decor([[1010, 930], [1010, 1250]], 26, 6);
   // les champs de l'est et du sud : clôtures
   // de vrais champs : chaque zone est un seul grand champ labouré, bordé d'un talus d'herbe et de touffes
@@ -1075,7 +1075,7 @@ function dessiner(ts) {
     const objets = [], ajout = (x, y, f, k) => { if (dansVue(x, y, k == null ? undefined : 420)) objets.push({ x, y, k: k != null ? k : ISO ? x + y : y, f }); };
     SG.objets(ajout, t);
     if (ISO) {
-      ajout(420, 985, () => D.dessinerCascade(ctx, 420, 985, 0)); ajout(2020, 1190, () => D.dessinerPaillote(ctx, 2020, 1190)); ajout(2030, 1500, () => D.dessinerPaillote(ctx, 2030, 1500));
+      ajout(420, 985, () => D.dessinerCascade(ctx, 420, 985, reduit ? 0 : t)); ajout(2020, 1190, () => D.dessinerPaillote(ctx, 2020, 1190)); ajout(2030, 1500, () => D.dessinerPaillote(ctx, 2030, 1500));
       if (!canneIso) canneIso = CHAMPS_CANNE.flatMap(f => D.champCanneIso(f.x0, f.y0, f.x1, f.y1, KI, 1.5, 100));
       for (const b of canneIso) { const sx = ox + E * b.minX, sy = oy + E * b.minY; if (sx + E * b.w > 0 && sx < W && sy + E * b.h > 0 && sy < H) objets.push({ x: 0, y: 0, k: b.k, f: () => { ctx.setTransform(DPR * E / 1.5, 0, 0, DPR * E / 1.5, DPR * sx, DPR * sy); ctx.drawImage(b.cv, 0, 0); } }); }
     }
@@ -1104,7 +1104,7 @@ function dessiner(ts) {
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   Imm.eclairage(ctx,W,H,Imm.lumiere(VIE.ms(now()),meteo));
-  if (VIE.glows && VIE.glows.length) { ctx.save(); ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.globalCompositeOperation = 'lighter'; for (const g of VIE.glows) { bill(g[0], g[1]); lueur(ctx, g[0], g[1], g[2], g[3]); } ctx.restore(); VIE.glows.length = 0; }
+  if (VIE.glows && VIE.glows.length) { ctx.save(); ctx.setTransform(DPR * E, 0, 0, DPR * E, ox * DPR, oy * DPR); ctx.globalCompositeOperation = 'lighter'; for (const g of VIE.glows) { bill(g[0], g[1]); lueur(ctx, g[0] + (g[4] || 0), g[1] + (g[5] || 0), g[2], g[3]); } ctx.restore(); VIE.glows.length = 0; }
   if (S) SG.overlay();
   planifierRendu();
 }
@@ -1519,7 +1519,7 @@ $('puceEau').onclick = () => { audio(); SG.ouvrirEau(); }; $('puceMeteo').onclic
 redimensionner(); montrerMenu(); planifierRendu();
 $('charge').remove(); window.PRET = true;
 // RÈGLE ROUTES : aucun bâtiment (ni ruche) ne doit recouvrir une route. fp.routesCachees() doit renvoyer [].
-const ROUTES_TOUTES = () => [{ pts: [[0, 417], [700, 408], [1400, 418], [2100, 430], [3600, 419]], l: 58 }, { pts: [[1240, 440], [1240, 930], [1240, 2200]], l: 42 }, { pts: [[1240, 930], [700, 930], [420, 1000]], l: 32 }, { pts: [[700, 440], [700, 930]], l: 30 }, { pts: [[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], l: 32 }, { pts: [[1010, 930], [1010, 1250]], l: 26 }, ...ROUTES_NEUVES.map(r => ({ pts: r.pts, l: r.l }))];
+const ROUTES_TOUTES = () => [{ pts: [[0, 417], [700, 408], [1400, 418], [2100, 430], [3600, 419]], l: 58 }, { pts: [[1240, 440], [1240, 930], [1240, 2200]], l: 42 }, { pts: [[1240, 930], [700, 930], [575, 972]], l: 32 }, { pts: [[700, 440], [700, 930]], l: 30 }, { pts: [[1240, 930], [1800, 930], [2000, 1200], [2100, 1330]], l: 32 }, { pts: [[1010, 930], [1010, 1250]], l: 26 }, ...ROUTES_NEUVES.map(r => ({ pts: r.pts, l: r.l }))];
 function routesCachees(m = 0) {
   const o = [], R = empreintes().filter(e => e.k === 'bat' && !['stands-marche', 'cascade'].includes(e.id) && !e.id.startsWith('parc-') && !e.ell);
   for (const rt of ROUTES_TOUTES()) { const demi = rt.l / 2 - 4 - m; for (let i = 0; i < rt.pts.length - 1; i++) { const [x0, y0] = rt.pts[i], [x1, y1] = rt.pts[i + 1], d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(d / 8));

@@ -38,6 +38,8 @@ export function creerFXPremium(fx, options = {}) {
     const p=palette[nom];if(p)joue(p[0],{...d,intensite:p[1]});
   }
   function calme(){appel(()=>{try{clearTimeout(fx._eclair);fx._eclair=null;}catch(e){}const C=fx._ciel;if(C){C.eclairs=[];C.flash=0;C.impacts=[];C.cfg=null;C.reveille&&C.reveille();}});}
-  function meteo(nom){if(!fx)return;appel(()=>fx.meteo(reduit()&&nom==='orage'?'pluie':nom,{force:reduit()?0.3:mobile()?0.55:0.8,vitre:false}));if(!nom||nom==='alize'||nom==='pluie')calme();}
+  function meteo(nom){if(!fx)return;appel(()=>fx.meteo(reduit()&&nom==='orage'?'pluie':nom,{force:reduit()?0.3:mobile()?0.55:0.8,vitre:false}));if(!nom||nom==='alize'||nom==='pluie')calme();sansHorizon();}
+  // la ferme est vue d'en haut : le brouillard de pluie du moteur, tracé autour d'un horizon, y faisait une barre blanche en travers de l'écran
+  function sansHorizon(){appel(()=>{const b=fx._brumes&&fx._brumes.devant;if(b&&b._meteo&&b.api)b.api.arreter(1);});}
   return {joue,evenement,action,meteo,calme,diagnostic:()=>({...stats})};
 }
