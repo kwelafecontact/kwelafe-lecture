@@ -13,6 +13,7 @@ button[aria-pressed=true]{background:#1f7a4d}
 input[type=range]{width:100%;height:44px;accent-color:#ffcf3f}
 #att{position:fixed;inset:0;display:grid;place-items:center;background:#10283c;z-index:3;text-align:center;padding:24px}
 #src{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:36vw;font-size:12px;text-align:right;text-shadow:0 1px 3px #000c;pointer-events:none}
+#kwbm{top:calc(64px + env(safe-area-inset-top))!important;bottom:auto!important}
 </style></head><body>
 <div id="att">Chargement de la Route du Littoral…</div>
 <div id="tete"><b>Route du Littoral</b><span id="lieu"></span></div>
@@ -32,7 +33,7 @@ input[type=range]{width:100%;height:44px;accent-color:#ffcf3f}
   </div>
 </div>
 <script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
-<script src="kwelafe-fx-littoral.js"></script>
+<script src="kwelafe-fx-littoral.js"></script><script src="../voirie-labo/balade.js"></script>
 <script type="module">
 /* Atelier (pas un jeu) : la Route du Littoral entière. Le calcul et le rendu sont dans kwelafe-fx-littoral.js. */
 import * as THREE from 'three';
@@ -95,9 +96,11 @@ $('#heure').onclick = () => heure((jour + 1) % 3);
 $('#pause').onclick = () => { marche = !marche; $('#pause').textContent = marche ? 'Pause' : 'Rouler'; };
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
 let t0 = performance.now(), arret = Q.has('pause');
-const dessiner = (t, tout) => { placer(); V.maj(cam, t, tout); ciel.position.copy(cam.position); ren.render(scene, cam); };
+const dessiner = (t, tout) => { if (!(window.KwBaladeActive && window.KwBaladeActive.actif())) placer(); V.maj(cam, t, tout); ciel.position.copy(cam.position); ren.render(scene, cam); };
 function boucle(t) { if (arret) return; const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (marche && !glisse) s = (s + dt * (mode === 'conduire' ? 25 : 40)) % LONG(); dessiner(t / 1000); requestAnimationFrame(boucle); }
 window.KwLittoralLabo = { Z, V, ren, scene, cam, aller(o) { if (o.q != null) q = o.q; if (o.s != null) s = o.s; if (o.mode) mode = o.mode; lacet = o.lacet || 0; tang = o.tang || 0; haut = o.haut || 1; if (o.pluie != null) V.regler({ pluie: o.pluie }); }, image(t) { dessiner(t || 3, true); return ren.domElement.toDataURL('image/jpeg', .9); }, pret: true };
+window.KwBalade.installer({ THREE, scene, cam, orb: null, hote: document.body, dessiner: () => dessiner(3, true), pause: arret, nom: () => 'Route du Littoral, ' + noms(), change: on => { $('#bas').style.display = on ? 'none' : ''; },
+  depart: () => { const w = Z.point(q, s).voies, off = (w * 3.5) / 2 - 1.75 - Math.min(voie, w - 1) * 3.5, p = Z.point(q, s, off); return { x: p.x, y: p.y, z: p.z, lacet: Math.atan2(p.tx, p.tz) }; } });
 dessiner(0); $('#att').remove(); if (!arret) requestAnimationFrame(boucle);
 </script>
 </body></html>

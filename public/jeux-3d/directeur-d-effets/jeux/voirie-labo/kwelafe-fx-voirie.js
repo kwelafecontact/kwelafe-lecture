@@ -27,7 +27,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_VOIRIE) return;
-  var VERSION = '1.9', DEMI = 10, TUILE = 125;
+  var VERSION = '1.11', DEMI = 10, TUILE = 125;
   function octets(b) { if (typeof Buffer !== 'undefined' && Buffer.from) { var q = Buffer.from(b, 'base64'); return q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength); } var t = atob(b), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; }
   function mix(a, b, t) { return a + (b - a) * t; }
   function ligne(P, s) { if (s <= P[0][0]) return P[0][1]; for (var i = 1; i < P.length; i++) if (s <= P[i][0]) return mix(P[i - 1][1], P[i][1], (s - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1)); return P[P.length - 1][1]; }
@@ -136,6 +136,13 @@
 
   /* volumes des bâtiments (outils/kwfx-voirie/batiments.py) : pans de toit, contours en centimètres, bas de chaque mur ; calcul pur */
   function lireVolumes(D) {
+    var tous = volumesBruts(D), Z = null;
+    /* un volume bas, sans bâtiment connu, posé tout entier sur la chaussée : un véhicule pris par le laser au passage, on ne le dessine pas (24 déc. 2026) */
+    return tous.filter(function (o) { if (o.i >= 0) return true; Z = Z || lire(D); var P = o.r[0], n = P.length, x = 0, z = 0, k; for (k = 0; k < n; k++) { x += P[k][0] / n; z += P[k][1] / n; }
+      var y = Z.hauteur(x, z); if (y == null || hauteurVolume(o, x, z) - y > 6) return true;
+      return ![[x, z]].concat(P).every(function (p) { var mx = x + (p[0] - x) * .8, mz = z + (p[1] - z) * .8, q = Z.sonde(mx, mz); return (q && q.surface === 'chaussee') || !!Z.lieu(mx, mz); }); });
+  }
+  function volumesBruts(D) {
     var V = D.volumes, J = new Int16Array(octets(V.poly)), k = 0, L = [], n, r, i; for (n = 0; n < V.n; n++) { var o = { i: J[k++], dalle: J[k++], c: [J[k++], J[k++], J[k++]], pl: [V.plans[n * 3] / 1e5, V.plans[n * 3 + 1] / 1e5, V.plans[n * 3 + 2] / 1e3], r: [] }, nr = J[k++]; for (r = 0; r < nr; r++) { var np = J[k++], R = []; for (i = 0; i < np; i++) R.push([J[k++] / 100, J[k++] / 100, J[k] === -32768 ? null : J[k] / 100]), k++; o.r.push(R); } o.m = V.teintes && o.i >= 0 ? V.teintes[o.i] : null; L.push(o); } return L;
   }
   function hauteurVolume(o, x, z) { return o.pl[0] * x + o.pl[1] * z + o.pl[2]; }
@@ -363,7 +370,7 @@ fleche(poly, m.type, W); x.restore(); }
 
     /* terrain autour (MNT LiDAR HD) et enveloppes des bâtiments (BD TOPO) */
     var decor = groupe('decor'), R = D.terrain, zt = new Int16Array(octets(R.z)), gt = new T.PlaneGeometry(1, 1, R.l - 1, R.h - 1), pt = gt.attributes.position, ut = gt.attributes.uv;
-    for (var v = 0; v < R.h; v++) for (var h = 0; h < R.l; h++) { var id = v * R.l + h, xx = R.x0 + h * R.pas, zz = R.z0 + v * R.pas, uu = uvOrtho(xx, zz); pt.setXYZ(id, xx, zt[id] < 12 && !D.base ? -2.5 : zt[id] / 100, zz); ut.setXY(id, uu[0], uu[1]); } gt.computeVertexNormals(); var mt = new T.Mesh(gt, mSol); mt.receiveShadow = true; mt.userData.voirie = 'terrain'; decor.add(mt); jeter.push(gt);
+    for (var v = 0; v < R.h; v++) for (var h = 0; h < R.l; h++) { var id = v * R.l + h, xx = R.x0 + h * R.pas, zz = R.z0 + v * R.pas, uu = uvOrtho(xx, zz); pt.setXYZ(id, xx, zt[id] < 12 && !D.base ? -2.5 : zt[id] / 100 - .03 /* jamais à la même hauteur que la chaussée : sinon les deux scintillent */, zz); ut.setXY(id, uu[0], uu[1]); } gt.computeVertexNormals(); var mt = new T.Mesh(gt, mSol); mt.receiveShadow = true; mt.userData.voirie = 'terrain'; decor.add(mt); jeter.push(gt);
     /* relief lointain, à 12 m par point, habillé par sa propre orthophoto (v1.6) */
     if (D.lointain && I.loin) (function () { var Q = D.lointain, y = new Int16Array(octets(Q.z)), g = new T.PlaneGeometry(1, 1, Q.l - 1, Q.h - 1), P = g.attributes.position, u = g.attributes.uv, L = Q.ox1 - Q.ox0; for (var i = 0; i < Q.h; i++) for (var j = 0; j < Q.l; j++) { var k = i * Q.l + j, x = Q.x0 + j * Q.pas, z = Q.z0 + i * Q.pas; P.setXYZ(k, x, y[k] / 10, z); u.setXY(k, (x - Q.ox0) / L, 1 - (z - Q.ox0) / L); } g.computeVertexNormals(); I.loin.colorSpace = T.SRGBColorSpace; I.loin.anisotropy = 4; var m = new T.MeshStandardMaterial({ map: I.loin, roughness: 1, color: 0xb9b4a4 }), o = new T.Mesh(g, m); o.userData.voirie = 'terrain'; decor.add(o); jeter.push(g, m); })();
     /* bâtiments : pans de toit et murs mesurés au LiDAR, façades relevées faites dans Blender. Une seule matière : teinte dans la couleur (racine carrée), nature dans l'alpha (0 enduit, 1 basalte, 2 bois, 3 vitre, 4 métal, 5 bardage, 6 rideau, 7 toile, 8 béton ; 88 toit, 92 feuille, 96 écorce, 97 tronc de palmier) */
@@ -691,12 +698,14 @@ fleche(poly, m.type, W); x.restore(); }
     var pts = []; D.routes.forEach(function (r) { r.p.forEach(function (p) { pts.push(p); }); });
     var cases = {}; pts.forEach(function (p) { var k = Math.round(p[0] / 6) + ':' + Math.round(p[2] / 6); (cases[k] = cases[k] || []).push(p); });
     function surRoute(x, z) { var best = null, bd = 4.3 * 4.3, cx = Math.round(x / 6), cz = Math.round(z / 6); for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) (cases[(cx + i) + ':' + (cz + j)] || []).forEach(function (p) { var d = (p[0] - x) * (p[0] - x) + (p[2] - z) * (p[2] - z); if (d < bd) { bd = d; best = p; } }); return best; }
+    /* le relief lointain est à grandes mailles : partout où la route passe, ses points proches descendent sous elle (24 déc. 2026, il la recouvrait à l'est) */
+    function sousRoute(x, z, y, pas) { var R2 = 2 * pas * pas + 25; for (var i = 0; i < pts.length; i++) { var p = pts[i], d = (p[0] - x) * (p[0] - x) + (p[2] - z) * (p[2] - z); if (d < R2 && y > p[1] - .6 && !(Z.sonde(p[0], p[2]).s > .8 && Z.sonde(p[0], p[2]).s < L - .8 && Math.abs(Z.sonde(p[0], p[2]).t) < 9)) y = p[1] - .6; } return y; }
     function percer(m, sorte) { m.onBeforeCompile = function (s) { s.uniforms.uRepere = U.uRepere; s.uniforms.uTravers = U.uTravers; s.uniforms.uAxe = U.uAxe; s.uniforms.uProfil = U.uProfil; s.uniforms.uL = U.uL; s.uniforms.uGabarit = U.uGabarit;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=(modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;uniform vec2 uGabarit;' + LIEU).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{vec3 l=lieu(vM);if(l.x>-1.2&&l.x<uL+1.2&&abs(l.y)<uGabarit.x+.6&&l.z>-2.&&l.z<uGabarit.y+.75)discard;}').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 nn=normalize(cross(dFdx(vM),dFdy(vM)));float raide=1.-smoothstep(.34,.62,abs(nn.y));float h=vM.y*1.3+sin(vM.x*.19+vM.z*.23)*2.;float b=.5+.25*sin(vM.x*.9+sin(h*1.7)*2.)*sin(vM.z*.8+h*.6)+.25*sin(vM.x*2.3+vM.z*1.9)*sin(h*3.1);float pres=clamp(1.-length(vViewPosition)/120.,0.,1.);b=mix(.5,b,pres);vec3 roc=vec3(.13,.104,.078)*(.55+.6*b+.22*pres*sin(h*2.1+b*3.));diffuseColor.rgb=mix(diffuseColor.rgb,roc,raide*SOL);}'.replace('SOL', sorte)); }; m.customProgramCacheKey = function () { return 'kwfx-tunnel-' + sorte; }; return m; }
     function terrain(nom, Rz, O, tex, creux) {
       var a = new Int16Array(octets(Rz.z)), g = new T.PlaneGeometry(1, 1, Rz.l - 1, Rz.h - 1), P = g.attributes.position, u = g.attributes.uv;
-      for (var j = 0; j < Rz.h; j++) for (var i = 0; i < Rz.l; i++) { var k = j * Rz.l + i, x = Rz.x0 + i * Rz.pas, z = Rz.z0 + j * Rz.pas, y = a[k] / Rz.echelle; if (creux) { if (x > creux.x0 + 9 && x < creux.x0 + (creux.l - 1) * creux.pas - 9 && z > creux.z0 + 9 && z < creux.z0 + (creux.h - 1) * creux.pas - 9) y -= 60; } else { var p = surRoute(x, z), q_ = Z.sonde(x, z); if (p && y > p[1] - .15 && !(q_.s > .8 && q_.s < L - .8 && Math.abs(q_.t) < 9)) y = p[1] - .15; } P.setXYZ(k, x, y, z); u.setXY(k, (x - O.x0) / (O.x1 - O.x0), 1 - (z - O.z0) / (O.z1 - O.z0)); }
+      for (var j = 0; j < Rz.h; j++) for (var i = 0; i < Rz.l; i++) { var k = j * Rz.l + i, x = Rz.x0 + i * Rz.pas, z = Rz.z0 + j * Rz.pas, y = a[k] / Rz.echelle; if (creux) { if (x > creux.x0 + 9 && x < creux.x0 + (creux.l - 1) * creux.pas - 9 && z > creux.z0 + 9 && z < creux.z0 + (creux.h - 1) * creux.pas - 9) y -= 60; else y = sousRoute(x, z, y, Rz.pas); } else { var p = surRoute(x, z), q_ = Z.sonde(x, z); if (p && y > p[1] - .15 && !(q_.s > .8 && q_.s < L - .8 && Math.abs(q_.t) < 9)) y = p[1] - .15; } P.setXYZ(k, x, y, z); u.setXY(k, (x - O.x0) / (O.x1 - O.x0), 1 - (z - O.z0) / (O.z1 - O.z0)); }
       g.computeVertexNormals(); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = ql > 0 ? 8 : 2; var m = percer(new T.MeshStandardMaterial({ map: tex, roughness: .97 }), creux ? '.5' : '.85'), o = new T.Mesh(g, m); o.receiveShadow = false; o.castShadow = false; /* les ombres sont déjà dans la photo */ o.userData.partie = nom; groupe(nom).add(o); objets.push(o); jeter.push(g, m); return o;
     }
     terrain('relief', D.terrain, D.ortho, I.ortho); terrain('lointain', D.lointain, D.ortho_loin, I.loin, D.terrain);
