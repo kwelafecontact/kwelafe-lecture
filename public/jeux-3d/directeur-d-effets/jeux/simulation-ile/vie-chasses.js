@@ -42,7 +42,7 @@ export function peuplerInsectes(V, haut, graine) {
       let r = I.vole ? .45 : .12; while (r > .01) { let bord = false; for (let a = 0; a < 10; a++) if (!terre(o.x + Math.cos(a * TAU / 10) * r, o.z + Math.sin(a * TAU / 10) * r)) bord = true; if (!bord) break; r *= .6; } o.r = r; liste.push(o);
     }
   });
-  const P = {}; function en(o, t, h, jour, abri) { const I = o.I; P.vu = V.occupe(I.groupe, o.i) > o.u * .75 && saison(o.id, V.moisDe(jour)); const a = abri ? 0 : sorti(o.id, h, o.e), w = o.sens * t * TAU / o.v + o.ph, r = o.r * a; P.x = o.x + (Math.cos(w) * .75 + Math.cos(w * 3 + o.ph) * .25) * r; P.z = o.z + (Math.sin(w) * .75 + Math.sin(w * 2 + 1) * .25) * r; P.h = I.vole * a; P.part = a; P.dort = a < .12; P.cache = false; P.route = false; P.dx = -Math.sin(w) * o.sens; P.dz = Math.cos(w) * o.sens; P.vif = I.vole ? 1 : .5; return P; }
+  const P = {}; function en(o, t, h, jour, abri) { const I = o.I; P.vu = V.occupe(I.groupe, o.i) > o.u * .75 && saison(o.id, V.moisDe(jour)); const a = sorti(o.id, h, o.e) * (1 - (abri === true ? 1 : abri || 0)), w = o.sens * t * TAU / o.v + o.ph, r = o.r * a; P.x = o.x + (Math.cos(w) * .75 + Math.cos(w * 3 + o.ph) * .25) * r; P.z = o.z + (Math.sin(w) * .75 + Math.sin(w * 2 + 1) * .25) * r; P.h = I.vole * a; P.part = a; P.dort = a < .12; P.cache = false; P.route = false; P.dx = -Math.sin(w) * o.sens; P.dz = Math.cos(w) * o.sens; P.vif = I.vole ? 1 : .5; return P; }
   return { liste, en, bon };
 }
 export function recitInsectes(h, mois) {
