@@ -838,6 +838,7 @@ export function dessinerSource(c, dessin, x, y, t, pret = false) {
 }
 
 export function dessinerBateau(c, x, y, t, echelle = 1) {
+  c.save(); c.translate(x, y); c.scale(echelle, echelle); if (BAP.navire(c, 'bateau', t, { demi: 3.4, moteur: echelle < .99 })) { c.restore(); return; } c.restore();
   c.save(); c.translate(x, y + Math.sin(t * 1.4 + x) * 3); c.scale(echelle, echelle); c.rotate(Math.sin(t * 1.1 + x) * 0.03);
   ell(c, 0, 8, 70, 11, 'rgba(255,255,255,.35)', false);
   c.beginPath(); c.moveTo(-70, -16); c.lineTo(70, -16); c.quadraticCurveTo(54, 14, 20, 14); c.lineTo(-30, 14); c.quadraticCurveTo(-60, 12, -70, -16); c.closePath(); c.fillStyle = lg(c, 0, -16, 0, 14, '#3a8ad0', '#1f5a9a'); c.fill(); c.lineWidth = 2.6; c.strokeStyle = CONTOUR; c.stroke();

@@ -13,6 +13,17 @@ export function ecriteau(c, texte, x = 0, y = 26, etat = '', ok = true) {
 }
 /** Un gyrophare qui clignote, à la place de la fumée. */
 export function gyrophare(c, id, t) { const b = BATS[id]; if (!b || b[4] == null || Math.sin(t * 13) < 0) return; const g = c.createRadialGradient(b[4], b[5], 1, b[4], b[5], 26); g.addColorStop(0, 'rgba(90,160,255,.95)'); g.addColorStop(1, 'rgba(60,120,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(b[4], b[5], 26, 0, 7); c.fill(); }
+/** Une barque ou le bateau : balancement sur l'eau, sillage, nom peint sur le bordé, lampe la nuit. dir -1 : vers la gauche. */
+export function navire(c, id, t, { dir = 1, echoue = false, moteur = false, nuit = false, nom = '', demi = 2.7 } = {}) {
+  const b = actif && BATS[id], im = b && image(id); if (!im) return false; const L = demi * 28 * .707; c.save(); c.scale(dir < 0 ? -1 : 1, 1);
+  if (!echoue) { c.lineWidth = 1.3; for (let i = 0; i < 2; i++) { const p = (t * .22 + i / 2) % 1; c.save(); c.transform(.707, .354, -.707, .354, 0, 0); c.beginPath(); c.ellipse(0, 0, demi * 28 + 6 + p * 16, demi * 7.5 + 5 + p * 12, 0, 0, 7); c.strokeStyle = `rgba(255,255,255,${.5 * (1 - p)})`; c.stroke(); c.restore(); }
+    if (moteur) for (let k = 1; k <= 4; k++) { const p = (t * .9 + k / 4) % 1; c.beginPath(); c.ellipse(-L - 6 - p * 40, -L / 2 - 2 - p * 20, 5 + p * 11, 2.4 + p * 5, .46, 0, 7); c.fillStyle = `rgba(255,255,255,${.55 * (1 - p)})`; c.fill(); }
+    c.translate(0, Math.sin(t * 1.6) * 1.3); c.rotate(Math.sin(t * 1.1) * .012); }
+  c.drawImage(im, -b[2], -b[3], b[0], b[1]);
+  if (nom) { c.save(); c.transform(.707, .354, 0, 1, -8, 6); if (dir < 0) c.scale(-1, 1); c.font = '800 7.5px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 1.6; c.strokeStyle = 'rgba(20,24,40,.55)'; c.strokeText(nom, 0, 0); c.fillStyle = '#fff'; c.fillText(nom, 0, 0); c.restore(); }
+  if (nuit && b[4] != null) { const g = c.createRadialGradient(b[4], b[5], 1, b[4], b[5], 30); g.addColorStop(0, 'rgba(255,226,140,.9)'); g.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = g; c.beginPath(); c.arc(b[4], b[5], 30, 0, 7); c.fill(); }
+  c.restore(); return true;
+}
 /** Un bâtiment, milieu de la façade en (0, 0). Rend false si l'image n'est pas là : le jeu garde alors son dessin. */
 export function batiment(c, id, t, e = {}) {
   const b = actif && BATS[id], im = b && image(id); if (!im) return false; const [w, h, px, py, fx, fy] = b; c.drawImage(im, -px, -py, w, h);

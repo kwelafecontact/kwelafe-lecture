@@ -153,6 +153,7 @@ export function dessinerVouve(c, x, y, t, etat) {   // etat : 0 posée, 1 des bi
 
 // ------------------------------------------------------------------ le fumoir de l'arrière-cour : boucané et saucisses fumées
 export function dessinerFumoir(c, t, fume) {
+  if (BAP.batiment(c, 'fumoir', t, { actif: fume })) { if (fume) { const f = .6 + .4 * Math.sin(t * 9) * Math.sin(t * 5.3), g = c.createRadialGradient(-6, -16, 1, -6, -16, 22); g.addColorStop(0, `rgba(255,150,50,${.55 * f})`); g.addColorStop(1, 'rgba(255,110,30,0)'); c.fillStyle = g; c.beginPath(); c.arc(-6, -16, 22, 0, 7); c.fill(); } return; }
   c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 3, 24, 6, 0, 0, 7); c.fill();
   c.fillStyle = '#6a4a28'; c.fillRect(-18, -46, 36, 46); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(-18 + k * 6, -46); c.lineTo(-18 + k * 6, 0); c.stroke(); }
   c.fillStyle = '#8a929a'; c.beginPath(); c.moveTo(-23, -46); c.lineTo(0, -62); c.lineTo(23, -46); c.closePath(); c.fill();
@@ -197,7 +198,8 @@ export const BARQUES = [
   { nom: 'Zoizo Bleu', coque: '#27a58a', bande: '#fff2cc', liseré: '#e8742a', moteur: '#c8402a' },
 ];
 export function dessinerBarque(c, x, y, dir, t, b, o = {}) {
-  const { echouee = false, moteurOn = false, nuit = false, pecheur = false } = o;
+  const { echouee = false, moteurOn = false, nuit = false, pecheur = false } = o, no = BARQUES.findIndex(q => q.nom === b.nom);
+  c.save(); c.translate(x, y); if (BAP.navire(c, 'barque' + no, t, { dir, echoue: echouee, moteur: moteurOn, nuit, nom: b.nom })) { c.restore(); return; } c.restore();
   c.save(); c.translate(x, y + (echouee ? 0 : Math.sin(t * 1.8 + x * 0.01) * 1.6)); c.scale(dir, 1); if (!echouee) c.rotate(Math.sin(t * 1.3 + x * 0.02) * 0.025);
   // ombre ou eau autour
   if (echouee) { c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 14, 66, 9, 0, 0, 7); c.fill(); }
