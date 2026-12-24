@@ -324,3 +324,19 @@ Dans « Toute la vie, vue de haut », deux boutons de plus.
 - **Ce qu'on ne montre pas** : aucune proie menacée, aucun insecte menacé ou dont le Bestiaire ne donne pas le lieu, aucune blessure. La proie prise disparaît dans quelques brins d'herbe.
 
 Limites : nombres, distances, altitudes et vitesses en repères ; animaux et scènes très agrandis ; un rat en plein jour est une scène possible, pas une habitude ; l'insecte de nuit des chauves-souris est un modèle général, pas une espèce ; le butor pêche sans que l'eau de l'étang se voie à cette échelle.
+
+## Les sons de l'île, vus de haut (24 décembre 2026)
+
+Dans « Toute la vie, vue de haut », le bouton « Écouter l'île » fait entendre l'île. Un second toucher coupe tout.
+
+- **L'ambiance** : jardin en bas, mi-pentes, forêt des Hauts, bord de mer, large ; la nuit prend le relais entre 17 h 54 et 19 h. Elle suit ce que l'on regarde. La pluie et le cyclone de la Simulation s'entendent aussi, et les oiseaux baissent sous la pluie.
+- **Les animaux** : un animal visible et réveillé se fait entendre toutes les une à quatre secondes, plus souvent au lever du jour. Rat, souris, chat, endormi, lézard, tortue et sauterelle : seulement si on les touche. Le grillon et la sauterelle demandent que les insectes soient affichés.
+- **Toucher un animal** fait entendre son bruit, et l'écran dit ce que c'est. L'agame, le bichique, l'anguille, la chevrette et les insectes silencieux n'en ont pas.
+- **Une chasse** : un seul bruit, le geste du chasseur (aile, langue, coup de bec, plongeon). Le sonar des chauves-souris est ralenti, il est inaudible en vrai.
+- **De près** : l'ambiance du décor, et ce que l'animal fait, comme dans son labo.
+
+Tous les sons existaient déjà : Bestiaire de La Réunion, chants réglés du Bestiaire des insectes, pluie et vent de KwFX Météo (créés avec ElevenLabs). Ce ne sont pas des enregistrements de l'île : ne pas s'en servir pour apprendre un chant.
+
+Repères : niveaux, pauses, altitudes de passage. Les nappes sont ramenées à la même force moyenne d'après une mesure (ffmpeg). Le signal est mesuré à la sortie dans Chromium, personne ne l'a écouté. Sur iPhone et iPad, la lecture après chargement reste à confirmer ; le bouton silence de l'iPhone peut couper le son.
+
+Tests : `tests/vie-sons.test.cjs`, `tests/simulation-toute-la-vie-browser.py`.
