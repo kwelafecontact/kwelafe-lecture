@@ -18,14 +18,14 @@
         texte: 'Sa bosse et ses cornes en lyre le font reconnaître de loin. Arrivé avec les hommes il y a très longtemps, il accompagne la vie des villages.',
         mesures: [s('Hauteur des vaches', 'environ 1,30 m', 'Guillermot, « Le zébu de Madagascar », revue du Cirad'), s('Poids', 'taureaux 350 à 400 kg, vaches 250 à 300 kg', 'Dandoy, IRD, sud-ouest malgache'), r('Couleur de la robe', 'variable ; une seule est modelée', 'à faire relire')],
         modele: 'Tiré du bœuf moka de la basse-cour, avec la bosse et les cornes en lyre.' },
-      { id: 'sterne', ile: 'eparses', nom: 'Sterne fuligineuse', sci: 'Onychoprion fuscatus', fichier: 'oiseaux-eparses', noeud: 'sterne', gestes: [['vol', 'Voler'], ['plane', 'Planer']],
+      { id: 'sterne', ile: 'eparses', nom: 'Sterne fuligineuse', sci: 'Onychoprion fuscatus', fichier: 'sterne-adulte', gestes: [['pose', 'Se tenir posé'], ['marche', 'Marcher'], ['battement', 'Voler'], ['plane', 'Planer'], ['cri', 'Crier'], ['lissage', 'Lisser ses plumes']],
         texte: 'Elle niche en immenses colonies et peut voler des mois sans revenir à terre.',
         mesures: [s('Colonies', 'près de 2 millions de couples à Europa et Juan de Nova réunies', TA), r('Envergure', '0,88 m', 'guides d\'oiseaux marins')],
-        modele: 'Modèle simple, fait pour être vu de loin : il reste à le refaire en détail d\'après des photos.' },
-      { id: 'fou', ile: 'eparses', nom: 'Fou à pieds rouges', sci: 'Sula sula', fichier: 'oiseaux-eparses', noeud: 'fou', gestes: [['vol', 'Voler'], ['plane', 'Planer']],
+        modele: 'Modelé dans Blender d\'après des photos libres. Les mouvements sont calculés : repères.' },
+      { id: 'fou', ile: 'eparses', nom: 'Fou à pieds rouges', sci: 'Sula sula', fichier: 'fou-adulte', gestes: [['pose', 'Se tenir posé'], ['marche', 'Marcher'], ['battement', 'Voler'], ['plane', 'Planer'], ['cri', 'Crier'], ['lissage', 'Lisser ses plumes']],
         texte: 'Il niche sur les veloutiers et plonge depuis le ciel pour attraper ses proies.',
         mesures: [s('Où', 'Europa et Tromelin', TA), s('Longueur', '71 cm (mesurée à Europa en 1964)', 'étude des oiseaux d\'Europa, 1964'), r('Envergure', '1,42 m', 'guides d\'oiseaux marins')],
-        modele: 'Modèle simple, fait pour être vu de loin : il reste à le refaire en détail d\'après des photos.' }]
+        modele: 'Modelé dans Blender d\'après des photos libres. Les mouvements sont calculés : repères.' }]
   };
   if (typeof module !== 'undefined') module.exports = g.KwBestiaireIles;
 })(typeof window !== 'undefined' ? window : globalThis);
