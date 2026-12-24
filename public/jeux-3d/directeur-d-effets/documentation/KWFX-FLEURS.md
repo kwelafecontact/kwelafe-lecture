@@ -1,6 +1,6 @@
 # KwFX Fleurs : les fleurs péi du labo Plante 3D
 
-Version 1.10, 23 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 10 le 23). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+Version 1.11, 24 décembre 2026 (lots 1, 2 et 3 le 22, lots 4 à 10 le 23, lot 11 le 24). Non Stable. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
 
 Demande de KWélafé : compléter la flore du labo des plantes à partir de la page https://randopitons.re/flore#foret, en commençant par les plantes à fleurs.
 
@@ -111,6 +111,18 @@ Takamaka (*Calophyllum tacamahaca*), bois jaune (*Ochrosia borbonica*), bois de 
 - Rien ne se traverse (`KwFX_CONTACTS`) : sur quatre âges et sept plantes, 30 781 croisements avant le démêlage, 388 après, surtout sur le mahot tantan.
 - Le mahot tantan est blanc ou rose selon la graine. Trois plantes changent de feuille en grandissant : bois de sable, mahot tantan, bois de chenille.
 
+## Lot 11 : six arbres et arbustes fleuris des jardins (24 décembre 2026)
+
+Jacaranda (*Jacaranda mimosifolia*), flamboyant jaune (*Peltophorum pterocarpum*), cassia de Java (*Cassia javanica*), poinsettia (*Euphorbia pulcherrima*), trompette des anges (*Brugmansia × candida*), allamanda (*Allamanda cathartica*). Aucune n'est de l'île : chaque fiche dit d'où elle vient. Vérifié avant : aucune ne vivait dans un autre labo.
+
+**Trois sont toxiques** (poinsettia, trompette des anges, allamanda) : la fiche le dit et demande de ne pas casser les tiges et de se laver les mains.
+
+- `jeux/flore3d-labo/modeles/fleurs-pei-11.glb` (4,3 Mo, tout près du plafond de 4,5 que le test garde), organes `outils/fleurs-blender/organes11.py` (`.blend` gardé), même commande que les autres lots.
+- La trompette des anges est blanche ou pêche selon la graine. Sur le poinsettia, les grandes pièces rouges sont des feuilles ; les vraies fleurs sont les petites urnes du milieu.
+- Rien ne se traverse, ou presque : sur quatre âges et six plantes, 6 275 croisements avant le démêlage, 218 après (surtout les bouquets du cassia et du jacaranda dans leurs feuilles).
+- Le moteur ne change pas : seules des fiches sont ajoutées. Un arbre qui fleurit au bout de tous ses rameaux s'épuise et reste nu (essayé sur le jacaranda, deux graines sur huit) : ne pas monter `pFlo` au-delà de 0,8 avec `term: 1`, et regarder huit graines.
+- **À faire valider** : fin de floraison du jacaranda et durée de celle du flamboyant jaune (Randopitons ne cite que leur début), mois de la trompette des anges (aucune source), poinsettia « pendant l'hiver austral » traduit par juin à août, espèce exacte des trompettes des jardins de l'île. Les trois arbres sont montrés encore jeunes, à 6 m environ.
+
 ## Lot 10 : bois de clochette et orchidées de terre (23 décembre 2026)
 
 Bois de quivi (*Turraea thouarsiana*), bois de clochette (*Trochetia granulata*), arnottie (*Cynorkis mauritiana*, ancien *Arnottia mauritiana*), cynorkis à écailles (*Cynorkis squamosa*), satyrium rose (*Satyrium amoenum*). Cinq plantes et non sept : deux conversations ont fait un lot 9 le même soir, le bois maigre et le bois de lait en ligne sont ceux de l'autre.
@@ -204,12 +216,12 @@ La Flore des Mascareignes en ligne (IRD) était en maintenance le 22 décembre 2
 - Ressemblance jugée à l'œil sur captures. Seules les tailles et les nombres sont mesurés (`tests/kwfx-fleurs.test.cjs`).
 - Fluidité sur tablette non mesurée. Le petit tamarin, le mahot rouge, l'ambaville, les deux autres mahots et le change écorce sont les plus lourds (jusqu'à 260 000 triangles vus en entier, davantage de près : environ 400 000 sur les mahots, 360 000 sur la liane aurore). Au lot 4, le veloutier, la saliette et le collier pope approchent 290 000 triangles vus en entier et 480 000 de près. Au lot 5, le branle vert et le branle blanc sont les plus lourds (près de 300 000 en entier, 500 000 de près). Au lot 6, la fougère mariée approche 290 000 triangles, les autres restent sous 75 000. Au lot 9, le bois maigre approche 300 000 en entier et 470 000 de près.
 - La pluie penche les feuilles et les fait briller ; il n'y a pas encore de gouttes posées, d'insecte ni d'oiseau.
-- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante-six plantes.
+- Les onglets « Copier pour Claude » et « Vérifier » et le mode Paysage ne connaissent pas encore ces soixante-douze plantes.
 - La plantule des arbres et des arbustes est un modèle commun, pas celle de chaque espèce. Les feuilles très découpées du jeune change écorce des zones sèches ne sont pas montrées.
 
 ## Suite, toujours d'après la page de Randopitons
 
-Les lots 1 à 9 sont faits. Il reste sur la page beaucoup d'arbres de la forêt de bois de couleurs (bois de rongue, bois de nèfles, bois de balai, bois de senteur bleu, bois noir des Hauts, corce blanc, petit et grand natte, bois de merle, figuiers, bois de poivre, bois de fer, tan Georges, bois de pintade, bois de source, bois d'éponge, bois de perroquet, patte poule, bois de violon, peau gris...), d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*) et d'autres fougères. Avant de commencer : regarder les branches et les demandes ouvertes (le lot 8 a été fait deux fois le même soir), puis vérifier qu'une plante n'existe pas déjà dans `KwFX_PLANTES`, le potager ou les labos Reverdir, Sous-bois, Envahissantes et Voyages. Écartés : bois de quivi (sources confuses), mahot rempart (règle « pas d'hibiscus »).
+Les lots 1 à 11 sont faits. Il reste sur la page beaucoup d'arbres de la forêt de bois de couleurs (bois de rongue, bois de nèfles, bois de balai, bois de senteur bleu, bois noir des Hauts, corce blanc, petit et grand natte, bois de merle, figuiers, bois de poivre, bois de fer, tan Georges, bois de pintade, bois de source, bois d'éponge, bois de perroquet, patte poule, bois de violon, peau gris...), d'autres orchidées (arnottie, petit faham, *Cynorkis squamosa*) et d'autres fougères. Avant de commencer : regarder les branches et les demandes ouvertes (le lot 8 a été fait deux fois le même soir), puis vérifier qu'une plante n'existe pas déjà dans `KwFX_PLANTES`, le potager ou les labos Reverdir, Sous-bois, Envahissantes et Voyages. Écartés : bois de quivi (sources confuses), mahot rempart (règle « pas d'hibiscus »).
 
 ## Version 1.7 : contacts (23 décembre 2026)
 
@@ -232,6 +244,6 @@ Mesure (`node tests/contacts-fleurs.cjs - avant`, puis `apres`) : cinquante plan
 
 ## Tests
 
-- `node --test tests/kwfx-fleurs.test.cjs` : 47 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
+- `node --test tests/kwfx-fleurs.test.cjs` : 49 contrôles sans image (même graine, angles des feuilles, saisons, tailles prises dans le fichier Blender, fiches).
 - `node tests/contacts-fleurs.cjs [plantes|-] [avant|apres]` : ce qui se traverse, mesuré sur les vrais organes.
-- `node tests/plante3d-fleurs-browser.cjs` : les soixante-six plantes (`--lot 10` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.
+- `node tests/plante3d-fleurs-browser.cjs` : les soixante-douze plantes (`--lot 11` pour un seul lot), les fruits du lot 2, l'agapanthe blanche, la liane qui grimpe, la croissance, les mois, la fiche, le contrôle d'interface de KwFX dans quatre formats, les replis. Rapport : `certification/plante3d-fleurs-browser.txt`.

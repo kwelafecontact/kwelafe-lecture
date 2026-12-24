@@ -358,3 +358,11 @@ Dans « Toute la vie, vue de haut », certains parents ont leurs petits avec eux
 Les autres petits sont au nid (« Voir les nids ») ou vivent seuls dès la naissance : ils n'y sont pas. La part des parents qui ont des petits, leur croissance et les distances sont des repères. Les animaux sont agrandis. Les petits sont les modèles Blender du Bestiaire, photographiés.
 
 Tests : `tests/vie-familles.test.cjs`, `tests/simulation-toute-la-vie-browser.py`.
+
+## Le cyclone et l'éruption, vus de haut (24 décembre 2026)
+Deux boutons dans « Toute la vie, vue de haut » : « Voir un cyclone » et « Voir une éruption ». Calcul pur dans `vie-alertes.js`.
+- **Cyclone** : les animaux de terre et de l'air rentrent chacun à son moment (environ 4 s), attendent, puis ressortent (environ 7 s). Ceux de la mer restent dans la mer. Voile et traits de pluie sur la carte, vent et pluie dans le son. Hors saison, la scène se joue en février puis la date revient. La case « Cyclone » des réglages fait aussi rentrer les animaux, doucement au lieu d'un coup.
+- **Éruption** : coulée calculée par le module de la Simulation (8 millions de m³, bouche placée sur le flanc est), jusqu'à dix témoins choisis parmi les animaux que `vie.js` met dans les cases voisines. Ils s'écartent quand la lave approche ; aucun n'est montré pris. Les réglages du volcan reviennent ensuite et la vie sauvage n'en garde rien.
+- **Sources** : Koen et al. 2026 (revue mondiale sur la faune et les cyclones : s'abriter, tenir sur place ou partir) ; La Palma 2021, Scientific Reports 2022 (lézards morts dans leurs abris devant la lave, chauves-souris actives). **Aucune observation de ces espèces pendant un cyclone ou une éruption à La Réunion n'a été trouvée** ; l'écran le dit.
+- **Repères** : durées, distances de fuite, moment de chacun, place de la bouche, volume. Une éruption réelle se passe le plus souvent dans l'Enclos.
+- Tests : `tests/vie-alertes.test.cjs`, `tests/simulation-toute-la-vie-browser.py`. Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.

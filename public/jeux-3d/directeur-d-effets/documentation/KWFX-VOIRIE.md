@@ -161,6 +161,21 @@ Une partie des lectures à l'aveugle a pu suivre une ligne peinte ou l'arrière 
 **Place** : cette zone (environ 3,5 Mo) ne part pas dans l'artefact du Directeur, presque plein ; elle est dans l'artefact « Voirie péi », dans Studio et sur le site. Le Directeur le dit quand on la choisit.
 Tests : `tests/kwfx-voirie-jaures.test.cjs`, `tests/voirie-jaures-browser.cjs`.
 
+## Étape 3, lot 2 : les façades et les arbres du rond-point (24 décembre 2026)
+`KwFX_VOIRIE` 1.7. Mêmes outils que le Barachois, rendus communs aux deux zones (`zones.py`) ; la fabrication du Barachois rejouée avec eux redonne la même géométrie.
+| Ce qui est mesuré | Résultat | Seuil | Tenu |
+|---|---|---|---|
+| Toits et volumes, 11 735 points gardés à part | médiane 3,1 cm, 95 % sous 34,9 cm ; 2,8 % des points hors volume | 20 cm | **non** |
+| Façades sur rue | 16 façades, 120 ouvertures ; ligne de mur au laser ou à la BD TOPO, ouvertures lues sur photo | 1 m | comparées à la photo depuis le même point de vue sur cinq photos ; aucun relevé de terrain |
+| Mur de pierre du jardin de la résidence universitaire | 55 m ; hauteur côté route jusqu'à 1,85 m ; dessus vu par le laser sur 75 % de la longueur | | |
+| Arbres | 410 houppiers et 4 palmiers ; cime et largeur au laser de 2023 | ± 0,5 m | à la date du vol |
+| Pied des arbres | **9 troncs vus par le laser sur 410**, les autres dessinés sous le houppier | 1 m | **non** |
+| Genre | 32 arbres reconnus en famille sur photo, 187 dans le fourré de l'ouest, **191 non reconnus** | | à confirmer par un botaniste |
+Bâtiments : 371 volumes. Fiches hors arbres : 36 A, 114 B, 1 C. Les plans des toits n'ont pas été retouchés pour passer le seuil.
+**Laissés de côté** : enseignes, noms et affiches ; sculpture ; bâtiment masqué par l'IGN et son parking ; façades sur jardin sans photo libre (murs unis). La liste complète est dans `a_relever`.
+**Fabriquer**, sur la zone du lot 1 : `volumes.py`, `faces.py`, `batiments.py`, `houppiers.py`, `arbres.py` (sur le nuage d'origine, jamais deux fois de suite), `jaures_jardin.py`, puis dans Blender, avec `VOIRIE_ZONE=jaures`, `facades.py`, `arbres.py`, `palmiers.py`, et `murs_jaures.py`. Relevés : `jaures_facades.py`, `jaures_arbres.py` ; calage des photos : `extraction/pose_jaures.py` (outil de travail, demande les données hors dépôt).
+**Leçon** : `volumes.json` et `murs[].p` sont en altitude, tout ce qui se dessine est compté depuis `zone.base` (59 m). Un mur oublié en altitude flottait dans le ciel sans erreur ; un test le contrôle.
+
 ## Ce qui manque pour dire « zone finie » (Barachois)
 Ce qui se relève depuis des sources libres est fait. Le reste demande d'aller sur place ou d'autres photos :
 - Potelets et mâts à plus de 1 m près ; un mât gris de la rue Juliette Dodu, devant la longue maison, vu sur photo mais pas encore placé.
