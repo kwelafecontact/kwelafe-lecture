@@ -1,4 +1,4 @@
-/*! KwFX Récif 1.0 : le récif vivant de La Réunion (23 décembre 2026)
+/*! KwFX Récif 1.1 : le récif vivant de La Réunion (24 décembre 2026)
  * window.KwFX_RECIF : du calcul seul, testé sous Node, sans image.
  *   chantier(o)      : 8 500 ans de construction, une coupe de la plage au large, couche après couche
  *   carre(o)         : un carré de platier, colonie par colonie, semaine après semaine : la chaleur, l'algue dorée qui part, la faim, la mort, le gazon, les brouteurs, les jeunes, le retour
@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', PI = Math.PI, PI2 = 2 * PI, MMM = 27.92;
+  var VERSION = '1.1', PI = Math.PI, PI2 = 2 * PI, MMM = 27.92;
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function mel(a, b, t) { return a + (b - a) * t; }
@@ -50,25 +50,30 @@
   }
 
   /* ================= 2. le carré vivant =================
-     croit : le rayon gagné par an (m) ; seuil : la chaleur accumulée (semaines-degrés) qui fait partir les algues dorées ; faim : les semaines que tient une colonie blanche ; tient : les années avant que le squelette s'effondre ; kg : le calcaire fait par an sur un mètre carré de corail vivant */
+     croit : le rayon gagné par an (m) ; seuil : la chaleur accumulée dans le lagon (semaines-degrés, voir LAGON) qui fait partir les algues dorées d'une colonie moyenne ; faim : les semaines que tient une colonie blanche ; tient : les années avant que le squelette s'effondre ; kg : le calcaire fait par an sur un mètre carré de corail vivant */
   var ESPECES = {
-    corne: { nom: 'Acropora muricata', court: 'Cornes de cerf', types: ['corne0', 'corne1'], croit: 0.050, rmax: 0.60, seuil: 8.6, faim: 5, tient: 3.5, kg: 11, part: 0.36, neuf: 0.25, casse: 1, haute: 0.9 },
-    doigt: { nom: 'Acropora digitifera', court: 'Doigts', types: ['doigt0', 'doigt1'], croit: 0.026, rmax: 0.30, seuil: 9.2, faim: 5, tient: 6, kg: 9, part: 0.10, neuf: 0.12, casse: 0.4, haute: 0.7 },
-    monti: { nom: 'Montipora circumvallata', court: 'Montipora', types: ['monti0'], croit: 0.024, rmax: 0.48, seuil: 9.4, faim: 6.5, tient: 5, kg: 8, part: 0.17, neuf: 0.12, casse: 0.5, haute: 0.7 },
-    chou: { nom: 'Pocillopora', court: 'Choux-fleurs', types: ['chou0', 'chou1'], croit: 0.024, rmax: 0.19, seuil: 15, faim: 6, tient: 5, kg: 8, part: 0.07, neuf: 0.36, casse: 0.3, haute: 0.5 },
-    rus: { nom: 'Porites rus', court: 'Porites rus', types: ['rus0'], croit: 0.018, rmax: 0.62, seuil: 15, faim: 13, tient: 14, kg: 9, part: 0.14, neuf: 0.07, casse: 0.25, haute: 0.6 },
-    massif: { nom: 'Porites lutea', court: 'Gros massifs', types: ['massif0', 'massif1'], croit: 0.010, rmax: 0.85, seuil: 13, faim: 20, tient: 40, kg: 12, part: 0.10, neuf: 0.05, casse: 0.02, haute: 0.55 },
-    cerveau: { nom: 'Platygyra, Favites', court: 'Cerveaux', types: ['cerveau0', 'favites0', 'gonia0'], croit: 0.0065, rmax: 0.34, seuil: 15, faim: 16, tient: 30, kg: 9, part: 0.06, neuf: 0.03, casse: 0.02, haute: 0.4 }
+    corne: { nom: 'Acropora muricata', court: 'Cornes de cerf', types: ['corne0', 'corne1'], croit: 0.074, rmax: 0.60, seuil: 3.2, faim: 3.4, tient: 3.5, kg: 11, part: 0.36, neuf: 0.25, casse: 1, haute: 0.9 },
+    doigt: { nom: 'Acropora digitifera', court: 'Doigts', types: ['doigt0', 'doigt1'], croit: 0.026, rmax: 0.30, seuil: 3.4, faim: 3.4, tient: 6, kg: 9, part: 0.10, neuf: 0.12, casse: 0.4, haute: 0.7 },
+    monti: { nom: 'Montipora circumvallata', court: 'Montipora', types: ['monti0'], croit: 0.024, rmax: 0.48, seuil: 5.4, faim: 4.4, tient: 5, kg: 8, part: 0.17, neuf: 0.12, casse: 0.5, haute: 0.7 },
+    chou: { nom: 'Pocillopora', court: 'Choux-fleurs', types: ['chou0', 'chou1'], croit: 0.024, rmax: 0.19, seuil: 7.4, faim: 4, tient: 5, kg: 8, part: 0.07, neuf: 0.36, casse: 0.3, haute: 0.5 },
+    rus: { nom: 'Porites rus', court: 'Porites rus', types: ['rus0'], croit: 0.018, rmax: 0.62, seuil: 10, faim: 8.7, tient: 14, kg: 9, part: 0.14, neuf: 0.07, casse: 0.25, haute: 0.6 },
+    massif: { nom: 'Porites lutea', court: 'Gros massifs', types: ['massif0', 'massif1'], croit: 0.010, rmax: 0.85, seuil: 9, faim: 13.4, tient: 40, kg: 12, part: 0.10, neuf: 0.05, casse: 0.02, haute: 0.55 },
+    cerveau: { nom: 'Platygyra, Favites', court: 'Cerveaux', types: ['cerveau0', 'favites0', 'gonia0'], croit: 0.0065, rmax: 0.34, seuil: 9, faim: 10.7, tient: 30, kg: 9, part: 0.06, neuf: 0.03, casse: 0.02, haute: 0.4 }
   }, NOMS = Object.keys(ESPECES);
   /* algues dorées par centimètre carré chez Acropora muricata à Planch'Alizés : 2,11 millions (Denis et coll., 2013) */
   var ALGUES = 2.11e6;
+  /* la chaleur du lagon : une sonde posée dans l'eau à Livingstone (La Saline) a compté 2, 4 et 3 semaines-degrés en 2003, 2004 et 2005, quand le satellite en compte 3,5, 4,8 et 7,0 au large (Nicet et Turquet, 2004 ; Guillaume et Turquet, 2005). Les autres années n'ont pas de mesure publiée dans le lagon : on garde la moyenne des trois. */
+  var LAGON = { 2003: 0.57, 2004: 0.83, 2005: 0.43 }, LAGON_MOYEN = 0.61;
+  function lagon(an) { return LAGON[an] || LAGON_MOYEN; }
+  /* ecart : la différence de résistance d'une colonie à l'autre ; endurci : ce que gagne une colonie qui a blanchi et survécu ; herite : la part de résistance que les jeunes tiennent des adultes en vie (repères) */
+  var VIE = { ecart: 0.75, endurci: 0.10, plafond: 0.35, herite: 0.7, morceaux: 6.2, jeunes: 1.55 };
   function carre(o) {
-    o = o || {}; var cote = o.cote || 16, rd = alea(o.graine || 974), C = [], semaine = 0, id = 0, brout = o.brouteurs == null ? 0.55 : o.brouteurs, boue = o.boue || 0, oursins = o.oursins == null ? 0.5 : o.oursins, chronique = o.chronique == null ? 0.15 : o.chronique, ph0 = PI2 * rd(), ph1 = PI2 * rd(), ph2 = PI2 * rd(), G = Math.round(cote / 0.1), cas = 1, ncas = Math.floor(cote / cas), grille = [], i, j, k, journal = [], aujourd = { sst: MMM, dhw: 0 };
+    o = o || {}; var cote = o.cote || 16, rd = alea(o.graine || 974), C = [], semaine = 0, id = 0, brout = o.brouteurs == null ? 0.55 : o.brouteurs, boue = o.boue || 0, oursins = o.oursins == null ? 0.5 : o.oursins, chronique = o.chronique == null ? 0.18 : o.chronique, ph0 = PI2 * rd(), ph1 = PI2 * rd(), ph2 = PI2 * rd(), G = Math.round(cote / 0.1), cas = 1, ncas = Math.floor(cote / cas), grille = [], i, j, k, journal = [], aujourd = { sst: MMM, dhw: 0 }, part = LAGON_MOYEN, souche = {}; NOMS.forEach(function (a) { souche[a] = o.endurcis || 0; });                      /* endurcis : la résistance de départ, quand les étés chauds ont déjà trié les coraux */
     function mod(x) { return ((x % cote) + cote) % cote; }
     function ecart(a, b) { var d = Math.abs(a - b); return d > cote / 2 ? cote - d : d; }                                                    /* le carré se referme sur lui-même : il se répète sans bord */
     /* du sable entre les patates : le corail ne prend que sur du dur, un peu plus des trois quarts du carré */
     function dur(x, z) { var a = PI2 / cote; return 0.5 + 0.30 * Math.sin(a * (x + 2 * z) + ph0) * Math.sin(a * (2 * x - z) + ph1) + 0.20 * Math.sin(a * (3 * x + 2 * z) + ph2) + 0.12 * Math.sin(a * (5 * z - 4 * x) + ph0) + 0.08 * Math.sin(a * (7 * x + 6 * z) + ph1); }
-    function neuve(e, x, z, r) { var q = ESPECES[e]; return { id: ++id, e: e, k: NOMS.indexOf(e), t: q.types[Math.floor(rd() * q.types.length)], x: mod(x), z: mod(z), r: r, tour: rd() * PI2, teinte: rd(), v: 0.88 + 0.24 * rd(), cran: q.seuil * Math.exp(0.60 * normal(rd)), force: Math.exp(0.22 * normal(rd)), S: 1, E: 1, p: 1, mort: 0, algue: 0, use: 0, ne: semaine }; }
+    function neuve(e, x, z, r, mere) { var q = ESPECES[e], c = { id: ++id, e: e, k: NOMS.indexOf(e), t: q.types[Math.floor(rd() * q.types.length)], x: mod(x), z: mod(z), r: r, tour: rd() * PI2, teinte: rd(), v: 0.88 + 0.24 * rd(), cran: q.seuil * Math.exp((souche[e] || 0) + VIE.ecart * normal(rd)), force: Math.exp(0.22 * normal(rd)), dur: 0, bl: 0, S: 1, E: 1, p: 1, mort: 0, algue: 0, use: 0, ne: semaine }; if (mere) { c.cran = mere.cran; c.force = mere.force; c.dur = mere.dur; } return c; }
     function ranger() { var n = ncas * ncas; if (grille.length !== n) grille = Array.from({ length: n }, function () { return []; }); else for (i = 0; i < n; i++) grille[i].length = 0; for (i = 0; i < C.length; i++) grille[Math.min(ncas - 1, Math.floor(C[i].z / cote * ncas)) * ncas + Math.min(ncas - 1, Math.floor(C[i].x / cote * ncas))].push(C[i]); }
     function voisins(x, z, r, f) { var a = cote / ncas, u = Math.ceil((r + 0.9) / a), ci = Math.floor(x / a), cj = Math.floor(z / a), p, q, l, m; for (q = -u; q <= u; q++) for (p = -u; p <= u; p++) { l = grille[((cj + q) % ncas + ncas) % ncas * ncas + ((ci + p) % ncas + ncas) % ncas]; for (m = 0; m < l.length; m++) if (f(l[m]) === false) return false; } return true; }
     function libre(x, z, r, tout) { if (dur(mod(x), mod(z)) < 0.33) return false; return voisins(x, z, r, function (c) { var d = Math.hypot(ecart(c.x, x), ecart(c.z, z)); if (c.mort && !tout) return d > c.r * 0.35 + r; return d > (c.r + r) * 0.80; }); }
@@ -89,11 +94,12 @@
     function mourir(c) { c.p = 0; c.mort = semaine || 1; c.S = 0; c.E = 0; }
     /* une semaine : la chaleur vient des satellites, tout le reste se calcule ici */
     function pas(m) {
-      semaine++; aujourd = m || { sst: 26, dhw: 0 }; var chaud = aujourd.sst > MMM + 0.6, ete = lisse(23.5, 27.5, aujourd.sst), c, q, x, f; if (semaine % 13 === 1) ranger();
+      semaine++; aujourd = m || { sst: 26, dhw: 0 }; part = aujourd.part == null ? LAGON_MOYEN : aujourd.part; var chaud = aujourd.sst > MMM + 0.6, ete = lisse(23.5, 27.5, aujourd.sst), c, q, x, f; if (semaine % 13 === 1) ranger();
       for (i = 0; i < C.length; i++) {
         c = C[i]; q = ESPECES[c.e];
         if (c.mort) { c.algue += (1 - c.algue) * 0.16; c.use += (0.45 + 0.9 * oursins + 0.35 * brout) / (q.tient * 52); continue; }
-        x = aujourd.dhw / c.cran; f = lisse(0.92, 1.5, x) * (chaud || x > 1.15 ? 1 : 0.35); c.S *= 1 - 0.30 * f; if (f < 0.12) c.S += (0.02 + 0.13 * c.S) * Math.max(0, 1 - c.S);
+        x = aujourd.dhw * part / (c.cran * (1 + c.dur)); f = lisse(0.92, 1.5, x) * (chaud || x > 1.15 ? 1 : 0.35); c.S *= 1 - 0.30 * f; if (f < 0.12) c.S += (0.02 + 0.13 * c.S) * Math.max(0, 1 - c.S);
+        if (c.S < 0.65) c.bl = 1; else if (c.bl && c.S > 0.9) { c.bl = 0; c.dur = Math.min(VIE.plafond, c.dur + VIE.endurci); } /* elle a blanchi, elle s'est remise : un peu plus dure à la chaleur */
         /* les algues dorées donnent presque toute la nourriture : sans elles, la réserve fond */
         c.E = borne(c.E + (c.S > 0.42 ? 0.035 * c.S : -(1 - c.S / 0.42) / (q.faim * c.force)), 0, 1);
         if (c.E <= 0) { c.p -= 0.05 + 0.22 * c.p; if (c.p < 0.06) { mourir(c); continue; } } else if (c.E > 0.5 && c.p < 1) c.p = Math.min(1, c.p + (0.002 + 0.006 * c.p) * (1 - 0.6 * boue));
@@ -108,10 +114,11 @@
         C = C.filter(function (v) { return !(v.mort && v.use >= 1); }); ranger();
         /* les jeunes : très peu sur cette île (Jouval et coll., 2019), et seulement là où le gazon est court et l'eau propre */
         var viv = 0, cor = 0, S = cote * cote; for (i = 0; i < C.length; i++) if (!C[i].mort) { f = PI * C[i].r * C[i].r * C[i].p; viv += f; if (C[i].e === 'corne') cor += f; } viv /= S; cor /= S;
-        var place = Math.pow(brout, 1.6) * (1 - 0.92 * boue) * (0.45 + 1.8 * Math.min(0.3, viv)), n = 1.55 * place * S / 13, e, z; n = Math.floor(n) + (rd() < n % 1 ? 1 : 0);
+        NOMS.forEach(function (a) { var t = 0, w = 0, m; for (i = 0; i < C.length; i++) if (C[i].e === a && !C[i].mort) { m = C[i].r * C[i].r * C[i].p; w += m; t += m * Math.log(C[i].cran / ESPECES[a].seuil); } if (w) souche[a] = VIE.herite * t / w; });
+        var place = Math.pow(brout, 1.6) * (1 - 0.92 * boue) * (0.45 + 1.8 * Math.min(0.3, viv)), n = VIE.jeunes * place * S / 13, e, z; n = Math.floor(n) + (rd() < n % 1 ? 1 : 0);
         for (k = 0; k < n; k++) { q = rd(); for (e = 0; e < NOMS.length - 1 && q > ESPECES[NOMS[e]].neuf; e++) q -= ESPECES[NOMS[e]].neuf; e = NOMS[e]; x = rd() * cote; z = rd() * cote; if (libre(x, z, 0.03, false)) C.push(neuve(e, x, z, 0.015 + 0.01 * rd())); }
         /* les cornes se plantent aussi par morceaux tombés près de la mère */
-        n = 2.2 * cor * (1 - 0.8 * boue) * S / 13; n = Math.floor(n) + (rd() < n % 1 ? 1 : 0); var meres = n ? C.filter(function (v) { return v.e === 'corne' && !v.mort && v.r > 0.16; }) : []; for (k = 0; k < n && meres.length; k++) { q = meres[Math.floor(rd() * meres.length)]; f = rd() * PI2; e = q.r * (1.1 + 1.5 * rd()); x = mod(q.x + Math.cos(f) * e); z = mod(q.z + Math.sin(f) * e); if (libre(x, z, 0.06, false)) C.push(neuve('corne', x, z, 0.05 + 0.03 * rd())); } ranger();
+        n = VIE.morceaux * cor * (1 - 0.8 * boue) * S / 13; n = Math.floor(n) + (rd() < n % 1 ? 1 : 0); var meres = n ? C.filter(function (v) { return v.e === 'corne' && !v.mort && v.r > 0.16; }) : []; for (k = 0; k < n && meres.length; k++) { q = meres[Math.floor(rd() * meres.length)]; f = rd() * PI2; e = q.r * (1.1 + 1.5 * rd()); x = mod(q.x + Math.cos(f) * e); z = mod(q.z + Math.sin(f) * e); if (libre(x, z, 0.06, false)) C.push(neuve('corne', x, z, 0.05 + 0.03 * rd(), q)); } ranger();
       }
       return api;
     }
@@ -124,7 +131,9 @@
       }); C = C.filter(function (c) { return c.use < 1.5; }); ranger(); return n;
     }
     function etat() { return C; }
-    var api = { cote: cote, dur: dur, pas: pas, coup: coup, mesurer: mesurer, colonies: etat, journal: journal, semaine: function () { return semaine; }, mer: function () { return aujourd; },
+    /* ce que les étés chauds ont trié : le logarithme de la résistance moyenne des colonies en vie, rapportée à celle de 1999 */
+    function resistance() { var t = 0, w = 0; C.forEach(function (c) { if (c.mort) return; var m = c.r * c.r * c.p; w += m; t += m * Math.log(c.cran * (1 + c.dur) / ESPECES[c.e].seuil); }); return w ? t / w : 0; }
+    var api = { cote: cote, dur: dur, pas: pas, coup: coup, mesurer: mesurer, colonies: etat, resistance: resistance, journal: journal, semaine: function () { return semaine; }, mer: function () { return aujourd; },
       regler: function (r) { if (r.brouteurs != null) brout = borne(r.brouteurs, 0, 1); if (r.boue != null) boue = borne(r.boue, 0, 1); if (r.oursins != null) oursins = borne(r.oursins, 0, 1); return api; }, reglages: function () { return { brouteurs: brout, boue: boue, oursins: oursins }; }, planter: function (n) { var m = 0, x, z; for (k = 0; k < n * 8 && m < n; k++) { x = rd() * cote; z = rd() * cote; if (libre(x, z, 0.08, false)) { C.push(neuve(rd() < 0.75 ? 'corne' : 'doigt', x, z, 0.07)); m++; } } ranger(); return m; },
       cliche: function () { var l = new Array(C.length), c; for (i = 0; i < C.length; i++) { c = C[i]; l[i] = { id: c.id, e: c.e, t: c.t, x: c.x, z: c.z, r: c.r, tour: c.tour, teinte: c.teinte, v: c.v, S: c.S, p: c.p, algue: c.algue, use: c.use, mort: !!c.mort }; } return { semaine: semaine, colonies: l, mer: { sst: aujourd.sst, dhw: aujourd.dhw }, mesure: mesurer() }; } };
     peupler(o.couvert == null ? 0.42 : o.couvert); return api;
@@ -148,7 +157,7 @@
   /* ================= 3. dérouler des années =================
      serie : { an : [[sst, dhw] par semaine] } ; coups : [{ an, sem, type, force }] ; garder(an, sem) dit quand garder une image */
   function derouler(C, o) {
-    var images = [], a, s, m, l; for (a = o.de; a <= o.a; a++) { l = typeof o.serie === 'function' ? o.serie(a) : o.serie[a]; if (!l) continue; for (s = 0; s < 52; s++) { if (o.fin && a === o.a && s >= o.fin) break; m = l[Math.min(s, l.length - 1)]; C.pas({ sst: m[0] + (o.plus || 0), dhw: m[1] }); (o.coups || []).forEach(function (c) { if (c.an === a && c.sem === s) C.coup(c.type, c.force); }); if (!o.garder || o.garder(a, s)) { var q = C.cliche(); q.an = a; q.sem = s; images.push(q); } } if (o.suivi) o.suivi((a - o.de + 1) / (o.a - o.de + 1)); } return images;
+    var images = [], a, s, m, l; for (a = o.de; a <= o.a; a++) { l = typeof o.serie === 'function' ? o.serie(a) : o.serie[a]; if (!l) continue; for (s = 0; s < 52; s++) { if (o.fin && a === o.a && s >= o.fin) break; m = l[Math.min(s, l.length - 1)]; C.pas({ sst: m[0] + (o.plus || 0), dhw: m[1], part: lagon(a) }); (o.coups || []).forEach(function (c) { if (c.an === a && c.sem === s) C.coup(c.type, c.force); }); if (!o.garder || o.garder(a, s)) { var q = C.cliche(); q.an = a; q.sem = s; images.push(q); } } if (o.suivi) o.suivi((a - o.de + 1) / (o.a - o.de + 1)); } return images;
   }
   /* la chaleur accumulée sur douze semaines, comme la compte la NOAA : ce qui dépasse d'un degré la moyenne du mois le plus chaud */
   function dhw(sst, mmm) { mmm = mmm == null ? MMM : mmm; return sst.map(function (x, i) { var s = 0, j; for (j = Math.max(0, i - 11); j <= i; j++) if (sst[j] - mmm >= 1) s += sst[j] - mmm; return s; }); }
@@ -162,6 +171,7 @@
   /* les événements de l'île (rapport IFRECOR, 2026 ; GCRMN, 2017). La force de chaque coup est réglée, pas mesurée. */
   var EVENEMENTS = [
     { an: 2002, sem: 3, type: 'houle', force: 0.10, nom: 'Cyclone Dina' }, { an: 2007, sem: 8, type: 'houle', force: 0.07, nom: 'Cyclone Gamède' },
+    { an: 2004, sem: 27, type: 'houle', force: 0.06, nom: 'Forte houle australe' },
     { an: 2012, sem: 5, type: 'boue', force: 0.05, nom: 'Fortes pluies, eau boueuse' }, { an: 2015, sem: 34, type: 'maree', force: 0.82, nom: 'Marées exceptionnellement basses' },
     { an: 2024, sem: 40, type: 'maree', force: 0.12, nom: 'Marées basses' }, { an: 2025, sem: 9, type: 'boue', force: 0.16, nom: 'Cyclone Garance, boue des ravines' }
   ];
@@ -169,10 +179,10 @@
   var RELEVE = { 1999: 42.5, 2000: 36.4, 2001: 47, 2002: 46, 2003: 51.5, 2004: 40.3, 2005: 36, 2006: 42, 2007: 43, 2008: 51, 2009: 40, 2010: 44, 2011: 50.7, 2012: 37.5, 2013: 41, 2014: 46, 2015: 54.4, 2016: 24.5, 2017: 21, 2018: 25.7, 2019: 35, 2020: 33, 2021: 29.6, 2022: 23, 2023: 33.3, 2024: 24.7, 2025: 24.2, 2026: 13 };
 
   var SAVOIR = {
-    sujet: 'le récif vivant', version: VERSION, date: '2026-12-23', moduleNom: 'kwelafe-fx-recif.js',
+    sujet: 'le récif vivant', version: VERSION, date: '2026-12-24', moduleNom: 'kwelafe-fx-recif.js',
     resume: 'Le récif vivant de La Réunion en calcul pur : 8 500 ans de construction en coupe, un carré de platier colonie par colonie avec la vraie chaleur de la mer, le blanchissement, la faim, la mort, le gazon d\'algues, les brouteurs et le retour.',
     regles: [
-      'La chaleur vient des satellites de la NOAA, elle ne s\'invente pas ; ce qui est tiré au sort (« Et après ») se dit à l\'écran.',
+      'La chaleur vient des satellites de la NOAA, ramenée à celle du lagon par la seule sonde publiée (2003 à 2005) : elle ne s\'invente pas ; ce qui est tiré au sort (« Et après ») se dit à l\'écran.',
       'Un corail blanc n\'est pas mort : il a faim. Montrer les trois états, blanc, mort couvert d\'algues, revenu.',
       'Dire quel relevé a réglé le calcul et lequel le contrôle ; montrer l\'écart même quand il est grand.',
       'Ce n\'est pas un outil de prévision. Ne pas annoncer la fin du récif, ne pas promettre son retour.',
@@ -184,15 +194,19 @@
       'Chaleur : NOAA Coral Reef Watch, produit quotidien à 5 km, version 3.1, point 21,075 S et 55,175 E (domaine public).',
       'Blanchissement de 2016 : projet BECOMING, dans GCRMN, océan Indien occidental, 2017 (35 % des colonies du platier, 45 % de la pente, mortalité sous 10 % presque partout).',
       'Blanchissement de 2019 : BECOMING 2019 et bilan national (40 % touchés, 15 % de morts sur les platiers).',
+      'Blanchissement de 2004 et chaleur dans le lagon : Nicet et Turquet, 2004, eaureunion.fr, ETUDE_01196 (sept stations du platier : de 2 à 73 % de colonies blanchies, 37 % en moyenne ; corail vivant de 51 à 40 %).',
+      'Blanchissement de 2005 : Guillaume et Turquet, 2005, eaureunion.fr, ETUDE_01094 (24 % en moyenne ; chaleur de la sonde de Livingstone en 2003, 2004 et 2005).',
+      'Houles australes et marées basses : Hoarau et coll., 2023, archimer.ifremer.fr/doc/00843/95494.',
+      'Vitesse de pousse des cornes de cerf : aucune mesure trouvée à La Réunion ; 4,7 cm par an en Malaisie, jusqu\'à 18,5 cm aux Samoa (Mayer, 1924). Ici 7,4 cm au plus.',
       'Construction : Montaggioni et Faure, 1980, repris par la Réserve marine et le rectorat, 2012 ; Camoin et coll., 1997, doi 10.1007/s003380050080 (0,9 à 7 mm par an).',
       'Oursins et poissons qui rongent : Conand et coll., 1997 ; Peyrot-Clausade et coll., 2000 ; Chazottes et coll., 2002 (La Saline).',
       'Jeunes coraux : Jouval et coll., 2019, doi 10.1371/journal.pone.0214163 (48 à 150 par mètre carré l\'été, moins de 11 l\'hiver, sur des plaques).',
       'Algues dorées : Denis et coll., 2013, doi 10.1371/journal.pone.0072618 (Planch\'Alizés).',
       'Retour après un cyclone : Tourrand et coll., 2013 (Toboggan, La Saline : Acropora de 1,9 % en 1993 à 25,8 % en 2002).'
     ],
-    limites: ['Vitesse de pousse, résistance à la chaleur et durée du jeûne de chaque espèce : repères, réglés pour retrouver les relevés.', 'La force des cyclones, de la boue et des marées basses est réglée, pas mesurée.', 'Le carré est inventé : ce n\'est aucun lieu du lagon.', 'Pas d\'acidification, pas d\'accoutumance des coraux à la chaleur.', 'La pente de basalte sous le récif est un repère : l\'épaisseur en dépend.', 'À faire relire par la Réserve marine ou l\'Université de La Réunion.']
+    limites: ['Vitesse de pousse, résistance à la chaleur et durée du jeûne de chaque espèce : repères, réglés pour retrouver les relevés.', 'La force des cyclones, de la boue et des marées basses est réglée, pas mesurée.', 'Le carré est inventé : ce n\'est aucun lieu du lagon.', 'La chaleur du lagon n\'a été publiée que pour trois étés ; les autres années prennent leur moyenne, 0,61 fois celle du satellite.', 'Les colonies qui guérissent deviennent un peu plus dures à la chaleur et les jeunes tiennent en partie des survivants : c\'est une hypothèse, réglée et pas mesurée.', 'Le blanchissement de 2005 n\'est pas retrouvé : 24 % relevés, presque rien dans le calcul, parce que la sonde du lagon dit l\'été 2005 moins chaud que 2004.', 'Pas d\'acidification.', 'La pente de basalte sous le récif est un repère : l\'épaisseur en dépend.', 'À faire relire par la Réserve marine ou l\'Université de La Réunion.']
   };
-  var API = { version: VERSION, MMM: MMM, ALGUES: ALGUES, especes: function () { return JSON.parse(JSON.stringify(ESPECES)); }, noms: function () { return NOMS.slice(); }, mer: mer, pousse: pousse, chantier: chantier, carre: carre, fond: fond, planter: planter, derouler: derouler, dhw: dhw, ete: ete, polype: polype, evenements: function () { return JSON.parse(JSON.stringify(EVENEMENTS)); }, releve: function () { return Object.assign({}, RELEVE); }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
+  var API = { version: VERSION, MMM: MMM, ALGUES: ALGUES, especes: function () { return JSON.parse(JSON.stringify(ESPECES)); }, noms: function () { return NOMS.slice(); }, mer: mer, pousse: pousse, chantier: chantier, carre: carre, fond: fond, planter: planter, derouler: derouler, dhw: dhw, lagon: lagon, toboggan: function (g) { return { graine: g, couvert: 0.09, brouteurs: 0.8, oursins: 0.9, parts: { corne: 0.16, doigt: 0.05, monti: 0.2, rus: 0.25, massif: 0.24, cerveau: 0.1 } }; }, ete: ete, polype: polype, evenements: function () { return JSON.parse(JSON.stringify(EVENEMENTS)); }, releve: function () { return Object.assign({}, RELEVE); }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_RECIF = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
