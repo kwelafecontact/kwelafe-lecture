@@ -4,12 +4,18 @@ import * as T from 'three';
 const T4=T.Matrix4;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]};
-export async function creerBords({cache=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
+export async function creerBords({cache=null,chaussee=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
   const [DC,DV]=await Promise.all([paquet(base+'clotures.png'),paquet(base+'garees.png')]),CL=[],VO=[];
   {let p=0;for(let k=0;k<DX*DZ;k++){const n=DC.getUint32(p,true);p+=4;CL.push([p,n]);p+=n*10}p=0;for(let k=0;k<DX*DZ;k++){const n=DV.getUint32(p,true);p+=4;VO.push([p,n]);p+=n*6}}
   if(cache){const tasser=(D,T0,pas,garde)=>{const o8=new Uint8Array(D.buffer,D.byteOffset,D.byteLength);T0.forEach((t,k)=>{const[p0,n]=t;let m=0;for(let q=0;q<n;q++){const p=p0+q*pas;if(!garde(p,k))continue;if(m!==q)o8.copyWithin(p0+m*pas,p,p+pas);m++}t[1]=m})};
     tasser(DC,CL,10,(p,k)=>{const ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ;return!cache(ox+(DC.getInt16(p,true)+DC.getInt16(p+4,true))*2.5e-5,oz+(DC.getInt16(p+2,true)+DC.getInt16(p+6,true))*2.5e-5)});
     tasser(DV,VO,6,(p,k)=>!cache(X0+(k%DX+DV.getUint16(p,true)/65535)*LX,Z0+((k/DX|0)+DV.getUint16(p+2,true)/65535)*LZ))}
+  // un mur ou une haie ne traverse pas une rue : on garde seulement les bouts qui sont hors de la chaussée
+  let DM=DC;
+  if(chaussee){const o8=new Uint8Array(DC.buffer,DC.byteOffset,DC.byteLength),R=[];let total=0;CL.forEach((t,k)=>{const[p0,n]=t,ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,d=total;
+      for(let q=0;q<n;q++){const p=p0+q*10,ax=DC.getInt16(p,true),az=DC.getInt16(p+2,true),bx=DC.getInt16(p+4,true),bz=DC.getInt16(p+6,true),L=Math.hypot(bx-ax,bz-az)*5e-5,K=Math.max(1,Math.ceil(L/.0004));let i0=-1,entier=true;const bouts=[];for(let i=0;i<=K;i++){const f=i/K,dehors=!chaussee(ox+(ax+(bx-ax)*f)*5e-5,oz+(az+(bz-az)*f)*5e-5,.25);if(dehors){if(i0<0)i0=i}else entier=false;if(i0>=0&&(!dehors||i===K)){const i1=dehors?i:i-1;if((i1-i0)/K*L>.0006||entier)bouts.push([i0/K,i1/K]);i0=-1}}
+        for(const[f,g]of bouts){const r=o8.slice(p,p+10);if(!entier){const D=new DataView(r.buffer);D.setInt16(0,Math.round(ax+(bx-ax)*f),true);D.setInt16(2,Math.round(az+(bz-az)*f),true);D.setInt16(4,Math.round(ax+(bx-ax)*g),true);D.setInt16(6,Math.round(az+(bz-az)*g),true)}R.push(r);total++}}
+      CL[k]=[d*10,total-d]});const B=new Uint8Array(total*10);R.forEach((r,i)=>B.set(r,i*10));DM=new DataView(B.buffer)}
   const m=air(new T.MeshLambertMaterial({side:T.DoubleSide,alphaToCoverage:true}),'clo',{tete:'attribute vec3 aK;attribute vec3 aV;varying vec3 vK;varying vec3 vV;\n',corps:'vK=aK;vV=aV;'},{tete:'varying vec3 vK;varying vec3 vV;uniform sampler2D uBr;\n',couleur:`
     {float x=vV.x,y=vV.y,st=floor(vV.z+.5),px=max(fwidth(x),fwidth(y));float n=texture2D(uBr,vec2(x,y)*.37).r,g=texture2D(uBr,vec2(x,y)*.09).g,f=texture2D(uBr,vec2(x,y)*1.7).b,det=1.-smoothstep(.04,.22,px);vec3 c=vK;float a=1.;
     if(st<.5){c*=.80+.22*n+.14*(f-.5)*det;c*=mix(1.,mix(.55,1.,smoothstep(.0,.55,y+g*.35)),.75);c*=1.-.22*smoothstep(.55,.9,texture2D(uBr,vec2(x*.8,y*.05)).r)*smoothstep(.2,1.5,y);}
@@ -37,7 +43,7 @@ export async function creerBords({cache=null,sc,base,petit,air,paquet,sol,X0,Z0,
       else if(t<.84){mur(ax,az,bx,bz,.65,.18,t<.70?c:[.1,.1,.1],t<.70?0:1,u0,[.42,.41,.38]);const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),ha=sol(ax,az)+.00065,hb=sol(bx,bz)+.00065,H=.00095,nx=dz/l,nz=-dx/l,q=[pt(ax,ha,az,nx,0,nz,me,u0,0,3),pt(bx,hb,bz,nx,0,nz,me,u0+l*1000,0,3),pt(bx,hb+H,bz,nx,0,nz,me,u0+l*1000,.95,3),pt(ax,ha+H,az,nx,0,nz,me,u0,.95,3)];I.push(q[0],q[1],q[2],q[0],q[2],q[3])}
       else if(t<.91)mur(ax,az,bx,bz,1.75,.05,me,4,u0);
       else mur(ax,az,bx,bz,1.35,.8,c,5,u0)};
-    for(let q=0;q<n;q++){const p=p0+q*10,ax=ox+DC.getInt16(p,true)*5e-5,az=oz+DC.getInt16(p+2,true)*5e-5,bx=ox+DC.getInt16(p+4,true)*5e-5,bz=oz+DC.getInt16(p+6,true)*5e-5,sty=DC.getUint8(p+8),fl=DC.getUint8(p+9),L=Math.hypot(bx-ax,bz-az),u0=(q%64)*6.4;
+    for(let q=0;q<n;q++){const p=p0+q*10,ax=ox+DM.getInt16(p,true)*5e-5,az=oz+DM.getInt16(p+2,true)*5e-5,bx=ox+DM.getInt16(p+4,true)*5e-5,bz=oz+DM.getInt16(p+6,true)*5e-5,sty=DM.getUint8(p+8),fl=DM.getUint8(p+9),L=Math.hypot(bx-ax,bz-az),u0=(q%64)*6.4;
       if(fl&1&&L>.0028){const w=Math.min(.0032,L-.0007),a=(L-w)/2/L,b=1-a,X=f=>ax+(bx-ax)*f,Z=f=>az+(bz-az)*f,c=ENDUIT[sty%8],me=METAL[(sty>>3)%6];if(a*L>.0006){cloture(ax,az,X(a),Z(a),sty,0,u0);cloture(X(b),Z(b),bx,bz,sty,0,u0+4)}
         const e=.00016/L;for(const f of[a,b])mur(X(f-e),Z(f-e),X(f+e),Z(f+e),1.95,.34,c,0,0,[.48,.47,.44]);mur(X(a+e),Z(a+e),X(b-e),Z(b-e),1.65,.05,me,sty&1?6:4,0)}
       else cloture(ax,az,bx,bz,sty,fl,u0)}
@@ -59,7 +65,7 @@ export async function creerBords({cache=null,sc,base,petit,air,paquet,sol,X0,Z0,
     L.forEach(([,o,q],i)=>{const m=new T.Matrix4();o.getMatrixAt(q,m);mP.setMatrixAt(i,m);o.getColorAt(q,kc);mP.setColorAt(i,kc);CH.push([o,q,m]);M.makeScale(0,0,0);M.elements[12]=m.elements[12];M.elements[14]=m.elements[14];o.setMatrixAt(q,M);o.instanceMatrix.needsUpdate=true});mP.count=L.length;mP.visible=L.length>0;mP.instanceMatrix.needsUpdate=true;mP.instanceColor.needsUpdate=true}
   // ---------- obstacles pour le marcheur : murs sur rue (les portails s'ouvrent) et voitures garées
   const GO=new Map();function grille(k){let g=GO.get(k);if(g)return g;g=new Map();const ajoute=(x,z,o)=>{const c=Math.floor(x/.008)+','+Math.floor(z/.008);let q=g.get(c);if(!q)g.set(c,q=[]);if(!q.includes(o))q.push(o)};const i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ;
-    for(let q=0;q<CL[k][1];q++){const p=CL[k][0]+q*10;if(DC.getUint8(p+9))continue;const o=[ox+DC.getInt16(p,true)*5e-5,oz+DC.getInt16(p+2,true)*5e-5,ox+DC.getInt16(p+4,true)*5e-5,oz+DC.getInt16(p+6,true)*5e-5,.00032];for(let f=0;f<=4;f++)for(const[a,b]of[[0,0],[.0005,.0005],[-.0005,-.0005]])ajoute(o[0]+(o[2]-o[0])*f/4+a,o[1]+(o[3]-o[1])*f/4+b,o)}
+    for(let q=0;q<CL[k][1];q++){const p=CL[k][0]+q*10;if(DM.getUint8(p+9))continue;const o=[ox+DM.getInt16(p,true)*5e-5,oz+DM.getInt16(p+2,true)*5e-5,ox+DM.getInt16(p+4,true)*5e-5,oz+DM.getInt16(p+6,true)*5e-5,.00032];for(let f=0;f<=4;f++)for(const[a,b]of[[0,0],[.0005,.0005],[-.0005,-.0005]])ajoute(o[0]+(o[2]-o[0])*f/4+a,o[1]+(o[3]-o[1])*f/4+b,o)}
     for(let q=0;q<VO[k][1];q++){const f=PA&&PA.quoi(k,q);if(PA&&!f)continue;const c=garee(k,q),e=f?Math.max(.0004,(f.l/2-f.w/2)*.001):.0013,s=Math.sin(c.a)*e,t=Math.cos(c.a)*e,o=[c.x-s,c.z-t,c.x+s,c.z+t,f?f.w*.0005+.00022:.00105];for(let f=-1;f<=1;f++)for(const a of[-.0011,.0011])for(const b of[-.0011,.0011])ajoute(c.x+s*f+a,c.z+t*f+b,o)}
     if(GO.size>12)GO.delete(GO.keys().next().value);GO.set(k,g);return g}
   function bute(x,z){const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);if(i<0||j<0||i>=DX||j>=DZ)return false;const q=grille(j*DX+i).get(Math.floor(x/.008)+','+Math.floor(z/.008));if(!q)return false;for(const[a,b,c,d,r]of q){const u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);if(Math.hypot(a+u*t-x,b+v*t-z)<r)return true}return false}
@@ -68,6 +74,6 @@ export async function creerBords({cache=null,sc,base,petit,air,paquet,sol,X0,Z0,
     const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setAttribute('aK',new T.Float32BufferAttribute(K,3));G.setAttribute('aV',new T.Float32BufferAttribute(V,3));G.setIndex(I);G.computeBoundingSphere();const o=new T.Mesh(G,m);o.position.set(ox,0,oz);return o}
   const garees=k=>Array.from({length:VO[k][1]},(_,q)=>garee(k,q));
   function gare(x,z){const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);if(i<0||j<0||i>=DX||j>=DZ)return true;const k=j*DX+i;for(let q=0;q<VO[k][1];q++){const g=garee(k,q);if(Math.hypot(g.x-x,g.z-z)<.0022)return true}return false}
-  const clot=k=>{const[p0,n]=CL[k],ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,R=[];for(let q=0;q<n;q++){const p=p0+q*10,sty=DC.getUint8(p+8),fl=DC.getUint8(p+9);if(fl&2&&sty%100<22)continue;R.push([ox+DC.getInt16(p,true)*5e-5,oz+DC.getInt16(p+2,true)*5e-5,ox+DC.getInt16(p+4,true)*5e-5,oz+DC.getInt16(p+6,true)*5e-5])}return R};
+  const clot=k=>{const[p0,n]=CL[k],ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,R=[];for(let q=0;q<n;q++){const p=p0+q*10,sty=DM.getUint8(p+8),fl=DM.getUint8(p+9);if(fl&2&&sty%100<22)continue;R.push([ox+DM.getInt16(p,true)*5e-5,oz+DM.getInt16(p+2,true)*5e-5,ox+DM.getInt16(p+4,true)*5e-5,oz+DM.getInt16(p+6,true)*5e-5])}return R};
   return{garee,clot,equiper,oublier,garees,gare,murs,autos,autosProches,bute,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
 }

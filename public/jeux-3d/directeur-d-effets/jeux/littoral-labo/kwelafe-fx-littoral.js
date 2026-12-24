@@ -23,6 +23,12 @@
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3), dx = r.x[b] - r.x[a], dz = r.z[b] - r.z[a], L = Math.hypot(dx, dz) || 1; tx[i] = dx / L; tz[i] = dz / L; }
       return { x: r.x, y: Float32Array.from(r.y), z: r.z, voies: r.voies, pont: r.pont, n, s, tx, tz, long: s[n - 1] };
     });
+    /* la chaussée passe devant le relief : les points du sol qui la dépassent dans son couloir descendent sous elle (24 déc. 2026, ils recouvraient des voies aux deux bouts) */
+    { const RAB = J.pas * 1.5; routes.forEach(r => { for (let i = 0; i < r.n; i++) { if (r.pont[i]) continue; const R_ = r.voies[i] * 1.75 + 1.2 + RAB, y = r.y[i] - .45;
+      for (let x = r.x[i] - R_; x <= r.x[i] + R_ + J.pas; x += J.pas) for (let z = r.z[i] - R_; z <= r.z[i] + R_ + J.pas; z += J.pas) {
+        const k = DAL.get(cle(x, z)); if (k == null) continue; const d = J.dalles[k], gi = Math.floor((x - d.x) / J.pas), gj = Math.floor((z - d.z) / J.pas);
+        if (gi < 0 || gj < 0 || gi >= N || gj >= N || Math.hypot(d.x + gi * J.pas - r.x[i], d.z + gj * J.pas - r.z[i]) > R_) continue;
+        const o = k * N * N + gj * N + gi; if (relief[o] > y * 20) relief[o] = Math.floor(y * 20); } } }); }
     const G = new Map(), grille = (x, z) => Math.floor(x / 25) + ',' + Math.floor(z / 25);
     routes.forEach((r, q) => { for (let i = 0; i < r.n; i++) { const k = grille(r.x[i], r.z[i]); if (!G.has(k)) G.set(k, []); G.get(k).push(q, i); } });
     function proche(x, z, q, portee) {
@@ -92,7 +98,9 @@
         diffuseColor.rgb*=.86+.28*lb(vP.xz*1.4)*(1.-smoothstep(150.,600.,length(vP-cameraPosition)))+.14*smoothstep(150.,600.,length(vP-cameraPosition));}`));
     function geoDalle(k, pas) {
       const d = J.dalles[k], m = (N - 1) / pas + 1, P = new Float32Array((m * m + 4 * m) * 3), UV = new Float32Array((m * m + 4 * m) * 2), I = [], col = d.case % 5, lig = Math.floor(d.case / 5);
-      const pose = (n, i, j, bas) => { P[n * 3] = i * pas * J.pas; P[n * 3 + 1] = Z.relief[k * N * N + j * pas * N + i * pas] / 20 - bas; P[n * 3 + 2] = j * pas * J.pas; UV[n * 2] = (col + (.5 + i * pas * 399 / (N - 1)) / 400) / 5; UV[n * 2 + 1] = (lig + (.5 + j * pas * 399 / (N - 1)) / 400) / 5; };
+      /* les finesses lointaines ont des mailles larges : leurs points proches de la route passent aussi dessous */
+      const haut = (i, j) => { const h = Z.relief[k * N * N + j * pas * N + i * pas] / 20; if (pas === 1) return h; const a = Z.proche(d.x + i * pas * J.pas, d.z + j * pas * J.pas, null, 5 + pas * J.pas * 1.2); if (!a) return h; const r = Z.routes[a.q]; return r.pont[a.i] ? h : Math.min(h, r.y[a.i] - .45); };
+      const pose = (n, i, j, bas) => { P[n * 3] = i * pas * J.pas; P[n * 3 + 1] = haut(i, j) - bas; P[n * 3 + 2] = j * pas * J.pas; UV[n * 2] = (col + (.5 + i * pas * 399 / (N - 1)) / 400) / 5; UV[n * 2 + 1] = (lig + (.5 + j * pas * 399 / (N - 1)) / 400) / 5; };
       for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) pose(j * m + i, i, j, 0);
       for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const a = j * m + i; I.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); }
       const nGrille = I.length; let n = m * m; // une jupe cache les raccords entre finesses
@@ -150,10 +158,12 @@
       const r = Z.routes[q];
       for (let s = 0; s + 4 <= r.long; s += 4) {
         const i = Z.point(q, s + 2).i, b = Z.bords(r, i), off = cote > 0 ? b[1] : b[0], A = Z.point(q, cote > 0 ? s + 4 : s, off), B = Z.point(q, cote > 0 ? s : s + 4, off);
-        if (!garde(r, i, A)) continue; const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz);
+        if (!garde(r, i, A) || dansVoie(q, A) || dansVoie(q, B)) continue; const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz);
         mettre(nom, A.x, A.y - .03, A.z, Math.atan2(dx, dz), 1, 1, L / 4, -Math.atan2(B.y - A.y, L), 0);
       }
     }
+    /* aucune barrière au milieu des voies de l'autre sens, là où les deux chaussées se rejoignent */
+    const dansVoie = (q, p) => { const a = autre(q, p.x, p.z); if (!a) return false; const r = Z.routes[a.q]; return a.d < r.voies[a.i] * 1.75 - .35 && Math.abs(r.y[a.i] - p.y) < 1.5; };
     const autre = (q, x, z) => Z.routes.length > 1 ? Z.proche(x, z, 1 - q, 24) : null;
     Z.routes.forEach((r, q) => {
       // côté droit (extérieur) : glissière sur les ponts, et au sol là où le terrain tombe vers la mer

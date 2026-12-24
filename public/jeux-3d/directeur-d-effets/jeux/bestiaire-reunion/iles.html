@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bestiaire : les autres îles</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--nuit:#12302f;--foret:#1f4a3f;--papier:#f7f3e6;--sable:#e8dfc6;--encre:#1e2b28;--doux:#5b6b62;--or:#d99a24;--ligne:#d6ccaf}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--nuit);color:var(--encre);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,input,a{font:inherit}
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 392px}
+#vue{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none}
+#vue canvas{display:block;width:100%;height:100%;cursor:grab}
+#titre{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));right:20px;pointer-events:none;color:#fff;text-shadow:0 1px 10px #000c}
+#titre b{display:block;font-size:30px;line-height:1.1}#titre span{font-size:14px;font-style:italic}
+#attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e9f0e6;background:var(--nuit)}#attente[hidden]{display:none}
+aside{background:var(--papier);overflow:auto;padding:16px 18px calc(22px + env(safe-area-inset-bottom));min-height:0;overscroll-behavior:contain}
+h2{font-size:15px;margin:18px 0 8px;color:var(--foret)}
+.rang{display:flex;flex-wrap:wrap;gap:8px}
+.c{display:inline-flex;align-items:center;border:1px solid var(--ligne);background:#fff;color:var(--encre);border-radius:9px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px;text-decoration:none}
+.c.on{background:var(--foret);border-color:var(--foret);color:#fff}
+p{margin:6px 0;font-size:14px;line-height:1.45}.petit{font-size:12.5px;color:var(--doux)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td{padding:7px 0;vertical-align:top;border-bottom:1px solid var(--ligne)}td:first-child{width:36%;color:var(--doux);padding-right:8px}td small{display:block;color:var(--doux);font-size:12px}
+.p{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;margin-left:4px;background:#dcebd6;color:#22502a}.p.repere{background:#fbe5bd;color:#6b4300}
+input[type=search]{width:100%;min-height:44px;border:1px solid var(--ligne);border-radius:9px;padding:8px 12px;font-size:16px}
+.poisson{display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:center;border-bottom:1px solid var(--ligne);padding:8px 0;font-size:13px}
+.vig{width:112px;height:72px;background:url(iles/poissons-mayotte.webp) 0 0/1500% auto no-repeat #dfe9ea;border-radius:8px}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}#titre b{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div id="vue"><div id="attente">Les animaux arrivent…</div><div id="titre"><b id="n1"></b><span id="n2"></span></div></div>
+ <aside>
+  <div class="rang"><a class="c" href="index.html">← La Réunion</a></div>
+  <h2>L'île</h2><div class="rang" id="iles"></div>
+  <p class="petit" id="note"></p>
+  <h2>L'animal</h2><div class="rang" id="especes"></div>
+  <div id="fiche"><h2>Ce qu'il fait</h2><div class="rang" id="gestes"></div><h2>Ce qu'on sait</h2><p id="texte"></p><table id="mesures"></table><p class="petit" id="modele"></p></div>
+  <div id="poissons" hidden><h2>Les poissons du lagon de Mayotte</h2><input type="search" id="cherche" placeholder="Chercher un poisson" aria-label="Chercher un poisson"><div id="liste"></div></div>
+ </aside>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="iles/poissons-mayotte.js"></script>
+<script src="fiches-iles.js"></script>
+<script type="module" src="iles.js"></script>
+</body>
+</html>

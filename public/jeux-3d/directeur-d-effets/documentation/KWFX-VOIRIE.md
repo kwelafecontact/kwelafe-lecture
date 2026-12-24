@@ -256,3 +256,6 @@ Ce qui n'est pas tenu ou pas fait : rien sous la roche n'est contrôlable au las
 À savoir : sur les images 360° de cette série, l'avant de la voiture est à 90° du centre de l'image (`view:azimuth` est le cap du centre).
 
 Tests : `tests/kwfx-voirie-tunnel.test.cjs`, `tests/voirie-tunnel-browser.cjs`.
+
+## Balade à pied (24 décembre 2026)
+`jeux/voirie-labo/balade.js` : « Se balader » dans les cinq zones (Route du Littoral comprise), collisions sur les triangles dessinés, « Noter un défaut ici ». Corrigés : lointain du tunnel sur la route à l’est (v1.10), relief et muret sur des voies du Littoral, bloc pris par le laser sur le boulevard du Barachois, sol de fond à la même hauteur que la chaussée (v1.11). Reste : talus du Littoral aux photos étirées (rayures) près des deux bouts. Non testé sur iPhone/iPad.
