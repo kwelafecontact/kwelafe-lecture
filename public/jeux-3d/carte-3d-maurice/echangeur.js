@@ -33,7 +33,7 @@ export function creerEchangeur({sc,sol,air}){
   const v=(x,y,z,c)=>{col.set(c);P.push(x-cx,y,z-cz);C.push(col.r,col.g,col.b);return n++};
   const quad=(a,b,c,d,co)=>{const k=[a,b,c,d].map(p=>v(p[0],p[1],p[2],co));I.push(k[0],k[1],k[2],k[0],k[2],k[3])};
   const pt=(s,q,h)=>{const[x,z]=point(s,q);return[x,sol(x,z)+h/1000,z]};
-  const herbe=(a,b)=>{const u=hash(a,b);return u<.33?'#647f39':u<.66?'#68833b':'#6d873f'};
+  const herbe=(a,b)=>{const u=hash(a,b);return u<.33?'#4f652c':u<.66?'#53692e':'#586e31'};
   for(let s=-BOUT;s<BOUT-.01;s+=2){const s1=Math.min(BOUT,s+2),h=hauteurS(s),h1=hauteurS(s1);if(h<.01&&h1<.01)continue;
     // le dessus, sous les deux chaussées : terre-plein et accotements
     for(const[a,b,co]of[[-DEMI,-10.6,'#8f8d86'],[-10.6,-3,'#55565a'],[-3,3,'#78866a'],[3,10.6,'#55565a'],[10.6,DEMI,'#8f8d86']])quad(pt(s,a,h),pt(s,b,h),pt(s1,b,h1),pt(s1,a,h1),co);

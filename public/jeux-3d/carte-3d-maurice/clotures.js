@@ -18,7 +18,7 @@ export function planMurs(d,{chaque,pave,toitEn,batEn,sol,MO,TR,vieux,interdit}){
   const AR=new Map(),ck=(x,z)=>Math.floor((x-d.x)*100+500)*2000+Math.floor((z-d.z)*100+500);for(const e of d.voisins||[d])if(e.arbL)for(const a of e.arbL){if(a.x<d.x-.03||a.z<d.z-.03||a.x>d.x+.53||a.z>d.z+.53)continue;const c=ck(a.x,a.z),L=AR.get(c);if(L)L.push(a);else AR.set(c,[a])}
   const tronc=(ax,az,bx,bz)=>{const mx=(ax+bx)/2,mz=(az+bz)/2;for(const u of[-.0011,.0011])for(const v of[-.0011,.0011])for(const a of AR.get(ck(mx+u,mz+v))||[]){const dx=bx-ax,dz=bz-az,t=clamp(((a.x-ax)*dx+(a.z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(ax+dx*t-a.x,az+dz*t-a.z)<.00045)return true}return false};
   const pan=(ax,az,bx,bz,g,s)=>{if(!tronc(ax,az,bx,bz))S.push([ax,az,bx,bz,g.h,g.k,...g.c,s])};
-  for(const r of d.ru){if(r.t!==0||r.im<3||r.im>6||r.L<.014||interdit&&interdit(r))continue;const o=r.w/2+(pave(r)?TR/1000+.0004:.0009),n=Math.floor((r.L-.008)/pas);
+  for(const r of d.ru){if(r.t!==0||r.im<3||r.im>6||r.L<.014||r.haut||interdit&&interdit(r))continue;const o=r.w/2+(pave(r)?TR/1000+.0004:.0009),n=Math.floor((r.L-.008)/pas);
     for(const c of[-1,1]){const A=[];let i=1;
       for(let q=0;q<=n;q++){const s=.004+q*pas;while(i<r.S.length-1&&r.S[i]<s)i++;const f=clamp((s-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),0,1),dx=r.X[i]-r.X[i-1],dz=r.Z[i]-r.Z[i-1],l=Math.hypot(dx,dz)||1,nx=-dz/l*c,nz=dx/l*c,x=r.X[i-1]+dx*f+nx*o,z=r.Z[i-1]+dz*f+nz*o,p={x,z,nx,nz,b:null,ok:libre(x,z,r)};A.push(p);
         if(p.ok)for(let g=.0008;g<.0135;g+=.0012){const X=x+nx*g,Z=z+nz*g,b=batEn(X,Z);if(b){if(g>.0018&&!b.k&&(b.us===0||b.us===5||b.us===6)&&Math.abs(b.S)>34){p.b=b;p.g=g}else p.ok=b.k?false:p.ok;break}if(voie(X,Z,r,0))break}}
