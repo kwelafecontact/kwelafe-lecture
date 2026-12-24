@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Récif : le récif vivant</title>
+<style>
+  :root { color-scheme: dark; --fond: #061620; --carte: #0b1f2b; --trait: #21414f; --texte: #eef6fa; --doux: #a9c0cd; --feu: #2fa6a6; --braise: #9fe3dc; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0b120c; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 14px; font-size: 14.5px; border-radius: 999px; background: rgba(6, 16, 24, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
+  #bandeau.vu { opacity: 1; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0f5560; border-color: var(--feu); }
+  button:active { transform: translateY(1px); }
+  .reg { display: grid; grid-template-columns: 66px minmax(0, 1fr) 82px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  label.coche { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; min-height: 44px; } label.coche input { width: 20px; height: 20px; accent-color: var(--feu); }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13.5px; white-space: pre-line; color: var(--doux); }
+  #repere { font-size: 12.5px; color: #8aa3b1; margin: 6px 0 10px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } .onglets a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; border: 1px solid var(--trait); border-radius: 11px; background: #172a38; color: var(--texte); text-decoration: none; padding: 6px 8px; } .onglets a[aria-current] { background: #0f5560; border-color: var(--feu); } [hidden] { display: none !important; }
+  #courbe { width: 100%; height: 132px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 10px 0 4px; }
+  #etape { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 14px; } #etape b { display: block; font-size: 15.5px; margin-bottom: 3px; }
+  .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  #noms span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: rgba(6,16,24,.72); border: 1px solid rgba(255,255,255,.18); font-size: 12.5px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  #lieu { position: absolute; left: 14px; top: 12px; z-index: 5; padding: 8px 13px; border-radius: 12px; background: rgba(6,16,24,.80); border: 1px solid var(--trait); pointer-events: none; max-width: calc(100% - 28px); } #lieu b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; } #lieu span { color: var(--doux); font-size: 13px; }
+  .frise { margin: 4px 0 10px; } .frise input { width: 100%; } .frise .bornes { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--doux); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--trait); } th:first-child, td:first-child { text-align: left; } th { color: var(--doux); font-weight: 500; }
+  #legende { display: grid; gap: 5px; margin: 8px 0 12px; font-size: 13.5px; } #legende i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; } h2 { font-size: 15.5px; margin: 16px 0 6px; } details { margin: 10px 0; font-size: 13.5px; color: var(--doux); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } #graphe { width: 100%; height: 140px; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  small { font-size: 12.5px; }
+  .carte { margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--feu); font-size: 14px; } .carte b { display: block; font-size: 15.5px; } .carte i { color: var(--doux); display: block; margin-bottom: 4px; }
+  td.oui { color: #b9dc7c; } td.non { color: #f0b27a; }
+  #voile { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 14, 10, .55); z-index: 6; font-weight: 600; pointer-events: none; transition: opacity .4s; opacity: 0; } #voile.vu { opacity: 1; } .fixe #voile { transition: none; }
+  #marche { position: absolute; right: 14px; bottom: 58px; z-index: 5; display: grid; gap: 10px; } #marche button { min-width: 92px; background: rgba(6,16,24,.80); }
+  #profil { width: 100%; height: auto; aspect-ratio: 304 / 230; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  .trois { grid-template-columns: 1fr; }
+  @media (max-width: 760px), (orientation: portrait) { #marche { bottom: 14px; } #aide { left: 14px; transform: none; max-width: calc(100% - 134px); border-radius: 14px; text-align: left; } }
+  #ans { display: flex; gap: 8px; align-items: center; } #ans button { min-width: 96px; } #ans input { flex: 1; min-width: 0; }
+  #carte { width: 100%; aspect-ratio: 1; display: block; border-radius: 11px; background: #14210f; border: 1px solid var(--trait); margin: 8px 0; }
+  .cles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--doux); margin-bottom: 8px; } .cles i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+  .chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; } .chiffres div { padding: 9px 11px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 13px; color: var(--doux); } .chiffres b { display: block; font-size: 20px; color: var(--texte); font-variant-numeric: tabular-nums; }
+  #courbes { width: 100%; height: auto; aspect-ratio: 304 / 170; display: block; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); margin: 8px 0; }
+  .choix { display: grid; gap: 8px; margin-bottom: 12px; } .choix button { text-align: left; padding: 9px 12px; } .choix small { display: block; color: var(--doux); }
+  .intro, #panneau td, #panneau small, #panneau details p, .carte, .carte small, #code { font-size: 14px !important; line-height: 1.42; } #panneau td small, .carte small, #porteurs small { font-size: 14px !important; }
+  #recit { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(620px, calc(100% - 28px)); padding: 11px 16px; border-radius: 14px; background: rgba(6,16,24,.84); border: 1px solid var(--trait); font-size: 15.5px; text-align: center; z-index: 5; pointer-events: none; }
+  #deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; }
+  #graphe { height: auto; aspect-ratio: 304 / 176; } #mappe { width: 100%; height: auto; aspect-ratio: 304 / 236; display: block; border-radius: 11px; border: 1px solid var(--trait); margin: 8px 0; background: #0c3a56; }
+  #porteurs { display: grid; gap: 6px; margin: 8px 0 12px; font-size: 14px; } #porteurs div { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px 11px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); } #porteurs .oui { border-color: #7fae48; } #porteurs .perdu { color: var(--doux); } #porteurs .non { opacity: .55; } #porteurs small { color: var(--doux); }
+  @media (max-width: 760px), (orientation: portrait) { #recit { bottom: 10px; font-size: 14px; padding: 8px 12px; } #lieu b { font-size: 16px; } }
+  #cadran { width: 100%; height: auto; aspect-ratio: 304 / 190; display: block; border-radius: 11px; background: #071922; border: 1px solid var(--trait); margin: 8px 0; }
+  #temps { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; align-items: center; margin: 4px 0; }
+  #fiche[hidden] { display: none; } #fiche button { margin-top: 8px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="lieu"><b id="lieuN">…</b><span id="lieuT"></span></div><div id="voile" class="vu">Le récif s'installe…</div><div id="recit" aria-live="polite">Glisse le doigt pour tourner.</div></div>
+  <div id="panneau">
+    <h1>Le récif vivant</h1>
+    <p class="intro">Un récif est bâti par de toutes petites bêtes. Regarde-les construire, blanchir quand l'eau chauffe trop, puis revenir, ou pas.</p>
+    <div class="grille" id="scenes"></div>
+    <div id="fiche" class="carte" aria-live="polite" hidden></div>
+    <div id="temps"><button type="button" id="bJouer" aria-pressed="false">Avancer</button><input id="frise" type="range" min="0" max="1000" step="1" value="0" aria-label="Le temps"></div>
+    <div id="rS"><div class="reg"><label for="algues">Algues</label><input id="algues" type="range" min="0" max="100" step="1" value="100"><output id="vAlgues"></output></div></div>
+    <div class="duo" id="etats"></div>
+    <div id="choix">
+      <div class="reg"><label for="brout">Brouteurs</label><input id="brout" type="range" min="0" max="100" step="5" value="50"><output id="vBrout"></output></div>
+      <div class="reg"><label for="boue">Boue</label><input id="boue" type="range" min="0" max="100" step="5" value="10"><output id="vBoue"></output></div>
+      <div class="reg"><label for="tous">Étés chauds</label><input id="tous" type="range" min="2" max="16" step="1" value="6"><output id="vTous"></output></div>
+      <button type="button" id="bRefaire" style="width:100%;margin-bottom:10px">Refaire les trente ans</button>
+    </div>
+    <div class="grille" id="vues"></div>
+    <div class="chiffres"><div><b id="n1"></b><span id="t1"></span></div><div><b id="n2"></b><span id="t2"></span></div><div><b id="n3"></b><span id="t3"></span></div><div><b id="n4"></b><span id="t4"></span></div></div>
+    <h2 id="titreG"></h2>
+    <canvas id="cadran" width="912" height="570" role="img" aria-label="Courbe de la scène"></canvas>
+    <p class="intro" id="sousG"></p>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <h2>Le calcul et les relevés</h2>
+    <p class="intro">Les lignes « réglage » ont servi à régler le calcul. Les lignes « contrôle » ont été regardées après.</p>
+    <table><thead><tr><th>Mesure</th><th>terrain</th><th>calcul</th></tr></thead><tbody id="tab"></tbody></table>
+    <details><summary>D'où ça vient, et ce qui n'est pas sûr</summary>
+      <p><b>Mesuré à La Réunion.</b> Le corail vivant sur les platiers de 1999 à 2026, le blanchissement et les morts de 2025, la boue de Garance, les marées trop basses (rapport IFRECOR, 2026). Les jeunes coraux, les algues dorées, les oursins qui rongent (Université de La Réunion).</p>
+      <p><b>La chaleur.</b> Elle vient des satellites de la NOAA, une valeur par semaine, au large de Saint-Gilles.</p>
+      <p><b>Repères.</b> La vitesse de pousse, la résistance à la chaleur et le temps que tient chaque corail sans manger ont été réglés pour retrouver les relevés. La force des cyclones, de la boue et des marées basses aussi. La pente de basalte sous le récif n'est pas connue ici.</p>
+      <p><b>Inventé.</b> Ce carré de 16 mètres n'est aucun lieu du lagon. Dans « Et après ? », les étés chauds tombent à intervalle régulier : dans la vraie vie, non. Ce n'est pas une prévision.</p>
+      <p><b>À l'image.</b> Les algues dorées sont dessinées sept fois trop grosses. Dans la coupe du chantier, la hauteur est étirée huit fois et les coraux sont beaucoup trop grands. Les couleurs sont des repères.</p>
+      <p>À faire relire par la Réserve marine ou l'Université de La Réunion.</p></details>
+    <p class="intro">On ne marche pas sur le corail et on n'y touche pas : une branche cassée en une seconde a mis des années à pousser. Dans la réserve, on ne ramasse rien, même un morceau mort.</p>
+    <button type="button" id="bCopier" style="width:100%">Copier le code</button>
+    <pre id="code"></pre>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-recif.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-eau-vive.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-lagon.js"></script>
+<script src="../lagon-labo/poissons.js"></script>
+<script src="mer.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>
