@@ -6,6 +6,7 @@
 import * as BAP from './batiments-photo.js';
 import * as BP from './betes-photo.js';
 import * as HAB from './habitants-photo.js';
+import * as MAINS from './mains-photo.js';
 import * as ARP from './arbres-photo.js';
 import { VILLAGEOIS } from './donnees.js';
 import { KAZ_STYLES, kazGeom } from './dessin.js';
@@ -640,6 +641,7 @@ export function creerVie(A) {
   // ------------------------------------------------------------- dessin
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   const dessinerBrouette = (c, x, y, dir, ph, charge, coupe, t) => {
+    if (MAINS.actif) { c.save(); c.translate(x - dir * 14, y - 4); c.scale(dir, 1); const ok = MAINS.brouette(c, ph, charge, coupe, t); c.restore(); if (ok) return; }
     c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 6, 30, 7, 0, 0, 7); c.fill(); c.scale(dir, 1);
     const pas = Math.sin(ph) * 3;
     if (!HAB.personne((c.translate(-8, 4), c), 'coupeur', coupe ? 9 : Math.floor(((ph / 6.283 % 1) + 1) % 1 * 8))) { c.translate(8, -4);
@@ -816,6 +818,12 @@ export function creerVie(A) {
   // outils de travail : chaque métier a le sien (pioche pour planter, sabre pour la canne, hache pour le bois...)
   const OUTIL = { jardin: 'arrosoir', gep: 'torche', peche: 'ligne', canne: 'sabre', bois: 'hache', cafe: 'panier', girofle: 'perche', geranium: 'serpette', soins: 'seau', marche: 'balance', courses: 'cabas', recons: 'marteau', cuisine: 'louche', aide: 'beche', charrette: 'aiguillon' };
   V.outilDe = p => { const v = p.vie; if (!v || p.dedans || p.dort) return null; let o = OUTIL[v.k]; if (!o) return null; if ((v.k === 'cafe' || v.k === 'girofle' || v.k === 'geranium') && v.t < v.d * 0.4) o = 'pioche'; return o; };   // on bêche d'abord, on cueille ensuite
+  // ce que tient un villageois photographié : dessiné dans la main, derrière le corps si la main est cachée. (0, 0) : ses pieds.
+  V.tenu = (c, p, t, k, devant) => {
+    const m = MAINS.main(k.id, k.image, k.dir); if (!m || m.devant !== devant) return; const o = V.outilDe(p);
+    if (o) MAINS.outil(c, o, m, k.dir, k.trav || p.vie.k === 'cuisine', t, p.id);
+    if (p.para && !p.dedans && !p.dort) MAINS.parapluie(c, p.id % 4, o ? -k.dir * 6 : m.x, m.y - 6, k.dir, t);      // une main prise par l'outil : le parapluie passe contre l'autre épaule
+  };
   V.outil = (c, p, t) => {
     const o = V.outilDe(p); if (!o) return; const v = p.vie, trav = p.agit && v.k !== 'cuisine' || v.k === 'cuisine';
     const sw = trav ? Math.sin(t * 8 + p.id) : 0, d = p.dir || 1, x = p.x + d * 13, y = p.y - 30;
