@@ -8,6 +8,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {creerFlore} from './flore.js';
 import {creerCirculation} from './circulation.js';
 import {creerMonuments} from './monuments.js';
+import {creerMangrove,semer} from './mangrove.js';
 const CM5=5e-5,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 async function paquet(url){ // données rangées dans un PNG sans perte
@@ -161,14 +162,20 @@ export async function creerVille({ren,sc,UC,sol:sol0,petit,tablette,base='ville/
   // ---------- les arbres : un par maille de 10 m où la canopée relevée dépasse 3 m
   const FL=await creerFlore({sc,petit,tablette,air,paquet,U,sol,aniso});
   const E=FL.E,tire=(L,r)=>{let s=0;for(const q of L)s+=q[1];r*=s;for(const q of L){r-=q[1];if(r<=0)return q[0]}return L[0][0]};
-  const ESP={cote:[['cocotier',5],['badamier',3],['manguier',1],['vacoa',.6],['filao',.4]],basse:[['bananier',3],['manguier',2],['frangipanier-blanc',.8],['frangipanier-rose',.5],['bougainvillier',.6],['letchi',1]],kour:[['manguier',4],['cocotier',2.4],['badamier',1.2],['letchi',1],['flamboyant',.08]],haute:[['manguier',4],['cocotier',3],['badamier',2],['flamboyant',.1]],foret:[['manguier',4],['badamier',2.6],['letchi',2],['cocotier',.3]],bois:[['manguier',4],['cocotier',1.6],['badamier',1.4],['letchi',1.6]],eau:[['badamier',1],['letchi',3]]},BAN=E('bananier');
+  const ESP={cote:[['cocotier',5],['badamier',3],['manguier',1],['vacoa',.6],['filao',.4]],basse:[['bananier',3],['manguier',2],['frangipanier-blanc',.8],['frangipanier-rose',.5],['bougainvillier',.6],['letchi',1]],kour:[['manguier',4],['cocotier',2.4],['badamier',1.2],['letchi',1],['flamboyant',.08]],haute:[['manguier',4],['cocotier',3],['badamier',2],['flamboyant',.1]],foret:[['manguier',4],['badamier',2.6],['letchi',2],['cocotier',.3]],bois:[['manguier',4],['cocotier',1.6],['badamier',1.4],['letchi',1.6]]},BAN=E('bananier');
   // occupation du sol (BD TOPO) : 1 forêt, 2 bois, 3 bananeraie, 4 lande, 5 verger, 6 mangrove, 7 quartier bâti
   function arbres(d){if(d.arbL)return d.arbL;const c=d.car;if(!c)return d.arbL=[];const D=c.D,a0=(d.q%10)*50,b0=(d.q/10|0)*50,L=[],ville=d.bat.length>60;
     for(let b=0;b<50;b++)for(let a=0;a<50;a++){const o=(b0+b)*500+a0+a,h=D.getUint8(c.arb+o),lu=D.getUint8(c.arb+500000+o),r=hash(o,c.i*31+c.j),r2=hash(o+.5,c.j*13+c.i);
       if(!h){if(lu!==3&&(lu!==5||r2>.3)||r>.72)continue;const x=c.x+(a0+a+.15+.7*r2)*.01,z=c.z+(b0+b+.15+.7*hash(o,7))*.01;if(sol(x,z)<.001||toitEn(x,z)>0||surRue(d,x,z))continue;const k=.8+.5*r;L.push({x,z,e:BAN,ky:k,kx:k,t:.86+.3*r2});continue}
-      const pl=D.getUint8(c.arb+250000+o),x=c.x+(a0+a)*.01+((pl>>4)+.5)*.001,z=c.z+(b0+b)*.01+((pl&15)+.5)*.001,alt=sol(x,z);if(alt<.0003)continue;
-      const T_=lu===6?ESP.eau:alt<.006?ESP.cote:lu===7||ville?(h<5?ESP.basse:h<9?ESP.kour:ESP.haute):lu===1?ESP.foret:ESP.bois,e=E(tire(T_,r)),p=FL.PL[e],ky=clamp(h/p.h,.45,h>11?2.6:1.9),kx=FL.palm(e)?Math.min(ky,1.4):clamp(ky*(.80+.35*r2),.5,2.1);L.push({x,z,e,ky,kx,t:(lu===6?.60:.68)+.26*r2})}
+      if(lu===6)continue;const pl=D.getUint8(c.arb+250000+o),   // la mangrove a ses propres arbres : mangrove.js
+      x=c.x+(a0+a)*.01+((pl>>4)+.5)*.001,z=c.z+(b0+b)*.01+((pl&15)+.5)*.001,alt=sol(x,z);if(alt<.0003)continue;
+      const T_=alt<.006?ESP.cote:lu===7||ville?(h<5?ESP.basse:h<9?ESP.kour:ESP.haute):lu===1?ESP.foret:ESP.bois,e=E(tire(T_,r)),p=FL.PL[e],ky=clamp(h/p.h,.45,h>11?2.6:1.9),kx=FL.palm(e)?Math.min(ky,1.4):clamp(ky*(.80+.35*r2),.5,2.1);L.push({x,z,e,ky,kx,t:.68+.26*r2})}
     return d.arbL=L}
+  // la mangrove : de vrais palétuviers sur les mailles relevées
+  const MG=await creerMangrove({T,sc,ren,gl:new GLTFLoader(),air,U,sol,petit});
+  const luEn=(x,z)=>{const d=dalleEn(x,z),c=d&&d.car;if(!c)return 0;const a=Math.floor((x-c.x)/.01),b=Math.floor((z-c.z)/.01);return a<0||b<0||a>499||b>499?0:c.D.getUint8(c.arb+500000+b*500+a)};
+  function mangrove(d){const c=d.car,a0=(d.q%10)*50,b0=(d.q/10|0)*50;let la=false;for(let b=0;b<50&&!la;b++)for(let a=0;a<50;a++)if(c.D.getUint8(c.arb+500000+(b0+b)*500+a0+a)===6){la=true;break}
+    return la?MG.lot(semer({x0:d.x,z0:d.z,cle:d.k,lu:luEn,alt:sol,haut:(a,b)=>c.D.getUint8(c.arb+(b0+b)*500+a0+a),libre:(x,z)=>!(toitEn(x,z)>0)&&!surRue(d,x,z)&&!MO.emprise(x,z)}),d.x,d.z):null}
   // plantes de cour (imaginées)
   const COUR=[['bananier',5],['bougainvillier',1.6],['bougainvillier-orange',.8],['frangipanier-rose',.8],['frangipanier-blanc',1],['cocotier',.5],['manguier',.8],['oiseau-de-paradis',.6],['choca-vert',.5]];
   const surRue=(d,x,z)=>d.ru.some(r=>r.t<7&&pres(r,x,z,r.w/2+.0009));
@@ -246,15 +253,16 @@ export async function creerVille({ren,sc,UC,sol:sol0,petit,tablette,base='ville/
         if(D<RL&&d.lam===undefined)essai(D+.3,()=>{d.lam=lampes(d);if(d.lam)sc.add(d.lam)});else if(D>RL+.3&&d.lam!==undefined){if(d.lam){sc.remove(d.lam);d.lam.children.forEach(m=>m.dispose&&m.dispose())}d.lam=undefined}
         if(D<RR&&!d.circ){d.circ=true;CI.ajouter(d.ru)}}
       if(D<RA&&!d.ma&&visibles.arb)essai(D+.12,()=>{d.ma=FL.lot(arbres(d),d.x,d.z,.5)||1});else if(d.ma&&(D>RA+.3||!visibles.arb)){FL.ranger(d.ma);d.ma=null;if(D>RA+1)d.arbL=null}if(d.ma&&d.ma!==1)d.ma.castShadow=D<.26;
+      if(D<RA&&!d.mg&&visibles.arb)essai(D+.14,()=>{d.mg=mangrove(d)||1});else if(d.mg&&(D>RA+.3||!visibles.arb)){MG.ranger(d.mg);d.mg=null}
       if(d.bat.length&&visibles.arb&&D<RJ&&!d.mj)essai(D+.10,()=>{d.mj=FL.lot(jardins(d),d.x,d.z,.5)||1});else if(d.mj&&(D>RJ+.2||!visibles.arb)){FL.ranger(d.mj);d.mj=null}if(d.mj&&d.mj!==1)d.mj.castShadow=D<.1;
       if(d.lam)d.lam.userData.nuit.forEach(m=>m.visible=U.uNuit.value>.05);
-      if(D>R+.6&&!d.mb&&!d.mr&&!d.ma&&!d.mj)VIFS.delete(d)}
+      if(D>R+.6&&!d.mb&&!d.mr&&!d.ma&&!d.mj&&!d.mg)VIFS.delete(d)}
     if(best){best();return true}return reste}
   let ph=1e9;
   function maj(dt,t,x,z,h,pieton){U.uT.value=t;U.uJ.value.set(x,sol(x,z)+h,z);lumiere(x,z,h);const v=h<.4&&visibles.bat;CI.montrer(v);MO.montrer(x,z,h,actif&&visibles.bat,t,pieton);if(v)CI.circuler(dt,x,z,pieton);
-    if(h<.5&&visibles.arb){const L=[];for(const d of VIFS)if(d.ma&&boite2(d.x,d.z,.5,x,z)<.05){if(d.arbL)L.push(d.arbL);if(d.jarL)L.push(d.jarL)}FL.proches(x,z,h,L,L.length)}else FL.proches(x,z,9,[],0)}
+    if(h<.5&&visibles.arb){const L=[];for(const d of VIFS)if(d.ma&&boite2(d.x,d.z,.5,x,z)<.05){if(d.arbL)L.push(d.arbL);if(d.jarL)L.push(d.jarL)}FL.proches(x,z,h,L,L.length)}else FL.proches(x,z,9,[],0);MG.proches(x,z,visibles.arb?h:9)}
   function rue(x,z,max=.03){const d0=dalleEn(x,z);if(!d0)return'';let m=max,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const d=DAL.get(cle(d0.gi+a,d0.gj+b));if(!d)continue;for(const r of d.ru){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),q=Math.hypot(ax+dx*t-x,az+dz*t-z);if(q<m){m=q;n=r.nom}}}}return n?V.noms[n]:''}
   function placeLibre(x,z){let m=1e9,o=null;for(const d of VIFS)for(const r of d.ru){if(r.t>=5||r.im>5||r.im<2||r.L<.02)continue;for(let k=1;k<r.X.length;k++){const X=(r.X[k]+r.X[k-1])/2,Z=(r.Z[k]+r.Z[k-1])/2,q=Math.hypot(X-x,Z-z);if(q<m&&toitEn(X,Z)<0){m=q;o={x:X,z:Z,cap:Math.atan2(r.X[k]-r.X[k-1],r.Z[k]-r.Z[k-1]),w:r.w}}}}return o}
-  return{V,U,sol,MO,solPied:MO.palier,FAIT:tSolF,photos:PHO,toitEn,rue,autour,maj,placeLibre,visibles,rayon:RQ,actif:()=>actif,voitures:CI.AUT,
-    etat:()=>({carres:lus,bat:[...VIFS].filter(d=>d.mb).length,rues:[...VIFS].filter(d=>d.mr).length,arbres:[...VIFS].reduce((a,d)=>a+(d.ma&&d.ma!==1?d.ma.geometry.instanceCount:0),0),loin:[...CARRES.values()].reduce((a,c)=>a+(c.loin&&c.loin.visible?c.nb:0),0),flore:FL.etat(),autos:CI.AUT.filter(a=>a.r).length})};
+  return{V,U,sol,MO,solPied:MO.palier,bute:MG.bute,mangrove:MG,FAIT:tSolF,photos:PHO,toitEn,rue,autour,maj,placeLibre,visibles,rayon:RQ,actif:()=>actif,voitures:CI.AUT,
+    etat:()=>({carres:lus,bat:[...VIFS].filter(d=>d.mb).length,rues:[...VIFS].filter(d=>d.mr).length,arbres:[...VIFS].reduce((a,d)=>a+(d.ma&&d.ma!==1?d.ma.geometry.instanceCount:0),0),loin:[...CARRES.values()].reduce((a,c)=>a+(c.loin&&c.loin.visible?c.nb:0),0),flore:FL.etat(),mangrove:MG.etat(),autos:CI.AUT.filter(a=>a.r).length})};
 }
