@@ -1,6 +1,6 @@
 # Bestiaire de La Réunion : les animaux (22 décembre 2026)
 
-**Les autres îles (24 décembre 2026).** `jeux/bestiaire-reunion/iles.html` range les animaux créés pour d'autres îles : dugong et 206 poissons de Mayotte, zébu de Madagascar, sterne fuligineuse et fou à pieds rouges des Éparses. Aucun animal modelé pour Maurice. Fiches `fiches-iles.js` (source ou repère). Sterne et fou : modèles simples, à refaire. Non Stable, mesuré dans Chromium seulement, non testé sur iPhone/iPad.
+**Les autres îles (24 décembre 2026).** `jeux/bestiaire-reunion/iles.html` range les animaux créés pour d'autres îles : dugong et 206 poissons de Mayotte, zébu de Madagascar, sterne fuligineuse et fou à pieds rouges des Éparses. Aucun animal modelé pour Maurice. Fiches `fiches-iles.js` (source ou repère). Sterne et fou refaits dans Blender d'après des photos libres (CC0, CC BY), avec leurs gestes ; petites mouchetures à l'épaule de la sterne. La basse-cour et les poissons du lagon sont deux parties du Bestiaire ; 17 bêtes de la basse-cour n'ont pas de photo de référence notée et restent à reprendre. Non Stable, mesuré dans Chromium seulement, non testé sur iPhone/iPad.
 
 Labo `jeux/bestiaire-reunion/`, module `kwelafe-fx-bestiaire.js` (`KwFX_BESTIAIRE`, source `jeux/paille-en-queue/lib/commun/`, option `bestiaire` du Cœur, savoir inscrit par le module), section `#animaux` et labo « Bestiaire de La Réunion » du Directeur d'effets. Les 24 insectes de `jeux/bestiaire-labo/` ne sont pas modifiés : ils sont le deuxième onglet du même labo, et servent de proies à l'endormi.
 

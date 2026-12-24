@@ -7098,5 +7098,81 @@
    "licence": "CC BY-NC, observée seulement",
    "lieu": "La Réunion"
   }
+ ],
+ "sterne": [
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Alan Bell, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/191067138"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Pål A. Olsvik, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/142349388"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Dan Vickers, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/333774952"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) tcantrell52, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/108545508"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Kyle Van Houtan, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/306574"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Owen Strickland, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/17149189"
+  }
+ ],
+ "fou": [
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) ian_mcallan, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/207684553"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Holger Braun, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/57779887"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "no rights reserved",
+   "licence": "cc0",
+   "page": "https://www.inaturalist.org/observations/223308796"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "no rights reserved",
+   "licence": "cc0",
+   "page": "https://www.inaturalist.org/observations/144333643"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "(c) Peter Chen 2.0, some rights reserved (CC BY)",
+   "licence": "cc-by",
+   "page": "https://www.inaturalist.org/observations/258384366"
+  },
+  {
+   "vue": "Photo regardée",
+   "auteur": "no rights reserved",
+   "licence": "cc0",
+   "page": "https://www.inaturalist.org/observations/7533380"
+  }
  ]
 }
