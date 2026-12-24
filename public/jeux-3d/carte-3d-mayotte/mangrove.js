@@ -6,8 +6,8 @@ export const ESPECES=['sonneratia','rhizophora','bruguiera','ceriops','avicennia
 // par zone : arbres pour 100 m², puis [espèce, part] ; hauteur de chaque espèce en mètres ; rayon (m) que le marcheur ne traverse pas
 export const ZONES={front:{n:3,l:[['sonneratia',.85],['avicennia',.15]]},centre:{n:6,l:[['rhizophora',.7],['bruguiera',.2],['ceriops',.1]]},arriere:{n:5,l:[['ceriops',.6],['avicennia',.4]]}};
 export const TAILLE={sonneratia:[3,8],rhizophora:[2.5,9],bruguiera:[3,9],ceriops:[2,4],avicennia:[3,5]};
-export const MODELE={sonneratia:5.42,rhizophora:6.59,bruguiera:7.64,ceriops:3.37,avicennia:4.54}; // hauteur du modèle
-export const TRONC={sonneratia:.4,rhizophora:1.1,bruguiera:.6,ceriops:.5,avicennia:.35};
+export const MODELE={sonneratia:5.88,rhizophora:6.91,bruguiera:7.67,ceriops:3.59,avicennia:4.76}; // hauteur du modèle
+export const TRONC={sonneratia:.55,rhizophora:1.1,bruguiera:.65,ceriops:.55,avicennia:.4};
 const OR=.6180339887498949,frac=v=>v-Math.floor(v),hash=(a,b)=>frac(Math.sin(a*127.1+b*311.7)*43758.5453);
 export function zoneDe(x,z,alt,lu){
   for(const d of[.012,.026,.040])for(let k=0;k<8;k++){const a=k*Math.PI/4;if(alt(x+Math.cos(a)*d,z+Math.sin(a)*d)<.0001)return'front'}
@@ -31,18 +31,20 @@ export function semer({x0,z0,cle=0,lu,alt,haut,libre}){
 export function troncs(L){const G=new Map(),cle=(i,j)=>i*100003+j;for(const t of L){const k=cle(Math.floor(t.x/.005),Math.floor(t.z/.005));(G.get(k)||G.set(k,[]).get(k)).push(t)}
   return(x,z)=>{const i=Math.floor(x/.005),j=Math.floor(z/.005);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const t of G.get(cle(i+a,j+b))||[]){const r=TRONC[t.e]*Math.min(1,t.k)*.001;if((t.x-x)**2+(t.z-z)**2<r*r)return true}return false}}
 
-export async function creerMangrove({T,sc,ren,gl,air,U,sol,petit,url='mangrove.glb'}){
+export async function creerMangrove({T,sc,ren,gl,air,U,sol,petit,url='mangrove.glb',image='mangrove.webp'}){
+  // l'atlas rendu dans Blender : feuilles nervurées, bouquets et écorces (le même pour de près, de loin et les photos du lointain)
+  const tex=await new T.TextureLoader().loadAsync(image);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());
   const g3=await gl.loadAsync(url),GEO={};g3.scene.updateMatrixWorld(true);g3.scene.traverse(o=>{if(o.isMesh){const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);GEO[o.name]=q}});
   // ---------- de près : les modèles, deux finesses
   // à pied, les branches entre la caméra et le marcheur deviennent transparentes (sinon on ne le voit plus dans la mangrove)
   const uVu={value:new T.Vector4()},VOIR=`{if(uVu.w>.5){vec3 s=uVu.xyz-cameraPosition,p=vPw-cameraPosition;float h=clamp(dot(p,s)/dot(s,s),0.,1.),e=length(p-s*h),n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(h<.93&&e<.0014+.0010*n||length(p)<.0022+.0008*n)discard;}}`;
-  const uR={value:0},RM=petit?.04:.072,RP=petit?.014:.024,NA=petit?60:170,NB=petit?220:700;
-  const mat=air(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'mgv',{tete:'uniform float uT;\n',corps:'{vec3 kb=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.x+=sin(uT*1.2+kb.x*620.+kb.z*480.)*max(0.,position.y-1.2)*.009;}'},{tete:'uniform vec4 uVu;\n',couleur:VOIR,emis:'totalEmissiveRadiance+=diffuseColor.rgb*kLum*.09;'});mat.userData.u={uVu};
+  const uR={value:0},RM=petit?.04:.072,RP=petit?.01:.017,NA=petit?14:36,NB=petit?190:640;   // de près, environ 25 000 triangles par arbre : on en montre peu
+  const mat=air(new T.MeshLambertMaterial({vertexColors:true,map:tex,alphaTest:.42,alphaToCoverage:true,side:T.DoubleSide}),'mgv',{tete:'uniform float uT;\n',corps:'{vec3 kb=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.x+=sin(uT*1.2+kb.x*620.+kb.z*480.)*max(0.,position.y-1.2)*.009;}'},{tete:'uniform vec4 uVu;\n',couleur:VOIR+'{vec2 q=fwidth(vMapUv)*2048.;diffuseColor.a=clamp(diffuseColor.a*(1.+.3*max(0.,log2(max(q.x,q.y)))),0.,1.);}',emis:'totalEmissiveRadiance+=diffuseColor.rgb*kLum*.09;'});mat.userData.u={uVu};
   const mk=(nom,n)=>{const m=new T.InstancedMesh(GEO[nom],mat,n);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));sc.add(m);return m};
   const PL=ESPECES.map(e=>({e,p:mk(e+'-p',NA),m:mk(e+'-m',NB)}));
   // ---------- de loin : chaque espèce photographiée une fois, de côté et de dessus
   const C=256,atlas=new T.WebGLRenderTarget(C*ESPECES.length,C*2,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,colorSpace:T.SRGBColorSpace,samples:4}),boites=ESPECES.map(e=>{const q=GEO[e+'-p'];q.computeBoundingBox();const b=q.boundingBox;return{r:Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z),h:b.max.y}});
-  {const s=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,100),o=new T.Mesh(GEO[ESPECES[0]+'-p'],new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));s.add(o);
+  {const s=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,100),o=new T.Mesh(GEO[ESPECES[0]+'-p'],new T.MeshBasicMaterial({vertexColors:true,map:tex,alphaTest:.3,side:T.DoubleSide}));s.add(o);
     const cible=ren.getRenderTarget(),auto=ren.autoClear,coul=ren.getClearColor(new T.Color()),al=ren.getClearAlpha();ren.setClearColor(0x2c4a24,0);ren.autoClear=false;atlas.scissorTest=false;ren.setRenderTarget(atlas);ren.clear();
     ESPECES.forEach((e,i)=>{o.geometry=GEO[e+'-p'];const{r,h}=boites[i];for(const dessus of[0,1]){atlas.viewport.set(i*C,dessus*C,C,C);atlas.scissor.set(i*C,dessus*C,C,C);atlas.scissorTest=true;ren.setRenderTarget(atlas);
         cam.left=-r;cam.right=r;if(dessus){cam.top=r;cam.bottom=-r;cam.position.set(0,30,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0)}else{cam.top=h;cam.bottom=0;cam.position.set(0,0,30);cam.up.set(0,1,0);cam.lookAt(0,0,0)}cam.updateProjectionMatrix();ren.render(s,cam)}});
