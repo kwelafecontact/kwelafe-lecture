@@ -8,6 +8,7 @@ import { Lot, modeleCulture, modeleObjet, modeleAnimal, modelePaille, alea, text
 import { NB_PARCELLES } from './donnees.js';
 import { Flore } from './flore.js';
 import { Betes } from './betes.js';
+import { Decor, FUMEE } from './decor.js';
 
 export const PAS = 2.5, TAILLE = 2.0;
 export const POS_PARCELLE = i => ({ x: ((i % 5) - 2) * PAS + 0.5, z: (Math.floor(i / 5) - 1.5) * PAS + 1.0 });
@@ -87,15 +88,10 @@ export class Monde {
     const D = new Lot(); // D.l reçoit des géométries déjà fusionnées
     // chemins
     decorChemin(D, [
-      [-1, -4.65, 21, 1.3], [0.5, 6.85, 20, 1.2], [-6.9, 1.1, 1.2, 12.4], [7.9, 1.1, 1.2, 12.4],
+      [-1, -4.65, 21, 1.3], [-0.55, 6.85, 17.9, 1.2], [-6.9, 1.1, 1.2, 12.4], [7.9, 1.1, 1.2, 12.4],
       [-1, -7.2, 1.5, 3.6], [-8.8, 7.6, 1.3, 1.4], [9.4, -2.3, 3.0, 1.2],
     ]);
     const kazSimple = new Lot(); decorKaz(kazSimple, -1, -9.2, 0, 1.15); this.kazSimple = kazSimple;
-    decorCase(D, -13.3, -3.0, Math.PI / 2, 1.0);
-    decorMagasin(D, 11.5, -5.5, 0);
-    decorMarche(D, 10.4, -1.0, Math.PI / 2);
-    decorUsine(D, -9.6, 9.0, 0);
-    decorGrenier(D, 5.6, -8.3);
     decorCheminee(D, -34, -30);
     // clôtures : enclos des animaux, bord des champs
     decorCloture(D, [[ENCLOS.x1, ENCLOS.z1, ENCLOS.x2, ENCLOS.z1], [ENCLOS.x2, ENCLOS.z1, ENCLOS.x2, -1.6], [ENCLOS.x2, 0.2, ENCLOS.x2, ENCLOS.z2 + 0], [ENCLOS.x1, ENCLOS.z2, ENCLOS.x2, ENCLOS.z2]]);
@@ -103,23 +99,12 @@ export class Monde {
     // lampadaires
     this.lampes = [[-6.9, -4.6], [7.9, -4.6], [-6.9, 6.8], [7.9, 6.8], [-2.2, -6.2], [0.2, -6.2], [-6.9, 1.2], [7.9, 1.2], [3.2, 6.8], [-3, 6.8]];
     this.lampes.forEach(([x, z]) => decorLampadaire(D, x, z));
-    // végétation d'ambiance
-    [[8.4, 8.1, 1.2], [13.5, 8.8, 0.9], [-8.2, -7.4, 0.8], [14.2, 3.8, 1], [8.5, 2.7, 0.8]].forEach(([x, z, s], k) => decorRocher(D, x, z, s, k));
     // montagnes lointaines, volcan et sommets
     decorMontagne(D, -46, -48, 30, 20, '#4f7a48'); decorMontagne(D, -72, -22, 38, 24, '#5a7f56'); decorMontagne(D, -20, -78, 34, 24, '#4a7448', false, true);
     decorMontagne(D, -85, -70, 46, 28, '#6a8a62'); decorMontagne(D, 26, -74, 28, 22, '#527c4c'); decorMontagne(D, -96, 6, 30, 20, '#5a8052');
     const g = D.fin();
     this.decor = ajout(g, true, true);
 
-    // mare, ruisseau, nénuphars
-    const eau = new THREE.MeshLambertMaterial({ color: 0x3fb4e8, transparent: true, opacity: 0.9 });
-    const mare = new THREE.Mesh(new THREE.CircleGeometry(MARE.r, 28).rotateX(-Math.PI / 2), eau); mare.position.set(MARE.x, 0.03, MARE.z); sc.add(mare);
-    const ruisseau = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 9).rotateX(-Math.PI / 2), eau); ruisseau.position.set(MARE.x, 0.03, MARE.z + 6.2); sc.add(ruisseau);
-    const bord = new Lot();
-    for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2; bord.add('sph0', k % 2 ? '#9a9aa2' : '#80808a', MARE.x + Math.cos(a) * (MARE.r + 0.15), 0.05, MARE.z + Math.sin(a) * (MARE.r + 0.15), { sx: 0.24, sy: 0.14, sz: 0.24, ry: k }); }
-    for (let k = 0; k < 5; k++) bord.add('cyl12', '#4a9a3a', MARE.x + Math.cos(k * 2) * 1.2, 0.05, MARE.z + Math.sin(k * 2) * 1.2, { sx: 0.28, sy: 0.02, sz: 0.28 });
-    ajout(bord.fin(), false, true);
-    const pontLot = new Lot(); decorPont(pontLot, MARE.x, MARE.z + 6.8, Math.PI / 2); ajout(pontLot.l[0], true, true);
     // pick mare
     const pm = new THREE.Mesh(new THREE.CylinderGeometry(MARE.r + 0.6, MARE.r + 0.6, 0.4, 16), new THREE.MeshBasicMaterial()); pm.position.set(MARE.x, 0.1, MARE.z); pm.layers.set(1); pm.userData.cible = { type: 'mare' }; sc.add(pm); this.pick.push(pm);
     // voilier au loin
@@ -134,10 +119,26 @@ export class Monde {
     this.texLueur = tex;
 
     // flore, fleurs et kaz des labos du Directeur d'effets
+    this.decorVrai = new Decor(this, hauteurTerrain, MARE); this.fumeeEn = [-8.1, 3.6, 8.5];
     this.flore = new Flore(this, hauteurTerrain, alea); this.flore.construire();
     this.chargerLabos();
     this.construireParcelles(); this.construireAnneau(); this.construirePluie(); this.construireParticules(); this.construirePaille();
     this.iconeR = null;
+  }
+
+  /** Bâtiments, mare et galets dessinés par le code : seulement si modeles/ferme.glb ne se charge pas, ou avec ?photos=0. */
+  ancienDecor() {
+    const sc = this.scene, D = new Lot(), ajout = (g, ombre = true) => { const m = new THREE.Mesh(g, this.mat); m.castShadow = ombre; m.receiveShadow = true; sc.add(m); return m; };
+    decorCase(D, -13.3, -3.0, Math.PI / 2, 1.0); decorMagasin(D, 11.5, -5.5, 0); decorMarche(D, 10.4, -1.0, Math.PI / 2); decorUsine(D, -9.6, 9.0, 0); decorGrenier(D, 5.6, -8.3);
+    [[8.4, 8.1, 1.2], [13.5, 8.8, 0.9], [-8.2, -7.4, 0.8], [14.2, 3.8, 1], [8.5, 2.7, 0.8]].forEach(([x, z, s], k) => decorRocher(D, x, z, s, k)); ajout(D.fin());
+    const eau = new THREE.MeshLambertMaterial({ color: 0x3fb4e8, transparent: true, opacity: 0.9 });
+    const mare = new THREE.Mesh(new THREE.CircleGeometry(MARE.r, 28).rotateX(-Math.PI / 2), eau); mare.position.set(MARE.x, 0.03, MARE.z); sc.add(mare);
+    const ruisseau = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 9).rotateX(-Math.PI / 2), eau); ruisseau.position.set(MARE.x, 0.03, MARE.z + 6.2); sc.add(ruisseau);
+    const bord = new Lot();
+    for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2; bord.add('sph0', k % 2 ? '#9a9aa2' : '#80808a', MARE.x + Math.cos(a) * (MARE.r + 0.15), 0.05, MARE.z + Math.sin(a) * (MARE.r + 0.15), { sx: 0.24, sy: 0.14, sz: 0.24, ry: k }); }
+    for (let k = 0; k < 5; k++) bord.add('cyl12', '#4a9a3a', MARE.x + Math.cos(k * 2) * 1.2, 0.05, MARE.z + Math.sin(k * 2) * 1.2, { sx: 0.28, sy: 0.02, sz: 0.28 });
+    ajout(bord.fin(), false);
+    const pontLot = new Lot(); decorPont(pontLot, MARE.x, MARE.z + 6.8, Math.PI / 2); ajout(pontLot.l[0]);
   }
 
   chargerLabos() {
@@ -149,21 +150,30 @@ export class Monde {
   chargerCultures() {
     this.champ = new Champ(this.scene);
     const vrai = actif && window.KwFX_RESERVE && window.KwReserveCatalogue, R = vrai && KwFX_RESERVE.creer({ THREE, GLTFLoader, base: '../commun/reserve/' });
-    this.arbresPrets = Promise.all([this.flore.vraisArbres(R || null), this.etal(R || null), this.oiseau(R || null)]);
+    this.arbresPrets = Promise.all([this.flore.vraisArbres(R || null), this.etal(R || null), this.oiseau(R || null), this.vraiDecor()]).then(l => { this.frichesVraies = !!(this.flore.photos && this.decorVrai.pret); if (this.decorVrai.friches) this.decorVrai.friches.visible = this.frichesVraies; this.parcelles.forEach((o, i) => this.friche(i, o.etat === 'verrou')); return l; });
     return this.champ.charger().catch(e => console.warn('Cultures dessinées (repli) : ' + (e && e.message))).then(() => { this.champLu = true; if (this.champ.pret) { this._ic = {}; this._bc = {}; } this.parcelles.forEach((o, i) => { if (o.culture) this.poserCulture(i, o.culture, o.stade); }); return this.champ.pret; });
+  }
+  async vraiDecor() {
+    try { await this.decorVrai.charger(new URL('.', document.baseURI).href); this.decorVrai.galetsFriche(this.parcelles); this.fumeeEn = FUMEE; return true; }
+    catch (e) { if (actif) console.warn('Décor dessiné (repli) : ' + (e && e.message)); this.ancienDecor(); return false; }
+  }
+  /** Les herbes et les galets d'une parcelle à défricher. */
+  friche(i, la) {
+    const o = this.parcelles[i], F = this.flore && this.flore.photos; o.friche.visible = la && this.frichesVraies === false;
+    if (!this.frichesVraies) return; this.decorVrai.friche(i, la); this.flore.herbes(F, i, o, la);
   }
   /** Les fruits de l'étal du marché : ceux de la réserve commune, en tas ; des boules si elle manque. */
   async etal(R) {
-    const G = new THREE.Group(); G.position.set(10.4, 0, -1.0); G.rotation.y = Math.PI / 2; this.scene.add(G);
+    const G = new THREE.Group(); G.rotation.y = Math.PI / 2; this.scene.add(G);
     try {
       if (!R) throw new Error('réserve absente');
-      const T = [['tomate', 0.19, 1], ['mangue', 0.24, 1], ['chouchou', 0.23, 1], ['letchi', 0.13, 1]], O = new THREE.Object3D(), P = await Promise.all(T.map(t => R.piece(t[0])));
+      G.position.set(10.75, 0, -1.0); const T = [['tomate', 0.12, 1], ['mangue', 0.15, 1], ['chouchou', 0.15, 1], ['letchi', 0.09, 1]], O = new THREE.Object3D(), P = await Promise.all(T.map(t => R.piece(t[0])));
       T.forEach(([nom, taille, mur], k) => {
         const p = P[k], g = p.geometrie({ mur, leger: true }); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), e = taille / Math.max(...p.info.taille), h = (g.boundingBox.max.y - g.boundingBox.min.y) * e / 2, n = 9, im = new THREE.InstancedMesh(g, p.matiere, n);
         for (let i = 0; i < n; i++) { const haut = i > 5, a = i * 2.39996, r = haut ? taille * 0.35 : taille * (i ? 0.85 : 0); O.rotation.set((i % 3 - 1) * 0.25, a, 0); O.scale.setScalar(e); O.position.copy(c).multiplyScalar(-e).applyEuler(O.rotation).add(new THREE.Vector3(-0.7 + k * 0.46 + Math.cos(a) * r, 0.66 + h + (haut ? h * 1.4 : 0), 0.1 + Math.sin(a) * r * 1.2)); O.updateMatrix(); im.setMatrixAt(i, O.matrix); }
         im.castShadow = true; im.name = 'etal ' + nom; im.computeBoundingSphere(); G.add(im);
       }); return true;
-    } catch (e) { G.clear(); const l = new Lot(); fruitsEtal(l); G.add(new THREE.Mesh(l.fin(), this.mat)); return false; }
+    } catch (e) { G.clear(); G.position.set(10.4, 0, -1.0); const l = new Lot(); fruitsEtal(l); G.add(new THREE.Mesh(l.fin(), this.mat)); return false; }
   }
   construireParcelles() {
     const sc = this.scene, sol = new THREE.BoxGeometry(TAILLE, 0.14, TAILLE).translate(0, 0.02, 0);
@@ -191,7 +201,7 @@ export class Monde {
     const o = this.parcelles[i]; o.etat = etat;
     const c = new THREE.Color(etat === 'verrou' ? '#69a840' : etat === 'humide' ? '#5a3a20' : '#9a6a3c');
     this.sols.setColorAt(i, c); this.sols.instanceColor.needsUpdate = true;
-    o.friche.visible = etat === 'verrou';
+    this.friche(i, etat === 'verrou');
   }
   poserCulture(i, id, stade, enterre = false) {
     const o = this.parcelles[i]; o.culture = id; o.stade = stade;
@@ -415,7 +425,8 @@ export class Monde {
       pa.needsUpdate = true; this.pluie.position.set(this.cible.x + this.aff.x, 0, this.cible.z + this.aff.z);
     }
     // fumée de l'atelier
-    this.fumee.forEach(s => { s.userData.k = (s.userData.k + dt * 0.18) % 1; const k = s.userData.k; s.position.set(-8.1 + k * 1.2 * this.vent, 3.6 + k * 3.2, 8.5 - k * 0.6); s.scale.setScalar(0.5 + k * 1.8); s.material.opacity = (1 - k) * 0.45; });
+    this.fumee.forEach(s => { s.userData.k = (s.userData.k + dt * 0.18) % 1; const k = s.userData.k; const [fx, fy, fz] = this.fumeeEn; s.position.set(fx + k * 1.2 * this.vent, fy + k * 3.2, fz - k * 0.6); s.scale.setScalar(0.5 + k * 1.8); s.material.opacity = (1 - k) * 0.45; });
+    this.decorVrai.maj(t);
     this.voilier.position.x = 36 + Math.sin(t * 0.05) * 4; this.voilier.position.y = -0.3 + Math.sin(t) * 0.05; this.voilier.rotation.z = Math.sin(t * 0.8) * 0.04;
     if (this.anneau.visible) this.anneau.material.opacity = 0.55 + 0.35 * Math.sin(t * 8);
     this.appliquerLumiere();

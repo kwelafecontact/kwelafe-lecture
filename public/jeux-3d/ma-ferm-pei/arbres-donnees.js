@@ -1,6 +1,6 @@
 // Fabriqué par outils/plantes-jeux/photographier-ma-ferm-arbres.cjs : ne pas modifier à la main.
 // Chaque photo : [x, y, largeur, hauteur, pied à gauche, pied en bas] en points de la planche ; POINTS points font une unité du jeu quand l'arbre a la taille HAUT.
-export const PLANCHE = [2048, 1364], POINTS = 104, HAUT = {"cocotier":4.6,"tamarin":5.2,"manguier":4,"vacoa":3.1,"flamboyant":1.9,"bougainvillier":1.6};
+export const PLANCHE = [2048, 1604], POINTS = 104, HAUT = {"cocotier":4.6,"tamarin":5.2,"manguier":4,"vacoa":3.1,"flamboyant":1.9,"bougainvillier":1.6,"hortensia":1.25,"rose":1.25,"oiseauparadis":1.3,"montbretia":0.95,"ambaville":1.4,"agapanthe":0.8,"arum":0.95,"songe":1.25,"eleusine":0.72,"cyperus":0.72,"bidens":0.8,"ageratum":0.62};
 export const PHOTOS = {
   'tamarin-0': [4, 4, 568, 608, 216.0, 110.9],
   'tamarin-1': [576, 4, 498, 545, 245.5, 52.9],
@@ -14,4 +14,28 @@ export const PHOTOS = {
   'vacoa-0': [331, 1027, 205, 304, 100.0, 24.7],
   'bougainvillier-1': [540, 1027, 256, 264, 134.5, 98.0],
   'bougainvillier-0': [800, 1027, 209, 225, 100.5, 80.4],
+  'oiseauparadis-1': [1013, 1027, 194, 208, 52.5, 77.9],
+  'songe-1': [1211, 1027, 198, 174, 99.0, 60.7],
+  'songe-0': [1413, 1027, 193, 168, 84.0, 46.3],
+  'oiseauparadis-0': [1610, 1027, 247, 150, 164.5, 56.6],
+  'rose-1': [4, 1362, 192, 149, 88.5, 32.9],
+  'montbretia-1': [200, 1362, 160, 149, 88.0, 26.8],
+  'rose-0': [364, 1362, 145, 145, 76.0, 35.9],
+  'montbretia-0': [513, 1362, 141, 141, 67.0, 24.3],
+  'hortensia-1': [658, 1362, 151, 139, 86.0, 15.0],
+  'ambaville-0': [813, 1362, 140, 133, 70.5, 23.4],
+  'ambaville-1': [957, 1362, 140, 133, 71.0, 8.5],
+  'hortensia-0': [1101, 1362, 111, 131, 54.5, 22.6],
+  'arum-1': [1216, 1362, 141, 129, 67.0, 43.8],
+  'agapanthe-0': [1361, 1362, 105, 119, 55.5, 44.8],
+  'agapanthe-1': [1470, 1362, 122, 119, 59.5, 47.7],
+  'arum-0': [1596, 1362, 142, 118, 77.0, 48.8],
+  'eleusine-0': [1742, 1362, 100, 112, 50.0, 37.2],
+  'eleusine-1': [1846, 1362, 112, 104, 55.5, 27.1],
+  'bidens-0': [1962, 1362, 81, 86, 43.5, 14.2],
+  'bidens-1': [4, 1515, 67, 83, 26.0, 14.1],
+  'cyperus-1': [75, 1515, 91, 79, 48.0, 13.7],
+  'ageratum-1': [170, 1515, 71, 76, 37.0, 4.5],
+  'cyperus-0': [245, 1515, 85, 74, 41.0, 11.4],
+  'ageratum-0': [334, 1515, 67, 69, 33.5, 6.2],
 };
