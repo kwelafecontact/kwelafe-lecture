@@ -1,6 +1,7 @@
 // Ma fèrm péi : les 12 cultures sont celles du Directeur d'effets (Potager péi, plantes vivantes, épices), modelées dans Blender puis photographiées
 // sous l'angle de la caméra du jeu, à trois âges (outils/plantes-jeux/ : ma-ferm.cjs, photographier-ma-ferm.cjs, ranger-ma-ferm.cjs).
 // Chaque pied est une photo debout face à la caméra, à sa vraie place dans la parcelle : une seule image et un seul dessin pour tout le champ.
+// Les arbres du décor passent par la même classe, avec leur planche (arbres-donnees.js).
 // ?photos=0 rend les anciennes plantes dessinées par le code, qui servent aussi si l'image ne se charge pas.
 import * as THREE from 'three';
 import { PLANCHE, POINTS, CASE, RECOLTES, PHOTOS } from './cultures-donnees.js';
@@ -35,13 +36,14 @@ export function recolte(id, px) {
 const image = nom => new Promise((ok, non) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => non(new Error('image absente : ' + nom)); im.src = adresse(nom); });
 
 export class Champ {
-  constructor(scene) { this.scene = scene; this.lits = new Map(); this.pret = false; }
+  /** planche : { nom, taille [largeur, hauteur], max } ; sans elle, les cultures et la planche des récoltes. */
+  constructor(scene, planche = null) { this.scene = scene; this.lits = new Map(); this.pret = false; this.planche = planche; }
   async charger() {
     if (!actif) throw new Error('photos coupées');
-    const [im, rec] = await Promise.all([image('cultures'), image('recoltes')]); feuille = rec;
+    const Q = this.planche, [im, rec] = await Promise.all([image(Q ? Q.nom : 'cultures'), Q ? null : image('recoltes')]); if (rec) feuille = rec;
     // couleurs multipliées par leur opacité avant réduction : pas de liseré sombre autour des feuilles
     const t = this.tex = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
-    const n = this.max = 320, g = new THREE.BufferGeometry();
+    const n = this.max = Q ? Q.max : 320, g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.cadre = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('kwCadre', this.cadre);
     const adapter = (m, sol) => { m.onBeforeCompile = s => {
@@ -50,10 +52,12 @@ export class Champ {
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 kwP = texture2D( map, vMapUv ); diffuseColor.rgb *= min( vec3( 1. ), kwP.rgb / pow( max( kwP.a, .05 ), 2.2 ) ); diffuseColor.a *= kwP.a;');
     }; m.customProgramCacheKey = () => 'kw-champ' + (sol ? 1 : 0); return m; };
     const mat = adapter(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.42, alphaToCoverage: true }), true); mat.shadowSide = THREE.DoubleSide;
-    const M = this.maille = new THREE.InstancedMesh(g, mat, n); M.name = 'cultures'; M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.cadre.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.castShadow = true; M.receiveShadow = false; M.count = 0;
+    const M = this.maille = new THREE.InstancedMesh(g, mat, n); M.name = Q ? Q.nom : 'cultures'; M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.cadre.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.castShadow = true; M.receiveShadow = false; M.count = 0;
     M.customDepthMaterial = adapter(new THREE.MeshDepthMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide }), false);
     this.scene.add(M); this.pret = true; return this;
   }
+  /** Une plante du décor : la photo p, à k unités du jeu par point, le pied en (x, y, z) ; souple : part du vent. */
+  planter(cle, p, k, x, y, z, ph = 0, souple = 0.5) { this.lits.set(cle, { l: [{ x, y, z, ph, raide: souple, img: [{ p, x0: -p[4] * k, y0: -p[5] * k, w: p[2] * k, h: p[3] * k, tour: 0, av: 0 }] }], pop: 0 }); }
   /** La parcelle i, de milieu (x, y, z), porte la culture id à l'âge 0, 1 ou 2 ; id nul : terre nue. */
   poser(i, id, stade, x, y, z) {
     const av = this.lits.get(i); if (!id) { this.lits.delete(i); return; }
@@ -69,7 +73,7 @@ export class Champ {
   }
   /** À chaque image : les photos restent face à la caméra et se balancent autour de leur pied. */
   maj(dt, t, az, el, vent) {
-    const m = this.maille.instanceMatrix.array, c = this.cadre.array, sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el), R = [ca, 0, -sa], U = [-se * sa, ce, -se * ca], V = [ce * sa, se, ce * ca], [PL, PH] = PLANCHE; let n = 0;
+    const m = this.maille.instanceMatrix.array, c = this.cadre.array, sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el), R = [ca, 0, -sa], U = [-se * sa, ce, -se * ca], V = [ce * sa, se, ce * ca], [PL, PH] = this.planche ? this.planche.taille : PLANCHE; let n = 0;
     for (const lit of this.lits.values()) {
       let k = 1, kh = 1; if (lit.pop > 0) { lit.pop = Math.max(0, lit.pop - dt); const q = lit.pop / 0.35; k = 1 + Math.sin(q * Math.PI) * 0.18; kh = k * (1 + 0.1 * Math.sin(q * 6)); }
       for (const o of lit.l) {
