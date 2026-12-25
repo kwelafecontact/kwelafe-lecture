@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contexte } from "@/lib/contexte";
+import { motDuJour } from "@/lib/v2/mot-du-jour";
 import { urlCouverture } from "@/lib/cf";
 import { sansDoublon } from "@/lib/formats";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
@@ -21,6 +22,7 @@ const ETAPES = [
 
 export default async function PortailEnfants() {
   const { livres, acces } = await contexte();
+  const mot = motDuJour();
   const jeunesse = sansDoublon(livres, acces).filter((l) => l.univers === "jeunesse").slice(0, 10);
   return (
     <>
@@ -31,6 +33,9 @@ export default async function PortailEnfants() {
           </Link>
         } />
 
+      <div className="v2-enfants-fond">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="ce-mascotte-salue" src="/apprendre/mascotte/salue.webp" alt="" width={86} height={86} />
       <p className="ce-consigne"><b>Suis le chemin !</b> Touche un numéro sur la carte, ou une grande carte en dessous.</p>
 
       {/* La carte : quatre étapes, un chemin */}
@@ -77,9 +82,17 @@ export default async function PortailEnfants() {
         </main>
       )}
 
+      <div className="ce-motjour">
+        <span aria-hidden="true">🎨</span>
+        <div><b>LE MOT DU JOUR</b>
+        <p><strong>« {mot.kr} »</strong> : {mot.fr}. Dis-le autour de toi aujourd&apos;hui !</p></div>
+      </div>
+
       <div className="ce-aussi">
         <Link href="/enfants/coloriage" style={{ ["--c" as never]: COULEURS.prune }}>Mes coloriages</Link>
         <Link href="/nouveau/enfants/creole" style={{ ["--c" as never]: COULEURS.ocre }}>Mes mots créoles</Link>
+      </div>
+
       </div>
 
       <Bande href="/enfants" nom="Le rendez-vous du mercredi" sous="Un livre, un jeu, une activité, qui changent chaque semaine"

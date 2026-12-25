@@ -119,7 +119,6 @@
   .v2-ecole-jeu { min-height: 72px; }
 }
 @media (max-width: 370px) { .v2-ecole-grille { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .v2-theme, .v2-ecole-jeu { transition: none; } }
 
 /* Identité Kwélafé : couleurs franches, sans métal ni filet doré. */
 .v2 {
@@ -453,7 +452,6 @@
 .v2 .v2-imm-porte img { position: absolute; right: -6px; bottom: -4px; width: 89px; height: 89px; object-fit: contain; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .v2 .v2-imm-porte:hover img { transform: scale(1.08) rotate(-2deg); }
 @keyframes ile-monte { from { opacity: 0; transform: translateY(21px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .v2 .v2-imm-porte { animation: none; } }
 .v2 .v2-imm-lire { background: linear-gradient(150deg, #b84a36, #8f3324); color: #fff; } .v2 .v2-imm-lire span { color: #ffe3dc; }
 .v2 .v2-imm-jouer { background: linear-gradient(150deg, #e0aa30, #c58d17); color: #231a00; } .v2 .v2-imm-jouer span { color: #3d2e00; }
 .v2 .v2-imm-apprendre { background: linear-gradient(150deg, #26805a, #17583e); color: #fff; } .v2 .v2-imm-apprendre span { color: #e0f3e9; }
@@ -498,7 +496,6 @@
 @keyframes ile-vent { from { transform: rotate(-1.3deg); } to { transform: rotate(1.7deg); } }
 @keyframes ile-vol { 0%, 15% { transform: translate(-16vw, 5px); opacity: 0; } 18% { opacity: .85; } 48% { opacity: .95; } 65% { transform: translate(115vw, -28px); opacity: .8; } 68%, 100% { transform: translate(120vw, -30px); opacity: 0; } }
 @media (max-width: 700px) { .v2 .ile-fond { object-position: 54% center; } .v2 .ile-flore { width: 48%; bottom: -6%; } .v2 .ile-flore-d { width: 36%; } }
-@media (prefers-reduced-motion: reduce) { .v2 .v2-ile *, .v2 .ile-fonds { animation: none !important; transition: none !important; } .v2 .ile-oiseau { display: none; } }
 .v2 .v2-imm-hero:has(.ile-test) .v2-imm-texte, .v2 .v2-imm-hero:has(.ile-test) .v2-imm-voile { pointer-events: none; }
 .v2 .ile-test { position: absolute; z-index: 5; left: 8px; right: 8px; top: 58px; display: grid; gap: 6px; padding: 8px; border-radius: 12px; background: #153124cc; color: #fff; font: 600 12px var(--v2-corps, sans-serif); backdrop-filter: blur(6px); }
 .v2 .ile-test div { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -524,8 +521,8 @@
 .v2 .v2-sec-hero { position: relative; width: 100%; height: clamp(340px, 52vh, 520px); overflow: hidden; background: #1c0f0a; isolation: isolate; contain: layout paint; --px: 0px; --py: 0px; color: #fff; }
 .v2 .sec-fond { position: absolute; inset: -4%; transform: translate3d(var(--px), var(--py), 0); transition: transform .35s ease-out; z-index: -4; }
 .v2 .sec-fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; animation: sec-respire 28s ease-in-out infinite alternate; }
-.v2 .sec-brume { position: absolute; mix-blend-mode: screen; opacity: .22; pointer-events: none; z-index: -3; animation: ile-derive 50s ease-in-out infinite alternate; will-change: transform; }
-.v2 .sec-brume-1 { width: 60%; left: 0; top: 34%; } .v2 .sec-brume-2 { width: 50%; right: -6%; top: 46%; animation-duration: 64s; animation-direction: alternate-reverse; opacity: .15; }
+.v2 .sec-nuee { position: absolute; mix-blend-mode: screen; opacity: .22; pointer-events: none; z-index: -3; animation: ile-derive 50s ease-in-out infinite alternate; will-change: transform; }
+.v2 .sec-nuee-1 { width: 60%; left: 0; top: 34%; } .v2 .sec-nuee-2 { width: 50%; right: -6%; top: 46%; animation-duration: 64s; animation-direction: alternate-reverse; opacity: .15; }
 .v2 .sec-voile { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,24,18,.5) 0%, rgba(10,24,18,0) 32%, rgba(10,24,18,.2) 58%, rgba(15,59,42,.92) 100%); }
 .v2 .sec-braise .sec-voile { background: linear-gradient(180deg, rgba(30,10,4,.5) 0%, rgba(30,10,4,0) 30%, rgba(40,14,6,.25) 55%, rgba(15,59,42,.92) 100%); }
 .v2 .sec-braises { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
@@ -543,7 +540,6 @@
 @keyframes sec-monte { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translate(18px, -320px); opacity: 0; } }
 @keyframes sec-gerbe { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
 @media (min-width: 700px) { .v2 .v2-sec-hero { height: clamp(400px, 50vh, 560px); } .v2 .sec-haut, .v2 .sec-texte { left: max(var(--e4), calc((100% - 1092px) / 2)); right: max(var(--e4), calc((100% - 1092px) / 2)); } .v2 .sec-texte h1 { font-size: var(--t-xxl); } .v2 .v2-sec-reprise { margin-left: auto; margin-right: auto; max-width: 1092px; } }
-@media (prefers-reduced-motion: reduce) { .v2 .v2-sec-hero * { animation: none !important; transition: none !important; } .v2 .sec-braises { display: none; } }
 
 /* ===== Portail Créole ===== */
 .v2 .v2-creole { padding-bottom: 96px; }
@@ -675,3 +671,175 @@ html.en-cadre-accueil .v2-entete, html.en-cadre-accueil .v2-bandeau, html.en-cad
 .cc-texte small { color: var(--v2-doux); font-size: var(--t-s); }
 .cc-etape.faite a { background: color-mix(in srgb, var(--c) 12%, #fffefa); }
 .cc-etape.ici a { animation: ce-pouls 2s ease-in-out infinite; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent), var(--v2-ombre); }
+
+/* Jetons : série et letchis */
+.v2 .v2-jetons { display: flex; gap: 6px; }
+.v2 .v2-jeton { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 99px; background: rgba(255, 253, 245, .92); border: 1px solid #e9e0cb; font: 800 13px/1 inherit; font-style: normal; box-shadow: 0 2px 6px rgba(0, 0, 0, .1); }
+.v2 .v2-jeton-flamme { color: #c2410c; }
+.v2 .v2-jeton-letchi { color: #b3123d; }
+
+/* Défi du jour */
+.v2 .kw-defi { margin: var(--e3) var(--e3) 0; padding: var(--e3); border-radius: var(--r2); background: linear-gradient(135deg, #17442c, #0c7169); color: #fff; box-shadow: var(--v2-ombre); position: relative; overflow: hidden; }
+.v2 .kw-defi::before { content: "🌺"; position: absolute; right: -8px; top: -12px; font-size: 84px; opacity: .14; transform: rotate(14deg); }
+.v2 .kw-defi h2 { color: #fff; font-size: 19px; margin: 0 0 6px; }
+.v2 .kw-defi-ligne { display: flex; width: 100%; align-items: center; gap: 10px; padding: 11px 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .16); background: none; color: #fff; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.v2 .kw-defi-ligne:first-of-type { border-top: 0; }
+.v2 .kw-defi-coche { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .65); display: grid; place-items: center; flex: none; font-size: 14px; color: transparent; transition: .25s; }
+.v2 .kw-defi-ligne.fait .kw-defi-coche { background: #f6c84c; border-color: #f6c84c; color: #17442c; }
+.v2 .kw-defi-ligne.fait > span:not(.kw-defi-coche) { opacity: .75; text-decoration: line-through; }
+.v2 .kw-defi-ligne b { margin-left: auto; font-size: 13px; color: #ffe9a8; white-space: nowrap; }
+
+/* Zordi mi aprann */
+.v2 .kw-zordi { display: flex; gap: var(--e2); align-items: flex-start; margin: var(--e3) var(--e3) 0; padding: var(--e2) var(--e3); border-radius: var(--r2); background: #fff8e3; border: 1px solid #f0dfae; text-decoration: none; }
+.v2 .kw-zordi .kw-zordi-pico { font-size: 26px; }
+.v2 .kw-zordi b { display: block; font-size: 13px; color: #7a5600; letter-spacing: .08em; margin-bottom: 2px; }
+.v2 .kw-zordi p { font-size: 14.5px; line-height: 1.45; color: #5c4a12; margin: 0; }
+.v2 .kw-zordi strong { color: #4a3a00; }
+
+/* ===== Parcours kréol et île (Apprendre V3) ===== */
+.v2 .kk-ong { display: flex; gap: 8px; margin: var(--e3) var(--e4) 0; }
+.v2 .kk-ong button { flex: 1; padding: 11px; border-radius: 99px; border: 1.5px solid #e4dac1; background: #fffdf5; font: 800 14px/1.2 inherit; color: var(--v2-doux); cursor: pointer; }
+.v2 .kk-ong button.actif { background: #18432d; border-color: #18432d; color: #fff; box-shadow: var(--v2-ombre); }
+.v2 .kk-stats { display: flex; gap: var(--e2); margin: var(--e3) var(--e4) 0; }
+.v2 .kk-stats > div { flex: 1; background: #fffdf5; border: 1px solid #ece3cd; border-radius: var(--r1); padding: 10px; text-align: center; }
+.v2 .kk-stats b { display: block; font-size: 19px; }
+.v2 .kk-stats small { font-size: 11px; color: var(--v2-doux); font-weight: 700; }
+.v2 .kk-chemin { list-style: none; margin: var(--e4) 0 0; padding: 0 0 var(--e4); position: relative; }
+.v2 .kk-noeud { display: block; width: 96px; margin: 0 auto 30px; position: relative; }
+.v2 .kk-noeud.p1 { transform: translateX(-78px); }
+.v2 .kk-noeud.p3 { transform: translateX(78px); }
+.v2 .kk-noeud > button { display: block; width: 100%; border: 0; background: none; padding: 0; text-align: center; font: inherit; cursor: pointer; }
+.v2 .kk-noeud > button:disabled { cursor: default; }
+.v2 .kk-et { display: block; height: 16px; font-size: 13px; letter-spacing: 2px; color: #d9a900; }
+.v2 .kk-rond { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; font-size: 30px; background: #e7ddc4; color: #9a917c; border: 4px solid #fff; box-shadow: 0 6px 0 #d4c9ab, var(--v2-ombre); transition: .2s; }
+.v2 .kk-etq { display: block; margin-top: 7px; font-size: 12.5px; font-weight: 800; color: var(--v2-encre); line-height: 1.2; }
+.v2 .kk-noeud.fait .kk-rond, .v2 .kk-noeud.encours .kk-rond { background: var(--c); color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #000), var(--v2-ombre); }
+.v2 .kk-noeud.ici .kk-rond { background: var(--c); color: #fff; animation: kk-pouls 2s infinite; box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 25%, transparent), 0 6px 0 color-mix(in srgb, var(--c) 60%, #000); }
+.v2 .kk-noeud.ici::before { content: "COMMENCE ICI"; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #18432d; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .08em; padding: 4px 10px; border-radius: 99px; white-space: nowrap; z-index: 1; animation: kk-flotte 1.6s ease-in-out infinite; }
+.v2 .kk-noeud.verrou .kk-rond { filter: saturate(.3); }
+.v2 .kk-kap { position: absolute; top: 14px; right: -62px; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .25)); }
+.v2 .kk-noeud.p3 .kk-kap { right: auto; left: -62px; }
+@keyframes kk-pouls { 50% { transform: scale(1.07); } }
+@keyframes kk-flotte { 50% { transform: translateX(-50%) translateY(-4px); } }
+.v2 .kk-mascotte { position: absolute; right: var(--e3); top: 190px; pointer-events: none; animation: kk-flotte 3s ease-in-out infinite; }
+.v2 .kk-voile { position: fixed; inset: 0; background: rgba(18, 28, 22, .55); z-index: 90; display: flex; align-items: flex-end; }
+.v2 .kk-lecon { background: #f6f1e4; border-radius: 26px 26px 0 0; width: 100%; max-width: 560px; margin: 0 auto; max-height: 92dvh; overflow-y: auto; padding: var(--e3) var(--e3) calc(var(--e3) + env(safe-area-inset-bottom)); }
+.v2 .kk-lecon h3 { font-size: 20px; margin: var(--e3) 0 4px; }
+.v2 .kk-lecon-tete { display: flex; align-items: center; gap: var(--e2); }
+.v2 .kk-fermer { border: 0; background: none; font-size: 22px; color: var(--v2-doux); cursor: pointer; min-width: 44px; min-height: 44px; }
+.v2 .kk-jauge { flex: 1; height: 12px; border-radius: 99px; background: #eee4cd; overflow: hidden; }
+.v2 .kk-jauge i { display: block; height: 100%; border-radius: 99px; background: #2e9d4f; transition: width .4s; }
+.v2 .kk-mot { font-family: var(--v2-titres, Georgia, serif); font-size: 30px; color: #18432d; margin: 2px 0 var(--e3); }
+.v2 .kk-reps, .v2 .ki-reps { display: grid; gap: 10px; }
+.v2 .kk-rep { padding: 15px; border-radius: var(--r1); border: 2px solid #e4dac1; background: #fffdf5; font: 700 17px/1.3 inherit; text-align: left; transition: .15s; cursor: pointer; }
+.v2 .kk-rep.bon { background: #e5f6e8; border-color: #2e9d4f; color: #14692e; }
+.v2 .kk-rep.faux { background: #fdeaea; border-color: #d6332a; color: #9c2018; animation: kk-tremble .3s; }
+.v2 .kk-rep.choisi { border-color: #6949a0; background: #f3ecfb; }
+.v2 .kk-rep.ok { background: #e5f6e8; border-color: #2e9d4f; opacity: .55; }
+@keyframes kk-tremble { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.v2 .kk-paires { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: var(--e2); }
+.v2 .kk-source { font-size: 13.5px; color: var(--v2-doux); margin-top: var(--e2); }
+.v2 .kk-bravo { text-align: center; padding: var(--e3) 0; }
+.v2 .kk-gros { font-size: 64px; animation: kk-pouls 1.2s infinite; }
+.v2 .kk-bravo h3 { font-size: 24px; margin: 8px 0 4px; }
+.v2 .kk-gains { display: flex; justify-content: center; gap: var(--e2); margin: var(--e3) 0; }
+.v2 .kk-gains span { background: #fffdf5; border: 1.5px solid #ecdfb8; border-radius: var(--r1); padding: 10px 16px; font-weight: 900; font-size: 17px; }
+.v2 .kk-valider { width: 100%; padding: 16px; border-radius: 99px; border: 0; background: #18432d; color: #fff; font: 800 17px/1 inherit; box-shadow: 0 5px 0 #0d2a1b; cursor: pointer; }
+
+/* Le tour de l'île */
+.v2 .ki-carte { position: relative; margin: var(--e3); border-radius: var(--r3); overflow: hidden; background: linear-gradient(#1b88a8, #0d5f7c); aspect-ratio: 1000 / 862; box-shadow: var(--v2-ombre); }
+.v2 .ki-carte > img { position: absolute; inset: 5%; width: 90%; height: 90%; object-fit: contain; }
+.v2 .ki-pin { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; text-align: center; cursor: pointer; }
+.v2 .ki-pin b { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; background: var(--c); color: #fff; font-size: 19px; border: 3px solid #fffdf3; box-shadow: 0 3px 10px rgba(0, 0, 0, .4); }
+.v2 .ki-pin.ici b { animation: kk-pouls 2s infinite; }
+.v2 .ki-pin.verrou b { background: #8c8c8c; filter: saturate(.4); }
+.v2 .ki-pin span { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 99px; background: #fffdf3; color: var(--c); font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.v2 .ki-pin.verrou span { color: #666; }
+.v2 .ki-fiche { margin: 0 var(--e3) var(--e3); background: #fffdf5; border-radius: var(--r2); overflow: hidden; box-shadow: var(--v2-ombre); border: 1px solid #ece3cd; }
+.v2 .ki-photo { height: 150px; background-size: cover; background-position: center; display: flex; align-items: flex-end; padding: var(--e2); }
+.v2 .ki-photo h3 { font-size: 22px; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .5); margin: 0; }
+.v2 .ki-corps { padding: var(--e2) var(--e3) var(--e3); }
+.v2 .ki-corps > p { font-size: 14.5px; line-height: 1.5; color: #3c463e; margin: 0 0 10px; }
+.v2 .ki-quiz { border-top: 1px dashed #e0d5b8; padding-top: 12px; }
+.v2 .ki-quiz b { display: block; font-size: 15px; margin-bottom: 9px; }
+.v2 .ki-reps .kk-rep { padding: 11px; font-size: 15px; }
+.v2 .ki-reussi { color: #14692e; font-weight: 800; background: #e5f6e8; border-radius: var(--r1); padding: 11px; margin: 0; }
+
+/* Le mot du jour du Coin des enfants */
+.v2 .ce-motjour { display: flex; gap: var(--e2); align-items: flex-start; margin: var(--e3) var(--e4) 0; padding: var(--e2) var(--e3); border-radius: var(--r2); background: #fdeef5; border: 2px solid #f4c3da; }
+.v2 .ce-motjour > span { font-size: 26px; }
+.v2 .ce-motjour b { display: block; font-size: 12px; letter-spacing: .1em; color: #b3123d; margin-bottom: 2px; }
+.v2 .ce-motjour p { margin: 0; font-size: 14.5px; line-height: 1.45; color: #7a2742; }
+.v2 .ce-motjour strong { font-size: 17px; color: #8f0f36; }
+
+/* Badges péi */
+.v2 .kw-badges { margin: var(--e3) var(--e3) 0; }
+.v2 .kw-badges h2 { font-size: 18px; margin: 0 0 10px; }
+.v2 .kw-badges-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e2); }
+.v2 .kw-badge { background: #fffdf5; border: 1px solid #ece3cd; border-radius: var(--r1); padding: 12px 6px; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .05); }
+.v2 .kw-badge span { font-size: 30px; }
+.v2 .kw-badge b { display: block; font-size: 12px; margin-top: 4px; }
+.v2 .kw-badge.gris { filter: grayscale(1); opacity: .5; }
+
+/* Des fonds teintés par section : chaque univers a sa couleur, rien ne reste blanc cassé partout */
+.v2 .v2-apprendre { background: linear-gradient(180deg, #eef2e6, #f6f1e4 340px); }
+.v2 .v2-creole { background: linear-gradient(180deg, #efe9f4, #f6f1e4 340px); }
+.v2 .v2-ile-portail { background: linear-gradient(180deg, #e6f0f2, #f6f1e4 340px); }
+.v2 .v2-lecture { background: linear-gradient(180deg, #f0ede1, #f6f1e4 300px); }
+
+/* La mascotte peinte */
+.v2 .kk-gros-img { width: 130px; height: 130px; object-fit: contain; animation: kk-pouls 1.6s infinite; }
+.v2 .ki-reussi img { width: 46px; height: 46px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
+.v2 .ce-mascotte-salue { float: right; margin: var(--e2) var(--e4) 0 0; animation: kk-flotte 3s ease-in-out infinite; }
+
+/* Le letchi peint, à la place de l'émoji */
+.v2 .kw-letchi { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -0.28em; display: inline-block; }
+
+/* Icônes et badges peints */
+.v2 .kk-rond img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.v2 .kk-noeud.verrou .kk-rond img { filter: grayscale(.8); }
+.v2 .kw-badge img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; box-shadow: 0 3px 8px rgba(0, 0, 0, .15); }
+
+/* Fonds peints de section : le paysage en voile doux derrière le contenu */
+.v2 .v2-lecture, .v2 .v2-apprendre, .v2 .v2-enfants-fond { position: relative; isolation: isolate; }
+.v2 .v2-lecture::before, .v2 .v2-apprendre::before, .v2 .v2-enfants-fond::before { content: ""; position: absolute; inset: 0 0 auto; height: 520px; z-index: -1; background-size: cover; background-position: center top; opacity: .22; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); pointer-events: none; }
+.v2 .v2-lecture::before { background-image: url(/kwelafe/fonds/lagon.webp); }
+.v2 .v2-apprendre::before { background-image: url(/kwelafe/fonds/foret.webp); }
+.v2 .v2-enfants-fond::before { background-image: url(/kwelafe/fonds/jardin.webp); opacity: .3; }
+
+/* Mon diksionèr */
+.v2 .dk { padding: var(--e3) var(--e3) var(--e4); }
+.v2 .dk-cherche { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 99px; background: #fffdf5; border: 2px solid #e4dac1; box-shadow: var(--v2-ombre); }
+.v2 .dk-cherche input { flex: 1; border: 0; background: none; font: 600 16px/1.2 inherit; outline: none; min-width: 0; }
+.v2 .dk-cherche button { border: 0; background: none; font-size: 16px; color: var(--v2-doux); cursor: pointer; }
+.v2 .dk-lettres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--e2); }
+.v2 .dk-lettres button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid #e4dac1; background: #fffdf5; font: 800 14px/1 inherit; color: #18432d; cursor: pointer; }
+.v2 .dk-lettres button.actif { background: #6949a0; border-color: #6949a0; color: #fff; }
+.v2 .dk-compte { font-size: 13.5px; color: var(--v2-doux); margin: var(--e2) 2px; }
+.v2 .dk-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.v2 .dk-liste li { background: #fffdf5; border: 1px solid #ece3cd; border-left: 4px solid #6949a0; border-radius: var(--r1); padding: 11px 14px; display: grid; gap: 2px; }
+.v2 .dk-liste b { font-family: var(--v2-titres, Georgia, serif); font-size: 18px; color: #18432d; }
+.v2 .dk-liste span { font-size: 15px; }
+.v2 .dk-liste small { font-size: 11.5px; color: var(--v2-doux); font-style: italic; }
+.v2 .dk-liste .dk-vide { border-left-color: #e8a200; color: var(--v2-doux); }
+.v2 .kw-reglages-v3 { padding-top: var(--e3); }
+
+/* Pluie de fête (unité finie) */
+.v2 .pf { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
+.v2 .pf img { position: absolute; top: -60px; height: auto; animation: pf-tombe linear forwards; opacity: 0; }
+@keyframes pf-tombe { 0% { opacity: 1; transform: translateY(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(105vh) rotate(var(--r)); } }
+.v2 .v2-apprendre { min-height: 100dvh; }
+
+/* Tour de l'île en 24 communes : numéros plus petits, nom seulement sur l'étape en cours ou affichée */
+.v2 .ki-pin b { width: 30px; height: 30px; font-size: 13px; border-width: 2px; }
+.v2 .ki-pin span { display: none; }
+.v2 .ki-pin.ici span, .v2 .ki-pin.vue span { display: inline-block; position: relative; z-index: 2; }
+.v2 .ki-pin.vue b { outline: 3px solid #fffdf3; outline-offset: 2px; }
+.v2 .ki-pin.ici b, .v2 .ki-pin.vue b { width: 38px; height: 38px; font-size: 16px; }
+.v2 .ki-zistoir { margin: 0 0 12px; background: #fbf3df; border: 1px solid #ecdcae; border-radius: var(--r1); padding: 10px 12px; }
+.v2 .ki-zistoir summary { font-weight: 800; color: #7a5600; cursor: pointer; }
+.v2 .ki-zistoir p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.55; color: #4d3f17; }
+
+/* Réglages V3 : le titre est déjà dans le haut de page, on ne garde que la phrase (et « Enregistré ») */
+.v2 .kw-reglages-v3 .entete-editorial .eyebrow, .v2 .kw-reglages-v3 .entete-editorial h1 { display: none; }
+.v2 .kw-reglages-v3 .entete-editorial { padding-top: 8px; }

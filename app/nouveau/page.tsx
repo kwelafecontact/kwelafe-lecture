@@ -2,12 +2,15 @@ import Link from "next/link";
 import { contexte } from "@/lib/contexte";
 import { urlCouverture } from "@/lib/cf";
 import { zordiDuJour } from "@/lib/zordi";
+import { etatLetchis } from "@/lib/letchis";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
 import { COULEURS, SCENE_DEFAUT } from "@/lib/v2/scenes";
 import { nouveautes } from "@/lib/jeux/espace";
 import { sansDoublon } from "@/lib/formats";
 import BarreBasse from "@/components/v2/BarreBasse";
-import { Scene, Bande } from "@/components/v2/Scene";
+import Jetons from "@/components/v2/Jetons";
+import DefiDuJour from "@/components/v2/DefiDuJour";
+import { Scene } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
 import HeroIle from "@/components/v2/HeroIle";
 
@@ -23,6 +26,9 @@ const PORTES = [
 
 export default async function AccueilV2() {
   const { livres, progs, favoris, session, acces } = await contexte();
+  const portefeuille = await etatLetchis(session).catch(() => ({ actif: false as const }));
+  const solde = portefeuille.actif ? portefeuille.solde : 0;
+  const serieServeur = portefeuille.actif ? portefeuille.serie : 0;
   const neufs = nouveautes(!!session.admin, 3);
   const aLire = sansDoublon(livres, acces).sort((a, b) => b.cree_le.localeCompare(a.cree_le)).slice(0, 8);
   const commences = progs.length;
@@ -42,7 +48,8 @@ export default async function AccueilV2() {
           <div className="v2-imm-haut">
             <Link href="/nouveau" className="v2-imm-marque" aria-label="Kwélafé, accueil">Kwélafé</Link>
             <div className="v2-imm-actions">
-              <Link href="/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
+              <Jetons solde={solde} serieServeur={serieServeur} />
+              <Link href="/nouveau/reglages" className="v2-rond" aria-label="Réglages"><IcoV2 n="reglages" t={17} c="#18432d" /></Link>
               <Link href="/nouveau/mon-espace" className="v2-imm-avatar" aria-label="Mon profil">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/pictos/avatars/avatar-paille-en-queue.webp" alt="" width={40} height={40} />
@@ -82,6 +89,8 @@ export default async function AccueilV2() {
           </div>
         )}
 
+        <DefiDuJour />
+
         <div className="v2-imm-portes">
           {PORTES.map((p) => (
             <Link key={p.href} href={p.href} className={`v2-imm-porte v2-imm-${p.classe}`}>
@@ -100,8 +109,11 @@ export default async function AccueilV2() {
         </div>
       </section>
 
-      <Bande href="/gratuit" nom={zordi.titre} sous={zordi.eyebrow}
-        image="/kwelafe/bandeaux/bandeau-decouvrir.webp" couleur={COULEURS.brun} chargement="eager" />
+      <Link href={zordi.lien.href} className="kw-zordi">
+        <span className="kw-zordi-pico" aria-hidden="true">💡</span>
+        <span><b>ZORDI MI APRANN · {zordi.eyebrow.toUpperCase()}</b>
+        <p><strong>{zordi.titre}</strong> {zordi.question}</p></span>
+      </Link>
 
       {neufs.length > 0 && (
         <section className="v2-section">

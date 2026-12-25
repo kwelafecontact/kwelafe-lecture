@@ -43,7 +43,6 @@ export default function HeroIle() {
     setTest(new URLSearchParams(location.search).get("heroTest") === "1");
 
     const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-    const reduit = matchMedia("(prefers-reduced-motion: reduce)");
     const modeste = !!nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2;
     const mobile = matchMedia("(max-width: 700px)").matches;
     el.classList.toggle("ile-modeste", modeste);
@@ -56,7 +55,7 @@ export default function HeroIle() {
     const charge = (img: HTMLImageElement, src: string) => { if (img.dataset.s !== src) { img.dataset.s = src; img.src = src; } };
     const fond = (j: number) => D + (mobile ? "bg-m-" : "bg-") + j + ".webp";
 
-    let animer = !reduit.matches && !modeste;
+    let animer = !modeste; // joue toujours, même avec « Réduire les animations » (règle Kwélafé)
     let visible = true, auto = true, cycleOn = false, vitesse = 20000, h = minutesReunion(), timer = 0, tw = 0;
     let derniere = -1;
 
@@ -112,8 +111,6 @@ export default function HeroIle() {
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; etat(); }, { threshold: 0.05 });
     io.observe(el);
     document.addEventListener("visibilitychange", etat);
-    const surReduit = () => { animer = !reduit.matches && !modeste; etat(); };
-    reduit.addEventListener("change", surReduit);
 
     // Parallaxe : souris et défilement doux, sur un seul élément transformé
     let mx = 0, my = 0, sc = 0;
@@ -136,7 +133,7 @@ export default function HeroIle() {
     };
     etat();
     return () => {
-      arreter(); io.disconnect(); reduit.removeEventListener("change", surReduit);
+      arreter(); io.disconnect();
       document.removeEventListener("visibilitychange", etat);
       el.removeEventListener("pointermove", bouge); el.removeEventListener("pointerleave", quitte);
       window.removeEventListener("scroll", defile);

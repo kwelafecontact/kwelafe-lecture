@@ -16,7 +16,7 @@ export default async function CreolePasAPas() {
       <main className="cc-page">
         <p className="ce-consigne"><b>Comment ça marche ?</b> Touche l&apos;étape qui brille. Regarde le dessin, lis le mot, choisis la bonne réponse. Tu gagnes des étoiles !</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="cc-mascotte" src="/apprendre/mascotte-detouree.webp" alt="" width={84} height={84} />
+        <img className="cc-mascotte" src="/apprendre/mascotte/montre.webp" alt="" width={84} height={84} />
         <CheminCreole etapes={THEMES_ENFANTS as unknown as { id: string; nom: string; emoji: string; couleur: string }[]} />
       </main>
       <BarreBasse ici="/nouveau/enfants" />

@@ -18,20 +18,19 @@ export default function HeroSection({ photo, ton = "brume", surtitre, titre, sou
   useEffect(() => {
     const e = el.current;
     if (!e) return;
-    const reduit = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = true, raf = 0, mx = 0, my = 0, sc = 0;
     const ecrire = () => { raf = 0; e.style.setProperty("--px", mx.toFixed(1) + "px"); e.style.setProperty("--py", (my + sc).toFixed(1) + "px"); };
     const plan = () => { if (!raf) raf = requestAnimationFrame(ecrire); };
     const bouge = (ev: PointerEvent) => {
-      if (reduit.matches || !visible || ev.pointerType !== "mouse") return;
+      if (!visible || ev.pointerType !== "mouse") return;
       const r = e.getBoundingClientRect();
       mx = ((ev.clientX - r.left) / r.width - 0.5) * 16; my = ((ev.clientY - r.top) / r.height - 0.5) * 10; plan();
     };
     const quitte = () => { mx = 0; my = 0; plan(); };
-    const defile = () => { if (reduit.matches || !visible) return; sc = Math.min(window.scrollY, 260) * 0.08; plan(); };
+    const defile = () => { if (!visible) return; sc = Math.min(window.scrollY, 260) * 0.08; plan(); };
     // Gerbe d'étincelles au toucher (pas sur les liens ni les boutons)
     const touche = (ev: PointerEvent) => {
-      if (reduit.matches || !visible) return;
+      if (!visible) return;
       if ((ev.target as HTMLElement).closest("a,button")) return;
       const r = e.getBoundingClientRect();
       for (let i = 0; i < 9; i++) {
@@ -61,9 +60,9 @@ export default function HeroSection({ photo, ton = "brume", surtitre, titre, sou
         <img src={photo} alt="" fetchPriority="high" decoding="async" />
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="sec-brume sec-brume-1" src="/kwelafe/hero/fog-3.webp" alt="" aria-hidden="true" decoding="async" />
+      <img className="sec-nuee sec-nuee-1" src="/kwelafe/hero/fog-3.webp" alt="" aria-hidden="true" decoding="async" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="sec-brume sec-brume-2" src="/kwelafe/hero/fog-4.webp" alt="" aria-hidden="true" decoding="async" />
+      <img className="sec-nuee sec-nuee-2" src="/kwelafe/hero/fog-4.webp" alt="" aria-hidden="true" decoding="async" />
       {ton === "braise" && (
         <div className="sec-braises" aria-hidden="true">
           {BRAISES.map((b, i) => <i key={i} style={{ left: b.x + "%", animationDuration: b.d + "s", animationDelay: -b.r * 2 + "s", width: b.t, height: b.t }} />)}

@@ -203,10 +203,7 @@
 .v2-scene, .v2-bande, .v2-bouton { transition: transform .12s cubic-bezier(.22, .61, .36, 1), filter .12s; }
 .v2-scene:active, .v2-bande:active { transform: scale(.985); }
 .v2-bouton:active { transform: translateY(1px); filter: brightness(.94); }
-@media (prefers-reduced-motion: reduce) {
-  .v2-anime > * { animation: none; }
-  .v2-scene:active, .v2-bande:active, .v2-bouton:active { transform: none; }
-}
+/* Les animations de l'app jouent toujours, même avec « Réduire les animations » (règle Kwélafé). */
 
 /* ---- Tablette ---- */
 @media (min-width: 700px) {
