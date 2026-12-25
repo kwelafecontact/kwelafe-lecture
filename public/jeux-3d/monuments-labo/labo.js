@@ -19,7 +19,7 @@ async function charger(id, l) { const u = M.url(id, l); if (!garde.has(u)) { con
 let fiche = M.un(Q.get('id')) || M.liste[6], demande = 0;
 async function montrer(id, cadre = true) {
   const f = M.un(id); if (!f) return; const n = ++demande; fiche = f; $('att').hidden = !!ici; const L = [await charger(id, loin)]; if (f.avec) L.push(await charger(f.avec, loin)); if (n !== demande) return;
-  if (ici) scene.remove(ici); ici = new THREE.Group(); ici.add(...L); scene.add(ici); boite.setFromObject(L[0]); sol.position.y = f.avec ? -1.85 : 0;
+  if ($('selVille').value !== f.ville || !$('liste').dataset.f) { $('liste').dataset.f = 1; filtrer(f.ville); } if (ici) scene.remove(ici); ici = new THREE.Group(); ici.add(...L); scene.add(ici); boite.setFromObject(L[0]); sol.position.y = f.avec ? -1.85 : 0;
   const s = boite.getSize(new THREE.Vector3()); parvis.visible = !f.avec; parvis.scale.set(s.x + 10, 1, 16); parvis.position.z = 6;
   if (cadre) { if (chaine || !scene.userData.jour) lumiere(Math.max(s.x, s.z) * .85); poser(vue); }
   $('nom').textContent = f.nom; $('ville').textContent = f.ville; $('dit').textContent = f.dit;
@@ -38,7 +38,10 @@ function poser(v) {
 function taille() { const w = innerWidth, h = innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); if (chaine && chaine.taille) chaine.taille(w, h); if (ici) poser(vue); }
 function image(dt) { C.update(); cam.position.y = Math.max(cam.position.y, .8); if (chaine) { chaine.cadrer(boite.getCenter(new THREE.Vector3()), Math.max(20, boite.getSize(new THREE.Vector3()).length() * .62)); chaine.maj(dt); chaine.rendre(); } else R.render(scene, cam); }
 C.addEventListener('change', () => { sale = Math.max(sale, 8); });
-let ville = ''; for (const m of M.liste) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = m.id; b.textContent = m.ville + ' : ' + m.nom; b.onclick = () => montrer(m.id).catch(rate); $('liste').append(b); }
+let ville = ''; for (const m of M.liste) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = m.id; b.dataset.ville = m.ville; b.textContent = m.nom; b.onclick = () => montrer(m.id).catch(rate); $('liste').append(b); }
+for (const v of M.villes()) $('selVille').append(new Option(v, v));
+const filtrer = v => { $('selVille').value = v; document.querySelectorAll('#liste button').forEach(b => { b.hidden = b.dataset.ville !== v; }); $('liste').scrollLeft = 0; };
+$('selVille').onchange = e => { filtrer(e.target.value); montrer(M.liste.find(m => m.ville === e.target.value).id).catch(rate); };
 const rate = e => { console.warn('monument', e.message); $('att').hidden = false; $('att').textContent = 'Ce monument n’a pas pu s’ouvrir. Vérifie la connexion, puis recharge la page.'; };
 document.querySelectorAll('#vues button[data-v]').forEach(b => { b.onclick = () => poser(b.dataset.v); });
 $('loin').onclick = () => { loin = !loin; $('loin').setAttribute('aria-pressed', String(loin)); montrer(fiche.id, false).catch(rate); };

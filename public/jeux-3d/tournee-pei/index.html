@@ -40,7 +40,7 @@ button.cmd{background:none;padding:0;border-radius:0;min-height:0;touch-action:n
 #choix{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);width:min(340px,calc(100vw - 28px));display:grid;gap:10px}#choix[hidden]{display:none}
 .choisit #pluie,.choisit #auto,.choisit #halte,.choisit #vue,.choisit #son{visibility:hidden}
 #choix button{position:static;min-height:58px;padding:8px 18px;text-align:left;background:#f4f2ea;border:3px solid #14261a;border-radius:10px;font:16px/1.25 system-ui}#choix b,#choix span{display:block}#choix b{font-size:18px}#choix span{font-size:14px;color:#33463a}
-@media (orientation:landscape){#choix{grid-template-columns:repeat(3,1fr);width:min(760px,calc(100vw - 40px))}}
+@media (orientation:landscape){#choix{grid-template-columns:repeat(var(--n,3),1fr);width:min(760px,calc(100vw - 40px))}}
 @media (orientation:landscape) and (max-height:520px){#choix{width:min(640px,calc(100vw - 40px))}#choix button{padding:6px 10px}#choix b{font-size:15px}#choix span{font-size:12px}}
 #carte{padding-right:58px}#carte.vu{pointer-events:auto}#carte .croix,#choix .croix{position:absolute;inset:auto;top:4px;right:4px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:12px;font:700 26px/44px system-ui;text-align:center;background:transparent;color:#14261a}#carte:not(.vu) .croix{visibility:hidden}
 #choix .croix{top:-2px;right:-2px;transform:translate(0,-48px);background:#f4f2ea;border:3px solid #14261a;line-height:38px}
@@ -72,6 +72,7 @@ button.cmd{background:none;padding:0;border-radius:0;min-height:0;touch-action:n
 <script src="./voisins/vehicules-labo/cotes.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-conduite.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-occupants.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes.js"></script>
 <script src="./voisins/flore3d-labo/plantes-fiches.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script>
