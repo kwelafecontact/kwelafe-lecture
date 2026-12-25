@@ -28,7 +28,7 @@ self.addEventListener("install", (e) => {
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== CACHE && k !== CACHE_PAGES).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== CACHE && k !== CACHE_PAGES && !k.startsWith("kwelafe-jeu-")).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
@@ -41,7 +41,12 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/c/hl/")) { e.respondWith(livreHorsLigne(url.pathname)); return; }
-  if (url.pathname.startsWith("/c/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/jeux-3d/")) return;
+  if (url.pathname.startsWith("/c/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
+  if (url.pathname.startsWith("/jeux-3d/")) {
+    // hors-ligne.json dit quelle version est en ligne : toujours par le réseau
+    if (!url.pathname.endsWith("/hors-ligne.json")) e.respondWith(jeuTelecharge(e, url));
+    return;
+  }
   if (url.pathname.startsWith("/_next/static/")) {
     // Fichiers versionnés par leur nom : cache d'abord, réseau sinon
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((rep) => {
@@ -74,6 +79,41 @@ self.addEventListener("fetch", (e) => {
     );
   }
 });
+
+// Jeux téléchargés (bouton « Télécharger », public/jeux-3d/commun/telecharger-jeu.js) : servis depuis l'appareil.
+// Un fichier partagé (commun/) n'est pris que dans la copie du jeu qui le demande : un jeu non téléchargé reste à jour.
+async function jeuTelecharge(e, url) {
+  try {
+    let id = url.pathname.split("/")[2];
+    if (id === "commun" || e.request.mode !== "navigate") {
+      const client = e.clientId ? await self.clients.get(e.clientId) : null;
+      const m = client && new URL(client.url).pathname.match(/^\/jeux-3d\/([^/]+)\//);
+      if (m) id = m[1];
+    }
+    const prefixe = `kwelafe-jeu-${id}--`;
+    for (const nom of await caches.keys()) {
+      if (!nom.startsWith(prefixe)) continue;
+      const cache = await caches.open(nom);
+      if (!(await cache.match(`/jeux-3d/${id}/__installe.json`))) continue; // téléchargement pas terminé
+      const rep = await cache.match(url.pathname, { ignoreSearch: true });
+      if (rep) return morceau(e.request, rep);
+    }
+  } catch {}
+  return fetch(e.request);
+}
+// Safari demande les sons par morceaux (Range) et refuse une réponse entière.
+async function morceau(requete, rep) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(requete.headers.get("range") || "");
+  if (!m || (!m[1] && !m[2])) return rep;
+  const b = await rep.blob();
+  const debut = m[1] ? Number(m[1]) : Math.max(0, b.size - Number(m[2]));
+  const fin = m[1] && m[2] ? Math.min(Number(m[2]), b.size - 1) : b.size - 1;
+  if (debut > fin) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${b.size}` } });
+  return new Response(b.slice(debut, fin + 1), { status: 206, headers: {
+    "Content-Type": rep.headers.get("Content-Type") || "application/octet-stream",
+    "Content-Range": `bytes ${debut}-${fin}/${b.size}`, "Accept-Ranges": "bytes", "Content-Length": String(fin - debut + 1),
+  } });
+}
 
 // Préparer les jeux pour le hors connexion : on garde chaque page de jeu et tous ses fichiers
 self.addEventListener("message", (e) => {

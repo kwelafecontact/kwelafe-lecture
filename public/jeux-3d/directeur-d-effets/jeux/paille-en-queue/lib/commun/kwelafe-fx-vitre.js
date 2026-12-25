@@ -34,7 +34,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1';
+  var VERSION = '1.2';
   var PROFILS = {
     bas:   { nom: 'Léger', ratio: 1,   sim: 0.6,  coureurs: 46,  flocons: 36,  dispersion: 0, ombre: 0 },
     moyen: { nom: 'Moyen', ratio: 1.5, sim: 0.8, coureurs: 90,  flocons: 70,  dispersion: 0, ombre: 1 },
@@ -551,7 +551,7 @@
       fissurer: function (q) { poserFissure(q || {}); emettre('fissure', { etape: 'debut', type: F.type, x: F.geo.x / W, y: F.geo.y / Hh }); return reveiller(); },
       refroidir: function (d) { if (F) F.froid = { t: 0, duree: Math.max(0.05, d == null ? 6 : +d), dit: false }; return V; },
       reparer: function (d) { if (F) F.efface = { t: 0, duree: Math.max(0.05, d == null ? 1.2 : +d) }; return V; },
-      essuyer: function (x, y, r, x0, y0) { sim.essuyer((x0 == null ? x : x0) * W, (y0 == null ? y : y0) * Hh, x * W, y * Hh, (r || 0.05) * Math.min(W, Hh)); return reveiller(); },       /* en parts de l'écran */
+      essuyer: function (x, y, r, x0, y0) { sim.essuyer((x0 == null ? x : x0) * W, (y0 == null ? y : y0) * Hh, x * W, y * Hh, (r || 0.05) * Math.min(W, Hh)); essuyerBoue(x, y, r || 0.05); return reveiller(); },       /* en parts de l'écran */
       nettoyer: function () { G.etat.forEach(function (c) { vers(c); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }); sim.S.coureurs.length = 0; sim.S.flocons.length = 0; sim.S.braises.length = 0; sim.S.perles = 0; sim.S.cendre = 0; F = null; sim.S.sources = null; return reveiller(); },
       source: function (c) { srcEl = c || null; return V; },
       suivre: function (f) { suivi = typeof f === 'function' ? f : null; return reveiller(); },
@@ -587,6 +587,11 @@
         taches.push({ x: x, y: y, r: r, P: P, G: G, age: 0, duree: 2.6 + sorts() * 2.4, coule: 0, v: r * (0.15 + sorts() * 0.6), ton: sorts() });
       }
       if (!enRoute && global.requestAnimationFrame) { enRoute = true; tb = 0; global.requestAnimationFrame(tourBoue); }
+    }
+    /* v1.2 : ce qui essuie l'eau emporte aussi la boue */
+    function essuyerBoue(x, y, r) {
+      if (!cvb || !taches.length) return; var l = cvb.width, h = cvb.height, k = r * Math.min(l, h);
+      for (var i = 0; i < taches.length; i++) { var m = taches[i]; if (Math.hypot(m.x - x * l, m.y - y * h) < k + m.r * 0.8 || Math.hypot(m.x - x * l, m.y + m.coule - y * h) < k) m.duree = Math.min(m.duree, m.age + 0.12); }
     }
     function tourBoue(t) {
       if (!vivant || !gb) { enRoute = false; return; }
