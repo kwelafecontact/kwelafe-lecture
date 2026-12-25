@@ -1,5 +1,6 @@
 // La Route du Littoral dans Papang : le relevé du labo (jeux/littoral-labo), posé sur la carte de l'île comme les autres routes relevées.
 // ?littoral=0 la retire. Données et module copiés par outils/papang-aujourdhui/ranger_littoral.cjs.
+import { donnees } from './lib/octets.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { defiltrer } from './lib/defiltrer.js';
@@ -8,12 +9,7 @@ const B = './littoral/', E0 = 332000, N0 = 7688000;
 // repère de la carte : celui du relevé du Barachois (E 338500, N 7691060), dans le même sens et à la même échelle
 const BARA = { E: 338500, N: 7691060, o: [-8.039, -28.021], th: .0097 };
 
-async function octets(n) {
-  const im = new Image(); im.src = B + n + '.png'; await im.decode();
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-  const p = g.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height * 3); for (let i = 0, j = 0; j < o.length; i += 4) { o[j++] = p[i]; o[j++] = p[i + 1]; o[j++] = p[i + 2]; }
-  return o.slice(4, 4 + new DataView(o.buffer).getUint32(0, true));
-}
+const octets = async n => (await donnees(B + n + '.png')).slice();
 
 export async function chargerLittoral(S) {
   if (new URLSearchParams(location.search).get('littoral') === '0' || !window.KwFX_LITTORAL) return null;
@@ -48,10 +44,7 @@ export async function chargerLittoral(S) {
   // l'entrée de la route, côté Saint-Denis : la chaussée 1 va vers La Possession
   l.depart = () => { const a = Z.point(1, 260, 2), b = Z.point(1, 290, 2); return [[a.x, a.y, a.z], [b.x, b.y, b.z]]; };
   l.textures = async () => {
-    const im = new Image(); im.src = B + 'modeles.png'; await im.decode();
-    const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    const p = g.getImageData(0, 0, cv.width, cv.height).data, oc = new Uint8Array(cv.width * cv.height * 3); for (let i = 0, j = 0; j < oc.length; i += 4) { oc[j++] = p[i]; oc[j++] = p[i + 1]; oc[j++] = p[i + 2]; }
-    const L = new DataView(oc.buffer).getUint32(0, true), m = defiltrer(oc.subarray(4, 4 + L));
+    const m = defiltrer(await donnees(B + 'modeles.png'));
     const gl = (await new GLTFLoader().parseAsync(m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength), '')).scene;
     const planches = await Promise.all(Array.from({ length: J.planches }, (_, k) => new T.TextureLoader().loadAsync(B + 'ortho' + String(k).padStart(2, '0') + '.jpg')));
     planches.forEach(t => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; });
@@ -68,7 +61,7 @@ export async function chargerLittoral(S) {
       for (let a = -1.4; a <= 1.4; a += pas * .5) for (let o_ = b[0] - .4; o_ <= b[1] + .4; o_ += pas * .5) {
         const x = r.x[i] + r.tx[i] * a - r.tz[i] * o_ - cx, z = r.z[i] + r.tz[i] * a + r.tx[i] * o_ - cz, u = Math.floor((x + D) / pas), v = Math.floor((z + D) / pas);
         if (u >= 0 && u < N && v >= 0 && v < N) { const k = v * N + u; data[k * 2] = dedans; data[k * 2 + 1] = h; } } }
-    const tex = new T.DataTexture(data, N, N, T.RGFormat, T.HalfFloatType); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true;
+    const tex = new T.DataTexture(data, N, N, T.RGFormat, T.HalfFloatType); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true; tex.onUpdate = () => { tex.source.data = { data: null, width: N, height: N }; };
     const k = km(cx, 0, cz); return { o: [k[0], k[2]], c, s, y0: 0, raccord: { tex, D } };
   };
   // les boîtes où la carte de l'île ne garde ni ses rubans de route ni ses ponts

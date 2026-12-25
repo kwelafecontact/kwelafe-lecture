@@ -3,6 +3,7 @@ import { chargerLittoral } from './littoral.js';
 // Jean Jaurès, viaduc des Trois-Bassins, tunnel de Peter Both. Chaque lieu garde sa scène en mètres ; une seconde caméra, image fidèle de
 // celle du jeu, le dessine dans la même image (même profondeur), ce qui évite de toucher aux matières du module.
 // ?routes=0 rend le jeu d'avant.
+import { donnees } from './lib/octets.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { defiltrer } from './lib/defiltrer.js';
@@ -16,10 +17,7 @@ export const LIEUX = [
   { id: 'peterboth', nom: 'Tunnel de Peter Both', o: [-6.199, 5.113], th: .0097, portee: 6 }];
 const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' : ' + r.status); return r.json(); }), tex = u => new T.TextureLoader().loadAsync(u);
 async function modele(n) {
-  const im = new Image(); im.src = B + 'modeles/' + n + '.png'; await im.decode();
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-  const p = g.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height * 3); for (let i = 0, j = 0; j < o.length; i += 4) { o[j++] = p[i]; o[j++] = p[i + 1]; o[j++] = p[i + 2]; }
-  const L = new DataView(o.buffer).getUint32(0, true), d = defiltrer(o.subarray(4, 4 + L));
+  const d = defiltrer(await donnees(B + 'modeles/' + n + '.png'));
   return (await new GLTFLoader().parseAsync(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), '')).scene;
 }
 const dedans = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };

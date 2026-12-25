@@ -1,6 +1,7 @@
 // L'héroïne jouable (24 déc. 2026) : remplace la silhouette de lib/humain.js par le modèle Blender animé.
 // lib/humain.js décide toujours où l'on va ; ici on choisit seulement le mouvement montré. Si le modèle ne charge pas, rien ne change.
 // Unité du monde : 1 u = 1 km, le modèle est en mètres.
+import { donnees } from './lib/octets.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 export function creerHeroine({T,HM,sol,libre,info}){
@@ -37,9 +38,7 @@ export function creerHeroine({T,HM,sol,libre,info}){
     pente+=(t-pente)*Math.min(1,dt*6);porte.rotation.x=pente;porte.position.y=-.000064+leve};
   const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
   // le modèle voyage dans un PNG sans perte, comme les autres fichiers binaires du jeu (l'artefact ne sert pas les .glb)
-  const lire=async()=>{const im=new Image();im.src='heroine/modele.png';await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
-    const p=x.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height*3);for(let i=0,j=0;i<p.length;i+=4){o[j++]=p[i];o[j++]=p[i+1];o[j++]=p[i+2]}
-    const n=new DataView(o.buffer).getUint32(0,true);return o.buffer.slice(4,4+n)};
+  const lire=async()=>(await donnees('heroine/modele.png')).slice().buffer;
   H.charge=lire().then(b=>L.parseAsync(b,'heroine/')).then(g=>{const sc=g.scene;
     sc.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=true;const m=o.material;
       if(m.transparent&&!/high-poly/.test(m.name)){m.transparent=false;m.alphaTest=.35;m.depthWrite=true;m.side=T.DoubleSide}});

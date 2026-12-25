@@ -12,11 +12,7 @@ import {creerMaison,meubler} from './maison.js';
 import {eclairer} from './lumiere.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const CM5=5e-5, clamp=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
-export async function octets(url){ // données rangées dans un PNG sans perte
-  const b=await (await fetch(url)).blob();let im;try{im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch(e){im=await createImageBitmap(b)}
-  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const p=g.getImageData(0,0,im.width,im.height).data,n=im.width*im.height;return{p,l:im.width,h:im.height,n};
-}
-export async function paquet(url){const{p,n}=await octets(url),o=new Uint8Array(n*3);for(let i=0,j=0;i<n;i++){const k=i*4;o[j++]=p[k];o[j++]=p[k+1];o[j++]=p[k+2]}const L=new DataView(o.buffer).getUint32(0,true);return new DataView(o.buffer,4,L)}
+import {octets,paquet} from './lib/octets.js';export {octets,paquet}; // données rangées dans un PNG sans perte
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 // ---------- palettes de façades : repères inventés, les données ne disent pas la couleur des murs
 const MURS=['#f4f1e8','#f7ecd2','#f3dfae','#e9d3b4','#dfe7ea','#cfe0e6','#f2d6c6','#e8c9a0','#ece7dc','#d9d7d0','#f6e6a8','#cfdcc4'].map(c=>{const k=new T.Color(c).convertLinearToSRGB();const q=new T.Color(c);return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]});
@@ -290,7 +286,10 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   // ---------- modèles Blender
   progres(.68,'Monuments');
   const MB=await paquet(base+'modeles.png'),MT=4+MB.getUint32(0,true),MD=JSON.parse(new TextDecoder().decode(new Uint8Array(MB.buffer,MB.byteOffset+4,MT-4))),gl=new GLTFLoader(),MOD={};
-  for(const n in MD){const u=new Uint8Array(MB.buffer,MB.byteOffset+MT+MD[n][0],MD[n][1]).slice(),g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q)});MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001)}
+  for(const n in MD){const u=new Uint8Array(MB.buffer,MB.byteOffset+MT+MD[n][0],MD[n][1]).slice(),g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.clone();if(!q.index){const m=q.attributes.position.count,ix=new Uint32Array(m);for(let i=0;i<m;i++)ix[i]=i;q.setIndex(new T.BufferAttribute(ix,1))} // sommets partagés : bien moins de mémoire
+    q.applyMatrix4(o.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q)});MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001);
+    if(!n.startsWith('boisvilliers')){const G=MOD[n];G.computeBoundingBox();G.computeBoundingSphere();for(const a of[...Object.values(G.attributes),G.index])a.onUpload(function(){this.array=null})}} // une fois sur la carte graphique, la copie en mémoire ne sert plus
+  
   const mMod=air(new T.MeshLambertMaterial({vertexColors:true}),'mod',{}, {tete:'',emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.10;'});
   {const plan=await (await fetch(base+'boisvilliers.json')).json();BV=creerMaison(plan);BVI=meubler(T,sc,MOD['boisvilliers-int'],plan);BVP=plan}
   // terre rouge et herbe du front de mer : le même grain que le sol autour
