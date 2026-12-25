@@ -7,3 +7,4 @@ public/pdf.worker.min.mjs
 .wrangler
 .dev.vars
 tests/banc-2d/h2d.js
+public/jeux-3d/*/hors-ligne.json
