@@ -10,6 +10,18 @@ export function creerSons() {
     Promise.all(NOMS.map(n => fetch('sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { S[n] = b; }).catch(e => console.warn('son', n, e.message)))).then(() => { V.moteur = boucle('moteur'); V.boue = boucle('boue', 5000); AMB.forEach(n => { V[n] = boucle(n); }); });
   }
   function coup(n, vol, vit, repos) { if (!ac || !actif || !S[n]) return; const t = ac.currentTime; if (repos && t - (dernier[n] || -9) < repos) return; dernier[n] = t; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = S[n]; s.playbackRate.value = vit || 1; g.gain.value = vol; s.connect(g).connect(bus); s.start(); }
+  /* le balai sur le verre mouillé : un souffle filtré qui monte puis redescend, et la butée (son fabriqué, aucun fichier) */
+  let souffle = null;
+  function essuie(T) {
+    if (!ac || !actif) return;
+    if (!souffle) { souffle = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = souffle.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    for (let k = 0; k < 2; k++) {
+      const t = ac.currentTime + k * T / 2, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = souffle; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(k ? 1900 : 800, t); f.frequency.exponentialRampToValueAtTime(k ? 800 : 1900, t + T / 2);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + T * .2); g.gain.linearRampToValueAtTime(0, t + T * .48);
+      s.connect(f); f.connect(g); g.connect(bus); s.start(t); s.stop(t + T / 2);
+    }
+  }
   function maj(v, gaz, pluie, amb) {
     if (!ac || !V.moteur) return; const t = ac.currentTime, p = (a, x, k) => a.setTargetAtTime(x, t, k || .12);
     /* la boîte : le régime monte, retombe au rapport suivant */
@@ -19,5 +31,5 @@ export function creerSons() {
     for (const n of AMB) if (V[n]) p(V[n].g.gain, ((amb && amb[n]) || 0) * (pluie ? .4 : 1), 1.2);
   }
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : actif && ac.resume(); });
-  return { eveiller, coup, maj, basculer() { actif = !ac ? true : !actif; eveiller(); if (bus) bus.gain.value = actif ? .8 : 0; return actif; }, etat: () => ({ pret: !!V.moteur, charges: Object.keys(S).length }) };
+  return { eveiller, coup, maj, essuie, basculer() { actif = !ac ? true : !actif; eveiller(); if (bus) bus.gain.value = actif ? .8 : 0; return actif; }, etat: () => ({ pret: !!V.moteur, charges: Object.keys(S).length }) };
 }

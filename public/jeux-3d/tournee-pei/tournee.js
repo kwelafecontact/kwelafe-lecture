@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { creerSons } from './sons.js';
 import { creerMeteo } from './meteo.js';
+import { creerEssuie } from './essuie.js';
+import { creerCommandes } from './commandes.js';
 const SON = creerSons();
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), PAUSE = Q.has('pause');
@@ -18,21 +20,27 @@ const COMMUN = './voisins/paille-en-queue/lib/commun/';
 /* ---------------- le tour : littoral, cannes, vergers, forêt des Hauts, volcan, ravine (lieu imaginé, à l'image de l'île) ---------------- */
 const lerp = (a, b, k) => a + (b - a) * k;
 /* [x, z, altitude] : la côte est à l'ouest */
-const POINTS = [[-538, -250, 2], [-545, -90, 1.8], [-540, 60, 2], [-532, 220, 3], [-380, 340, 9], [-250, 410, 13], [-90, 400, 18], [60, 440, 22], [180, 370, 26], [300, 330, 30], [400, 240, 36], [460, 110, 46], [430, -20, 55], [500, -150, 62], [430, -260, 66], [470, -360, 72], [340, -440, 80], [200, -410, 76], [80, -450, 70], [-50, -400, 52], [-120, -320, 34], [-230, -370, 24], [-300, -450, 16], [-420, -390, 8]];
+const POINTS = [[-532, -700, 4], [-540, -500, 2], [-534, -380, 2], [-538, -250, 2], [-540, -90, 1.8], [-538, 60, 2], [-532, 220, 3], [-538, 420, 3], [-536, 600, 4], [-450, 720, 9], [-310, 730, 13], [-190, 650, 15], [-90, 690, 16], [40, 760, 18], [190, 740, 20], [330, 690, 22], [360, 570, 24], [250, 470, 24], [300, 340, 28], [420, 300, 32], [520, 390, 36], [530, 540, 38], [660, 580, 40], [780, 480, 44], [720, 340, 46], [600, 230, 42], [470, 110, 46], [440, -30, 54], [520, -130, 60], [660, -70, 66], [800, -40, 72], [870, -200, 76], [760, -290, 74], [600, -260, 70], [480, -340, 72], [470, -460, 76], [520, -600, 82], [430, -790, 80], [240, -870, 76], [60, -790, 70], [20, -620, 58], [60, -470, 48], [-50, -390, 36], [-170, -390, 26], [-230, -500, 20], [-170, -660, 18], [-260, -790, 14], [-420, -800, 8]];
 const courbe = new THREE.CatmullRomCurve3(POINTS.map(p => new THREE.Vector3(p[0], p[2], p[1])), true, 'centripetal');
 const LONG = courbe.getLength(), N = Math.round(LONG / .5), TR = [];
 for (let i = 0; i < N; i++) { const u = i / N, p = courbe.getPointAt(u), t = courbe.getTangentAt(u), n = Math.hypot(t.x, t.z); TR.push({ x: p.x, z: p.z, tx: t.x / n, tz: t.z / n, s: u * LONG, y: p.y + Math.sin(u * LONG * .045) * .35 + Math.sin(u * LONG * .011) * .5 }); }
 const ZONES = [
-  { id: 'cote', nom: 'Le littoral', fin: .18, sol: 0xcbb58a, chemin: 0xd9c49a, bord: [.42, .36, .2], brume: .0022, dit: 'Le lagon est protégé par le récif. Les filaos et les vacoas tiennent le sable face au vent.' },
-  { id: 'canne', nom: 'Les champs de cannes', fin: .34, sol: 0x8f8a44, chemin: 0xb89a72, bord: [.24, .2, .07], brume: .0028, dit: 'La canne à sucre couvre une grande part des terres cultivées de l’île. On la coupe de juillet à décembre.' },
-  { id: 'verger', nom: 'Les vergers', fin: .5, sol: 0x5f7a35, chemin: 0xcdb49c, bord: [.12, .15, .05], brume: .0032, dit: 'Letchis, mangues et bananes poussent dans les kour et les vergers des mi-pentes.' },
-  { id: 'hauts', nom: 'La forêt des Hauts', fin: .7, sol: 0x31471f, chemin: 0xc2a890, bord: [.07, .06, .022], brume: .0095, dit: 'Fanjans et tamarins vivent dans la brume. C’est la maison du tec-tec et du merle péi.' },
-  { id: 'volcan', nom: 'La route du volcan', fin: .84, sol: 0x4a3830, chemin: 0x6e5a50, bord: [.09, .065, .05], brume: .0026, dit: 'Sur la plaine de graviers, presque rien ne pousse. La vie revient d’abord avec des lichens et des fougères.' },
-  { id: 'ravine', nom: 'La ravine', fin: 1.01, sol: 0x3f5c2a, chemin: 0xae9078, bord: [.08, .09, .03], brume: .006, dit: 'Les ravines descendent des remparts. On traverse un gué seulement quand l’eau est basse.' }
+  { id: 'cote', de: 0, nom: 'Le littoral', sol: 0xcbb58a, chemin: 0xd9c49a, bord: [.42, .36, .2], brume: .0022, dit: 'Le lagon est protégé par le récif. Les filaos et les vacoas tiennent le sable face au vent.' },
+  { id: 'village', de: 9, nom: 'Le village créole', sol: 0x7d8f45, chemin: 0x9a9488, bord: [.17, .2, .08], brume: .0024, dit: 'Au village, la boutik, les kaz à varangue et les jardins fleuris bordent le chemin.' },
+  { id: 'canne', de: 13, nom: 'Les champs de cannes', sol: 0x8f8a44, chemin: 0xb89a72, bord: [.24, .2, .07], brume: .0028, dit: 'La canne à sucre couvre une grande part des terres cultivées de l’île. On la coupe de juillet à décembre.' },
+  { id: 'verger', de: 17, nom: 'Les vergers', sol: 0x5f7a35, chemin: 0xcdb49c, bord: [.12, .15, .05], brume: .0032, dit: 'Letchis, mangues et bananes poussent dans les kour et les vergers des mi-pentes.' },
+  { id: 'jardins', de: 21, nom: 'Les jardins lontan', sol: 0x56752f, chemin: 0xc4a78c, bord: [.11, .16, .05], brume: .0030, dit: 'Thé, vigne, cacao, ylang : des cultures que des familles de l’île font vivre.' },
+  { id: 'hauts', de: 25, nom: 'La forêt des Hauts', sol: 0x31471f, chemin: 0xc2a890, bord: [.07, .06, .022], brume: .0095, dit: 'Fanjans et tamarins vivent dans la brume. C’est la maison du tec-tec et du merle péi.' },
+  { id: 'paturages', de: 29, nom: 'Les pâturages des Hauts', sol: 0x6f8f3c, chemin: 0xbfa58c, bord: [.16, .22, .07], brume: .0055, dit: 'Dans les Hauts, l’herbe reste verte et la brume monte l’après-midi.' },
+  { id: 'volcan', de: 33, nom: 'La route du volcan', sol: 0x4a3830, chemin: 0x6e5a50, bord: [.09, .065, .05], brume: .0026, dit: 'Sur la plaine de graviers, presque rien ne pousse. La vie revient d’abord avec des lichens et des fougères.' },
+  { id: 'ravine', de: 40, nom: 'La ravine', sol: 0x3f5c2a, chemin: 0xae9078, bord: [.08, .09, .03], brume: .006, dit: 'Les ravines descendent des remparts. On traverse un gué seulement quand l’eau est basse.' },
+  { id: 'etang', de: 44, nom: 'L’étang', sol: 0x55743a, chemin: 0xb8a084, bord: [.1, .15, .06], brume: .0040, dit: 'Les zones humides abritent des oiseaux et des poissons. On les regarde sans les déranger.' }
 ];
+{ const L = courbe.getLengths(POINTS.length * 80); ZONES.forEach((z, i) => { z.debut = i ? ZONES[i - 1].fin : 0; const suite = ZONES[i + 1]; z.fin = suite ? L[suite.de * 80] / LONG : 1.01; }); }
 const zoneDe = s => { const u = ((s / LONG) % 1 + 1) % 1; return ZONES.findIndex(z => u < z.fin); };
 /* le gué : la route descend sous la rivière */
-const GUE = { s: .915 * LONG, demi: 9 };
+const zoneId = id => ZONES.find(z => z.id === id), milieu = (id, k) => { const z = zoneId(id); return z.debut + (Math.min(1, z.fin) - z.debut) * (k == null ? .5 : k); };
+const GUE = { s: milieu('ravine') * LONG, demi: 9 };
 for (const q of TR) { const d = Math.abs(q.s - GUE.s); if (d < GUE.demi * 2) q.y -= (1 - lisse(GUE.demi * .6, GUE.demi * 2, d)) * .55; }
 { const i = Math.round(GUE.s / LONG * N) % N; Object.assign(GUE, { x: TR[i].x, z: TR[i].z, y: TR[i].y, tx: TR[i].tx, tz: TR[i].tz, niveau: TR[i].y + .2 }); }
 const CASE = 4, grille = new Map(), cle = (i, j) => i + ',' + j;
@@ -45,7 +53,7 @@ function pres(x, z) {
   return { i: b, s: q.s + dx * q.tx + dz * q.tz, d: dx * q.tz - dz * q.tx, y: q.y };
 }
 /* le relief du tour : une grille tous les 6 m ; elle suit la route près d'elle, monte en remparts vers le centre, descend dans la mer à l'ouest */
-const G0 = -780, G1 = 720, PAS = 6, NG = Math.round((G1 - G0) / PAS) + 1, REL = new Float32Array(NG * NG), ZG = new Uint8Array(NG * NG), DG = new Float32Array(NG * NG);
+const G0 = -1098, G1 = 1098, PAS = 6, NG = Math.round((G1 - G0) / PAS) + 1, REL = new Float32Array(NG * NG), ZG = new Uint8Array(NG * NG), DG = new Float32Array(NG * NG);
 { const E = []; for (let i = 0; i < N; i += 16) E.push(TR[i]);
   for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
     const x = G0 + i * PAS, z = G0 + j * PAS; let m = 1e12, b = null, sy = 0, sw = 0;
@@ -54,7 +62,7 @@ const G0 = -780, G1 = 720, PAS = 6, NG = Math.round((G1 - G0) / PAS) + 1, REL = 
     h += (Math.sin(x * .021) * Math.cos(z * .017) * 5 + Math.sin(x * .061 + z * .047) * 2) * lisse(14, 90, d);
     const rm = Math.hypot(x, z + 30), mas = Math.max(0, 1 - rm / 360); if (mas > 0) { const a = Math.atan2(z + 30, x), pli = 1 - Math.abs(Math.sin(a * 17 + Math.sin(a * 5) * 2)); h += (Math.pow(mas, .7) * 190 - pli * 34 * Math.min(1, mas * 3)) * lisse(16, 120, d); }
     const rv = Math.hypot(x - 250, z + 610); if (rv < 190) h += Math.pow(1 - rv / 190, 1.25) * 110 * lisse(14, 70, d);
-    const bord = -557 + Math.sin(z * .019) * 7; if (x < bord + 14) h = lerp(h, -4, lisse(bord + 14, bord - 18, x) * (1 - lisse(200, 420, z)));
+    const bord = -557 + Math.sin(z * .019) * 7; if (x < bord + 14) h = lerp(h, -4, lisse(bord + 14, bord - 18, x) * (1 - lisse(700, 900, z)));
     const n = j * NG + i; REL[n] = h; DG[n] = d; ZG[n] = zoneDe(b.s);
   } }
 function H(x, z) { const fx = borne((x - G0) / PAS, 0, NG - 1.001), fz = borne((z - G0) / PAS, 0, NG - 1.001), i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, k = j * NG + i; return (REL[k] * (1 - a) + REL[k + 1] * a) * (1 - b) + (REL[k + NG] * (1 - a) + REL[k + NG + 1] * a) * b; }
@@ -98,7 +106,7 @@ function inutile(nom, echelle, teinte) {
 /* le ruban du chemin : fin, il se creuse sous les roues ; découpé en tronçons pour ne dessiner que ce qu'on voit */
 function faireChemin() {
   const pas = QUALITE === 0 ? .3 : .18, nb = QUALITE === 0 ? 36 : 52, TRONC = 80, nt = Math.ceil(LONG / TRONC), geos = [];
-  const teinte = s => { const u = s / LONG, i = zoneDe(s), z = ZONES[i], av = ZONES[(i + 5) % 6], debut = i ? ZONES[i - 1].fin : 0, k = lisse(0, .012, u - debut); return [new THREE.Color(av.chemin).lerp(new THREE.Color(z.chemin), k).toArray(), z.bord.map((v, c) => lerp(av.bord[c], v, k))]; };
+  const teinte = s => { const u = s / LONG, i = zoneDe(s), z = ZONES[i], av = ZONES[(i + ZONES.length - 1) % ZONES.length], debut = i ? ZONES[i - 1].fin : 0, k = lisse(0, .012, u - debut); return [new THREE.Color(av.chemin).lerp(new THREE.Color(z.chemin), k).toArray(), z.bord.map((v, c) => lerp(av.bord[c], v, k))]; };
   for (let t = 0; t < nt; t++) {
     const a = t * TRONC, b = Math.min(LONG, a + TRONC), na = Math.ceil((b - a) / pas), P = [], UV = [], O = [], I = [], C = [], B = [];
     for (let i = 0; i <= na; i++) {
@@ -155,7 +163,7 @@ function faireTerrain() {
       P.push(x, y, z);
       const pente = gi > 0 && gj > 0 && gi < NG - 1 && gj < NG - 1 ? Math.hypot(REL[n + 1] - REL[n - 1], REL[n + NG] - REL[n - NG]) / (2 * PAS) : 0, rm = Math.hypot(x, z + 30), rv = Math.hypot(x - 250, z + 610), bruit = Math.sin(x * .13) * Math.sin(z * .11);
       c.copy(sols[zn]);
-      if (zn === 4 && bruit > .25) c.lerp(rouille, (bruit - .25) * .9);
+      if (ZONES[zn].id === 'volcan' && bruit > .25) c.lerp(rouille, (bruit - .25) * .9);
       if (rm < 330 && d > 18) c.copy(foret).lerp(roche, lisse(.9, 1.7, pente + bruit * .3));
       if (rv < 190) c.copy(lave).lerp(roche, .25 + .2 * Math.sin(Math.atan2(z + 610, x - 250) * 23));
       else if (pente > .9 && d > 10) c.lerp(roche, lisse(.9, 1.6, pente));
@@ -182,6 +190,7 @@ let cascade = null;
 function faireEaux() {
   const mer = new THREE.Mesh(new THREE.PlaneGeometry(900, 2200).rotateX(-Math.PI / 2), matEau(true)); mer.position.set(-1000, .35, -60); scene.add(mer);
   const riv = new THREE.Mesh(new THREE.PlaneGeometry(46, GUE.demi * 2.3).rotateX(-Math.PI / 2), matEau(false)); riv.position.set(GUE.x, GUE.niveau, GUE.z); riv.rotation.y = Math.atan2(GUE.tx, GUE.tz); scene.add(riv);
+  { const q = TR[Math.round(milieu('etang', .38) * N) % N], x = q.x + q.tz * 15, z = q.z - q.tx * 15, eau = new THREE.Mesh(new THREE.CircleGeometry(9.5, 48).rotateX(-Math.PI / 2), matEau(false)); eau.position.set(x, sol0(x, z) + .25, z); eau.scale.set(1.3, 1, .85); scene.add(eau); }
   const PY = window.KwFX_PAYSAGES; if (!PY) return;
   const cote = (GUE.tz * -GUE.x + -GUE.tx * -(GUE.z + 30)) > 0 ? 1 : -1, nx = GUE.tz * cote, nz = -GUE.tx * cote, chemin = [];
   for (let k = 0; k <= 16; k++) { const d = 40 - k * 1.6, haut = 1 - k / 16; chemin.push([GUE.x + nx * d, GUE.y + .3 + Math.pow(haut, .8) * 24, GUE.z + nz * d]); }
@@ -192,19 +201,27 @@ function faireEaux() {
 
 /* ---------------- la forêt, les kaz ---------------- */
 const charger = u => new GLTFLoader().loadAsync(u);
-const KAZ = [{ s: .12, f: 'kaz-paillote', qui: 'Ti Jean, au bord du lagon' }, { s: .27, f: 'kaz-pignon', qui: 'Mamie Rose, dans les cannes' }, { s: .43, f: 'kaz-bois', qui: 'Tati Marie, aux vergers' }, { s: .62, f: 'kaz-lambrequins', qui: 'Tonton Paul, dans les Hauts' }, { s: .77, f: 'kaz-tapenac', qui: 'Gardien Luc, au volcan' }];
-KAZ.forEach(k => { const i = Math.round(k.s * N) % N, q = TR[i]; k.s0 = q.s; k.fiche = [ZONES[zoneDe(q.s)].nom, ZONES[zoneDe(q.s)].dit]; k.porte = [q.x + q.tz * 2.7, q.z - q.tx * 2.7]; k.x = q.x + q.tz * 17; k.z = q.z - q.tx * 17; k.cap = Math.atan2(q.x - k.x, q.z - k.z); k.y = sol0(k.x, k.z); });
+const KAZ = [{ s: milieu('cote', 0.45), f: 'kaz-paillote', qui: 'Ti Jean, au bord du lagon' }, { s: milieu('village', 0.55), f: 'kaz-villa', qui: 'Madame Fontaine, au village' }, { s: milieu('canne', 0.5), f: 'kaz-pignon', qui: 'Mamie Rose, dans les cannes' }, { s: milieu('verger', 0.5), f: 'kaz-bois', qui: 'Tati Marie, aux vergers' }, { s: milieu('jardins', 0.55), f: 'kaz-etage', qui: 'Monsieur Hoarau, aux jardins' }, { s: milieu('hauts', 0.5), f: 'kaz-lambrequins', qui: 'Tonton Paul, dans les Hauts' }, { s: milieu('paturages', 0.5), f: 'kaz-pavillon', qui: 'La famille Payet, aux pâturages' }, { s: milieu('volcan', 0.45), f: 'kaz-tapenac', qui: 'Gardien Luc, au volcan' }, { s: milieu('etang', 0.5), f: 'kaz-tomi', qui: 'Gramoun Léon, près de l’étang' }];
+KAZ.forEach(k => { const i = Math.round(k.s * N) % N, q = TR[i]; k.s0 = q.s; k.fiche = [ZONES[zoneDe(q.s)].nom, ZONES[zoneDe(q.s)].dit]; k.porte = [q.x + q.tz * 2.7, q.z - q.tx * 2.7]; const r = k.f === 'kaz-villa' ? 22 : 17; k.x = q.x + q.tz * r; k.z = q.z - q.tx * r; k.cap = Math.atan2(q.x - k.x, q.z - k.z); k.y = sol0(k.x, k.z); });
+/* le village : des kaz de part et d'autre du chemin, devant lesquelles on passe */
+const DECOR = [[.14, 1, 'kaz-bois'], [.2, -1, 'kaz-pignon'], [.32, -1, 'kaz-etage'], [.36, 1, 'kaz-ecran'], [.46, -1, 'kaz-pavillon'], [.66, 1, 'kaz-tapenac'], [.7, -1, 'kaz-lambrequins'], [.86, 1, 'kaz-tomi']].map(([k, c, f]) => { const q = TR[Math.round(milieu('village', k) * N) % N], x = q.x + q.tz * 13 * c, z = q.z - q.tx * 13 * c; return { f, x, z, y: sol0(x, z), cap: Math.atan2(q.x - x, q.z - z), decor: true }; });
+const MAISONS = KAZ.concat(DECOR);
 const libre = (x, z) => { let d = 30; const p = pres(x, z); if (p) d = Math.abs(p.d) - 1.7; for (const k of KAZ) d = Math.min(d, Math.hypot(x - k.x, z - k.z) - 12, Math.hypot(x - k.porte[0], z - k.porte[1]) - 3); return d; };
 let reserve = null, lointain = [], betes = [], fanjans = [], foret = null, semees = 0;
 const BLOC = 60, NB = Math.ceil(LONG / BLOC), blocs = new Map(), PLT = {};
 /* ce qui pousse où : [plante, nombre par tronçon selon la qualité, de, à (m du milieu), taille mini, maxi]. « r: » réserve (labo Plante 3D et Potager), « b: » labo La vie revient sur la lave, « f: » labo forêt. */
-const FLORE = [
-  [['r:vacoa', [3, 5, 8], 4.5, 16, .7, 1.2], ['r:latanier-rouge', [1, 3, 4], 4, 14, .7, 1.1], ['b:biserrata', [8, 18, 30], 2.6, 8, .5, .9], ['r:geranium-rosat', [3, 6, 10], 2.4, 7, .5, .9]],
-  [['r:canne-a-sucre', [40, 90, 150], 3, 14, .8, 1.25], ['r:citronnelle', [8, 16, 26], 2.3, 5, .6, 1], ['r:mais', [4, 8, 14], 2.8, 8, .7, 1]],
-  [['r:bananier', [4, 8, 12], 3.6, 13, .7, 1.2], ['r:letchi', [1, 2, 3], 8, 18, .8, 1.1], ['r:goyavier', [3, 6, 10], 3, 10, .7, 1.1], ['r:hortensia', [4, 8, 14], 2.5, 7, .6, 1.1], ['b:biserrata', [12, 30, 55], 2.3, 8, .6, 1.1], ['r:rose-edouard', [2, 4, 6], 2.6, 6, .7, 1]],
-  [['b:biserrata', [50, 110, 180], 2.3, 9, .7, 1.35], ['b:fourches', [20, 50, 85], 2.6, 10, .8, 1.5], ['b:abrupta', [40, 90, 150], 2, 7, .8, 1.6], ['f:fougere-nid-d-oiseau', [8, 16, 26], 2.6, 8, .7, 1.3], ['r:palmiste-rouge', [1, 2, 3], 5, 14, .7, 1.1], ['r:agapanthe', [3, 8, 14], 2.3, 6, .6, 1], ['b:mousse', [40, 100, 180], 2.15, 4, 2, 4]],
-  [['b:lichen', [30, 80, 140], 2, 14, 1.2, 3], ['b:abrupta', [4, 9, 16], 3, 14, .5, 1], ['b:fourches', [1, 3, 5], 4, 14, .4, .8]],
-  [['b:biserrata', [30, 70, 120], 2.3, 9, .8, 1.4], ['b:fourches', [12, 30, 55], 2.8, 10, .8, 1.5], ['f:fougere-nid-d-oiseau', [6, 12, 20], 2.5, 8, .7, 1.2], ['r:oiseau-de-paradis', [2, 5, 8], 3, 9, .7, 1.1], ['b:mousse', [30, 70, 130], 2.15, 5, 2, 4.5]]];
+const FL = {
+  cote: [['r:vacoa', [3, 5, 8], 4.5, 16, .7, 1.2], ['r:latanier-rouge', [1, 3, 4], 4, 14, .7, 1.1], ['b:biserrata', [8, 18, 30], 2.6, 8, .5, .9], ['r:geranium-rosat', [3, 6, 10], 2.4, 7, .5, .9]],
+  canne: [['r:canne-a-sucre', [40, 90, 150], 3, 14, .8, 1.25], ['r:citronnelle', [8, 16, 26], 2.3, 5, .6, 1], ['r:mais', [4, 8, 14], 2.8, 8, .7, 1]],
+  verger: [['r:bananier', [4, 8, 12], 3.6, 13, .7, 1.2], ['r:letchi', [1, 2, 3], 8, 18, .8, 1.1], ['r:goyavier', [3, 6, 10], 3, 10, .7, 1.1], ['r:hortensia', [4, 8, 14], 2.5, 7, .6, 1.1], ['b:biserrata', [12, 30, 55], 2.3, 8, .6, 1.1], ['r:rose-edouard', [2, 4, 6], 2.6, 6, .7, 1]],
+  hauts: [['b:biserrata', [50, 110, 180], 2.3, 9, .7, 1.35], ['b:fourches', [20, 50, 85], 2.6, 10, .8, 1.5], ['b:abrupta', [40, 90, 150], 2, 7, .8, 1.6], ['f:fougere-nid-d-oiseau', [8, 16, 26], 2.6, 8, .7, 1.3], ['r:palmiste-rouge', [1, 2, 3], 5, 14, .7, 1.1], ['r:agapanthe', [3, 8, 14], 2.3, 6, .6, 1], ['b:mousse', [40, 100, 180], 2.15, 4, 2, 4]],
+  volcan: [['b:lichen', [30, 80, 140], 2, 14, 1.2, 3], ['b:abrupta', [4, 9, 16], 3, 14, .5, 1], ['b:fourches', [1, 3, 5], 4, 14, .4, .8]],
+  ravine: [['b:biserrata', [30, 70, 120], 2.3, 9, .8, 1.4], ['b:fourches', [12, 30, 55], 2.8, 10, .8, 1.5], ['f:fougere-nid-d-oiseau', [6, 12, 20], 2.5, 8, .7, 1.2], ['r:oiseau-de-paradis', [2, 5, 8], 3, 9, .7, 1.1], ['b:mousse', [30, 70, 130], 2.15, 5, 2, 4.5]],
+  village: [['r:bougainvillier', [3, 6, 10], 3, 10, .7, 1.1], ['r:hortensia', [4, 9, 16], 2.4, 8, .6, 1.1], ['r:rose-edouard', [4, 8, 14], 2.4, 7, .7, 1], ['r:palmiste-rouge', [1, 2, 3], 5, 13, .7, 1.1], ['r:bananier', [2, 4, 7], 6, 15, .7, 1.1], ['r:geranium-rosat', [3, 8, 14], 2.3, 6, .5, .9]],
+  jardins: [['r:theier', [30, 70, 120], 2.6, 14, .8, 1.1], ['r:vigne', [8, 16, 26], 3, 12, .9, 1.1], ['r:cacaoyer', [3, 6, 10], 4, 14, .8, 1.1], ['r:ylang', [2, 4, 7], 5, 16, .8, 1.1], ['r:bibasse', [2, 4, 6], 5, 15, .7, 1], ['r:agapanthe', [4, 10, 18], 2.3, 5, .6, 1]],
+  paturages: [['r:agapanthe', [8, 20, 36], 2.3, 8, .7, 1.2], ['r:hortensia', [6, 14, 24], 2.6, 10, .7, 1.2], ['b:mousse', [50, 120, 200], 2.15, 9, 1.5, 3.5], ['b:abrupta', [6, 14, 24], 3, 12, .6, 1]],
+  etang: [['r:oiseau-de-paradis', [4, 9, 15], 2.6, 9, .7, 1.2], ['r:vacoa', [2, 4, 6], 5, 14, .7, 1.1], ['r:latanier-rouge', [2, 3, 5], 5, 14, .7, 1], ['b:biserrata', [30, 70, 120], 2.3, 10, .8, 1.4], ['b:mousse', [20, 50, 90], 2.15, 5, 1.5, 3]]
+}, FLORE = ZONES.map(z => FL[z.id]);
 async function faireFlore() {
   reserve = window.KwFX_RESERVE.creer({ THREE, GLTFLoader, base: './voisins/commun/reserve/' }); reserve.clarte(.8);
   const SB = window.KwFX_SOUSBOIS, [L, F] = SB ? await Promise.all([SB.chargerPlantes({ THREE, base: './voisins/reverdir-labo/modeles/' }), SB.chargerPlantes({ THREE, base: './voisins/sousbois-labo/modeles/' })]) : [{}, {}];
@@ -229,7 +246,7 @@ function semerBloc(b) {
     for (let j = 0; j < n * 2 && k < n; j++) {
       const h = f => ((j + 1) * f + e * .317 + b * .1373) % 1, s = (b + h(.7548776662)) * BLOC; if (s >= LONG) continue;
       const q = TR[Math.floor(s / LONG * N) % N], c = j % 2 ? 1 : -1, ech = e0 + h(.414214) * (e1 - e0), d = de + Math.pow(h(.5698402909), 1.3) * (a - de), x = q.x + q.tz * d * c + h(.618034) - .5, z = q.z - q.tx * d * c + h(.381966) - .5, pr = pres(x, z);
-      if ((pr && Math.abs(pr.d) < Math.min(de, 1.75 + P.r * ech * .35)) || KAZ.some(K => Math.hypot(x - K.x, z - K.z) < 14) || Math.hypot(x - GUE.x, z - GUE.z) < GUE.demi * 1.2 || (x < -549 && z < 260)) continue;
+      if ((pr && Math.abs(pr.d) < Math.min(de, 1.75 + P.r * ech * .35)) || MAISONS.some(K => Math.hypot(x - K.x, z - K.z) < 14) || Math.hypot(x - GUE.x, z - GUE.z) < GUE.demi * 1.2 || (x < -549 && z < 660)) continue;
       m4.compose(new THREE.Vector3(x, sol0(x, z) - .05, z), qa.setFromAxisAngle(Y, j * 2.39996), new THREE.Vector3(ech, ech, ech).multiplyScalar(P.ech)); im.setMatrixAt(k++, m4);
     }
     im.count = k; im.receiveShadow = true; im.castShadow = !/mousse|lichen/.test(id); im.computeBoundingSphere(); g.add(im); semees += k;
@@ -242,14 +259,14 @@ function majFlore(s, tout) {
   for (const b of voulu) if (!blocs.has(b)) { blocs.set(b, semerBloc(b)); if (!tout) break; }
 }
 /* les grands arbres au loin : les photos prises au labo Plante 3D */
-const ARBRES = { cote: [['cocotier', 13, 1], ['filao', 9, 1], ['vacoa', 7, 1]], canne: [['canne-a-sucre', 6, 1.2], ['manguier', 18, .9]], verger: [['letchi', 9, 1], ['manguier', 10, 1], ['bananier', 7, 1], ['flamboyant', 14, 1]], hauts: [['fanjan', 7, 1.55], ['fanjan-male', 8, 1.4], ['tamarin-des-hauts', 12, 1.35], ['tan-rouge', 13, 1.2]], volcan: [['choca-vert', 12, 1]], ravine: [['fanjan', 7, 1.4], ['badamier', 14, 1], ['tan-rouge', 13, 1.1]] };
+const ARBRES = { village: [['cocotier', 16, 1], ['frangipanier-rose', 8, 1.2], ['flamboyant', 15, 1], ['manguier', 20, 1]], jardins: [['frangipanier-blanc', 9, 1.2], ['bougainvillier', 8, 1.2], ['letchi', 18, 1]], paturages: [['tamarin-des-hauts', 16, 1.2], ['latanier-rouge', 22, 1]], etang: [['badamier', 12, 1], ['filao', 14, 1], ['palmiste-rouge', 11, 1]], cote: [['cocotier', 13, 1], ['filao', 9, 1], ['vacoa', 7, 1]], canne: [['canne-a-sucre', 6, 1.2], ['manguier', 18, .9]], verger: [['letchi', 9, 1], ['manguier', 10, 1], ['bananier', 7, 1], ['flamboyant', 14, 1]], hauts: [['fanjan', 7, 1.55], ['fanjan-male', 8, 1.4], ['tamarin-des-hauts', 12, 1.35], ['tan-rouge', 13, 1.2]], volcan: [['choca-vert', 12, 1]], ravine: [['fanjan', 7, 1.4], ['badamier', 14, 1], ['tan-rouge', 13, 1.1]] };
 async function faireGrands() {
   const LO = window.KwFX_PLANTES_LOIN; if (!LO) return; const par = {};
   ZONES.forEach((z, zi) => ARBRES[z.id].forEach(([id, de, t], e) => {
     const debut = zi ? ZONES[zi - 1].fin : 0, lg = (Math.min(1, z.fin) - debut) * LONG, n = Math.round(lg / [12, 7, 4.5][QUALITE] / (id === 'canne-a-sucre' ? .35 : id === 'choca-vert' ? 3 : 1)), L = par[id] || (par[id] = []);
     for (let k = 0, m = 0; m < n && k < n * 6; k++) {
       const s = debut * LONG + (((k + 1) * .7548776662 + e * .31) % 1) * lg, q = TR[Math.floor(s / LONG * N) % N], cote = k % 2 ? 1 : -1, d = de + (((k + 1) * .5698402909) % 1) ** 1.4 * 45, x = q.x + q.tz * d * cote, zz = q.z - q.tx * d * cote, y = sol0(x, zz), pr = pres(x, zz);
-      if ((pr && Math.abs(pr.d) < de - 1) || y < .5 || (x < -545 && zz < 260) || KAZ.some(K => Math.hypot(x - K.x, zz - K.z) < 17) || Math.hypot(x - GUE.x, zz - GUE.z) < 14) continue;
+      if ((pr && Math.abs(pr.d) < de - 1) || y < .5 || (x < -545 && zz < 660) || MAISONS.some(K => Math.hypot(x - K.x, zz - K.z) < 17) || Math.hypot(x - GUE.x, zz - GUE.z) < 14) continue;
       L.push([x, y - .1, zz, t * (.8 + (k * .381966 % 1) * .45), k * 2.39996]); m++;
     }
   }));
@@ -267,12 +284,12 @@ async function faireFanjans() {
 }
 /* les bêtes : celles du Bestiaire et de la Basse-cour (dans la réserve), chacune dans son paysage */
 const faune = [];
-const BETES = [[0, 'paille-en-queue', 6, 1.6, 7], [0, 'merle-maurice', 3, 2.2, .02], [1, 'chevre', 5, 1, .02], [1, 'eurema', 8, 2.4, .8], [2, 'poule-rousse', 8, 1.3, .02], [2, 'canard-barbarie', 4, 1.3, .02], [2, 'vache', 3, 1, .02], [2, 'papillon-pature', 8, 2.2, 1], [3, 'tectec', 7, 3, .02], [3, 'merle-pei', 5, 2.4, .02], [3, 'vierge', 4, 2.8, .02], [3, 'tangue', 4, 2.2, 0], [4, 'tectec', 3, 3, .02], [5, 'vierge', 3, 2.8, .02], [5, 'salamide', 5, 2.2, 1], [5, 'tangue', 3, 2.2, 0]];
+const BETES = [['village', 'poule-rousse', 6, 1.3, .02], ['village', 'merle-maurice', 4, 2.2, .02], ['village', 'monarque-africain', 6, 2.4, 1], ['jardins', 'vierge', 4, 2.8, .02], ['jardins', 'eurema', 10, 2.4, .9], ['jardins', 'monarque-africain', 5, 2.4, 1.1], ['paturages', 'vache', 8, 1, .02], ['paturages', 'chevre', 6, 1, .02], ['paturages', 'merle-maurice', 3, 2.2, .02], ['etang', 'canard-barbarie', 8, 1.3, .02], ['etang', 'paille-en-queue', 3, 1.6, 8], ['etang', 'papillon-pature', 6, 2.2, 1], ['cote', 'paille-en-queue', 6, 1.6, 7], ['cote', 'merle-maurice', 3, 2.2, .02], ['canne', 'chevre', 5, 1, .02], ['canne', 'eurema', 8, 2.4, .8], ['verger', 'poule-rousse', 8, 1.3, .02], ['verger', 'canard-barbarie', 4, 1.3, .02], ['verger', 'vache', 3, 1, .02], ['verger', 'papillon-pature', 8, 2.2, 1], ['hauts', 'tectec', 7, 3, .02], ['hauts', 'merle-pei', 5, 2.4, .02], ['hauts', 'vierge', 4, 2.8, .02], ['hauts', 'tangue', 4, 2.2, 0], ['volcan', 'tectec', 3, 3, .02], ['ravine', 'vierge', 3, 2.8, .02], ['ravine', 'salamide', 5, 2.2, 1], ['ravine', 'tangue', 3, 2.2, 0]];
 async function faireFaune() {
   let n = 0;
-  for (const [zi, id, nb, ech, haut] of BETES) for (let k = 0; k < nb; k++) {
+  for (const [zid, id, nb, ech, haut] of BETES) for (let k = 0; k < nb; k++) {
     let a; try { a = await reserve.animal(id, { decalage: k * .7 + .2 }); } catch (e) { console.warn('bête', id, e.message); break; }
-    const debut = zi ? ZONES[zi - 1].fin : 0, fin = Math.min(1, ZONES[zi].fin), u = TR[Math.floor((debut + (fin - debut) * ((k + .5 + (n % 7) * .06) / nb)) * N) % N], c = ++n % 2 ? 1 : -1;
+    const debut = zoneId(zid).debut, fin = Math.min(1, zoneId(zid).fin), u = TR[Math.floor((debut + (fin - debut) * ((k + .5 + (n % 7) * .06) / nb)) * N) % N], c = ++n % 2 ? 1 : -1;
     const gros = /chevre|vache/.test(id), vole = /papillon|eurema|salamide|paille/.test(id), d = gros ? 6 + n % 3 : vole ? 2 + (n * .414 % 1) * 2 : 1.3 + (n * .414 % 1) * .5, x = u.x + u.tz * d * c, z = u.z - u.tx * d * c, g = new THREE.Group();
     g.add(a.objet); g.scale.setScalar(ech); g.position.set(x, sol0(x, z) + haut, z); g.rotation.y = n * 2.39996; scene.add(g);
     for (const geste of ['pose', 'fouiller', 'debout']) if (a.gestes.includes(geste)) { a.geste(geste, 0); break; }
@@ -299,16 +316,26 @@ function majFaune(dt) {
   }
 }
 async function faireKaz() {
-  for (const k of KAZ) {
+  for (const k of MAISONS) {
     const g = (await charger('./voisins/kwfx-kaz-labo/blender/' + k.f + '.glb')).scene;
     g.position.set(k.x, k.y + .06, k.z); g.rotation.y = k.cap; g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material && o.material.name === 'kw_herbe') o.visible = false; } }); scene.add(g);
-    try { betes.push(await reserve.habiller(g, { promener: true })); } catch (e) { console.warn('kaz', e.message); }
+    if (k.decor && QUALITE === 0) continue; try { betes.push(await reserve.habiller(g, { promener: !k.decor })); } catch (e) { console.warn('kaz', e.message); }
   }
 }
 
 /* ---------------- la camionnette ---------------- */
 const dansGue = (x, z) => Math.abs((x - GUE.x) * GUE.tx + (z - GUE.z) * GUE.tz) < GUE.demi && Math.abs((x - GUE.x) * GUE.tz - (z - GUE.z) * GUE.tx) < 6 && sol0(x, z) < GUE.niveau;
-const VID = 'fourgonnette';
+const VID = 'fourgonnette', MER_BORD = -549;
+/* [paysage, place (0 à 1), côté, écart au chemin (m), véhicule] : garés au bord, on passe devant */
+const GARES = [['cote', .2, -1, 6.5, 'kano'], ['cote', .7, 1, 6, 'sorbe'], ['village', .25, 1, 6.5, 'kamion-bar'], ['village', .4, -1, 6, 'charrette'], ['village', .75, 1, 5.5, 'moto-trail'], ['canne', .2, -1, 7, 'traktor-kann'], ['canne', .8, 1, 7, 'charrette'], ['jardins', .25, 1, 6, 'bashe'], ['paturages', .3, -1, 7, 'traktor'], ['paturages', .8, 1, 8, 'timiz'], ['volcan', .72, -1, 7, 'franchisseur']];
+const gares = [];
+function garer() {
+  let n = 0;
+  for (const [zid, k, c, d, id] of GARES) {
+    const q = TR[Math.round(milieu(zid, k) * N) % N], x = q.x + q.tz * d * c, z = q.z - q.tx * d * c;
+    try { Parc.ajouter(id, { x, z, y: sol0(x, z), cap: Math.atan2(q.tx, q.tz) + (n++ % 2 ? .25 : -.2), bequille: 1 }); gares.push({ x, z, r: /moto|sorbe|kano/.test(id) ? .9 : /timiz|kamion|traktor|charrette/.test(id) ? 2.2 : 1.7 }); } catch (e) { console.warn('garé', id, e.message); }
+  }
+}
 let KV, Parc, van, C, toit = null;
 const monde = {
   sol(x, z, o) {
@@ -317,12 +344,15 @@ const monde = {
   },
   heurts(x, z, r) {
     const L = [];
-    for (const k of KAZ) if (Math.hypot(x - k.x, z - k.z) < r + 8) L.push({ x: k.x, z: k.z, r: 4.6 });
+    for (const k of MAISONS) if (Math.hypot(x - k.x, z - k.z) < r + 8) L.push({ x: k.x, z: k.z, r: 4.6 });
+    for (const g of gares) if (Math.hypot(x - g.x, z - g.z) < r + 6) L.push(g);
+    /* le bord du lagon : on ne roule pas dans la mer */
+    if (z < 660 && x < -535) L.push({ x: MER_BORD - 40, z, r: 40 });
     return L;
   }
 };
 async function faireVan() {
-  const KK = window.KwFX_VEHICULES, M = await KK.charger({ THREE, GLTFLoader, base: './voisins/vehicules-labo/modeles/', ids: [VID] });
+  const KK = window.KwFX_VEHICULES, M = await KK.charger({ THREE, GLTFLoader, base: './voisins/vehicules-labo/modeles/', ids: [...new Set([VID, ...GARES.map(g => g[4])])] });
   KV = KK; Parc = KK.creer({ THREE, scene, modeles: M, qualite: QUALITE });
   const i = Math.round((+Q.get('depart') || .09) * N) % N, q = TR[i], cap = Math.atan2(q.tx, q.tz);
   van = Parc.ajouter(VID, { x: q.x, z: q.z, cap, couleur: 'letchi', toit: 'zoizo', niveau: 'pres' });
@@ -373,7 +403,7 @@ for (let i = 0; i < NP; i++) { const x = ((i * .7548776662) % 1 - .5) * 34, z = 
 const pluie = new THREE.LineSegments(gP, new THREE.LineBasicMaterial({ color: 0xe4f0fb, transparent: true, opacity: .35, depthWrite: false })); pluie.visible = false; pluie.frustumCulled = false; scene.add(pluie);
 
 /* ---------------- le paysage qu'on traverse, et ce qui touche l'écran ---------------- */
-let vitre = null;
+let vitre = null, essuie = null, poste = null;
 function paysage(dt) {
   const zi = zoneDe(J.s); if (zi !== J.zone) { J.zone = zi; if (J.arret <= 0) { $('carte').innerHTML = '<b>' + ZONES[zi].nom + '</b><br><span>' + ZONES[zi].dit + '</span>'; $('carte').classList.add('vu'); J.montre = 7; } }
   if (J.montre > 0) { J.montre -= dt; if (J.montre <= 0 && J.arret <= 0) $('carte').classList.remove('vu'); }
@@ -385,17 +415,17 @@ function ecran(dt) {
   if (gue && !J.auGue) { SON.coup('gue', .9); if (vitre) { vitre.arroser(220, { pluie: 1, vent: 0 }); vitre.pluie(1); } }
   if (!gue && J.auGue) J.seche = 4; J.auGue = gue;
   if (J.seche > 0) J.seche -= dt;
-  if (v > 3 && !gue && J.tBoue <= 0 && J.zone !== 0 && J.zone !== 4 && dansFlaque(C.p[0] + C.v[0] * .2, C.p[2] + C.v[2] * .2)) { J.tBoue = 3.2 + hasard() * 4; SON.coup('splat', .55, .9 + hasard() * .25); if (vitre) { if (J.zone === 5 || hasard() < .25) vitre.arroser(50, { pluie: .8 }); else vitre.boue(.35 + Math.min(.6, v / 16)); } }
+  if (v > 3 && !gue && J.tBoue <= 0 && !/cote|volcan|village/.test(ZONES[J.zone].id) && dansFlaque(C.p[0] + C.v[0] * .2, C.p[2] + C.v[2] * .2)) { J.tBoue = 3.2 + hasard() * 4; SON.coup('splat', .55, .9 + hasard() * .25); if (vitre) { if (ZONES[J.zone].id === 'ravine' || hasard() < .25) vitre.arroser(50, { pluie: .8 }); else vitre.boue(.35 + Math.min(.6, v / 16)); } }
   if (vitre) vitre.pluie(J.pluie ? Math.min(1, .2 + meteo.etat().n.pluie) : gue ? 1 : J.seche > 0 ? J.seche * .12 : 0, { vent: -C.commande.volant * .5 });
 }
 function ambiances() {
   const z = ZONES[J.zone || 0].id, d = Math.hypot(C.p[0] - GUE.x, C.p[2] - GUE.z);
-  return { cote: z === 'cote' ? .8 : 0, canne: z === 'canne' ? .7 : 0, foret: z === 'hauts' ? .65 : z === 'verger' ? .45 : z === 'ravine' ? .35 : 0, volcan: z === 'volcan' ? .75 : 0, cascade: Math.max(0, 1 - d / 90) * .9 };
+  return { cote: z === 'cote' ? .8 : 0, canne: z === 'canne' ? .7 : z === 'village' ? .2 : 0, foret: z === 'hauts' ? .65 : z === 'jardins' || z === 'etang' ? .45 : z === 'verger' ? .45 : z === 'ravine' || z === 'paturages' ? .3 : 0, volcan: z === 'volcan' ? .75 : 0, cascade: Math.max(0, 1 - d / 90) * .9 };
 }
 
 /* ---------------- la tournée ---------------- */
 let meteo = null, lumiereBeau = 0, tCiel = 9, cielVu = '';
-const J = { pret: false, auto: true, cible: 0, arret: 0, livres: 0, gaz: 0, volant: 0, frein: 0, doigt: null, lache: 0, pluie: false };
+const J = { pret: false, auto: true, bloque: 0, degage: 0, arriere: false, touche: 0, cible: 0, arret: 0, livres: 0, gaz: 0, volant: 0, frein: 0, doigt: null, lache: 0, pluie: false };
 const reste = () => { const p = pres(C.p[0], C.p[2]); if (!p) return null; return ((KAZ[J.cible].s0 - p.s) % LONG + LONG) % LONG; };
 /* le ciel suit la météo : la pluie, le sol qui se mouille puis sèche, la lumière, les éclairs */
 function ciel(dt) {
@@ -407,13 +437,26 @@ function ciel(dt) {
 function piloter(dt) {
   ciel(dt);
   const q = C.commande, e = C.etat, p = pres(C.p[0], C.p[2]), cap = C.cap();
-  const main = J.doigt != null || J.gaz || J.frein || J.volant; if (main) { J.auto = false; J.lache = 0; } else { J.lache += dt; if (J.lache > 6) J.auto = true; }
+  poste.pas(dt); q.marche = !J.auto && J.arriere ? -1 : 1;
   if (J.arret > 0) { J.arret -= dt; q.gaz = 0; q.frein = 1; q.volant = 0; if (J.arret <= 0) { $('carte').classList.remove('vu'); KAZ[J.cible].tas.visible = true; J.cible = (J.cible + 1) % KAZ.length; toit.userData.tas.count = 150; KAZ[J.cible].tas.visible = false; } return; }
   if (J.auto) {
     let cx, cz; if (p) { const a = TR[(p.i + Math.round(6.5 / LONG * N)) % N]; cx = a.x; cz = a.z; } else { let m = 1e9; for (let ti = 0; ti < N; ti += 8) { const a = TR[ti], d = (a.x - C.p[0]) ** 2 + (a.z - C.p[2]) ** 2; if (d < m) { m = d; cx = a.x; cz = a.z; } } }
     const ecart = angle(Math.atan2(cx - C.p[0], cz - C.p[2]) - cap), r = reste(), vise = Math.min(r != null && r < 45 ? Math.max(.9, r * .22) : 9.5, 9.5 - Math.abs(ecart) * 7);
     q.volant = borne(ecart * 2.2, -1, 1); q.gaz = e.v < vise ? borne((vise - e.v) * .5, 0, .85) : 0; q.frein = e.v > vise + 1 ? .55 : 0;
-  } else { q.volant = J.volant; q.gaz = J.gaz * .7; q.frein = J.frein; }
+    /* coincé contre un obstacle : on recule en braquant de l'autre côté, puis on repart */
+    J.bloque = e.v < .5 && J.degage <= 0 ? J.bloque + dt : 0; if (J.bloque > 1.5) { J.degage = 1.8; J.bloque = 0; }
+    if (J.degage > 0) { J.degage -= dt; q.marche = -1; q.volant = -borne(ecart * 2.2, -1, 1); q.gaz = 0; q.frein = .45; }
+  } else if (J.arriere) { q.volant = J.volant; q.gaz = J.frein; q.frein = J.gaz * .5; } /* en marche arrière, la boîte lit les pédales à l'envers */
+  else {
+    q.volant = J.volant; q.gaz = J.gaz * .8; q.frein = J.frein;
+    /* l'aide au volant : lâché, la camionnette suit le chemin ; tourné à fond, on fait ce qu'on veut. Hors du chemin elle ralentit et revient. */
+    let cx, cz; const loin = !p || Math.abs(p.d) > 3.5, devant = Math.round((5 + e.v * .6) / LONG * N);
+    if (p) { const a = TR[(p.i + devant) % N]; cx = a.x; cz = a.z; } else { let m = 1e18, b = 0; for (let ti = 0; ti < N; ti += 4) { const a = TR[ti], d = (a.x - C.p[0]) ** 2 + (a.z - C.p[2]) ** 2; if (d < m) { m = d; b = ti; } } const a = TR[(b + devant) % N]; cx = a.x; cz = a.z; }
+    const ecart = angle(Math.atan2(cx - C.p[0], cz - C.p[2]) - cap), libre = Math.abs(J.volant);
+    if (e.v > .4 && (loin || Math.abs(ecart) < 1.9)) { const aide = (loin ? 1 : .9) * Math.max(0, 1 - libre * (loin ? .6 : 1)); q.volant = borne(J.volant * (1 - aide) + borne(ecart * 2.2, -1, 1) * aide, -1, 1); }
+    /* le pied levé dans les virages serrés et hors du chemin */
+    const limite = loin ? 5 : Math.max(5.5, 10.5 - Math.abs(ecart) * 8); if (libre < .5 && e.v > limite) { q.gaz = 0; q.frein = Math.max(q.frein, Math.min(.5, (e.v - limite) * .2)); }
+  }
   const r = reste();
   if (r != null && (r < 1.6 || r > LONG - 1.2) && e.v < 2.2 && J.cible != null) {
     SON.coup('klaxon', .4); setTimeout(() => { SON.coup('ferme', .55); SON.coup('letchi', .8); }, 700);
@@ -421,17 +464,20 @@ function piloter(dt) {
     $('carte').innerHTML = '<b>Merci ! Les letchis sont chez ' + k.qui + '.</b><br><span>' + k.fiche[0] + '. ' + k.fiche[1] + '</span>'; $('carte').classList.add('vu');
   }
 }
+let vueA = 0, vueH = 0, modeVue = false, glisse = null;
+function tournerVue(oui) { modeVue = oui; if (!oui) { vueA = 0; vueH = 0; glisse = null; } const b = $('vue'); b.textContent = oui ? 'Revenir derrière' : 'Tourner la vue'; b.setAttribute('aria-pressed', String(oui)); }
 const oeil = new THREE.Vector3(), vise = new THREE.Vector3(); let neuve = true, capC = 0, tour = 0, merV = 0; const montre = new THREE.Vector3(), vers = new THREE.Vector3(), regard = new THREE.Vector3();
 function cadrer(dt) {
-  const c = C.centre(), cap = C.cap(), haut = cam.aspect < 1, d = haut ? 14 : 11.5, h = haut ? 7.6 : 5.2;
+  const c = C.centre(), cap = C.cap(), haut = cam.aspect < 1, d = haut ? 22 : 18, h = haut ? 13 : 9;
   if (neuve) capC = cap; else capC += angle(cap - capC) * (1 - Math.exp(-dt * 2.6));
-  const x = c[0] - Math.sin(capC) * d + Math.cos(capC) * .9, z = c[2] - Math.cos(capC) * d - Math.sin(capC) * .9, y = Math.max(c[1] + h, sol0(x, z) + .9);
+  const av = capC + vueA, libre = Math.min(1, Math.abs(vueA) * 1.5 + Math.abs(vueH) / 4), derriere = 1 - libre;
+  const x = c[0] - Math.sin(av) * d + Math.cos(av) * .9, z = c[2] - Math.cos(av) * d - Math.sin(av) * .9, y = Math.max(c[1] + h + vueH, sol0(x, z) + .9);
   if (neuve) { oeil.set(x, y, z); neuve = false; } else { const k = 1 - Math.exp(-dt * 8); oeil.x += (x - oeil.x) * k; oeil.y += (y - oeil.y) * k; oeil.z += (z - oeil.z) * k; }
   oeil.y = Math.max(oeil.y, sol0(oeil.x, oeil.z) + .9);
-  merV += ((J.zone === 0 ? 1 : 0) - merV) * Math.min(1, dt * .8); /* sur le littoral, on regarde un peu vers le lagon */
-  vise.set(c[0] + Math.sin(cap) * 2.2 - merV * 7, c[1] + 1, c[2] + Math.cos(cap) * 2.2); /* à la livraison, le regard se tourne vers la kaz */
+  merV += ((J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0) - merV) * Math.min(1, dt * .8); /* sur le littoral, on regarde un peu vers le lagon */
+  vise.set(c[0] + (Math.sin(cap) * 2.2 - merV * 7) * derriere, c[1] + 1, c[2] + Math.cos(cap) * 2.2 * derriere); /* à la livraison, le regard se tourne vers la kaz */
   if (J.arret > 0) { const k = KAZ[J.cible], dx = k.porte[0] - k.x, dz = k.porte[1] - k.z, n = Math.hypot(dx, dz), a = cam.aspect < 1 ? 24 : 16; montre.set(k.porte[0] + dx / n * a + dz / n * 3, 0, k.porte[1] + dz / n * a - dx / n * 3); montre.y = sol0(montre.x, montre.z) + 7.5; vers.set(k.x * .7 + k.porte[0] * .3, k.y + 1.8, k.z * .7 + k.porte[1] * .3); tour += (1 - tour) * (1 - Math.exp(-dt * 2.2)); } else tour *= Math.exp(-dt * 2.6);
-  cam.position.lerpVectors(oeil, montre, tour); cam.position.x += merV * 7 * (1 - tour); cam.position.y += merV * 2.5 * (1 - tour); vers.lengthSq() || vers.copy(vise); regard.lerpVectors(vise, vers, tour); cam.lookAt(regard);
+  cam.position.lerpVectors(oeil, montre, tour); cam.position.x += merV * 7 * (1 - tour) * derriere; cam.position.y += merV * 2.5 * (1 - tour) * derriere; vers.lengthSq() || vers.copy(vise); regard.lerpVectors(vise, vers, tour); cam.lookAt(regard);
 }
 let tOrn = 0;
 function pas(dt) {
@@ -455,6 +501,8 @@ function image(dt) {
   Parc.maj(dt, cam); if (cascade) cascade.maj(U.uT.value, 0);
   for (const l of lointain) l.F.maj(dt, cam, { soleil: soleilV(), vent: 1 + meteo.etat().rafale / 30 }); for (const f of fanjans) f.v.maj(dt, cam);
   if (chaine) { chaine.mise(cam.position.distanceTo(regard)); chaine.cadrer(regard, 42); chaine.maj(dt); chaine.rendre(); } else R.render(scene, cam);
+  if (poste) poste.dessiner(C.commande.volant);
+  if (essuie) essuie.maj(dt, meteo.etat().pluie, !!J.auGue || J.seche > 0);
   if (vitre) vitre.rendre(dt);
 }
 const sv = new THREE.Vector3(.45, .62, .5).normalize(); let soleil = null;
@@ -465,13 +513,13 @@ function commandes() {
   const d = $('c3'); let x0 = 0;
   addEventListener('pointerdown', () => { SON.eveiller(); meteo.eveiller(); }, { capture: true }); addEventListener('keydown', () => { SON.eveiller(); meteo.eveiller(); });
   $('son').onclick = () => { const oui = SON.basculer(); meteo.son(oui); $('son').textContent = oui ? 'Son : oui' : 'Son : non'; $('son').dataset.dit = '1'; };
-  d.addEventListener('pointerdown', e => { e.preventDefault(); J.doigt = e.pointerId; x0 = e.clientX; J.gaz = 1; J.volant = 0; try { d.setPointerCapture(e.pointerId); } catch (_) {} });
-  d.addEventListener('pointermove', e => { if (e.pointerId !== J.doigt) return; J.volant = borne((x0 - e.clientX) / 90, -1, 1); });
-  const fin = e => { if (e.pointerId !== J.doigt) return; J.doigt = null; J.gaz = 0; J.volant = 0; };
+  $('vue').onclick = () => tournerVue(!modeVue); d.addEventListener('contextmenu', e => e.preventDefault());
+  /* sur le paysage, le doigt ne fait que tourner la vue ; on conduit avec le volant et les pédales */
+  d.addEventListener('pointerdown', e => { if (!modeVue && e.button !== 2) return; e.preventDefault(); if (!modeVue) tournerVue(true); glisse = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { d.setPointerCapture(e.pointerId); } catch (_) {} });
+  d.addEventListener('pointermove', e => { if (!glisse || e.pointerId !== glisse.id) return; vueA -= (e.clientX - glisse.x) * .008; vueA = angle(vueA); vueH = borne(vueH + (e.clientY - glisse.y) * .03, -3.5, 9); glisse.x = e.clientX; glisse.y = e.clientY; });
+  const fin = e => { if (glisse && e.pointerId === glisse.id) glisse = null; };
   d.addEventListener('pointerup', fin); d.addEventListener('pointercancel', fin);
-  const F = $('frein'); F.addEventListener('pointerdown', e => { e.preventDefault(); J.frein = 1; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => F.addEventListener(n, () => { J.frein = 0; }));
-  const T = {}; const maj = () => { J.gaz = T.ArrowUp ? 1 : 0; J.frein = T.ArrowDown ? 1 : 0; J.volant = (T.ArrowLeft ? 1 : 0) - (T.ArrowRight ? 1 : 0); };
-  addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { e.preventDefault(); T[e.key] = 1; maj(); } }); addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) { delete T[e.key]; maj(); } });
+  poste = creerCommandes(J, { klaxon: () => SON.coup('klaxon', .7, 1, .5) });
   $('pluie').onclick = () => meteo.suivant();
 }
 
@@ -480,7 +528,8 @@ async function demarrer() {
   meteo = creerMeteo((n, auto) => { const b = $('pluie'); b.textContent = (auto ? '⟳ ' : '') + n; b.setAttribute('aria-label', 'Météo : ' + n + (auto ? ', automatique' : '')); });
   taille(); addEventListener('resize', taille); commandes();
   if (window.KwFX_VITRE) vitre = window.KwFX_VITRE.creer({ source: R.domElement, zIndex: 1, auto: false });
-  if (window.KwFX_CHAINE) chaine = window.KwFX_CHAINE.creer({ THREE, renderer: R, scene, camera: cam, Sky, heure: 16.7, sol: false, nuages: .35, profil: ['bas', 'haut', 'cine'][QUALITE], exposition: .34, image: { flou: .9, mouvement: .4, rayons: .5, reflets: false } });
+  try { essuie = await creerEssuie({ avant: $('pluie'), vitre: () => vitre, son: T => SON.essuie(T) }); } catch (e) { console.warn('essuie-glaces', e); }
+  if (window.KwFX_CHAINE) chaine = window.KwFX_CHAINE.creer({ THREE, renderer: R, scene, camera: cam, Sky, heure: 16.7, sol: false, nuages: .35, profil: ['bas', 'haut', 'cine'][QUALITE], exposition: .34, image: { flou: .2, mouvement: .15, rayons: .5, reflets: false } });
   if (chaine) scene.traverse(o => { if (o.isDirectionalLight && !soleil) soleil = o; });
   else { scene.background = new THREE.Color(0x9fc0d8); scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x304020, 1.6)); soleil = new THREE.DirectionalLight(0xfff0d8, 2.4); soleil.position.set(30, 45, 25); scene.add(soleil, soleil.target); }
   scene.fog = scene.fog || new THREE.FogExp2(0xa9bfc4, .012);
@@ -490,11 +539,14 @@ async function demarrer() {
   dire('Les plantes des labos…'); await faireFlore(); dire('Les bêtes du Bestiaire…'); await faireFaune();
   dire('Les letchis et les kaz…'); await faireLetchis(); await faireKaz();
   dire('Les grands arbres…'); await faireGrands(); await faireFanjans();
+  garer();
   J.pret = true; J.s = pres(C.p[0], C.p[2]).s; J.zone = zoneDe(J.s); majFlore(J.s, true); pas(.001); image(.001); $('voile').hidden = true;
   if (!PAUSE) { let t0 = performance.now(); R.setAnimationLoop(t => { const dt = Math.min(.05, Math.max(.001, (t - t0) / 1000)); t0 = t; if (document.hidden) return; pas(dt); image(dt); }); }
 }
-window.KwTourneePei = { aller: u => { const i = Math.round(u * N) % N, q = TR[i]; C.placer(q.x, q.z, Math.atan2(q.tx, q.tz), 6); C.poser(van, THREE.Quaternion); J.s = q.s; J.zone = zoneDe(q.s); merV = J.zone === 0 ? 1 : 0; neuve = true; neuf = null; J.arret = 0; J.cible = KAZ.findIndex(k => k.s0 > q.s); if (J.cible < 0) J.cible = 0; fenetre(J.s); majFlore(J.s, true); },
+window.KwTourneePei = { zones: () => ZONES.map(z => [z.id, z.debut, Math.min(1, z.fin)]), gares: () => gares.length, aller: u => { const i = Math.round(u * N) % N, q = TR[i]; C.placer(q.x, q.z, Math.atan2(q.tx, q.tz), 6); C.poser(van, THREE.Quaternion); J.s = q.s; J.zone = zoneDe(q.s); merV = J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0; neuve = true; neuf = null; J.arret = 0; J.cible = KAZ.findIndex(k => k.s0 > q.s); if (J.cible < 0) J.cible = 0; fenetre(J.s); majFlore(J.s, true); },
   voirBete: id => { const b = faune.find(x => x.id === id); if (!b) return false; const p = b.g.position; cam.position.set(p.x - b.u.tz * b.c * 2.2 + .8, p.y + 1.2, p.z + b.u.tx * b.c * 2.2 + .8); cam.lookAt(p.x, p.y + .2, p.z); if (foret) foret.maj(cam, .1, { force: true }); b.a.maj(.1); R.render(scene, cam); return true; },
   jets: () => [MOTTES, GERBES, BRUINE].map(j => j.vivants()), son: () => SON.etat(), etat: () => ({ pret: J.pret, v: C && C.etat.v, x: C && C.p[0], z: C && C.p[2], y: C && C.p[1], reste: C && reste(), livres: J.livres, appels: R.info.render.calls, triangles: R.info.render.triangles, fanjans: fanjans.length, plantes: semees, longueur: Math.round(LONG), zone: ZONES[J.zone || 0].id, gue: !!J.auGue, boue: vitre && vitre.boueRestante(), betes: faune.length, ornieres: ORN.reduce((a, b) => a + (b > 40 ? 1 : 0), 0), camSol: cam.position.y - sol0(cam.position.x, cam.position.z) }),
-  avancer: (n, dt) => { for (let i = 0; i < n; i++) pas(dt || 1 / 30); }, dessiner: (dt) => image(dt || .033), pluie: () => meteo.choisir('averse'), meteo: id => meteo.choisir(id), temps: () => meteo.etat() };
+  diag: () => { let m = 1e18; for (let i = 0; i < N; i++) m = Math.min(m, (TR[i].x - C.p[0]) ** 2 + (TR[i].z - C.p[2]) ** 2); return { ecart: Math.sqrt(m), v: C.etat.v, x: C.p[0], z: C.p[2], zone: ZONES[J.zone || 0].id, arret: J.arret > 0 }; },
+  commander: c => { J.auto = false; J.gaz = c.gaz || 0; J.frein = c.frein || 0; J.volant = c.volant || 0; J.touche = 0; },
+  avancer: (n, dt) => { for (let i = 0; i < n; i++) pas(dt || 1 / 30); }, dessiner: (dt) => image(dt || .033), pluie: () => meteo.choisir('averse'), meteo: id => meteo.choisir(id), temps: () => meteo.etat(), essuie: () => essuie && essuie.etat(), image: dt => image(dt || .033) };
 demarrer().catch(e => { console.error(e); $('voile').hidden = false; $('voile').textContent = 'La tournée n’a pas pu s’ouvrir : ' + e.message; });
