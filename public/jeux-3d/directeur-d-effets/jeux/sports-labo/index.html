@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terrains et stades péi</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e8;font:16px/1.4 system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#tete{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));right:14px;text-shadow:0 1px 5px #000c;pointer-events:none}
+#tete b{font-size:19px;display:block}#tete span{font-size:15px}
+#bas{position:fixed;left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px}
+button,a.b{min-height:46px;box-sizing:border-box;padding:10px 15px;border:0;border-radius:13px;background:#10283cd9;color:#fff;font:600 15px/1.6 system-ui,sans-serif;text-decoration:none}
+button[aria-pressed=true]{background:#1f7a4d}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#10283c;z-index:3;text-align:center;padding:24px}
+#info{position:fixed;inset:0;background:#0b1c2be8;z-index:4;overflow:auto;padding:26px 22px;touch-action:pan-y}#info[hidden]{display:none}#info div{max-width:640px;margin:auto}#info h2{font-size:20px;margin:18px 0 6px}#info p{margin:0 0 10px}
+#kwbm{display:none!important}
+#liste{position:fixed;inset:0;background:#0b1c2be8;z-index:4;overflow:auto;padding:22px;touch-action:pan-y}#liste[hidden]{display:none}#liste>div{max-width:680px;margin:auto}#liste h2{font-size:18px;margin:18px 0 8px}#liste .l{display:grid;gap:8px}#liste .l button{text-align:left;background:#173a55;min-height:48px;width:100%}#liste small{display:block;font-weight:400;opacity:.85;font-size:14px}
+select{min-height:46px;font:600 16px system-ui,sans-serif;border-radius:12px;border:0;padding:8px 12px;background:#173a55;color:#fff;max-width:100%}
+</style></head><body>
+<div id="att">Chargement des terrains…</div>
+<div id="tete"><b id="nom">Terrains et stades péi</b><span id="lieu"></span></div>
+<div id="bas">
+  <button id="bListe">Choisir un lieu</button>
+  <button data-vue="ensemble" aria-pressed="true">Vue d’ensemble</button>
+  <button data-vue="pres" aria-pressed="false">De près</button>
+  <button data-vue="dessus" aria-pressed="false">Du dessus</button>
+  <button id="heure">Matin</button><button id="bInfo">Les mesures</button>
+</div>
+<div id="liste" hidden><div><button id="fListe">Fermer</button>
+<h2>Avec le quartier autour</h2><div class="l" id="lieux"></div>
+<h2>Tous les terrains, commune par commune</h2><select id="commune" aria-label="Commune"></select><div class="l" id="tous" style="margin-top:10px"></div></div></div>
+<div id="info" hidden><div>
+<button id="fInfo">Fermer</button>
+<h2>D'après le vrai</h2><p id="compte"></p>
+<h2>Ce qui est mesuré</h2><p>La place, la forme et la pente de chaque terrain. Les couleurs du sol et les lignes, lues sur la photo aérienne : une ligne qu'on ne voit pas n'est pas dessinée. Les mâts, les paniers, les cages, les clôtures et les gradins viennent du relevé laser.</p>
+<h2>Ce qui est supposé</h2><p>Les portillons des clôtures, les filets, les drapeaux de coin et les escaliers devant les tribunes, qu'on ne voit pas du ciel. Pour quatorze petites tribunes couvertes, les gradins sous le toit aussi. Les bâtiments du quartier sont de simples volumes.</p>
+<h2>Ce qui manque</h2><p>Les gymnases ne sont pas ouverts : on n'a aucun relevé de l'intérieur. Les terrains de pétanque, les skateparks et les appareils de musculation que l'IGN n'a pas dessinés ne sont pas là non plus. Les logos, les fresques et les publicités ne sont pas reproduits.</p>
+<h2>Sources</h2><p>IGN : BD TOPO, BD ORTHO, LiDAR HD. Ministère chargé des Sports : Data ES, recensement des équipements sportifs. Photos regardées sur Panoramax. Tout est en Licence Ouverte 2.0. <a style="color:#9fd4ff" href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</div></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-sports.js"></script><script src="../telepherique-labo/kwelafe-fx-telepherique.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>
