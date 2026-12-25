@@ -183,7 +183,7 @@ function camera(dt){if(enCab()){dedans(false);TL.camera(cam);camOk=false;return}
   // la caméra reste dehors : on la rapproche si un mur ou une pente est entre elle et le joueur
   if(ville.dans(E.x,E.z)){const mur=(x,z,y)=>[[.0015,0],[-.0015,0],[0,.0015],[0,-.0015]].some(([a,b])=>ville.toitEn(x+a,z+b)>y)||humain&&PARC&&PARC.toitVeh(x,z)>y,large=humain&&!mur(E.x,E.z,E.y+.002); // à pied, elle ne recule pas non plus dans un balcon
     const gareIci=humain&&TL&&TL.ici();if(gareIci){cP.y-=.0005;TL.oeil=true}
-    for(let i=1,N=gareIci?14:6;i<=N;i++){const f=i/N,x=E.x+(cP.x-E.x)*f,z=E.z+(cP.z-E.z)*f,y=E.y+hv+(cP.y-E.y-hv)*f;if(ville.toitEn(x,z)>y-.0004||humain&&ville.bute(x,z)||large&&mur(x,z,y)){const g=gareIci?Math.max(.16,(i-1.6)/N):Math.max(.3,(i-1.2)/6);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*(humain?.0002:.0016),E.z+(cP.z-E.z)*g);if(gareIci)cP.y=E.y+hv+.0003+.0009*g;break}}if(TL)TL.oeil=false;if(humain&&SP)SP.voir(cP,E,hv)}
+    for(let i=1,N=gareIci?14:6;i<=N;i++){const f=i/N,x=E.x+(cP.x-E.x)*f,z=E.z+(cP.z-E.z)*f,y=E.y+hv+(cP.y-E.y-hv)*f;if(ville.toitEn(x,z)>y-.0004||humain&&ville.bute(x,z)||large&&mur(x,z,y)){const g=gareIci?Math.max(.16,(i-1.6)/N):Math.max(.3,(i-1.2)/6);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*(humain?.0002:.0016),E.z+(cP.z-E.z)*g);if(gareIci)cP.y=E.y+hv+.0003+.0009*g;break}}if(TL)TL.oeil=false}if(humain&&SP)SP.voir(cP,E,hv);
   cP.y=Math.max(cP.y,sol(cP.x,cP.z)+.0012);
   if(!camOk){cam.position.copy(cP);cR.copy(cT);camOk=true}else{const k=1-Math.exp(-dt*(humain?9:7));const r=E.vit*dt;cam.position.x+=s*r*(1-k)*(humain?0:1);cam.position.z+=c*r*(1-k)*(humain?0:1);cam.position.lerp(cP,k);cR.x+=s*r*(1-k)*(humain?0:1);cR.z+=c*r*(1-k)*(humain?0:1);cR.lerp(cT,k)}
   cam.up.set(0,1,0);cam.lookAt(cR);if(!humain)cam.rotateZ(E.roulis*.16);
