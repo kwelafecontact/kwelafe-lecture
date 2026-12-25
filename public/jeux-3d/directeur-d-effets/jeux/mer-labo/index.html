@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La mer : surface et fond | Kwélafé</title>
+<meta name="claude:search" content="Labo 3D de la mer : surface, fond de sable et rayons de soleil sous l'eau. On tourne la caméra, on soulève le sable, on fait chasser le paille-en-queue qui plonge sur les poissons volants. Simulation sous-marine Kwélafé.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#021019;color:#eaf6fb;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+#scene{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#dit{position:absolute;left:12px;right:12px;bottom:10px;margin:0 auto;max-width:640px;background:#02141fcc;border-radius:12px;padding:8px 12px;text-align:center;pointer-events:none}
+#titre{position:absolute;left:12px;top:10px;font-weight:700;text-shadow:0 1px 6px #000;pointer-events:none}
+#panneau{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#06202e;border-top:1px solid #12435c;max-height:44%;overflow:auto}
+.rang{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
+button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #2a6d8f;background:#0b3247;color:#eaf6fb;font:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#f2c14e;border-color:#f2c14e;color:#1a1300;font-weight:700}
+label{display:flex;align-items:center;gap:8px;min-height:44px;flex:1 1 190px}
+input[type=range]{flex:1;min-width:90px;height:44px;accent-color:#f2c14e}
+details{font-size:13px;color:#b9d6e4}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+a{color:#f2c14e}
+@media (max-width:600px){ #panneau{max-height:38%} #vues,#actions{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px} #vues button,#actions button{flex:0 0 auto} label{flex-basis:100%} .rang{margin-bottom:6px} #dit{font-size:13px;padding:6px 10px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="toile"></canvas><div id="titre">La mer : surface et fond</div><p id="dit">Chargement…</p></div>
+  <div id="panneau">
+    <div class="rang" id="vues">
+      <button data-vue="sous">Sous l'eau</button><button data-vue="fond">Le fond</button><button data-vue="fleur">À fleur d'eau</button><button data-vue="ciel">Vue de dessus</button><button data-vue="oiseau">Suivre l'oiseau</button>
+    </div>
+    <div class="rang" id="actions">
+      <button id="bChasse">Le paille-en-queue chasse</button><button id="bSable">Verser du sable</button><button id="bPause" aria-pressed="false">Pause</button><button id="bSon" aria-pressed="false">Écouter</button>
+    </div>
+    <div class="rang">
+      <label>Heure <input type="range" id="heure" min="7" max="17.5" step="0.1" value="11"><output id="oHeure">11 h</output></label>
+      <label>Houle <input type="range" id="houle" min="0" max="2" step="0.05" value="0.8"></label>
+      <label>Courant <input type="range" id="courant" min="0" max="0.25" step="0.01" value="0.05"></label>
+    </div>
+    <details><summary>Ce qui est vrai, ce qui est arrangé</summary>
+      <p>Le paille-en-queue pêche seul, en plongeant à faible profondeur : des plongées de moins de 2 m ont été mesurées à Aldabra, aux Seychelles. Il y mangeait des poissons volants, des demi-becs et des capucins (petit échantillon). À La Réunion, il est décrit pêchant d'une quinzaine à une vingtaine de mètres de haut.</p>
+      <p>Arrangé pour le labo : au large, l'eau sous lui est profonde. Ici le fond de sable est à 6 m pour voir les deux mondes, et l'oiseau vole plus bas pour rester dans l'image. Les vagues, la lumière, la chute du sable et la nage des poissons sont des calculs, pas des mesures.</p>
+      <p>Les sons (mer, sous l’eau, plongeon, poisson, sable) sont fabriqués avec ElevenLabs, pas enregistrés sur place.</p>
+      <p>Sources : <a href="https://link.springer.com/article/10.1007/s00442-023-05459-x" target="_blank" rel="noopener">Fayet et coll., 2023</a> ; <a href="https://cdnfiles1.biolovision.net/www.faune-reunion.fr/userfiles/news/oiseaudumois/ComPEQaout2025faunerunion.pdf" target="_blank" rel="noopener">faune-reunion.fr</a>.</p>
+    </details>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-fondmarin.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

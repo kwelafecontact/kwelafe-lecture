@@ -1,4 +1,4 @@
-/* KwFX Vitre 1.0 : l'écran devient une vitre entre le joueur et l'île.
+/* KwFX Vitre 1.1 : l'écran devient une vitre entre le joueur et l'île.
  *
  * Un calque WebGL2 posé sur l'image du jeu. Ce qui touche la vitre s'y dépose, y coule, s'y accumule et déforme
  * ce qu'on voit derrière : gouttes de pluie qui font loupe, coulées qui serpentent et ramassent les perles,
@@ -16,6 +16,7 @@
  *   V.rendre();                           // à appeler juste après le dessin du jeu (voir plus bas) ; sinon le calque tourne seul
  *   V.sur('essuie', e => ...);            // le doigt essuie la vitre (glisser) ; V.mesurer() rend la part d'eau, de buée et de cendre
  *                                         // (une mesure toutes les 250 ms au plus ; V.mesurer(true) mesure tout de suite)
+ *   V.boue(0.8);                          // v1.1 : des paquets de boue s'écrasent, coulent et s'effacent (cause dans le jeu : une roue dans la boue)
  *   V.liberer();
  *
  * Image du jeu : un canvas 2D se lit à tout moment. Un canvas WebGL (three.js) ne garde son image que jusqu'à l'affichage :
@@ -33,7 +34,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   var PROFILS = {
     bas:   { nom: 'Léger', ratio: 1,   sim: 0.6,  coureurs: 46,  flocons: 36,  dispersion: 0, ombre: 0 },
     moyen: { nom: 'Moyen', ratio: 1.5, sim: 0.8, coureurs: 90,  flocons: 70,  dispersion: 0, ombre: 1 },
@@ -555,6 +556,10 @@
       source: function (c) { srcEl = c || null; return V; },
       suivre: function (f) { suivi = typeof f === 'function' ? f : null; return reveiller(); },
       meteo: function (M) { if (!M || !M.etat) { suivi = null; return V; } suivi = function () { var e = M.etat(), n = e.n || {}, sens = Math.cos(((e.ventDir || 0) - 90) * Math.PI / 180) >= 0 ? 1 : -1; return { pluie: borne(n.pluie || 0, 0, 1), vent: sens * borne(n.vent || 0, 0, 1), buee: borne((e.brume || 0) * 0.9, 0, 1) }; }; return reveiller(); },
+      /* v1.1 : la boue. Des paquets s'écrasent sur la vitre, coulent doucement puis s'effacent. Calque 2D à part, au-dessus des gouttes ; il ne tourne que tant qu'il reste de la boue.
+         force 0..1 ; q : { x, y } (parts de l'écran) pour viser, sinon les côtés et le bas, là où les roues projettent. */
+      boue: function (force, q) { poserBoue(borne(force == null ? 0.6 : +force, 0, 1), q || {}); return V; },
+      boueRestante: function () { return taches.length; },
       rendre: function (dt) { manuel = global.performance ? global.performance.now() : Date.now(); var t = manuel; if (dt == null) { dt = V._t ? Math.min(0.05, (t - V._t) / 1000) : 0.016; } V._t = t; image(dt); return V; },
       avancer: function (s, dt) { dt = dt || 1 / 30; lireSuivi(); var n = Math.max(1, Math.round((+s || 1) / dt)), i; propreSur = false; repos = 0; if (!perdu && vivant) for (i = 0; i < n; i++) pas(dt); return V; },       /* la vitre telle qu'elle sera dans s secondes */
       pause: function (b) { enPause = b !== false; return V; },
@@ -565,8 +570,40 @@
         coureurs: sim.S.coureurs.length, flocons: sim.S.flocons.length, braises: sim.S.braises.length, impacts: sim.S.impacts, perles: sim.S.perles, images: images, ms: Math.round(msMoy * 10) / 10, endormie: propreSur, pause: enPause,
         fissure: F ? { type: F.type, avance: F.prog, temperature: F.temp, segments: F.n, eclats: F.geo.eclats.length, opacite: F.op } : null, mesure: derMesure }; },
       liberer: function () { vivant = false; if (raf) global.cancelAnimationFrame(raf); if (ecoute) { zone.removeEventListener('pointerdown', bas); zone.removeEventListener('pointermove', bouge); global.removeEventListener('pointerup', haut); global.removeEventListener('pointercancel', haut); }
+        taches.length = 0; if (cvb && cvb.parentNode) cvb.parentNode.removeChild(cvb);
         if (cv.parentNode) cv.parentNode.removeChild(cv); try { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* déjà perdu */ } return V; }
     };
+    /* ---- la boue sur la vitre ---- */
+    var taches = [], cvb = null, gb = null, tb = 0, tirage = 0, enRoute = false;
+    function sorts() { tirage = (tirage + 0.6180339887498949) % 1; var x = Math.sin(tirage * 9123.7) * 43758.5453; return x - Math.floor(x); }
+    function poserBoue(k, q) {
+      if (!vivant || k <= 0) return;
+      if (!cvb) { cvb = doc.createElement('canvas'); cvb.style.cssText = cv.style.cssText; cv.parentNode.insertBefore(cvb, cv.nextSibling); gb = cvb.getContext('2d'); }
+      var l = cvb.clientWidth || 800, h = cvb.clientHeight || 600; if (cvb.width !== l || cvb.height !== h) { cvb.width = l; cvb.height = h; }
+      var n = 1 + Math.round(k * 3), c = Math.min(l, h), i, j;
+      for (i = 0; i < n && taches.length < 26; i++) {
+        var cote = sorts() < 0.5 ? -1 : 1, x = q.x != null ? q.x * l : (0.5 + cote * (0.22 + sorts() * 0.28)) * l, y = q.y != null ? q.y * h : (0.42 + sorts() * 0.5) * h, r = c * (0.018 + sorts() * sorts() * 0.06) * (0.6 + k);
+        var P = [], G = []; for (j = 0; j < 11; j++) P.push(0.62 + sorts() * 0.7); for (j = 0; j < 14; j++) { var a = sorts() * 6.283, d = r * (1.2 + sorts() * 2.4); G.push([Math.cos(a) * d, Math.sin(a) * d, r * (0.06 + sorts() * 0.16)]); }
+        taches.push({ x: x, y: y, r: r, P: P, G: G, age: 0, duree: 2.6 + sorts() * 2.4, coule: 0, v: r * (0.15 + sorts() * 0.6), ton: sorts() });
+      }
+      if (!enRoute && global.requestAnimationFrame) { enRoute = true; tb = 0; global.requestAnimationFrame(tourBoue); }
+    }
+    function tourBoue(t) {
+      if (!vivant || !gb) { enRoute = false; return; }
+      var dt = tb ? Math.min(0.05, (t - tb) / 1000) : 0.016; tb = t; gb.clearRect(0, 0, cvb.width, cvb.height);
+      for (var i = taches.length - 1; i >= 0; i--) {
+        var m = taches[i]; m.age += dt; if (m.age > m.duree) { taches.splice(i, 1); continue; }
+        m.coule += m.v * dt * Math.max(0, 1 - m.age / m.duree); var op = Math.min(1, (m.duree - m.age) / 1.4) * 0.93, j, a, rr;
+        var coul = m.ton < 0.5 ? '92,52,28' : '70,40,22';
+        /* la coulure */
+        gb.strokeStyle = 'rgba(' + coul + ',' + (op * 0.6) + ')'; gb.lineCap = 'round'; gb.lineWidth = m.r * 0.42; gb.beginPath(); gb.moveTo(m.x, m.y); gb.lineTo(m.x + Math.sin(m.ton * 20) * m.r * 0.2, m.y + m.r * 0.6 + m.coule); gb.stroke();
+        gb.fillStyle = 'rgba(' + coul + ',' + op + ')'; gb.beginPath(); for (j = 0; j <= 11; j++) { a = j / 11 * 6.283; rr = m.r * m.P[j % 11]; var px = m.x + Math.cos(a) * rr, py = m.y + Math.sin(a) * rr; if (!j) gb.moveTo(px, py); else gb.quadraticCurveTo(m.x + Math.cos(a - 0.286) * rr * 1.16, m.y + Math.sin(a - 0.286) * rr * 1.16, px, py); } gb.fill();
+        for (j = 0; j < m.G.length; j++) { gb.beginPath(); gb.arc(m.x + m.G[j][0], m.y + m.G[j][1], m.G[j][2], 0, 6.283); gb.fill(); }
+        /* le reflet de l'eau dans la boue */
+        gb.fillStyle = 'rgba(255,226,196,' + (op * 0.2) + ')'; gb.beginPath(); gb.ellipse(m.x - m.r * 0.28, m.y - m.r * 0.32, m.r * 0.34, m.r * 0.2, -0.6, 0, 6.283); gb.fill();
+      }
+      if (taches.length) global.requestAnimationFrame(tourBoue); else enRoute = false;
+    }
     try { init(); } catch (e) { if (cv.parentNode) cv.parentNode.removeChild(cv); if (global.console) global.console.warn('[KwFX Vitre]', e); return factice(String(e && e.message || e)); }
     if (o.auto !== false && global.requestAnimationFrame) raf = global.requestAnimationFrame(boucle);
     return V;
