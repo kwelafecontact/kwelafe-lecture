@@ -19,6 +19,10 @@ L'écran est traité comme une vitre posée entre le joueur et l'île. Ce qui to
 
 Le doigt essuie la vitre (glisser). C'est une mécanique possible : essuyer la cendre pour voir, percer la buée pour trouver un oiseau.
 
+## Version 1.1 (24 décembre 2026) : la boue
+
+`V.boue(force, { x, y })` pose une éclaboussure de boue sur l'écran, qui coule puis s'efface ; `V.boueRestante()` dit combien il en reste. Dessinée sur un calque 2D au-dessus de la vitre. Premier usage : `jeux/tournee-pei/`. Les copies du module dans les autres jeux restent en 1.0, et la fiche de la mémoire d'iakwfx ne parle pas encore de la boue.
+
 ## Mode d'emploi
 
 ```html

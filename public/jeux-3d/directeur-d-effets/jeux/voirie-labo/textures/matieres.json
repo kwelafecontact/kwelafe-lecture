@@ -1,0 +1,203 @@
+{
+ "taille": 512,
+ "matieres": [
+  {
+   "id": "enduit",
+   "nom": "Enduit peint",
+   "metres": 2.0,
+   "origine": "CC0",
+   "moyenne": [
+    0.745,
+    0.748,
+    0.732
+   ]
+  },
+  {
+   "id": "moellons",
+   "nom": "Moellons de basalte maçonnés",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.391,
+    0.36,
+    0.334
+   ]
+  },
+  {
+   "id": "pierre-seche",
+   "nom": "Muret de basalte en pierres sèches",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.315,
+    0.272,
+    0.24
+   ]
+  },
+  {
+   "id": "galets",
+   "nom": "Mur de galets de rivière",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.495,
+    0.47,
+    0.435
+   ]
+  },
+  {
+   "id": "parpaing",
+   "nom": "Parpaing brut",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.628,
+    0.612,
+    0.581
+   ]
+  },
+  {
+   "id": "tole",
+   "nom": "Tôle ondulée peinte",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.75,
+    0.757,
+    0.757
+   ]
+  },
+  {
+   "id": "tole-rouillee",
+   "nom": "Tôle ondulée rouillée",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.545,
+    0.33,
+    0.199
+   ]
+  },
+  {
+   "id": "bac-acier",
+   "nom": "Bac acier nervuré",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.779,
+    0.787,
+    0.794
+   ]
+  },
+  {
+   "id": "tuiles",
+   "nom": "Tuiles",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.615,
+    0.302,
+    0.191
+   ]
+  },
+  {
+   "id": "bardeaux",
+   "nom": "Bardeaux de tamarin",
+   "metres": 1.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.519,
+    0.448,
+    0.379
+   ]
+  },
+  {
+   "id": "beton",
+   "nom": "Béton (terrasses, murets)",
+   "metres": 2.0,
+   "origine": "CC0",
+   "moyenne": [
+    0.62,
+    0.613,
+    0.591
+   ]
+  },
+  {
+   "id": "planches",
+   "nom": "Bardage de planches peintes",
+   "metres": 2.0,
+   "origine": "Blender",
+   "moyenne": [
+    0.782,
+    0.757,
+    0.718
+   ]
+  },
+  {
+   "id": "enrobe",
+   "nom": "Enrobé",
+   "metres": 2.0,
+   "origine": "CC0",
+   "moyenne": [
+    0.328,
+    0.321,
+    0.308
+   ]
+  },
+  {
+   "id": "enrobe-rapiece",
+   "nom": "Enrobé rapiécé et fissuré",
+   "metres": 3.0,
+   "origine": "CC0",
+   "moyenne": [
+    0.299,
+    0.295,
+    0.279
+   ]
+  },
+  {
+   "id": "desactive",
+   "nom": "Béton désactivé",
+   "metres": 1.0,
+   "origine": "CC0",
+   "moyenne": [
+    0.578,
+    0.552,
+    0.502
+   ]
+  },
+  {
+   "id": "autobloquants",
+   "nom": "Pavés autobloquants",
+   "metres": 1.2,
+   "origine": "Blender",
+   "moyenne": [
+    0.579,
+    0.49,
+    0.433
+   ]
+  },
+  {
+   "id": "terre-rouge",
+   "nom": "Terre rouge",
+   "metres": 1.5,
+   "origine": "CC0",
+   "moyenne": [
+    0.614,
+    0.329,
+    0.17
+   ]
+  },
+  {
+   "id": "paves-basalte",
+   "nom": "Pavés de basalte",
+   "metres": 1.6,
+   "origine": "CC0",
+   "moyenne": [
+    0.354,
+    0.341,
+    0.321
+   ]
+  }
+ ]
+}

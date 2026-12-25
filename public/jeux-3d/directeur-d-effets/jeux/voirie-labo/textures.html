@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voirie péi · Matières</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#12181d;color:#eef2f3;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) min(42vh,360px)/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#scene{position:relative;min-height:0;overflow:hidden}#c{width:100%;height:100%;display:block;touch-action:none}
+#titre{position:absolute;left:12px;top:10px;right:12px;background:#12181dd9;border-radius:9px;padding:6px 10px;pointer-events:none}h1{font-size:16px;margin:0}#etat{color:#a9b8c0;font-size:14px}
+#bas{overflow:auto;background:#1b242b;border-top:1px solid #31404a;padding:12px 14px}
+label{display:block;font-size:14px;color:#a9b8c0}input{width:100%;height:44px;margin:0;accent-color:#f0b13c}
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+button,a{font:inherit;color:#eef2f3;background:#25313a;border:1px solid #31404a;border-radius:9px;min-height:44px;padding:8px 10px;cursor:pointer;text-decoration:none;display:flex;align-items:center}
+button[aria-pressed=true]{background:#f0b13c;color:#1a1405}p{font-size:14px;color:#a9b8c0;margin:8px 0}
+@media (orientation:landscape){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) min(380px,44vw)}#bas{border:0;border-left:1px solid #31404a}}
+</style></head><body><div id="app">
+<div id="scene"><canvas id="c" aria-label="Matière en 3D"></canvas><div id="titre"><h1 id="nom">Matières péi</h1><div id="etat">Chargement…</div></div></div>
+<div id="bas"><label for="soleil">Hauteur du soleil</label><input id="soleil" type="range" min="5" max="80" value="32"><label for="cote">Côté du soleil</label><input id="cote" type="range" min="-80" max="80" value="-40"><div id="liste"></div>
+<a href="index.html">Retour à la route</a><p>Matières « Blender » : modelées pour La Réunion, teintes d’après des vues Panoramax (Licence Ouverte 2.0), regardées et jamais copiées. Matières « CC0 » : ambientCG, libres de tout droit.</p></div></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script><script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = i => document.getElementById(i), charger = u => new THREE.TextureLoader().loadAsync(u);
+const [info, coul, rel] = await Promise.all([fetch('textures/matieres.json').then(r => r.json()), charger('textures/couleur.jpg'), charger('textures/relief.jpg')]);
+const t = info.taille, couper = (im, i) => { const c = document.createElement('canvas'); c.width = c.height = t; c.getContext('2d').drawImage(im, 0, i * t, t, t, 0, 0, t, t); return c; };
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb8cc); const cam = new THREE.PerspectiveCamera(40, 1, .1, 60); cam.position.set(1.4, .5, 5.4);
+const sol = new THREE.DirectionalLight(0xfff0dc, 2.6); scene.add(sol, new THREE.HemisphereLight(0xdde8f4, 0x6b6152, .9));
+const orb = new OrbitControls(cam, $('c')); orb.enablePan = false; orb.minDistance = 1.2; orb.maxDistance = 9; orb.addEventListener('change', dessiner);
+/* la normale garde son x et son y (R, G) ; le troisième axe est recalculé, le canal B porte la rugosité */
+function cartes(i) { const n = couper(rel.image, i), x = n.getContext('2d'), d = x.getImageData(0, 0, t, t), a = d.data, r = new Uint8ClampedArray(a.length);
+  for (let k = 0; k < a.length; k += 4) { r[k] = r[k + 1] = r[k + 2] = a[k + 2]; r[k + 3] = 255; const u = a[k] / 127.5 - 1, v = a[k + 1] / 127.5 - 1; a[k + 2] = Math.sqrt(Math.max(0, 1 - u * u - v * v)) * 127.5 + 127.5; }
+  x.putImageData(d, 0, 0); const c = document.createElement('canvas'); c.width = c.height = t; c.getContext('2d').putImageData(new ImageData(r, t, t), 0, 0); return [n, c]; }
+const panneau = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshStandardMaterial()); scene.add(panneau);
+function choisir(i) { const m = info.matieres[i], [n, r] = cartes(i), mat = panneau.material, rep = 3 / m.metres;
+  const T = (c, s) => { const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.anisotropy = 8; if (s) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  ['map', 'normalMap', 'roughnessMap'].forEach(k => mat[k] && mat[k].dispose()); mat.map = T(couper(coul.image, i), true); mat.normalMap = T(n); mat.roughnessMap = T(r); mat.roughness = 1; mat.needsUpdate = true;
+  $('nom').textContent = m.nom; $('etat').textContent = `Panneau de 3 m de côté · ${m.origine === 'CC0' ? 'ambientCG, CC0' : 'modelée dans Blender'}`; [...$('liste').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); dessiner(); }
+function dessiner() { const h = $('soleil').value * Math.PI / 180, a = $('cote').value * Math.PI / 180; sol.position.set(Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)); R.render(scene, cam); }
+function taille() { const b = $('scene').getBoundingClientRect(); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.fov = cam.aspect < 1 ? 52 : 40; cam.updateProjectionMatrix(); dessiner(); }
+info.matieres.forEach((m, i) => { const b = document.createElement('button'); b.textContent = m.nom; b.onclick = () => choisir(i); $('liste').append(b); });
+$('soleil').oninput = $('cote').oninput = dessiner; new ResizeObserver(taille).observe($('scene')); taille(); choisir(+(new URLSearchParams(location.search).get('m') || 1));
+window.KwMatieresLabo = { pret: () => true, choisir, dessiner, liste: () => info.matieres.map(m => m.id) };
+</script></body></html>
