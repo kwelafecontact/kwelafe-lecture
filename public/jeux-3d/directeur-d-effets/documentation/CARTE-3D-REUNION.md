@@ -33,3 +33,9 @@ Cascades recalées (16 décembre 2026) : sur les 141 cascades et bassins de `M.f
 
 ## Paysages péi (22 décembre 2026)
 L'aspect de l'île vient maintenant de KwFX Paysages (`lib/kwelafe-fx-paysages.js`, copie identique du module) : remparts de basalte plissés et verts, forêts des Hauts, plaine des Sables, Enclos et cratère Dolomieu, Grand Brûlé, savane de l'ouest, champs, quartiers, lits de galets, cascades en plusieurs filets, lagons à l'ouest seulement, ciel et mer jusqu'à l'horizon. Le curseur Heure place le vrai soleil et l'ombre des montagnes ; le filtre de couleur ne porte plus que la moitié de la teinte. Les lignes du lot 3 sur l'heure (« pas un vrai soleil ») ne valent plus que pour `?paysages=0`, qui rend l'ancien aspect. Panneau repliable, noms jamais superposés ni visibles à travers une montagne, netteté qui baisse seule si l'image traîne. `base.jpg` ne sert plus qu'à la mer. Statut, mesures et limites : `documentation/KWFX-PAYSAGES.md`. Non Stable, mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.
+
+## Se balader : La Réunion vue de près (24 décembre 2026)
+`jeux/carte-3d-reunion/marche.js` (personnage, herbe) et `pres.js` (données réelles) ; 149 carrés de 4,56 km dans `pres/`, rangés en 46 blocs, fabriqués par `python3 outils/carte-reunion/pres.py <dossier>` (réseau requis, environ une demi-heure).
+Relevé (IGN, Licence Ouverte 2.0) : photo aérienne (4,5 m par point), place et hauteur des arbres (LiDAR HD), champs de canne et cultures (RPG), emprise et hauteur des bâtiments (BD TOPO), couleur des toits.
+Imaginé : espèce des arbres, façades, forme des toits, grain du sol. Le relief reste celui de la carte (environ 18 m par point). Les carrés ne partent pas dans le paquet du Directeur d'effets (trop lourds).
+Tests : `tests/reunion-pres.test.cjs`, `tests/reunion-balade-browser.py`. Vu dans Chromium sur ordinateur seulement, fluidité non mesurée, non testé sur iPhone ou iPad.

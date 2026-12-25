@@ -26,7 +26,9 @@ export function fichiersDe(jeu) {
       const c = path.posix.normalize(path.posix.join(path.posix.dirname(f), ref)).replace(/\/$/, "");
       if (!c.startsWith(`${RACINE}/`) || c === RACINE || IGNORE.test(c) || !fs.existsSync(c)) continue;
       if (fs.statSync(c).isFile()) file.push(c);
-      else if (/\/(addons|credits)$/.test(c)) file.push(...tous(c).filter((x) => !IGNORE.test(x)));
+      // la réserve des plantes : Papang ne prend que sa planche lointaine
+      else if (/\/commun\/reserve$/.test(c)) file.push(`${c}/plantes-loin.webp`);
+      else if (/\/(addons|credits|carte-3d-reunion\/pres)$/.test(c)) file.push(...tous(c).filter((x) => !IGNORE.test(x)));
     }
   }
   return [...vus].sort();
