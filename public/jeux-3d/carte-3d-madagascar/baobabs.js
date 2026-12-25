@@ -212,6 +212,7 @@ void main(){vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.55;c*=expo;c=clamp((c*
   let soirCle = '', soirQ = null, vue = 'piste', av = .22, lac = 0, tan = 0; const foyer = new T.Vector3();
   const regard = (x, y, z, cx, cy, cz) => { cam.position.set(x, y, z); const dx = cx - x, dy = cy - y, dz = cz - z; let cap = Math.atan2(dx, -dz) + lac, inc = borne(Math.atan2(dy, Math.hypot(dx, dz)) + tan, -1.3, 1.4); cam.lookAt(x + Math.sin(cap) * Math.cos(inc), y + Math.sin(inc), z - Math.cos(cap) * Math.cos(inc)); cam.updateMatrixWorld(); };
   function placer() {
+    if (libre) { libre.regarder(cam, foyer); return; }
     if (vue === 'piste') { const s = sur(troncon, .06 + av * .9), x = s[0] + s[3] * 1.1, z = s[1] - s[2] * 1.1, y = sol(x, z) + 1.65; regard(x, y, z, x + s[2] * 20, y + (cam.aspect < 1 ? 6.2 : 4), z + s[3] * 20); foyer.set(x + s[2] * 45, sol(x, z), z + s[3] * 45); }
     else if (vue === 'zebus') { let o = ZEBUS[0], meil = -1e9; for (const z of ZEBUS) { const n = -dLigne(z.position.x, z.position.z, troncon) - Math.hypot(z.position.x + 40, z.position.z + 50) * .1; if (n > meil) { meil = n; o = z; } } const q = o.position, s = u.uSol.value, a = Math.atan2(s.z, s.x) + .5 + (av - .5) * 4, x = q.x + Math.cos(a) * 7, z = q.z + Math.sin(a) * 7; regard(x, sol(x, z) + 1.75, z, q.x, sol(q.x, q.z) + (cam.aspect < 1 ? .9 : .35), q.z); foyer.copy(q); }
     else if (vue === 'haut') { const d = 520 - 360 * doux(av), a = .7; regard(-10 + Math.sin(a) * d * .25, 40 + d * .48, -80 + d * .80, -10, 6, -100); foyer.set(-10, 8, -80); }
@@ -244,8 +245,11 @@ void main(){vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.55;c*=expo;c=clamp((c*
     fin.uniforms.expo.value = U.nuit.value > .5 ? 1.7 : 1.02 + (1 - doux(borne(u.uSol.value.y / .4, 0, 1))) * .1; passe(fin, null); return [t, a];
   }
   let dern = '', dernier = [0, 0];
-  return { VUES, scene: sc, camera: cam, vif: true, bas: true, heure: true,
-    choisir(n) { vue = n; av = VUES[n].p; lac = tan = 0; dern = ombreA = semeA = ''; lumiere(); placer(); },
+  // se balader dans l'allée : ni dans l'eau, ni à travers un tronc, une maison ou un zébu
+  let libre = null;
+  const marche = { base: { haut: 'piste' }, vitesse: 4.5, sol(x, z) { if (Math.abs(x) > 700 || Math.abs(z) > 700 || dansMare(x, z)) return null; if (ARBRES.some(o => Math.hypot(x - o.x, z - o.z) < o.r + .35) || maisons.some(o => Math.hypot(x - o.x, z - o.z) < o.r - .3) || ZEBUS.some(o => Math.hypot(x - o.position.x, z - o.position.z) < 1.3)) return null; return sol(x, z); } };
+  return { marche, promener(b) { libre = b; dern = semeA = ''; }, VUES, scene: sc, camera: cam, vif: true, bas: true, heure: true,
+    choisir(n) { libre = null; vue = n; av = VUES[n].p; lac = tan = 0; dern = ombreA = semeA = ''; lumiere(); placer(); },
     vue: () => vue, avancer: v => { av = borne(v, 0, 1); }, ou: () => av, tourner(dx, dy) { const k = cam.fov / 58 * .0042; lac -= dx * k; tan = borne(tan + dy * k, -1.2, 1.2); },
     taille(W, H) { cam.aspect = W / H; cam.fov = W / H < 1 ? 74 : 56; cam.setViewOffset(W, H, 0, Math.round(H * (W / H < 1 ? .17 : .14)), W, H); dern = ''; }, alleger(v) { leger = v; dern = semeA = ''; },
     saison(v) { if (v !== undefined) { u.uSec.value = v ? 1 : 0; dern = ombreA = semeA = ''; } return u.uSec.value; },

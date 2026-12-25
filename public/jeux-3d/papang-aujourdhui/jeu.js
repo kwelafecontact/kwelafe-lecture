@@ -47,7 +47,20 @@ const E={x:bx,z:bz-.35,y:.105,cap:.05,tangage:0,roulis:0,vit:.03,pose:false,dist
 heure(hi);E_=E;
 const ROUTES=RT&&RT.monter({ren,sc,cam,ile,soleil,ciel,petit,dansVille:ville.dans});if(ROUTES){progres(.86,'Les routes relevées');await ROUTES.preparer(E)}
 const rendre=()=>{ren.render(sc,cam);if(ROUTES){ROUTES.maj(horl||0,hi===3?1:0);ROUTES.dessiner(horl||0)}};
-const dansBat=(x,z)=>ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018;
+const dansBat=(x,z)=>ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018||!!CAMP&&CAMP.gene(x,z);
+// ---------- la campagne : hors de Saint-Denis et de Cilaos, à pied, les vraies données de l'île (../carte-3d-reunion/pres.js)
+let CAMP=null,campEtat=0,campActif=false;
+const carres=[[cad.X0,cad.Z0,cad.X1,cad.Z1],...BOURGS.map(b=>[b.cx-b.demi,b.cz-b.demi,b.cx+b.demi,b.cz+b.demi]),...(RT?RT.trous:[]).map(([a,b,d])=>[a-d,b-d,a+d,b+d])].slice(0,6);
+const dejaMieux=(x,z)=>carres.some(([a,b,c,d])=>x>a&&z>b&&x<c&&z<d);
+const presDuBord=(x,z)=>[[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].some(([a,b])=>!dejaMieux(x+a,z+b));
+async function chargerCampagne(){campEtat=1;try{const m=await import('../carte-3d-reunion/pres.js');CAMP=await m.creerPres({T,sc,sol:(x,z)=>Math.max(0,ile.hMesh(x,z)),WK:ile.WK,HK:ile.HK,base:'../carte-3d-reunion/pres/',
+    reserve:window.KwFX_RESERVE?KwFX_RESERVE.creer({THREE:T,base:'../commun/reserve/'}):null,matieres:window.KwFX_TEXTURES,exclu:dejaMieux,trous:carres,routes:ile.routes,largeurs:ile.largeurs,herbe:true});campEtat=2}catch(e){console.warn('campagne',e);campEtat=3}}
+function campagne(){const oui=humain&&!enKaz()&&!auVolant()&&presDuBord(E.x,E.z)&&!releve();
+  if(oui&&!campEtat)chargerCampagne();const actif=oui&&!!CAMP;
+  if(actif!==campActif){campActif=actif;ile.chaussee(actif);if(!actif&&CAMP)CAMP.finir()}
+  if(actif){CAMP.maj(E.x,E.z,[1,1,.78,.24][hi]);
+    // arrivé dans un mur quand les maisons apparaissent : on sort au plus près
+    if(CAMP.gene(E.x,E.z))for(let i=1;i<2000;i++){const r=.001*Math.sqrt(i),a=i*2.39996,x=E.x+r*Math.cos(a),z=E.z+r*Math.sin(a);if(!CAMP.gene(x,z)&&sol(x,z)>.0008){E.x=x;E.z=z;HM.ex=x;HM.ez=z;break}}}}
 const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},marche:.00034, // deux contremarches du grand escalier dans la même enjambée
   obstacle:(x,z)=>!ville.maison.zone(x,z)&&dansBat(x,z)||ville.dans(x,z)&&ville.bute(x,z)||!!PARC&&PARC.bute(x,z)||!!KAZ&&KAZ.bute(x,z)});
 // ---------- l'héroïne : son modèle et ses mouvements
@@ -64,7 +77,7 @@ addEventListener('keydown',e=>{if(e.repeat&&!e.key.startsWith('Arrow'))return;to
 const place=()=>{ent.place=!ent.place;$('bPlace').classList.toggle('on',ent.place)},vite=v=>{ent.vite=v;$('bVite').classList.toggle('on',v)};
 $('bVite').onclick=()=>vite(!ent.vite);$('bPlace').onclick=place;$('bMarche').onclick=()=>marcher(!humain);$('bHeure').onclick=()=>heure((hi+1)%4);
 const releve=()=>!!RT&&(RT.surLittoral(E.x,E.z,E.y)!=null||!ville.dans(E.x,E.z)&&RT.solIle(E.x,E.z,E.y)!=null); // le viaduc et le tunnel : on y marche aussi
-function marcher(v){if(enKaz())KAZ.sortir();if(v){if(!releve()&&(!ville.dans(E.x,E.z)||ville.terreA(E.x,E.z)<255&&sol(E.x,E.z)<.0008)){info('Pose-toi au-dessus de la terre pour marcher.');return}
+function marcher(v){if(enKaz())KAZ.sortir();if(v){if(!releve()&&sol(E.x,E.z)<.0008&&(!ville.dans(E.x,E.z)||ville.terreA(E.x,E.z)<255)){info('Pose-toi au-dessus de la terre pour marcher.');return} // toute la terre ferme : la campagne est habillée (pres.js)
     // on se pose sur une place libre : le plus près possible
     if(dansBat(E.x,E.z)){let ok=false;for(let r=.004;r<.12&&!ok;r+=.004)for(let a=0;a<6.28;a+=.4){const x=E.x+Math.cos(a)*r,z=E.z+Math.sin(a)*r;if(!ville.bute(x,z)&&!dansBat(x,z)&&!dansBat(x+.002,z)&&!dansBat(x,z+.002)){E.x=x;E.z=z;ok=true;break}}}
     humain=true;HERO.debout();HM.activer(E);HM.ex=E.x;HM.ez=E.z;pap.o.visible=false;$('bMarche').textContent='S\'envoler';$('bPlace').hidden=true;$('bVite').textContent='Courir';E.tangage=E.roulis=0;camOk=false}
@@ -129,6 +142,8 @@ function camera(dt){if(enKaz()){dedans(false);KAZ.camera();camOk=false;return}if
     if(!camOk){cam.position.copy(cP);cR.copy(cT);camOk=true}else{const k=1-Math.exp(-dt*14);cam.position.lerp(cP,k);cR.lerp(cT,k)}cam.up.set(0,1,0);cam.lookAt(cR);return}
   const s=Math.sin(E.cap),c=Math.cos(E.cap);let rec,mon,hv;if(humain){rec=.0043;mon=.0024;hv=HERO.ok?.00035+.00075*HERO.haut:.0016}else{rec=.0056+E.vit*.035;mon=.0017+E.vit*.010;hv=.0004}
   const ct=humain?1:Math.cos(E.tangage*.6),st=humain?0:Math.sin(E.tangage*.6);cT.set(E.x+s*(humain?.006:.02),E.y+hv+(humain?0:st*.016),E.z+c*(humain?.006:.02));cP.set(E.x-s*rec*ct,E.y+mon-st*rec*.6,E.z-c*rec*ct);
+  if(humain&&campActif){if(CAMP.classe(E.x,E.z)===4)cP.y+=.0032; // dans les cannes, on regarde de plus haut
+    for(let i=2;i<=8;i++){const f=i/8;if(CAMP.maison(E.x+(cP.x-E.x)*f,E.z+(cP.z-E.z)*f,.0003)){const g=Math.max(.15,(i-1.3)/8);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*.002,E.z+(cP.z-E.z)*g);break}}} // un mur derrière : on se rapproche
   // la caméra reste dehors : on la rapproche si un mur ou une pente est entre elle et le joueur
   if(ville.dans(E.x,E.z)){const mur=(x,z,y)=>[[.0015,0],[-.0015,0],[0,.0015],[0,-.0015]].some(([a,b])=>ville.toitEn(x+a,z+b)>y)||humain&&PARC&&PARC.toitVeh(x,z)>y,large=humain&&!mur(E.x,E.z,E.y+.002); // à pied, elle ne recule pas non plus dans un balcon
     for(let i=1;i<=6;i++){const f=i/6,x=E.x+(cP.x-E.x)*f,z=E.z+(cP.z-E.z)*f,y=E.y+hv+(cP.y-E.y-hv)*f;if(ville.toitEn(x,z)>y-.0004||humain&&ville.bute(x,z)||large&&mur(x,z,y)){const g=Math.max(.3,(i-1.2)/6);cP.set(E.x+(cP.x-E.x)*g,cP.y+(1-g)*(humain?.0002:.0016),E.z+(cP.z-E.z)*g);break}}}
@@ -177,13 +192,13 @@ function corps(dt){const a=humain&&HERO.ok&&!auVolant()&&!enKaz(),b=a&&jeu==='vo
 $('bSaut').onclick=()=>HERO.sauter&&HERO.sauter();$('bAcc').onclick=()=>HERO.accroupir&&HERO.accroupir();$('bCouche').onclick=()=>HERO.coucher&&HERO.coucher(E);
 addEventListener('keydown',e=>{if(e.repeat||jeu!=='vol'||!humain||auVolant()||enKaz()||!HERO.ok)return;const k=e.key.toLowerCase();if(k==='j')HERO.sauter();else if(k==='x')HERO.accroupir();else if(k==='l')HERO.coucher(E)});
 function pasJeu(dt){horl+=dt;ville.U.uT.value=horl;ville.U.uJ.value.set(E.x,E.y,E.z);if(jeu==='vol'){voler(dt);letchi(dt);if(tF>0&&(tF-=dt)<=0)$('fiche').hidden=true}else if(!humain){pap.anime(dt,{bat:.4});pap.o.position.set(E.x,E.y,E.z);pap.o.rotation.set(0,E.cap,0,'YXZ')}
-  camera(dt);BG.maj(E,horl||0);ville.interieur.voir(E.x,E.z,Math.max(0,E.y-sol(E.x,E.z)));const proche=ville.dans(E.x,E.z)&&E.y-sol(E.x,E.z)<.5;if(proche){ville.circuler(dt,E.x,E.z,humain&&!auVolant());ville.arbresProches(E.x,E.z,E.y-sol(E.x,E.z))}ombre(false);NU.position.x=-((horl*.004)%6);if(PARC)PARC.maj(dt,jeu==='vol'&&humain&&!enKaz(),humain&&!enKaz());porteKaz();corps(dt);ile.tick(horl,cam,Math.max(3,(E.y-sol(E.x,E.z))*12))}
+  camera(dt);campagne();BG.maj(E,horl||0);ville.interieur.voir(E.x,E.z,Math.max(0,E.y-sol(E.x,E.z)));const proche=ville.dans(E.x,E.z)&&E.y-sol(E.x,E.z)<.5;if(proche){ville.circuler(dt,E.x,E.z,humain&&!auVolant());ville.arbresProches(E.x,E.z,E.y-sol(E.x,E.z))}ombre(false);NU.position.x=-((horl*.004)%6);if(PARC)PARC.maj(dt,jeu==='vol'&&humain&&!enKaz(),humain&&!enKaz());porteKaz();corps(dt);ile.tick(horl,cam,Math.max(3,(E.y-sol(E.x,E.z))*12))}
 function image(){const n=performance.now(),dt=Math.min(.06,(n-av)/1000);av=n;pasJeu(dt);ville.dalles(E.x+Math.sin(E.cap)*.12,E.z+Math.cos(E.cap)*.12,E.y-sol(E.x,E.z));rendre();if(perf)perf.image(n);im++;if(jeu==='vol'){if(im%2===0)noms();if(im%3===0&&PARC&&PARC.J.etat==='volant')compteur();if(im%6===0){mini();bandeau()}if(im%12===0)decouvrir()}}
 if(Q.get('kaz')!=='0'){try{KAZ=creerKaz({sc,cam,ville,sol,base:'donnees/',E,info,fiche,jouer,garde,ui:uiKaz});await KAZ.pret;KAZ.heure(hi===3?1:hi===2?.35:0);$('bGoK').hidden=false;$('bGoK').onclick=versKaz;$('bKaz').onclick=entrerKaz;$('bSortir').onclick=()=>KAZ.sortir()}catch(e){console.warn('kaz',e);KAZ=null}}
 progres(.9,'Le quartier du Barachois');let g=0;while(ville.dalles(E.x,E.z+.3,.08)&&g++<(ARRET?400:petit?16:26))if(g%3===0){progres(.9+.09*Math.min(1,g/26),'Le quartier du Barachois');await new Promise(r=>setTimeout(r))}
 {progres(.99,'Les véhicules');const c=await modP;if(c)try{PARC=creerParc({releve:RT,ren,sc,cam,ville,ile,sol,petit,tablette,charges:c,HM,E,ent,touches,dansBat,info,sonOui:()=>sonOui,taille});PARC.lumiere(hi===3?1:hi===2?.35:0);brancherParc();const tard=chargerLontan('donnees/').then(c=>{PARC.lontan(c);window.__tard=true}).catch(e=>console.warn('Ti train',e));if(ARRET)await tard}catch(e){console.warn('véhicules',e);PARC=null}}
 camera(1);$('load').hidden=true;$('titre').hidden=false;
-window.__pap={HERO,BG,ROUTES,RT,get PARC(){return PARC},get KAZ(){return KAZ},versKaz,E,ville,ile,cam,ren,sc,T,xz,sol,heure,marcher,reprendre,ent,HM,pasJeu,noms,mini,bandeau,etat:()=>({...ville.etat(),jeu,humain,appels:ren.info.render.calls,tri:ren.info.render.triangles}),
+window.__pap={campagne:()=>({actif:campActif||(humain&&campEtat<2&&presDuBord(E.x,E.z)&&!releve()),pret:!!CAMP&&CAMP.pret(E.x,E.z)&&campActif,...(CAMP?CAMP.etat():{})}),HERO,BG,ROUTES,RT,get PARC(){return PARC},get KAZ(){return KAZ},versKaz,E,ville,ile,cam,ren,sc,T,xz,sol,heure,marcher,reprendre,ent,HM,pasJeu,noms,mini,bandeau,etat:()=>({...ville.etat(),jeu,humain,appels:ren.info.render.calls,tri:ren.info.render.triangles}),
   aller(la,lo,h,cap,tang=0,m=false){[E.x,E.z]=xz(la,lo);E.y=sol(E.x,E.z)+h/1000;E.cap=cap;E.tangage=tang;E.vit=.027;camOk=false;if(m!==humain)marcher(m);E.cap=cap;if(!m){E.tangage=tang;E.y=sol(E.x,E.z)+h/1000}else{HM.cap=cap;HM.ex=E.x;HM.ez=E.z;HM.y=E.y=sol(E.x,E.z)}},
   async dessiner(n=2){let g=0;while(ville.dalles(E.x,E.z,Math.max(0,E.y-sol(E.x,E.z)))&&g++<600);await new Promise(r=>setTimeout(r,600));g=0;while(ville.dalles(E.x,E.z,Math.max(0,E.y-sol(E.x,E.z)))&&g++<600);const v=E.vit;for(let i=0;i<n;i++)pasJeu(.03);camOk=false;camera(1);ombre(true);if(ROUTES)await ROUTES.preparer(cam.position);rendre();if(jeu==='vol'){noms();mini();bandeau();if(PARC){ecranParc();compteur()}}}};
 window.__pret=true;if(!ARRET)ren.setAnimationLoop(image);

@@ -25,7 +25,7 @@ function roadTex(kind){const c=document.createElement('canvas');c.width=128;c.he
 const RC=[[.016,0],[.016,0],[.013,1],[.0105,2],[.0085,2],[.0065,3],[.006,3]]; // largeur km, type
 const RTEX=[roadTex(0),roadTex(1),roadTex(2),roadTex(3)];
 const roadGroup=new T.Group();sc.add(roadGroup);const rmeshes=[];
-const rvs='attribute vec2 off;varying vec2 vUv;varying float vD;uniform float wMin;void main(){vUv=uv;vec3 p=position;float d=distance(cameraPosition,p);float s=max(1.,d*wMin);p.x+=off.x*s;p.z+=off.y*s;vD=d;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}';
+const rvs='attribute vec2 off;varying vec2 vUv;varying float vD;uniform float wMin;uniform float dy;void main(){vUv=uv;vec3 p=position;p.y+=dy;float d=distance(cameraPosition,p);float s=max(1.,d*wMin);p.x+=off.x*s;p.z+=off.y*s;vD=d;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}';
 const rfs='uniform sampler2D map;uniform vec3 farCol;varying vec2 vUv;varying float vD;void main(){vec3 c=texture2D(map,vUv).rgb;float f=smoothstep(3.,22.,vD);c=mix(c,farCol,f*.9);gl_FragColor=vec4(c,1.);}';
 const FARC=PAYS?[[.93,.66,.40],[.93,.66,.40],[.90,.78,.54],[.86,.82,.70],[.80,.79,.73],[.74,.74,.70],[.72,.72,.69]]:[[1,.47,.16],[1,.47,.16],[1,.8,.35],[1,.92,.62],[.95,.92,.84],[.88,.84,.74],[.88,.84,.74]];
 function ribbons(DATA,hwArr,tlMin,mk,group,tag){for(let ci=0;ci<DATA.length;ci++){const ways=DATA[ci];if(!ways.length)continue;const hw=hwArr[ci]/2,tl=Math.max(tlMin,hwArr[ci]*4.2);
@@ -40,7 +40,8 @@ function ribbons(DATA,hwArr,tlMin,mk,group,tag){for(let ci=0;ci<DATA.length;ci++
   for(let i=0;i<n-1;i++){const a=base0+i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('off',new T.BufferAttribute(new Float32Array(O),2));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(UV),2));g.setIndex(new T.BufferAttribute(new Uint32Array(idx),1));
  const m=mk(ci);m.geometry=g;m.frustumCulled=false;m.userData.ci=ci;m.userData.tag=tag;group.add(m);rmeshes.push(m)}}
-const mkRoad=ci=>new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:{map:{value:RTEX[RC[ci][1]]},wMin:{value:K?.072:.1},farCol:{value:new T.Vector3(...FARC[ci])}},vertexShader:rvs,fragmentShader:rfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
+const DY={value:0}; // à pied, la chaussée se pose au sol
+const mkRoad=ci=>new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:{dy:DY,map:{value:RTEX[RC[ci][1]]},wMin:{value:K?.072:.1},farCol:{value:new T.Vector3(...FARC[ci])}},vertexShader:rvs,fragmentShader:rfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
 const riverGroup=new T.Group();sc.add(riverGroup);const rivMats=[.80,.62,.16].map((loin,i)=>PAYS.eauCarte(T,K,{mini:[.085,.075,.05][i],loin}));
 const pArr=pos.array;
 function hMesh(x,z){const fx=Math.min(NX-1.001,Math.max(0,(x/WK+.5)*(NX-1))),fy=Math.min(NY-1.001,Math.max(0,(z/HK+.5)*(NY-1)));const x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0;const i=y0*NX+x0;
@@ -99,7 +100,7 @@ const eauKm=RIVERS.flat().map(w=>{const o=[];for(let i=0;i<w.length;i+=2)o.push(
 M.falls.forEach((f,i)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(x,z))return;const g=new T.Group(),c=PAYS.chute({sol:hMesh,x,z,rivieres:eauKm,longMax:.36});if(!c||c.chute<=.02)return;
  const la=Math.min(.026,.010+c.chute*.055),V=PAYS.voile(T,{chemin:c.chemin,large:la,brins:3+Math.round(la*90),graine:i*1.7,petit:true,roche:.62,berge:1.45,sol:(a,b)=>Math.max(0,hMesh(a,b))+.0012});g.add(V.roche,V.eau);
  const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist})});
-return{K,T,WK,HK,hMesh,geo,pos,NX,NY,dans,
+return{K,T,WK,HK,hMesh,geo,pos,NX,NY,dans,routes:ROADS,largeurs:RC,chaussee(v){DY.value=v?-.00085:0},
  creuser(mer){const{I0,J0,NI,NJ}=secteur;for(let j=1;j<NJ;j++)for(let i=1;i<NI;i++){const k=(J0+j)*NX+I0+i;pos.setY(k,mer(i,j)?0:-.03)}pos.needsUpdate=true;
   const B=52,bout=(a,m,s)=>{const o=[];for(let i=a;i<Math.min(a+B,m-1);i+=s)o.push(i);o.push(Math.min(a+B,m-1));return o},idx=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),I=[];for(let j=0;j<Z.length-1;j++)for(let i=0;i<X.length-1;i++){const a=Z[j]*NX+X[i],d=Z[j]*NX+X[i+1],b=Z[j+1]*NX+X[i],c=Z[j+1]*NX+X[i+1];if(!pArr[a*3+1]&&!pArr[b*3+1]&&!pArr[c*3+1]&&!pArr[d*3+1]&&s===1){}I.push(a,b,d,b,c,d)}return new T.BufferAttribute(new Uint32Array(I),1)};
   for(let j=0;j<NY-1;j+=B)for(let i=0;i<NX-1;i+=B){const X=bout(i,NX,4),Z=bout(j,NY,4),bx=new T.Box3(),v=new T.Vector3();for(const b of Z)for(const a of X)bx.expandByPoint(v.fromArray(pArr,(b*NX+a)*3));bx.min.y-=.1;bx.max.y+=.15;const m=new T.Mesh(new T.BufferGeometry(),K.mat),f=[idx(i,j,1),idx(i,j,4)];m.geometry.setAttribute('position',pos);m.geometry.setAttribute('uv',uvA);m.geometry.setIndex(f[1]);m.geometry.boundingSphere=bx.getBoundingSphere(new T.Sphere());terre.add(m);BL.push({m,f,k:1,bx})}},
