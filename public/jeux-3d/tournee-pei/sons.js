@@ -1,5 +1,5 @@
 /* Les sons de la tournée : ceux du Studio (moteur et gravier du labo Véhicules, sonothèque du Directeur). Rien ne joue avant un toucher ; page cachée, silence. */
-const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade'];
+const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade', 'ville', 'vent'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade', 'ville', 'vent'];
 export function creerSons() {
   let ac = null, bus = null, actif = true; const S = {}, V = {}, dernier = {};
   function boucle(n, filtre) { const b = S[n]; if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = filtre || 9000; g.gain.value = 0; s.connect(f).connect(g).connect(bus); s.start(0, (n.length * .37) % 1 * b.duration); return { s, g, f }; }

@@ -36,14 +36,22 @@ button.cmd{background:none;padding:0;border-radius:0;min-height:0;touch-action:n
 #frein{right:calc(min(17vw,11vh,84px) + 22px);bottom:calc(env(safe-area-inset-bottom) + 20px);width:min(23vw,15vh,112px);aspect-ratio:320/233}
 #levier{right:14px;bottom:calc(env(safe-area-inset-bottom) + min(30.3vw,19.6vh,150px) + 30px);width:min(17vw,11vh,84px);aspect-ratio:218/340}
 .cmd.appui img{transform:perspective(280px) rotateX(24deg) scale(.96)}
-#carte{bottom:auto;top:calc(env(safe-area-inset-top) + 194px)}
+#carte{bottom:auto;top:calc(env(safe-area-inset-top) + 254px)}
+#choix{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);width:min(340px,calc(100vw - 28px));display:grid;gap:10px}#choix[hidden]{display:none}
+.choisit #pluie,.choisit #auto,.choisit #halte,.choisit #vue,.choisit #son{visibility:hidden}
+#choix button{position:static;min-height:58px;padding:8px 18px;text-align:left;background:#f4f2ea;border:3px solid #14261a;border-radius:10px;font:16px/1.25 system-ui}#choix b,#choix span{display:block}#choix b{font-size:18px}#choix span{font-size:14px;color:#33463a}
+@media (orientation:landscape){#choix{grid-template-columns:repeat(3,1fr);width:min(760px,calc(100vw - 40px))}}
+@media (orientation:landscape) and (max-height:520px){#choix{width:min(640px,calc(100vw - 40px))}#choix button{padding:6px 10px}#choix b{font-size:15px}#choix span{font-size:12px}}
+#carte{padding-right:58px}#carte.vu{pointer-events:auto}#carte .croix,#choix .croix{position:absolute;inset:auto;top:4px;right:4px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:12px;font:700 26px/44px system-ui;text-align:center;background:transparent;color:#14261a}#carte:not(.vu) .croix{visibility:hidden}
+#choix .croix{top:-2px;right:-2px;transform:translate(0,-48px);background:#f4f2ea;border:3px solid #14261a;line-height:38px}
+#halte{top:calc(env(safe-area-inset-top) + 190px);left:14px;bottom:auto;padding:0 14px}#halte[aria-pressed="true"]{background:#ffd76a}
 </style>
 </head>
 <body>
 <canvas id="c3" aria-label="La camionnette livre des letchis dans la forêt. On conduit avec le volant et les pédales."></canvas>
 <div class="flou f h"></div><div class="flou g h"></div><div class="flou f b"></div><div class="flou g b"></div>
 <div id="distance" class="pastille">La tournée péi</div>
-<div id="carte" role="status"></div>
+<div id="carte" role="status"><div id="carteTexte"></div><button type="button" id="fermeCarte" class="croix" aria-label="Fermer le message">×</button></div>
 <div id="eclair" aria-hidden="true"></div>
 <button id="pluie" type="button" aria-label="Météo">⟳ Soleil</button>
 <button id="son" type="button">Son : oui</button>
@@ -53,6 +61,8 @@ button.cmd{background:none;padding:0;border-radius:0;min-height:0;touch-action:n
 <button id="frein" class="cmd" type="button" aria-label="Frein"><img src="commandes/frein.webp" alt="" draggable="false"></button>
 <button id="accel" class="cmd" type="button" aria-label="Accélérateur"><img src="commandes/accel.webp" alt="" draggable="false"></button>
 <button id="vue" type="button" aria-pressed="false">Tourner la vue</button>
+<div id="choix" role="group" aria-label="Choisis ta route" hidden><button type="button" id="fermeChoix" class="croix" aria-label="Fermer et continuer tout droit">×</button><button type="button" data-t="0"><b>↑ La forêt des Hauts</b><span>fanjans et brume légère</span></button><button type="button" data-t="1"><b>↗ Les remparts</b><span>brouillard, vide, Hell-Bourg</span></button><button type="button" data-t="2"><b>→ Saint-Denis</b><span>rue de Paris, front de mer</span></button></div>
+<button id="halte" type="button" aria-pressed="false">M’arrêter</button>
 <div id="voile">Ouverture de la tournée…</div>
 <script type="importmap">{ "imports": { "three": "./voisins/commun/three.module.js", "three/addons/": "./voisins/commun/addons/" } }</script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
