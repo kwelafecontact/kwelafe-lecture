@@ -477,6 +477,220 @@
     ]
   };
 
+  /* ---------------- le dedans (25 décembre 2026) : meubles du kit Blender et objets des labos placés par calcul, lampes, fenêtres, clôture et portail.
+     Il se pose sur une kaz faite dans Blender (extras « plan » du nœud KAZ). Rien n'est tiré au hasard : la même graine donne le même intérieur. */
+  var PHI = 1.6180339887, OR = 2.39996323;
+  function lirePlan(racine) { var p = null; racine.traverse(function (o) { if (!p && o.userData && o.userData.plan) p = o.userData.plan; }); return typeof p === 'string' ? JSON.parse(p) : p; }
+
+  function dedans(o) {
+    var T = o.THREE, racine = o.kaz, kit = o.kit, P = lirePlan(racine), objets = o.objets || {}, R = o.reserve || null;
+    if (!P || !kit) throw new Error('KwFX_KAZ.dedans : il faut une kaz Blender (avec son plan) et le kit');
+    var graine = (o.graine | 0) || 1, g = new T.Group(), meubles = new T.Group(), cour = new T.Group(), pieces = [], lampes = [], inter = [], mobiles = [], libre = [], mats = [], vivant = true;
+    g.name = 'dedans'; meubles.name = 'meubles'; cour.name = 'cloture'; g.add(meubles); g.add(cour);
+    var et = graine * 7919 % 2147483647 || 1; function hasard() { et = (et * 16807) % 2147483647; return (et - 1) / 2147483646; }
+    var H = P.H, L = P.L, fh = P.fh, E = P.e, W = P.W, D = P.D, lontan = !P.win;
+    var solY = function (l) { return fh + l * H + (l ? 0.092 : 0.024); }, plafY = function (l) { return fh + (l + 1) * H - (l === L - 1 ? 0.155 : 0.045); };
+
+    function copie(nom) { var src = kit.getObjectByName(nom); if (!src) return new T.Group(); var c = src.clone(true); c.position.set(0, 0, 0); c.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); return c; }
+    function boite(obj) { obj.updateMatrixWorld(true); return new T.Box3().setFromObject(obj); }
+    function poser(obj, x, y, z, ry, parent) { obj.position.set(x, y, z); if (ry != null) obj.rotation.y = ry; (parent || meubles).add(obj); return obj; }
+    /* une ampoule à soi (matière copiée : on allume pièce par pièce) */
+    function allumable(obj) { var liste = []; obj.traverse(function (m) { if (m.isMesh && /ampoule|braise/.test(m.material.name)) { m.material = m.material.clone(); mats.push(m.material); liste.push(m.material); } }); return liste; }
+
+    function lampe(nom, obj, lumY, force, portee, couleur, braise) {
+      var l = { piece: nom, mats: allumable(obj), allumee: false, force: force, braise: !!braise, lumiere: null, objet: obj };
+      if (lampes.filter(function (x) { return x.lumiere; }).length < (o.lumieresMax == null ? 9 : o.lumieresMax)) {
+        var p = new T.PointLight(couleur || 0xffc57a, 0, portee, 2); obj.updateMatrixWorld(true); p.position.copy(obj.localToWorld(new T.Vector3(0, lumY, braise ? 0 : (nom === 'applique' ? 0.22 : 0)))); g.worldToLocal(p.position); g.add(p); l.lumiere = p;
+      }
+      obj.userData.kwLampe = l; lampes.push(l); inter.push(obj); return l;
+    }
+
+    /* ---- une pièce : les meubles contre les murs, sans boucher une porte ni se chevaucher */
+    function atelier(piece) {
+      var y = solY(piece.l), occupe = [], portes = [];
+      P.ouvertures.forEach(function (ouv) { if (ouv.porte && piece.l === 0 && ouv.x > piece.x0 - 0.3 && ouv.x < piece.x1 + 0.3 && Math.abs(piece.z1 - (D / 2 - E)) < 0.05) portes.push([ouv.x - 0.75, ouv.x + 0.75, piece.z1 - 1.3, piece.z1]); });
+      P.cloisons.forEach(function (c) {
+        if (c.l !== piece.l || c.porte == null) return; var a = c.porte - 0.55, b = c.porte + 0.55;
+        if (c.axe === 'x') { if (b > piece.z0 && a < piece.z1 && (Math.abs(c.p - piece.x0) < 0.05 || Math.abs(c.p - piece.x1) < 0.05)) portes.push([c.p - 0.85, c.p + 0.85, a, b]); }
+        else if (b > piece.x0 && a < piece.x1 && (Math.abs(c.p - piece.z0) < 0.05 || Math.abs(c.p - piece.z1) < 0.05)) portes.push([a, b, c.p - 0.85, c.p + 0.85]);
+      });
+      function croise(r) { var t = function (q) { return r[0] < q[1] - 0.01 && r[1] > q[0] + 0.01 && r[2] < q[3] - 0.01 && r[3] > q[2] + 0.01; }; return occupe.some(t) || portes.some(t); }
+      function devantFenetre(cote, a, b) {
+        var f = { ar: 'ar', av: 'av', g: 'g', d: 'd' }[cote], mur = { ar: [piece.z0, -(D / 2 - E)], av: [piece.z1, D / 2 - E], g: [piece.x0, -(W / 2 - E)], d: [piece.x1, W / 2 - E] }[cote];
+        if (Math.abs(mur[0] - mur[1]) > 0.05) return false;
+        return P.ouvertures.some(function (q) { var c = (f === 'av' || f === 'ar') ? q.x : q.z; return !q.porte && q.f === f && q.l === piece.l && a < c + q.w / 2 && b > c - q.w / 2; });
+      }
+      var A = {
+        y: y, occupe: occupe, portes: portes,
+        /* contre(nom, côtés, {haut: ne cache pas de fenêtre, dos: écart au mur}) ; renvoie l'objet posé ou null s'il n'y a pas la place */
+        contre: function (nom, cotes, opt) {
+          opt = opt || {}; var obj = opt.objet || copie(nom), bb = boite(obj), w = bb.max.x - bb.min.x, pr = bb.max.z - bb.min.z;
+          var liste = cotes.slice(), dec = Math.floor(hasard() * liste.length); if (!opt.fixe) liste = liste.slice(dec).concat(liste.slice(0, dec));
+          for (var i = 0; i < liste.length; i++) {
+            var c = liste[i], horiz = c === 'ar' || c === 'av', u0 = (horiz ? piece.x0 : piece.z0) + w / 2 + 0.06, u1 = (horiz ? piece.x1 : piece.z1) - w / 2 - 0.06; if (u1 < u0) continue;
+            for (var k = 0; k < 40; k++) {
+              var u = u0 + ((hasard() * 0.15 + k * (PHI - 1)) % 1) * (u1 - u0), dos = (opt.dos || 0.05) + 0.04, x, z, ry, r;
+              if (horiz) { x = u; z = c === 'ar' ? piece.z0 + dos + pr / 2 : piece.z1 - dos - pr / 2; ry = c === 'ar' ? 0 : Math.PI; r = [x - w / 2, x + w / 2, z - pr / 2, z + pr / 2]; }
+              else { z = u; x = c === 'g' ? piece.x0 + dos + pr / 2 : piece.x1 - dos - pr / 2; ry = c === 'g' ? Math.PI / 2 : -Math.PI / 2; r = [x - pr / 2, x + pr / 2, z - w / 2, z + w / 2]; }
+              if (croise(r) || (opt.haut && devantFenetre(c, u - w / 2, u + w / 2))) continue;
+              var cz = (bb.min.z + bb.max.z) / 2; poser(obj, x - Math.sin(ry) * cz, y - (opt.sol ? 0 : 0), z - Math.cos(ry) * cz, ry); occupe.push(r); obj.userData.cote = c; return obj;
+            }
+          }
+          return null;
+        },
+        libreAu: function (nom, x, z, ry, opt) {
+          opt = opt || {}; var obj = opt.objet || copie(nom), bb = boite(obj), w = bb.max.x - bb.min.x, pr = bb.max.z - bb.min.z, q = Math.abs(Math.sin(ry || 0)) > 0.7, rx = (q ? pr : w) / 2, rz = (q ? w : pr) / 2;
+          var r = [x - rx, x + rx, z - rz, z + rz]; if (!opt.tapis) { if (x - rx < piece.x0 || x + rx > piece.x1 || z - rz < piece.z0 || z + rz > piece.z1 || croise(r)) return null; occupe.push(r); }
+          return poser(obj, x, y + (opt.dy || 0), z, ry || 0);
+        },
+        /* accroché au mur, à hauteur des yeux, hors des portes et des fenêtres */
+        mur: function (nom, h) { var obj = A.contre(nom, ['ar', 'g', 'd', 'av'], { haut: true, dos: -0.035 }); if (obj) { occupe.pop(); obj.position.y = y + h; } return obj; },
+        dessus: function (meuble, obj, dx, dz) { if (!meuble || !obj) return null; var bb = boite(meuble), v = new T.Vector3(dx || 0, 0, dz || 0).applyAxisAngle(new T.Vector3(0, 1, 0), meuble.rotation.y); var bo = boite(obj); return poser(obj, meuble.position.x + v.x, (meuble.userData.plateau != null ? y + meuble.userData.plateau : bb.max.y) - bo.min.y, meuble.position.z + v.z, meuble.rotation.y); }
+      };
+      return A;
+    }
+    function labo(id, echelle) { var s = objets[id]; if (!s) return null; var c = s.clone(true); c.traverse(function (m) { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); if (echelle) c.scale.multiplyScalar(echelle); var w = new T.Group(); w.add(c); var bb = boite(c); c.position.x -= (bb.min.x + bb.max.x) / 2; c.position.z -= (bb.min.z + bb.max.z) / 2; c.position.y -= bb.min.y; w.name = 'labo-' + id; return w; }
+    function fruit(meuble, id, dx, dz, A) { if (!R || !meuble) return; libre.push(R.piece(id).then(function (p) { if (!vivant) return; var w = new T.Group(), m = p.maille({}); w.add(m); var bb = boite(m); m.position.y -= bb.min.y; w.name = 'fruit-' + id; A.dessus(meuble, w, dx, dz); }).catch(function () {})); }
+    function pose(A, meuble, id, dx, dz, e) { var x = labo(id, e); if (x) A.dessus(meuble, x, dx, dz); return x; }
+    var TOUS = ['ar', 'g', 'd', 'av'];
+
+    function meubler(piece) {
+      var A = atelier(piece), n = piece.n, cx = (piece.x0 + piece.x1) / 2, cz = (piece.z0 + piece.z1) / 2, w = piece.x1 - piece.x0, d = piece.z1 - piece.z0, m, t, i;
+      if (L > 1 && piece.l === 0 && n === 'salon') { m = copie('escalier'); m.scale.set(1, H / 3, Math.min(1, (d - 0.3) / 3.9)); A.contre('escalier', ['g', 'd'], { objet: m, fixe: true }); }
+      if (n === 'piece' && lontan) {                     // la paillote : le foyer sur trois roches, la natte, pas d'électricité
+        m = A.libreAu('foyer', cx + w * 0.22, cz - d * 0.18, 0); if (m) { lampe(n, m, 0.25, 3.2, 5, 0xff7a2a, true); pose(A, m, 'marmite', 0, 0, 0.8); if (m.parent) meubles.children[meubles.children.length - 1].position.y = y0(A) + 0.14; }
+        A.contre('natte', ['g'], { fixe: true }); A.contre('coffre', ['ar', 'd']); A.contre('banc', ['d', 'ar', 'av']);
+        var j = labo('jarre', 0.75); if (j) A.contre('jarre', TOUS, { objet: j });
+        var pl = labo('pilon-bois', 0.8); if (pl) A.contre('pilon', TOUS, { objet: pl });
+        return A;
+      }
+      if (n === 'salon' || (n === 'piece' && w > 3)) {
+        var cons = A.contre('console', ['ar', 'd', 'g'], { haut: true }); if (cons) { A.dessus(cons, copie('radio'), -0.22, 0); var lp = A.dessus(cons, copie('lampe'), 0.3, 0); if (lp) lampe(n, lp, 0.26, 1.4, 3.5); }
+        if (n === 'salon') {
+          A.libreAu('tapis', cx, cz, 0, { tapis: true });
+          A.contre('fauteuil', ['g', 'd', 'ar']); A.contre('fauteuil', ['d', 'g', 'av']); A.contre('bascule', ['av', 'g', 'd'], { dos: 0.35 });
+          t = A.libreAu('gueridon', cx, cz, 0); if (t) fruit(t, 'mangue', 0.06, 0.02, A);
+        }
+        m = A.mur('horloge', 1.75); A.mur('cadre', 1.6); A.mur('cadre', 1.55);
+      }
+      if (n === 'salle' || (n === 'piece' && w > 3)) {
+        var ry = d > w ? Math.PI / 2 : 0; t = A.libreAu('table', cx, cz, ry) || A.contre('table', TOUS);
+        if (t) {
+          t.userData.plateau = 0.797;
+          var ux = Math.cos(t.rotation.y), uz = -Math.sin(t.rotation.y);
+          [[-0.36, 0.72, Math.PI], [0.36, 0.72, Math.PI], [-0.36, -0.72, 0], [0.36, -0.72, 0]].forEach(function (q) { A.libreAu('chaise', t.position.x + q[0] * ux + q[1] * -uz, t.position.z + q[0] * uz + q[1] * ux, t.rotation.y + q[2]); });
+          fruit(t, 'bananes', -0.3, 0, A); fruit(t, 'ananas', 0.12, 0.06, A); fruit(t, 'mangue', 0.36, -0.08, A); fruit(t, 'letchi', 0.3, 0.12, A);
+        }
+        m = A.contre('buffet', ['ar', 'g', 'd'], { haut: true }); if (m) m.userData.plateau = 0.89;
+      }
+      if (n === 'chambre' || n === 'chambre2' || (n === 'piece' && w <= 3)) {
+        m = A.contre(n === 'chambre' && Math.min(w, d) > 2.4 ? 'lit' : 'lit1', ['ar', 'g', 'd'], {}) || A.contre('lit1', TOUS);
+        if (n === 'chambre2') A.contre('lit1', ['g', 'd', 'av']);
+        A.contre('armoire', ['d', 'g', 'av', 'ar'], { haut: true }); A.contre('coffre', TOUS); A.contre('chaise', TOUS);
+        if (n !== 'chambre2') { var b = labo('bandege'); if (b) A.contre('bandege', TOUS, { objet: b }); }
+        A.libreAu('natte', cx, cz, hasard() < 0.5 ? 0 : Math.PI / 2, { tapis: true }); A.mur('cadre', 1.6);
+      }
+      if (n === 'cuisine') {
+        m = A.contre('potager', ['ar', 'd'], { haut: true }); if (m) { m.userData.plateau = 0.88; pose(A, m, 'marmite', -0.45, 0); lampe(n + '-feu', m, 0.95, 1.2, 2.8, 0xff7a2a, true); }
+        t = A.libreAu('table', cx, cz + d * 0.12, d > w ? Math.PI / 2 : 0); if (t) { t.userData.plateau = 0.797; fruit(t, 'chouchou', -0.3, 0, A); fruit(t, 'tomate', 0.05, 0.1, A); fruit(t, 'bringelle', 0.28, -0.05, A); fruit(t, 'piment', 0.1, -0.15, A); }
+        ['pilon-bois', 'moulin-mayi', 'jarre', 'karo'].forEach(function (id) { var x = labo(id, id === 'karo' ? 0.9 : 0); if (x) A.contre(id, TOUS, { objet: x }); });
+        A.mur('etagere', 1.55);
+      }
+      if (n === 'bureau') { A.contre('console', ['ar', 'g', 'd']); A.contre('chaise', TOUS); A.contre('coffre', TOUS); A.contre('bascule', TOUS, { dos: 0.3 }); A.mur('cadre', 1.6); A.mur('horloge', 1.7); }
+      return A;
+    }
+    function y0(A) { return A.y; }
+
+    P.pieces.forEach(function (p, i) {
+      var cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, nom = p.n + (P.pieces.slice(0, i).filter(function (q) { return q.n === p.n; }).length ? ' ' + (i + 1) : '');
+      var avant = lampes.length; meubler(p); lampes.slice(avant).forEach(function (l) { l.piece = nom; });
+      if (!lontan) {   // l'ampoule au milieu du plafond, son abat-jour et son interrupteur près de la porte
+        var a = copie('ampoule'); poser(a, cx, plafY(p.l), cz, 0); var court = Math.max(0.35, Math.min(1, (plafY(p.l) - solY(p.l) - 1.95) / 0.6)); a.scale.setScalar(court);
+        lampe(nom, a, -0.56, 6.5, Math.max(p.x1 - p.x0, p.z1 - p.z0) * 0.9 + 2.2);
+      }
+      pieces.push({ nom: nom, type: p.n, l: p.l, x: cx, z: cz, y: solY(p.l), x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1 });
+    });
+
+    /* ---- la varangue et la façade : lanternes et fauteuils */
+    var porte = P.ouvertures.filter(function (q) { return q.porte; })[0];
+    if (porte && !lontan) [-1, 1].forEach(function (s, i) {
+      if (i && !P.vd) return; var a = copie('applique'); poser(a, porte.x + s * (porte.w / 2 + 0.28), fh + 1.95, D / 2 + 0.005, 0); lampe('applique', a, -0.04, 3.4, 6);
+    });
+    if (P.vd > 1) {
+      var vy = fh + 0.07, vz = D / 2 + P.vd * 0.42;
+      var gu = copie('gueridon'); poser(gu, -W * 0.14 - 0.55, vy, vz, 0);
+      var ba = copie('fauteuil'); ba.scale.setScalar(Math.min(1, P.vd / 1.9)); poser(ba, Math.min(W * 0.4, 3.2), vy, D / 2 + 0.45, 0);
+      if (R) libre.push(R.piece('letchi').then(function (p) { [0, 1, 2, 3, 4].forEach(function (k) { var m = p.maille({}); m.position.set(gu.position.x + Math.cos(k * OR) * 0.04 * Math.sqrt(k), vy + 0.76, gu.position.z + Math.sin(k * OR) * 0.04 * Math.sqrt(k)); meubles.add(m); }); }).catch(function () {}));
+    }
+
+    /* ---- fenêtres, volets et porte : des nœuds « ouv_N_genre_côté » modelés fermés */
+    var ANGLE = { volet: 2.85, vantail: 1.7, porte: 1.65 }, axeY = new T.Vector3(0, 1, 0), etat = { fenetres: 'quelques', volets: 'ouverts', porte: 'ouverte', portail: 'ferme' }, guetali = o.guetali || 'aucun', kiosque = !!o.kiosque;
+    racine.traverse(function (n) {
+      var m = /^ouv_(\d+)_(volet|vantail|porte)_([gd])$/.exec(n.name); if (!m) return; var s = m[3] === 'g' ? 1 : -1; if (m[2] === 'volet') s = -s;
+      /* la pose fermée : les volets sont enregistrés ouverts dans le modèle, le reste fermé */
+      if (!n.userData.q0) { n.userData.q0 = n.quaternion.clone(); if (m[2] === 'volet') n.userData.q0.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -s * ANGLE.volet)); n.userData.enreg = n.quaternion.clone(); }
+      mobiles.push({ noeud: n, num: +m[1], genre: m[2], sens: s, q0: n.userData.q0, a: 0, but: 0 }); inter.push(n);
+    });
+    var qy = new T.Quaternion();
+    function appliquer(mb) { qy.setFromAxisAngle(axeY, mb.sens * mb.a); mb.noeud.quaternion.copy(mb.q0).multiply(qy); }
+    function viser(mb) {
+      if (mb.genre === 'porte') mb.but = etat.porte === 'ouverte' ? ANGLE.porte : 0;
+      else if (mb.genre === 'volet') mb.but = etat.volets === 'ouverts' || (etat.volets === 'quelques' && (mb.num * PHI) % 1 < 0.618) ? ANGLE.volet : 0;
+      else mb.but = etat.fenetres === 'ouvertes' || (etat.fenetres === 'quelques' && (mb.num * PHI + graine * 0.381966) % 1 < 0.5) ? ANGLE.vantail : 0;
+    }
+
+    /* ---- la clôture et le portail (baro) */
+    var battants = [];
+    function cloture(genre) {
+      while (cour.children.length) cour.remove(cour.children[0]); battants = []; for (var i = inter.length - 1; i >= 0; i--) if (inter[i].userData.kwPortail) inter.splice(i, 1);
+      lampes.filter(function (l) { return l.piece === 'portail'; }).forEach(function (l) { if (l.lumiere) g.remove(l.lumiere); lampes.splice(lampes.indexOf(l), 1); var k = inter.indexOf(l.objet); if (k >= 0) inter.splice(k, 1); });
+      etat.cloture = genre; etat.guetali = guetali; etat.kiosque = kiosque;
+      var fw0 = Math.max(W, 10) * 0.9, fz0 = D / 2 + P.vd + 7.5, X0 = Math.max(fw0 / 2 + 3.2, W / 2 + 7.5);
+      if (kiosque) { var ki = copie('kiosque'); poser(ki, -(Math.max(W / 2, 4) + 2.6), 0, D / 2 + P.vd + 2.6, 0.62, cour); }
+      var avecG = guetali !== 'aucun';
+      if (avecG) { var gt = copie('guetali-' + guetali); poser(gt, X0 - 1.0, 0, fz0 - 0.85, 0, cour); }
+      if (!genre || genre === 'aucune') return;
+      var fw = Math.max(W, 10) * 0.9, fz = D / 2 + P.vd + 7.5, X = Math.max(fw / 2 + 3.2, W / 2 + 7.5), Z = -D / 2 - 7, G = 1.14;
+      function pan(x0, z0, x1, z1) { var dx = x1 - x0, dz = z1 - z0, lg = Math.hypot(dx, dz), n = Math.max(1, Math.round(lg / 2)), ry = Math.atan2(-dz, dx); for (var k = 0; k < n; k++) { var c = copie('cloture-' + genre); c.scale.x = lg / n / 2; poser(c, x0 + dx * (k + 0.5) / n, 0, z0 + dz * (k + 0.5) / n, ry, cour); } }
+      pan(-X, fz, -G - 0.2, fz); pan(G + 0.2, fz, avecG ? X - 2.15 : X, fz); pan(X, avecG ? fz - 1.8 : fz, X, Z); pan(X, Z, -X, Z); pan(-X, Z, -X, fz);
+      (avecG ? [[-X, fz], [X, Z], [-X, Z]] : [[-X, fz], [X, fz], [X, Z], [-X, Z]]).forEach(function (q) { var c = copie('pilier'); c.scale.set(0.7, 0.68, 0.7); poser(c, q[0], 0, q[1], 0, cour); });
+      [-1, 1].forEach(function (s) {
+        poser(copie('pilier'), s * G, 0, fz, 0, cour); var lt = copie('lanterne-pilier'); poser(lt, s * G, 2.2, fz, 0, cour); if (!lontan) lampe('portail', lt, 0.18, 2.6, 6);
+        var v = copie('vantail'); v.position.set(s * (G - 0.22), 0, fz); if (s > 0) v.scale.x = -1; v.userData.kwPortail = true; cour.add(v); battants.push({ noeud: v, sens: -s, a: 0, but: etat.portail === 'ouvert' ? 1.55 : 0 }); inter.push(v);
+      });
+      battants.forEach(function (b) { b.a = b.but; b.noeud.rotation.y = b.sens * b.a; });
+    }
+
+    function allumer(l, on) { l.allumee = !!on; if (l.lumiere) l.lumiere.intensity = on ? l.force : 0; l.mats.forEach(function (m) { if (!m.userData.c) m.userData.c = m.emissive.clone(); m.emissiveIntensity = on ? (l.braise ? 1.4 : 3.2) : 0; if (!l.braise) m.color.set(on ? 0xfff1c8 : 0xd9d6cc); }); }
+
+    var api = {
+      groupe: g, meubles: meubles, plan: P, pieces: pieces, lampes: lampes, interactifs: inter, etat: function () { return Object.assign({}, etat); }, pret: null,
+      ouvrir: function (q, direct) { Object.assign(etat, q || {}); mobiles.forEach(function (mb) { viser(mb); if (direct) { mb.a = mb.but; appliquer(mb); } }); battants.forEach(function (b) { b.but = etat.portail === 'ouvert' ? 1.55 : 0; if (direct) { b.a = b.but; b.noeud.rotation.y = b.sens * b.a; } }); return api; },
+      cloture: function (genre) { var on = lampes.some(function (l) { return l.piece === 'portail' && l.allumee; }) || lampes.some(function (l) { return l.allumee; }); cloture(genre); lampes.forEach(function (l) { if (l.piece === 'portail') allumer(l, on); }); return api; },
+      lumieres: function (on) { lampes.forEach(function (l) { allumer(l, on || l.braise); }); return api; },
+      lumiere: function (nom, on) { lampes.forEach(function (l) { if (l.piece === nom) allumer(l, on == null ? !l.allumee : on); }); return api; },
+      /* un toucher sur une ampoule, une fenêtre, un volet, la porte ou le portail */
+      toucher: function (obj) {
+        for (var x = obj; x; x = x.parent) {
+          if (x.userData.kwLampe) { allumer(x.userData.kwLampe, !x.userData.kwLampe.allumee); return 'lampe ' + x.userData.kwLampe.piece; }
+          if (x.userData.kwPortail) { etat.portail = etat.portail === 'ouvert' ? 'ferme' : 'ouvert'; battants.forEach(function (b) { b.but = etat.portail === 'ouvert' ? 1.55 : 0; }); return 'portail ' + etat.portail; }
+          for (var i = 0; i < mobiles.length; i++) if (mobiles[i].noeud === x) { var m0 = mobiles[i], ouvre = m0.but === 0; mobiles.forEach(function (m) { if (m.num === m0.num && m.genre === m0.genre) m.but = ouvre ? ANGLE[m.genre] : 0; }); return m0.genre + ' ' + (ouvre ? 'ouvert' : 'fermé'); }
+        }
+        return null;
+      },
+      maj: function (dt) {
+        var k = Math.min(1, dt * 5);
+        mobiles.forEach(function (m) { if (Math.abs(m.a - m.but) > 0.002) { m.a += (m.but - m.a) * k; appliquer(m); } });
+        battants.forEach(function (b) { if (Math.abs(b.a - b.but) > 0.002) { b.a += (b.but - b.a) * k; b.noeud.rotation.y = b.sens * b.a; } });
+      },
+      jardin: function (q) { if (q.guetali != null) guetali = q.guetali; if (q.kiosque != null) kiosque = !!q.kiosque; return api.cloture(etat.cloture); },
+      liberer: function () { vivant = false; mobiles.forEach(function (m) { m.noeud.quaternion.copy(m.noeud.userData.enreg); }); mats.forEach(function (m) { m.dispose(); }); if (g.parent) g.parent.remove(g); }
+    };
+    racine.add(g); cloture(o.cloture || 'aucune'); api.ouvrir(o.etat || {}, true); api.lumieres(!!o.allumees);
+    api.pret = Promise.all(libre).then(function () { return api; });
+    return api;
+  }
+
   function conseiller(besoin) {
     var t = String(besoin || '').toLowerCase();
     var ids = Object.keys(TYPES).filter(function (k) { return t.indexOf(k) >= 0 || t.indexOf(TYPES[k].n.toLowerCase()) >= 0; });
@@ -485,7 +699,7 @@
   }
 
   var API = { version: VERSION, TYPES: TYPES, palettes: { murs: PW, toit: PR, decor: PT, volets: PS, croix: PZ }, types: function () { return Object.keys(TYPES).map(function (k) { return { id: k, nom: TYPES[k].n, description: TYPES[k].I }; }); },
-    parametres: parametres, controler: controler, creer: creer, conseiller: conseiller, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
+    parametres: parametres, controler: controler, creer: creer, dedans: dedans, plan: lirePlan, conseiller: conseiller, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_KAZ = API;
   if (global.KwFX) global.KwFX.kaz = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
