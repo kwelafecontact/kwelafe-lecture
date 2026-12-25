@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Téléphérique péi</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e8;font:16px/1.4 system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#tete{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));right:14px;text-shadow:0 1px 5px #000c;pointer-events:none}
+#tete b{font-size:19px;display:block}#tete span{font-size:15px}
+#bas{position:fixed;left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px}
+button,a.b{min-height:46px;box-sizing:border-box;padding:10px 15px;border:0;border-radius:13px;background:#10283cd9;color:#fff;font:600 15px/1.6 system-ui,sans-serif;text-decoration:none}
+button[aria-pressed=true]{background:#1f7a4d}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#10283c;z-index:3;text-align:center;padding:24px}
+#info{position:fixed;inset:0;background:#0b1c2be8;z-index:4;overflow:auto;padding:26px 22px;touch-action:pan-y}#info[hidden]{display:none}#info div{max-width:640px;margin:auto}#info h2{font-size:20px;margin:18px 0 6px}#info p{margin:0 0 10px}
+#kwbm{display:none!important}
+</style></head><body>
+<div id="att">Chargement du téléphérique…</div>
+<div id="tete"><b>Téléphérique péi</b><span id="lieu"></span></div>
+<div id="bas">
+  <button data-mode="cabine" aria-pressed="true">En cabine</button>
+  <button data-mode="suivre" aria-pressed="false">Suivre</button>
+  <button data-mode="gare" aria-pressed="false">Les gares</button>
+  <button data-mode="pylone" aria-pressed="false">Les pylônes</button>
+  <button data-mode="ligne" aria-pressed="false">Toute la ligne</button>
+  <button id="vite">Vitesse x1</button><button id="heure">Matin</button><button id="bInfo">Les mesures</button>
+</div>
+<div id="info" hidden><div>
+<button id="fInfo">Fermer</button>
+<h2>D'après le vrai</h2><p>C'est le téléphérique de Saint-Denis, ouvert en mars 2022 : cinq gares, 26 pylônes, 46 cabines de dix places, entre le Chaudron et Bois-de-Nèfles.</p>
+<h2>Ce qui est mesuré</h2><p>L'axe de la ligne, la place et la hauteur des 26 pylônes, la courbe des câbles, les toits et les capots des gares viennent du relevé laser de l'IGN. Les formes et les couleurs ont été regardées sur des photos de rue libres de 2026.</p>
+<h2>Ce qui est calculé</h2><p>L'horaire : une cabine toutes les 30 secondes et 20 km/h en ligne. Les cabines ralentissent dans les gares pour garder ce rythme.</p>
+<h2>Ce qui est supposé</h2><p>L'intérieur des gares, celui des cabines et les façades de Bancoul, qu'aucune photo libre ne montre. Les fresques, les logos et les affiches ne sont pas reproduits. L'espèce de chaque arbre est imaginée, sa place et sa hauteur viennent du laser.</p>
+<h2>Sources</h2><p>IGN : LiDAR HD, BD TOPO, BD ORTHO (Licence Ouverte 2.0). Panoramax : photos de la CINOR et du Groupe GDS (Licence Ouverte 2.0). <a style="color:#9fd4ff" href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</div></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-telepherique.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>

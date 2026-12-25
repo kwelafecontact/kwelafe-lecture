@@ -2,7 +2,7 @@
 // De près, la plante en feuilles ; plus loin, ses photos prises sous huit côtés et deux hauteurs. La place des arbres est relevée, l'espèce est supposée.
 import * as T from 'three';
 const IMAGES=new Map(),clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
-export async function creerFlore({cache=null,chaussee=null,sc,base,semis=base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
+export async function creerFlore({gabarit=null,cache=null,chaussee=null,sc,base,semis=base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
   const [J,G,DA,DJ]=await Promise.all([fetch(base+'flore.json').then(r=>r.json()),paquet(base+'flore.png'),paquet(semis+'arbres.png'),paquet(semis+'jardins.png')]);
   const ID=Object.keys(J.plantes),PL=ID.map(i=>({id:i,...J.plantes[i]})),NE=PL.length,[LW,LH]=J.loin;
   const PIED=PL.map(p=>p.id==='manguier'?.41:0);   // le manguier cuit commence 39 cm au-dessus de son pied : on le redescend
@@ -46,7 +46,7 @@ export async function creerFlore({cache=null,chaussee=null,sc,base,semis=base,pe
   if(cache||chaussee)for(const[D,T0,pas]of[[DA,AR,10],[DJ,JA,6]]){const o8=new Uint8Array(D.buffer,D.byteOffset,D.byteLength);T0.forEach((t,k)=>{const[p0,n]=t,i=k%DX,j=k/DX|0;let m=0;for(let q=0;q<n;q++){const p=p0+q*pas;const x=X0+(i+D.getUint16(p,true)/65535)*LX,z=Z0+(j+D.getUint16(p+2,true)/65535)*LZ;if(cache&&cache(x,z)||chaussee&&chaussee(x,z,.3))continue;if(m!==q)o8.copyWithin(p0+m*pas,p,p+pas);m++}t[1]=m})}
   const ix=n=>ID.indexOf(n),PALM=new Set(['cocotier','palmiste-rouge','latanier-rouge','fanjan','vacoa','bananier'].map(ix)),TJ={bananier:[.7,.35],'canne-a-sucre':[.55,.25],'latanier-rouge':[.5,.4],'frangipanier-blanc':[.45,.35],'frangipanier-rose':[.5,.4],'frangipanier-rouge':[.5,.4],bougainvillier:[.42,.5],'bougainvillier-orange':[.42,.5],'bougainvillier-blanc':[.42,.5],'fuchsia-bolivie':[.4,.35],montbretia:[1,.6],fanjan:[.5,.5],'rose-de-porcelaine':[.45,.3],'patate-durand':[.9,1.1]};
   const o={};
-  function arbre(k,q){const p=AR[k][0]+q*10,i=k%DX,j=k/DX|0;o.x=X0+(i+DA.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DA.getUint16(p+2,true)/65535)*LZ;const e=o.e=DA.getUint8(p+9),P=PL[e],h=DA.getUint8(p+4)/6,r=DA.getUint8(p+5)/20,lu=(DA.getUint8(p+6)+DA.getUint8(p+7)+DA.getUint8(p+8))/3;o.ky=h/P.h;o.kx=PALM.has(e)?Math.min(o.ky,1.45):clamp(r*1.25/P.r,o.ky*.72,o.ky*1.3);o.t=clamp(lu/88,.82,1.22);return o}
+  function arbre(k,q){const p=AR[k][0]+q*10,i=k%DX,j=k/DX|0;o.x=X0+(i+DA.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DA.getUint16(p+2,true)/65535)*LZ;const e=o.e=DA.getUint8(p+9),P=PL[e];let h=DA.getUint8(p+4)/6;if(gabarit&&h>3){const m=gabarit(o.x,o.z,sol(o.x,o.z));if(m!==null)h=Math.min(h,Math.max(1.5,m))}const r=DA.getUint8(p+5)/20,lu=(DA.getUint8(p+6)+DA.getUint8(p+7)+DA.getUint8(p+8))/3;o.ky=h/P.h;o.kx=PALM.has(e)?Math.min(o.ky,1.45):clamp(r*1.25/P.r,o.ky*.72,o.ky*1.3);o.t=clamp(lu/88,.82,1.22);return o}
   function plante(k,q){const p=JA[k][0]+q*6,i=k%DX,j=k/DX|0,t=DJ.getUint8(p+5)/255;o.x=X0+(i+DJ.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DJ.getUint16(p+2,true)/65535)*LZ;const e=o.e=DJ.getUint8(p+4),[a,b]=TJ[ID[e]]||[.75,.5];o.ky=o.kx=a+b*t;o.t=.88+.24*hash(q,k);return o}
   const teinte=(a,g)=>{const j=hash(a.x*913,a.z*417);g[0]=a.t*(.90+.22*j);g[1]=a.t*(.97+.06*j);g[2]=a.t*(1.04-.16*j);return g},rot=a=>hash(a.x*991,a.z*577)*6.2832;
   const DEN=petit?.6:1;

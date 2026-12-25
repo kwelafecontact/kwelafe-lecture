@@ -21,12 +21,13 @@ const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.fl
 // ---------- palettes de façades : repères inventés, les données ne disent pas la couleur des murs
 const MURS=['#f4f1e8','#f7ecd2','#f3dfae','#e9d3b4','#dfe7ea','#cfe0e6','#f2d6c6','#e8c9a0','#ece7dc','#d9d7d0','#f6e6a8','#cfdcc4'].map(c=>{const k=new T.Color(c).convertLinearToSRGB();const q=new T.Color(c);return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]});
 
-export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},routes=null}){
+export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},routes=null,tele=null}){
   const K=ile.K, V=await (await fetch(base+'ville.json')).json(), C=V.cadre, {X0,Z0,X1,Z1,NI,NJ}=C;
   progres(.35,'Relief de la ville');
   const VX=NI*16+1,VZ=NJ*16+1,FH=new Float32Array(VX*VZ),MER=new Uint8Array(VX*VZ);
   {const r=await octets(base+'relief.png');for(let i=0;i<r.n;i++){FH[i]=(r.p[i*4]*256+r.p[i*4+1])*2e-5;MER[i]=r.p[i*4+2]}}
   const PX=(X1-X0)/(VX-1),PZ=(Z1-Z0)/(VZ-1);
+  if(tele)for(const [zx,zz,zr] of tele.zones)for(let j=Math.max(0,Math.floor((zz-zr-Z0)/PZ));j<=Math.min(VZ-1,Math.ceil((zz+zr-Z0)/PZ));j++)for(let i=Math.max(0,Math.floor((zx-zr-X0)/PX));i<=Math.min(VX-1,Math.ceil((zx+zr-X0)/PX));i++){const h=tele.creux(X0+i*PX,Z0+j*PZ);if(h!==null&&FH[j*VX+i]>h)FH[j*VX+i]=h} // le relief passe sous les gares du téléphérique
   function solNu(x,z){const a=clamp((x-X0)/PX,0,VX-1.001),b=clamp((z-Z0)/PZ,0,VZ-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*VX+i,ha=FH[k],hd=FH[k+1],hb=FH[k+VX],hc=FH[k+VX+1];return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc)}
   // terrasse de la cathédrale : le relief a un point tous les 6 m, trop peu pour un mur et des marches. Mesures du laser (IGN), repère du modèle Blender (x vers le sud, y vers le chevet, mètres)
   const TERR=(()=>{const mx=-7.90497,mz=-27.62993,r=-1.3405,c=Math.cos(r),s=Math.sin(r),y=.022964,XN=-20.5,XS=18.5,YO=-34.6,YE=28.8;
@@ -145,6 +146,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
       for(let r=0;r<nr;r++){const m=DB.getUint8(p++),q=new Float32Array(m*2);for(let t=0;t<m*2;t++){q[t]=DB.getInt16(p,true)*.05;p+=2}b.a.push(q)}
       const e=b.a[0];let S=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let t=0,m=e.length/2;t<m;t++){const u=(t+1)%m;S+=e[t*2]*e[u*2+1]-e[u*2]*e[t*2+1];x0=Math.min(x0,e[t*2]);x1=Math.max(x1,e[t*2]);z0=Math.min(z0,e[t*2+1]);z1=Math.max(z1,e[t*2+1])}b.S=S/2;b.bb=[x0,z0,x1,z1];L.push(b)}BAT.push(L)}}
   if(routes)BAT.forEach((L,k)=>L.forEach(b=>{if(cache(X0+(k%DX)*LX+(b.bb[0]+b.bb[2])*5e-4,Z0+Math.floor(k/DX)*LZ+(b.bb[1]+b.bb[3])*5e-4))b.cache=true})); // redessinés par le relevé des routes, leurs murs arrêtent toujours
+  if(tele)BAT.forEach((L,k)=>L.forEach(b=>{if(tele.batiment(X0+(k%DX)*LX+(b.bb[0]+b.bb[2])*5e-4,Z0+Math.floor(k/DX)*LZ+(b.bb[1]+b.bb[3])*5e-4)){b.cache=true;b.a=[new Float32Array(0)]}})); // les cinq gares du téléphérique sont modelées dans Blender, on y entre
+  const vide=tele?(x,z)=>cache(x,z)||tele.vide(x,z):cache;
   // emprises des monuments modelés à la main : obstacles
   const MONU=[{n:'hotel-de-ville',x:-7.9613,z:-27.4415,r:1.883,y:.03154,h:12.6,l:38,p:38,pol:[[12.4,-18.6,-18.6,18.6,18.6],[12.4,-9.2,-19.95,9.2,-18.6],[12.4,18.6,-9.2,19.95,9.2],[20,-2.1,-19.4,2.1,-15.2]]},{n:'colonne-victoire',x:-7.93485,z:-27.47987,r:3.454,h:15,l:6.4,p:6.4},{n:'cathedrale',x:-7.90497,z:-27.62993,r:-1.3405,h:17,l:25,p:55,pol:[[17,-12.45,-23.8,12.45,14.8],[6.9,-12.45,14.8,12.45,24],[6.8,-6.05,24,6.95,30],[3.2,-17.6,17.2,-13,22.8],...[-5.85,-1.95,1.95,5.85].map(x=>[8.9,x-.42,-27.5,x+.42,-26.7]),...[-5.85,5.85].map(x=>[8.9,x-.42,-24.95,x+.42,-24.1]),[2.1,-20.7,-34.6,-20.3,28.8],[2.1,-20.5,28.6,-6.1,29],[2.1,7,28.6,18.5,29],[2.1,18.3,-1.2,18.7,28.8]]},{n:'fontaine-cathedrale',x:-7.9558,z:-27.6176,r:-1.3405,h:2.6,l:7.2,p:7.2},
     {n:'delivrance',x:-8.46887,z:-27.33228,r:1.9205,y:.02619,l:20,p:46,ign:1,pol:[[14.3,-4.6,-18,4.6,26],[22,-4.9,-19.5,4.9,-16.5],[26,-.7,-19.4,.7,-18],[15.5,-10,-19.8,-8,-17.8],[15.5,8,-19.8,10,-17.8]]},
@@ -318,9 +321,9 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   BAT.forEach((L,k)=>L.forEach((b,ib)=>{if(b.nu||b.cache||b.us===8||b.us===5||b.us===6)return;const x=X0+(k%DX)*LX+b.bb[0]*.001,z=Z0+(k/DX|0)*LZ+b.bb[1]*.001;b.kit=true}));
   const KIT=await creerKit({sc,air,U,donnees:paquet(base+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
   progres(.76,'La flore du labo des plantes');
-  const FL=await creerFlore({cache,chaussee:libre,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
+  const FL=await creerFlore({gabarit:tele&&tele.gabarit,cache:vide,chaussee:libre,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
-  const BO=await creerBords({vues:await fetch(base+'bords.json').then(r=>r.json()).catch(()=>({})),cache,chaussee:libre,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
+  const BO=await creerBords({vues:await fetch(base+'bords.json').then(r=>r.json()).catch(()=>({})),cache:vide,chaussee:libre,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);
@@ -329,7 +332,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     if(!L.length)return null;const G=new T.Group(),a=new T.InstancedMesh(MOD['lampadaire'],mMod,L.length),b=new T.InstancedMesh(gFl,mFl,L.length),t=new T.InstancedMesh(gTe,mTe,L.length);a.castShadow=true;L.forEach((p,q)=>{Q4.setFromAxisAngle(AY,p[3]);M4.compose(v3.set(p[0],p[1],p[2]),Q4,s3.set(1,1,1));a.setMatrixAt(q,M4);M4.makeTranslation(p[4],p[1]+.0004,p[5]);b.setMatrixAt(q,M4);M4.compose(v3.set(p[4],p[1]+.00772,p[5]),Q4,s3.set(1,1,1));t.setMatrixAt(q,M4)});G.userData.pieds=L;a.instanceMatrix.needsUpdate=true;for(const m of[a,b,t]){m.computeBoundingSphere();G.add(m)}b.renderOrder=5;G.userData.nuit=[b,t];const fi=BO.fils(FI);if(fi)G.add(fi);return G}
   // ---------- circulation (circulation.js) : distances de sécurité, carrefours, véhicules garés évités
   // ---------- panneaux, feux et plots, placés par règle (signalisation.js)
-  const SIG=creerSignalisation({sc,air,U,sol,RU,chaussee,cache,toitEn,DX,DZ,LX,LZ,X0,Z0});
+  const SIG=creerSignalisation({sc,air,U,sol,RU,chaussee,cache:vide,toitEn,DX,DZ,LX,LZ,X0,Z0});
   const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare,temps:()=>U.uT.value}),AUT=CI.AUT;
   // ---------- dalles : ce qui existe autour du joueur
   const aDalle=new Set(V.dalles),DAL=[];const RB=petit?2.0:tablette?2.7:3.4,RA=petit?1.0:tablette?1.5:2.0,RJ=petit?.18:tablette?.3:.4,RC=petit?.22:tablette?.35:.5,RG=petit?.3:.55,RD=petit?.2:.38,RR=.80,RL=petit?.4:.62,RT=petit?1.3:2.0;
@@ -377,7 +380,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     if(meilleur){meilleur();return true}return false}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
-  return{interne:{KIT,SOLS,FM,JE,MONUM,RU,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol,toitEn,bute:(x,z)=>FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||BV.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
+  return{interne:{KIT,SOLS,FM,JE,MONUM,RU,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol,toitEn,bute:(x,z)=>FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
     FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
