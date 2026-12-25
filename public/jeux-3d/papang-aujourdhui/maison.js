@@ -8,7 +8,7 @@ export function creerMaison(P){
   const M={niv:0,plan:P,loc,monde};
   const pres=(x,z)=>Math.abs(x-P.x)<.03&&Math.abs(z-P.z)<.03;
   const enEsc=(u,v)=>u>E.x0-.02&&u<E.x1&&v>=E.y0&&v<=E.y1;
-  const haut=v=>(E.y1-v)/(E.y1-E.y0);
+  const NM=20,haut=v=>Math.min(NM,Math.floor((E.y1-v)/(E.y1-E.y0)*NM+1e-6)+1)/NM; // les vingt marches dessinées : on pose le pied dessus, une pente droite l'enfonçait de 18 cm
   const dans=(u,v)=>{let d=false;const Q=P.contour;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const[a,b]=Q[i],[e,f]=Q[j];if(b>v!==f>v&&u<(e-a)*(v-b)/(f-b)+a)d=!d}return d};
   // à l'abri des murs : la maison et le pas de la porte ; là, ce sont les murs du plan qui arrêtent, pas le volume du toit
   M.zone=(x,z)=>{if(!pres(x,z))return false;const[u,v]=loc(x,z);return dans(u,v)||Math.abs(u)<1.7&&v>-.8&&v<.4};

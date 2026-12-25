@@ -79,6 +79,15 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   function sol(x,z){if(BV){const h=BV.sol(x,z);if(h!==null)return h}if(routes){const r=routes.surVille(x,z);if(r!=null)return r}return solJeu(x,z)}
   function solJeu(x,z){let h=Math.max(solNu(x,z)+solJE(x,z),solFM(x,z));for(const f of SOLS)h=Math.max(h,f(x,z));for(const [mx,mz,,y,R,f,c,s] of PERRON){const a=x-mx,b=z-mz;if(a>R||a<-R||b>R||b<-R)continue;const t=f((a*c-b*s)*1000,-(a*s+b*c)*1000);if(t!==null)h=Math.max(h,y+t/1000)}
     if(Math.abs(x-TERR.mx)>.045||Math.abs(z-TERR.mz)>.045)return h;const [u,v]=TERR.loc(x,z),t=TERR.haut(u,v);return t===null?h:TERR.y+t/1000}
+  // marches, perrons et galeries tels qu'ils sont dessinés, relevés tous les 10 cm sur les modèles eux-mêmes (outils/papang-aujourdhui/marches.py).
+  // Seul le marcheur s'en sert : chaussées, arbres et clôtures se posent toujours sur `sol`. `?marches=0` les retire (c'est ainsi que l'outil mesure).
+  const MAR=[],MJ=new URLSearchParams(location.search).get('marches')==='0'?null:await (await fetch(base+'marches.json')).json();
+  if(MJ)for(const [x,z,r,y,i0,j0,l,h,R] of MJ.m){const g=new Int16Array(l*h).fill(-32768);for(let k=0;k<R.length;k+=4)g.fill(R[k+3],R[k]*l+R[k+1],R[k]*l+R[k+1]+R[k+2]);MAR.push([x,z,y,Math.cos(r),Math.sin(r),i0,j0,l,h,g,Math.hypot(Math.max(-i0,i0+l),Math.max(-j0,j0+h))*MJ.pas/1000])}
+  const PAS=[]; // dalles ajoutées par un autre fichier pour le seul marcheur (l'allée de la kaz) : hauteur en km, 0 si rien
+  function solMarche(x,z){let h=sol(x,z);for(const f of PAS)h=Math.max(h,f(x,z));for(const [mx,mz,y,c,s,i0,j0,l,n,g,D] of MAR){const a=x-mx,b=z-mz;if(a>D||a<-D||b>D||b<-D)continue;const i=Math.round((a*c-b*s)*1000/MJ.pas)-i0,j=Math.round(-(a*s+b*c)*1000/MJ.pas)-j0;if(i<0||j<0||i>=l||j>=n)continue;const q=g[j*l+i];if(q>-32768)h=Math.max(h,y+q*1e-6)}return h}
+  // les bassins des monuments : on n'y marche pas [x, z, orientation, puis u, v, rayon en mètres]
+  const BASSINS=[[-7.9558,-27.6176,-1.3405,0,0,4],[-8.11676,-27.85042,0,0,0,4.8],[-8.18012,-27.80316,-2.8506,-.35,-18.4,3.75],[-7.84047,-27.30952,-1.2639,0,-14.3,1.85],[-7.84047,-27.30952,-1.2639,-9.7,-13.2,1.25],[-7.84047,-27.30952,-1.2639,9.9,-13.1,1.25],[-7.74581,-26.83402,1.7359,-.9,-8.2,1.85],[-7.85539,-27.12978,1.885,0,-13.3,3.6],[-7.85539,-27.12978,1.885,-3,-13.3,1.7],[-7.85539,-27.12978,1.885,3,-13.3,1.7]].map(([x,z,r,u,v,R])=>[x+(u*Math.cos(r)-v*Math.sin(r))/1000,z+(-u*Math.sin(r)-v*Math.cos(r))/1000,R/1000+.00015]);
+  const buteBassin=(x,z)=>BASSINS.some(([a,b,R])=>(x-a)*(x-a)+(z-b)*(z-b)<R*R);
   const terreA=(x,z)=>MER[clamp(Math.round((z-Z0)/PZ),0,VZ-1)*VX+clamp(Math.round((x-X0)/PX),0,VX-1)];
   // là où un relevé de « Voirie péi » redessine la rue (routes.js), le sol du jeu passe dessous et les doublons disparaissent
   const cache=routes?routes.couvert:()=>false;
@@ -266,6 +275,51 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   progres(.6,'Rues');
   const DR=await paquet(base+'routes.png'),RU=[];
   {let p=0;for(let j=0;j<DZ;j++)for(let i=0;i<DX;i++){const n=DR.getUint32(p,true);p+=4;const L=[],ox=X0+i*LX,oz=Z0+j*LZ;for(let k=0;k<n;k++){const r={t:DR.getUint8(p),im:DR.getUint8(p+1),pos:DR.getUint8(p+2),f:DR.getUint8(p+3),w:DR.getUint8(p+4)/10000,nom:DR.getUint16(p+5,true),X:[],Z:[],Y:[],S:[0]},m=DR.getUint8(p+7);p+=8;for(let t=0;t<m;t++){r.X.push(ox+DR.getInt32(p,true)*1e-5);r.Z.push(oz+DR.getInt32(p+4,true)*1e-5);r.Y.push(DR.getUint16(p+8,true)/20000);p+=10;if(t)r.S.push(r.S[t-1]+Math.hypot(r.X[t]-r.X[t-1],r.Z[t]-r.Z[t-1]))}adoucir(r);r.L=r.S[r.S.length-1];L.push(r)}RU.push(L)}}
+  /* ponts raccordés à la rue (25 déc. 2026, signalé par KWélafé) : la BD TOPO donne l'altitude des tabliers, mais le relief laser, d'où l'on a retiré
+     les ponts et dont les points sont espacés de 6 m, passe souvent de 2 à 4 m plus bas ou plus haut à l'extrémité d'un pont. La rue qui y arrive est posée
+     sur ce relief : le tablier commençait en l'air, ou sous la rue. Le tablier rejoint donc la rue dessinée à chacune de ses extrémités. S'il enjambe une
+     route, il ne descend que jusqu'à garder le passage dessous (4,50 m, ou moins si le relevé donne moins) ; ce qui reste se rattrape par la chaussée
+     d'approche, relevée en remblai (elle descend du tablier à 7 % au plus, et le remblai perd 7 cm par mètre, d'une rue à la suivante, murs dessinés avec le pont). Aucune altitude n'est inventée. */
+  const RAMPES=[],PENTE=.07,PASSAGE=.0045;
+  {const pres=(a,b,c,d,e=.0015)=>Math.abs(a-c)<e&&Math.abs(b-d)<e,PT=[],SO=[];
+    for(let k=0;k<RU.length;k++)for(const r of RU[k]){if(r.t>=8)continue;if(r.pos>0)PT.push([r,k]);else SO.push(r)}
+    const G=new Map(),cl=(x,z)=>Math.floor(x/.004)*65536+Math.floor(z/.004),voisins=(x,z)=>{const o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=G.get(cl(x+a*.004,z+b*.004));if(q)o.push(...q)}return o.filter(([r,f])=>pres(r.X[f],r.Z[f],x,z))};
+    for(const r of SO)for(const e of[0,r.X.length-1]){const c=cl(r.X[e],r.Z[e]);(G.get(c)||G.set(c,[]).get(c)).push([r,e,0])}
+    for(const [r] of PT)for(const e of[0,r.X.length-1]){const c=cl(r.X[e],r.Z[e]);(G.get(c)||G.set(c,[]).get(c)).push([r,e,1])}
+    // un tablier ne fait pas de bosse : l'altitude relevée (bruit de quelques dizaines de centimètres) est lissée sur une dizaine de mètres, extrémités gardées
+    for(const [b] of PT){b.Yr=b.Y.slice();const n=b.Y.length,L=b.S[n-1]||1;if(n<3)continue;const Y=b.Y,S=b.S,l=Y.map((_,i)=>{let a=0,w=0;for(let j=0;j<n;j++){const d=(S[j]-S[i])/.004,q=Math.exp(-d*d/2);a+=q*Y[j];w+=q}return a/w}),d0=Y[0]-l[0],d1=Y[n-1]-l[n-1];b.Y=l.map((y,i)=>y+d0+(d1-d0)*S[i]/L)}
+    // ouvrages : morceaux de pont qui se touchent
+    const par=PT.map((_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},ix=new Map(PT.map(([r],i)=>[r,i]));
+    const meme=(b,e,r,f)=>Math.abs((b.Yr||b.Y)[e]-(r.Yr||r.Y)[f])<.0015; // même niveau : un pont et la rue qui passe dessous peuvent finir au même point de la carte
+    for(const [b] of PT)for(const e of[0,b.X.length-1])for(const [r,f2,p] of voisins(b.X[e],b.Z[e]))if(p&&r!==b&&meme(b,e,r,f2))par[f(ix.get(b))]=f(ix.get(r));
+    const OUV=new Map();PT.forEach(([b,k],i)=>{const c=f(i);if(!OUV.has(c))OUV.set(c,{ponts:[],bouts:[]});OUV.get(c).ponts.push([b,k])});
+    for(const O of OUV.values())for(const [b,k] of O.ponts)for(const e of[0,b.X.length-1]){const x=b.X[e],z=b.Z[e],v=voisins(x,z).filter(([r,f2])=>r!==b&&meme(b,e,r,f2));if(v.some(q=>q[2]))continue;const rues=v.filter(q=>!q[2]),g0=sol(x,z);let g=g0;
+      // niveau de la rue : le relief juste au nœud tombe souvent dans un creux ou sur un bord ; on prend le plus haut jusqu'à 4 m sur la rue
+      for(const [r,f2] of rues){const m=r.X.length,id=i=>f2?m-1-i:i;let s0=0;for(let i=1;i<m&&s0<.004;i++){const a=id(i-1),c=id(i),l=Math.hypot(r.X[c]-r.X[a],r.Z[c]-r.Z[a]);for(let q=.001;q<=.004+1e-9;q+=.001)if(q>s0&&q<=s0+l){const t=(q-s0)/l;g=Math.max(g,sol(r.X[a]+(r.X[c]-r.X[a])*t,r.Z[a]+(r.Z[c]-r.Z[a])*t))}s0+=l}}
+      O.bouts.push({b,e,k,x,z,g0,g,d:b.Y[e]-g,rues})}
+    // routes au sol, pour trouver ce qui passe sous un pont
+    const GS=new Map();for(const r of SO)for(let i=1;i<r.X.length;i++){const a=Math.floor(Math.min(r.X[i],r.X[i-1])/.02),A=Math.floor(Math.max(r.X[i],r.X[i-1])/.02),c=Math.floor(Math.min(r.Z[i],r.Z[i-1])/.02),C=Math.floor(Math.max(r.Z[i],r.Z[i-1])/.02);for(let u=a;u<=A;u++)for(let w=c;w<=C;w++){const q=u*65536+w;(GS.get(q)||GS.set(q,[]).get(q)).push([r,i])}}
+    const croise=(ax,az,bx,bz,cx,cz,dx,dz)=>{const den=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(den)<1e-14)return -1;const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/den,u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/den;return t>0&&t<1&&u>0&&u<1?t:-1};
+    const idw=(O,x,z,p)=>{let s=0,w=0;for(const B of O.bouts){const o=p>0?Math.max(0,B.d):Math.min(0,B.d),d=Math.hypot(x-B.x,z-B.z);if(d<1e-6)return o;const q=1/(d*d);s+=q*o;w+=q}return w?s/w:0};
+    for(const O of OUV.values()){if(!O.bouts.length)continue;let lam=1;
+      for(const [b] of O.ponts)for(let i=1;i<b.X.length;i++){const ax=b.X[i-1],az=b.Z[i-1],bx=b.X[i],bz=b.Z[i],vu=new Set();
+        for(let u=Math.floor(Math.min(ax,bx)/.02);u<=Math.floor(Math.max(ax,bx)/.02);u++)for(let w=Math.floor(Math.min(az,bz)/.02);w<=Math.floor(Math.max(az,bz)/.02);w++)for(const [r,j] of GS.get(u*65536+w)||[]){if(vu.has(r.S[j]+r.X[j]))continue;vu.add(r.S[j]+r.X[j]);
+          const t=croise(ax,az,bx,bz,r.X[j-1],r.Z[j-1],r.X[j],r.Z[j]);if(t<0)continue;const x=ax+(bx-ax)*t,z=az+(bz-az)*t;if(O.bouts.some(B=>Math.hypot(x-B.x,z-B.z)<.004))continue;
+          const g=sol(x,z),y=b.Y[i-1]+(b.Y[i]-b.Y[i-1])*t,h=y-g;if(h<.0025)continue;const req=Math.min(h,PASSAGE),dp=idw(O,x,z,1),dn=idw(O,x,z,-1);if(dp>1e-7)lam=Math.min(lam,Math.max(0,(h-dn-req)/dp))}}
+      O.lam=lam;for(const [b] of O.ponts)b.Y=b.Y.map((y,i)=>y-lam*idw(O,b.X[i],b.Z[i],1)-idw(O,b.X[i],b.Z[i],-1));
+      // ce qui reste au-dessus de la rue se rattrape par la chaussée d'approche, d'une rue à la suivante
+      for(const B of O.bouts){const H0=B.g+(1-lam)*Math.max(0,B.d),h0=H0-B.g0;if(h0<.00002)continue;const vus=new Set(),file=B.rues.map(([r,e])=>[r,e,0]);
+        while(file.length){const [r,e,s0]=file.shift();if(vus.has(r)||r.pos||r.t>=8)continue;vus.add(r);const tro=(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035,R=r.w/2+(tro?.0016:0)+.0002,P=[],m=r.X.length,id=i=>e?m-1-i:i;let s=s0,fin=false;
+          for(let i=0;i<m&&!fin;i++){const j=id(i),jp=i?id(i-1):j,l=i?Math.hypot(r.X[j]-r.X[jp],r.Z[j]-r.Z[jp]):0,c=i?Math.max(1,Math.ceil(l/.002)):0;
+            for(let t=i?1:0;t<=c;t++){const u=c?t/c:0,px=r.X[jp]+(r.X[j]-r.X[jp])*u,pz=r.Z[jp]+(r.Z[j]-r.Z[jp])*u,g=sol(px,pz),sa=s+l*u,H=Math.max(g,Math.min(H0-PENTE*sa,g+h0-PENTE*sa));P.push(px,pz,H,g);if(H-g<.00002&&sa>0){fin=true;break}}s+=l}
+          if(P.length>=8)RAMPES.push({k:B.k,P,R,de:[B.x,B.z,H0-B.g,lam]});if(!fin&&s<h0/PENTE){const x=r.X[id(m-1)],z=r.Z[id(m-1)];for(const [q,f2,p] of voisins(x,z))if(!p&&q!==r)file.push([q,f2,s])}}}}
+    // la chaussée relevée : tout ce qui se pose sur le sol (rues, marcheur, véhicules) la suit
+    const RG=new Map(),rc=(x,z)=>Math.floor(x/.01)*65536+Math.floor(z/.01);
+    for(const R of RAMPES){const P=R.P;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<P.length;i+=4){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);z0=Math.min(z0,P[i+1]);z1=Math.max(z1,P[i+1])}
+      for(let a=Math.floor((x0-R.R)/.01);a<=Math.floor((x1+R.R)/.01);a++)for(let c=Math.floor((z0-R.R)/.01);c<=Math.floor((z1+R.R)/.01);c++){const q=a*65536+c;(RG.get(q)||RG.set(q,[]).get(q)).push(R)}}
+    if(RAMPES.length)SOLS.push((x,z)=>{const q=RG.get(rc(x,z));if(!q)return -1;let h=-1;for(const R of q){const P=R.P;for(let i=4;i<P.length;i+=4){const ax=P[i-4],az=P[i-3],dx=P[i]-ax,dz=P[i+1]-az,l2=dx*dx+dz*dz||1e-12,t0=((x-ax)*dx+(z-az)*dz)/l2;if(t0<-.02&&i===4||t0>1.02&&i===P.length-4)continue;const t=clamp(t0,0,1);if(Math.hypot(ax+dx*t-x,az+dz*t-z)<R.R){const y=P[i-2]+(P[i+2]-P[i-2])*t;if(y>h)h=y}}}return h});
+  }
+
   // la chaussée des rues au sol : rien de ce qui borde les rues ne doit s'y trouver (24 déc. 2026 : lampadaires, murs et arbres y étaient plantés)
   let CHG=null;
   function chaussee(x,z,m=0){if(!CHG){CHG=new Map();for(const L of RU)for(const r of L){if(r.pos!==0||r.t>4||r.im>5||r.w<.0036)continue;for(let i=1;i<r.X.length;i++){const s=[r.X[i-1],r.Z[i-1],r.X[i],r.Z[i],r.w/2],p=r.w/2+.001;for(let a=Math.floor((Math.min(s[0],s[2])-p)/.02);a<=Math.floor((Math.max(s[0],s[2])+p)/.02);a++)for(let b=Math.floor((Math.min(s[1],s[3])-p)/.02);b<=Math.floor((Math.max(s[1],s[3])+p)/.02);b++){const c=a*4096+b;let q=CHG.get(c);if(!q)CHG.set(c,q=[]);q.push(s)}}}}
@@ -299,9 +353,13 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     yield;const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(new Int8Array(N.map(v=>v*127)),3,true));G.setAttribute('aR',new T.Float32BufferAttribute(R,4));G.setAttribute('aE',new T.Float32BufferAttribute(Ee,3));G.setIndex(I);G.computeBoundingSphere();return G}
   function geoPont(k){const i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ,P=[],C2=[],I=[];let n=0;const v=(x,y,z,c)=>{P.push(x-ox,y,z-oz);C2.push(c[0],c[1],c[2]);return n++},q4=(a,b,c,d)=>I.push(a,b,c,a,c,d);
     const be=[.52,.51,.48],bi=[.085,.086,.09],bl=[.66,.66,.63];
-    for(const r of RU[k])if(r.pos>0&&r.t<8){const E=echant(r,.01),hw=r.w/2+(r.t>=6?.0002:.0006),c=E.X.length;let av=null,dp=0;for(let q=0;q<c;q++){const o=cote(E,q),x=E.X[q],z=E.Z[q],y=Math.max(E.Y[q],sol(x,z)+.0002)+.00012,a=(f,h,co)=>v(x+o[0]*f,y+h,z+o[1]*f,co),l=[a(-hw,0,bi),a(hw,0,bi),a(-hw,.0009,bl),a(hw,.0009,bl),a(-hw-.0002,.0009,be),a(hw+.0002,.0009,be),a(-hw-.0002,-.0011,be),a(hw+.0002,-.0011,be),a(-hw,0,be),a(hw,0,be)];
+    for(const r of RU[k])if(r.pos>0&&r.t<8){const E=echant(r,.01),hw=r.w/2+(r.t>=6?.0002:.0006),c=E.X.length;let av=null,dp=0;for(let q=0;q<c;q++){const o=cote(E,q),x=E.X[q],z=E.Z[q],y=Math.max(E.Y[q],sol(x,z)+.00004)+.00012,a=(f,h,co)=>v(x+o[0]*f,y+h,z+o[1]*f,co),l=[a(-hw,0,bi),a(hw,0,bi),a(-hw,.0009,bl),a(hw,.0009,bl),a(-hw-.0002,.0009,be),a(hw+.0002,.0009,be),a(-hw-.0002,-.0011,be),a(hw+.0002,-.0011,be),a(-hw,0,be),a(hw,0,be)];
         if(av){q4(av[0],av[1],l[1],l[0]);q4(av[8],l[8],l[2],av[2]);q4(av[9],av[3],l[3],l[9]);q4(av[2],l[2],l[4],av[4]);q4(av[3],av[5],l[5],l[3]);q4(av[4],l[4],l[6],av[6]);q4(av[5],av[7],l[7],l[5]);q4(av[6],l[6],l[7],av[7])}av=l;
         dp+=q?E.S[q]-E.S[q-1]:0;const g=sol(x,z);if(dp>.028&&y-g>.0045&&q<c-1){dp=0;const t=Math.min(hw*.7,.004),d=.0007,cs=[[-t,-d],[t,-d],[t,d],[-t,d]].map(([f,e])=>[x+o[0]*f+o[1]*e,z+o[1]*f-o[0]*e]),b=cs.map(p=>v(p[0],g-.001,p[1],be)),h=cs.map(p=>v(p[0],y-.001,p[1],be));for(let i=0;i<4;i++)q4(b[i],b[(i+1)%4],h[(i+1)%4],h[i])}}}
+    // murs du remblai d'approche : de la chaussée relevée jusqu'au relief
+    for(const R of RAMPES)if(R.k===k){const Pq=R.P,c=Pq.length/4;let av=null;for(let q=0;q<c;q++){const x=Pq[q*4],z=Pq[q*4+1],H=Pq[q*4+2]+.00016,a0=Math.max(0,q-1),a1=Math.min(c-1,q+1);let tx=Pq[a1*4]-Pq[a0*4],tz=Pq[a1*4+1]-Pq[a0*4+1];const l=Math.hypot(tx,tz)||1,ox_=-tz/l,oz_=tx/l,w=R.R,
+        gA=Math.min(H,solNu(x-ox_*w,z-oz_*w))-.001,gB=Math.min(H,solNu(x+ox_*w,z+oz_*w))-.001,l2=[v(x-ox_*w,H,z-oz_*w,be),v(x+ox_*w,H,z+oz_*w,be),v(x-ox_*w,gA,z-oz_*w,be),v(x+ox_*w,gB,z+oz_*w,be),v(x-ox_*(w-.0002),H,z-oz_*(w-.0002),bl),v(x+ox_*(w-.0002),H,z+oz_*(w-.0002),bl)];
+        if(av){q4(av[2],l2[2],l2[0],av[0]);q4(av[1],l2[1],l2[3],av[3]);q4(av[0],l2[0],l2[4],av[4]);q4(av[5],l2[5],l2[1],av[1])}av=l2}}
     if(!n)return null;const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('color',new T.Float32BufferAttribute(C2,3));G.setIndex(I);G.computeVertexNormals();G.computeBoundingSphere();return G}
   // ---------- modèles Blender
   progres(.68,'Monuments');
@@ -421,7 +479,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
       FIN=budget?performance.now()+budget:Infinity;const r=TRAVAIL.g.next();if(r.done){TRAVAIL.fin(r.value);TRAVAIL=null}return true}return !!meilleur}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
-  return{interne:{KIT,SOLS,FM,JE,MONUM,RU,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol,toitEn,bute:(x,z)=>FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
+  return{interne:{KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
     FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},

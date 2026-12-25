@@ -33,7 +33,7 @@ export function creerParc({releve=null,ren,sc,cam,ville,ile,sol,petit,tablette,c
     for(let i=Math.floor((Math.min(x,x+dx)-m)/PAS);i<=Math.floor((Math.max(x,x+dx)+m)/PAS);i++)for(let j=Math.floor((Math.min(z,z+dz)-m)/PAS);j<=Math.floor((Math.max(z,z+dz)+m)/PAS);j++){const c=cle(i,j);let q=RI.get(c);if(!q)RI.set(c,q=[]);q.push(a)}}}}
   const SF={y:0,mou:0,rue:false,bord:99};
   function surface(x,z,ref){const s=sol(kx(x),kz(z))*1000,q=RI.get(cle(Math.floor(x/PAS),Math.floor(z/PAS)));let li=0,mou=.3,pont=-1e9;SF.rue=false;SF.bord=99;if(q)for(const a of q){const t=clamp(((x-a.x)*a.dx+(z-a.z)*a.dz)/a.l2,0,1),d=Math.hypot(a.x+a.dx*t-x,a.z+a.dz*t-z),e=d-a.w;
-      if(a.pont){if(e<.5){const y=Math.max(a.y0+(a.y1-a.y0)*t,s+.2)+.12;if((ref==null||y<ref+1.6)&&y>pont)pont=y}continue}
+      if(a.pont){const tb=((x-a.x)*a.dx+(z-a.z)*a.dz)/a.l2,lg=Math.sqrt(a.l2);if(e<.5&&tb*lg>-.3&&(tb-1)*lg<.3){const y=Math.max(a.y0+(a.y1-a.y0)*t,s+.04)+.12;if((ref==null||y<ref+1.6)&&y>pont)pont=y}continue}
       if(a.g===2){if(e<0){li=Math.max(li,.11);if(!SF.rue)mou=1}continue}
       if(e<SF.bord)SF.bord=e;let h=0;if(e<0){h=.16;SF.rue=true;mou=0}else if(a.tro){h=e<.35?.16-.06*e/.35:e<1.6?.10:e<2.3?.10*(1-(e-1.6)/.7):0;if(e<1.7&&!SF.rue)mou=0}else if(e<.9)h=.16*(1-e/.9);if(h>li)li=h}
     SF.y=s+li;if(pont>-1e8&&pont>SF.y-.6){SF.y=Math.max(SF.y,pont);SF.rue=true;mou=0}SF.mou=mou;return SF}
