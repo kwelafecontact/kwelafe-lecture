@@ -137,8 +137,8 @@
     };
     puce.onclick = () => { if (!enCours) proposer(); };
     majPuce();
-    // Dès qu'on joue sur l'image du jeu, le bouton s'efface : il ne cache rien pendant la partie.
-    addEventListener('pointerdown', (e) => { if (e.target?.tagName === 'CANVAS' && !enCours && carte.hidden) puce.hidden = true; }, true);
+    // Dès qu'on touche le jeu (image ou bouton), le bouton s'efface : il ne cache rien pendant la partie.
+    addEventListener('pointerdown', (e) => { if (!e.composedPath().includes(hote) && !enCours && carte.hidden) puce.hidden = true; }, true);
     if (nouvelle()) proposer();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', demarrer, { once: true }); else demarrer();

@@ -1,5 +1,5 @@
 import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { JEUX_3D } from "@/lib/jeux/jeux3d";
+import { JEUX_3D, JEUX_3D_LISTE } from "@/lib/jeux/jeux3d";
 import { jeuPublie } from "@/lib/jeux/publies";
 import { DERNIERE_FUSION } from "@/lib/jeux/derniere-fusion";
 import { ficheStudio, imageStudio, aCaptures } from "@/lib/studio-fiches";
@@ -37,7 +37,7 @@ export function jeuxHorsCategories(): JeuStudio[] {
   const deja = new Set(JEUX_STUDIO.map((x) => x.replace("3d:", "") + (x.startsWith("3d:") ? "#3d" : "")));
   const ids = [
     ...CATALOGUE.map((j) => j.id).filter((id) => !deja.has(id)),
-    ...JEUX_3D.map((j) => `3d:${j.id}`).filter((id) => !deja.has(id.replace("3d:", "") + "#3d")),
+    ...JEUX_3D_LISTE.map((j) => `3d:${j.id}`).filter((id) => !deja.has(id.replace("3d:", "") + "#3d")),
   ];
   return ids.map((id) => jeuStudio(id, true)).filter((j): j is JeuStudio => !!j);
 }
@@ -47,7 +47,7 @@ export type JeuEnCours = JeuStudio & { fusion: string | null; pr: number | null 
 /** Pour l'éditeur : les jeux pas encore ouverts au public (donc encore en chantier), le plus récemment fusionné d'abord. */
 export function jeuxEnCours(): JeuEnCours[] {
   const cles = [
-    ...JEUX_3D.map((j) => `3d:${j.id}`),
+    ...JEUX_3D_LISTE.map((j) => `3d:${j.id}`),
     ...CATALOGUE.map((j) => j.id),
   ];
   return cles

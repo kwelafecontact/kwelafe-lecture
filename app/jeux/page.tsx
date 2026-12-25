@@ -7,7 +7,7 @@ import JeuxHorsLigne from "@/components/JeuxHorsLigne";
 import { contexte } from "@/lib/contexte";
 import { config } from "@/lib/config";
 import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { JEUX_3D } from "@/lib/jeux/jeux3d";
+import { JEUX_3D, JEUX_3D_LISTE } from "@/lib/jeux/jeux3d";
 import { jeuGratuit } from "@/lib/jeux/gratuits";
 import { jeuPublie } from "@/lib/jeux/publies";
 import { ICO_JEU, FAMILLES_3D } from "@/lib/jeux/icones";
@@ -85,7 +85,7 @@ export default async function PageJeux() {
 
   // Seuls les jeux publiés sont montrés ; l'éditeur voit aussi ceux en chantier pour les tester
   const visible2D = CATALOGUE.filter((j) => session.admin || jeuPublie(j.id));
-  const visible3D = JEUX_3D.filter((j) => session.admin || jeuPublie(j.id, true));
+  const visible3D = JEUX_3D_LISTE.filter((j) => session.admin || jeuPublie(j.id, true));
   const classes3D = FAMILLES_3D.map(([titre, sous, ids]) => ({
     titre, sous,
     jeux: ids.map((id) => visible3D.find((j) => j.id === id)).filter((j): j is (typeof JEUX_3D)[number] => !!j),

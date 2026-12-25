@@ -1,6 +1,7 @@
 // Le téléphérique de Saint-Denis dans Papang : le relevé et les modèles du labo (jeux/telepherique-labo), posés à leur vraie place sur la ville.
 // On marche dans les cinq gares, on monte dans une cabine qui passe et on descend à la gare que l'on veut.
 // ?telepherique=0 le retire. Données et module copiés par outils/papang-aujourdhui/ranger_telepherique.cjs.
+import { donnees } from './lib/octets.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { defiltrer } from './lib/defiltrer.js';
@@ -47,9 +48,7 @@ export async function chargerTelepherique() {
     for (const [a, b, c, d, y0, y1] of g.g.murs) { if (h + 1.7 < y0 || h + (l.oeil ? 1.9 : .32) > y1) continue; const e = c - a, f = d - b, n = e * e + f * f || 1e-6; if (l.oeil && n < 2.2) continue; const k = clamp(((u - a) * e + (v - b) * f) / n, 0, 1); if (Math.hypot(u - a - e * k, v - b - f * k) < (l.oeil ? .5 : .30)) return true; } return false; };
   // ---- les modèles, chargés pendant que le jeu a commencé
   l.monter = async ({ scene, ville, qualite }) => {
-    const im = new Image(); im.src = B + 'modeles.png'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    const p = g.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height * 3); for (let i = 0, j = 0; j < o.length; i += 4) { o[j++] = p[i]; o[j++] = p[i + 1]; o[j++] = p[i + 2]; }
-    const m = defiltrer(o.subarray(4, 4 + new DataView(o.buffer).getUint32(0, true))), gl = (await new GLTFLoader().parseAsync(m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength), '')).scene;
+    const m = defiltrer(await donnees(B + 'modeles.png')), gl = (await new GLTFLoader().parseAsync(m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength), '')).scene;
     const parent = new T.Group(); parent.matrixAutoUpdate = false; parent.matrix.set(A[0] / 1000, 0, A[1] / 1000, A[2], 0, .001, 0, 0, D[0] / 1000, 0, D[1] / 1000, D[2], 0, 0, 0, 1); scene.add(parent); parent.updateMatrixWorld(true);
     l.R = K.creer({ THREE: T, parent, L, modele: gl, air: ville.outils.air, U: ville.outils.U, echelle: .001, qualite, clarte: .80 }); l.parent = parent; l.pret = true; return l;
   };

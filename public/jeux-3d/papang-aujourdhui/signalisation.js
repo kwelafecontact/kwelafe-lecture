@@ -1,43 +1,47 @@
-// Signalisation de Saint-Denis (24 décembre 2026) : feux aux grands carrefours, stop, cédez le passage, sens interdit, passage piéton
-// et plots réfléchissants sur la ligne blanche. Tout est PLACÉ PAR RÈGLE d'après les rues de la BD TOPO : ce n'est pas un relevé, les vrais
-// emplacements peuvent être différents, et l'écran le dit dans les crédits. Longueurs en km.
+// Signalisation de Saint-Denis : panneaux et feux RELEVÉS sur des photos de rue Panoramax en Licence Ouverte 2.0 (25 décembre 2026,
+// outils/papang-aujourdhui/signalisation_reelle.py et feux_reels.py), jamais placés par règle. Ce qu'aucune photo ne montre n'est pas posé.
+// Plots réfléchissants sur la ligne blanche. Longueurs en km.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 export const CYCLE=40; // secondes : 17 de vert, 3 d'orange, pour chacun des deux axes à son tour
 export function etatFeu(F,t){const s=(t+F.off)%CYCLE,axe=s<CYCLE/2?0:1;if(F.ph!==axe)return 'rouge';return s%(CYCLE/2)<CYCLE/2-3?'vert':'orange'}
 
-export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0}){
-  const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],lignes:[]}));
+const PANNEAUX=['stop','cedez','interdit','pieton','giratoire','v30','v50','v70','v90','zone30','nonstat','nonarret','parking'];
+export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0,releve=null}){
+  const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],giratoire:[],v30:[],v50:[],v70:[],v90:[],zone30:[],nonstat:[],nonarret:[],parking:[],lignes:[],bandes:[]}));
   const dalle=(x,z)=>{const i=clamp(Math.floor((x-X0)/LX),0,DX-1),j=clamp(Math.floor((z-Z0)/LZ),0,DZ-1);return par[j*DX+i]};
-  const COMPTE={carrefours:0,feux:0,stop:0,cedez:0,interdit:0,pieton:0};
-  // ---------- les carrefours : les bouts de rue qui se touchent
-  const NOE=new Map(),bras=(r,b)=>{const n=r.X.length-1,e=b?n:0,vise=Math.min(.012,r.L);let i=b?n:0;while(i>0&&i<=n){i+=b?-1:1;if(i<0||i>n){i=b?0:n;break}if(Math.abs(r.S[i]-r.S[e])>=vise)break}i=clamp(i,0,n);const dx=r.X[i]-r.X[e],dz=r.Z[i]-r.Z[e],l=Math.hypot(dx,dz)||1;
-    return{r,b,x:r.X[e],z:r.Z[e],dx:dx/l,dz:dz/l,arrive:(r.f&3)!==(b?2:1),part:(r.f&3)!==(b?1:2)}};
-  for(const L of RU)for(const r of L){if(r.pos!==0||r.t>4||r.im>5||r.w<.0036||(!r.nom&&r.t<3))continue;for(const b of[0,1]){const a=bras(r,b),c=Math.round(a.x*2e4)+','+Math.round(a.z*2e4);let q=NOE.get(c);if(!q)NOE.set(c,q=[]);q.push(a)}}
-  // un bord libre à droite de celui qui arrive : ni sur une chaussée, ni dans une maison, ni sous un relevé qui a déjà ses panneaux
-  function poser(a,recul){const r=a.r;if(r.L<recul+.001)recul=r.L*.6;let s=a.b?r.L-recul:recul,i=1;while(i<r.S.length-1&&r.S[i]<s)i++;const f=clamp((s-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),0,1),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f;
-    const tx=a.b?r.X[i]-r.X[i-1]:r.X[i-1]-r.X[i],tz=a.b?r.Z[i]-r.Z[i-1]:r.Z[i-1]-r.Z[i],l=Math.hypot(tx,tz)||1,dx=tx/l,dz=tz/l;
-    for(const g of[0,.0006,.0013,.0022,.0032]){const o=r.w/2+.0006+g,px=x-dz*o,pz=z+dx*o;if(!chaussee(px,pz,-.2)&&!(toitEn(px,pz)>0)&&!(cache&&cache(px,pz)))return{x:px,z:pz,a:Math.atan2(-dx,-dz),sx:x,sz:z,dx,dz,w:r.w}}return null}
-  const POSES={interdit:[],pieton:[],stop:[],cedez:[]},loinDe=(k,p,d)=>{if(POSES[k].some(o=>Math.hypot(o.x-p.x,o.z-p.z)<d))return false;POSES[k].push(p);return true}; // pas deux fois le même panneau côte à côte
-  const FEUX=[],grands=[];
-  for(const q of NOE.values()){if(q.length<3)continue;const maj=q.filter(a=>a.r.im<=3&&a.r.t<=3);if(maj.length>=3&&maj.some(a=>a.r.w>=.0065))grands.push(q)}
-  grands.sort((a,b)=>b.length-a.length||Math.max(...b.map(k=>k.r.w))-Math.max(...a.map(k=>k.r.w)));
-  const pris=[];
-  for(const q of grands){const x=q[0].x,z=q[0].z;if(pris.some(p=>Math.hypot(p[0]-x,p[1]-z)<.06))continue;const ref=q.filter(a=>a.r.im<=3).sort((a,b)=>b.r.w-a.r.w)[0],off=hash(x,z)*CYCLE,large=Math.max(...q.map(a=>a.r.w));let n=0;
-    for(const a of q){if(!a.arrive||a.r.t>3)continue;const zebra=(a.r.f>>(3+a.b)&1)&&(a.r.f&4)&&a.r.t===0,recul=zebra?.0093:Math.min(large/2+.003,.012),p=poser(a,recul);if(!p)continue;const ph=Math.abs(a.dx*ref.dx+a.dz*ref.dz)>.7?0:1,F={...p,off,ph,recul};FEUX.push(F);dalle(p.x,p.z).feux.push(F);dalle(p.x,p.z).lignes.push(F);(a.r.feu||(a.r.feu=[]))[a.b]=F;n++}
-    if(n){pris.push([x,z]);COMPTE.carrefours++;COMPTE.feux+=n}}
-  for(const q of NOE.values()){if(q.length<3)continue;const x=q[0].x,z=q[0].z,feux=pris.some(p=>Math.hypot(p[0]-x,p[1]-z)<.04),maj=q.filter(a=>a.r.im<=3).length,large=Math.max(...q.map(a=>a.r.w));
-    for(const a of q){const recul=Math.min(large/2+.0025,.011);
-      // on n'entre pas : la rue ne part pas d'ici
-      if(!a.part&&a.arrive&&(a.r.f&3)){
-        // pas sur un rond-point ni sur une rue à sens unique qui continue tout droit : seulement à l'entrée d'une rue prise à contresens
-        const suite=q.some(o=>o!==a&&(o.r.f&3)&&o.dx*a.dx+o.dz*a.dz<-.7);if(!suite&&a.r.nom&&a.r.L>.025){const p=poser(a,recul);if(p&&loinDe('interdit',p,.03)){p.a+=Math.PI;dalle(p.x,p.z).interdit.push(p);COMPTE.interdit++}}continue}
-      if(feux||!a.arrive||maj<2||a.r.im<4)continue;const k=a.r.im>=5?'stop':'cedez',p=poser(a,recul);if(!p||!loinDe(k,p,.012))continue;dalle(p.x,p.z)[k].push(p);COMPTE[k]++}}
-  // passages piétons peints (rues principales, près d'un bout) : leur panneau
-  for(const L of RU)for(const r of L){if(r.pos!==0||!((r.f&4)&&r.im<=4&&r.t===0&&r.w>=.005)||r.L<.02)continue;for(const b of[0,1]){if(!(r.f>>(3+b)&1)||r.feu&&r.feu[b])continue;const a=bras(r,b);if(!a.arrive)continue;const p=poser(a,.0095);if(p&&loinDe('pieton',p,.02)){dalle(p.x,p.z).pieton.push(p);COMPTE.pieton++}}}
+  const COMPTE={carrefours:0,feux:0,stop:0,cedez:0,interdit:0,pieton:0,giratoire:0,v30:0,v50:0,v70:0,v90:0,zone30:0,nonstat:0,nonarret:0,parking:0};
+  // ---------- les relevés : chaque panneau est à la place que montrent les photos
+  const FEUX=[],POINTS=[];
+  // les rues carrossables rangées par cases de 20 m, pour retrouver à laquelle un panneau s'adresse
+  const CASES=new Map();for(const L of RU)for(const r of L){if(r.pos!==0||r.t>4||r.w<.003)continue;for(let i=1;i<r.X.length;i++){const k=Math.round((r.X[i]+r.X[i-1])/.04)+','+Math.round((r.Z[i]+r.Z[i-1])/.04);(CASES.get(k)||CASES.set(k,[]).get(k)).push([r,i])}}
+  // la rue que suit un conducteur qui voit le panneau de face (dx, dz = sa marche) : la plus proche, le panneau de préférence à sa droite
+  function rueDe(p,dx,dz){let m=null,mc=.012;const ci=Math.round(p.x/.02),cj=Math.round(p.z/.02);for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(const[r,n]of CASES.get((ci+i)+','+(cj+j))||[]){
+      const ax=r.X[n-1],az=r.Z[n-1],bx=r.X[n]-ax,bz=r.Z[n]-az,l=Math.hypot(bx,bz);if(l<1e-6)continue;const al=(bx*dx+bz*dz)/l;if(Math.abs(al)<.8)continue;const b=al>0?1:0;if((r.f&3)===(b?2:1))continue;
+      const u=clamp(((p.x-ax)*bx+(p.z-az)*bz)/(l*l),0,1),ex=p.x-ax-bx*u,ez=p.z-az-bz*u,d=Math.hypot(ex,ez),droite=(-dz*ex+dx*ez)>0,c=d+(droite?0:.003);
+      if(c<mc){mc=c;const s=r.S[n-1]+(r.S[n]-r.S[n-1])*u;m={r,b,recul:b?r.L-s:s,sx:ax+bx*u,sz:az+bz*u,dx:bx/l*(b?1:-1),dz:bz/l*(b?1:-1),w:r.w,ex,ez,d}}}return m}
+  // un panneau tombé sur la chaussée (précision des photos : quelques mètres) est ramené au bord ; au-delà il n'est pas posé
+  function auBord(p,dx,dz){for(const g of[0,.0008,.0016,.0024,.0032,.004])for(const s of g?[1,-1]:[1]){const x=p.x-dz*g*s,z=p.z+dx*g*s;if(!chaussee(x,z,-.2)&&!(toitEn(x,z)>0))return{x,z}}
+    // relevé à la main : deux feux sont sous un balcon, que l'emprise du bâtiment avale ; on sort juste de l'emprise, au ras du trottoir
+    if(p.rue)for(let g=.0004;g<.0025;g+=.0002)for(const s of[1,-1]){const x=p.x-dz*g*s,z=p.z+dx*g*s;if(!(toitEn(x,z)>0))return{x,z}}return null}
+  // un panneau et un feu relevés sur le même poteau gardent la même place ; le panneau passe alors devant le mât
+  const POTEAU=new Map(),cleP=q=>q.lat+','+q.lon,NB=new Map();for(const q of releve?releve.panneaux:[])NB.set(cleP(q),(NB.get(cleP(q))||0)+1);
+  for(const q of releve?releve.panneaux:[]){const a=q.face*Math.PI/180,nx=Math.sin(a),nz=-Math.cos(a),dx=-nx,dz=-nz,m=rueDe(q,dx,dz),p=POTEAU.get(cleP(q))||auBord(q,dx,dz);if(!p)continue;POTEAU.set(cleP(q),p);
+    const o={...p,a:Math.atan2(nx,nz),dx,dz,w:m?m.w:.006};
+    if(q.t==='feu'){const F={...o,lu:q.rue,sx:m?m.sx:p.x-dz*-.004,sz:m?m.sz:p.z+dx*-.004,recul:m?m.recul:.004,dx:m?m.dx:dx,dz:m?m.dz:dz,m};FEUX.push(F);POINTS.push(F)}
+    else{if(!par[0][q.t])continue;if(NB.get(cleP(q))>1&&q.rue)o.av=.00017;dalle(p.x,p.z)[q.t].push(o);COMPTE[q.t]++;const lim={v30:30,v50:50,v70:70,v90:90,zone30:30}[q.t];if(lim&&m)(m.r.lim||(m.r.lim=[]))[m.b]=lim;
+      if(q.t==='stop'&&m&&!(cache&&cache(p.x,p.z)))(m.r.stop||(m.r.stop=[]))[m.b]=m.recul}}
+  // les feux d'un même carrefour (moins de 40 m) partagent leur cycle : un axe est vert pendant que l'autre est rouge
+  const reste=new Set(FEUX);for(const F of FEUX){if(!reste.has(F))continue;const q=[F];reste.delete(F);for(let i=0;i<q.length;i++)for(const G of reste)if(Math.hypot(G.x-q[i].x,G.z-q[i].z)<.028){q.push(G);reste.delete(G)}
+    const off=hash(F.x,F.z)*CYCLE;for(const G of q){G.off=off;G.ph=Math.abs(G.dx*F.dx+G.dz*F.dz)>.7?0:1;dalle(G.x,G.z).feux.push(G);if(G.m){if(!G.lu)dalle(G.x,G.z).lignes.push(G);/* rue relevée à la main : seules les lignes vues sur la photo aérienne */(G.m.r.feu||(G.m.r.feu=[]))[G.m.b]=G}}COMPTE.carrefours++;COMPTE.feux+=q.length}
+  // les passages piétons lus sur la photo aérienne : des bandes de 50 cm tous les mètres, en travers de la chaussée
+  for(const[x,z,a,hw,lg]of releve&&releve.passages||[]){if(cache&&cache(x,z))continue;const nx=Math.cos(a),nz=-Math.sin(a),n=Math.max(2,Math.round(hw*2-.4));COMPTE.passages=(COMPTE.passages||0)+1;
+    for(let i=0;i<n;i++){const u=(i-(n-1)/2)/1000;const bx=x+nx*u,bz=z+nz*u;dalle(bx,bz).bandes.push({x:bx,z:bz,a,lg:lg/1000})}}
+  // les lignes blanches visibles sur la photo aérienne (donnees/lignes.json) : des traits de 12 cm
+  for(const[x1,z1,x2,z2]of releve&&releve.lignes||[]){const x=(x1+x2)/2,z=(z1+z2)/2;if(cache&&cache(x,z))continue;dalle(x,z).bandes.push({x,z,a:Math.atan2(x2-x1,z2-z1),lg:Math.hypot(x2-x1,z2-z1),la:.00014});COMPTE.lignes=(COMPTE.lignes||0)+1}
   // ---------- les plots : dans les vides de la ligne blanche, là où elle est peinte (mêmes règles que la chaussée dans ville.js)
-  function plots(k){const L=[];for(const r of RU[k]){if(r.pos!==0||r.t>3)continue;const hw=r.w*500,sg=(r.t<=3&&r.im<=4?1:0)*((r.f&3)===0&&r.t===0?1:0)+(r.t>=1?2:0),axe=sg%2===1&&hw>2.4,large=sg>1&&hw>4.5;if(!axe&&!large)continue;
+  function plots(k){return[]; /* pas de plots : aucun relevé ne les montre (25 décembre 2026) */const L=[];for(const r of RU[k]){if(r.pos!==0||r.t>3)continue;const hw=r.w*500,sg=(r.t<=3&&r.im<=4?1:0)*((r.f&3)===0&&r.t===0?1:0)+(r.t>=1?2:0),axe=sg%2===1&&hw>2.4,large=sg>1&&hw>4.5;if(!axe&&!large)continue;
       const pas=large?13:8,dec=large?4.5:2.2,t0=r.f>>3&1,t1=r.f>>4&1;let i=1;for(let s=dec;s<r.L*1000;s+=pas){const u=s/1000,loin=Math.min(t0?s:99,t1?r.L*1000-s:99);if(loin<9)continue;while(i<r.S.length-1&&r.S[i]<u)i++;const f=(u-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f;if(cache&&cache(x,z))continue;
         // la hauteur de la chaussée dessinée : droite entre deux points tous les 4 m, ou le sol là où il la dépasse
         const l=r.S[i]-r.S[i-1],n=Math.max(1,Math.ceil(l/.004)),j=Math.min(n-1,Math.floor(f*n)),g=f*n-j,H=q=>sol(r.X[i-1]+(r.X[i]-r.X[i-1])*q/n,r.Z[i-1]+(r.Z[i]-r.Z[i-1])*q/n);
@@ -48,6 +52,12 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
   const rond=(g,r,f)=>{g.beginPath();g.arc(64,64,r,0,7);g.fillStyle=f;g.fill()};
   const octo=r=>Array.from({length:8},(_,i)=>{const a=(i+.5)*Math.PI/4;return[64+Math.cos(a)*r,64+Math.sin(a)*r]});
   const FACES={stop:g=>{poly(g,octo(63),'#fff');poly(g,octo(58),'#c4161c');g.fillStyle='#fff';g.font='bold 38px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',64,66)},
+    ...Object.fromEntries([30,50,70,90].map(v=>['v'+v,g=>{rond(g,60,'#c4161c');rond(g,45,'#fff');g.fillStyle='#111';g.font='700 52px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(v,64,68)}])),
+    zone30:g=>{g.fillStyle='#fff';g.fillRect(14,4,100,120);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(16,6,96,116);g.fillStyle='#111';g.font='700 22px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('ZONE',64,26);for(const[r,f]of[[36,'#c4161c'],[27,'#fff']]){g.beginPath();g.arc(64,78,r,0,7);g.fillStyle=f;g.fill()};g.fillStyle='#111';g.font='700 30px Arial';g.fillText('30',64,80)},
+    nonstat:g=>{rond(g,60,'#c4161c');rond(g,46,'#1b4f9c');g.strokeStyle='#c4161c';g.lineWidth=13;g.beginPath();g.moveTo(28,28);g.lineTo(100,100);g.stroke()},
+    nonarret:g=>{rond(g,60,'#c4161c');rond(g,46,'#1b4f9c');g.strokeStyle='#c4161c';g.lineWidth=13;g.beginPath();g.moveTo(28,28);g.lineTo(100,100);g.moveTo(100,28);g.lineTo(28,100);g.stroke()},
+    parking:g=>{g.fillStyle='#1b4f9c';g.fillRect(8,8,112,112);g.fillStyle='#fff';g.font='700 90px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('P',64,70)},
+    giratoire:g=>{poly(g,[[64,6],[124,112],[4,112]],'#c4161c');poly(g,[[64,28],[105,100],[23,100]],'#fff');g.strokeStyle='#111';g.lineWidth=5;for(let i=0;i<3;i++){const a=i*2.094;g.beginPath();g.arc(64,77,15,a,a+1.5);g.stroke();const e=a+1.5,x=64+15*Math.cos(e),y=77+15*Math.sin(e),t=e+1.57;poly(g,[[x+8*Math.cos(t),y+8*Math.sin(t)],[x+6*Math.cos(e),y+6*Math.sin(e)],[x-6*Math.cos(e),y-6*Math.sin(e)]],'#111')}},
     cedez:g=>{poly(g,[[1,10],[127,10],[64,122]],'#c4161c');poly(g,[[24,24],[104,24],[64,95]],'#fff')},
     interdit:g=>{rond(g,63,'#fff');rond(g,59,'#c4161c');g.fillStyle='#fff';g.fillRect(22,53,84,22)},
     pieton:g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#1456a8';g.fillRect(5,5,118,118);poly(g,[[64,14],[116,108],[12,108]],'#fff');g.strokeStyle='#111';g.lineWidth=7;g.lineCap='round';g.beginPath();g.arc(68,48,4,0,7);g.moveTo(66,58);g.lineTo(60,78);g.moveTo(60,78);g.lineTo(50,100);g.moveTo(60,78);g.lineTo(74,90);g.lineTo(76,101);g.moveTo(65,62);g.lineTo(51,73);g.moveTo(65,63);g.lineTo(80,73);g.stroke();g.fillStyle='#111';for(const x of[28,48,68,88])g.fillRect(x,104,11,4)}};
@@ -61,16 +71,18 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
   mPlot.polygonOffset=true;mPlot.polygonOffsetFactor=-10;mPlot.polygonOffsetUnits=-16; // la chaussée est tirée vers l'œil : les plots doivent l'être davantage
   // la nuit, leur éclat renvoie la lumière des phares : un point qui reste visible de loin, jusqu'à 160 m
   const mEclat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uNuit:U.uNuit},vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform float uNuit;varying float vA;void main(){vec4 c=modelViewMatrix*vec4(position,1.);float d=-c.z;gl_Position=projectionMatrix*vec4(c.xyz*.55,1.);vA=uNuit*(1.-smoothstep(.07,.16,d));gl_PointSize=clamp(.2/max(d,.001),5.,9.);\n#include <logdepthbuf_vertex>\n}',fragmentShader:'#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying float vA;void main(){\n#include <logdepthbuf_fragment>\nfloat r=length(gl_PointCoord-.5)*2.;if(r>1.||vA<.01)discard;gl_FragColor=vec4(vec3(1.,.66,.14)*min(1.,1.6-1.4*r)*vA,1.);}'});
-  const trait=new T.PlaneGeometry(1,.0005).rotateX(-Math.PI/2);
+  const trait=new T.PlaneGeometry(1,.0005).rotateX(-Math.PI/2),bande=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   const M4=new T.Matrix4(),Q=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(1,1,1),kc=new T.Color(),vivants=new Set();
   function inst(G,geo,m,L,faire){if(!L.length)return null;const o=new T.InstancedMesh(geo,m,L.length);L.forEach((p,i)=>{faire(p,i);o.setMatrixAt(i,M4)});o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();G.add(o);return o}
+  const devant=p=>M4.compose(v3.set(p.x+Math.sin(p.a)*(p.av||0),sol(p.x,p.z),p.z+Math.cos(p.a)*(p.av||0)),Q.setFromAxisAngle(AY,p.a),s3);
   const debout=p=>M4.compose(v3.set(p.x,sol(p.x,p.z),p.z),Q.setFromAxisAngle(AY,p.a),s3);
   const COUL={rouge:[1,.04,.02],orange:[1,.45,0],vert:[0,.9,.35]},ETEINT=[[.09,.012,.01],[.09,.05,0],[0,.07,.03]];
-  function creer(k){const D=par[k],PL=plots(k),n=D.feux.length+D.stop.length+D.cedez.length+D.interdit.length+D.pieton.length+PL.length;if(!n)return null;const G=new T.Group();G.name='signalisation';
-    for(const c of['stop','cedez','interdit','pieton']){inst(G,face,M[c],D[c],debout);inst(G,dos,gris,D[c],debout)}
-    inst(G,poteau,gris,[].concat(D.stop,D.cedez,D.interdit,D.pieton),debout);
+  function creer(k){const D=par[k],PL=plots(k),n=D.feux.length+PANNEAUX.reduce((t,c)=>t+D[c].length,0)+D.bandes.length+PL.length;if(!n)return null;const G=new T.Group();G.name='signalisation';
+    for(const c of PANNEAUX){inst(G,face,M[c],D[c],devant);inst(G,dos,gris,D[c],devant)}
+    inst(G,poteau,gris,[].concat(...PANNEAUX.map(c=>D[c])),debout);
     inst(G,mat,gris,D.feux,debout);inst(G,boitier,noir,D.feux,debout);
     if(D.feux.length){const o=inst(G,feu,mFeu,D.feux.flatMap(F=>[0,1,2].map(i=>({F,i}))),({F,i})=>{M4.compose(v3.set(F.x,sol(F.x,F.z)+.0033+[.00029,0,-.00029][i],F.z),Q.setFromAxisAngle(AY,F.a),s3)});for(let i=0;i<D.feux.length*3;i++)o.setColorAt(i,kc.setRGB(...ETEINT[i%3]));G.userData.feux={o,L:D.feux,vu:''}}
+    inst(G,bande,blanc,D.bandes,b=>M4.compose(v3.set(b.x,sol(b.x,b.z)+.0002,b.z),Q.setFromAxisAngle(AY,b.a),new T.Vector3(b.la||.0005,1,b.lg)));
     // la ligne d'arrêt, sur la moitié de la chaussée de ceux qui arrivent
     inst(G,trait,blanc,D.lignes,F=>{const a=Math.atan2(F.dx,F.dz),deux=Math.min(F.w,.012)/2,cx=F.sx-F.dz*deux/2,cz=F.sz+F.dx*deux/2;M4.compose(v3.set(cx,sol(cx,cz)+.00019,cz),Q.setFromAxisAngle(AY,a),new T.Vector3(deux*.9,1,1))});
     inst(G,plot,mPlot,PL,p=>M4.compose(v3.set(p[0],p[3]+.000022,p[1]),Q.setFromAxisAngle(AY,p[2]),s3));
@@ -79,7 +91,7 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
   function oter(G){vivants.delete(G);G.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isPoints)o.geometry.dispose()})}
   function maj(){const t=U.uT.value;for(const G of vivants){const f=G.userData.feux;if(!f)continue;const E=f.L.map(F=>etatFeu(F,t)),cle=E.join();if(cle===f.vu)continue;f.vu=cle;E.forEach((e,j)=>{const allume=e==='rouge'?0:e==='orange'?1:2;for(let i=0;i<3;i++)f.o.setColorAt(j*3+i,kc.setRGB(...(i===allume?COUL[e]:ETEINT[i])))});f.o.instanceColor.needsUpdate=true}}
   // les mâts arrêtent les véhicules et le marcheur
-  const mats=k=>{const D=par[k];return[].concat(D.feux,D.stop,D.cedez,D.interdit,D.pieton)};
+  const mats=k=>{const D=par[k];return[].concat(D.feux,...PANNEAUX.map(c=>D[c]))};
   function bute(x,z){for(const p of mats(clamp(Math.floor((z-Z0)/LZ),0,DZ-1)*DX+clamp(Math.floor((x-X0)/LX),0,DX-1)))if(Math.hypot(p.x-x,p.z-z)<.00028)return true;return false}
   return{creer,oter,maj,mats,bute,plots,compte:COMPTE,feux:FEUX,par};
 }

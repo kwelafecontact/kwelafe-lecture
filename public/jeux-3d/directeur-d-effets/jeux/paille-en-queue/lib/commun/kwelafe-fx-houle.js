@@ -168,17 +168,17 @@
     'float kwOnde(float k, float d, float houle){ return mix(k, k / sqrt(tanh(max(k*max(d, .25), 1e-4))), houle); }'
   ].join('\n');
   var VS_MER = [
-    '#define NB __NB__', 'attribute float maille;', COMMUN, 'uniform vec2 uCentre; uniform float uNiveau; varying vec3 vMonde; varying vec2 vRepos; varying float vFact; varying float vRet;', '#include <fog_pars_vertex>',
+    '#define NB __NB__', 'attribute float maille;', COMMUN, 'uniform vec2 uCentre; uniform float uNiveau, uEch; uniform vec2 uDec; varying vec3 vMonde; varying vec2 vRepos; varying float vFact; varying float vRet;', '#include <fog_pars_vertex>',
     'void main(){ vec2 p0 = position.xz + uCentre; vec4 f = kwFond(p0); float fa = kwFacteur(f); float ret = kwRetard(p0); vec3 dep = vec3(0.);',
     '  for (int i = 0; i < NB; i++) { vec4 A = uOndeA[i]; vec4 B = uOndeB[i]; float ho = 1. - B.z; float kl = kwOnde(A.z, f.x, ho);',
     '    float filtre = clamp(6.2832/(kl*maille*2.6) - .55, 0., 1.);                                    /* pas d\'onde plus courte que la maille */',
     '    float a = A.w*filtre*fa; float ph = A.z*dot(A.xy, p0) + ret*(B.x/uWp)*ho - B.x*uTemps + B.y; dep.y += a*cos(ph); dep.xz -= uRaideur*a*A.xy*sin(ph); }',
     '  vec3 P = vec3(p0.x + dep.x, dep.y + uNiveau, p0.y + dep.z); vMonde = P; vRepos = p0; vFact = fa; vRet = ret;',
-    '  vec4 mvPosition = viewMatrix * vec4(P, 1.); gl_Position = projectionMatrix * mvPosition;', '  #include <fog_vertex>', '}'
+    '  vec4 mvPosition = viewMatrix * vec4((P + vec3(uDec.x, 0., uDec.y))*uEch, 1.); gl_Position = projectionMatrix * mvPosition;', '  #include <fog_vertex>', '}'
   ].join('\n');
   var FS_MER = [
     '#define NB __NB__', '#define ND __ND__', '#define QUAL __QUAL__', COMMUN, BRUIT,
-    'uniform vec3 uSoleilDir, uSoleilCol, uCielHaut, uCielBas, uEauLarge, uEauClaire; uniform float uVent, uJour, uSeuil, uEcume, uGain, uSigV, uSeuilM, uCouvM, uMssFin; uniform vec2 uVentDir;',
+    'uniform float uEch; uniform vec2 uDec;', 'uniform vec3 uSoleilDir, uSoleilCol, uCielHaut, uCielBas, uEauLarge, uEauClaire; uniform float uVent, uJour, uSeuil, uEcume, uGain, uSigV, uSeuilM, uCouvM, uMssFin; uniform vec2 uVentDir;',
     'uniform vec4 uDetA[ND]; uniform vec4 uDetB[ND];',
     'varying vec3 vMonde; varying vec2 vRepos; varying float vFact; varying float vRet;', '#include <fog_pars_fragment>',
     'vec3 kwCiel(vec3 r){ float h = max(r.y, 0.); vec3 c = mix(uCielBas, uCielHaut, pow(h, .42)); float s = max(dot(r, uSoleilDir), 0.); return c + uSoleilCol * (pow(s, 12.)*.06 + pow(s, 90.)*.25); }',
@@ -189,7 +189,8 @@
     '  vec3 corail = mix(vec3(.44, .35, .2), vec3(.3, .31, .17), kwB(p*.4)) * (.72 + .5*kwB(p*1.7)); vec3 c = mix(sable, corail, pates);',
     '  vec3 basalte = vec3(.05, .05, .055) * (.6 + .9*kwF(p*.35)); return mix(c, basalte, smoothstep(.55, .9, nature)); }',
     'void main(){',
-    '  float dist = length(cameraPosition - vMonde); vec2 gx = dFdx(vRepos), gy = dFdy(vRepos); float pix = sqrt(length(gx)*length(gy)); vec4 fond = kwFond(vRepos);        /* le fond relu au pixel : le récif garde ses détails */',
+    '  vec3 oeil = cameraPosition / uEch - vec3(uDec.x, 0., uDec.y);',
+    '  float dist = length(oeil - vMonde); vec2 gx = dFdx(vRepos), gy = dFdy(vRepos); float pix = sqrt(length(gx)*length(gy)); vec4 fond = kwFond(vRepos);        /* le fond relu au pixel : le récif garde ses détails */',
     '  float d = fond.x;',
     '  /* la pente et le pli de la surface, recalculés ici avec tous les trains que le pixel peut porter */',
     '  float sx = 0., sz = 0., jxx = 1., jzz = 1., jxz = 0., haut = 0., hautV = 0.;',
@@ -211,7 +212,7 @@
     '  sx += rid.x * (.03 + .16*uVent) * pres; sz += rid.y * (.03 + .16*uVent) * pres;',
     '  #endif',
     '  vec3 n = normalize(vec3(sz*jxz - jzz*sx, max(jzz*jxx - jxz*jxz, .05), jxz*sx - sz*jxx));',
-    '  vec3 v = normalize(cameraPosition - vMonde); float nv = max(dot(n, v), 0.);',
+    '  vec3 v = normalize(oeil - vMonde); float nv = max(dot(n, v), 0.);',
     '  /* une mer rugueuse ne fait pas miroir à l\'horizon : ce que le pixel ne montre plus adoucit le reflet et le relève vers le ciel */',
     '  float sig = sqrt(nonvu*abrite*abrite + .006*smoothstep(150., 2500., dist));',
     '  float sf_ = min(sig, .14); float fres = .02 + .98*pow(1. - nv, 5.*exp(-2.69*sf_)) / (1. + 22.7*pow(sf_, 1.5));',
@@ -296,7 +297,7 @@
     for (i = 0; i < NR - 1; i++) for (j = 0; j < NT; j++) { var p = 1 + i * NT + j, q = 1 + i * NT + (j + 1) % NT, p2 = p + NT, q2 = q + NT; idx.push(p, q, p2, q, q2, p2); }
     var geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setAttribute('maille', new T3.BufferAttribute(mail, 1)); geo.setIndex(idx); libere.push(geo);
     var U = T3.UniformsUtils.merge([T3.UniformsLib.fog, {}]), oa = new Float32Array(NB * 4), ob = new Float32Array(NB * 4);
-    U.uOndeA = { value: oa }; U.uOndeB = { value: ob }; U.uTemps = { value: 0 }; U.uRaideur = { value: 0.9 }; U.uHs = { value: 1 }; U.uKp = { value: 0.05 }; U.uCentre = { value: new T3.Vector2() }; U.uNiveau = { value: +o.niveau || 0 };
+    U.uOndeA = { value: oa }; U.uOndeB = { value: ob }; U.uTemps = { value: 0 }; U.uRaideur = { value: 0.9 }; U.uHs = { value: 1 }; U.uKp = { value: 0.05 }; U.uCentre = { value: new T3.Vector2() }; U.uNiveau = { value: +o.niveau || 0 }; U.uEch = { value: +o.echelle || 1 }; U.uDec = { value: new T3.Vector2(o.decalage ? +o.decalage[0] : 0, o.decalage ? +o.decalage[1] : 0) };
     U.tFond = { value: null }; U.tRetard = { value: null }; U.uWp = { value: 1 }; U.uFondBoite = { value: new T3.Vector4(0, 0, 1, 1) }; U.uFondActif = { value: 0 };
     U.uSoleilDir = { value: new T3.Vector3(0.3, 0.8, 0.4).normalize() }; U.uSoleilCol = { value: new T3.Vector3(1.4, 1.3, 1.15) }; U.uCielHaut = { value: new T3.Vector3(0.2, 0.42, 0.8) }; U.uCielBas = { value: new T3.Vector3(0.62, 0.76, 0.92) };
     U.uEauLarge = { value: new T3.Vector3(0.012, 0.07, 0.16) }; U.uEauClaire = { value: new T3.Vector3(0.05, 0.42, 0.44) }; U.uVent = { value: 0.2 }; U.uJour = { value: 1 }; U.uSeuil = { value: 0.8 }; var da = new Float32Array(ND * 4), db = new Float32Array(ND * 4);
