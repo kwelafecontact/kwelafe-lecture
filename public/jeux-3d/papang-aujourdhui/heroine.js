@@ -4,7 +4,11 @@
 import { donnees } from './lib/octets.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-export function creerHeroine({T,HM,sol,vu,libre,info}){
+// Cinq personnages jouables (25 déc. 2026) : même squelette, mêmes mouvements, un modèle chacun.
+export const PERSOS=[{id:'heroine',nom:'L’héroïne',fichier:'modele'},{id:'porteur',nom:'Le porteur de Mafate',fichier:'porteur'},{id:'marchande',nom:'La marchande',fichier:'marchande'},
+  {id:'gramoun',nom:'Le gramoun',fichier:'gramoun'},{id:'jeune',nom:'La jeune d’aujourd’hui',fichier:'jeune'}];
+const CHARGE=/^(vacoa|tresse|panier|bois|letchi\d|feuille)(\.\d+)?$/; // bertel, panier, bâton : posés avant de s'asseoir
+export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
   const H={ok:false,posture:'debout',passe:null,haut:1};
   const porte=new T.Group();porte.scale.setScalar(.001);porte.position.y=-.000064; // humain.js soulève son groupe de la semelle de l'ancienne silhouette
   let mix=null,A={},cour=null,pente=0;
@@ -52,11 +56,11 @@ export function creerHeroine({T,HM,sol,vu,libre,info}){
     viser(a,b,C2.clone().sub(A));viser(b,c,A.clone().addScaledVector(u,d).sub(C2))}
   const remettre=()=>{for(const[b,p,q]of base){b.position.copy(p);b.quaternion.copy(q);b.scale.setScalar(1)}for(const[b,q]of doigts)b.quaternion.copy(q)};
   H.voiture=false;
-  H.descendue=()=>{if(!H.voiture)return;H.voiture=false;assise.removeFromParent();porte.scale.setScalar(.001);porte.position.set(0,-.000052,0);porte.rotation.set(0,0,0);HM.mesh.add(porte);
+  H.descendue=()=>{if(!H.voiture)return;H.voiture=false;charge(true);assise.removeFromParent();porte.scale.setScalar(.001);porte.position.set(0,-.000052,0);porte.rotation.set(0,0,0);HM.mesh.add(porte);
     for(const[b,p,q]of base){b.position.copy(p);b.quaternion.copy(q);b.scale.setScalar(1)}mix.stopAllAction();cour=null;pente=0;H.posture='debout';H.passe=null;jouer('Repos',0)};
   HM.miroir=(Tp,e,p,kx,kz)=>{if(!H.ok)return false;if(p.etat==='debout'||p.etat==='va'||p.etat==='fuit')return true; // à pied, elle a ses propres mouvements
     M4.fromArray(e);const J=Tp.map(t=>new T.Vector3(t[0],t[1],t[2]).applyMatrix4(M4)),h=J[0].clone();J.forEach(v=>v.sub(h));
-    if(!H.voiture){H.voiture=true;mix.stopAllAction();cour=null;HM.mesh.parent.add(assise)}
+    if(!H.voiture){H.voiture=true;charge(false);mix.stopAllAction();cour=null;HM.mesh.parent.add(assise)}
     porte.removeFromParent();porte.position.set(0,0,0);porte.rotation.set(0,0,0);porte.scale.setScalar(1);remettre();porte.updateMatrixWorld(true);
     // le bassin, puis le buste en trois vertèbres
     const de=repere(ou('thigh_l').sub(ou('thigh_r')),ou('neck_01').sub(ou('pelvis'))),a=repere(v1.copy(J[10]).sub(J[13]),v2.copy(J[1]).sub(J[0]));tourner('pelvis',a.multiply(de.invert()));
@@ -70,16 +74,24 @@ export function creerHeroine({T,HM,sol,vu,libre,info}){
     porte.scale.setScalar(1);assise.add(porte);assise.position.set(kx(h.x),h.y*.001,kz(h.z));assise.visible=p.visible!==false;return true};
   const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
   // le modèle voyage dans un PNG sans perte, comme les autres fichiers binaires du jeu (l'artefact ne sert pas les .glb)
-  const lire=async()=>(await donnees('heroine/modele.png')).slice().buffer;
-  H.charge=lire().then(b=>L.parseAsync(b,'heroine/')).then(g=>{const sc=g.scene;
+  const lire=async f=>(await donnees('heroine/'+f+'.png')).slice().buffer;
+  const charge=v=>porte.traverse(o=>{if(o.isMesh&&CHARGE.test(o.material.name))o.visible=v});
+  let demande=0,anciens=false;
+  function installer(g){const sc=g.scene;
+    if(mix){mix.stopAllAction();for(const c of[...porte.children]){porte.remove(c);c.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const k of['map','normalMap'])o.material[k]&&o.material[k].dispose();o.material.dispose()}})}
+      A={};cour=null;for(const n in os)delete os[n];base.length=0;doigts.length=0;H.passe=null;H.posture='debout';pente=0}
     sc.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=true;const m=o.material;
       if(m.transparent&&!/high-poly/.test(m.name)){m.transparent=false;m.alphaTest=.35;m.depthWrite=true;m.side=T.DoubleSide}});
     mix=new T.AnimationMixer(sc);for(const c of g.animations){const n=c.name.replace(/\.\d+$/,''),a=mix.clipAction(c);if(n in UNE){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}A[n]=a}
-    for(const o of HM.mesh.children)if(!(o.isMesh&&o.geometry.type==='CircleGeometry'))o.visible=false; // l'ancienne silhouette s'efface, l'ombre ronde reste
+    if(!anciens){anciens=true;for(const o of HM.mesh.children)if(!(o.isMesh&&o.geometry.type==='CircleGeometry'))o.visible=false} // l'ancienne silhouette s'efface, l'ombre ronde reste
     porte.add(sc);
     // la pose de départ (debout) et des doigts refermés, pour tenir le volant
     sc.traverse(o=>{if(o.isBone)os[o.name]=o});const prise=A.Course;prise.play();mix.setTime(0);for(const n in os)if(/^(index|middle|ring|pinky|thumb)/.test(n))doigts.push([os[n],os[n].quaternion.clone()]);
     mix.stopAllAction();const r=A.Repos;r.play();mix.setTime(0);for(const n in os)base.push([os[n],os[n].position.clone(),os[n].quaternion.clone()]);mix.stopAllAction();mix.setTime(0);
-    HM.mesh.add(porte);H.ok=true;HM.heroine=true;H.actions=A;H.porte=porte;jouer('Repos',0)}).catch(e=>console.warn('héroïne',e));
+    if(porte.parent!==HM.mesh&&!H.voiture)HM.mesh.add(porte);H.ok=true;HM.heroine=true;H.actions=A;H.porte=porte;jouer('Repos',0)}
+  // on ne change pas de personnage au volant : le choix attend d'être redescendu
+  H.changer=id=>{const P=PERSOS.find(p=>p.id===id)||PERSOS[0];const moi=++demande;H.perso=P;
+    return lire(P.fichier).then(b=>L.parseAsync(b,'heroine/')).then(async g=>{while(H.voiture)await new Promise(r=>setTimeout(r,300));if(moi===demande)installer(g)}).catch(e=>console.warn('personnage '+P.id,e))};
+  H.charge=H.changer(choix);
   return H;
 }
