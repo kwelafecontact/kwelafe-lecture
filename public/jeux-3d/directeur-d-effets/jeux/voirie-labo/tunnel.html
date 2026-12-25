@@ -41,7 +41,9 @@ async function demarrer() {
   R = new THREE.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: pause, logarithmicDepthBuffer: true }); R.setPixelRatio(Math.min(devicePixelRatio, qualite > 1 ? 2 : 1.5)); R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(50, 1, .15, 16000); soleil = new THREE.DirectionalLight(0xffffff, 3); soleil.castShadow = true; soleil.shadow.mapSize.setScalar(qualite > 0 ? 2048 : 1024); soleil.shadow.normalBias = .12; soleil.shadow.bias = -.0004; scene.add(soleil, soleil.target); hemi = new THREE.HemisphereLight(0xe6e2d8, 0x6b6152, .5); scene.add(hemi);
   ciel = new Sky(); ciel.scale.setScalar(12000); scene.add(ciel); scCiel = new THREE.Scene(); pmrem = new THREE.PMREMGenerator(R); scene.fog = new THREE.Fog(0xc8d8e4, 900, 9000);
-  Z = K.lireTunnel(zone); V = K.creerTunnel({ THREE, scene, zone: Z, modele: gl.scene, images: { ortho, loin }, nuage, qualite });
+  /* bibliothèque de matières péi ; ?matieres=0 la coupe pour comparer */
+  const BIB = Q.get('matieres') === '0' ? null : await Promise.all([tex('textures/couleur.jpg'), tex('textures/relief.jpg'), json('textures/matieres.json')]).then(([c, r, info]) => ({ couleur: c.image, relief: r.image, info }), () => null);
+  Z = K.lireTunnel(zone); V = K.creerTunnel({ THREE, scene, zone: Z, modele: gl.scene, images: { ortho, loin, matieres: BIB }, nuage, qualite });
   if (!V) { $('att').textContent = 'Le rendu de la voirie est coupé (?voirie=0).'; return; }
   mesG = new THREE.Group(); scene.add(mesG); gouttes = pluie(); scene.add(gouttes);
   M = window.KwFX_METEO.creer({ graine: 974 }); perf = window.KwFX_PERF.installer({ renderer: R, nom: 'voirie-tunnel', min: .6, pixelRatioMax: 2, cibleMs: 16.7 });
