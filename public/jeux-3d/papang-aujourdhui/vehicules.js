@@ -17,7 +17,7 @@ const TARD=(K,i)=>!!(K.VEHICULES[i].rail||K.VEHICULES[i].bateau);
 export function chargerLontan(base){const K=window.KwFX_VEHICULES,q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([fetch(base+'voie.json').then(r=>r.json()),new Promise((ok,non)=>new Modele().load(base+'vehicules/halte.glb',ok,0,non)),K.charger({...q,ids:K.ORDRE.filter(i=>TARD(K,i))})])}
 const GROS=new Set(['kar','porteur','benne','semi','cachalot','fpt','ccf']),FAMILLE={coupe:'v8',supercar:'v10',limousine:'v8',raid:'diesel',autorail:'diesel',kano:'horsbord'};
 
-export function creerParc({releve=null,ren,sc,cam,ville,ile,sol,petit,tablette,charges,HM,E,ent,touches,dansBat,info,sonOui,taille,meteo:leTemps=null}){
+export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,petit,tablette,charges,HM,E,ent,touches,dansBat,info,sonOui,taille,meteo:leTemps=null}){
   const K=window.KwFX_VEHICULES,Cd=window.KwFX_CONDUITE,Oc=window.KwFX_OCCUPANTS,V=K.VEHICULES,N=ville.interne,{X0,Z0,LX,LZ,DX,DZ,BO,CI}=N;
   const bx=X0+DX*LX/2,bz=Z0+DZ*LZ/2,kx=x=>bx+x*.001,kz=z=>bz+z*.001,mx=X=>(X-bx)*1000,mz=Z=>(Z-bz)*1000;
   const opt={THREE:T,scene:sc,echelle:.001,base:[bx,0,bz]},P=K.creer({...opt,modeles:charges[0],qualite:petit?0:1}),O=Oc.creer({...opt,gens:charges[1],vehicules:P,max:petit?48:96,sol:(x,z,p)=>surface(x,z,p&&p.y||null).y,gene:ecarter,devie:devier});
@@ -55,6 +55,7 @@ export function creerParc({releve=null,ren,sc,cam,ville,ile,sol,petit,tablette,c
       for(const G2 of[murs(k),troncs(k)])for(const m of G2.get(c)||[])L.push(m);
       if(N.SIG)for(const p of N.SIG.mats(k)){const x=mx(p.x),z=mz(p.z);if(x>x0-1&&x<x1+1&&z>z0-1&&z<z1+1)L.push({x,z,r:.07,haut:sol(p.x,p.z)*1000+3})}
       const d=N.DAL[k];if(d&&d.lam&&d.lam.userData.pieds)for(const p of d.lam.userData.pieds){const x=mx(p[0]),z=mz(p[2]);if(x>x0-1&&x<x1+1&&z>z0-1&&z<z1+1)L.push({x,z,r:.10,haut:p[1]*1000+7})}else if(!d||!d.lam)L.incomplet=true}
+    if(sports){const[R,P]=sports.fixes(kx(x0),kz(z0),kx(x1),kz(z1));for(const q of R)L.push({x:mx(q[0]),z:mz(q[1]),r:q[2],haut:q[3]});for(const q of P){const a=mx(q[0]),b=mz(q[1]),c=mx(q[2]),d=mz(q[3]);if(Math.hypot(a-c,b-d)>.12)L.push(pan(a,b,c,d,q[4],q[5]))}}
     for(const m of FRONT){const u=Math.abs(Math.sin(m.cap))*m.L+m.l+.5,v=Math.abs(Math.cos(m.cap))*m.L+m.l+.5;if(m.x+u>x0&&m.x-u<x1&&m.z+v>z0&&m.z-v<z1)L.push(m)}
     if(ST.size>500)ST.delete(ST.keys().next().value);if(!L.incomplet)ST.set(c,L);return L}
   function fixes(x,z,r,L){const vu=new Set();for(let i=Math.floor((x-r)/CEL);i<=Math.floor((x+r)/CEL);i++)for(let j=Math.floor((z-r)/CEL);j<=Math.floor((z+r)/CEL);j++)for(const b of statiques(i,j)){if(vu.has(b))continue;vu.add(b);if(b.r!=null){if(Math.hypot(b.x-x,b.z-z)<r+b.r)L.push(b)}else{const s=Math.sin(b.cap),c=Math.cos(b.cap),dx=x-b.x,dz=z-b.z,w=clamp(dx*s+dz*c,-b.L,b.L);if(Math.hypot(dx-s*w,dz-c*w)<r+b.l)L.push(b)}}for(const b of RONDS)if(Math.hypot(b.x-x,b.z-z)<r+b.r)L.push(b);return L}
