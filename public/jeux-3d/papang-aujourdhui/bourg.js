@@ -1,5 +1,6 @@
 // Les bourgs hors de Saint-Denis : relief, photo du sol, bâtiments et rues de l'IGN (outils/papang-aujourdhui/bourg.py), arbres d'après le laser.
 // Façades, fenêtres, forme des toits et espèces des arbres sont imaginées. Un bourg ne se charge que quand on s'en approche.
+import {octets} from './lib/octets.js';
 import * as T from 'three';
 import {creerFlore} from './flore.js';
 // centre et demi-côté en km dans le repère de l'île (bourg.py les écrit aussi dans bourg.json)
@@ -18,7 +19,7 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
   const lam=(o,cle)=>air(new T.MeshLambertMaterial(o),cle);
   const mMur=lam({map:fen,vertexColors:true,side:T.DoubleSide},'bg-mur'),mToit=lam({map:tole,vertexColors:true,side:T.DoubleSide},'bg-toit'),
     mRue=lam({color:0x55585c,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},'bg-rue');
-  const octets=async u=>{const im=await createImageBitmap(await(await fetch(u)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return{p:g.getImageData(0,0,im.width,im.height).data,l:im.width}};
+  
 
   async function construire(b){
     const d=base+'bourgs/'+b.id+'/',[J,R]=await Promise.all([fetch(d+'bourg.json').then(r=>r.json()),octets(d+'relief.png')]);

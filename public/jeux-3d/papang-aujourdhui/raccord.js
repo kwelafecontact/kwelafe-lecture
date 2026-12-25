@@ -42,6 +42,7 @@ export function preparer(l) {
       if (r < Math.abs(d[k])) { const in_ = !Number.isNaN(H[k]); d[k] = in_ ? -r : r; if (!in_) h[k] = a[1] + (b[1] - a[1]) * t; } } }
   const data = new Uint16Array(N * N * 2); for (let k = 0; k < N * N; k++) { data[k * 2] = T.DataUtils.toHalfFloat(d[k]); data[k * 2 + 1] = T.DataUtils.toHalfFloat(h[k]); }
   const tex = new T.DataTexture(data, N, N, T.RGFormat, T.HalfFloatType); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true;
+  tex.onUpdate = () => { tex.source.data = { data: null, width: N, height: N }; }; // copie rendue à la mémoire une fois sur la carte graphique
   l.raccord = { tex, bord, dans, hauteur };
   return l.raccord;
 }
