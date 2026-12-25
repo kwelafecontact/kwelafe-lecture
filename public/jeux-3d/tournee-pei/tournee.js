@@ -53,7 +53,7 @@ for (const g of GUES) { const y0 = TR[Math.round(g.s / LONG * N) % N].y - .55; f
 for (const g of GUES) { const q = TR[Math.round(g.s / LONG * N) % N]; Object.assign(g, { x: q.x, z: q.z, y: q.y, tx: q.tx, tz: q.tz, niveau: q.y + .2 }); }
 const GUE = GUES[0];
 /* ---------------- le carrefour : au bout des jardins, trois directions. Tout droit, la forêt (le tour d'avant) ; à droite, la route des remparts ou la ville. Chaque route rejoint le tour plus loin. ---------------- */
-const LONG0 = LONG, N0 = N, CARREFOUR = REPERE(23), PASR = LONG0 / N0;
+const LONG0 = LONG, N0 = N, CARREFOUR = REPERE(23), CARREFOUR2 = REPERE(36.5), PASR = LONG0 / N0;
 const TRONCS = [{ i0: 0, n: N0, suite: 0, nom: 'La forêt des Hauts', dit: 'Fanjans, tec-tec et brume légère' }];
 const ROUTES = [
   { nom: 'Les remparts', dit: 'Brouillard, vide et cascades, par Hell-Bourg', suite: REPERE(31), pts: [[850, 385, 42], [980, 330, 54], [1120, 380, 68], [1260, 330, 82], [1370, 200, 96], [1340, 50, 108], [1440, -90, 117], [1600, -150, 124], [1700, -290, 126], [1640, -430, 126], [1490, -470, 122], [1360, -400, 113], [1230, -450, 102], [1110, -380, 92], [1010, -270, 80], [930, -215, 70]], zones: [
@@ -64,27 +64,50 @@ const ROUTES = [
     { id: 'faubourg', a: 0, nom: 'La descente vers la ville', sol: 0x66803a, chemin: 0x8a8a88, bord: [.16, .19, .08], brume: .0026, goudron: 1, expo: 1, dit: 'Des Hauts à la côte, on descend vers la ville en quelques kilomètres, et l’air se réchauffe.' },
     { id: 'denis', a: 4.4, nom: 'Saint-Denis, la rue de Paris', sol: 0x758a4c, chemin: 0x8a8a88, bord: [.3, .29, .26], brume: .0020, goudron: 1, plat: 1, expo: 1.06, dit: 'Ancien hôtel de ville, cathédrale, villas créoles : les bâtiments sont modelés d’après les vrais. Leur ordre dans la rue est imaginé.' },
     { id: 'barachois', a: 7.6, nom: 'Le Barachois', sol: 0x7f9148, chemin: 0x8a8a88, bord: [.2, .22, .1], brume: .0019, goudron: 1, plat: 1, regard: 1, expo: 1.06, dit: 'Le front de mer de Saint-Denis : palmiers, vieux canons tournés vers le large et vent du matin.' },
-    { id: 'retour', a: 11.6, nom: 'La montée du retour', sol: 0x6f8a3e, chemin: 0x8a8a88, bord: [.16, .19, .08], brume: .0026, goudron: 1, expo: 1, dit: 'La route remonte et rejoint le carrefour : on peut choisir une autre direction.' }] }];
-{ const J = TR[CARREFOUR], total = [];
+    { id: 'retour', a: 11.6, nom: 'La montée du retour', sol: 0x6f8a3e, chemin: 0x8a8a88, bord: [.16, .19, .08], brume: .0026, goudron: 1, expo: 1, dit: 'La route remonte et rejoint le carrefour : on peut choisir une autre direction.' }] },
+  /* le deuxième carrefour, sur la route du volcan : le Sud (Saint-Pierre, Saint-Leu, Cilaos) ou l'Est (Sainte-Rose, Sainte-Anne). La mer est au nord et à l'est de la carte. */
+  { nom: 'Le Sud et Cilaos', dit: 'Saint-Pierre, Saint-Leu, puis la montée vers Cilaos', de: CARREFOUR2, av: 'volcan', suite: REPERE(39), pts: [[502, -800, 90], [560, -930, 80], [640, -1060, 66], [740, -1180, 54], [800, -1320, 40], [790, -1470, 26], [720, -1610, 14], [600, -1715, 8], [440, -1745, 6.5], [240, -1745, 6], [60, -1740, 5.5], [-60, -1775, 4], [-180, -1800, 3.2], [-300, -1795, 3.4], [-440, -1780, 4.4], [-560, -1760, 10], [-690, -1690, 23], [-740, -1560, 38], [-700, -1430, 53], [-760, -1300, 68], [-720, -1170, 83], [-600, -1080, 98], [-470, -1060, 109], [-330, -1060, 111], [-190, -1065, 111], [-70, -1060, 110], [40, -1000, 108], [85, -900, 106]], zones: [
+    { id: 'descentesud', a: 0, nom: 'La descente vers le Sud', sol: 0x6f8a3e, chemin: 0x8a8a88, bord: [.16, .19, .08], brume: .0028, goudron: 1, expo: 1, dit: 'Du volcan à la mer, on quitte la fraîcheur des Hauts. Plus bas commencent les cannes.' },
+    { id: 'saintpierre', a: 8.2, nom: 'Saint-Pierre', sol: 0x7c8a4c, chemin: 0x8a8a88, bord: [.3, .29, .26], brume: .0019, goudron: 1, plat: 1, expo: 1.08, dit: 'L’hôtel de ville, l’église et le vieux magasin de pierre sont modelés d’après les vrais. Leur ordre dans la rue est imaginé.' },
+    { id: 'souslevent', a: 11.2, nom: 'La côte sous le vent', sol: 0xb09c68, chemin: 0x8a8a88, bord: [.36, .31, .18], brume: .0018, goudron: 1, regard: -1, expo: 1.1, dit: 'Ici, la montagne arrête l’alizé : il pleut peu, le ciel est clair et l’herbe jaunit.' },
+    { id: 'saintleu', a: 13.6, nom: 'Saint-Leu', sol: 0x8c9250, chemin: 0x8a8a88, bord: [.3, .28, .22], brume: .0018, goudron: 1, plat: 1, expo: 1.1, dit: 'L’église Notre-Dame-de-la-Salette et la mairie sont bâties en pierre de basalte, la roche de l’île.' },
+    { id: 'cilaosroute', a: 15.9, nom: 'La route de Cilaos', sol: 0x3b5530, chemin: 0x8a8a88, bord: [.09, .11, .045], brume: .0021, bancs: .45, goudron: 1, regard: -1, vide: 1, expo: .95, dit: 'On l’appelle la route aux 400 virages. Elle monte entre la paroi et le vide jusqu’au cirque.' },
+    { id: 'cilaos', a: 22.9, nom: 'Cilaos', sol: 0x4f6d35, chemin: 0x8a8a88, bord: [.2, .2, .15], brume: .0030, goudron: 1, plat: 1, expo: 1, dit: 'Le village est au fond d’un cirque, entouré de remparts. On y brode les jours, on y cultive la lentille et la vigne.' },
+    { id: 'cilaosretour', a: 26.3, nom: 'La sortie du cirque', sol: 0x46632f, chemin: 0x8a8a88, bord: [.12, .15, .06], brume: .0040, goudron: 1, expo: 1, dit: 'La route quitte le village et rejoint celle du volcan.' }] },
+  { nom: 'L’Est et sa lave', dit: 'Piton-Sainte-Rose, puis l’église de Sainte-Anne', de: CARREFOUR2, av: 'volcan', suite: REPERE(35.5), pts: [[565, -745, 91], [700, -815, 82], [850, -920, 70], [1010, -1040, 57], [1160, -1180, 44], [1290, -1340, 32], [1430, -1490, 22], [1600, -1590, 14], [1770, -1640, 9], [1920, -1610, 7.5], [2005, -1500, 7], [2020, -1380, 6.5], [2000, -1260, 5.5], [2010, -1150, 5.5], [2005, -1040, 6], [1985, -930, 6.5], [1910, -840, 12], [1780, -800, 22], [1620, -820, 34], [1460, -790, 46], [1300, -810, 57], [1140, -780, 68], [980, -760, 78], [820, -690, 86], [680, -612, 90]], zones: [
+    { id: 'descenteest', a: 0, nom: 'La forêt de l’Est', sol: 0x3a5a2a, chemin: 0x8a8a88, bord: [.09, .12, .045], brume: .0048, goudron: 1, expo: .98, dit: 'L’Est reçoit l’alizé et beaucoup de pluie : la forêt descend presque jusqu’à la mer.' },
+    { id: 'cannesest', a: 5, nom: 'Les cannes de l’Est', sol: 0x64803a, chemin: 0x8a8a88, bord: [.15, .19, .07], brume: .0028, goudron: 1, expo: 1, dit: 'Cannes, letchis et bananiers poussent dans cette terre bien arrosée.' },
+    { id: 'sainterose', a: 10.6, nom: 'Piton-Sainte-Rose', sol: 0x55713a, chemin: 0x8a8a88, bord: [.2, .2, .16], brume: .0021, goudron: 1, plat: 1, expo: 1.05, dit: 'En avril 1977, la lave a traversé le village et s’est arrêtée autour de l’église, qu’on appelle depuis Notre-Dame-des-Laves.' },
+    { id: 'cotesauvage', a: 12.3, nom: 'La côte au vent', sol: 0x4d6b34, chemin: 0x8a8a88, bord: [.14, .18, .07], brume: .0022, goudron: 1, regard: 1, expo: 1.04, dit: 'Pas de lagon ici : la mer frappe la roche noire, et les ravines y tombent en cascade.' },
+    { id: 'sainteanne', a: 14.6, nom: 'Sainte-Anne', sol: 0x5c793b, chemin: 0x8a8a88, bord: [.22, .22, .17], brume: .0021, goudron: 1, plat: 1, expo: 1.05, dit: 'Son église est couverte de fleurs, de pointes et de coquilles moulées à la main.' },
+    { id: 'retourest', a: 16.3, nom: 'La montée vers le volcan', sol: 0x5b7a36, chemin: 0x8a8a88, bord: [.13, .17, .06], brume: .0032, goudron: 1, expo: 1, dit: 'La route remonte et rejoint le carrefour du volcan : on peut choisir une autre direction.' }] }];
+/* les carrefours, et ce qu'on y propose : [route, flèche et nom, ce qu'on y voit] */
+const CARREFOURS = [
+  { i: CARREFOUR, choix: [[0, '↑ La forêt des Hauts', 'fanjans et brume légère'], [1, '↗ Les remparts', 'brouillard, vide, Hell-Bourg'], [2, '→ Saint-Denis', 'rue de Paris, front de mer']], panneau: ['↑ La Forêt', 'Hell-Bourg', 'Saint-Denis'] },
+  { i: CARREFOUR2, choix: [[0, '← La route du volcan', 'la plaine de graviers, la ravine'], [3, '↑ Le Sud et Cilaos', 'Saint-Pierre, Saint-Leu, Cilaos'], [4, '→ L’Est et sa lave', 'Sainte-Rose, Sainte-Anne']], panneau: ['← Le Volcan', '↑ Cilaos', 'Ste-Rose →'] }];
+const presCarrefour = (x, z, d) => CARREFOURS.some(c => Math.hypot(x - TR[c.i].x, z - TR[c.i].z) < d);
+{ const total = [];
   for (const R0 of ROUTES) {
+    const de = R0.de == null ? CARREFOUR : R0.de, J = TR[de];
     const G = TR[R0.suite], P = [[J.x, J.z, J.y], ...R0.pts, [G.x, G.z, G.y]], c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[2], p[1])), false, 'centripetal'), lg = c.getLength(), n = Math.round(lg / PASR), i0 = TR.length, t = TRONCS.length;
     const LL = c.getLengths(P.length * 80), a = pt => LL[Math.round(pt / (P.length - 1) * P.length * 80)] / lg;
     for (let i = 0; i < n; i++) { const u = i / n, p = c.getPointAt(u), d = c.getTangentAt(u), h = Math.hypot(d.x, d.z), bout = lisse(0, .06, u) * (1 - lisse(.94, 1, u)); TR.push({ x: p.x, z: p.z, tx: d.x / h, tz: d.z / h, s: (i0 + i) * PASR, y: p.y + (Math.sin(i * .021) * .7 + Math.sin(i * .009) * 1.1) * bout, t, u }); }
-    TRONCS.push({ i0, n, suite: R0.suite, nom: R0.nom, dit: R0.dit });
-    R0.zones.forEach((z, k) => total.push(Object.assign({ av: k ? undefined : ZONES.findIndex(q => q.id === 'jardins'), de0: i0 + a(z.a) * n, fin0: i0 + (R0.zones[k + 1] ? a(R0.zones[k + 1].a) : 1) * n }, z)));
+    TRONCS.push({ i0, n, de, suite: R0.suite, nom: R0.nom, dit: R0.dit });
+    R0.zones.forEach((z, k) => total.push(Object.assign({ av: k ? undefined : ZONES.findIndex(q => q.id === (R0.av || 'jardins')), de0: i0 + a(z.a) * n, fin0: i0 + (R0.zones[k + 1] ? a(R0.zones[k + 1].a) : 1) * n }, z)));
   }
   N = TR.length; LONG = N * PASR; for (const z of ZONES) { z.debut *= N0 / N; z.fin *= N0 / N; } for (const z of total) { z.debut = z.de0 / N; z.fin = z.fin0 / N; ZONES.push(z); } ZONES[ZONES.length - 1].fin = 1.01;
   /* ce que chaque point du chemin sait de sa route : goudron ou terre, vide à droite, terrain plat de la ville */
   const hb = ZONES.find(z => z.id === 'hellbourg'), adouci = (i, f) => { let m = 0; for (let k = -4; k <= 4; k++) { const j = Math.max(TRONCS[TR[i].t || 0].i0, Math.min(TRONCS[TR[i].t || 0].i0 + TRONCS[TR[i].t || 0].n - 1, i + k * 8)); m += f(ZONES[zoneDe(TR[j].s)]) || 0; } return m / 9; };
-  TR.forEach((q, i) => { q.t = q.t || 0; q.g = q.t ? adouci(i, z => z.goudron) : 0; q.p = q.t === 2 ? adouci(i, z => z.plat) : 0;
-    if (q.t === 1) { const T = TRONCS[1], l = (i - T.i0) * PASR, lg = T.n * PASR, h0 = hb.debut * LONG, h1 = hb.fin * LONG; q.v = lisse(90, 230, l) * (1 - lisse(lg - 270, lg - 130, l)) * (1 - .9 * lisse(h0 - 40, h0 + 30, q.s) * (1 - lisse(h1 - 30, h1 + 40, q.s))); } else q.v = 0; });
+  TR.forEach((q, i) => { q.t = q.t || 0; q.g = q.t ? adouci(i, z => z.goudron) : 0; q.p = q.t >= 2 ? adouci(i, z => z.plat) : 0;
+    if (q.t === 1) { const T = TRONCS[1], l = (i - T.i0) * PASR, lg = T.n * PASR, h0 = hb.debut * LONG, h1 = hb.fin * LONG; q.v = lisse(90, 230, l) * (1 - lisse(lg - 270, lg - 130, l)) * (1 - .9 * lisse(h0 - 40, h0 + 30, q.s) * (1 - lisse(h1 - 30, h1 + 40, q.s))); }
+    else { const z = q.t > 2 && ZONES[zoneDe(q.s)]; q.v = z && z.vide ? lisse(150, 320, q.s - z.debut * LONG) * (1 - lisse(-170, -40, q.s - z.fin * LONG)) : 0; } });
 }
 const suiv = i => { const T = TRONCS[TR[i].t]; return i + 1 < T.i0 + T.n ? i + 1 : T.suite; };
 /* k points plus loin, en suivant la direction choisie au carrefour (0 : tout droit) */
 function plusLoin(i, k, choix) {
   let T = TRONCS[TR[i].t];
   for (let tour = 0; k > 0 && tour < 9; tour++) {
-    if (T === TRONCS[0] && choix > 0 && i <= CARREFOUR && i + k > CARREFOUR) { k -= CARREFOUR - i; T = TRONCS[choix]; i = T.i0; continue; }
+    if (T === TRONCS[0] && choix > 0 && i <= TRONCS[choix].de && i + k > TRONCS[choix].de) { k -= TRONCS[choix].de - i; T = TRONCS[choix]; i = T.i0; continue; }
     if (i + k < T.i0 + T.n) return i + k; k -= T.i0 + T.n - i; i = T.suite; T = TRONCS[0];
   }
   return i;
@@ -93,7 +116,7 @@ function plusLoin(i, k, choix) {
 function parLa(i, but, choix) {
   let T = TRONCS[TR[i].t], m = 0;
   for (let tour = 0; tour < 5; tour++) {
-    const coupe = T === TRONCS[0] && choix > 0 && i <= CARREFOUR, bout = coupe ? CARREFOUR : T.i0 + T.n;
+    const coupe = T === TRONCS[0] && choix > 0 && i <= TRONCS[choix].de, bout = coupe ? TRONCS[choix].de : T.i0 + T.n;
     if (but >= i && but < bout) return m + (but - i) * PASR;
     m += (bout - i) * PASR; if (coupe) { T = TRONCS[choix]; i = T.i0; } else { i = T.suite; T = TRONCS[0]; }
   }
@@ -108,54 +131,82 @@ function pres(x, z, seul, sauf) {
   if (b < 0) return null; const q = TR[b], dx = x - q.x, dz = z - q.z;
   return { i: b, t: q.t, s: Math.max(TRONCS[q.t].i0 * PASR, q.s + dx * q.tx + dz * q.tz), d: dx * q.tz - dz * q.tx, y: q.y };
 }
-const KAZ = [{ s: milieu('cote', 0.45), f: 'kaz-paillote', qui: 'Ti Jean, au bord du lagon' }, { s: milieu('village', 0.55), f: 'kaz-villa', qui: 'Madame Fontaine, au village' }, { s: milieu('canne', 0.5), f: 'kaz-pignon', qui: 'Mamie Rose, dans les cannes' }, { s: milieu('verger', 0.5), f: 'kaz-bois', qui: 'Tati Marie, aux vergers' }, { s: milieu('jardins', 0.55), f: 'kaz-etage', qui: 'Monsieur Hoarau, aux jardins' }, { s: milieu('hauts', 0.5), f: 'kaz-lambrequins', qui: 'Tonton Paul, dans les Hauts' }, { s: milieu('paturages', 0.5), f: 'kaz-pavillon', qui: 'La famille Payet, aux pâturages' }, { s: milieu('volcan', 0.45), f: 'kaz-tapenac', qui: 'Gardien Luc, au volcan' }, { s: milieu('etang', 0.5), f: 'kaz-tomi', qui: 'Gramoun Léon, près de l’étang' }, { s: milieu('hellbourg', .55), f: 'kaz-lambrequins', qui: 'Mamzel Aurore, à Hell-Bourg' }, { s: milieu('denis', .93), f: 'kaz-etage', qui: 'Tonton Guy, à Saint-Denis' }];
+const KAZ = [{ s: milieu('cote', 0.45), f: 'kaz-paillote', qui: 'Ti Jean, au bord du lagon' }, { s: milieu('village', 0.55), f: 'kaz-villa', qui: 'Madame Fontaine, au village' }, { s: milieu('canne', 0.5), f: 'kaz-pignon', qui: 'Mamie Rose, dans les cannes' }, { s: milieu('verger', 0.5), f: 'kaz-bois', qui: 'Tati Marie, aux vergers' }, { s: milieu('jardins', 0.55), f: 'kaz-etage', qui: 'Monsieur Hoarau, aux jardins' }, { s: milieu('hauts', 0.5), f: 'kaz-lambrequins', qui: 'Tonton Paul, dans les Hauts' }, { s: milieu('paturages', 0.5), f: 'kaz-pavillon', qui: 'La famille Payet, aux pâturages' }, { s: milieu('volcan', 0.45), f: 'kaz-tapenac', qui: 'Gardien Luc, au volcan' }, { s: milieu('etang', 0.5), f: 'kaz-tomi', qui: 'Gramoun Léon, près de l’étang' }, { s: milieu('hellbourg', .55), f: 'kaz-lambrequins', qui: 'Mamzel Aurore, à Hell-Bourg' }, { s: milieu('denis', .93), f: 'kaz-etage', qui: 'Tonton Guy, à Saint-Denis' }, { s: milieu('saintpierre', .88), f: 'kaz-etage', qui: 'Madame Técher, à Saint-Pierre' }, { s: milieu('saintleu', .86), f: 'kaz-tomi', qui: 'Tantine Marcelle, à Saint-Leu' }, { s: milieu('cilaos', .28), f: 'kaz-lambrequins', qui: 'Mamie Zélie, brodeuse à Cilaos' }, { s: milieu('sainteanne', .2), f: 'kaz-pignon', qui: 'Dada Émile, à Sainte-Anne' }];
 KAZ.forEach(k => { const i = Math.round(k.s * N) % N, q = TR[i]; k.s0 = q.s; k.i0 = i; k.fiche = [ZONES[zoneDe(q.s)].nom, ZONES[zoneDe(q.s)].dit]; k.porte = [q.x + q.tz * 2.7, q.z - q.tx * 2.7]; const r = k.f === 'kaz-villa' ? 22 : 17; k.x = q.x + q.tz * r; k.z = q.z - q.tx * r; k.cap = Math.atan2(q.x - k.x, q.z - k.z); k.sy = q.y; });
 /* le village : des kaz de part et d'autre du chemin, devant lesquelles on passe */
 const DECOR = [[.14, 1, 'kaz-bois'], [.2, -1, 'kaz-pignon'], [.32, -1, 'kaz-etage'], [.36, 1, 'kaz-ecran'], [.46, -1, 'kaz-pavillon'], [.66, 1, 'kaz-tapenac'], [.7, -1, 'kaz-lambrequins'], [.86, 1, 'kaz-tomi']].map(([k, c, f]) => { const q = TR[Math.round(milieu('village', k) * N) % N], x = q.x + q.tz * 13 * c, z = q.z - q.tx * 13 * c; return { f, x, z, sy: q.y, cap: Math.atan2(q.x - x, q.z - z), decor: true }; });
-for (const [zid, k, c, f, d] of [['hellbourg', .12, 1, 'kaz-tomi', 15], ['hellbourg', .24, -1, 'kaz-lambrequins', 15], ['hellbourg', .34, 1, 'kaz-pavillon', 15], ['hellbourg', .42, -1, 'kaz-bois', 15], ['hellbourg', .72, 1, 'kaz-ecran', 15], ['hellbourg', .82, -1, 'kaz-tapenac', 15], ['denis', .06, 1, 'kaz-etage', 14], ['denis', .1, -1, 'kaz-ecran', 14], ['faubourg', .55, 1, 'kaz-pignon', 13], ['retour', .5, 1, 'kaz-bois', 13]]) { const q = TR[Math.floor(milieu(zid, k) * N) % N], x = q.x + q.tz * d * c, z = q.z - q.tx * d * c; DECOR.push({ f, x, z, sy: q.y, cap: Math.atan2(q.x - x, q.z - z), decor: true }); }
+for (const [zid, k, c, f, d] of [['hellbourg', .12, 1, 'kaz-tomi', 15], ['hellbourg', .24, -1, 'kaz-lambrequins', 15], ['hellbourg', .34, 1, 'kaz-pavillon', 15], ['hellbourg', .42, -1, 'kaz-bois', 15], ['hellbourg', .72, 1, 'kaz-ecran', 15], ['hellbourg', .82, -1, 'kaz-tapenac', 15], ['denis', .06, 1, 'kaz-etage', 14], ['denis', .1, -1, 'kaz-ecran', 14], ['faubourg', .55, 1, 'kaz-pignon', 13], ['retour', .5, 1, 'kaz-bois', 13], ['descentesud', .6, 1, 'kaz-pignon', 15], ['saintpierre', .08, 1, 'kaz-etage', 15], ['saintpierre', .1, -1, 'kaz-ecran', 15], ['saintpierre', .6, -1, 'kaz-tomi', 15], ['saintpierre', .68, 1, 'kaz-pavillon', 15], ['saintleu', .08, -1, 'kaz-paillote', 15], ['saintleu', .56, 1, 'kaz-pignon', 15], ['cilaos', .16, -1, 'kaz-tapenac', 15], ['cilaos', .42, -1, 'kaz-bois', 15], ['cilaos', .72, -1, 'kaz-pavillon', 15], ['cilaos', .8, 1, 'kaz-ecran', 15], ['cannesest', .5, 1, 'kaz-bois', 15], ['sainterose', .14, 1, 'kaz-paillote', 15], ['sainterose', .86, 1, 'kaz-pignon', 15], ['sainteanne', .85, 1, 'kaz-etage', 15]]) { const q = TR[Math.floor(milieu(zid, k) * N) % N], x = q.x + q.tz * d * c, z = q.z - q.tx * d * c; DECOR.push({ f, x, z, sy: q.y, cap: Math.atan2(q.x - x, q.z - z), decor: true }); }
 /* Saint-Denis : [modèle, place en mètres depuis le début de la rue, côté, recul depuis le bord du trottoir]. Modèles de Papang, l'île d'aujourd'hui (relevés laser de l'IGN et photos), façade vers la rue. */
+const NOUVELLES = { saintpierre: [['magasin-saint-pierre', 112, -1, 1, 17.8, -14.7, .5], ['hotel-de-ville-saint-pierre', 180, 1, 5, 51.6, -11.7, -.1], ['eglise-saint-pierre', 250, -1, 5, 23.2, -40.6, 1.5]],
+  saintleu: [['eglise-saint-leu', 74, 1, 6, 26.4, -45.6, 1.7], ['mairie-saint-leu', 122, -1, 2, 17.6, -12.7, .5]], cilaos: [['eglise-cilaos', 232, 1, 15, 32, -42.5, 1.1]],
+  sainterose: [['notre-dame-des-laves', 108, -1, 9, 18, -37.7, 3.8, 2.13], ['coulee-1977', 108, -1, 3.3, 42, -30, 9.5, 2.08]], sainteanne: [['eglise-sainte-anne', 98, -1, 12, 39, -38.6, 3.6]] };
 const VILLE = [['villa-deramond-loin', 105, 1, 0, 27.1, -18.7, 29.4], ['maison-carrere', 118, -1, 0, 24.7, -20.1, 16.2], ['villa-departement', 160, 1, 0, 47.5, -19.9, 28.3], ['boisvilliers-loin', 162, -1, 0, 25, -18.9, 11.6], ['villa-repiquet-loin', 215, 1, 0, 41.1, -27.3, 10.2], ['villa-general-loin', 210, -1, 0, 25, -18.7, 12.7], ['musee-dierx-loin', 270, 1, 0, 43, -24.1, 13.8], ['cathedrale', 280, -1, 9, 40.3, -30.3, 35.7], ['fontaine-cathedrale', 316, -1, 3, 12, -6, 6], ['colonne-victoire', 352, -1, 3, 9.2, -4.6, 4.6], ['hotel-de-ville', 350, 1, 4, 41.3, -19.2, 22.1], ['prefecture', 455, 1, 4, 79.8, -25.6, 30.9], ['grand-marche-loin', 420, -1, 1, 72, -41.8, 2], ['minaret', 505, -1, 1, 38.7, -42, 2.3], ['delivrance', 540, 1, 3, 21.2, -26.6, 24.9]].map(([f, m, c, r, l, z0, z1]) => {
   const q = TR[Math.floor(zoneId('denis').debut * N + m / PASR)], d = 6.1 + r + z1, x = q.x + q.tz * d * c, z = q.z - q.tx * d * c; return { f, x, z, y: q.y, cap: Math.atan2(q.x - x, q.z - z), l: l / 2, z0, z1, lisse: r };
 });
+/* les monuments des autres villes : jeux/monuments-labo/, version de loin d'abord, version de près quand on arrive */
+for (const zid in NOUVELLES) for (const [f, m, c, r, l, z0, z1, dy] of NOUVELLES[zid]) { const q = TR[Math.floor(zoneId(zid).debut * N + m / PASR)], d = 6.1 + r + z1, x = q.x + q.tz * d * c, z = q.z - q.tx * d * c; VILLE.push({ f, x, z, y: q.y + (dy || 0), cap: Math.atan2(q.x - x, q.z - z), l: l / 2, z0, z1, lisse: r, labo: 1, m: null }); }
+const COULEE = VILLE.find(b => b.f === 'coulee-1977');
+/* la langue de lave de 1977 : elle descend de la montagne et entoure l'église (0 à 1) */
+const surLave = (x, z) => { const dx = x - COULEE.x, dz = z - COULEE.z, a = Math.cos(COULEE.cap), e = Math.sin(COULEE.cap), u = dx * a - dz * e, v = dx * e + dz * a, w = 27 + Math.sin(v * .09) * 7 + Math.sin(v * .031) * 9; return (1 - lisse(w - 5, w + 4, Math.abs(u))) * (1 - lisse(9, 15, v)) * lisse(-260, -210, v); };
 /* à l'intérieur d'un terrain bâti (avec une marge) ? rend le point du bord le plus proche */
 function dansVille(x, z, marge) { for (const b of VILLE) { const dx = x - b.x, dz = z - b.z, a = Math.cos(b.cap), e = Math.sin(b.cap), u = dx * a - dz * e, v = dx * e + dz * a; if (Math.abs(u) < b.l + marge && v > b.z0 - marge && v < b.z1 + marge) { const pu = borne(u, -b.l, b.l), pv = borne(v, b.z0, b.z1); return { x: b.x + pu * a + pv * e, z: b.z - pu * e + pv * a }; } } return null; }
+/* pas de grand arbre entre un monument et la route */
+const devantMonument = (x, z) => VILLE.some(b => { if (!b.labo) return false; const dx = x - b.x, dz = z - b.z, a = Math.cos(b.cap), e = Math.sin(b.cap), u = dx * a - dz * e, v = dx * e + dz * a; return Math.abs(u) < b.l + 9 && v > -14 && v < b.z1 + b.lisse + 7; });
 const MAISONS = KAZ.concat(DECOR);
 /* les cascades : le chemin est imaginé, chaque chute s'inspire d'une vraie cascade de l'île, nommée dans sa fiche */
 const routeLibre = (q, c) => [14, 22, 32, 44].every(d => [-18, 0, 18].every(e => !pres(q.x + q.tz * d * c + q.tx * e, q.z - q.tx * d * c + q.tz * e)));
-const CASCADES = [['canne', .72, 22, 'Au milieu des cannes', 'À Sainte-Suzanne, la cascade Niagara tombe elle aussi près des champs de cannes.', 1], ['jardins', .82, 26, 'Les grands voiles', 'À Salazie, le Voile de la Mariée se voit depuis la route : plusieurs filets d’eau sortent du rempart.', 3], ['hauts', .3, 24, 'L’eau au bord de la route', 'Sur la route de Salazie, la cascade « Pisse en l’air » jaillit tout près de la chaussée.', 1], ['hauts', .88, 20, 'La chute des Hauts', 'Sur la route de Salazie, des cascades ruissellent le long des remparts couverts de verdure.', 2], ['ravine', .5, 25, 'La cascade du radier', 'Un radier est une dalle de béton en travers de la ravine. Quand l’eau monte et le recouvre, on ne traverse jamais.', 1], ['remparts', .3, 44, 'La cascade du brouillard', 'Aux abords de Salazie, des dizaines de cascades ruissellent le long des remparts pendant la saison des pluies.', 1], ['remparts', .66, 48, 'Le rideau du rempart', 'L’eau traverse les coulées anciennes et ressort au milieu de la paroi.', 3], ['descente', .34, 42, 'La chute du balcon', 'D’un côté la paroi, de l’autre le vide : on roule doucement.', 2], ['descente', .72, 36, 'La dernière cascade', 'Plus bas, l’eau rejoint la rivière puis la mer.', 1]].map(([zid, k, H, nom, dit, filets]) => {
-  const q = TR[Math.round(milieu(zid, k) * N) % N]; let c = q.tz >= 0 ? 1 : -1; if (!routeLibre(q, c) && routeLibre(q, -c)) c = -c; if (q.t === 1) c = 1;
+const CASCADES = [['canne', .72, 22, 'Au milieu des cannes', 'À Sainte-Suzanne, la cascade Niagara tombe elle aussi près des champs de cannes.', 1], ['jardins', .82, 26, 'Les grands voiles', 'À Salazie, le Voile de la Mariée se voit depuis la route : plusieurs filets d’eau sortent du rempart.', 3], ['hauts', .3, 24, 'L’eau au bord de la route', 'Sur la route de Salazie, la cascade « Pisse en l’air » jaillit tout près de la chaussée.', 1], ['hauts', .88, 20, 'La chute des Hauts', 'Sur la route de Salazie, des cascades ruissellent le long des remparts couverts de verdure.', 2], ['ravine', .5, 25, 'La cascade du radier', 'Un radier est une dalle de béton en travers de la ravine. Quand l’eau monte et le recouvre, on ne traverse jamais.', 1], ['remparts', .3, 44, 'La cascade du brouillard', 'Aux abords de Salazie, des dizaines de cascades ruissellent le long des remparts pendant la saison des pluies.', 1], ['remparts', .66, 48, 'Le rideau du rempart', 'L’eau traverse les coulées anciennes et ressort au milieu de la paroi.', 3], ['descente', .34, 42, 'La chute du balcon', 'D’un côté la paroi, de l’autre le vide : on roule doucement.', 2], ['descente', .72, 36, 'La dernière cascade', 'Plus bas, l’eau rejoint la rivière puis la mer.', 1], ['cilaosroute', .42, 44, 'L’eau du rempart', 'Après la pluie, les remparts des cirques se couvrent de filets d’eau.', 2], ['cotesauvage', .5, 24, 'Les chutes de la côte au vent', 'À Sainte-Rose, l’Anse des Cascades réunit plusieurs chutes tout près de la mer.', 3, -1]].map(([zid, k, H, nom, dit, filets, cc]) => {
+  const q = TR[Math.round(milieu(zid, k) * N) % N]; let c = q.tz >= 0 ? 1 : -1; if (!routeLibre(q, c) && routeLibre(q, -c)) c = -c; if (q.t === 1 || q.v > .3) c = 1; if (cc) c = cc;
   return { q, c, H, nom, dit, filets, nx: q.tz * c, nz: -q.tx * c, pied: [q.x + q.tz * 10.5 * c, q.z - q.tx * 10.5 * c] };
 });
+/* les monuments qu'on regarde en arrivant : la vue se tourne un peu vers eux, comme vers les cascades */
+const VUES = CASCADES.concat(VILLE.filter(b => /eglise-|hotel-de-ville|notre-dame|cathedrale$|mairie|magasin/.test(b.f) && !/fontaine/.test(b.f)).map(b => { const nx = -Math.sin(b.cap), nz = -Math.cos(b.cap); let q = null, m = 1e12; for (let i = 0; i < N; i += 3) { const d = (TR[i].x - b.x) ** 2 + (TR[i].z - b.z) ** 2; if (d < m) { m = d; q = TR[i]; } } return { q, nx, nz, pied: [b.x - nx * b.z1, b.z - nz * b.z1], H: { 'eglise-cilaos': 19, 'eglise-sainte-anne': 18, cathedrale: 14 }[b.f] || 13, de: -78, a: -4, f: .58, mon: 1 }; }));
 const dansSite = (x, z) => CASCADES.some(k => { const dx = x - k.q.x, dz = z - k.q.z, p = dx * k.nx + dz * k.nz, l = dx * k.q.tx + dz * k.q.tz; return p > 3 && p < 32 && Math.abs(l) < 17; });
 /* le relief du tour : une grille tous les 6 m ; elle suit la route près d'elle, monte en remparts vers le centre, descend dans la mer à l'ouest */
-const G0 = -1098, PAS = 6, NG = Math.round((2202 + 1098) / PAS) + 1, NGZ = Math.round((1398 + 1098) / PAS) + 1, REL = new Float32Array(NG * NGZ), ZG = new Uint8Array(NG * NGZ), DG = new Float32Array(NG * NGZ);
+const G0 = -1098, GZ0 = -2100, PAS = 6, NG = Math.round((2202 + 1098) / PAS) + 1, NGZ = Math.round((1398 - GZ0) / PAS) + 1, REL = new Float32Array(NG * NGZ), ZG = new Uint8Array(NG * NGZ), DG = new Float32Array(NG * NGZ);
 const sud = x => 1088 + Math.sin(x * .019) * 6; /* le rivage du Barachois */
-{ const E = []; for (let i = 0; i < N; i += 18) E.push(TR[i]); const m3 = [0, 0, 0], b3 = [null, null, null];
-  for (let j = 0; j < NGZ; j++) for (let i = 0; i < NG; i++) {
-    const x = G0 + i * PAS, z = G0 + j * PAS; let m = 1e12, b = null, sy = 0, sw = 0; m3[0] = m3[1] = m3[2] = 1e12;
-    for (const q of E) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < m3[q.t]) { m3[q.t] = d; b3[q.t] = q; if (d < m) { m = d; b = q; } } const w = 1 / (d * d + 400); sw += w; sy += w * q.y; }
-    const d = Math.sqrt(m), k = lisse(7, 60, d); let h = lerp(b.y, sy / sw, k);
+const rivN = x => -1838 + Math.sin(x * .019) * 6, rivE = z => 2066 + Math.sin(z * .019) * 6; /* la côte de Saint-Pierre et Saint-Leu ; la côte de l'Est (jusqu'à la hauteur des remparts) */
+/* dans la mer, ou à moins de m mètres du bord ? */
+const enMer = (x, z, m) => (x < -557 + m && z < 660 && z > -940) || (z > 1030 && z > sud(x) - m) || z < rivN(x) + m || (x > rivE(z) - m && z < -780);
+{ const E = [], NT = TRONCS.length; for (let i = 0; i < N; i += 18) E.push(TR[i]); const m3 = new Float64Array(NT), b3 = new Array(NT).fill(null);
+  /* la hauteur moyenne des routes, lissée : calculée tous les 24 m */
+  const GK = 4, NA = Math.ceil((NG - 1) / GK) + 1, NB2 = Math.ceil((NGZ - 1) / GK) + 1, MOY = new Float32Array(NA * NB2), EX = Float64Array.from(E, q => q.x), EZ = Float64Array.from(E, q => q.z), EY = Float64Array.from(E, q => q.y);
+  for (let j = 0; j < NB2; j++) for (let i = 0; i < NA; i++) { const x = G0 + i * GK * PAS, z = GZ0 + j * GK * PAS; let sy = 0, sw = 0; for (let k = 0; k < E.length; k++) { const d = (EX[k] - x) ** 2 + (EZ[k] - z) ** 2, w = 1 / (d * d + 400); sw += w; sy += w * EY[k]; } MOY[j * NA + i] = sy / sw; }
+  const moy = (i, j) => { const a = i / GK, b = j / GK, i0 = Math.min(NA - 2, Math.floor(a)), j0 = Math.min(NB2 - 2, Math.floor(b)), u = a - i0, v = b - j0, k = j0 * NA + i0; return (MOY[k] * (1 - u) + MOY[k + 1] * u) * (1 - v) + (MOY[k + NA] * (1 - u) + MOY[k + NA + 1] * u) * v; };
+  /* par carrés de 48 m, on ne garde que les points de route qui peuvent être les plus proches, route par route */
+  const CA = 8, lots = E.reduce((L, q) => { L[q.t].push(q); return L; }, TRONCS.map(() => []));
+  for (let bj = 0; bj < NGZ; bj += CA) for (let bi = 0; bi < NG; bi += CA) {
+  const cx = G0 + (bi + CA / 2) * PAS, cz = GZ0 + (bj + CA / 2) * PAS, F = lots.map(L => { let m = 1e12; for (const q of L) m = Math.min(m, (q.x - cx) ** 2 + (q.z - cz) ** 2); const lim = (Math.sqrt(m) + CA * PAS * 1.42 + 1) ** 2; return L.filter(q => (q.x - cx) ** 2 + (q.z - cz) ** 2 <= lim); });
+  for (let j = bj; j < Math.min(NGZ, bj + CA); j++) for (let i = bi; i < Math.min(NG, bi + CA); i++) {
+    const x = G0 + i * PAS, z = GZ0 + j * PAS; let m = 1e12, b = null; for (let t = 0; t < NT; t++) { m3[t] = 1e12; for (const q of F[t]) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < m3[t]) { m3[t] = d; b3[t] = q; if (d < m) { m = d; b = q; } } } }
+    const autres = t => { let v = 1e12; for (let k = 0; k < NT; k++) if (k !== t && m3[k] < v) v = m3[k]; return Math.sqrt(v); };
+    const d = Math.sqrt(m), k = lisse(7, 60, d); let h = lerp(b.y, moy(i, j), k);
     h += (Math.sin(x * .021) * Math.cos(z * .017) * 5 + Math.sin(x * .061 + z * .047) * 2) * lisse(14, 90, d);
     const rm = Math.hypot(x, z + 30), mas = Math.max(0, 1 - rm / 360); if (mas > 0) { const a = Math.atan2(z + 30, x), pli = 1 - Math.abs(Math.sin(a * 17 + Math.sin(a * 5) * 2)); h += (Math.pow(mas, .7) * 190 - pli * 34 * Math.min(1, mas * 3)) * lisse(16, 120, d); }
     const rv = Math.hypot(x - 250, z + 610); if (rv < 190) h += Math.pow(1 - rv / 190, 1.25) * 110 * lisse(14, 70, d);
-    const bord = -557 + Math.sin(z * .019) * 7; if (x < bord + 14) h = lerp(h, -4, lisse(bord + 14, bord - 18, x) * (1 - lisse(700, 900, z)));
-    { /* la route des remparts : à gauche la paroi, à droite le vide, et tout au fond le rempart d'en face */
-      const dR = Math.sqrt(m3[1]), w = lisse(-20, 80, Math.sqrt(Math.min(m3[0], m3[2])) - dR), q = b3[1];
+    /* les montagnes derrière les nouvelles villes : le rempart au nord de Cilaos, les pentes de l'Est */
+    for (const [px, pz, R0, H0] of [[-150, -1440, 330, 150], [1560, -1190, 330, 120], [1180, -1560, 260, 70]]) { const e = Math.hypot(x - px, z - pz); if (e < R0) { const a = Math.atan2(z - pz, x - px), pli = 1 - Math.abs(Math.sin(a * 13 + Math.sin(a * 4) * 2)), f = 1 - e / R0; h += (Math.pow(f, .85) * H0 - pli * H0 * .2 * Math.min(1, f * 3)) * lisse(22, 130, d); } }
+    const bord = -557 + Math.sin(z * .019) * 7; if (x < bord + 14) h = lerp(h, -4, lisse(bord + 14, bord - 18, x) * (1 - lisse(700, 900, z)) * lisse(-1010, -930, z));
+    /* la route des remparts et celle de Cilaos : à gauche la paroi, à droite le vide, et tout au fond le rempart d'en face */
+    for (const t of [1, 3]) {
+      const dR = Math.sqrt(m3[t]), w = lisse(-20, 80, autres(t) - dR), q = b3[t];
       if (w > 0 && q.v > 0) {
         const cote = (x - q.x) * q.tz - (z - q.z) * q.tx, pli = 1 - Math.abs(Math.sin(x * .031 + Math.sin(z * .021) * 2.2)), pli2 = 1 - Math.abs(Math.sin(z * .043 + Math.sin(x * .03) * 1.8)); let hR;
         if (cote > 0) hR = q.y + (44 + pli * 10) * lisse(13, 27, dR) + (55 + pli2 * 26) * lisse(26, 150, dR);
         else { const creux = Math.min(q.y - 5, 92); hR = q.y - creux * (.72 * lisse(5, 26, dR) + .28 * lisse(26, 90, dR)) + (pli * 9 - 4) * lisse(20, 60, dR); hR = lerp(hR, q.y + 55 + pli * 42 + pli2 * 30, Math.pow(lisse(165, 262, dR), 1.35)); }
         h = lerp(h, hR, w * q.v);
       }
-      const dV = Math.sqrt(m3[2]), v = b3[2], wv = lisse(-20, 50, Math.sqrt(Math.min(m3[0], m3[1])) - dV); if (wv > 0 && v.p > 0) h = lerp(h, v.y - .06, wv * v.p * (1 - lisse(85, 150, dV)));
-      if (z > 1040 && x > 760 && z > sud(x) - 16) h = lerp(h, -5, lisse(sud(x) - 13, sud(x) + 16, z));
     }
+    for (let t = 2; t < NT; t++) { const dV = Math.sqrt(m3[t]), v = b3[t], wv = lisse(-20, 50, autres(t) - dV); if (wv > 0 && v.p > 0) h = lerp(h, v.y - .06, wv * v.p * (1 - lisse(...(t === 2 ? [85, 150] : [62, 130]), dV))); }
+    if (z > 1040 && x > 760 && z > sud(x) - 16) h = lerp(h, -5, lisse(sud(x) - 13, sud(x) + 16, z));
+    if (z < rivN(x) + 16) h = lerp(h, -5, lisse(rivN(x) + 13, rivN(x) - 16, z));
+    if (x > rivE(z) - 16) h = lerp(h, -5, lisse(rivE(z) - 13, rivE(z) + 16, x) * lisse(-700, -790, z));
     for (const k of CASCADES) { const dx = x - k.q.x, dz = z - k.q.z, p = dx * k.nx + dz * k.nz, l = Math.abs(dx * k.q.tx + dz * k.q.tz); if (p > 0 && p < 66 && l < 34 && d > 3) h = lerp(h, k.q.y + k.H * lisse(13, 24, p), (1 - lisse(14, 32, l)) * (1 - lisse(42, 66, p))); }
     for (const k of MAISONS) { const e = Math.hypot(x - k.x, z - k.z); if (e < 26 && d > 6) h = lerp(h, k.sy, 1 - lisse(14, 26, e)); } /* un terrain plat sous chaque maison */
     for (const g of GUES) { const l = Math.abs((x - g.x) * g.tx + (z - g.z) * g.tz), p = Math.abs((x - g.x) * g.tz - (z - g.z) * g.tx); if (l < g.demi * 1.4 && p < 30 && d > 3) h = Math.min(h, g.niveau - .55); } /* le lit du ruisseau */
     const n = j * NG + i; REL[n] = h; DG[n] = d; ZG[n] = zoneDe(b.s);
-  } }
-function H(x, z) { const fx = borne((x - G0) / PAS, 0, NG - 1.001), fz = borne((z - G0) / PAS, 0, NGZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, k = j * NG + i; return (REL[k] * (1 - a) + REL[k + 1] * a) * (1 - b) + (REL[k + NG] * (1 - a) + REL[k + NG + 1] * a) * b; }
+  } } }
+function H(x, z) { const fx = borne((x - G0) / PAS, 0, NG - 1.001), fz = borne((z - GZ0) / PAS, 0, NGZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, k = j * NG + i; return (REL[k] * (1 - a) + REL[k + 1] * a) * (1 - b) + (REL[k + NG] * (1 - a) + REL[k + NG + 1] * a) * b; }
 function sol0(x, z) { const p = pres(x, z); if (!p) return H(x, z); const k = lisse(3.2, 7.5, Math.abs(p.d)); return p.y * (1 - k) + H(x, z) * k; }
 
 /* ---------------- les ornières : une image le long du chemin (R : profondeur), que les roues écrivent ---------------- */
@@ -198,15 +249,19 @@ const chemins = [];
 function faireChemin() {
   const pas = QUALITE === 0 ? .3 : .18, nb = QUALITE === 0 ? 36 : 52, TRONC = 80, geos = [];
   const teinte = s => { const u = s / LONG, i = zoneDe(s), z = ZONES[i], av = ZONES[z.av != null ? z.av : i ? i - 1 : 9], debut = z.debut, k = lisse(0, 85, (u - debut) * LONG); return [new THREE.Color(av.chemin).lerp(new THREE.Color(z.chemin), k).toArray(), z.bord.map((v, c) => lerp(av.bord[c], v, k))]; };
-  for (const T0 of TRONCS) for (let t = 0, s0 = T0.i0 * PASR, s1 = (T0.i0 + T0.n) * PASR; s0 + t * TRONC < s1 - .01; t++) {
-    const a = s0 + t * TRONC, b = Math.min(s1, a + TRONC), na = Math.ceil((b - a) / pas), P = [], UV = [], O = [], I = [], C = [], B = [], S = [], noeud = [CARREFOUR, ...ROUTES.map(r => r.suite)].map(i => TR[i]);
-    for (let i = 0; i <= na; i++) {
+  const noeud = [...CARREFOURS.map(c => c.i), ...ROUTES.map(r => r.suite)].map(i => TR[i]), col = nb + 1;
+  /* un tronçon : tous les points (léger = false), ou une ligne sur six et une colonne sur quatre pour le lointain */
+  const troncon = (T0, a, b, s1, leger) => {
+    const na = Math.ceil((b - a) / pas), rangs = [], cols = [], P = [], UV = [], O = [], I = [], C = [], B = [], S = [];
+    for (let i = 0; i < na; i += leger ? 6 : 1) rangs.push(i); rangs.push(na); for (let j = 0; j <= nb; j += leger ? 4 : 1) cols.push(j);
+    for (const i of rangs) {
       const s = a + (b - a) * i / na, f0 = s / PASR, k = Math.min(T0.i0 + T0.n - 1, Math.floor(f0)), q = TR[k], q2 = TR[suiv(k)], f = f0 - k, px = lerp(q.x, q2.x, f), pz = lerp(q.z, q2.z, f), tx = lerp(q.tx, q2.tx, f), tz = lerp(q.tz, q2.tz, f), py = lerp(q.y, q2.y, f), [ct, cb] = teinte(Math.min(s, s1 - .01)), croise = noeud.some(n => Math.hypot(n.x - px, n.z - pz) < 26), gd = lerp(q.g, q2.g, f);
-      for (let j = 0; j <= nb; j++) { const d = (j / nb - .5) * LARGE, vx = px + tz * d, vz = pz - tx * d, au = croise && pres(vx, vz, null, q.t), li = au ? 1 - lisse(2.6, 3.3, Math.abs(au.d)) : 0; P.push(vx, py + .012 - lisse(2.7, 3.2, Math.abs(d)) * .09 * (1 - li) - (q.t ? li * .016 : 0), vz); S.push(gd, li); UV.push((px + tz * d) * .42, (pz - tx * d) * .42); O.push(s / FEN, j / nb); C.push(...ct); B.push(...cb); }
+      for (const j of cols) { const d = (j / nb - .5) * LARGE, vx = px + tz * d, vz = pz - tx * d, au = croise && pres(vx, vz, null, q.t), li = au ? 1 - lisse(2.6, 3.3, Math.abs(au.d)) : 0; P.push(vx, py + .012 - lisse(2.7, 3.2, Math.abs(d)) * .09 * (1 - li) - (q.t ? li * (.016 + (q.t > 3 ? .008 : 0)) : 0), vz); S.push(gd, li); UV.push((px + tz * d) * .42, (pz - tx * d) * .42); O.push(s / FEN, j / nb); C.push(...ct); B.push(...cb); }
     }
-    for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const x = i * (nb + 1) + j, y = x + nb + 1; I.push(x, y, x + 1, x + 1, y, y + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aOrn', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aBord', new THREE.Float32BufferAttribute(B, 3)); g.setAttribute('aSol', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); geos.push(g);
-  }
+    const nc = cols.length; for (let i = 0; i + 1 < rangs.length; i++) for (let j = 0; j + 1 < nc; j++) { const x = i * nc + j, y = x + nc; I.push(x, y, x + 1, x + 1, y, y + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aOrn', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aBord', new THREE.Float32BufferAttribute(B, 3)); g.setAttribute('aSol', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
+  };
+  for (const T0 of TRONCS) for (let t = 0, s0 = T0.i0 * PASR, s1 = (T0.i0 + T0.n) * PASR; s0 + t * TRONC < s1 - .01; t++) { const a = s0 + t * TRONC, b = Math.min(s1, a + TRONC); geos.push({ loin: troncon(T0, a, b, s1, true), fin: () => troncon(T0, a, b, s1, false) }); }
   const m = new THREE.MeshStandardMaterial({ color: 0x8a5436, roughness: .92 });
   const T = window.KwFX_TEXTURES; const gen = T.generer('terre-rouge', { taille: 512, graine: 4 }), carte = new THREE.DataTexture(gen.data, gen.w, gen.h); carte.wrapS = carte.wrapT = THREE.RepeatWrapping; carte.colorSpace = THREE.SRGBColorSpace; carte.generateMipmaps = true; carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.anisotropy = 8; carte.needsUpdate = true; m.map = carte; m.color.set(0xffffff); m.vertexColors = true;
   m.onBeforeCompile = sh => {
@@ -240,14 +295,12 @@ float creux(vec2 uv, vec2 w){ return -texture2D(uOrn, uv).r * .075 + (bruit(w*7.
     float det = ox.x * oy.y - ox.y * oy.x; if (abs(det) > 1e-9) { vec3 ts = (px * oy.y - py * ox.y) / det, td = (py * ox.x - px * oy.x) / det;
       vec3 n2 = normalize(normal - (normalize(ts) * hs + normalize(td) * hd) / (2. * e) * (1. - flaque) * (1. - vSol.x * .85)); normal = normalize(mix(n2, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), flaque * .92)); } }`);
   };
-  /* chaque tronçon a une version légère pour le lointain (une ligne sur six, une colonne sur quatre), qui partage ses points */
-  for (const g of geos) {
-    const col = nb + 1, na = g.attributes.position.count / col - 1, I = [], L = g.clone(), rangs = [], cols = [];
-    for (let i = 0; i < na; i += 6) rangs.push(i); rangs.push(na); for (let j = 0; j <= nb; j += 4) cols.push(j);
-    for (let i = 0; i + 1 < rangs.length; i++) for (let j = 0; j + 1 < cols.length; j++) { const x = rangs[i] * col + cols[j], y = rangs[i + 1] * col + cols[j], d = cols[j + 1] - cols[j]; I.push(x, y, x + d, x + d, y, y + d); }
-    for (const n of Object.keys(g.attributes)) L.setAttribute(n, g.attributes[n]); L.setIndex(I);
-    const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh); chemins.push({ mesh, pres: g, loin: L });
-  }
+  for (const { loin, fin } of geos) { const mesh = new THREE.Mesh(loin, m); mesh.receiveShadow = true; scene.add(mesh); chemins.push({ mesh, pres: null, loin, fin }); }
+}
+/* la version fine n'existe que près de la caméra : un tronçon fabriqué par image au plus, rendu à la mémoire quand on s'éloigne */
+function majChemins(tout) {
+  let faits = 0; const L = chemins.map(t => { const b = t.loin.boundingSphere; t.d = cam.position.distanceTo(b.center) - b.radius; t.mesh.visible = t.d < 230; return t; }).filter(t => t.d < 60 || t.pres).sort((a, b) => a.d - b.d);
+  for (const t of L) { if (t.d > 110) { t.pres.dispose(); t.pres = null; } else if (!t.pres && t.d < 60 && (tout || faits < 1 || t.d < 12)) { t.pres = t.fin(); faits++; } t.mesh.geometry = t.pres && t.d < 60 ? t.pres : t.loin; }
 }
 function faireTerrain() {
   const T = window.KwFX_TEXTURES, gen = T.generer('mousse', { taille: 256, graine: 9 }), grain = new THREE.DataTexture(gen.data, gen.w, gen.h); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.generateMipmaps = true; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.magFilter = THREE.LinearFilter; grain.needsUpdate = true;
@@ -260,7 +313,7 @@ function faireTerrain() {
   for (let tj = 0; tj < NGZ - 1; tj += TU) for (let ti = 0; ti < NG - 1; ti += TU) {
     const w = Math.min(TU, NG - 1 - ti), h = Math.min(TU, NGZ - 1 - tj), P = [], C = [], I = [];
     for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) {
-      const gi = ti + i, gj = tj + j, n = gj * NG + gi, x = G0 + gi * PAS, z = G0 + gj * PAS, d = DG[n], zn = ZG[n]; let y = REL[n];
+      const gi = ti + i, gj = tj + j, n = gj * NG + gi, x = G0 + gi * PAS, z = GZ0 + gj * PAS, d = DG[n], zn = ZG[n]; let y = REL[n];
       if (d < 12) y = sol0(x, z) - (d < 7 ? .45 : .12);
       P.push(x, y, z);
       const pente = gi > 0 && gj > 0 && gi < NG - 1 && gj < NGZ - 1 ? Math.hypot(REL[n + 1] - REL[n - 1], REL[n + NG] - REL[n - NG]) / (2 * PAS) : 0, rm = Math.hypot(x, z + 30), rv = Math.hypot(x - 250, z + 610), bruit = Math.sin(x * .13) * Math.sin(z * .11);
@@ -268,9 +321,11 @@ function faireTerrain() {
       if (ZONES[zn].id === 'volcan' && bruit > .25) c.lerp(rouille, (bruit - .25) * .9);
       if (rm < 330 && d > 18) c.copy(foret).lerp(roche, lisse(.9, 1.7, pente + bruit * .3));
       if (rv < 190) c.copy(lave).lerp(roche, .25 + .2 * Math.sin(Math.atan2(z + 610, x - 250) * 23));
-      else if (/remparts|hellbourg|descente/.test(ZONES[zn].id) && d > 9) c.lerp(foret, .55).lerp(roche, lisse(1.5, 3.2, pente + bruit * .9) * .7);
+      else if (/remparts|hellbourg|descente$|cilaos/.test(ZONES[zn].id) && d > 9) c.lerp(foret, .55).lerp(roche, lisse(1.5, 3.2, pente + bruit * .9) * .7);
       else if (pente > .9 && d > 10) c.lerp(roche, lisse(.9, 1.6, pente));
-      if ((x < -500 && y < 1.6) || (z > 1050 && y < 1.4)) c.copy(sable);
+      if ((x < -500 && z > -960 && y < 1.6) || (z > 1050 && y < 1.4) || (z < -1770 && y < 1.6)) c.copy(sable);
+      if (x > 2020 && z < -760 && y < 3) c.copy(lave).lerp(roche, .3 + bruit * .2); /* la côte de l'Est : du basalte noir */
+      if (x > 1650 && z < -1200) { const l = surLave(x, z); if (l > 0) c.lerp(lave, l * .95); }
       C.push(c.r, c.g, c.b);
     }
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + w + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -285,15 +340,17 @@ function matEau(mer, autre) {
   m.onBeforeCompile = sh => { sh.uniforms.uT = U.uT;
     sh.vertexShader = 'varying vec3 vM; varying float kwTravers;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vM = (modelMatrix * vec4(transformed, 1.)).xyz; kwTravers = position.z;');
     sh.fragmentShader = 'uniform float uT; varying vec3 vM; varying float kwTravers;\n' + sh.fragmentShader
-      .replace('#include <color_fragment>', mer ? (autre ? 'float l = vM.z - 1088. - sin(vM.x * .019) * 6.;' : 'float l = -557. + sin(vM.z * .019) * 7. - vM.x;') + ' diffuseColor.rgb = mix(vec3(.08, .5, .46), vec3(.008, .09, .22), smoothstep(8., 90., l)); float ec = smoothstep(.55, 1., sin(l * .55 + uT * 1.6 + sin((vM.z + vM.x) * .2))) * smoothstep(16., 0., l) + smoothstep(.7, 1., sin(l * .11 + uT)) * smoothstep(10., 0., abs(l - 85.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9), clamp(ec, 0., 1.)); diffuseColor.a = mix(.55, .97, smoothstep(0., 30., l));' : 'float v = sin(vM.x * 3.1 + uT * 5. + sin(vM.z * 2.3)) * sin(vM.z * 2.7 - uT * 4.); diffuseColor.rgb = mix(vec3(.012, .045, .028), vec3(.3, .38, .34), smoothstep(.9, 1., v) * .6); diffuseColor.a = .62 * smoothstep(' + (GUE.demi * 1.15).toFixed(2) + ', ' + (GUE.demi * .65).toFixed(2) + ', abs(kwTravers));')
+      .replace('#include <color_fragment>', mer ? ({ nord: 'float l = -1838. + sin(vM.x * .019) * 6. - vM.z;', est: 'float l = vM.x - 2066. - sin(vM.z * .019) * 6.;', sud: 'float l = vM.z - 1088. - sin(vM.x * .019) * 6.;' }[autre] || 'float l = -557. + sin(vM.z * .019) * 7. - vM.x;') + ' diffuseColor.rgb = mix(vec3(.08, .5, .46), vec3(.008, .09, .22), smoothstep(8., 90., l)); float ec = smoothstep(.55, 1., sin(l * .55 + uT * 1.6 + sin((vM.z + vM.x) * .2))) * smoothstep(16., 0., l) + smoothstep(.7, 1., sin(l * .11 + uT)) * smoothstep(10., 0., abs(l - 85.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9), clamp(ec, 0., 1.)); diffuseColor.a = mix(.55, .97, smoothstep(0., 30., l));' : 'float v = sin(vM.x * 3.1 + uT * 5. + sin(vM.z * 2.3)) * sin(vM.z * 2.7 - uT * 4.); diffuseColor.rgb = mix(vec3(.012, .045, .028), vec3(.3, .38, .34), smoothstep(.9, 1., v) * .6); diffuseColor.a = .62 * smoothstep(' + (GUE.demi * 1.15).toFixed(2) + ', ' + (GUE.demi * .65).toFixed(2) + ', abs(kwTravers));')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec2 w = vM.xz; vec3 n = vec3(cos(w.x * .9 + uT * 1.7) * .05 + cos(w.x * 2.3 - w.y * 1.4 + uT * 2.6) * .04, 1., cos(w.y * 1.1 - uT * 1.3) * .05 + cos(w.y * 2.7 + w.x + uT * 3.1) * .04); normal = normalize((viewMatrix * vec4(normalize(n), 0.)).xyz); }'); };
-  m.customProgramCacheKey = () => mer ? (autre ? 'kw-mer2' : 'kw-mer') : 'kw-riv';
+  m.customProgramCacheKey = () => mer ? 'kw-mer' + (autre || '') : 'kw-riv';
   return m;
 }
 const cascades = [], boites = [];
 function faireEaux() {
   const mer = new THREE.Mesh(new THREE.PlaneGeometry(900, 2200).rotateX(-Math.PI / 2), matEau(true)); mer.position.set(-1000, .35, -60); scene.add(mer);
-  const mer2 = new THREE.Mesh(new THREE.PlaneGeometry(2600, 900).rotateX(-Math.PI / 2), matEau(true, true)); mer2.position.set(1500, .35, 1520); scene.add(mer2);
+  const mer2 = new THREE.Mesh(new THREE.PlaneGeometry(2600, 900).rotateX(-Math.PI / 2), matEau(true, 'sud')); mer2.position.set(1500, .35, 1520); scene.add(mer2);
+  const mer3 = new THREE.Mesh(new THREE.PlaneGeometry(4200, 900).rotateX(-Math.PI / 2), matEau(true, 'nord')); mer3.position.set(600, .35, -2270); scene.add(mer3);
+  const mer4 = new THREE.Mesh(new THREE.PlaneGeometry(900, 1100).rotateX(-Math.PI / 2), matEau(true, 'est')); mer4.position.set(2500, .34, -1300); scene.add(mer4);
   for (const g of GUES) { const riv = new THREE.Mesh(new THREE.PlaneGeometry(46, g.demi * 2.3).rotateX(-Math.PI / 2), matEau(false)); riv.position.set(g.x, g.niveau, g.z); riv.rotation.y = Math.atan2(g.tx, g.tz); riv.userData.sol = true; scene.add(riv); }
   { const q = TR[Math.round(milieu('etang', .38) * N) % N], x = q.x + q.tz * 15, z = q.z - q.tx * 15, eau = new THREE.Mesh(new THREE.CircleGeometry(9.5, 48).rotateX(-Math.PI / 2), matEau(false)); eau.position.set(x, sol0(x, z) + .25, z); eau.scale.set(1.3, 1, .85); scene.add(eau); }
 }
@@ -317,18 +374,18 @@ async function faireRoute() {
 /* le long du vide : la paroi à gauche, le muret à droite, les chutes du rempart d'en face, et les bancs de brouillard */
 const parois = [], murets = [], bancs = [];
 function faireRemparts() {
-  const T = TRONCS[1], M4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  for (let i = T.i0 + 60, k = 0; i < T.i0 + T.n - 60; i += Math.round(25 / PASR), k++) {
+  const M4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  for (const T of [TRONCS[1], TRONCS[3]]) for (let i = T.i0 + 60, k = 0; i < T.i0 + T.n - 60; i += Math.round(25 / PASR), k++) {
     const q = TR[i]; if (q.v < .55) continue; const d = 12.6, x = q.x + q.tz * d, z = q.z - q.tx * d; if (CASCADES.some(c => Math.hypot(c.q.x - q.x, c.q.z - q.z) < 27)) continue;
     const f = ROUTE['paroi_' + 'ab'[k % 2]].clone(), h = 1.75 + (k * .618034 % 1) * .7; f.position.set(x, sol0(q.x + q.tz * 9, q.z - q.tx * 9) - .8, z); f.rotation.y = Math.atan2(-q.tz, q.tx); f.scale.set(k % 3 ? 1 : -1, h * q.v, 1); scene.add(f); f.updateWorldMatrix(true, true);
     const o = f.children[0] || f; parois.push({ q, f, paroi: o.matrixWorld.clone(), objet: o });
   }
   /* le muret : par lots de vingt éléments */
   const pieces = []; ROUTE.muret.traverse(o => { if (o.isMesh) pieces.push(o); }); const L = [];
-  for (let i = T.i0; i < T.i0 + T.n; i += Math.round(4 / PASR)) { const q = TR[i]; if (q.v < .3) continue; const d = -3.75, x = q.x + q.tz * d, z = q.z - q.tx * d, q2 = TR[suiv(i)]; L.push(M4.compose(new THREE.Vector3(x, q.y - .02, z), q4.setFromAxisAngle(Y, Math.atan2(q.tz, -q.tx)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.atan2(TR[plusLoin(i, 8, 0)].y - q.y, 8 * PASR))), new THREE.Vector3(1.03, 1, 1)).clone()); }
+  for (const T of [TRONCS[1], TRONCS[3]]) for (let i = T.i0; i < T.i0 + T.n; i += Math.round(4 / PASR)) { const q = TR[i]; if (q.v < .3) continue; const d = -3.75, x = q.x + q.tz * d, z = q.z - q.tx * d, q2 = TR[suiv(i)]; L.push(M4.compose(new THREE.Vector3(x, q.y - .02, z), q4.setFromAxisAngle(Y, Math.atan2(q.tz, -q.tx)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.atan2(TR[plusLoin(i, 8, 0)].y - q.y, 8 * PASR))), new THREE.Vector3(1.03, 1, 1)).clone()); }
   for (let a = 0; a < L.length; a += 20) { const lot = L.slice(a, a + 20), g = new THREE.Group(); for (const o of pieces) { const im = new THREE.InstancedMesh(o.geometry, o.material, lot.length); lot.forEach((m, k) => im.setMatrixAt(k, m)); im.castShadow = im.receiveShadow = true; im.userData.sol = true; im.computeBoundingSphere(); g.add(im); } g.userData.c = new THREE.Vector3().setFromMatrixPosition(lot[lot.length >> 1]); scene.add(g); murets.push(g); }
   /* en face, l'eau descend tout le rempart */
-  const PY = window.KwFX_PAYSAGES; if (PY) for (const [zid, k] of [['remparts', .22], ['remparts', .4], ['remparts', .52], ['remparts', .8], ['descente', .2], ['descente', .45], ['descente', .6]]) {
+  const PY = window.KwFX_PAYSAGES; if (PY) for (const [zid, k] of [['remparts', .22], ['remparts', .4], ['remparts', .52], ['remparts', .8], ['descente', .2], ['descente', .45], ['descente', .6], ['cilaosroute', .35], ['cilaosroute', .55], ['cilaosroute', .75]]) {
     const q = TR[Math.floor(milieu(zid, k) * N)], chemin = []; let av = -1e9;
     /* de la crête d'en face jusqu'au fond : on part du point le plus haut et on descend toujours */
     const Lp = []; for (let d = 320; d > 90; d -= 5) { const x = q.x - q.tz * d, z = q.z + q.tx * d; Lp.push([x, H(x, z) + 1.6, z]); }
@@ -341,8 +398,8 @@ function faireRemparts() {
   const carte = new THREE.DataTexture(D, n, n); carte.magFilter = carte.minFilter = THREE.LinearFilter; carte.needsUpdate = true;
   for (let k = 0; k < [5, 9, 13][QUALITE]; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: carte, color: 0xdfe8ec, transparent: true, opacity: 0, depthWrite: false, fog: false })); m.material.color.multiplyScalar(2.6); m.scale.set(46 + k % 4 * 13, 17 + k % 3 * 6, 1); m.visible = false; m.userData.sol = true; scene.add(m); bancs.push({ m, u: k * .618034 % 1, v: k * .381966 % 1 }); }
   /* le panneau du carrefour */
-  { const i = CARREFOUR - Math.round(17 / PASR), q = TR[i], x = q.x - q.tz * 5.2, z = q.z + q.tx * 5.2, p = ROUTE.panneau; p.position.set(x, sol0(x, z) - .05, z); p.rotation.y = Math.atan2(-q.tx, -q.tz) + .18; scene.add(p);
-    [['La Forêt', 0], ['Hell-Bourg', 1], ['Saint-Denis', 1]].forEach(([mot, f], n) => { const c = document.createElement('canvas'); c.width = 512; c.height = 110; const g = c.getContext('2d'); g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 512, 110); g.strokeStyle = '#14181a'; g.lineWidth = 5; g.strokeRect(8, 8, 496, 94); g.fillStyle = '#14181a'; g.font = '700 58px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((f ? '' : '↑ ') + mot, 256, 58, 470); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = new THREE.Mesh(new THREE.PlaneGeometry(2.14, .45), new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); o.position.set(0, 2.86 - n * .56, .026); p.add(o); }); }
+  CARREFOURS.map((K, n) => [K, n ? ROUTE.panneau.clone() : ROUTE.panneau]).forEach(([K, p]) => { const i = K.i - Math.round(17 / PASR), q = TR[i], x = q.x - q.tz * 5.2, z = q.z + q.tx * 5.2; p.position.set(x, sol0(x, z) - .05, z); p.rotation.y = Math.atan2(-q.tx, -q.tz) + .18; scene.add(p);
+    K.panneau.forEach((mot, n) => { const c = document.createElement('canvas'); c.width = 512; c.height = 110; const g = c.getContext('2d'); g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 512, 110); g.strokeStyle = '#14181a'; g.lineWidth = 5; g.strokeRect(8, 8, 496, 94); g.fillStyle = '#14181a'; g.font = '700 58px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mot, 256, 58, 470); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = new THREE.Mesh(new THREE.PlaneGeometry(2.14, .45), new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); o.position.set(0, 2.86 - n * .56, .026); p.add(o); }); });
 }
 const auLoin = [];
 function majRemparts(dt) {
@@ -350,7 +407,7 @@ function majRemparts(dt) {
   for (const p of parois) { const v = Math.hypot(c.x - p.q.x, c.z - p.q.z) < 230; p.f.visible = v; if (p.groupe) for (const g of p.groupe) g.visible = Math.hypot(c.x - p.q.x, c.z - p.q.z) < 105; }
   for (const g of murets) g.visible = g.userData.c.distanceTo(c) < 190;
   for (const v of auLoin) v.eau.visible = Math.hypot(c.x - v.loin.x, c.z - v.loin.z) < 620;
-  const force = ici.t === 1 ? (ZONES[J.zone || 0].bancs || 0) : 0;
+  const force = ici.t ? (ZONES[J.zone || 0].bancs || 0) : 0;
   for (const b of bancs) {
     b.u += dt * .011; if (b.u > 1) { b.u -= 1; b.v = (b.v + .618034) % 1; } const o = b.m.material; o.opacity += (force * .5 * Math.sin(b.u * Math.PI) - o.opacity) * Math.min(1, dt * .7 + (dt > .05 ? .2 : 0)); b.m.visible = o.opacity > .01; if (!b.m.visible) continue;
     const q = TR[plusLoin(J.i, Math.round(20 + b.v * 260), J.choix)], d = -78 + b.u * 92; b.m.position.set(q.x + q.tz * d, q.y - 26 + b.u * 38, q.z - q.tx * d);
@@ -425,6 +482,17 @@ FL.hellbourg = [['r:hortensia', [16, 34, 56], 2.9, 8, .7, 1.2], ['r:agapanthe', 
 FL.faubourg = [['r:bougainvillier', [3, 6, 10], 5, 11, .8, 1.2], ['r:citronnelle', [8, 18, 30], 2.8, 7, .6, 1], ['r:bananier', [2, 5, 8], 6, 14, .7, 1.1], ['r:geranium-rosat', [4, 9, 15], 2.8, 7, .5, .9], ['b:biserrata', [12, 26, 44], 2.8, 9, .6, 1]]; FL.retour = FL.faubourg;
 FL.denis = [['r:bougainvillier', [2, 4, 7], 8, 13, .8, 1.2], ['r:latanier-rouge', [1, 2, 4], 8, 15, .8, 1.1], ['r:agapanthe', [4, 9, 15], 6.4, 10, .7, 1]];
 FL.barachois = [['r:latanier-rouge', [1, 3, 5], 9, 15, .8, 1.2], ['r:agapanthe', [4, 10, 16], 5.8, 10, .7, 1], ['r:citronnelle', [6, 14, 24], 5.8, 13, .6, .9]];
+FL.descentesud = FL.faubourg; FL.cilaosretour = FL.hauts.map(([i, n, ...r]) => [i, n.map(v => Math.ceil(v * .5)), ...r]); FL.cilaosroute = FL.remparts;
+FL.saintpierre = [['r:bougainvillier', [2, 4, 7], 8, 13, .8, 1.2], ['r:latanier-rouge', [1, 2, 4], 8, 15, .8, 1.1], ['r:oiseau-de-paradis', [2, 5, 8], 6.6, 10, .7, 1], ['r:geranium-rosat', [3, 6, 10], 6.4, 9, .5, .8]];
+FL.souslevent = [['r:latanier-rouge', [1, 3, 4], 4.5, 14, .7, 1.1], ['r:vacoa', [2, 4, 7], 5, 15, .7, 1.1], ['r:citronnelle', [18, 40, 66], 2.8, 10, .6, 1], ['r:bougainvillier', [1, 2, 4], 6, 13, .7, 1.1]];
+FL.saintleu = [['r:bougainvillier', [2, 5, 8], 7, 13, .8, 1.2], ['r:latanier-rouge', [1, 2, 4], 8, 15, .8, 1.1], ['r:citronnelle', [6, 14, 22], 6, 13, .6, .9]];
+FL.cilaos = [['r:hortensia', [8, 18, 30], 6.4, 11, .7, 1.1], ['r:agapanthe', [6, 14, 24], 6.2, 10, .7, 1.1], ['r:vigne', [3, 7, 12], 8, 15, .9, 1.1], ['r:rose-edouard', [2, 5, 8], 6.6, 10, .8, 1.1]];
+FL.descenteest = FL.ravine.concat([['r:bananier', [1, 3, 5], 5, 13, .7, 1.1], ['r:palmiste-rouge', [1, 2, 3], 5, 14, .7, 1.1]]);
+FL.cannesest = [['r:canne-a-sucre', [36, 80, 130], 3.4, 14, .8, 1.25], ['r:bananier', [2, 5, 8], 5, 14, .7, 1.2], ['r:letchi', [1, 1, 2], 9, 18, .8, 1.1], ['b:biserrata', [10, 24, 40], 2.7, 8, .6, 1.1]];
+FL.sainterose = [['r:oiseau-de-paradis', [2, 5, 8], 8.5, 12, .6, .9], ['r:vacoa', [2, 4, 6], 10, 16, .7, 1], ['b:biserrata', [14, 30, 50], 5.8, 12, .6, 1.1], ['r:agapanthe', [3, 8, 14], 5.8, 10, .7, 1]];
+FL.cotesauvage = [['r:vacoa', [4, 8, 13], 4.5, 15, .7, 1.2], ['b:biserrata', [30, 64, 100], 2.7, 10, .7, 1.3], ['r:latanier-rouge', [1, 2, 3], 5, 14, .7, 1.1], ['b:mousse', [16, 40, 70], 2.7, 7, 1.5, 3]];
+FL.sainteanne = [['r:bougainvillier', [2, 4, 7], 7, 13, .8, 1.2], ['r:oiseau-de-paradis', [2, 6, 10], 6, 10, .7, 1.1], ['r:palmiste-rouge', [1, 2, 3], 8, 15, .7, 1.1], ['r:agapanthe', [4, 9, 15], 5.8, 10, .7, 1]];
+FL.retourest = FL.faubourg;
 const FLORE = ZONES.map(z => FL[z.id]);
 async function faireFlore() {
   reserve = window.KwFX_RESERVE.creer({ THREE, GLTFLoader, base: './voisins/commun/reserve/' }); reserve.clarte(.8);
@@ -451,7 +519,7 @@ function semerBloc(b) {
     for (let j = 0; j < n * 2 && k < n; j++) {
       const h = f => ((j + 1) * f + e * .317 + b * .1373) % 1, s = (b + h(.7548776662)) * BLOC; if (s >= LONG) continue;
       const q = TR[Math.floor(s / LONG * N) % N], c = j % 2 ? 1 : -1, ech = e0 + h(.414214) * (e1 - e0), d = de + Math.pow(h(.5698402909), 1.3) * (a - de), x = q.x + q.tz * d * c + h(.618034) - .5, z = q.z - q.tx * d * c + h(.381966) - .5, pr = pres(x, z);
-      if ((pr && (P.haut * ech > .22 ? Math.abs(pr.d) - P.large * ech < 2.75 : Math.abs(pr.d) < 2.2)) || MAISONS.some(K => Math.hypot(x - K.x, z - K.z) < 14) || GUES.some(g => Math.hypot(x - g.x, z - g.z) < g.demi * 1.3) || dansSite(x, z) || (x < -549 && z < 660) || (z > 1030 && z > sud(x) - 9) || dansVille(x, z, .6) || d - P.large * ech < 2.9 && P.haut * ech > .5 || (P.haut * ech > .6 && Math.hypot(x - TR[CARREFOUR].x, z - TR[CARREFOUR].z) < 24) || (q.v > .3 && c < 0 && (P.haut * ech > .9 || Math.abs(pr ? pr.d : 9) < 4.3))) continue;
+      if ((pr && (P.haut * ech > .22 ? Math.abs(pr.d) - P.large * ech < 2.75 : Math.abs(pr.d) < 2.2)) || MAISONS.some(K => Math.hypot(x - K.x, z - K.z) < 14) || GUES.some(g => Math.hypot(x - g.x, z - g.z) < g.demi * 1.3) || dansSite(x, z) || enMer(x, z, 8) || dansVille(x, z, .6) || (x > 1650 && z < -1200 && surLave(x, z) > .3) || d - P.large * ech < 2.9 && P.haut * ech > .5 || (P.haut * ech > .6 && presCarrefour(x, z, 24)) || (q.v > .3 && c < 0 && (P.haut * ech > .9 || Math.abs(pr ? pr.d : 9) < 4.3))) continue;
       m4.compose(new THREE.Vector3(x, sol0(x, z) - .05, z), qa.setFromAxisAngle(Y, j * 2.39996), new THREE.Vector3(ech, ech, ech).multiplyScalar(P.ech)); im.setMatrixAt(k++, m4);
     }
     im.count = k; im.receiveShadow = true; im.castShadow = !/mousse|lichen/.test(id); im.computeBoundingSphere(); g.add(im); semees += k;
@@ -460,21 +528,21 @@ function semerBloc(b) {
 }
 function majFlore(s, tout) {
   const voulu = new Set(), bl = i => voulu.add(Math.min(NB - 1, Math.floor(TR[i].s / BLOC))), i = J.i || 0, pb = Math.round(BLOC / PASR), T = TRONCS[TR[i].t]; bl(i); for (let k = 1; k <= 4; k++) bl(plusLoin(i, k * pb, J.choix));
-  for (let k = 1; k <= 2; k++) { const j = i - k * pb; bl(j >= T.i0 ? j : T.i0 ? Math.max(0, CARREFOUR + (j - T.i0)) : ((j % N0) + N0) % N0); }
+  for (let k = 1; k <= 2; k++) { const j = i - k * pb; bl(j >= T.i0 ? j : T.i0 ? Math.max(0, T.de + (j - T.i0)) : ((j % N0) + N0) % N0); }
   /* au carrefour, on voit déjà le début des trois routes */
-  if (!TR[i].t && J.choix == null && i < CARREFOUR && i > CARREFOUR - 2.4 * pb) for (let t = 1; t < TRONCS.length; t++) { bl(TRONCS[t].i0); bl(TRONCS[t].i0 + pb); }
+  if (!TR[i].t && J.choix == null) for (let t = 1; t < TRONCS.length; t++) if (i < TRONCS[t].de && i > TRONCS[t].de - 2.4 * pb) { bl(TRONCS[t].i0); bl(TRONCS[t].i0 + pb); }
   for (const [b, g] of blocs) if (!voulu.has(b)) { scene.remove(g); g.children.forEach(m => { semees -= m.count; m.dispose(); }); blocs.delete(b); }
   for (const b of voulu) if (!blocs.has(b)) { blocs.set(b, semerBloc(b)); if (!tout) break; }
 }
 /* les grands arbres au loin : les photos prises au labo Plante 3D */
-const ARBRES = { village: [['cocotier', 16, 1], ['frangipanier-rose', 8, 1.2], ['flamboyant', 15, 1], ['manguier', 20, 1]], jardins: [['frangipanier-blanc', 9, 1.2], ['bougainvillier', 8, 1.2], ['letchi', 18, 1]], paturages: [['tamarin-des-hauts', 16, 1.2], ['latanier-rouge', 22, 1]], etang: [['badamier', 12, 1], ['filao', 14, 1], ['palmiste-rouge', 11, 1]], cote: [['cocotier', 13, 1], ['filao', 9, 1], ['vacoa', 7, 1]], canne: [['canne-a-sucre', 6, 1.2], ['manguier', 18, .9]], verger: [['letchi', 9, 1], ['manguier', 10, 1], ['bananier', 7, 1], ['flamboyant', 14, 1]], hauts: [['fanjan', 7, 1.55], ['fanjan-male', 8, 1.4], ['tamarin-des-hauts', 12, 1.35], ['tan-rouge', 13, 1.2]], volcan: [['choca-vert', 12, 1]], ravine: [['fanjan', 7, 1.4], ['badamier', 14, 1], ['tan-rouge', 13, 1.1]], remparts: [['fanjan', 24, 1.5], ['tamarin-des-hauts', 30, 1.4], ['tan-rouge', 28, 1.3]], descente: [['fanjan', 24, 1.5], ['tamarin-des-hauts', 30, 1.4]], hellbourg: [['fanjan', 9, 1.3], ['tamarin-des-hauts', 18, 1.2], ['bougainvillier', 9, 1.2]], faubourg: [['flamboyant', 11, 1], ['manguier', 14, 1], ['cocotier', 12, 1]], retour: [['letchi', 11, 1], ['manguier', 14, 1], ['flamboyant', 11, 1]], denis: [['flamboyant', 11, .9], ['frangipanier-blanc', 9, 1.2], ['manguier', 34, 1]], barachois: [['cocotier', 13, 1], ['badamier', 14, 1]] };
+const ARBRES = { descentesud: [['manguier', 14, 1], ['flamboyant', 11, 1], ['canne-a-sucre', 7, 1.2]], saintpierre: [['cocotier', 12, 1], ['flamboyant', 12, .9], ['frangipanier-rose', 10, 1.2]], souslevent: [['cocotier', 11, 1], ['filao', 12, 1], ['choca-vert', 12, 1]], saintleu: [['cocotier', 11, 1], ['frangipanier-blanc', 10, 1.2], ['flamboyant', 13, .9]], cilaosroute: [['fanjan', 24, 1.5], ['tamarin-des-hauts', 30, 1.4]], cilaos: [['fanjan', 12, 1.2], ['tamarin-des-hauts', 18, 1.2], ['frangipanier-blanc', 12, 1.1]], cilaosretour: [['fanjan', 9, 1.4], ['tan-rouge', 14, 1.2]], descenteest: [['fanjan', 8, 1.5], ['tan-rouge', 13, 1.3], ['palmiste-rouge', 10, 1.1], ['badamier', 14, 1.1]], cannesest: [['letchi', 11, 1], ['canne-a-sucre', 7, 1.2], ['bananier', 9, 1]], sainterose: [['cocotier', 11, 1], ['badamier', 13, 1], ['vacoa', 9, 1.1]], cotesauvage: [['vacoa', 8, 1.2], ['cocotier', 11, 1], ['badamier', 13, 1]], sainteanne: [['cocotier', 11, 1], ['letchi', 14, 1], ['frangipanier-rose', 10, 1.2]], retourest: [['letchi', 11, 1], ['manguier', 14, 1], ['badamier', 14, 1]], village: [['cocotier', 16, 1], ['frangipanier-rose', 8, 1.2], ['flamboyant', 15, 1], ['manguier', 20, 1]], jardins: [['frangipanier-blanc', 9, 1.2], ['bougainvillier', 8, 1.2], ['letchi', 18, 1]], paturages: [['tamarin-des-hauts', 16, 1.2], ['latanier-rouge', 22, 1]], etang: [['badamier', 12, 1], ['filao', 14, 1], ['palmiste-rouge', 11, 1]], cote: [['cocotier', 13, 1], ['filao', 9, 1], ['vacoa', 7, 1]], canne: [['canne-a-sucre', 6, 1.2], ['manguier', 18, .9]], verger: [['letchi', 9, 1], ['manguier', 10, 1], ['bananier', 7, 1], ['flamboyant', 14, 1]], hauts: [['fanjan', 7, 1.55], ['fanjan-male', 8, 1.4], ['tamarin-des-hauts', 12, 1.35], ['tan-rouge', 13, 1.2]], volcan: [['choca-vert', 12, 1]], ravine: [['fanjan', 7, 1.4], ['badamier', 14, 1], ['tan-rouge', 13, 1.1]], remparts: [['fanjan', 24, 1.5], ['tamarin-des-hauts', 30, 1.4], ['tan-rouge', 28, 1.3]], descente: [['fanjan', 24, 1.5], ['tamarin-des-hauts', 30, 1.4]], hellbourg: [['fanjan', 9, 1.3], ['tamarin-des-hauts', 18, 1.2], ['bougainvillier', 9, 1.2]], faubourg: [['flamboyant', 11, 1], ['manguier', 14, 1], ['cocotier', 12, 1]], retour: [['letchi', 11, 1], ['manguier', 14, 1], ['flamboyant', 11, 1]], denis: [['flamboyant', 11, .9], ['frangipanier-blanc', 9, 1.2], ['manguier', 34, 1]], barachois: [['cocotier', 13, 1], ['badamier', 14, 1]] };
 async function faireGrands() {
   const LO = window.KwFX_PLANTES_LOIN; if (!LO) return; const par = {};
   ZONES.forEach((z, zi) => (ARBRES[z.id] || []).forEach(([id, de, t], e) => {
     const debut = zi ? ZONES[zi - 1].fin : 0, lg = (Math.min(1, z.fin) - debut) * LONG, n = Math.round(lg / [12, 7, 4.5][QUALITE] / (id === 'canne-a-sucre' ? .35 : id === 'choca-vert' ? 3 : 1)), L = par[id] || (par[id] = []);
     for (let k = 0, m = 0; m < n && k < n * 6; k++) {
       const s = debut * LONG + (((k + 1) * .7548776662 + e * .31) % 1) * lg, q = TR[Math.floor(s / LONG * N) % N], cote = k % 2 ? 1 : -1, d = de + (((k + 1) * .5698402909) % 1) ** 1.4 * 45, x = q.x + q.tz * d * cote, zz = q.z - q.tx * d * cote, y = sol0(x, zz), pr = pres(x, zz);
-      if ((pr && Math.abs(pr.d) < de - 1) || y < .5 || (x < -545 && zz < 660) || (zz > 1030 && zz > sud(x) - 12) || dansVille(x, zz, 5) || (q.v > .3 && d < 26) || Math.hypot(x - TR[CARREFOUR].x, zz - TR[CARREFOUR].z) < 26 || MAISONS.some(K => Math.hypot(x - K.x, zz - K.z) < 17) || GUES.some(g => Math.hypot(x - g.x, zz - g.z) < 14) || dansSite(x, zz)) continue;
+      if ((pr && Math.abs(pr.d) < de - 1) || y < .5 || enMer(x, zz, 12) || dansVille(x, zz, 5) || devantMonument(x, zz) || (x > 1650 && zz < -1200 && surLave(x, zz) > .2) || (q.v > .3 && d < 26) || presCarrefour(x, zz, 26) || MAISONS.some(K => Math.hypot(x - K.x, zz - K.z) < 17) || GUES.some(g => Math.hypot(x - g.x, zz - g.z) < 14) || dansSite(x, zz)) continue;
       L.push([x, y - .1, zz, t * (.8 + (k * .381966 % 1) * .45), k * 2.39996]); m++;
     }
   }));
@@ -492,7 +560,7 @@ async function faireFanjans() {
 }
 /* les bêtes : celles du Bestiaire et de la Basse-cour (dans la réserve), chacune dans son paysage */
 const faune = [];
-const BETES = [['village', 'poule-rousse', 6, 1.3, .02], ['village', 'merle-maurice', 4, 2.2, .02], ['village', 'monarque-africain', 6, 2.4, 1], ['jardins', 'vierge', 4, 2.8, .02], ['jardins', 'eurema', 10, 2.4, .9], ['jardins', 'monarque-africain', 5, 2.4, 1.1], ['paturages', 'vache', 8, 1, .02], ['paturages', 'chevre', 6, 1, .02], ['paturages', 'merle-maurice', 3, 2.2, .02], ['etang', 'canard-barbarie', 8, 1.3, .02], ['etang', 'paille-en-queue', 3, 1.6, 8], ['etang', 'papillon-pature', 6, 2.2, 1], ['cote', 'paille-en-queue', 6, 1.6, 7], ['cote', 'merle-maurice', 3, 2.2, .02], ['canne', 'chevre', 5, 1, .02], ['canne', 'eurema', 8, 2.4, .8], ['verger', 'poule-rousse', 8, 1.3, .02], ['verger', 'canard-barbarie', 4, 1.3, .02], ['verger', 'vache', 3, 1, .02], ['verger', 'papillon-pature', 8, 2.2, 1], ['hauts', 'tectec', 7, 3, .02], ['hauts', 'merle-pei', 5, 2.4, .02], ['hauts', 'vierge', 4, 2.8, .02], ['hauts', 'tangue', 4, 2.2, 0], ['volcan', 'tectec', 3, 3, .02], ['ravine', 'vierge', 3, 2.8, .02], ['ravine', 'salamide', 5, 2.2, 1], ['ravine', 'tangue', 3, 2.2, 0], ['remparts', 'paille-en-queue', 6, 1.6, 9], ['remparts', 'tectec', 5, 3, .02], ['descente', 'paille-en-queue', 6, 1.6, 9], ['hellbourg', 'merle-maurice', 4, 2.2, .02], ['hellbourg', 'poule-rousse', 4, 1.3, .02], ['hellbourg', 'eurema', 6, 2.4, .9], ['denis', 'merle-maurice', 5, 2.2, .18], ['barachois', 'paille-en-queue', 3, 1.6, 9], ['barachois', 'merle-maurice', 5, 2.2, .18]];
+const BETES = [['saintpierre', 'merle-maurice', 4, 2.2, .02], ['souslevent', 'paille-en-queue', 4, 1.6, 7], ['saintleu', 'merle-maurice', 3, 2.2, .02], ['cilaosroute', 'paille-en-queue', 5, 1.6, 9], ['cilaos', 'poule-rousse', 4, 1.3, .02], ['cilaos', 'merle-maurice', 3, 2.2, .02], ['descentesud', 'vache', 4, 1, .02], ['descenteest', 'vierge', 3, 2.8, .02], ['descenteest', 'salamide', 4, 2.2, 1], ['cannesest', 'eurema', 6, 2.4, .8], ['sainterose', 'poule-rousse', 3, 1.3, .02], ['cotesauvage', 'paille-en-queue', 5, 1.6, 7], ['sainteanne', 'merle-maurice', 3, 2.2, .02], ['retourest', 'chevre', 4, 1, .02], ['village', 'poule-rousse', 6, 1.3, .02], ['village', 'merle-maurice', 4, 2.2, .02], ['village', 'monarque-africain', 6, 2.4, 1], ['jardins', 'vierge', 4, 2.8, .02], ['jardins', 'eurema', 10, 2.4, .9], ['jardins', 'monarque-africain', 5, 2.4, 1.1], ['paturages', 'vache', 8, 1, .02], ['paturages', 'chevre', 6, 1, .02], ['paturages', 'merle-maurice', 3, 2.2, .02], ['etang', 'canard-barbarie', 8, 1.3, .02], ['etang', 'paille-en-queue', 3, 1.6, 8], ['etang', 'papillon-pature', 6, 2.2, 1], ['cote', 'paille-en-queue', 6, 1.6, 7], ['cote', 'merle-maurice', 3, 2.2, .02], ['canne', 'chevre', 5, 1, .02], ['canne', 'eurema', 8, 2.4, .8], ['verger', 'poule-rousse', 8, 1.3, .02], ['verger', 'canard-barbarie', 4, 1.3, .02], ['verger', 'vache', 3, 1, .02], ['verger', 'papillon-pature', 8, 2.2, 1], ['hauts', 'tectec', 7, 3, .02], ['hauts', 'merle-pei', 5, 2.4, .02], ['hauts', 'vierge', 4, 2.8, .02], ['hauts', 'tangue', 4, 2.2, 0], ['volcan', 'tectec', 3, 3, .02], ['ravine', 'vierge', 3, 2.8, .02], ['ravine', 'salamide', 5, 2.2, 1], ['ravine', 'tangue', 3, 2.2, 0], ['remparts', 'paille-en-queue', 6, 1.6, 9], ['remparts', 'tectec', 5, 3, .02], ['descente', 'paille-en-queue', 6, 1.6, 9], ['hellbourg', 'merle-maurice', 4, 2.2, .02], ['hellbourg', 'poule-rousse', 4, 1.3, .02], ['hellbourg', 'eurema', 6, 2.4, .9], ['denis', 'merle-maurice', 5, 2.2, .18], ['barachois', 'paille-en-queue', 3, 1.6, 9], ['barachois', 'merle-maurice', 5, 2.2, .18]];
 async function faireFaune() {
   let n = 0;
   for (const [zid, id, nb, ech, haut] of BETES) for (let k = 0; k < nb; k++) {
@@ -527,23 +595,35 @@ function majFaune(dt) {
 const batis = [];
 async function faireVille() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), un = async nom => {
-    const g = (await charger('modeles/ville/' + nom + '.glb')).scene, A = []; g.updateMatrixWorld(true);
+    const g = (await charger((nom[0] === '.' ? nom : 'modeles/ville/' + nom) + '.glb')).scene, A = []; g.updateMatrixWorld(true);
     g.traverse(o => { if (!o.isMesh) return; const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); const cs = q.attributes.color; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); const c = o.material.color, n = q.attributes.position.count, k = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const f = cs ? cs.getX(i) * 1.5 : 1; k[i * 3] = c.r * f; k[i * 3 + 1] = c.g * f; k[i * 3 + 2] = c.b * f; } q.setAttribute('color', new THREE.BufferAttribute(k, 3)); A.push(q); });
     const G = mergeGeometries(A); G.computeBoundingSphere(); return G; };
-  for (const b of VILLE) try { const m = new THREE.Mesh(await un(b.f), mat); m.position.set(b.x, b.y + .06, b.z); m.rotation.y = b.cap; m.castShadow = m.receiveShadow = true; m.name = b.f; scene.add(m); batis.push(m); } catch (e) { console.warn('ville', b.f, e.message); }
+  const MO = './voisins/monuments-labo/modeles/'; faireVille.pres = b => un(MO + b.f);
+  for (const b of VILLE) try { const m = new THREE.Mesh(await un(b.labo ? MO + b.f + '-loin' : b.f), mat); if (b.labo) { b.m = m; b.loin = m.geometry; } m.position.set(b.x, b.y + .06, b.z); m.rotation.y = b.cap; m.castShadow = m.receiveShadow = true; m.name = b.f; scene.add(m); batis.push(m); } catch (e) { console.warn('ville', b.f, e.message); }
   const zd = zoneId('denis'), zb = zoneId('barachois'), i0 = Math.ceil(zd.debut * N) + 40, i1 = Math.floor(zd.fin * N) - 10, j1 = Math.floor(zb.fin * N) - 60;
   /* les trottoirs : bordure de basalte et dalles claires */
   const pave = new THREE.MeshStandardMaterial({ roughness: .9, vertexColors: true });
   pave.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vM;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vM = position;'); sh.fragmentShader = 'varying vec3 vM;\nfloat hp(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { vec2 c = vM.xz / .5, i = floor(c), f = fract(c); float j = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)); diffuseColor.rgb *= (.82 + .3 * hp(i)) * mix(.62, 1., smoothstep(.02, .07, j)); }'); };
-  for (const [a, b, larg] of [[i0, i1, 5.9], [i1, j1, 5.2]]) for (const c of [1, -1]) for (let d0 = a; d0 < b; d0 += 160) {
+  const RUES = [['saintpierre', 5.9], ['saintleu', 5.2], ['cilaos', 5.6], ['sainterose', 5], ['sainteanne', 5.2]].map(([id, l]) => { const z = zoneId(id); return [Math.ceil(z.debut * N) + 40, Math.floor(z.fin * N) - 40, l, id]; });
+  for (const [a, b, larg] of [[i0, i1, 5.9], [i1, j1, 5.2], ...RUES]) for (const c of [1, -1]) for (let d0 = a; d0 < b; d0 += 160) {
     const P = [], C2 = [], I = []; let n = 0; const prof = [[2.98, -.05, .2], [2.98, .15, .26], [3.2, .16, .3], [3.22, .15, .62], [larg, .16, .62], [larg + .02, -.1, .5]];
     for (let i = d0; i <= Math.min(b, d0 + 160); i += 4, n++) { const q = TR[i]; for (const [d, h, g] of prof) { P.push(q.x + q.tz * d * c, q.y + h, q.z - q.tx * d * c); C2.push(g * .98, g * .95, g * .88); } if (n) for (let k = 0; k < 5; k++) { const x = (n - 1) * 6 + k, y = x + 6; c > 0 ? I.push(x, x + 1, y, x + 1, y + 1, y) : I.push(x, y, x + 1, x + 1, y, y + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C2, 3)); g.setIndex(I); g.computeVertexNormals(); pave.side = THREE.DoubleSide; const m = new THREE.Mesh(g, pave); m.receiveShadow = true; m.userData.sol = true; scene.add(m); batis.push(Object.assign(m, { kwC: new THREE.Vector3(P[0], P[1], P[2]) }));
   }
   const mat2 = mat.clone(); const serie = (G, places, mt) => { for (let a = 0; a < places.length; a += 8) { const lot = places.slice(a, a + 8), im = new THREE.InstancedMesh(G, mt || mat, lot.length), m = new THREE.Matrix4(), e = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0); lot.forEach(([x, y, z, r, t], k) => im.setMatrixAt(k, m.compose(new THREE.Vector3(x, y, z), e.setFromAxisAngle(Y, r), new THREE.Vector3(1, 1, 1).multiplyScalar(t || 1)))); im.castShadow = true; im.computeBoundingSphere(); im.kwC = im.boundingSphere.center.clone(); scene.add(im); batis.push(im); } };
-  try { const L = []; for (let i = i0 + 20, k = 0; i < j1; i += Math.round(26 / PASR), k++) { const q = TR[i], c = k % 2 ? 1 : -1, x = q.x + q.tz * 3.55 * c, z = q.z - q.tx * 3.55 * c; L.push([x, q.y + .14, z, Math.atan2(-q.tz * c, q.tx * c)]); } serie(await un('lampadaire'), L); } catch (e) { console.warn('réverbères', e.message); }
-  try { const L = []; for (let i = i1 + 90, k = 0; i < j1; i += Math.round(15 / PASR), k++) { const q = TR[i]; for (const c of k % 2 ? [1] : [1, -1]) { const d = c > 0 ? 9 : 8.4, x = q.x + q.tz * d * c, z = q.z - q.tx * d * c; if (z < sud(x) - 9) L.push([x, sol0(x, z), z, k * 2.39996, .62 + (k * .381966 % 1) * .3]); } } mat2.side = THREE.DoubleSide; serie(await un('palmier-colonne-loin'), L, mat2); } catch (e) { console.warn('palmiers', e.message); }
+  try { const L = []; for (const [a, b] of [[i0, j1], ...RUES]) for (let i = a + 20, k = 0; i < b; i += Math.round(26 / PASR), k++) { const q = TR[i], c = k % 2 ? 1 : -1, x = q.x + q.tz * 3.55 * c, z = q.z - q.tx * 3.55 * c; L.push([x, q.y + .14, z, Math.atan2(-q.tz * c, q.tx * c)]); } serie(await un('lampadaire'), L); } catch (e) { console.warn('réverbères', e.message); }
+  try { const L = []; for (let i = i1 + 90, k = 0; i < j1; i += Math.round(15 / PASR), k++) { const q = TR[i]; for (const c of k % 2 ? [1] : [1, -1]) { const d = c > 0 ? 9 : 8.4, x = q.x + q.tz * d * c, z = q.z - q.tx * d * c; if (z < sud(x) - 9) L.push([x, sol0(x, z), z, k * 2.39996, .62 + (k * .381966 % 1) * .3]); } }
+    for (const [a, b, , id] of RUES) if (/pierre|leu/.test(id)) for (let i = a + 60, k = 0; i < b; i += Math.round(24 / PASR), k++) { const q = TR[i]; for (const c of [1, -1]) { const x = q.x + q.tz * 8.2 * c, z = q.z - q.tx * 8.2 * c; if (!dansVille(x, z, 2.5) && !devantMonument(x, z) && !MAISONS.some(K => Math.hypot(x - K.x, z - K.z) < 12)) L.push([x, sol0(x, z), z, k * 2.39996, .6 + (k * .381966 % 1) * .3]); } } mat2.side = THREE.DoubleSide; serie(await un('palmier-colonne-loin'), L, mat2); } catch (e) { console.warn('palmiers', e.message); }
   try { const q = TR[Math.floor(milieu('barachois', .52) * N)], G = await un('batterie-loin'); G.computeBoundingBox(); const c = G.boundingBox.getCenter(new THREE.Vector3()); G.translate(-c.x, -G.boundingBox.min.y, -c.z); G.rotateY(Math.PI); const d = 17, x = q.x + q.tz * d, z = q.z - q.tx * d, m = new THREE.Mesh(G, mat); m.position.set(x, sol0(x, z), z); m.castShadow = m.receiveShadow = true; scene.add(m); batis.push(m); } catch (e) { console.warn('canons', e.message); }
+}
+/* le détail d'un monument se charge quand on approche, et se rend quand on s'éloigne */
+let villeEnCours = false;
+function majVille() {
+  if (QUALITE === 0) return; for (const b of VILLE) if (b.m) {
+    const d = Math.hypot(b.x - cam.position.x, b.z - cam.position.z);
+    if (d < 190 && !b.pres && !villeEnCours && !b.rate) { villeEnCours = true; faireVille.pres(b).then(g => { b.pres = g; }, e => { b.rate = true; console.warn('monument', b.f, e.message); }).then(() => { villeEnCours = false; }); }
+    if (b.pres && d > 420) { b.pres.dispose(); b.pres = null; b.m.geometry = b.loin; } else if (b.pres) b.m.geometry = d < 130 ? b.pres : b.loin;
+  }
 }
 /* les plantes et les objets qu'on ajoute au jardin restent de l'autre côté du bas-côté */
 function degager(g, pieces) {
@@ -567,7 +647,7 @@ async function faireKaz() {
 const dansGue = (x, z) => GUES.some(g => Math.abs((x - g.x) * g.tx + (z - g.z) * g.tz) < g.demi * 1.1 && Math.abs((x - g.x) * g.tz - (z - g.z) * g.tx) < 6 && sol0(x, z) < g.niveau);
 const VID = 'fourgonnette', MER_BORD = -549;
 /* [paysage, place (0 à 1), côté, écart au chemin (m), véhicule] : garés au bord, on passe devant */
-const GARES = [['cote', .2, -1, 6.5, 'kano'], ['cote', .7, 1, 6, 'sorbe'], ['village', .25, 1, 6.5, 'kamion-bar'], ['village', .4, -1, 6, 'charrette'], ['village', .75, 1, 5.5, 'moto-trail'], ['canne', .2, -1, 7, 'traktor-kann'], ['canne', .8, 1, 7, 'charrette'], ['jardins', .25, 1, 6, 'bashe'], ['paturages', .3, -1, 7, 'traktor'], ['paturages', .8, 1, 8, 'timiz'], ['volcan', .72, -1, 7, 'franchisseur'], ['hellbourg', .3, 1, 5.6, 'citadine'], ['hellbourg', .62, -1, 5.6, 'pickup'], ['denis', .13, -1, 4.6, 'berline'], ['denis', .44, 1, 4.6, 'citadine'], ['denis', .47, 1, 4.6, 'compacte'], ['denis', .72, -1, 4.6, 'suv'], ['denis', .8, -1, 4.6, 'moto-roadster'], ['barachois', .3, 1, 7, 'sorbe'], ['barachois', .42, 1, 7.6, 'kamion-bar'], ['barachois', .7, 1, 7, 'coupe']];
+const GARES = [['cote', .2, -1, 6.5, 'kano'], ['cote', .7, 1, 6, 'sorbe'], ['village', .25, 1, 6.5, 'kamion-bar'], ['village', .4, -1, 6, 'charrette'], ['village', .75, 1, 5.5, 'moto-trail'], ['canne', .2, -1, 7, 'traktor-kann'], ['canne', .8, 1, 7, 'charrette'], ['jardins', .25, 1, 6, 'bashe'], ['paturages', .3, -1, 7, 'traktor'], ['paturages', .8, 1, 8, 'timiz'], ['volcan', .72, -1, 7, 'franchisseur'], ['hellbourg', .3, 1, 5.6, 'citadine'], ['hellbourg', .62, -1, 5.6, 'pickup'], ['denis', .13, -1, 4.6, 'berline'], ['denis', .44, 1, 4.6, 'citadine'], ['denis', .47, 1, 4.6, 'compacte'], ['denis', .72, -1, 4.6, 'suv'], ['denis', .8, -1, 4.6, 'moto-roadster'], ['barachois', .3, 1, 7, 'sorbe'], ['barachois', .42, 1, 7.6, 'kamion-bar'], ['barachois', .7, 1, 7, 'coupe'], ['descentesud', .75, -1, 7, 'traktor-kann'], ['saintpierre', .27, 1, 4.6, 'compacte'], ['saintpierre', .4, 1, 4.6, 'berline'], ['saintpierre', .54, -1, 4.6, 'citadine'], ['saintpierre', .78, -1, 7.4, 'kamion-bar'], ['souslevent', .5, -1, 7, 'sorbe'], ['saintleu', .42, 1, 4.4, 'suv'], ['saintleu', .7, -1, 4.4, 'moto-roadster'], ['cilaos', .52, -1, 4.5, 'pickup'], ['cilaos', .66, 1, 4.5, 'citadine'], ['cannesest', .3, 1, 7, 'charrette'], ['sainterose', .3, 1, 4.6, 'bashe'], ['sainteanne', .4, 1, 4.6, 'compacte'], ['retourest', .4, -1, 7, 'traktor']];
 const gares = [];
 /* une maison a des centaines de petites pièces : on réunit celles qui ont la même matière, pour bien moins de dessins à chaque image.
    Les pièces que « habiller » a cachées ou retirées restent comme elles sont ; l'aspect ne change pas. */
@@ -605,9 +685,9 @@ const monde = {
     for (const k of MAISONS) if (Math.hypot(x - k.x, z - k.z) < r + 8) L.push({ x: k.x, z: k.z, r: 4.6 });
     for (const g of gares) if (Math.hypot(x - g.x, z - g.z) < r + 6) L.push(g);
     const v = dansVille(x, z, r + 1.5); if (v) L.push({ x: v.x, z: v.z, r: .5 });
-    if (x > 790) { const p = pres(x, z, 1); if (p && TR[p.i].v > .3) { const q = TR[p.i], d = p.d < 0 ? -(3.55 + 40) : 9.6 + 40; if (Math.abs(p.d) > 1) L.push({ x: q.x + q.tz * d, z: q.z - q.tx * d, r: 40 }); } if (z > 1040) L.push({ x, z: sud(x) + 28, r: 40 }); } /* le muret, la paroi, la mer du Barachois */
+    for (const t of [1, 3]) if (J.t === t) { const p = pres(x, z, t); if (p && TR[p.i].v > .3) { const q = TR[p.i], d = p.d < 0 ? -(3.55 + 40) : 9.6 + 40; if (Math.abs(p.d) > 1) L.push({ x: q.x + q.tz * d, z: q.z - q.tx * d, r: 40 }); } } if (z > 1040 && x > 760) L.push({ x, z: sud(x) + 28, r: 40 }); if (z < -1780) L.push({ x, z: rivN(x) - 28, r: 40 }); if (x > 2010 && z < -780) L.push({ x: rivE(z) + 28, z, r: 40 }); /* le muret, la paroi, la mer du Barachois */
     /* le bord du lagon : on ne roule pas dans la mer */
-    if (z < 660 && x < -535) L.push({ x: MER_BORD - 40, z, r: 40 });
+    if (z < 660 && z > -940 && x < -535) L.push({ x: MER_BORD - 40, z, r: 40 });
     return L;
   }
 };
@@ -681,7 +761,7 @@ function ecran(dt) {
 }
 function ambiances() {
   const z = ZONES[J.zone || 0].id, d = Math.min(...CASCADES.map(k => Math.hypot(C.p[0] - k.pied[0], C.p[2] - k.pied[1])));
-  return { cote: z === 'cote' ? .8 : z === 'barachois' ? .7 : 0, canne: z === 'canne' ? .7 : z === 'village' ? .2 : 0, foret: z === 'hauts' ? .65 : z === 'hellbourg' || z === 'faubourg' || z === 'retour' ? .4 : z === 'jardins' || z === 'etang' ? .45 : z === 'verger' ? .45 : z === 'ravine' || z === 'paturages' ? .3 : 0, volcan: z === 'volcan' ? .75 : 0, ville: z === 'denis' ? .6 : z === 'barachois' ? .2 : 0, vent: /remparts|descente/.test(z) ? .6 : z === 'barachois' || z === 'hellbourg' ? .25 : 0, cascade: Math.max(0, 1 - d / 90) * .9 };
+  return { cote: z === 'cote' ? .8 : z === 'barachois' || z === 'souslevent' ? .7 : z === 'cotesauvage' ? .9 : /saintleu|saintpierre|sainterose|sainteanne/.test(z) ? .35 : 0, canne: z === 'canne' || z === 'cannesest' ? .7 : z === 'village' ? .2 : 0, foret: z === 'hauts' || z === 'descenteest' ? .65 : z === 'cilaosretour' || z === 'descentesud' || z === 'retourest' || z === 'cilaos' ? .4 : z === 'hellbourg' || z === 'faubourg' || z === 'retour' ? .4 : z === 'jardins' || z === 'etang' ? .45 : z === 'verger' ? .45 : z === 'ravine' || z === 'paturages' ? .3 : 0, volcan: z === 'volcan' ? .75 : 0, ville: z === 'denis' || z === 'saintpierre' ? .6 : /saintleu|sainteanne|cilaos$|sainterose/.test(z) ? .3 : z === 'barachois' ? .2 : 0, vent: /remparts|descente$|cilaosroute/.test(z) ? .6 : z === 'cotesauvage' ? .4 : z === 'barachois' || z === 'hellbourg' ? .25 : 0, cascade: Math.max(0, 1 - d / 90) * .9 };
 }
 
 /* ---------------- la tournée ---------------- */
@@ -691,15 +771,16 @@ J.i = 0; J.t = 0; J.choix = null;
 /* où est la camionnette : on garde la route en cours, et au carrefour on prend celle qu'elle suit vraiment */
 function situer() {
   const x = C.p[0], z = C.p[2]; let p = pres(x, z, J.t);
-  if (J.t === 0 && p && p.i >= CARREFOUR - 6 && p.i < CARREFOUR + 60) {
-    let m = Math.abs(p.d) + (J.auto && J.choix > 0 ? 9 : .8), t = 0; for (let k = 1; k < TRONCS.length; k++) { const q = pres(x, z, k); if (!q || q.i < TRONCS[k].i0 + 3) continue; const e = Math.abs(q.d) - (J.choix === k ? .8 : 0); if (e < m) { m = e; t = k; p = q; } }
-    if (t) { J.t = t; J.choix = t; } else if (p.i > CARREFOUR + 40) J.choix = null;
-  } else if (J.t === 0 && p && p.i >= CARREFOUR + 60 && p.i < CARREFOUR + 200) J.choix = null;
+  const K = J.t === 0 && p ? CARREFOURS.find(c => p.i >= c.i - 6 && p.i < c.i + 200) : null, ic = K ? K.i : 0;
+  if (K && p.i < ic + 60) {
+    let m = Math.abs(p.d) + (J.auto && J.choix > 0 ? 9 : .8), t = 0; for (let k = 1; k < TRONCS.length; k++) { if (TRONCS[k].de !== ic || (J.auto && J.choix > 0 && k !== J.choix)) continue; const q = pres(x, z, k); if (!q || q.i < TRONCS[k].i0 + 3) continue; const e = Math.abs(q.d) - (J.choix === k ? .8 : 0); if (e < m) { m = e; t = k; p = q; } }
+    if (t) { J.t = t; J.choix = t; } else if (p.i > ic + 40) J.choix = null;
+  } else if (K) J.choix = null;
   else if (J.t && p && p.i > TRONCS[J.t].i0 + TRONCS[J.t].n - 12) { const q = pres(x, z, 0); if (q) { J.t = 0; J.choix = null; p = q; } }
   if (!p) { p = pres(x, z); if (p) { J.t = p.t; if (p.t === 0) J.choix = null; } }
   if (p) J.i = p.i; J.p = p; return p;
 }
-const versCarrefour = () => TR[J.i].t === 0 && J.i <= CARREFOUR ? (CARREFOUR - J.i) * PASR : Infinity;
+const lePlusPres = () => TR[J.i].t === 0 ? CARREFOURS.find(c => J.i <= c.i) : null, versCarrefour = () => { const c = lePlusPres(); return c ? (c.i - J.i) * PASR : Infinity; };
 /* la prochaine kaz sur la route suivie ; celle qu'on vient de livrer ne compte plus tant qu'on n'en est pas loin */
 function prochaine() {
   let m = Infinity, b = 0; KAZ.forEach((k, n) => { let d = parLa(J.i, k.i0, J.choix); if (n === J.cible && n !== J.fait && J.i >= k.i0 && J.i - k.i0 < 16) d = 0; if (n === J.fait && (d < 25 || J.i - k.i0 < 50 && J.i >= k.i0)) return; if (d < m) { m = d; b = n; } });
@@ -710,9 +791,9 @@ J.livrees = new Set(); J.fait = -1;
 const reste = () => J.p ? prochaine() : null;
 /* le ciel suit la météo : la pluie, le sol qui se mouille puis sèche, la lumière, les éclairs */
 function majChoix(d) {
-  const oui = J.choix == null && d < 75; if (oui !== J.panneau) { J.panneau = oui; $('choix').hidden = !oui; document.body.classList.toggle('choisit', oui); if (oui) { $('carte').classList.remove('vu'); J.montre = 0; } }
+  const oui = J.choix == null && d < 75; if (oui !== J.panneau) { J.panneau = oui; $('choix').hidden = !oui; document.body.classList.toggle('choisit', oui); if (oui) { $('carte').classList.remove('vu'); J.montre = 0; const c = lePlusPres() || CARREFOURS[0]; document.querySelectorAll('#choix button[data-t]').forEach((b, n) => { const [t, nom, dit] = c.choix[n]; b.dataset.t = t; b.innerHTML = '<b>' + nom + '</b><span>' + dit + '</span>'; }); } }
 }
-function choisir(t) { J.choix = t; majChoix(999); SON.coup('klaxon', .25, 1.2); $('carteTexte').innerHTML = '<b>' + TRONCS[t].nom + '</b><br><span>' + TRONCS[t].dit + '.</span>'; $('carte').classList.add('vu'); J.montre = 5; }
+function choisir(t) { const c = lePlusPres() || CARREFOURS[0], tout = c.choix.find(o => o[0] === t), nom = tout ? tout[1].slice(2) : TRONCS[t].nom, dit = t ? TRONCS[t].dit : tout[2][0].toUpperCase() + tout[2].slice(1); J.choix = t; majChoix(999); SON.coup('klaxon', .25, 1.2); $('carteTexte').innerHTML = '<b>' + nom + '</b><br><span>' + dit + '.</span>'; $('carte').classList.add('vu'); J.montre = 5; }
 function ciel(dt) {
   const e = meteo.maj(dt); lumiereBeau = Math.max(lumiereBeau, e.lumiere);
   J.pluie = e.pluie > .5; pluie.visible = e.pluie > .2; U.uPluie.value = e.sol;
@@ -727,7 +808,7 @@ function piloter(dt) {
   if (J.arret > 0) { J.arret -= dt; q.gaz = 0; q.frein = 1; q.volant = 0; if (J.arret <= 0) { $('carte').classList.remove('vu'); J.livrees.add(J.cible); J.fait = J.cible; KAZ[J.cible].tas.visible = true; toit.userData.tas.count = 150; } return; }
   if (J.auto) {
     let cx, cz; if (p) { const a = TR[plusLoin(p.i, 13, J.choix)]; cx = a.x; cz = a.z; } else { let m = 1e9; for (let ti = 0; ti < N; ti += 8) { const a = TR[ti], d = (a.x - C.p[0]) ** 2 + (a.z - C.p[2]) ** 2; if (d < m) { m = d; cx = a.x; cz = a.z; } } }
-    const ecart = angle(Math.atan2(cx - C.p[0], cz - C.p[2]) - cap), r = reste(), vise = Math.min(r != null && r < 45 ? Math.max(.9, r * .22) : 9.5, 9.5 - Math.abs(ecart) * 7, J.choix == null && fourche < 60 ? (fourche > 8.5 ? .5 + (fourche - 8.5) * .28 : 0) : 99, J.choix > 0 && fourche < 30 ? 5 : 99);
+    const ecart = angle(Math.atan2(cx - C.p[0], cz - C.p[2]) - cap), r = reste(), vise = Math.min(r != null && r < 45 ? Math.max(.9, r * .22) : 9.5, Math.max(1.3, 9.5 - Math.abs(ecart) * 7), J.choix == null && fourche < 60 ? (fourche > 8.5 ? .5 + (fourche - 8.5) * .28 : 0) : 99, J.choix > 0 && fourche < 30 ? 5 : 99);
     q.volant = borne(ecart * 2.2, -1, 1); const cote = p ? Math.max(0, (TR[plusLoin(p.i, 6, J.choix)].y - TR[p.i].y) / (6 * PASR)) : 0; /* en côte, il faut plus d'accélérateur, surtout au pas */
     q.gaz = e.v < vise ? borne((vise - e.v) * .5 + (vise > .3 ? cote * 4 : 0), 0, .85) : 0; q.frein = e.v > vise + 1 || vise < .15 ? .55 : 0;
     /* coincé contre un obstacle : on recule en braquant de l'autre côté, puis on repart */
@@ -773,15 +854,15 @@ function cadrer(dt) {
   if (neuve) { oeil.set(x, y, z); } else { const k = 1 - Math.exp(-dt * 8); oeil.x += (x - oeil.x) * k; oeil.y += (y - oeil.y) * k; oeil.z += (z - oeil.z) * k; }
   oeil.y = Math.max(oeil.y, sol0(oeil.x, oeil.z) + .9);
   if (ZONES[J.zone || 0].regard) sens = ZONES[J.zone].regard;
-  vueL += ((ZONES[J.zone || 0].regard ? (TR[J.i].t === 1 ? TR[J.i].v : 1) : 0) - vueL) * Math.min(1, dt * .8);
+  vueL += ((ZONES[J.zone || 0].regard ? (TR[J.i].t === 1 || ZONES[J.zone].vide ? TR[J.i].v : 1) : 0) - vueL) * Math.min(1, dt * .8);
   merV += ((J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0) - merV) * Math.min(1, dt * .8); /* sur le littoral, on regarde un peu vers le lagon */
   const devant = surChemin && Math.abs(angle(Math.atan2(a.x - c[0], a.z - c[2]) - cap)) <= 1.6 ? .6 : 0, ax = devant ? (a.x - c[0]) * devant : Math.sin(cap) * 2.2, az = devant ? (a.z - c[2]) * devant : Math.cos(cap) * 2.2;
   if (neuve) visee.set(ax, 0, az); else visee.lerp(vTmp.set(ax, 0, az), 1 - Math.exp(-dt * 3));
   neuve = false; vise.set(c[0] + visee.x * derriere - merV * 7 * derriere, c[1] + 1, c[2] + visee.z * derriere); /* à la livraison, le regard se tourne vers la kaz */
-  { const w = vueL * derriere * (1 - Math.min(1, cascV)), q = TR[J.i], k = sens * (q.t === 1 ? 6 : 8); vise.x += q.tz * k * w; vise.z -= q.tx * k * w; vise.y += 1.6 * w; } /* sur le balcon, le regard s'ouvre vers le vide ou la mer */
-  let kc = null, wc = 0; for (const k of CASCADES) { const l = (c[0] - k.q.x) * k.q.tx + (c[2] - k.q.z) * k.q.tz, p = Math.abs((c[0] - k.q.x) * k.nx + (c[2] - k.q.z) * k.nz); if (l > -60 && l < 16 && p < 9) { kc = k; wc = lisse(-60, -30, l) * (1 - lisse(2, 16, l)); } }
+  { const w = vueL * derriere * (1 - Math.min(1, cascV)), q = TR[J.i], k = sens * (q.t === 1 || q.v > 0 ? 6 : 8); vise.x += q.tz * k * w; vise.z -= q.tx * k * w; vise.y += 1.6 * w; } /* sur le balcon, le regard s'ouvre vers le vide ou la mer */
+  let kc = null, wc = 0; for (const k of VUES) { const l = (c[0] - k.q.x) * k.q.tx + (c[2] - k.q.z) * k.q.tz, p = Math.abs((c[0] - k.q.x) * k.nx + (c[2] - k.q.z) * k.nz), a = k.de || -60, b = k.a || 16; if (l > a && l < b && p < 9) { kc = k; wc = lisse(a, a + 30, l) * (1 - lisse(b - 14, b, l)); } }
   if (kc) vueC = kc; else if (vueC && Math.hypot(vueC.q.x - c[0], vueC.q.z - c[2]) > 90) { vueC = null; cascV = 0; } cascV += (wc - cascV) * Math.min(1, dt * 1.6);
-  if (vueC && cascV > .001) { const w = cascV * derriere; vise.x = lerp(vise.x, vueC.pied[0] + vueC.nx * 2, w * .42); vise.z = lerp(vise.z, vueC.pied[1] + vueC.nz * 2, w * .42); vise.y += w * Math.min(24, vueC.H) * .2; }
+  if (vueC && cascV > .001) { const w = cascV * derriere; const f = (vueC.f || .42) * (vueC.mon && cam.aspect > 1 ? .85 : 1); vise.x = lerp(vise.x, vueC.pied[0] + vueC.nx * 2, w * f); vise.z = lerp(vise.z, vueC.pied[1] + vueC.nz * 2, w * f); vise.y += w * Math.min(34, vueC.H) * (vueC.mon ? .34 : .2); }
   if (J.arret > 0) { const k = KAZ[J.cible], dx = k.porte[0] - k.x, dz = k.porte[1] - k.z, n = Math.hypot(dx, dz), a = cam.aspect < 1 ? 24 : 16; montre.set(k.porte[0] + dx / n * a + dz / n * 3, 0, k.porte[1] + dz / n * a - dx / n * 3); montre.y = sol0(montre.x, montre.z) + 7.5; vers.set(k.x * .7 + k.porte[0] * .3, k.y + 1.8, k.z * .7 + k.porte[1] * .3); tour += (1 - tour) * (1 - Math.exp(-dt * 2.2)); } else tour *= Math.exp(-dt * 2.6);
   cam.position.lerpVectors(oeil, montre, tour); cam.position.x += merV * 7 * (1 - tour) * derriere; cam.position.y += merV * 2.5 * (1 - tour) * derriere; if (vueL > .001) { const w = vueL * derriere * (1 - tour) * (1 - Math.min(1, cascV)), q = TR[J.i]; cam.position.x -= q.tz * sens * 3.2 * w; cam.position.z += q.tx * sens * 3.2 * w; cam.position.y = Math.max(cam.position.y - 5.6 * w, sol0(cam.position.x, cam.position.z) + 3); } if (vueC && cascV > .001) { const w = cascV * derriere * (1 - tour); cam.position.x -= vueC.nx * 4 * w; cam.position.z -= vueC.nz * 4 * w; cam.position.y = Math.max(cam.position.y - 4.5 * w, sol0(cam.position.x, cam.position.z) + 2.5); } vers.lengthSq() || vers.copy(vise); regard.lerpVectors(vise, vers, tour); cam.lookAt(regard);
 }
@@ -804,7 +885,7 @@ function pas(dt) {
 }
 function image(dt) {
   if (!J.pret) return;
-  for (const t of chemins) { const b = t.pres.boundingSphere, d = cam.position.distanceTo(b.center) - b.radius; t.mesh.visible = d < 230; t.mesh.geometry = d > 60 ? t.loin : t.pres; }
+  majChemins(PAUSE); majVille();
   for (const k of CASCADES) { const v = Math.hypot(cam.position.x - k.q.x, cam.position.z - k.q.z) < 170; k.falaise.visible = v; if (k.groupe) for (const g of k.groupe) g.visible = v; }
   majRemparts(dt); for (const m of batis) m.visible = (m.kwC || m.position).distanceTo(cam.position) < 260; for (const m of terrains) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) - b.radius < 1100; }
   for (const g of maisons) g.visible = cam.position.distanceTo(g.position) < 130; /* au-delà, la brume les couvre */
@@ -877,8 +958,8 @@ function encombre() {
   scene.updateMatrixWorld(); for (const o of scene.children) voir(o, o.type);
   return [...trouve.values()];
 }
-window.KwTourneePei = { charge: () => { R.info.autoReset = false; R.info.reset(); image(.03); const r = { appels: R.info.render.calls, triangles: R.info.render.triangles, geometries: R.info.memory.geometries }; R.info.autoReset = true; return r; }, suivi: () => ({ v: C.etat.v, d: J.p && J.p.d, s: J.s, t: J.t, choix: J.choix, fourche: versCarrefour(), arret: J.arret > 0, zone: ZONES[J.zone || 0].id, y: C.p[1] }),
-  bas: () => { const v = new THREE.Vector3(), r = []; maisons.forEach((g, n) => g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry.attributes.position || !(o.layers.mask & 1)) return; const P = o.geometry.attributes.position; let m = 9, y = 0, s = 0; for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const p = pres(v.x, v.z); if (p && Math.abs(p.d) < m) { m = Math.abs(p.d); y = v.y - p.y; s = p.s; } } if (m < 3 && y < 6) r.push([n, MAISONS[n].f, o.name, o.material.name, +m.toFixed(2), +y.toFixed(2), Math.round(s)]); })); return r; }, encombre, auLoin: () => auLoin.length, choisir, routes: () => ({ carrefour: CARREFOUR * PASR, troncs: TRONCS.map(t => [t.nom, t.i0 * PASR, t.n * PASR]), zones: ZONES.map(z => [z.id, Math.round(z.debut * LONG), Math.round(Math.min(1, z.fin) * LONG)]) }), allerA: m => window.KwTourneePei.aller(m / LONG), halte, cascades: () => CASCADES.map(k => [k.nom, Math.round(k.q.s), k.c]), relief: () => { let m = 0, a = 1e9, b = -1e9; for (let i = 0; i < N; i++) { const q = TR[i], r = TR[plusLoin(i, 20, 0)]; m = Math.max(m, Math.abs(r.y - q.y) / 10); a = Math.min(a, q.y); b = Math.max(b, q.y); } return { pente: Math.round(m * 100), bas: a, haut: b }; }, zones: () => ZONES.map(z => [z.id, z.debut, Math.min(1, z.fin)]), gares: () => gares.length, aller: u => { const i = Math.round(u * N) % N, q = TR[i]; C.placer(q.x, q.z, Math.atan2(q.tx, q.tz), 6); C.poser(van, THREE.Quaternion); J.t = q.t; J.i = i; J.choix = q.t || null; J.p = pres(q.x, q.z, q.t); J.fait = -1; J.s = q.s; cascV = 0; J.zone = zoneDe(q.s); merV = J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0; neuve = true; neuf = null; J.arret = 0; vueL = ZONES[J.zone].regard ? (q.t === 1 ? q.v : 1) : 0; prochaine(); fenetre(J.s); majFlore(J.s, true); },
+window.KwTourneePei = { villes: () => VILLE.filter(b => b.m).map(b => [b.f, !!b.pres, b.m.visible]), charge: () => { R.info.autoReset = false; R.info.reset(); image(.03); const r = { appels: R.info.render.calls, triangles: R.info.render.triangles, geometries: R.info.memory.geometries }; R.info.autoReset = true; return r; }, suivi: () => ({ v: C.etat.v, d: J.p && J.p.d, s: J.s, t: J.t, choix: J.choix, fourche: versCarrefour(), arret: J.arret > 0, zone: ZONES[J.zone || 0].id, y: C.p[1] }),
+  bas: () => { const v = new THREE.Vector3(), r = []; maisons.forEach((g, n) => g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry.attributes.position || !(o.layers.mask & 1)) return; const P = o.geometry.attributes.position; let m = 9, y = 0, s = 0; for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const p = pres(v.x, v.z); if (p && Math.abs(p.d) < m) { m = Math.abs(p.d); y = v.y - p.y; s = p.s; } } if (m < 3 && y < 6) r.push([n, MAISONS[n].f, o.name, o.material.name, +m.toFixed(2), +y.toFixed(2), Math.round(s)]); })); return r; }, encombre, auLoin: () => auLoin.length, choisir, routes: () => ({ carrefour: CARREFOUR * PASR, carrefour2: CARREFOUR2 * PASR, troncs: TRONCS.map(t => [t.nom, t.i0 * PASR, t.n * PASR]), zones: ZONES.map(z => [z.id, Math.round(z.debut * LONG), Math.round(Math.min(1, z.fin) * LONG)]) }), allerA: m => window.KwTourneePei.aller(m / LONG), halte, cascades: () => CASCADES.map(k => [k.nom, Math.round(k.q.s), k.c]), relief: () => { let m = 0, a = 1e9, b = -1e9; for (let i = 0; i < N; i++) { const q = TR[i], r = TR[plusLoin(i, 20, 0)]; m = Math.max(m, Math.abs(r.y - q.y) / 10); a = Math.min(a, q.y); b = Math.max(b, q.y); } return { pente: Math.round(m * 100), bas: a, haut: b }; }, zones: () => ZONES.map(z => [z.id, z.debut, Math.min(1, z.fin)]), gares: () => gares.length, aller: u => { const i = Math.round(u * N) % N, q = TR[i]; C.placer(q.x, q.z, Math.atan2(q.tx, q.tz), 6); C.poser(van, THREE.Quaternion); J.t = q.t; J.i = i; J.choix = q.t || null; J.p = pres(q.x, q.z, q.t); J.fait = -1; J.s = q.s; cascV = 0; J.zone = zoneDe(q.s); merV = J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0; neuve = true; neuf = null; J.arret = 0; vueL = ZONES[J.zone].regard ? (q.t === 1 ? q.v : 1) : 0; prochaine(); fenetre(J.s); majFlore(J.s, true); },
   voirBete: id => { const b = faune.find(x => x.id === id); if (!b) return false; const p = b.g.position; cam.position.set(p.x - b.u.tz * b.c * 2.2 + .8, p.y + 1.2, p.z + b.u.tx * b.c * 2.2 + .8); cam.lookAt(p.x, p.y + .2, p.z); if (foret) foret.maj(cam, .1, { force: true }); b.a.maj(.1); R.render(scene, cam); return true; },
   jets: () => [MOTTES, GERBES, BRUINE].map(j => j.vivants()), son: () => SON.etat(), etat: () => ({ pret: J.pret, v: C && C.etat.v, x: C && C.p[0], z: C && C.p[2], y: C && C.p[1], reste: C && reste(), livres: J.livres, appels: R.info.render.calls, triangles: R.info.render.triangles, fanjans: fanjans.length, plantes: semees, longueur: Math.round(LONG), zone: ZONES[J.zone || 0].id, gue: !!J.auGue, boue: vitre && vitre.boueRestante(), betes: faune.length, ornieres: ORN.reduce((a, b) => a + (b > 40 ? 1 : 0), 0), camSol: cam.position.y - sol0(cam.position.x, cam.position.z) }),
   diag: () => { let m = 1e18; for (let i = 0; i < N; i++) m = Math.min(m, (TR[i].x - C.p[0]) ** 2 + (TR[i].z - C.p[2]) ** 2); return { ecart: Math.sqrt(m), v: C.etat.v, x: C.p[0], z: C.p[2], zone: ZONES[J.zone || 0].id, arret: J.arret > 0 }; },
