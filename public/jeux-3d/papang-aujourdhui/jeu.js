@@ -7,7 +7,7 @@ import {chargerRoutes} from './routes.js';
 import {creerBourgs,BOURGS} from './bourg.js';
 import {creerPapangue} from './papangue.js';
 import {creerHumain} from './lib/humain.js';
-import {creerHeroine} from './heroine.js';
+import {creerHeroine,PERSOS} from './heroine.js';
 import {creerParc,chargerModeles,chargerLontan} from './vehicules.js';
 import {creerKaz} from './kaz.js';
 import {chargerTelepherique} from './telepherique.js';
@@ -85,7 +85,7 @@ function campagne(){const oui=humain&&!enKaz()&&!auVolant()&&presDuBord(E.x,E.z)
 const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},marche:.00034, // deux contremarches du grand escalier dans la même enjambée
   obstacle:(x,z)=>!ville.maison.zone(x,z)&&dansBat(x,z)||butes(x,z)||!!PARC&&PARC.bute(x,z)||!!KAZ&&KAZ.bute(x,z)});
 // ---------- l'héroïne : son modèle et ses mouvements
-const HERO=Q.get('heroine')==='0'?{commande:null,debout(){},haut:1}:creerHeroine({T,HM,sol,info:m=>info(m),
+const HERO=Q.get('heroine')==='0'?{commande:null,debout(){},haut:1}:creerHeroine({T,HM,sol,choix:Q.get('perso')||garde.lire('kw_perso','heroine'),info:m=>info(m),
   vu:(x,z,y)=>PARC?Math.max(sol(x,z),PARC.surface(PARC.mx(x),PARC.mz(z),y*1000).y*.001):sol(x,z),
   libre:(x,z,dx,dz)=>sol(x,z)>.0004&&(!(!ville.maison.zone(x,z)&&dansBat(x,z)||butes(x,z)||!!PARC&&PARC.bute(x,z))||butes(dx,dz))});
 // ---------- commandes : glisser n'importe où
@@ -242,6 +242,11 @@ function corps(dt){const a=humain&&HERO.ok&&!auVolant()&&!enKaz()&&!enCab(),b=a&
   if(marche){HM.ex=PARC.kx(p.x);HM.ez=PARC.kz(p.z);HM.y=p.y*.001;HM.cap=p.cap;HM.mesh.visible=true}
   if(jeu==='vol'){HERO.maj(dt,marche?{x:HM.ex,z:HM.ez}:E,marche?p.v||0:HM.vit*1000);$('bAcc').classList.toggle('on',HERO.posture==='accroupie');$('bCouche').classList.toggle('on',HERO.posture==='couchee');
     $('bAcc').textContent=HERO.posture==='accroupie'?'Se lever':'S’accroupir';$('bCouche').textContent=HERO.posture==='couchee'?'Se lever':'S’allonger'}}
+// ---------- le choix du personnage : à l'écran titre, ou en marchant avec « Personnage »
+function choisirPerso(id){if(!HERO.changer)return;garde.ecrire('kw_perso',id);HERO.changer(id);marquerPerso()}
+function marquerPerso(){if(HERO.perso)for(const b of $('persos').children)b.classList.toggle('on',b.dataset.p===HERO.perso.id)}
+if(HERO.changer){for(const[i,p]of PERSOS.entries()){const b=document.createElement('button');b.type='button';b.dataset.p=p.id;const v=document.createElement('i');v.style.backgroundPositionX=i*25+'%';const t=document.createElement('span');t.textContent=p.nom;b.append(v,t);b.onclick=()=>choisirPerso(p.id);$('persos').append(b)}marquerPerso();
+  $('bPerso').onclick=()=>{const p=PERSOS[(PERSOS.indexOf(HERO.perso)+1)%PERSOS.length];choisirPerso(p.id);info(p.nom)}}else{$('persosT').hidden=true;$('persos').hidden=true}
 $('bSaut').onclick=()=>HERO.sauter&&HERO.sauter();$('bAcc').onclick=()=>HERO.accroupir&&HERO.accroupir();$('bCouche').onclick=()=>HERO.coucher&&HERO.coucher(E);
 addEventListener('keydown',e=>{if(e.repeat||jeu!=='vol'||!humain||auVolant()||enKaz()||!HERO.ok)return;const k=e.key.toLowerCase();if(k==='j')HERO.sauter();else if(k==='x')HERO.accroupir();else if(k==='l')HERO.coucher(E)});
 function pasJeu(dt){traces();horl+=dt;METEO.maj(dt,jeu==='vol');ville.U.uT.value=horl;ville.U.uJ.value.set(E.x,E.y,E.z);if(jeu==='vol'){voler(dt);letchi(dt);if(tF>0&&(tF-=dt)<=0)$('fiche').hidden=true}else if(!humain){pap.anime(dt,{bat:.4});pap.o.position.set(E.x,E.y,E.z);pap.o.rotation.set(0,E.cap,0,'YXZ')}
