@@ -2,6 +2,8 @@
 // La voie du bord de mer est imaginée : la vraie ligne a fermé en 1976. Le tracé évite les bâtiments, les rues, les chemins, les murs et les arbres relevés (outils/papang-aujourdhui/voie.py).
 import * as T from 'three';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,angle=d=>Math.atan2(Math.sin(d),Math.cos(d));
+// la houle du temps choisi (0..1) : les barques dansent davantage
+export const MER={houle:0};
 export const RAMES={locomotive:['locomotive','voiture','voiture','wagon-kann','wagon-kann','wagon-kann'],autorail:['autorail']};
 const RAIL=.24,Q0=1.52,Q1=4.22,HQ=.36; // le dessus du rail au-dessus de la terre ; le quai : du bord au dos, et sa hauteur au-dessus du rail
 
@@ -35,7 +37,7 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
   function libre(){const t=R.T,D=t.vf*t.vf/1.55+Math.abs(t.vf)*.8+t.fiche.nez+4,L=W.longueur,w=(x,z,r)=>{const a=voieA(x,z);if(!a||a.d>1.7+r)return false;const d=(((a.s-t.s)*t.sens*(t.etat.arriere?-1:1))%L+L)%L;return d<D+r};for(const p of O.liste)if(!p.vehicule&&p!==J.p&&w(p.x,p.z,.4))return false;for(const v of P.liste)if(!v.rail&&!v.eau&&w(v.x,v.z,1.6))return false;return true}
 
   // ---------- les barques : trois, au mouillage devant le Barachois
-  const eauY=(x,z)=>.045*Math.sin(x*.42+J.t*1.25)+.03*Math.sin(z*.61-J.t*.9),fond=(x,z)=>{const h=sol(kx(x),kz(z))*1000;return h>.12?h:-2.6},eau={y:eauY,fond};
+  const eauY=(x,z)=>MER.hauteur?MER.hauteur(kx(x),kz(z),x,z):(1+3*MER.houle)*(.045*Math.sin(x*.42+J.t*1.25)+.03*Math.sin(z*.61-J.t*.9)),fond=(x,z)=>{const h=sol(kx(x),kz(z))*1000;return h>.12?h:-2.6},eau={y:eauY,fond};
   const heurts=(x,z,r,moi)=>B.filter(v=>v!==J.v&&Math.hypot(v.x-x,v.z-z)<r+5).map(corps),monde={eau,sol:(x,z,o)=>{o.y=Math.max(fond(x,z),eauY(x,z));o.nx=o.nz=0;o.ny=1;o.mou=0;o.mu=1;o.freine=0;return o},heurts};
   function flotter(v){const s=Math.sin(v.cap),c=Math.cos(v.cap),a=eauY(v.x+s*1.9,v.z+c*1.9),b=eauY(v.x-s*1.9,v.z-c*1.9),g=eauY(v.x+c*.5,v.z-s*.5),d=eauY(v.x-c*.5,v.z+s*.5);v.y=(a+b)/2-K.brut('kano').tirant*.95;v.pente=Math.atan2(a-b,3.8);v.devers=Math.atan2(g-d,1)*.6;v.sol=v.y-9}
   const B=[];for(const[X,Z,cap,c]of[[-8.1670,-28.0255,-2.3,'lagon'],[-8.1450,-28.0680,-1.9,'letchi'],[-8.1890,-28.0140,-2.7,'kurkuma']]){let x=mx(X),z=mz(Z);for(let k=0;k<60&&fond(x,z)>-1;k++){x-=Math.sin(.9)*1.5;z-=Math.cos(.9)*1.5}const v=P.ajouter('kano',{x,z,cap,couleur:c});v.eau=true;v.chez=[x,z,cap];flotter(v);B.push(v)}

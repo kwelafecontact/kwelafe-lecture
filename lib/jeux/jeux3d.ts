@@ -146,4 +146,10 @@ export const JEUX_3D: Jeu3D[] = [
   { id: "guirlandes-fleurs", titre: "Guirlandes de fleurs : le fil des offrandes", image: "/jeux-3d/guirlandes-fleurs/vignette.webp", accroche: "Continue le motif, trie, retiens et rattrape les fleurs des fêtes tamoules.", emoji: "🌺", fond: "linear-gradient(135deg,#fff6dc,#f7c9b8 55%,#e8508a)" },
 ];
 
+/** Les deux Papang de 1950, rangés le 25/12/2026 à sa demande : on ne travaille plus que sur Papang, l'île d'aujourd'hui.
+ *  Ils sortent des listes, mais restent déclarés dans JEUX_3D : le verrou des jeux en chantier (scripts/chantier.ts) en dépend. */
+const JEUX_3D_RANGES = new Set(["paille-en-queue", "papang-news"]);
+/** Les jeux 3D à montrer dans les listes. */
+export const JEUX_3D_LISTE = JEUX_3D.filter((j) => !JEUX_3D_RANGES.has(j.id));
+
 export const jeu3d = (id: string) => JEUX_3D.find((j) => j.id === id);

@@ -4,11 +4,14 @@ import * as T from 'three';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 export const REGLES={ecart:.0025,temps:1.4,acc:.0019,frein:.0032,carrefour:.0065,patience:9}; // 2,5 m à l'arrêt, plus 1,4 s de route
 import {etatFeu} from './signalisation.js';
+const TR=()=>globalThis.KwFX_TRAFIC; // les règles communes des conducteurs (KwFX Trafic)
+export const TEMPS_ROUTE={allure:1}; // par mauvais temps, tout le monde lève le pied
 export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0}){
   const NOE=new Map(),cn=(x,z)=>Math.round(x*2e4)+','+Math.round(z*2e4),ROUL=[];
   RU.forEach(L=>L.forEach(r=>{if(r.t>4||r.im>5||r.w<.0036||(!r.nom&&r.t<3))return;ROUL.push(r);const n=r.X.length-1;r.no=[0,0];for(const[b,i]of[[0,0],[1,n]]){const c=cn(r.X[i],r.Z[i]);let q=NOE.get(c);if(!q)NOE.set(c,q={L:[],qui:null});q.L.push([r,b]);r.no[b]=q}}));
   const GRR=new Map();ROUL.forEach(r=>{const m=r.X.length>>1,c=Math.floor(r.X[m]/.2)+','+Math.floor(r.Z[m]/.2);let q=GRR.get(c);if(!q)GRR.set(c,q=[]);q.push(r)});
-  const NV=petit?34:70,NC=petit?4:8,mV=new T.InstancedMesh(MOD['voiture'],mMod,NV),mC=new T.InstancedMesh(MOD['car'],mMod,NC);for(const m of[mV,mC]){m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);sc.add(m)}
+  /* aucune voiture qui roule : la circulation n'est pas relevée (25 décembre 2026, demande de KWélafé) ; ?trafic=1 la remet pour les essais */
+  const TRAF=new URLSearchParams(location.search).get('trafic')==='1',NV=TRAF?(petit?34:70):0,NC=TRAF?(petit?4:8):0,mV=new T.InstancedMesh(MOD['voiture'],mMod,NV),mC=new T.InstancedMesh(MOD['car'],mMod,NC);for(const m of[mV,mC]){m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);sc.add(m)}
   const taille=g=>{g.computeBoundingBox();const b=g.boundingBox;return[(b.max.z-b.min.z)/2,(b.max.x-b.min.x)/2]},TV=taille(MOD['voiture']),TC=taille(MOD['car']),kc=new T.Color();
   const TEI=[[.86,.86,.85],[.80,.80,.80],[.05,.05,.06],[.34,.36,.38],[.42,.03,.03],[.04,.10,.30],[.55,.56,.58],[.62,.60,.52]],AUT=[];
   for(let i=0;i<NV+NC;i++){const bus=i>=NV,m=bus?mC:mV,c=bus?[[.85,.85,.82],[.10,.36,.52],[.72,.62,.10]][i%3]:TEI[i%TEI.length];m.setColorAt(bus?i-NV:i,kc.setRGB(...c));AUT.push({i,bus,lg:bus?TC[0]:TV[0],la:bus?TC[1]:TV[1],r:null,n:null,s:0,d:1,v:0,x:0,z:0,a:0,ex:0,ez:0,att:0,tient:[]})}
@@ -18,7 +21,9 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0}){
   function surRoute(r,s,d,o){let a=1;const n=r.S.length-1;while(a<n&&r.S[a]<s)a++;const f=clamp((s-r.S[a-1])/Math.max(1e-7,r.S[a]-r.S[a-1]),0,1),dx=(r.X[a]-r.X[a-1])*d,dz=(r.Z[a]-r.Z[a-1])*d,l=Math.hypot(dx,dz)||1,of=(r.f&3)===0?clamp(r.w*.25,.00102,.0024):0;o.x=r.X[a-1]+(r.X[a]-r.X[a-1])*f-dz/l*of;o.z=r.Z[a-1]+(r.Z[a]-r.Z[a-1])*f+dx/l*of;o.a=Math.atan2(dx,dz);o.y=r.pos?r.Y[a-1]+(r.Y[a]-r.Y[a-1])*f:-1;return o}
   // la suite de la route est choisie d'avance : on peut regarder au-delà du carrefour
   function issues(r,d,bus){const b=d>0?1:0,o=r.no[b].L.filter(([q,e])=>q!==r&&!((q.f&3)===1&&e===1)&&!((q.f&3)===2&&e===0)&&(!bus||q.im<=4&&q.w>=.0055));return o.length?o:(r.f&3)===0?[[r,b]]:[]}
-  function suite(c){const o=issues(c.r,c.d,c.bus);return o.length?o[Math.random()*o.length|0]:null}
+  function suite(c){const o=issues(c.r,c.d,c.bus);if(!o.length)return null;const K=TR();if(!K)return o[Math.random()*o.length|0];
+    const cap=(q,debut,sens)=>{const n=q.X.length-1,i=debut?0:n,j=debut?Math.min(n,2):Math.max(0,n-2);return Math.atan2((q.X[j]-q.X[i])*sens,(q.Z[j]-q.Z[i])*sens)};
+    const fin=cap(c.r,c.d<0,c.d>0?-1:1);return o[K.choisir(o.map(([q,e])=>{let v=(e?cap(q,false,-1):cap(q,true,1))-fin;return{virage:Math.atan2(Math.sin(v),Math.cos(v)),rang:q.im||3}}),Math.random)]}
   const P={};
   function devant(c,a,o){let r=c.r,s=c.s+c.d*a,d=c.d;if(s>r.L||s<0){if(!c.n)return null;const re=s>r.L?s-r.L:-s;[r,d]=[c.n[0],c.n[1]?-1:1];if(re>r.L)return null;s=c.n[1]?r.L-re:re}return surRoute(r,s,d,o)}
   // deux rectangles se touchent-ils ? (axes séparateurs), marge m
@@ -39,8 +44,10 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0}){
     for(const c of AUT)if(!c.r||Math.hypot(c.x-x,c.z-z)>Rm*1.15){if(!semer(c,x,z,!!c.vu)){c.x=x;c.z=z;c.r=null}c.vu=true}
     for(const c of AUT){const r=c.r;if(!r)continue;const vue=c.lg+.006+c.v*1.4+c.v*c.v/(2*REGLES.frein)+.004;
       let v0=(r.t===2?.022:r.im<=3?.0125:.0085)*(c.bus?.85:.9+.2*hash(c.i,3));
+      // 50 km/h en ville, ou la limitation relevée dans la rue (elle vaut 400 m après le panneau)
+      {const L=r.lim&&r.lim[c.d>0?1:0];if(L){c.lim=L;c.limD=0}if(c.lim&&(c.limD+=c.v*dt)>.4)c.lim=0}v0=Math.min(v0,(c.lim||50)/3600);
       if(devant(c,.007+c.v*.6,P)){let da=P.a-c.a;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));v0*=clamp(1.15-da*.62,.30,1)}
-      if(c.halte)v0=.0001;let acc=REGLES.acc*(1-(c.v/v0)**4),ret=null;
+      v0*=TEMPS_ROUTE.allure;if(c.halte)v0=.0001;let acc=REGLES.acc*(1-(c.v/v0)**4),ret=null;
       const suivre=(g,dv,s0)=>{const st=s0+Math.max(0,c.v*REGLES.temps+c.v*dv/(2*Math.sqrt(REGLES.acc*REGLES.frein)));acc=Math.min(acc,REGLES.acc*(1-(c.v/v0)**4-(st/Math.max(g,.0002))**2));if(g<s0)acc=Math.min(acc,-REGLES.frein)};
       for(const o of TOUS){if(o===c||!o.r)continue;const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>(vue+o.lg+.002)**2)continue;const g=libre(c,o,vue);if(g<1){const k=Math.cos(o.a-c.a);suivre(g,c.v-o.v*k,k>.5?REGLES.ecart:.0018);ret=o}}
       if(pieton){const o={x,z,a:0,lg:.0006,la:.0006};if(Math.hypot(x-c.x,z-c.z)<vue+.002){const g=libre(c,o,vue);if(g<1)suivre(g,c.v,.002)}}
@@ -49,15 +56,25 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0}){
       if(no.L.length>2&&no.qui!==c){if(no.x===undefined){const e=b?r.X.length-1:0;no.x=r.X[e];no.z=r.Z[e]}const ligne=re-REGLES.carrefour-c.lg;if(ligne<Math.max(.004,c.v*c.v/(2*REGLES.frein)+.004)){if(!no.qui||!no.qui.r){no.qui=c;c.tient.push(no)}else if(ligne>-.004)suivre(Math.max(0,ligne)+.0006,c.v,.0006)}}
       // feu : on s'arrête à la ligne au rouge ; à l'orange seulement si on peut encore freiner sans à-coup
       const F=r.feu&&r.feu[b];c.auFeu=false;if(F){const e=etatFeu(F,temps()),ligne=re-F.recul-c.lg-.0004;if(e!=='vert'&&ligne>-.0015&&ligne<vue+.02&&(e==='rouge'||ligne>c.v*c.v/(2*REGLES.frein))){suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auFeu=ligne<.03}}
+      // stop : arrêt complet à la ligne, puis on repart
+      c.auStop=false;const RS=r.stop&&r.stop[b];if(RS&&TR()){const ligne=re-RS-c.lg-.0004;if(ligne>-.0015&&ligne<vue+.02){const M=c.memStop||(c.memStop={});const id=r.X[0]+','+r.Z[0]+','+b;
+          if(M.fait!==id){if(ligne<.0015&&!TR().stop(M,id,c.v*1000,dt)){}else{suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auStop=ligne<.02}}}}
+      // nous : à pied, ils ralentissent, s'écartent, s'arrêtent et préviennent ; au volant, ils attendent derrière et klaxonnent
+      c.klaxon=false;c.detresse=false;let ecart=0,vous=false;
+      if(TR()&&pieton&&Math.hypot(x-c.x,z-c.z)<vue+.02){const fx=Math.sin(c.a),fz=Math.cos(c.a),dx=(x-c.x)*1000,dz=(z-c.z)*1000,long=dx*fx+dz*fz-c.lg*1000,cote=dx*fz-dz*fx;
+        const R=TR().reaction({v:c.v*1000,la:c.la*2000},{long,cote,pieton:true,bouge:false},c.att);
+        if(R.vmax<Infinity){vous=true;v0=Math.min(v0,R.vmax/1000);acc=Math.min(acc,REGLES.acc*(1-(c.v/v0)**4));ecart=R.ecart/1000;c.klaxon=R.klaxon;c.detresse=R.detresse;if(R.distance!=null)suivre(Math.max(.0002,R.distance/1000),c.v,.0003)}}
+      if(ret&&ret.lg!==undefined&&!ret.tient&&c.v<.0004&&c.att>2.5){c.klaxon=true;vous=true} // arrêté derrière nous, resté au milieu
+      c.ec=(c.ec||0)+clamp(ecart-(c.ec||0),-.0007*dt,.0007*dt);
       c.v=clamp(c.v+Math.max(acc,-REGLES.frein*2.2)*dt,0,v0*1.1);
       // le pas, puis la garantie : aucun véhicule n'entre dans un autre
-      const av=c.v*dt,m=avance(c,av);if(!m){lacher(c);c.r=null;cacher(c);continue}const{nr,ns,nd,nn,nx,nz,na,ex,ez,yy}=m;let bloc=false;
+      const av=c.v*dt,m=avance(c,av);if(!m){lacher(c);c.r=null;cacher(c);continue}const{nr,ns,nd,nn,na,ex,ez,yy}=m;let{nx,nz}=m,bloc=false;nx+=Math.cos(na)*c.ec;nz-=Math.sin(na)*c.ec;
       for(const o of TOUS){if(o===c||!o.r)continue;if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-o.x,nz-o.z)>Math.hypot(c.x-o.x,c.z-o.z))){bloc=true;break}}
       // ni dans le marcheur : s'il surgit trop près pour freiner, on s'arrête net avant lui (personne n'est renversé)
       if(pieton&&!bloc){const o={x,z,a:0,lg:.0006,la:.0006};if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-x,nz-z)>Math.hypot(c.x-x,c.z-z)))bloc=true}
       if(bloc)c.v=0;else{c.x=nx;c.z=nz;c.a=na;c.s=ns;c.ex=ex;c.ez=ez;c.y=yy;if(nr!==r||nn===null&&c.n){c.r=nr;c.d=nd;c.n=suite(c)}}
       // patience : bloqué trop longtemps, il repart d'ailleurs, loin des yeux si possible
-      c.att=c.v<.0004&&!c.halte&&!c.auFeu?c.att+dt:0;const D=Math.hypot(c.x-x,c.z-z);if(c.att>REGLES.patience*(D>.09?1:D>.04?2.5:5)){lacher(c);if(!semer(c,x,z,true)){c.r=null;cacher(c)}}
+      c.att=c.v<.0004&&!c.halte&&!c.auFeu&&!c.auStop?c.att+dt:0;const D=Math.hypot(c.x-x,c.z-z);if(!vous&&c.att>REGLES.patience*(D>.09?1:D>.04?2.5:5)){lacher(c);if(!semer(c,x,z,true)){c.r=null;cacher(c)}}
     }}
   function circuler(dt,x,z,pieton){dt=Math.min(dt,.1);if(PA){const E=PA.arrets(x,z);TOUS=E.length?AUT.concat(E):AUT}const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)pas(dt/n,x,z,pieton);
     if(PA){for(const c of AUT){if(!c.r){cacher(c);continue}

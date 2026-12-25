@@ -12,7 +12,7 @@
 // catalogue 2D (lib/jeux/catalogue.ts).
 
 import { CATALOGUE } from "./catalogue";
-import { JEUX_3D } from "./jeux3d";
+import { JEUX_3D, JEUX_3D_LISTE } from "./jeux3d";
 import { jeuPublie } from "./publies";
 import { DERNIERE_FUSION } from "./derniere-fusion";
 import { ficheStudio, imageStudio, aCaptures } from "@/lib/studio-fiches";
@@ -41,7 +41,7 @@ export const CATEGORIES_ESPACE: CategorieEspace[] = [
     jeux: [
       "3d:prefecture-pei", "3d:kar-pei-tour-3d", "3d:kar-pei-tour", "3d:kwworld-missions", "apiculteur-pei", "3d:koup-koup", "3d:koup-koup-fruits-pei", "3d:cascade-pei-v2", "3d:match3-pei", "3d:kass-koko-v2", "3d:bichik-rush-v2",
       "3d:marche-des-jus-v2", "3d:koup-kann-v2", "3d:mariaz-la-vanille-v2", "3d:koup-rougail-v2",
-      "3d:zardin-pei", "3d:kwworld-marcheur", "3d:paille-en-queue", "3d:ferme-pei", "3d:letchi-express", "3d:pete-petard-v3", "3d:bouclier-volcan-v2",
+      "3d:zardin-pei", "3d:kwworld-marcheur", "3d:ferme-pei", "3d:letchi-express", "3d:pete-petard-v3", "3d:bouclier-volcan-v2",
       "tap-tap-moustik", "3d:apres-cyclone", "3d:peche-riviere", "3d:canons-barachois",
       "3d:tresor-de-la-buse", "3d:tang-i-kour", "3d:pixel-pei",
       "fusion-pei", "bazar-krush", "marche-des-jus", "marchand-du-bazar", "rekolt-la",
@@ -111,7 +111,7 @@ export type CarteJeuEspace = {
 };
 
 /** Toutes les références du code, 3D puis 2D. */
-const TOUTES_REFS: string[] = [...JEUX_3D.map((j) => `3d:${j.id}`), ...CATALOGUE.map((j) => j.id)];
+const TOUTES_REFS: string[] = [...JEUX_3D_LISTE.map((j) => `3d:${j.id}`), ...CATALOGUE.map((j) => j.id)];
 
 /** La carte d'un jeu à partir de sa référence. Renvoie null si le jeu n'existe pas,
  *  ou s'il est encore en chantier et qu'on n'est pas éditeur. */

@@ -1,0 +1,35 @@
+// La mer de Papang : celle du labo « Mer et houle » (KwFX_HOULE, trains de houle en relief), autour de l'œil.
+// Au-delà de trois kilomètres, ou vue de très haut, la carte garde sa mer (lagons compris).
+// La profondeur est supposée d'après la distance au rivage (aucune bathymétrie chargée) : c'est un repère.
+const RAYON=12000,HAUT=.6; // mètres ; au-dessus de 600 m la carte reprend sa mer
+const DX=-8000,DZ=-28000; // le repère de la mer, au bord de Saint-Denis
+const TEMPS_MER=[ // beau, pluie, averse, grand vent, cyclone : hauteur significative (m), période (s), vent (km/h)
+  [1,9,18],[1.6,8,25],[2.4,9,45],[3.8,10,90],[7,12,130]];
+export function creerMer({T,sc,cam,ile,ville,sol}){
+  const H=window.KwFX_HOULE,K=ile.K.uniforms;
+  // la carte du fond autour de Saint-Denis, en mètres : un point tous les 30 m
+  const pas=30,ox=-13500,oz=-34500,l=601,h=521,z=new Float32Array(l*h),nature=new Uint8Array(l*h).fill(185),D=new Float32Array(l*h);
+  for(let j=0;j<h;j++)for(let i=0;i<l;i++){const x=(ox+i*pas)*.001,y=(oz+j*pas)*.001,c=j*l+i,mer=ville.dans(x,y)?ville.terreA(x,y)<255&&ville.sol(x,y)<.0008:ile.hMesh(x,y)<=0;
+    z[c]=mer?0:Math.max(1.5,sol(x,y)*1000);D[c]=mer?1e9:0}
+  // distance au rivage (deux passes), puis la profondeur supposée
+  const d1=pas,d2=pas*1.414,m=(c,n,d)=>{if(D[n]+d<D[c])D[c]=D[n]+d};
+  for(let j=1;j<h;j++)for(let i=1;i<l-1;i++){const c=j*l+i;m(c,c-1,d1);m(c,c-l,d1);m(c,c-l-1,d2);m(c,c-l+1,d2)}
+  for(let j=h-2;j>=0;j--)for(let i=l-2;i>0;i--){const c=j*l+i;m(c,c+1,d1);m(c,c+l,d1);m(c,c+l+1,d2);m(c,c+l-1,d2)}
+  for(let c=0;c<l*h;c++)if(!z[c])z[c]=-Math.min(60,5+D[c]*.15);
+  const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
+  const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur,periode,direction:335,vent,ventDir:291})}; // houle du nord-nord-ouest ; vent : celui de la météo
+  const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
+  if(!V)return{maj(){},temps(){},hauteur:null};
+  if(V.terre)V.terre.visible=false;
+  let courant=0,lum=null;
+  return{
+    temps(i){if(i!==courant){courant=i;V.changer(etat(i))}lum=null},
+    maj(dt){const voit=cam.position.y<HAUT;V.groupe.visible=voit;K.kSansMer.value=voit?RAYON*.001-.08:0;if(!voit)return;
+      // la même lumière que l'île : soleil, ciel, et plus sombre quand le ciel se couvre
+      const s=K.kSol.value,c=K.kLum.value,ho=K.kHor.value,ze=K.kZen.value,cle=c.r+c.g*3+ho.b*7+courant;
+      if(cle!==lum){lum=cle;const k=[1,.8,.62,.75,.42][courant];V.soleil([s.x,s.y,s.z],[c.r,c.g,c.b],.72*k);V.ciel([ze.r,ze.g,ze.b],[ho.r,ho.g,ho.b]);
+        V.regler({jour:1-K.kNuit.value,eauLarge:courant>2?[.03,.075,.1]:[.012,.07,.16],eauClaire:courant>2?[.06,.22,.23]:[.04,.3,.34]})}
+      V.maj(dt,cam.position.x*1000-DX,cam.position.z*1000-DZ)},
+    // le niveau de l'eau sous une barque : X, Z en kilomètres de la carte ; rend des mètres
+    hauteur:(X,Z)=>V.hauteur(X*1000-DX,Z*1000-DZ),
+    etat:()=>({...V.etat(),visible:V.groupe.visible})}}

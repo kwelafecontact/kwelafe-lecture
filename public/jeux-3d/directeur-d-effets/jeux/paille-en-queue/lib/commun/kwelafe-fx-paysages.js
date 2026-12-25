@@ -369,27 +369,30 @@
   }
 
   var LARGE = v3('#0c3370');
-  var CARTE_COMMUN = 'uniform vec3 kSol,kLum,kAmb,kHor,kZen;uniform float kT,kAir;\n'
+  var CARTE_COMMUN = 'uniform vec3 kSol,kLum,kAmb,kHor,kZen;uniform float kT,kAir,kHoule,kSansMer;\n'
     // air : la brume est dense en bas et rare en haut ; vue de très haut, l'île reste nette ; de la vallée, les crêtes bleuissent
     + 'vec3 brume(vec3 c,vec3 P,float d){float dy=P.y-cameraPosition.y,b=.55,I=abs(dy)<.02?exp(-b*max(0.,P.y)):(exp(-b*max(0.,cameraPosition.y))-exp(-b*max(0.,P.y)))/(b*dy);float f=1.-exp(-.052*kAir*max(0.,d-.6)*max(0.,I));return mix(c,mix(vec3(.105,.215,.43)*(kLum+kAmb)*.72,kHor,smoothstep(.25,.95,f)),f);}\n';
   /* la mer : le fond de carte donne le lagon et les récifs ; au large, une seule couleur jusqu'à l'horizon */
   var CARTE_MER = 'vec3 surfaceMer(vec3 fond,vec2 g,float d,vec3 vue){vec4 a=texture2D(kBruit,g*.043+vec2(kT*.0011,kT*.0007)),b=texture2D(kBruit,g.yx*.31+vec2(-kT*.006,kT*.004)),c=texture2D(kBruit,g*2.3+vec2(kT*.035,-kT*.022));float pr=1.-smoothstep(3.,26.,d);\n'
-    + ' vec3 n=normalize(vec3((b.r-.5)*.10+(c.b-.5)*.22*pr,1.,(b.b-.5)*.10+(c.r-.5)*.22*pr));float fr=pow(1.-clamp(-dot(vue,n),0.,1.),5.);vec3 r=reflect(vue,n);r.y=abs(r.y);\n'
+    + ' float H=kHoule,p1=dot(g,vec2(.8,.6))*62.-kT*2.1+a.g*5.,p2=dot(g,vec2(.45,.89))*118.-kT*3.3+b.g*6.,pv=1.-smoothstep(.6,6.,d);vec3 n=normalize(vec3((b.r-.5)*.10*(1.+2.*H)+(c.b-.5)*.22*pr*(1.+1.4*H)+(cos(p1)*.20+cos(p2)*.07)*H*pv,1.,(b.b-.5)*.10*(1.+2.*H)+(c.r-.5)*.22*pr*(1.+1.4*H)+(cos(p1)*.15+cos(p2)*.14)*H*pv));float fr=pow(1.-clamp(-dot(vue,n),0.,1.),5.);vec3 r=reflect(vue,n);r.y=abs(r.y);\n'
     + ' vec3 ciel=mix(kHor,kZen,sqrt(clamp(r.y,0.,1.)));vec3 col=fond*(kLum*.62+kAmb)*(.86+.28*a.r);col=mix(col,ciel*.82,.02+.62*fr);\n'
-    + ' col+=kLum*vec3(1.,.95,.84)*pow(max(0.,dot(r,kSol)),180.)*.55;return col;}\n';
+    + ' col+=kLum*vec3(1.,.95,.84)*pow(max(0.,dot(r,kSol)),180.)*.55*(1.-.8*H);\n'
+    // par mauvais temps : l'eau tourne au gris vert, les creux s'assombrissent et les crêtes moutonnent
+    + ' if(H>0.){col=mix(col,vec3(.055,.105,.115)*(kLum+kAmb),.45*H);col*=1.+.22*H*pv*sin(p1);float m=smoothstep(.80-.20*H,.98-.14*H,b.g*.45+c.g*.55+.14*sin(p1)*pv);col=mix(col,vec3(.80,.86,.87)*(kLum*.55+kAmb),m*H*.75*(1.-smoothstep(8.,40.,d)));}return col;}\n';
   /* récifs frangeants de l'ouest et du sud-ouest [lat, lon] ; ailleurs, l'eau est profonde dès le rivage. Repère : lagons connus de la côte sous le vent. */
   var RECIFS = [[-21.035, 55.222], [-21.070, 55.219], [-21.105, 55.243], [-21.172, 55.284], [-21.268, 55.333], [-21.345, 55.470], [-21.352, 55.492], [-21.372, 55.548]];
   var CARTE_VS = 'varying vec2 vC;varying vec3 vP;void main(){vC=vec2(uv.x,1.-uv.y);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
   function fragCarte(petit) {
     return [
-      'uniform sampler2D kFond,kChamp,kLit,kBruit,kOmbre;uniform float kNuit;uniform vec4 kVolc;uniform vec2 kBrule,kVent,kRecif[8];varying vec2 vC;varying vec3 vP;', CARTE_COMMUN, CARTE_MER,
+      'uniform sampler2D kFond,kChamp,kLit,kBruit,kOmbre,kVm;uniform vec4 kVr;uniform float kNuit;uniform vec4 kVolc;uniform vec2 kBrule,kVent,kRecif[8];varying vec2 vC;varying vec3 vP;', CARTE_COMMUN, CARTE_MER,
       'void main(){',
       ' vec2 g=vP.xz;float d=distance(cameraPosition,vP);vec3 vue=(vP-cameraPosition)/d;vec4 ch=texture2D(kChamp,vC);float cote=ch.a*40.;',
+      ' if(kVr.z>0.){vec2 q=(g-kVr.xy)*kVr.zw;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 m=texture2D(kVm,q).rg;cote=mix(cote,max(0.,1.2-m.g*6.),1.-smoothstep(.35,.65,m.r));}}',
       ' vec3 fond=texture2D(kFond,vec2(vC.x,1.-vC.y)).rgb;vec2 e=min(vC,1.-vC);fond=mix(' + LARGE + ',fond,smoothstep(.0,.075,min(e.x,e.y)));',
       ' float terre=smoothstep(1.2,4.5,cote);vec3 col=vec3(0.);',
       ' if(terre<.999){float la=0.;for(int i=0;i<8;i++){vec2 q=g-kRecif[i];la=max(la,exp(-dot(q,q)*.16));}',
       '  float bas=smoothstep(.035,.36,fond.g),brun=smoothstep(.0,.10,fond.r-fond.b)*(1.-smoothstep(.05,.5,cote));fond=mix(fond,vec3(.03,.33,.42),brun);vec3 nue=mix(' + LARGE + ',vec3(.016,.120,.185),bas);fond=mix(nue,fond,mix(.10,.92,la)*step(.001,bas)+(1.-step(.001,bas)));',
-      '  col=surfaceMer(fond,g,d,vue);vec4 ec=texture2D(kBruit,g*1.7+vec2(kT*.004,-kT*.003));float vague=smoothstep(.02,.30,cote)*(1.-smoothstep(1.2,2.8,cote+(ec.r-.5)*1.4))*smoothstep(.38,.66,ec.b*.55+ec.r*.45+.10*sin(kT*.5+g.x*2.+g.y));col=mix(col,vec3(.86,.92,.92)*(kLum*.55+kAmb),vague*mix(.75,.30,la));}',
+      '  if(terre<.001&&distance(g,cameraPosition.xz)<kSansMer)discard;col=surfaceMer(fond,g,d,vue);vec4 ec=texture2D(kBruit,g*1.7+vec2(kT*.004,-kT*.003));float houle=kHoule*(1.-.65*la);float vague=smoothstep(.02,.30,cote)*(1.-smoothstep(1.2+3.*houle,2.8+6.*houle,cote+(ec.r-.5)*1.4))*smoothstep(.38,.66,ec.b*.55+ec.r*.45+.10*sin(kT*.5+g.x*2.+g.y));col=mix(col,vec3(.86,.92,.92)*(kLum*.55+kAmb),min(1.,vague*mix(.75,.30,la)*(1.+.8*houle)));}',
       ' if(terre>.001){',
       '  float al=max(vP.y*1000.,cote*step(cote,39.));vec3 n;n.xz=ch.rg*2.-1.;n.y=sqrt(max(.03,1.-dot(n.xz,n.xz)));float pente=1.-n.y,creux=ch.b;vec2 ov=texture2D(kOmbre,vC).rg;',
       '  float hum=smoothstep(kVent.x,kVent.y,g.x-g.y*.22);',
@@ -450,18 +453,18 @@
     var nd = C.demi.l * C.demi.h, O = new Uint8Array(nd).fill(255), Q = quartiers({ rues: o.rues, l: C.demi.l, h: C.demi.h, km: km }), RG = new Uint8Array(nd * 2), tO = tex(RG, C.demi.l, C.demi.h, T.RGFormat);
     function poserOmbre() { for (var i = 0; i < nd; i++) { RG[2 * i] = O[i]; RG[2 * i + 1] = Q[i]; } tO.needsUpdate = true; } poserOmbre();
     var f = xz(LIEUX.fournaise[0], LIEUX.fournaise[1]), s = xz(LIEUX.sables[0], LIEUX.sables[1]), g = xz(LIEUX.grandBrule[0], LIEUX.grandBrule[1]), a = xz(-21.1, 55.38), b = xz(-21.1, 55.53);
-    var U = { kNuit: { value: 0 }, kKm: { value: new T.Vector2(km[0], km[1]) }, kSol: { value: new T.Vector3(.4, .7, -.3).normalize() }, kLum: { value: new T.Color(1, 1, 1) }, kAmb: { value: new T.Color(.3, .3, .3) }, kHor: { value: new T.Color(.5, .7, .9) }, kZen: { value: new T.Color(.1, .24, .55) }, kT: { value: 0 }, kAir: { value: 1 }, kBruit: { value: tex(B.pix, B.n, B.n, T.RGBAFormat, true) },
+    var U = { kVm: { value: tex(new Uint8Array([255, 0]), 1, 1, T.RGFormat) }, kVr: { value: new T.Vector4(0, 0, 0, 0) }, kNuit: { value: 0 }, kKm: { value: new T.Vector2(km[0], km[1]) }, kSol: { value: new T.Vector3(.4, .7, -.3).normalize() }, kLum: { value: new T.Color(1, 1, 1) }, kAmb: { value: new T.Color(.3, .3, .3) }, kHor: { value: new T.Color(.5, .7, .9) }, kZen: { value: new T.Color(.1, .24, .55) }, kT: { value: 0 }, kAir: { value: 1 }, kHoule: { value: 0 }, kSansMer: { value: 0 }, kBruit: { value: tex(B.pix, B.n, B.n, T.RGBAFormat, true) },
       kFond: { value: o.fond }, kChamp: { value: tex(C.pix, C.l, C.h, T.RGBAFormat) }, kLit: { value: tex(ligne, LL, LH, T.RedFormat) }, kOmbre: { value: tO }, kVolc: { value: new T.Vector4(f[0], f[1], s[0], s[1]) }, kBrule: { value: new T.Vector2(g[0], g[1]) }, kRecif: { value: RECIFS.map(function (q) { var c = xz(q[0], q[1]); return new T.Vector2(c[0], c[1]); }) }, kVent: { value: new T.Vector2(a[0] - a[1] * .22, b[0] - b[1] * .22) } };
     var mat = new T.ShaderMaterial({ uniforms: U, vertexShader: CARTE_VS, fragmentShader: fragCarte(!!o.petit) });
     // le large, jusqu'à l'horizon, et le ciel
-    var large = new T.Mesh(new T.RingGeometry(.1, 480, 96, 10).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: CARTE_VS, fragmentShader: 'uniform sampler2D kBruit;varying vec2 vC;varying vec3 vP;' + CARTE_COMMUN + CARTE_MER + 'void main(){if(abs(vP.x)<' + (km[0] / 2 - .2).toFixed(3) + '&&abs(vP.z)<' + (km[1] / 2 - .2).toFixed(3) + ')discard;float d=distance(cameraPosition,vP);vec3 c=surfaceMer(' + LARGE + ',vP.xz,d,(vP-cameraPosition)/d);c=brume(c,vP,d);c=mix(c,kHor,smoothstep(150.,430.,length(vP.xz)));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' }));
+    var large = new T.Mesh(new T.RingGeometry(.1, 480, 96, 10).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: CARTE_VS, fragmentShader: 'uniform sampler2D kBruit;varying vec2 vC;varying vec3 vP;' + CARTE_COMMUN + CARTE_MER + 'void main(){if(abs(vP.x)<' + (km[0] / 2 - .2).toFixed(3) + '&&abs(vP.z)<' + (km[1] / 2 - .2).toFixed(3) + ')discard;if(distance(vP.xz,cameraPosition.xz)<kSansMer)discard;float d=distance(cameraPosition,vP);vec3 c=surfaceMer(' + LARGE + ',vP.xz,d,(vP-cameraPosition)/d);c=brume(c,vP,d);c=mix(c,kHor,smoothstep(150.,430.,length(vP.xz)));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' }));
     large.name = 'paysages-large'; large.position.y = -.004; large.renderOrder = -5;
     var dome = new T.Mesh(new T.SphereGeometry(485, 32, 20), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.,cameraPosition.z),1.);}', fragmentShader: 'varying vec3 vD;uniform sampler2D kBruit;' + CARTE_COMMUN + 'void main(){vec3 d=normalize(vD);float h=max(0.,d.y);vec3 c=mix(kHor,kZen,pow(h,.55));float s=max(0.,dot(d,kSol));c+=kLum*(pow(s,900.)*3.+pow(s,14.)*.10)*step(0.,d.y);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' }));
     dome.name = 'paysages-ciel'; dome.renderOrder = -10; dome.frustumCulled = false;
     var etat = { heure: null };
     /* heure : heure de l'île ; soleil : 0..1 (caché par les nuages) ; gris : 0..1 (ciel couvert) ; teinte : couleur de l'heure, en linéaire */
     function regler(r) {
-      r = r || {}; if (r.t != null) U.kT.value = r.t; if (r.air != null) U.kAir.value = r.air;
+      r = r || {}; if (r.t != null) U.kT.value = r.t; if (r.air != null) U.kAir.value = r.air; if (r.houle != null) U.kHoule.value = Math.max(0, Math.min(1, r.houle));
       if (r.heure == null) return API2;
       var dir = soleil(r.heure, r.date), so = r.soleil == null ? 1 : r.soleil, gris = r.gris || 0, jour = ss(-.02, .16, dir[1]), D = jour > .02 ? dir : [.45, .62, -.55];
       var n = Math.hypot(D[0], D[1], D[2]); U.kSol.value.set(D[0] / n, Math.max(.02, D[1] / n), D[2] / n);
@@ -471,7 +474,19 @@
       if (r.teinte) [U.kLum, U.kAmb, U.kHor, U.kZen].forEach(function (x) { x.value.r *= r.teinte[0]; x.value.g *= r.teinte[1]; x.value.b *= r.teinte[2]; });   // lumière de l'heure, en linéaire
       ombres(C.demi, [D[0] / n, D[1] / n, D[2] / n], O); poserOmbre(); etat.heure = r.heure; etat.dir = dir; return API2;
     }
-    var API2 = { mat: mat, large: large, ciel: dome, uniforms: U, champs: C, etat: etat, regler: regler, xz: xz, liberer: function () { [U.kBruit, U.kChamp, U.kLit, U.kOmbre].forEach(function (x) { x.value.dispose(); }); mat.dispose(); large.geometry.dispose(); large.material.dispose(); dome.geometry.dispose(); dome.material.dispose(); } };
+    /* côte relevée : sur le rectangle [x0, z0, x1, z1] (km), masque (l x h) dit où est la terre (255) et la mer (0).
+       La carte y dessine alors la mer jusqu'au vrai rivage, avec son écume, au lieu de sa propre côte à 100 m près. */
+    function cote(masque, l, h, rect) {
+      var n = l * h, d = new Float32Array(n), i, x, y, px = (rect[2] - rect[0]) / (l - 1) * 1000, t = new Uint8Array(n * 2);
+      for (i = 0; i < n; i++) d[i] = masque[i] >= 128 ? 0 : 1e4;
+      for (y = 0; y < h; y++) for (x = 0; x < l; x++) { i = y * l + x; if (x && d[i - 1] + 1 < d[i]) d[i] = d[i - 1] + 1; if (y && d[i - l] + 1 < d[i]) d[i] = d[i - l] + 1; }
+      for (y = h - 1; y >= 0; y--) for (x = l - 1; x >= 0; x--) { i = y * l + x; if (x < l - 1 && d[i + 1] + 1 < d[i]) d[i] = d[i + 1] + 1; if (y < h - 1 && d[i + l] + 1 < d[i]) d[i] = d[i + l] + 1; }
+      for (i = 0; i < n; i++) { t[2 * i] = masque[i]; t[2 * i + 1] = Math.min(255, d[i] * px * 4); } /* G : mètres jusqu'à la terre, fois 4 */
+      var T2 = new T.DataTexture(t, l, h, T.RGFormat, T.UnsignedByteType); T2.magFilter = T2.minFilter = T.LinearFilter; T2.unpackAlignment = 1; T2.needsUpdate = true; U.kVm.value.dispose(); U.kVm.value = T2;
+      var ex = (l - 1) / l, ey = (h - 1) / h, dx = (rect[2] - rect[0]) / (l - 1), dz = (rect[3] - rect[1]) / (h - 1);
+      U.kVr.value.set(rect[0] - dx * .5, rect[1] - dz * .5, 1 / (dx * l), 1 / (dz * h));
+    }
+    var API2 = { cote: cote, mat: mat, large: large, ciel: dome, uniforms: U, champs: C, etat: etat, regler: regler, xz: xz, liberer: function () { [U.kBruit, U.kChamp, U.kLit, U.kOmbre].forEach(function (x) { x.value.dispose(); }); mat.dispose(); large.geometry.dispose(); large.material.dispose(); dome.geometry.dispose(); dome.material.dispose(); } };
     return API2;
   }
   /* l'eau d'une carte : rubans qui gardent une largeur lisible de loin (attributs off et raide), clairs sur les galets, blancs là où la pente est forte */

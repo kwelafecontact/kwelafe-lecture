@@ -77,7 +77,8 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
     if(alt>.09){if(actif){actif=false;uK.value.z=0;for(const p of Object.values(PIECES))for(const q of p.parts)q.im.visible=false;if(murs)murs.visible=false}return}
     if(actif&&Math.hypot(x-cx,z-cz)<.012)return;
     const L=[];for(let a=Math.floor((x-RAYON-.04)/CASE);a<=Math.floor((x+RAYON+.04)/CASE);a++)for(let g=Math.floor((z-RAYON-.04)/CASE);g<=Math.floor((z+RAYON+.04)/CASE);g++)for(const e of GR.get(a*4096+g)||[]){const d=Math.hypot(e.x-x,e.z-z)-e.r;if(d<RAYON+.012)L.push([d,e])}
-    L.sort((p,q)=>p[0]-q[0]);let neufs=0,manque=false;for(const[,e]of L)if(!e.v){if(neufs<(actif?14:400)){e.v=batir(e);neufs++}else manque=true}
+    L.sort((p,q)=>p[0]-q[0]);// quelques millisecondes de fabrication par image ; tant qu'il en manque, on garde ce qui est déjà affiché (plus d'à-coups)
+    const t0=performance.now();for(const[,e]of L)if(!e.v){if(performance.now()-t0>5){cx=1e9;return}e.v=batir(e)}const manque=false;
     let n=0;for(const[,e]of L)if(e.v)n+=e.v.P.length;
     const P=new Float32Array(n),N=new Float32Array(n),C=new Float32Array(n);let i=0;for(const p of Object.values(PIECES))p.n=0;
     for(const[,e]of L){const v=e.v;if(!v)continue;P.set(v.P,i);N.set(v.N,i);C.set(v.C,i);i+=v.P.length;
