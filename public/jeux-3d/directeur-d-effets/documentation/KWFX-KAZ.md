@@ -36,3 +36,11 @@ Règle de KWélafé : toute création 3D passe par Blender. Les 10 types de kaz 
 
 ## Chaîne de rendu (21 décembre 2026)
 Le labo charge `KwFX_CHAINE` (ciel calculé, éclairage par le ciel, sol en matière, occlusion fine, case « Après la pluie ») de jour et en fin d'après-midi ; la nuit garde l'ancien éclairage. `?chaine=0` rend l'ancien rendu. `KwFX_KAZ` non modifié. Voir `documentation/KWFX-CHAINE.md`.
+
+## Version 2 : la kaz creuse, meublée et ouvrante (25 décembre 2026)
+Demande de KWélafé : d'après de vraies photos de La Réunion, des kaz détaillées avec intérieur, ampoules, fenêtres ouvertes ou fermées, clôture avec portail, puis guétalis et kiosque remodelés.
+- Blender : murs creux, sol, plafond, cloisons à claustra et plan des pièces (`kaz_dedans.py`, extras `plan` du nœud KAZ) ; fenêtres, volets et porte en nœuds `ouv_N_volet|vantail|porte_g|d`, modelés fermés.
+- Kit `kit.py` (34 pièces) : meubles, ampoule, applique, escalier, clôtures (piquets, grille, muret), pilier, vantail, kiosque, guétali de Hell-Bourg, guétali de Saint-Denis.
+- Module : `KwFX_KAZ.dedans({ THREE, kaz, kit, objets, reserve, graine, cloture, guetali, kiosque, etat, allumees })` renvoie `ouvrir`, `lumieres`, `lumiere(piece)`, `toucher(objet)`, `cloture`, `jardin`, `maj(dt)`, `pieces`, `liberer`. La même graine donne le même intérieur.
+- Photos regardées, jamais copiées (Wikimedia Commons) : Guétali-rue-Paris-Réunion.JPG, Guétali-Hell-Bourg.JPG, Guétali-de-la-villa-Lucilly.jpg (CC BY-SA 3.0) ; Maison Folio View at Hell Bourg (CC BY-SA 2.0), Villa Folio 2024 (CC BY-SA 4.0), maisons de l'Entre-Deux et du Bois Court (CC BY-SA 4.0). Pièces d'après les sources de La Réunion (salon, salle à manger, chambres, cuisine).
+- Limites : tailles, plan et meubles sont des repères à faire valider ; lumières sans ombres (elles peuvent traverser une cloison) ; au plus 9 lampes éclairent vraiment, les autres brillent seulement ; l'intérieur demande le modèle Blender (pas le modèle réglé à la main) ; la kaz « en bois » (6 m) n'a qu'une pièce. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
