@@ -305,3 +305,13 @@ Option `fanes` de `KwFX_PLANTES.naitre`, que le labo Plante 3D donne d'office (`
 - **Limites** : le vent ne déplace pas ce qui est posé ; la pluie ne fait pas pourrir plus vite ; aucun jeu branché ; vu dans Chromium seulement, non testé sur iPhone ni iPad.
 
 Test : `node --test tests/kwfx-plantes-pied.test.cjs`.
+
+## Lot 6 : le camphrier (25 décembre 2026)
+Demande de KWélafé, pour les allées du Jardin de l'État dans Papang. *Cinnamomum camphora*, introduit, naturalisé et potentiellement envahissant à La Réunion (index du CBN de Mascarin, repris par l'UICN). Fiche `camphrier` (lot 6) dans `jeux/flore3d-labo/plantes-fiches.js`, organes `jeux/flore3d-labo/modeles/lot6.glb` faits par `outils/plantes-blender/lot6.py` (`.blend` gardé).
+- **D'après des photos libres** (iNaturalist, CC BY : Augustin Soulard à La Providence, Saint-Denis ; belvedere04, tokue et tbc_watanabe au Japon ; lucaschristo en Australie). Le contour de la feuille est relevé sur la photo de lucaschristo (observation 324965789) ; les photos ont été regardées, aucune n'est copiée.
+- **Organes** : feuille ovale à longue pointe, bord ondulé, trois nervures parties de la base (les deux latérales à 1/φ de la demi-largeur), queue de 2,6 cm ; grappe de petites fleurs crème ; baie noire posée sur sa coupe ; écorce gris-brun fissurée en long.
+- **Une « feuille » du calcul est un rameau de quatre feuilles** (`gerbe: 4`, à l'angle d'or), comme pour le badamier. De loin, ce rameau devient deux plans croisés qui portent son image (4 triangles), sinon le budget de triangles le faisait disparaître.
+- **Mesuré dans le modèle**, trois individus : feuille 8,8 × 3,7 cm (sources : 4 à 12 cm sur 2,5 à 5,5), queue 2,5 cm (2 à 3), grappe 6,6 cm (3,5 à 7), baie 7,4 mm (6 à 9), hauteur à 14 ans 7,8 m (6,3 à 8,6 relevés au laser dans le Jardin de l'État).
+- **Repères** : mois de floraison (septembre-octobre, printemps austral), durée des baies, nombre de baies, âge des arbres du Jardin. Les grappes naissent à l'aisselle des feuilles ; le calcul les pose au bout du rameau.
+- **Pas vérifié** : le gros plan des baies mûres dans le labo n'a pas cadré de grappe ; rien n'a été essayé sur iPhone ou iPad.
+
