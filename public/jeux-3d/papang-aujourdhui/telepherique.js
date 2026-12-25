@@ -33,10 +33,15 @@ export async function chargerTelepherique() {
   l.creux = (X, Z) => { const [x, z] = loc(X, Z), s = gareEn(x, z); if (!s) return null; const [g, u, v] = s; let m = null; const plus = y => { m = m == null ? y : Math.min(m, y); };
     for (const q of g.g.fosses) if (dans(q, u, v)) plus(g.q - 1); for (const [q, y] of g.g.sols) if (dans(q, u, v)) plus(g.q + y - .6); else if ([[3.4, 0], [-3.4, 0], [0, 3.4], [0, -3.4]].some(([a, b]) => dans(q, u + a, v + b))) plus(g.q + y - .06); return m == null ? null : m / 1000; };
   // ---- marcher : quais, trottoirs et escalier, seulement quand on est à leur hauteur
-  l.sol = (X, Z, haut) => { if (haut == null) return 0; const [x, z] = loc(X, Z), s = gareEn(x, z); if (!s) return 0; const [g, u, v] = s, h = haut * 1000 - g.q; let m = -1e9;
+  // Entre le haut de l'escalier et le quai, il reste un jour de quelques centimètres : si aucun sol n'est juste sous les pieds, on prend celui qui est à 12 cm, sinon on tombait à travers.
+  l.sol = (X, Z, haut) => { if (haut == null) return 0; const [x, z] = loc(X, Z), s = gareEn(x, z); if (!s) return 0; const [g, u, v] = s, h = haut * 1000 - g.q; let m = plancher(g, u, v, h);
+    if (m < -1e8) for (const [a, b] of AUTOUR) m = Math.max(m, plancher(g, u + a, v + b, h));
+    return m < -1e8 ? 0 : (g.q + m) / 1000; };
+  const AUTOUR = [[.12, 0], [-.12, 0], [0, .12], [0, -.12]];
+  function plancher(g, u, v, h) { let m = -1e9;
     for (const [q, y] of g.g.sols) if (y > m && h > y - .5 && dans(q, u, v)) m = y;
     for (const [q, a, b] of g.g.rampes) if (dans(q, u, v)) { const p = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], r = [(q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2], d = [r[0] - p[0], r[1] - p[1]], f = clamp(((u - p[0]) * d[0] + (v - p[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]), 0, 1), y = a + (b - a) * f; if (y > m && h > y - .7) m = y; }
-    return m < -1e8 ? 0 : (g.q + m) / 1000; };
+    return m; }
   // sur le quai ou sous le toit d'une gare : la gare où l'on est, sinon null
   l.ici = () => { if (!E) return null; const [x, z] = loc(E.x, E.z), s = gareEn(x, z); return s && l.sol(E.x, E.z, E.y) && Math.abs(E.y * 1000 - s[0].q) < 1.3 ? s[0] : null; };
   l.toit = (X, Z) => { const [x, z] = loc(X, Z), s = gareEn(x, z); if (!s) return -1; const [g, u, v] = s; let m = -1; for (const q of g.g.fosses) if (dans(q, u, v)) m = g.q + 5.5; for (const [q, y] of g.g.toits) if (g.q + y > m && dans(q, u, v)) m = g.q + y; return m < 0 ? -1 : m / 1000; };

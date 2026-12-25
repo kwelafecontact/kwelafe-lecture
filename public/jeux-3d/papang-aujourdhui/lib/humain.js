@@ -56,13 +56,15 @@ export function creerHumain({T,scene,solKm,limites,interdit=()=>false,obstacle=(
     const libre=obstacle(E.x,E.z); // déjà dans un obstacle (kaz, tronc) : on peut en sortir, jamais y entrer
     const ok=(x,z)=>solKm(x,z)>.0004&&!interdit(x,z)&&(libre||!obstacle(x,z))&&Math.abs(x)<limites.x&&Math.abs(z)<limites.z;
     const y0=solKm(E.x,E.z),nx=E.x+dx,nz=E.z+dz;
-    const passe=(x,z)=>{const ax=x-E.x,az=z-E.z,l=Math.hypot(ax,az);if((solKm(x,z)-y0)/Math.max(1e-6,l)<1.4)return true;if(!marche||l<1e-9)return false;return solKm(x,z)-y0<=marche&&solKm(E.x+ax/l*.00035,E.z+az/l*.00035)-y0<=marche};
+    const passe=(x,z)=>{const ax=x-E.x,az=z-E.z,l=Math.hypot(ax,az);if((solKm(x,z)-y0)/Math.max(1e-6,l)<1.4)return true;if(!marche||l<1e-9)return false;return solKm(x,z)-y0<=marche&&solKm(E.x+ax/l*.00035,E.z+az/l*.00035)-y0<=Math.max(marche,.00042)} // deux marches de 20 cm tiennent dans une enjambée;
     // trop raide : on glisse, on ne monte pas un mur
     if(ok(nx,nz)&&passe(nx,nz)){E.x=nx;E.z=nz;}
     else if(ok(nx,E.z)&&passe(nx,E.z))E.x=nx;
     else if(ok(E.x,nz)&&passe(E.x,nz))E.z=nz;
     else HM.vit*=.4;
-    const gr=Math.max(0,solKm(E.x,E.z));HM.y+=(gr-HM.y)*Math.min(1,dt*(marche&&gr>HM.y?30:14));E.y=HM.y;E.cap=HM.cap;
+    let gr=Math.max(0,solKm(E.x,E.z));
+    if(marche&&Math.abs(HM.vit)>.0002){const k=Math.sign(HM.vit)*.00014,d=solKm(E.x+Math.sin(HM.cap)*k,E.z+Math.cos(HM.cap)*k)-gr;if(d>.00004&&d<=marche)gr+=d} // le pied se lève avant la contremarche, il n'entre pas dedans
+    HM.y+=(gr-HM.y)*Math.min(1,dt*(marche&&gr>HM.y?30:14));E.y=HM.y;E.cap=HM.cap;
     HM.pas+=Math.abs(HM.vit)*dt*1400;E.distance=(E.distance||0)+Math.abs(HM.vit)*dt*.25;
   };
   HM.maj=()=>{if(!HM.actif)return;const k=Math.min(1,Math.abs(HM.vit)/VITESSE),ph=HM.pas*.5,sn=Math.sin(ph),sn2=Math.sin(ph+Math.PI),rep=1-k;

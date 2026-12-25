@@ -20,6 +20,8 @@ export function creerKaz({sc,cam,ville,sol,base,E,info,fiche,jouer,garde,ui}){
     const i=Math.floor((KAZ_X-I.X0)/I.LX),j=Math.floor((KAZ_Z-I.Z0)/I.LZ),k=j*I.DX+i,e=new Float32Array(8);q.forEach(([x,z],n)=>{e[n*2]=(x-I.X0-i*I.LX)*1000;e[n*2+1]=(z-I.Z0-j*I.LZ)*1000});
     const X=[e[0],e[2],e[4],e[6]],Z=[e[1],e[3],e[5],e[7]],bb=[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)];I.BAT[k].push({cache:true,h:3.2,y:Y*1000,re:1.7,a:[e],bb});
     const n=I.BAT[k].length-1;for(let u=Math.floor(bb[0]/30);u<=Math.floor(bb[2]/30);u++)for(let v=Math.floor(bb[1]/30);v<=Math.floor(bb[3]/30);v++){const c=u*1000+v;let l=I.GR[k].get(c);if(!l)I.GR[k].set(c,l=[]);l.push(n)}}
+  // on marche sur les dalles de l'allée, pas dedans
+  ville.interne.PAS.push((x,z)=>{if(Math.abs(x-KAZ_X)>.01||Math.abs(z-KAZ_Z)>.01)return 0;const[a,b]=local(x,z);return Math.abs(a)<.58&&b>6.1&&b<8.36?Y-.0004:0});
   const gl=new GLTFLoader(),dehors=new T.Group(),dedans=new T.Group();G.add(dehors,dedans);dedans.visible=false;
   const pret=lire(base+'kaz-dehors.png').then(async R=>{const g=await gl.parseAsync(R.dehors.buffer,'');g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=new T.MeshLambertMaterial({map:m.map,color:m.color,vertexColors:m.vertexColors,side:T.DoubleSide});o.castShadow=o.receiveShadow=true});dehors.add(g.scene)});
   // ---------- l'intérieur, à la demande
