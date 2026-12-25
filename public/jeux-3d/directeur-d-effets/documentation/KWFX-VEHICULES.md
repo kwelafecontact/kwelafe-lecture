@@ -181,7 +181,7 @@ La couleur d'un sommet porte la teinte (÷ 1,6) et l'ombre des recoins ; `UV.x` 
 - Hayons, coffres et capots fermés, pas de vélo ni de scooter, plaques vides. Pas d'enfant dans les véhicules que l'on peut prendre. Les rétroviseurs ne reflètent rien.
 - Pas de dégâts ni de tonneau : la voiture se remet droite d'elle-même. Les pneus ne s'usent pas, le moteur ne cale pas.
 - Les conducteurs de la circulation s'arrêtent devant une personne ou un véhicule, mais ne les contournent pas.
-- Sons mesurés et pas écoutés : dix bruitages ElevenLabs rangés par `outils/vehicules-sons/ranger.py`, le klaxon vient de Kar Péi. La hauteur du bruit suit le régime.
+- Sons mesurés et pas écoutés : tous sont des bruitages ElevenLabs rangés par `outils/vehicules-sons/ranger.py` (le meuglement vient du labo de la basse-cour, ElevenLabs aussi). La hauteur du bruit du moteur suit le régime.
 - Aucune taille de moto dans le relevé libre : empattement, roues et selle sont des repères.
 - Le trafic ne connaît ni carrefour, ni feu, ni dépassement ; au Barachois, un véhicule qui sort de la zone revient au début.
 - Ti train, tracteur et barque : charges, couleurs, frottements et vitesses en partie des repères. Pas d'aiguillage, pas de dételage, pas de chauffe à la pelle ; la barque ne pêche pas encore.
@@ -234,3 +234,22 @@ Le bœuf de la charrette n'est plus la version allégée de celui de la basse-co
 La charrette gagne : boulons et ferrures, frise à lambrequins et losanges, ligatures des ranchers, charnières et chaînes du hayon, nœuds et bouts des cannes, coussin de goni, chapeau de paille, chabouk, bertel, bidon de fer-blanc, fanal, cale, béquille, chevilles du joug.
 
 Photos regardées (jamais copiées) : attelages de La Réunion trouvés sur le net, dont des cartes postales. Formes, teintes et accessoires restent des repères, à faire relire par un charretier. Non Stable, mesuré dans Chromium seulement, non testé sur iPhone/iPad.
+
+## Conduite 1.4 : virages et caméra (24 décembre 2026)
+Volant plus progressif à grande vitesse, pouce et manche dosés (doux au milieu), aide qui retient mieux le surplus de rotation, moto un peu plus vive, caméra qui regarde vers l'intérieur du virage, s'incline légèrement et élargit le champ avec la vitesse. Mesuré sous Node à 90 km/h : dépassement de rotation de 1,36 à 1,27 (compacte), de 1,27 à 1,15 (supersportive), de 1,43 à 1,24 (pick-up) ; tenue en virage et freinage inchangés. La sensation au doigt n'est pas mesurée ; non testé sur iPhone ni iPad.
+
+## Conduite 1.4 : le vol en hélicoptère (24 décembre 2026)
+L'appareil pique du nez puis prend de la vitesse, se cabre pour freiner et revient en stationnaire quand on lâche ; il pivote sur place et vire incliné quand il est lancé, avec un peu de glisse ; la descente se ralentit près du sol ; plafond à 400 m ; près du sol les obstacles l'arrêtent ; caméra plus haute, qui regarde vers l'avant et s'incline ; au doigt, le manche avance et recule en plus de tourner. Valeurs choisies pour le jeu, pas celles d'un appareil réel. Non testé sur iPhone ni iPad.
+
+## La météo agit sur la conduite (24 décembre 2026)
+`monde.vent = { v (m/s), cap }` et `monde.mouille` (0 à 1). Voitures et camions poussés par le flanc selon leur taille, adhérence réduite à vitesse élevée sur le mouillé ; motos déportées et penchées ; charrette, porteurs et pédales ralentis par le vent de face ; train freiné, il lève le pied par très fort vent ; barque poussée et secouée ; hélicoptère déporté et secoué ; téléphérique balancé, arrêté au-delà de 68 km/h. Labo : Réglages, « Temps » (beau, pluie, forte pluie, grand vent, cyclone), pluie dessinée, ciel couvert, circulation ralentie. Valeurs choisies pour le jeu, pas mesurées. Pas fait : Papang (mêmes modules, mais aucun temps réglé), bruit du vent et de la pluie, houle plus forte en mer.
+
+## Le son dans l'atelier et la licence (24 décembre 2026)
+
+- Rubrique « Le son » de l'atelier : démarreur puis moteur, coup d'accélérateur, avertisseur selon l'engin, sirène des secours avec les gyrophares. En conduite : démarreur, bouton « Sirène » (touche G), bruit de la route mouillée. `sons.js` dit quel véhicule fait quel bruit, pour les deux.
+- Le klaxon, la sonnette et l'hélicoptère repris d'anciens dossiers, sans preuve d'origine, sont refaits. Prises ElevenLabs du 24 décembre 2026 (abonnement Creator) : police, pompiers, ambulance, klaxon, cloche, hélicoptère, démarreur, route mouillée.
+- Les sirènes générées ne tenaient pas les tons français : `ranger.py` garde leur timbre et les rejoue à 435 et 580 Hz (police), 435 et 488 Hz (pompiers), 435 et 651 Hz (ambulance). Hauteurs et rythmes : repères à faire valider.
+- Licence : les sons peuvent être dans un jeu vendu, mais pas vendus ni distribués seuls ou en bibliothèque (https://elevenlabs.io/sound-effects-terms). Garder les factures.
+- Test : `tests/vehicules-sons-browser.cjs`.
+- Pluie et vent en conduite : quatre boucles ElevenLabs de plus (24 décembre 2026, mêmes conditions de licence) : pluie dehors, pluie sur le toit (vue de dedans, véhicule fermé), vent, vent de cyclone. Les niveaux suivent le temps choisi ; ce sont des repères. Pas de tonnerre.
+- Moteur en couches (24 décembre 2026, `jeux/vehicules-labo/moteur.js`) : ralenti, mi-régime et haut régime fondus selon le régime, coupure nette au passage de rapport, pétarades au lever de pied. Validé à l'oreille par KWélafé sur le coupé, puis étendu : sportive (V10), motos, diesel (purge d'air au passage de rapport), voitures ordinaires, limousine (V8 sans pétarades), à l'atelier comme en conduite. L'autorail, la barque et l'hélicoptère gardent leur boucle.
