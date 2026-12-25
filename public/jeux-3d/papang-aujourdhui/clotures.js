@@ -4,17 +4,17 @@ import * as T from 'three';
 const T4=T.Matrix4;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]};
-export async function creerBords({cache=null,chaussee=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
+export async function creerBords({vues={},cache=null,chaussee=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
   const [DC,DV]=await Promise.all([paquet(base+'clotures.png'),paquet(base+'garees.png')]),CL=[],VO=[];
   {let p=0;for(let k=0;k<DX*DZ;k++){const n=DC.getUint32(p,true);p+=4;CL.push([p,n]);p+=n*10}p=0;for(let k=0;k<DX*DZ;k++){const n=DV.getUint32(p,true);p+=4;VO.push([p,n]);p+=n*6}}
   if(cache){const tasser=(D,T0,pas,garde)=>{const o8=new Uint8Array(D.buffer,D.byteOffset,D.byteLength);T0.forEach((t,k)=>{const[p0,n]=t;let m=0;for(let q=0;q<n;q++){const p=p0+q*pas;if(!garde(p,k))continue;if(m!==q)o8.copyWithin(p0+m*pas,p,p+pas);m++}t[1]=m})};
     tasser(DC,CL,10,(p,k)=>{const ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ;return!cache(ox+(DC.getInt16(p,true)+DC.getInt16(p+4,true))*2.5e-5,oz+(DC.getInt16(p+2,true)+DC.getInt16(p+6,true))*2.5e-5)});
     tasser(DV,VO,6,(p,k)=>!cache(X0+(k%DX+DV.getUint16(p,true)/65535)*LX,Z0+((k/DX|0)+DV.getUint16(p+2,true)/65535)*LZ))}
   // un mur ou une haie ne traverse pas une rue : on garde seulement les bouts qui sont hors de la chaussée
-  let DM=DC;
+  let DM=DC;const MV=[]; // ce que les photos montrent à chaque limite (bords_photos.py), aligné sur les bouts de DM
   if(chaussee){const o8=new Uint8Array(DC.buffer,DC.byteOffset,DC.byteLength),R=[];let total=0;CL.forEach((t,k)=>{const[p0,n]=t,ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,d=total;
-      for(let q=0;q<n;q++){const p=p0+q*10,ax=DC.getInt16(p,true),az=DC.getInt16(p+2,true),bx=DC.getInt16(p+4,true),bz=DC.getInt16(p+6,true),L=Math.hypot(bx-ax,bz-az)*5e-5,K=Math.max(1,Math.ceil(L/.0004));let i0=-1,entier=true;const bouts=[];for(let i=0;i<=K;i++){const f=i/K,dehors=!chaussee(ox+(ax+(bx-ax)*f)*5e-5,oz+(az+(bz-az)*f)*5e-5,.25);if(dehors){if(i0<0)i0=i}else entier=false;if(i0>=0&&(!dehors||i===K)){const i1=dehors?i:i-1;if((i1-i0)/K*L>.0006||entier)bouts.push([i0/K,i1/K]);i0=-1}}
-        for(const[f,g]of bouts){const r=o8.slice(p,p+10);if(!entier){const D=new DataView(r.buffer);D.setInt16(0,Math.round(ax+(bx-ax)*f),true);D.setInt16(2,Math.round(az+(bz-az)*f),true);D.setInt16(4,Math.round(ax+(bx-ax)*g),true);D.setInt16(6,Math.round(az+(bz-az)*g),true)}R.push(r);total++}}
+      for(let q=0;q<n;q++){const p=p0+q*10,ax=DC.getInt16(p,true),az=DC.getInt16(p+2,true),bx=DC.getInt16(p+4,true),bz=DC.getInt16(p+6,true),L=Math.hypot(bx-ax,bz-az)*5e-5,K=Math.max(1,Math.ceil(L/.0004)),vu=vues[k+'_'+ax+'_'+az+'_'+bx+'_'+bz];if(vu&&vu.t==='rien')continue;let i0=-1,entier=true;const bouts=[];for(let i=0;i<=K;i++){const f=i/K,dehors=!chaussee(ox+(ax+(bx-ax)*f)*5e-5,oz+(az+(bz-az)*f)*5e-5,.25);if(dehors){if(i0<0)i0=i}else entier=false;if(i0>=0&&(!dehors||i===K)){const i1=dehors?i:i-1;if((i1-i0)/K*L>.0006||entier)bouts.push([i0/K,i1/K]);i0=-1}}
+        for(const[f,g]of bouts){const r=o8.slice(p,p+10);if(!entier){const D=new DataView(r.buffer);D.setInt16(0,Math.round(ax+(bx-ax)*f),true);D.setInt16(2,Math.round(az+(bz-az)*f),true);D.setInt16(4,Math.round(ax+(bx-ax)*g),true);D.setInt16(6,Math.round(az+(bz-az)*g),true)}MV.push(vu||null);R.push(r);total++}}
       CL[k]=[d*10,total-d]});const B=new Uint8Array(total*10);R.forEach((r,i)=>B.set(r,i*10));DM=new DataView(B.buffer)}
   const m=air(new T.MeshLambertMaterial({side:T.DoubleSide,alphaToCoverage:true}),'clo',{tete:'attribute vec3 aK;attribute vec3 aV;varying vec3 vK;varying vec3 vV;\n',corps:'vK=aK;vV=aV;'},{tete:'varying vec3 vK;varying vec3 vV;uniform sampler2D uBr;\n',couleur:`
     {float x=vV.x,y=vV.y,st=floor(vV.z+.5),px=max(fwidth(x),fwidth(y));float n=texture2D(uBr,vec2(x,y)*.37).r,g=texture2D(uBr,vec2(x,y)*.09).g,f=texture2D(uBr,vec2(x,y)*1.7).b,det=1.-smoothstep(.04,.22,px);vec3 c=vK;float a=1.;
@@ -43,7 +43,14 @@ export async function creerBords({cache=null,chaussee=null,sc,base,petit,air,paq
       else if(t<.84){mur(ax,az,bx,bz,.65,.18,t<.70?c:[.1,.1,.1],t<.70?0:1,u0,[.42,.41,.38]);const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),ha=sol(ax,az)+.00065,hb=sol(bx,bz)+.00065,H=.00095,nx=dz/l,nz=-dx/l,q=[pt(ax,ha,az,nx,0,nz,me,u0,0,3),pt(bx,hb,bz,nx,0,nz,me,u0+l*1000,0,3),pt(bx,hb+H,bz,nx,0,nz,me,u0+l*1000,.95,3),pt(ax,ha+H,az,nx,0,nz,me,u0,.95,3)];I.push(q[0],q[1],q[2],q[0],q[2],q[3])}
       else if(t<.91)mur(ax,az,bx,bz,1.75,.05,me,4,u0);
       else mur(ax,az,bx,bz,1.35,.8,c,5,u0)};
-    for(let q=0;q<n;q++){const p=p0+q*10,ax=ox+DM.getInt16(p,true)*5e-5,az=oz+DM.getInt16(p+2,true)*5e-5,bx=ox+DM.getInt16(p+4,true)*5e-5,bz=oz+DM.getInt16(p+6,true)*5e-5,sty=DM.getUint8(p+8),fl=DM.getUint8(p+9),L=Math.hypot(bx-ax,bz-az),u0=(q%64)*6.4;
+    // une limite lue sur une photo : sa vraie nature, sa hauteur et sa couleur
+    const lue=(ax,az,bx,bz,vu,u0)=>{const H=vu.h,l=.3*vu.c[0]+.59*vu.c[1]+.11*vu.c[2],g=Math.max(1,Math.min(1.3,115/Math.max(50,l))),k3=new T.Color().setRGB(...vu.c.map(v=>Math.min(235,v*g)/255),T.SRGBColorSpace),c=[k3.r,k3.g,k3.b];
+      if(vu.t==='pierre')mur(ax,az,bx,bz,H,.32,c,1,u0,[.30,.29,.27]);
+      else if(vu.t==='haie')mur(ax,az,bx,bz,H,.7,c,5,u0);
+      else if(vu.t==='tole')mur(ax,az,bx,bz,H,.05,c,4,u0);
+      else if(vu.t==='grille'){const bas=Math.min(.3,H*.3);mur(ax,az,bx,bz,bas,.17,[.36,.35,.32],0,u0);const dx=bx-ax,dz=bz-az,l2=Math.hypot(dx,dz)||1e-9,ha=sol(ax,az)+bas*.001,hb=sol(bx,bz)+bas*.001,h=(H-bas)*.001,nx=dz/l2,nz=-dx/l2,q=[pt(ax,ha,az,nx,0,nz,c,u0,0,3),pt(bx,hb,bz,nx,0,nz,c,u0+l2*1000,0,3),pt(bx,hb+h,bz,nx,0,nz,c,u0+l2*1000,.95,3),pt(ax,ha+h,az,nx,0,nz,c,u0,.95,3)];I.push(q[0],q[1],q[2],q[0],q[2],q[3])}
+      else mur(ax,az,bx,bz,H,.17,c,0,u0,[c[0]*.7,c[1]*.7,c[2]*.7])};
+    for(let q=0;q<n;q++){const p=p0+q*10,ax=ox+DM.getInt16(p,true)*5e-5,az=oz+DM.getInt16(p+2,true)*5e-5,bx=ox+DM.getInt16(p+4,true)*5e-5,bz=oz+DM.getInt16(p+6,true)*5e-5,sty=DM.getUint8(p+8),fl=DM.getUint8(p+9),L=Math.hypot(bx-ax,bz-az),u0=(q%64)*6.4,vu=MV[p/10];if(vu){lue(ax,az,bx,bz,vu,u0);continue}
       if(fl&1&&L>.0028){const w=Math.min(.0032,L-.0007),a=(L-w)/2/L,b=1-a,X=f=>ax+(bx-ax)*f,Z=f=>az+(bz-az)*f,c=ENDUIT[sty%8],me=METAL[(sty>>3)%6];if(a*L>.0006){cloture(ax,az,X(a),Z(a),sty,0,u0);cloture(X(b),Z(b),bx,bz,sty,0,u0+4)}
         const e=.00016/L;for(const f of[a,b])mur(X(f-e),Z(f-e),X(f+e),Z(f+e),1.95,.34,c,0,0,[.48,.47,.44]);mur(X(a+e),Z(a+e),X(b-e),Z(b-e),1.65,.05,me,sty&1?6:4,0)}
       else cloture(ax,az,bx,bz,sty,fl,u0)}

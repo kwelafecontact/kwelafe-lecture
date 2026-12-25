@@ -72,7 +72,7 @@ function marcher(v){if(enKaz())KAZ.sortir();if(v){if(!releve()&&(!ville.dans(E.x
 // ---------- écrans
 function ouvrir(i){jeu=i;$(i).hidden=false;$('hud').hidden=true;$('noms').hidden=true;$('fiche').hidden=true;if(i==='album')listeLieux();son(false)}
 function reprendre(){for(const i of['album','pause','titre','garage'])$(i).hidden=true;$('hud').hidden=false;$('noms').hidden=false;jeu='vol';ent.x=ent.y=0;son(true)}
-$('bGo').onclick=()=>reprendre();$('bGoM').onclick=partirRue;$('bRep').onclick=$('bFerme').onclick=reprendre;$('bLieux').onclick=()=>ouvrir('album');$('bPause').onclick=()=>ouvrir('pause');
+$('bGo').onclick=()=>reprendre();$('bGoM').onclick=partirRue;$('bGoF').onclick=partirLeclerc;$('bRep').onclick=$('bFerme').onclick=reprendre;$('bLieux').onclick=()=>ouvrir('album');$('bPause').onclick=()=>ouvrir('pause');
 let sonOui=garde.lire('papAuj_son',true);const AU={};const audio=(n,b)=>{if(!AU[n]){AU[n]=new Audio('sons/'+n+'.mp3');AU[n].loop=!!b}return AU[n]};
 function son(v){const a=audio('vent',true);a.volume=humain?.05:.16;if(v&&sonOui)a.play().catch(()=>{});else a.pause()}const jouer=n=>{if(!sonOui)return;const a=audio(n);a.volume=.35;a.currentTime=0;a.play().catch(()=>{})};
 const majSon=()=>$('bSon').textContent='Son : '+(sonOui?'oui':'non');majSon();$('bSon').onclick=()=>{sonOui=!sonOui;garde.ecrire('papAuj_son',sonOui);majSon()};
@@ -149,6 +149,8 @@ function brancherParc(){const K=PARC.K;$('bGoV').hidden=false;$('bGoV').onclick=
   $('agir').onclick=$('bDesc').onclick=()=>PARC.agir();$('bVue').onclick=()=>PARC.vue();$('bKlax').onclick=()=>PARC.klaxon();$('bRue').onclick=()=>PARC.remettre();
   for(const[i,k]of[['pGaz','gaz'],['pFrein','frein'],['pMain','main']]){const b=$(i),off=()=>{PARC.I[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',e=>{PARC.I[k]=1;PARC.audio();b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,off);b.addEventListener('contextmenu',e=>e.preventDefault())}
   PARC.ui.etat=ecranParc;PARC.ui.voir=voirAgir;ecranParc()}
+// la rue aux vraies façades (facades.js) : à pied, face aux boutiques de la rue du Maréchal Leclerc
+function partirLeclerc(){const mx=-7.1009,mz=-27.3022,nx=.447,nz=-.894,ex=-.894,ez=-.447;E.x=mx+nx*.0095-ex*.006;E.z=mz+nz*.0095-ez*.006;E.cap=Math.atan2(mx+ex*.012-E.x,mz+ez*.012-E.z);reprendre();if(!humain)marcher(true);else{HM.activer(E);camOk=false}}
 function partirRue(){[E.x,E.z]=xz(-20.87862,55.44858);E.cap=Math.atan2(-7.9613-E.x,-27.4415-E.z);reprendre();if(!humain)marcher(true)}
 // ---------- la kaz qu'on visite
 function porteKaz(){const b=$('bKaz'),oui=!!KAZ&&jeu==='vol'&&humain&&!enKaz()&&!auVolant()&&KAZ.devantPorte(E.x,E.z);if(b.hidden===oui){b.hidden=!oui;document.body.classList.toggle('porte',oui)}}

@@ -6,6 +6,8 @@ import {creerFlore} from './flore.js';
 import {creerBords} from './clotures.js';
 import {creerCirculation} from './circulation.js';
 import {creerSignalisation} from './signalisation.js';
+import {creerKit} from './kit.js';
+import {creerFacades} from './facades.js';
 import {creerMaison,meubler} from './maison.js';
 import {eclairer} from './lumiere.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -79,7 +81,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   ile.creuser((i,j)=>{let m=0;for(let b=-8;b<=8;b+=8)for(let a=-8;a<=8;a+=8)if(MER[clamp(j*16+b,0,VZ-1)*VX+clamp(i*16+a,0,VX-1)]<250)m=1;return m});
   const DX=14,DZ=10,LX=(X1-X0)/DX,LZ=(Z1-Z0)/DZ;
   // ---------- lumière et air communs
-  const U={uNuit:{value:0},uT:{value:0},uJ:{value:new T.Vector3()},kSol:K.uniforms.kSol,kLum:K.uniforms.kLum,kAmb:K.uniforms.kAmb,kHor:K.uniforms.kHor,kZen:K.uniforms.kZen,kAir:K.uniforms.kAir};
+  const U={uKit:{value:new T.Vector3()},uNuit:{value:0},uT:{value:0},uJ:{value:new T.Vector3()},kSol:K.uniforms.kSol,kLum:K.uniforms.kLum,kAmb:K.uniforms.kAmb,kHor:K.uniforms.kHor,kZen:K.uniforms.kZen,kAir:K.uniforms.kAir};
   const BRUME='uniform vec3 kLum,kAmb,kHor;uniform float kAir;vec3 brume(vec3 c,vec3 P,float d){float dy=P.y-cameraPosition.y,b=.55,I=abs(dy)<.02?exp(-b*max(0.,P.y)):(exp(-b*max(0.,cameraPosition.y))-exp(-b*max(0.,P.y)))/(b*dy);float f=1.-exp(-.052*kAir*max(0.,d-.6)*max(0.,I));return mix(c,mix(vec3(.105,.215,.43)*(kLum+kAmb)*.72,kHor,smoothstep(.25,.95,f)),f);}\n';
   function air(m,cle,vs={},fs={}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,m.userData.u||{});
       s.vertexShader='varying vec3 vPw;\n'+(vs.tete||'')+s.vertexShader.replace('#include <project_vertex>','vec4 kwP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nkwP=instanceMatrix*kwP;\n#endif\nvPw=(modelMatrix*kwP).xyz;\n'+(vs.corps||'')+'\n#include <project_vertex>');
@@ -110,11 +112,11 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     G.boundingSphere=new T.Sphere(new T.Vector3(LX/2,(ymin+ymax)/2,LZ/2),Math.hypot(LX/2,LZ/2,(ymax-ymin)/2+.02));return G}
   // ---------- façades
   const mBat=air(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'bat',{tete:'attribute vec2 aF;attribute vec4 aB;varying vec2 vF;flat varying vec4 vB;\n',corps:'vF=aF*.01;vB=aB;'},{
-    tete:`varying vec2 vF;flat varying vec4 vB;vec3 kwEm=vec3(0.);
+    tete:`uniform vec3 uKit;varying vec2 vF;flat varying vec4 vB;vec3 kwEm=vec3(0.);
     float h1(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x*7.13);}
     float bd(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}\n`,
     couleur:`
-    {vec2 m=vF;float st=vB.x,sd=vB.y/255.;vec2 fw=max(fwidth(m),vec2(1e-3));float px=max(fw.x,fw.y),det=1.-smoothstep(.35,1.6,px);m.y-=10.;diffuseColor.rgb=pow(diffuseColor.rgb,vec3(2.2));vec3 mur=diffuseColor.rgb;
+    {vec2 m=vF;float st=vB.x,sd=vB.y/255.;if(st>15.5){st-=16.;if(distance(vPw.xz,uKit.xy)<uKit.z)discard;}vec2 fw=max(fwidth(m),vec2(1e-3));float px=max(fw.x,fw.y),det=1.-smoothstep(.35,1.6,px);m.y-=10.;diffuseColor.rgb=pow(diffuseColor.rgb,vec3(2.2));vec3 mur=diffuseColor.rgb;
     if(st<4.5){float H=max(2.,vB.w*.25),cont=step(127.5,vB.z),nf=max(1.,mod(vB.z,128.)),fh=H/nf,row=floor(clamp(m.y/fh,0.,nf-.01)),fy=m.y-row*fh;
       float bw=st<.5?2.7+sd*1.1:st<1.5?2.8+sd*1.2:st<2.5?3.4+sd:st<3.5?5.5+sd*2.:2.9+sd*.8,co=floor(m.x/bw),fx=(fract(m.x/bw)-.5)*bw,r=h1(vec2(co+sd*97.,row+sd*31.)),r2=h1(vec2(co*1.7+3.+sd*53.,row*2.3+7.));
       float s=fh/3.;vec3 c=mur;float verre=0.,cad=0.,vol=0.,haut=2.2*s,rid=0.;float w=px*.6+.01;vec3 cvol=sd<.25?vec3(.10,.22,.16):sd<.5?vec3(.13,.20,.32):sd<.75?vec3(.22,.12,.07):vec3(.75,.74,.70);
@@ -187,6 +189,14 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   function toitEn(x,z){ // altitude (km) du toit au-dessus du point, ou -1
     const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return m}
   // ---------- construction d'une dalle de bâtiments
+  // ---------- ce qu'on sait d'un bâtiment : style, étages, couleur (mesurée sur photo quand sa façade a été vue)
+  function decrire(b,k,ib){
+    const aire=Math.abs(b.S),se=Math.floor(hash(ib+k*7.3,b.bb[0])*255),r1=hash(ib*1.3+5,k),H=b.h,f0=H<4.2?1:Math.max(1,Math.round(H/3.15)),fl=b.fl&&H/b.fl<4.4&&H/b.fl>2.3?b.fl:f0;
+    let st=b.us===4||(b.us===7)?3:b.us===6||b.us===5?4:b.us===1?(aire>1500&&H<13?3:2):fl>=3||aire>420?1:0;if(b.us===8)st=9;
+    const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=Math.hypot(wx+b.bb[0]*.001+7.93,wz+b.bb[1]*.001+27.05)<.72;if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
+    let mc=MURS[Math.floor(r1*MURS.length)];if(st===1)mc=MURS[[0,0,8,1,8,4,2,3][Math.floor(r1*8)]];if(st===3)mc=[[222,224,224],[205,212,216],[236,232,222],[190,200,206]][Math.floor(r1*4)];if(st===9)mc=[226,226,220];if(b.leg&&aire<60)mc=[186,190,190];
+    const vu=COUL[k+'_'+ib];if(vu&&st<4){const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
+    return{st,se,fl,mc,balc}}
   function geoBat(k,det){const L=BAT[k],P=[],N=[],Co=[],F=[],B=[],I=[];let n=0;
     const v=(x,y,z,nx,ny,nz,c,u,w,b)=>{P.push(Math.round(x*20),Math.round(y*20),Math.round(z*20),0);N.push(nx*127,ny*127,nz*127,0);Co.push(c[0],c[1],c[2],255);F.push(clamp(Math.round(u*100),0,65535),clamp(Math.round(w*100),0,65535));B.push(b[0],b[1],b[2],b[3]);return n++};
     const quad=(a,b,c,d,nx,ny,nz,co,uv,s)=>{const q=[a,b,c,d].map((p,i)=>v(p[0],p[1],p[2],nx,ny,nz,co,uv[i][0],uv[i][1],s));I.push(q[0],q[1],q[2],q[0],q[2],q[3])};
@@ -194,11 +204,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     const pan=(pts,co,s,ax)=>{const m=nor(pts[0],pts[1],pts[2]),q=pts.map(p=>{const l=(p[0]-pts[0][0])*ax[0]+(p[2]-pts[0][2])*ax[1]+60,t=(p[0]-pts[0][0])*-ax[1]+(p[2]-pts[0][2])*ax[0]+60;return v(p[0],p[1],p[2],m[0],m[1],m[2],co,l,t,s)});for(let i=1;i<q.length-1;i++)I.push(q[0],q[i],q[i+1])};
     L.forEach((b,ib)=>{if(b.cache)return;const e=b.a[0],m=e.length/2,aire=Math.abs(b.S),se=Math.floor(hash(ib+k*7.3,b.bb[0])*255),r1=hash(ib*1.3+5,k),y0=b.y,H=b.h;
       if(b.us===8){} // réservoir : même tracé, murs clairs
-      const f0=H<4.2?1:Math.max(1,Math.round(H/3.15)),fl=b.fl&&H/b.fl<4.4&&H/b.fl>2.3?b.fl:f0;
-      let st=b.us===4||(b.us===7)?3:b.us===6||b.us===5?4:b.us===1?(aire>1500&&H<13?3:2):fl>=3||aire>420?1:0;if(b.us===8)st=9;
-      const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=Math.hypot(wx+b.bb[0]*.001+7.93,wz+b.bb[1]*.001+27.05)<.72;if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
-      let mc=MURS[Math.floor(r1*MURS.length)];if(st===1)mc=MURS[[0,0,8,1,8,4,2,3][Math.floor(r1*8)]];if(st===3)mc=[[222,224,224],[205,212,216],[236,232,222],[190,200,206]][Math.floor(r1*4)];if(st===9)mc=[226,226,220];if(b.leg&&aire<60)mc=[186,190,190];
-      const s=[st===9?9:st,se,Math.min(120,fl)+(balc?128:0),Math.min(255,Math.round(H*4))],sens=b.S>0?1:-1;
+      const{st,fl,mc,balc}=decrire(b,k,ib),wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ;
+      const s=[st===9?9:st+(b.kit?16:0),se,Math.min(120,fl)+(balc?128:0),Math.min(255,Math.round(H*4))],sens=b.S>0?1:-1;
       let tc=b.c.slice();const lum=(tc[0]+tc[1]+tc[2])/3;if(lum<70)tc=tc.map(c=>c+28);
       const ca=Math.cos(b.an),sa=Math.sin(b.an);let l0=1e9,l1=-1e9,t0=1e9,t1=-1e9;for(let i=0;i<m;i++){const l=e[i*2]*ca+e[i*2+1]*sa,t=-e[i*2]*sa+e[i*2+1]*ca;l0=Math.min(l0,l);l1=Math.max(l1,l);t0=Math.min(t0,t);t1=Math.max(t1,t)}
       const LL=l1-l0,TT=t1-t0,rect=aire/(LL*TT)>.86,pente=b.rk>0&&b.re>.3,tm=(t0+t1)/2,pt=(l,t,y)=>[l*ca-t*sa,y,l*sa+t*ca];
@@ -212,9 +219,10 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
           u+=D}};
       if(!det){murs(e,sens,pente&&(b.rk===1||!rect));for(let r=1;r<b.a.length;r++){const q=b.a[r];let S=0;for(let i=0,c=q.length/2;i<c;i++){const j=(i+1)%c;S+=q[i*2]*q[j*2+1]-q[j*2]*q[i*2+1]}murs(q,S>0?-1:1,false)}}
       const sr=[5,se,0,0],yt=y0+H;
-      if(det){const ar=[];for(let i=0;i<m;i++){const j=(i+1)%m,ax=e[i*2],az=e[i*2+1],bx=e[j*2],bz=e[j*2+1],D=Math.hypot(bx-ax,bz-az);if(D>4.2)ar.push([D,ax,az,(bx-ax)/D,(bz-az)/D,i])}ar.sort((p,q)=>q[0]-p[0]);let va=0;const fh=H/fl,z9=[9,se,0,1];
+      if(det){if(b.nu)return; // façade photographiée : ni balcon ni auvent ajouté devant
+        const ar=[];for(let i=0;i<m;i++){const j=(i+1)%m,ax=e[i*2],az=e[i*2+1],bx=e[j*2],bz=e[j*2+1],D=Math.hypot(bx-ax,bz-az);if(D>4.2)ar.push([D,ax,az,(bx-ax)/D,(bz-az)/D,i])}ar.sort((p,q)=>q[0]-p[0]);let va=0;const fh=H/fl,z9=[9,se,0,1];
         const boite=(A,u0,u1,d0,d1,h0,h1,c,sf=z9)=>{const[,ax,az,tx,tz]=A,nx=tz*sens,nz=-tx*sens,g=(u,d,y)=>[ax+tx*u+nx*d,y,az+tz*u+nz*d],W=u1-u0,Hh=h1-h0;quad(g(u0,d1,h0),g(u1,d1,h0),g(u1,d1,h1),g(u0,d1,h1),nx,0,nz,c,[[0,10],[W,10],[W,10+Hh],[0,10+Hh]],sf);quad(g(u0,d0,h0),g(u0,d1,h0),g(u0,d1,h1),g(u0,d0,h1),-tx,0,-tz,c,[[0,10],[d1-d0,10],[d1-d0,10+Hh],[0,10+Hh]],sf);quad(g(u1,d0,h0),g(u1,d1,h0),g(u1,d1,h1),g(u1,d0,h1),tx,0,tz,c,[[0,10],[d1-d0,10],[d1-d0,10+Hh],[0,10+Hh]],sf);if(sf===z9){quad(g(u0,d0,h1),g(u1,d0,h1),g(u1,d1,h1),g(u0,d1,h1),0,1,0,c,[[0,0],[W,0],[W,1],[0,1]],sf);quad(g(u0,d0,h0),g(u1,d0,h0),g(u1,d1,h0),g(u0,d1,h0),0,-1,0,c,[[0,0],[W,0],[W,1],[0,1]],sf)}};
-        for(const A of ar.slice(0,balc||st===2?4:3)){const[D,ax,az,tx,tz,i]=A,nx=tz*sens,nz=-tx*sens,mx=ax+tx*D/2,mz=az+tz*D/2;let libre=true;for(const f of[.05,.2,.5,.8,.95])for(const e of[.7,1.8,3])if(toitEn(wx+(ax+tx*D*f+nx*e)*.001,wz+(az+tz*D*f+nz*e)*.001)>0)libre=false;if(!libre)continue;
+        for(const A of b.kit?[]:ar.slice(0,balc||st===2?4:3)){const[D,ax,az,tx,tz,i]=A,nx=tz*sens,nz=-tx*sens,mx=ax+tx*D/2,mz=az+tz*D/2;let libre=true;for(const f of[.05,.2,.5,.8,.95])for(const e of[.7,1.8,3])if(toitEn(wx+(ax+tx*D*f+nx*e)*.001,wz+(az+tz*D*f+nz*e)*.001)>0)libre=false;if(!libre)continue;
           if(balc&&D>5.5){const cr=mc.map(v=>Math.min(255,v*1.03)),plein=se%3===0,gc=plein?cr:[[70,74,78],[225,226,224],[96,60,44]][se%3];for(let f=1;f<fl;f++){const y=y0+f*fh;boite(A,.35,D-.35,0,1.15,y-.16,y,[206,204,196]);boite(A,.38,D-.38,1.06,1.12,y,y+1.0,gc,plein?z9:[10,se,0,1])}}
           if(st===2&&se%7<4&&D>5&&H>3){const co=[[176,60,48],[52,92,120],[214,206,186],[60,104,74],[196,150,70]][(se>>3)%5],g=(u,d,y)=>[ax+tx*u+nx*d,y,az+tz*u+nz*d],y=y0+Math.min(fh*.9,2.85);for(let u=.4;u+2.4<D;u+=3.9+(se%4)*.8){const w=Math.min(3.3,D-.3-u);quad(g(u,0.02,y),g(u+w,0.02,y),g(u+w,1.25,y-.42),g(u,1.25,y-.42),nx*.3,.95,nz*.3,co,[[0,0],[w,0],[w,1],[0,1]],z9);quad(g(u,1.25,y-.62),g(u+w,1.25,y-.62),g(u+w,1.25,y-.42),g(u,1.25,y-.42),nx,0,nz,co,[[0,0],[w,0],[w,1],[0,1]],z9)}}
           if(st>=0&&st<=2&&H>2.6)for(let q=0,nq=Math.min(8,Math.floor(D/6*(st?1:.5)));q<nq;q++)if(hash(q+i*7+ib,se)<.6){const u=1+hash(q*3+ib,i+5)*(D-2.4),f=Math.floor(hash(q+3,ib+i)*fl);if(balc&&f>0)continue;const y=y0+f*fh+Math.min(fh-.75,2.35);boite(A,u,u+.82,.05,.36,y,y+.56,[222,224,222])}
@@ -302,10 +310,17 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
 }`});const jets=new T.Points(gj,mj);jets.renderOrder=4;G.add(jets);sc.add(G);
     return{G,loc,PL,voir(x,z,y){const[u,v]=loc(x,z),d=Math.hypot(Math.max(0,14-u,u-30),Math.max(0,-165-v,v+45),y*1000-40);im[0].visible=d<(petit?70:130);im[1].visible=!im[0].visible;jets.visible=d<(petit?200:350);mj.uniforms.uH.value=ren.domElement.height/2}}})();
   // ---------- flore : les plantes du labo (flore.js)
+  // ---------- façades modelées (facades.js) : le bâtiment prend leur hauteur et ne reçoit plus de décor inventé devant
+  const FAC=await creerFacades({sc,air,sol,donnees:paquet(base+'facades3d.png')});for(const w of FAC.murs){const b=BAT[w.d]&&BAT[w.d][w.k];if(b){b.nu=true;if(w.h)b.h=w.h}}
+  const libre=(x,z,m)=>FAC.devant(x,z)||chaussee(x,z,m);
+  // ---------- 30 % de la ville autour du Petit Marché habillés en volume (kit.js)
+  const COUL=await fetch(base+'couleurs.json').then(r=>r.json()).catch(()=>({}));
+  BAT.forEach((L,k)=>L.forEach((b,ib)=>{if(b.nu||b.cache||b.us===8||b.us===5||b.us===6)return;const x=X0+(k%DX)*LX+b.bb[0]*.001,z=Z0+(k/DX|0)*LZ+b.bb[1]*.001;b.kit=true}));
+  const KIT=await creerKit({sc,air,U,donnees:paquet(base+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
   progres(.76,'La flore du labo des plantes');
-  const FL=await creerFlore({cache,chaussee,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
+  const FL=await creerFlore({cache,chaussee:libre,sc,base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
-  const BO=await creerBords({cache,chaussee,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
+  const BO=await creerBords({vues:await fetch(base+'bords.json').then(r=>r.json()).catch(()=>({})),cache,chaussee:libre,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);
@@ -344,7 +359,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   const dist=(d,x,z)=>Math.hypot(clamp(x,d.x,d.x+LX)-x,clamp(z,d.z,d.z+LZ)-z);
   let enVol=0;const RX=petit?.55:1.0;
   function dalles(x,z,y,budget){ // au plus une construction lourde par image
-    SIG.maj();
+    SIG.maj();KIT.voir(x,z,y);
     JE.voir(x,z,y);for(const o of MONUM){const q=o.userData.loin;if(q&&!o.userData.pres){let lx=o.position.x-x,lz=o.position.z-z;if(o.userData.axe){const a=o.rotation.y,vx=Math.sin(a)*-o.userData.axe,vz=Math.cos(a)*-o.userData.axe,t=clamp(-(lx*vx+lz*vz)/(vx*vx+vz*vz),0,1);lx+=vx*t;lz+=vz*t}const l=Math.hypot(lx,lz,y)>(petit?.16:.25);q.visible=l;o.visible=!l}} // modèle léger de loin
     let meilleur=null,mp=1e9;const essai=(p,f)=>{if(p<mp){mp=p;meilleur=f}};
     for(const d of DAL){const D=dist(d,x,z),h=Math.hypot(D,Math.max(0,y-.1)*.7);if(!d.mer){const pas=h<.45?1:h<1.6?2:4;if(pas!==d.pas&&(pas<d.pas||D>.6||pas===4))essai(h+(pas<d.pas?0:3),()=>poserSol(d,pas));
@@ -362,7 +377,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     if(meilleur){meilleur();return true}return false}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
-  return{interne:{SOLS,FM,JE,MONUM,RU,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol,toitEn,bute:(x,z)=>SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||BV.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
+  return{interne:{KIT,SOLS,FM,JE,MONUM,RU,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol,toitEn,bute:(x,z)=>FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||BV.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
     FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
