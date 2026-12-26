@@ -115,6 +115,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   const SOLP=window.KwFX_SOLS?await KwFX_SOLS.charger({THREE:T,base:'sols/',unite:1000,anisotropie:aniso,pres:120,loin:650}):null;
   /* carte des sols relevée (26 déc. 2026) : végétation lue dans l'infrarouge de la BD ORTHO IRC, lits de ravine de la BD Topage ; ?solscarte=0 rend la couleur seule */
   if(SOLP&&SOLP.carte&&new URLSearchParams(location.search).get('solscarte')!=='0')try{const [cj,co]=await Promise.all([fetch(base+'sols-carte.json').then(r=>r.json()),octets(base+'sols-carte.png')]);SOLP.carte({donnees:new Uint8Array(co.p.buffer),l:co.l,h:co.h,x0:cj.x0,z0:cj.z0,x1:cj.x1,z1:cj.z1})}catch(e){console.warn('carte des sols',e)}
+  // bord de mer relevé par l'IGN (BD TOPO, zone d'estran) : sable noir et galets de plage (outils/voirie-blender/littoral.py)
+  if(SOLP)await SOLP.littoral('sols/');
   if(SOLP)sc.onBeforeRender=((av)=>function(r,s,c){SOLP.maj(c);if(av)av.apply(this,arguments)})(sc.onBeforeRender&&sc.onBeforeRender!==T.Object3D.prototype.onBeforeRender?sc.onBeforeRender:null);
   const SOLF={tete:'varying float vA;uniform sampler2D uBr;uniform float uFin,kSansMer;\n'+(SOLP?'#define KW_SOLS\n'+SOLP.glsl:''),couleur:`
     float dS=distance(cameraPosition,vPw);vec3 kk=diffuseColor.rgb;

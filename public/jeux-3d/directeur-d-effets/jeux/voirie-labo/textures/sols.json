@@ -1,6 +1,6 @@
 {
  "taille": 512,
- "version": "1.0",
+ "version": "1.1",
  "sols": [
   {
    "id": "gazon",
@@ -100,7 +100,29 @@
     0.459,
     0.434
    ]
+  },
+  {
+   "id": "sable-noir",
+   "nom": "Sable noir volcanique",
+   "metres": 2.0,
+   "source": "Poly Haven low_tide_rocks (CC0)",
+   "moyenne": [
+    0.17,
+    0.16,
+    0.143
+   ]
+  },
+  {
+   "id": "galets-plage",
+   "nom": "Galets de plage",
+   "metres": 2.0,
+   "source": "Poly Haven dry_river_pebbles (CC0)",
+   "moyenne": [
+    0.304,
+    0.305,
+    0.303
+   ]
   }
  ],
- "methode": "photos CC0 d'ambientCG, teinte retouchée, grandes taches aplaties ; la nature du sol est déduite de la couleur de la photo aérienne (niveau C)"
+ "methode": "photos CC0 d'ambientCG et de Poly Haven, teinte retouchée, grandes taches aplaties ; la nature du sol est déduite de la couleur de la photo aérienne (niveau C)"
 }
