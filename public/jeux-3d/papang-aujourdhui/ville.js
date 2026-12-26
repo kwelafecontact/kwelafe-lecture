@@ -251,7 +251,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let y=9;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90)continue;
       for(let u=Math.floor((px-m)/30);u<=Math.floor((px+m)/30);u++)for(let v=Math.floor((pz-m)/30);v<=Math.floor((pz+m)/30);v++){const q=GR[jj*DX+ii].get(u*1000+v);if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(px>=B.bb[0]-m&&px<=B.bb[2]+m&&pz>=B.bb[1]-m&&pz<=B.bb[3]+m)y=Math.min(y,B.y/1000)}}}return y}
   function toitEn(x,z){ // altitude (km) du toit au-dessus du point, ou -1
-    const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return m}
+    const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(!B.absent&&dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return m}
   // ---------- construction d'une dalle de bâtiments
   // ---------- ce qu'on sait d'un bâtiment : style, étages, couleur (mesurée sur photo quand sa façade a été vue)
   function decrire(b,k,ib){
@@ -653,6 +653,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   let releve=null;try{releve=await (await fetch(base+'signalisation.json')).json()}catch(e){console.warn('signalisation',e)}
   if(releve)try{releve.passages=(await (await fetch(base+'passages.json')).json()).passages}catch(e){console.warn('passages',e)}
   if(releve)try{releve.lignes=(await (await fetch(base+'lignes.json')).json()).traits}catch(e){console.warn('lignes',e)}
+  if(releve)try{releve.places=(await (await fetch(base+'stationnement.json')).json()).places}catch(e){console.warn('stationnement',e)} // places relevées sur la photo (stationnement_reel.py)
   /* le marquage au sol est calculé dans signalisation.js (KwFX_ROUTIER.reseau, 26 déc. 2026) ; l'ancien comblement des trous de la photo (MARQ) est retiré */
   const MARQ={actif:false};
   const SIG=creerSignalisation({sc,air,U,sol,RU,chaussee,cache:vide,toitEn,DX,DZ,LX,LZ,X0,Z0,releve});
@@ -704,7 +705,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     if(!TRAVAIL&&meilleur)meilleur();if(TRAVAIL){ // les rues et les murs se fabriquent par tranches de quelques millisecondes (budget), pour ne pas figer l'image
       FIN=budget?performance.now()+budget:Infinity;const r=TRAVAIL.g.next();if(r.done){TRAVAIL.fin(r.value);TRAVAIL=null}return true}return !!meilleur}
   // refaire quelques dalles : ce qui y est posé (bâtiments, murs, arbres, lampadaires, voitures) est ôté, puis revient au fil des images
-  function rafraichir(t){for(const d of DAL){if(!t(d))continue;const o=(k,v)=>{const m=d[k];if(m&&m!==1){sc.remove(m);m.geometry.dispose()}d[k]=v};
+  function rafraichir(t){KIT.revoir();for(const d of DAL){if(!t(d))continue;const o=(k,v)=>{const m=d[k];if(m&&m!==1){sc.remove(m);m.geometry.dispose()}d[k]=v};
       o('bat',null);o('pont',null);o('det',undefined);o('clo',null);if(d.lam!==undefined){if(d.lam)sc.remove(d.lam);d.lam=undefined}if(d.sig!==undefined){if(d.sig){sc.remove(d.sig);SIG.oter(d.sig)}d.sig=undefined}for(const k of['arb','jar']){if(d[k]&&d[k]!==1)FL.ranger(d[k]);d[k]=null}if(d.gar){sc.remove(d.gar);d.gar.dispose();d.gar=null}}}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
