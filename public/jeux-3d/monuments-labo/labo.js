@@ -10,6 +10,8 @@ const C = new OrbitControls(cam, R.domElement); C.maxPolarAngle = 1.53; C.minDis
 /* le sol : de l'herbe rase et un parvis */
 const sol = new THREE.Mesh(new THREE.CircleGeometry(700, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6f8546, roughness: 1 })); sol.receiveShadow = true; scene.add(sol);
 const parvis = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa9a08e, roughness: .95 })); parvis.receiveShadow = true; parvis.position.y = .02; scene.add(parvis);
+/* les vitres des bâtiments et les vitraux des églises (KwFX Vitraux, 26 déc. 2026) ; ?vitraux=0 rend l'ancien verre */
+const VX = window.KwFX_VITRAUX && Q.get('vitraux') !== '0' ? window.KwFX_VITRAUX.creer({ THREE }) : null, vitrer = (g, f) => { if (VX && f) VX.appliquer(g, { id: f.id, nom: f.nom }); return g; };
 let chaine = null, heure = 9.5, sale = 8, ici = null, loin = false, vue = 'angle', garde = new Map(), boite = new THREE.Box3();
 function lumiere(r) {
   if (chaine) chaine.liberer(); chaine = window.KwFX_CHAINE ? window.KwFX_CHAINE.creer({ THREE, renderer: R, scene, camera: cam, Sky, heure, sol: false, nuages: .3, rayon: r, brume: [260, 1100], image: { rayons: .2, ouverture: 0, flou: 0, mouvement: 0, reflets: false } }) : null;
@@ -21,7 +23,7 @@ for (const f of RU.liste) M.liste.push({ id: f.id, nom: f.nom, ville: f.ville, r
 for (const id in RU.objets) { const b = RU.objets[id]; M.liste.push({ id, nom: NO[id.split('-')[1]] || id, ville: 'Objets et clôtures', objet: 1, dit: /cloture/.test(id) ? 'Un morceau de six mètres, à répéter le long d’une rue.' : 'Un objet de trottoir, d’après ceux qu’on voit dans les rues de l’île.', cotes: (b[1] - b[0]).toFixed(1).replace('.', ',') + ' m de large, ' + b[4].toFixed(1).replace('.', ',') + ' m de haut', suppose: 'Les tailles sont des repères.', photos: 'plusieurs rues', place: [0, 0], droits: 'Objet courant, sans marque.' }); }
 const lots = new Map();
 async function piece(f, l) { const u = f.objet ? 'modeles/rues/objets' + (l ? '-loin' : '') + '.glb' : l ? RU.loin : RU.lot(f.rue); if (!lots.has(u)) lots.set(u, new GLTFLoader().loadAsync(u).then(g => g.scene, e => { lots.delete(u); throw e; })); const o = (await lots.get(u)).getObjectByName(f.id + (l ? '-loin' : '')), g = new THREE.Group(); g.add(o.clone()); return g; }
-async function charger(id, l) { const f0 = M.un(id); if (f0 && (f0.rue || f0.objet)) { const g = await piece(f0, l); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.side = THREE.DoubleSide; } }); return g; } const u = M.url(id, l); if (!garde.has(u)) { const g = (await new GLTFLoader().loadAsync(u)).scene; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); garde.set(u, g); if (garde.size > 5) { const [v, w] = garde.entries().next().value; if (w !== ici) { w.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); garde.delete(v); } } } return garde.get(u); }
+async function charger(id, l) { const f0 = M.un(id); if (f0 && (f0.rue || f0.objet)) { const g = await piece(f0, l); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.side = THREE.DoubleSide; } }); return vitrer(g, f0); } const u = M.url(id, l); if (!garde.has(u)) { const g = (await new GLTFLoader().loadAsync(u)).scene; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); vitrer(g, f0 || { id }); garde.set(u, g); if (garde.size > 5) { const [v, w] = garde.entries().next().value; if (w !== ici) { w.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); garde.delete(v); } } } return garde.get(u); }
 let fiche = M.un(Q.get('id')) || M.liste[6], demande = 0;
 async function montrer(id, cadre = true) {
   const f = M.un(id); if (!f) return; const n = ++demande; fiche = f; $('att').hidden = !!ici; const L = [await charger(id, loin)]; if (f.avec) L.push(await charger(f.avec, loin)); if (n !== demande) return;
@@ -51,8 +53,8 @@ $('selVille').onchange = e => { filtrer(e.target.value); montrer(M.liste.find(m 
 const rate = e => { console.warn('monument', e.message); $('att').hidden = false; $('att').textContent = 'Ce monument n’a pas pu s’ouvrir. Vérifie la connexion, puis recharge la page.'; };
 document.querySelectorAll('#vues button[data-v]').forEach(b => { b.onclick = () => poser(b.dataset.v); });
 $('loin').onclick = () => { loin = !loin; $('loin').setAttribute('aria-pressed', String(loin)); montrer(fiche.id, false).catch(rate); };
-$('heure').oninput = e => { heure = +e.target.value; if (chaine) chaine.regler({ heure }); sale = 8; };
+$('heure').oninput = e => { heure = +e.target.value; if (chaine) chaine.regler({ heure }); if (VX) VX.regler({ heure }); sale = 8; };
 $('bDetail').onclick = () => { const o = $('plus').hidden; $('plus').hidden = !o; $('bDetail').textContent = o ? 'Fermer' : 'Les mesures'; $('bDetail').setAttribute('aria-expanded', String(o)); };
 addEventListener('resize', taille); taille();
 montrer(fiche.id).then(() => { const b = document.querySelector('#liste [aria-pressed=true]'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); if (!PAUSE) { let t0 = 0; R.setAnimationLoop(t => { const dt = Math.min(.06, (t - t0) / 1000); t0 = t; if (document.hidden) return; C.update(); if (sale-- > 0) image(dt || .016); }); } }).catch(rate);
-window.KwMonumentsLabo = { montrer, poser, dessiner: (n = 6) => { for (let i = 0; i < n; i++) image(.05); }, etat: () => ({ id: fiche.id, loin, vue, pret: !!ici, triangles: R.info.render.triangles }) };
+window.KwMonumentsLabo = { montrer, poser, dessiner: (n = 6) => { for (let i = 0; i < n; i++) image(.05); }, etat: () => ({ vitraux: VX ? VX.etat() : null, id: fiche.id, loin, vue, pret: !!ici, triangles: R.info.render.triangles }) };
