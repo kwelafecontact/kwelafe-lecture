@@ -27,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.2';
+  var VERSION = '1.3';
   var IISR = 'Instruction interministérielle sur la signalisation routière, 7e partie « Marques sur chaussée », version consolidée du 4 avril 2025 (Cerema)';
   var ARP = 'Cerema, « Aménagement des routes principales », édition août 2022 (chapitres 3 et 4, tableaux 8, 11 et 12)';
   var VIS = 'Cerema, « Conception des routes et autoroutes. Révision des règles sur la visibilité et sur les rayons en angle saillant du profil en long », octobre 2018';
@@ -43,6 +43,7 @@
         feux: { v: 0.15, u: 'm', n: 'source', s: IISR + ', art. 113-2' } },
       modulations: { T1: { trait: 3, vide: 10, n: 'source', s: IISR + ', art. 113-1 B' }, "T'1": { trait: 1.5, vide: 5, n: 'source', s: IISR + ', art. 113-1 B' },
         T2: { trait: 3, vide: 3.5, n: 'source', s: IISR + ', art. 113-1 B' }, T3: { trait: 3, vide: 1.33, n: 'source', s: IISR + ', art. 113-1 B' },
+        "T'3": { trait: 20, vide: 6, n: 'source', s: IISR + ', art. 113-1 B (rive aux approches des carrefours)' },
         "T'2": { trait: 0.5, vide: 0.5, n: 'source', s: IISR + ', art. 113-1 B (lignes transversales)' } },
       seuilAxe: { v: 5.20, u: 'm', n: 'source', s: IISR + ', art. 114 : sous 5,20 m de chaussée, pas de ligne axiale' },
       passage: { bande: 0.50, vide: [0.50, 0.80], longueurVille: 2.50, n: 'source', s: IISR + ', art. 118' },
@@ -236,7 +237,7 @@
   var CODES = { axe: 1, voie: 2, rive: 3, stop: 4, cedez: 5, feu: 6, passage: 7, velo: 8, bus: 9, avert: 10 };
   function reseau(rues, o) {
     o = o || {}; var k = o.echelle || 1, M = CDC.marquage, mod = M.modulations, out = [], sym = [];
-    var C = { rues: 0, chaines: 0, axes: 0, voies: 0, rives: 0, continus: 0, stop: 0, cedez: 0, feu: 0, passages: 0, passagesRecales: 0, fleches: 0, velo: 0, bus: 0, tourneAGauche: 0, lettresStop: 0 };
+    var C = { rues: 0, chaines: 0, axes: 0, voies: 0, rives: 0, continus: 0, stop: 0, cedez: 0, feu: 0, passages: 0, passagesRecales: 0, fleches: 0, velo: 0, bus: 0, tourneAGauche: 0, lettresStop: 0, anneaux: 0, rivesApproche: 0 };
     var cle = function (x, z) { return Math.round(x / 0.6) + ',' + Math.round(z / 0.6); };
     function pos(q, s) { // point, direction et hauteur à la distance s (m) le long d'une rue
       var S = q.S, n = S.length, j = 1; s = Math.max(0, Math.min(q.L, s)); while (j < n - 1 && S[j] < s) j++;
@@ -405,7 +406,12 @@
               C.tourneAGauche++;
             });
           }
-          if (!agg && P[0].w >= 6) { [-1, 1].forEach(function (sg) { ligne(l1, l2, function (w) { return sg * (w / 2 - 0.25); }, 3 * u, mod.T2, CODES.rive, false); }); C.rives += 2; }
+          if (!agg && P[0].w >= 6) { // rives T2 ; à l'approche d'un giratoire, T'3 de 3u (IISR art. 117-2 C) sur les 60 derniers mètres (repère : depuis la flèche de rabattement)
+            var aD = bDeb.giratoire ? Math.min(60, (l2 - l1) / 2) : 0, aF = bFin.giratoire ? Math.min(60, (l2 - l1) / 2) : 0;
+            [-1, 1].forEach(function (sg) { var df = function (w) { return sg * (w / 2 - 0.25); };
+              ligne(l1 + aD, l2 - aF, df, 3 * u, mod.T2, CODES.rive, false);
+              if (aD) ligne(l1, l1 + aD, df, 3 * u, mod["T'3"], CODES.rive, false); if (aF) ligne(l2 - aF, l2, df, 3 * u, mod["T'3"], CODES.rive, false); });
+            C.rives += 2; if (aD || aF) C.rivesApproche++; }
         } else {
           // sens unique : lignes entre les voies (T'1 en ville, T1 ailleurs) ; chaussée d'une route à deux chaussées ou autoroute : rive gauche continue, rive droite T2
           var nv = r0.voies || Math.max(1, Math.round((bordD(P[0].w) - bordG(P[0].w)) / 3.3)), mV = agg && V <= 50 ? mod["T'1"] : mod.T1;
@@ -414,6 +420,18 @@
             var g = sens === 1 ? -1 : 1; ligne(l1, l2, function (w) { return g * (w / 2 - 0.25); }, 3 * u, mod.T1, CODES.rive, true); ligne(l1, l2, function (w) { return -g * (w / 2 - 0.25); }, 3 * u, mod.T2, CODES.rive, false); C.rives += 2;
           }
         }
+      }
+      // ---- anneau d'un carrefour giratoire (IISR art. 117-2 C) : terre-plein central bordé d'une ligne continue de 3u, sans interruption aux entrées ;
+      //      voies de l'anneau séparées par des lignes discontinues de 2u (T'1 en ville, T1 ailleurs) ; rive extérieure continue hors agglomération,
+      //      interrompue aux entrées et sorties. En ville, seulement là où l'on sait la rue marquée (r0.axe : la photo ou la fiche IGN le disent).
+      if (giro && P[0].w >= 5 && (r0.axe || !agg)) {
+        // le terre-plein est du côté creux de l'arc : la corde passe entre l'anneau et le centre (quel que soit le repère de la carte)
+        var gA = pt(L * 0.15, 0), gB = pt(L * 0.85, 0), gM = pt(L / 2, 0), gIn = ((gA[0] + gB[0]) / 2 - gM[0]) * -gM[3] + ((gA[1] + gB[1]) / 2 - gM[1]) * gM[2] >= 0 ? 1 : -1;
+        ligne(0, L, function (w) { return gIn * (w / 2 - 0.25); }, 3 * u, mod.T1, CODES.rive, true);
+        if (!agg) ligne(l1, l2, function (w) { return -gIn * (w / 2 - 0.25); }, 3 * u, mod.T1, CODES.rive, true);
+        var nvG = r0.voies || Math.max(1, Math.round((P[0].w - 0.5) / 3.5));
+        if (l2 - l1 > 2) for (var vg = 1; vg < nvG; vg++) (function (vg) { ligne(l1, l2, function (w) { return -w / 2 + w * vg / nvG; }, 2 * u, agg ? mod["T'1"] : mod.T1, CODES.voie, false); C.voies++; })(vg);
+        C.anneaux++;
       }
       // ---- voies de bus (ligne continue de 25 cm, « BUS » tous les 50 m) et bandes cyclables (ligne T3, vélo tous les 50 m), d'après la fiche IGN de la rue
       if (r0.axe && !giro && l2 - l1 > 10) [[1, 1], [2, -1]].forEach(function (c) {
@@ -490,6 +508,8 @@
       'Axe continu à l\'approche d\'un STOP, d\'un CÉDEZ-LE-PASSAGE ou d\'un feu (10 m en ville, 20 m hors agglomération), ligne d\'avertissement T3 avant ; les lignes s\'interrompent sur les passages piétons.',
       'Passage piéton recalé sur l\'axe de la rue qu\'il traverse, bandes de 0,50 m et vides de 0,50 m sur toute la largeur de la chaussée ; flèches de sélection seulement sur une approche à deux voies ou plus dans le même sens, selon les sorties qui existent.',
       'Voie de tourne-à-gauche seulement quand la fiche de la route dit trois voies à double sens et qu\'une sortie à gauche existe : ligne continue côté sens inverse, T3 côté voie directe, flèches « à gauche » seules ; sinon rien.',
+      'Carrefour giratoire : terre-plein central bordé d\'une ligne continue de 3u, sans coupure aux entrées ; voies de l\'anneau en T\'1 (ville) ou T1 de 2u ; rive extérieure continue hors agglomération ; à l\'approche, rives en T\'3 de 3u (IISR art. 117-2 C). En ville, seulement sur un anneau qu\'on sait marqué.',
+      'Hachures et zébras : seulement sur un îlot peint qu\'un relevé montre ; un îlot en bordures (le cas ordinaire, IISR art. 117-2 B) n\'en reçoit pas, et aucun îlot n\'est inventé.',
       'Inscription « STOP » seulement en complément d\'une ligne STOP, à 2 m en amont, au milieu de la voie qui arrive : lettres de 1,50 m de long en ville, 3 à 4 m au-delà de 50 km/h (IISR art. 118-7).',
       'Une rue très courte entre deux carrefours garde ses lignes transversales ; un panneau STOP se rattache au carrefour qui est devant lui, même quand son poteau ne trouve pas de place.',
       'Places de stationnement et lignes jaunes : seulement ce que la photo montre (traits vus au même pas, rien sous un toit) ; ne jamais en poser par règle.',
