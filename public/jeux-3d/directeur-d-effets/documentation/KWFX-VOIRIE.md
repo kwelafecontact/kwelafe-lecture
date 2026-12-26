@@ -289,3 +289,7 @@ Demande de KWélafé : mettre dans le labo tout ce qu'on peut récupérer de l'I
 - **Couches sans données ici** : photos 1965 à 1980 et 1980 à 1995, carte des classes LiDAR (vides sur cette emprise). Le SCAN 25 n'est pas pris : sa licence pour un jeu vendu reste à vérifier.
 - **Matériaux et années** : 399 bâtiments sur 2 347 de cette emprise les ont dans la BD TOPO (fichiers fonciers) ; les autres restent sans couleur, rien n'est deviné.
 - Licence Ouverte 2.0, « © IGN » écrit sur l'image. Test : à l'œil, paysage et portrait dans Chromium. Non testé sur iPhone/iPad.
+
+## KwFX Sols 1.2 : la carte relevée (26 décembre 2026)
+
+`S.carte({ donnees: RVBA, l, h, x0, z0, x1, z1 })` : R = végétation mesurée dans l'infrarouge (BD ORTHO IRC), V = 255 là où la carte est connue, B = lit de ravine (BD Topage). Elle corrige les poids tirés de la couleur (`selonCarte` dans le calcul, `kwSolCarte` dans le shader, écrits à l'identique, un test le contrôle) : les sols minéraux reculent là où quelque chose pousse, les galets gagnent dans le lit. Sans carte, rien ne change. Premier usage : Papang (`donnees/sols-carte.png`, outil `outils/papang-aujourdhui/ravines.py`). Test : `tests/kwfx-sols.test.cjs`.

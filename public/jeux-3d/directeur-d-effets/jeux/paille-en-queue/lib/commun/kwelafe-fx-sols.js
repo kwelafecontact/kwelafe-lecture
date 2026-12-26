@@ -13,12 +13,13 @@
  *                l'œil en unités de la scène, ct contraste local de la photo, 0 si inconnu : il sépare les galets d'une rivière d'un béton)
  *   S.maj(camera) : à appeler à chaque image (recale l'origine du grain, sans saut visible)
  *   S.force(0..1), S.carreau(id, taille) -> canevas d'un sol, S.liberer()
- *   KwFX_SOLS.classer(r, g, b, { relief, alt, plage }) -> 9 poids (couleur sRGB 0..1), même calcul que le shader, pour les tests et les outils
+ *   1.2 : S.carte({ donnees: RVBA, l, h, x0, z0, x1, z1 }) : une carte relevée (végétation dans l'infrarouge, lits de ravine) corrige la couleur
+ *   KwFX_SOLS.classer(r, g, b, { relief, alt, plage, carte: { veg, lit } }) -> 9 poids (couleur sRGB 0..1), même calcul que le shader, pour les tests et les outils
  *   ?sols=0 : charger() rend null, le jeu garde son ancien sol.
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0';
+  var VERSION = '1.2';
   var NOMS = ['gazon', 'friche', 'terre-rouge', 'litiere', 'gratons', 'enrobe', 'beton', 'sable', 'galets'];
   /* période commune de tous les carreaux (et de leur échelle × 4) : décaler l'origine d'un multiple ne change rien à l'image */
   var PERIODE = 96;
@@ -49,20 +50,33 @@
       beige,
       clair * rel
     ];
+    if (opt.carte) selonCarte(w, opt.carte.veg || 0, opt.carte.lit || 0);
     var s = 0; for (var i = 0; i < 9; i++) s += w[i];
     if (s < 1e-4) { w[1] = 1; s = 1; }
     for (i = 0; i < 9; i++) w[i] /= s;
     return w;
   }
 
+  /* 1.2 : une carte relevée corrige la couleur. veg = végétation mesurée dans l'infrarouge (BD ORTHO IRC), lit = lit de ravine (BD Topage).
+     Écrit deux fois à l'identique (ici et kwSolCarte dans le shader). */
+  function selonCarte(w, v, L) {
+    var m = 1 - 0.85 * v, k = 1 - 0.75 * L, i;
+    for (i = 2; i < 9; i++) if (i !== 3) w[i] *= m;
+    w[0] += v * 0.15; w[1] += v * 0.2; w[3] += v * 0.15;
+    for (i = 0; i < 9; i++) if (i !== 8 && i !== 4) w[i] *= k;
+    w[8] += L * 1.1; w[4] += L * 0.35;
+  }
+
   var GLSL = [
-    'precision highp sampler2DArray;uniform sampler2DArray tSol;uniform vec3 uSolMoy[9];uniform float uSolPas[9],uSolTeinte[9],uSolForce,uSolU,uSolPres,uSolLoin,uSolPlage;uniform vec2 uSolO;',
+    'precision highp sampler2DArray;uniform sampler2DArray tSol;uniform vec3 uSolMoy[9];uniform float uSolPas[9],uSolTeinte[9],uSolForce,uSolU,uSolPres,uSolLoin,uSolPlage,uSolCarteOn;uniform vec2 uSolO;uniform sampler2D tSolCarte;uniform vec4 uSolCarteB;',
     'float kwSs(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}',
     'void kwSolPoids(vec3 c,float ct,float alt,out float w[9]){float r=c.r,g=c.g,b=c.b,l=.3*r+.59*g+.11*b,sat=max(r,g)-min(r,min(g,b));',
     ' float vg=kwSs(0.,.12,(g-max(r,b))/max(l,.04)),sombre=1.-kwSs(.28,.4,l),noir=1.-kwSs(.06,.14,l),rouge=kwSs(.04,.13,r-g)*kwSs(0.,.05,g-b)*(1.-vg);',
     ' float beige=kwSs(.02,.06,r-b)*kwSs(.56,.68,l)*(1.-kwSs(.1,.16,r-g))*(1.-vg)*(1.-kwSs(uSolPlage,uSolPlage+15.,alt)),neutre=(1.-kwSs(.05,.11,sat))*(1.-vg),fr=kwSs(.06,.12,sat),clair=neutre*kwSs(.48,.58,l),rel=kwSs(.015,.05,ct),moyen=neutre*kwSs(.24,.32,l)*(1.-kwSs(.46,.56,l));',
     ' w[0]=vg*(1.-sombre)*fr;w[1]=vg*(1.-sombre)*(1.-fr)+(1.-vg)*(1.-neutre)*(1.-rouge)*(1.-beige)*.35;w[2]=rouge;w[3]=vg*sombre+noir*.8;',
     ' w[4]=moyen*rel;w[5]=neutre*(1.-kwSs(.22,.32,l))*(1.-noir)+moyen*(1.-rel);w[6]=clair*(1.-rel);w[7]=beige;w[8]=clair*rel;}',
+    'void kwSolCarte(float v,float L,inout float w[9]){float m=1.-.85*v,k=1.-.75*L;for(int i=2;i<9;i++)if(i!=3)w[i]*=m;w[0]+=v*.15;w[1]+=v*.2;w[3]+=v*.15;',
+    ' for(int i=0;i<9;i++)if(i!=8&&i!=4)w[i]*=k;w[8]+=L*1.1;w[4]+=L*.35;}',
     'float kwLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}',
     /* un carreau à deux échelles : la grande (× 4, tournée) casse la répétition de la petite */
     'vec3 kwCarreau(vec2 m,int k){float p=uSolPas[k];vec3 a=texture(tSol,vec3(m/p,float(k))).rgb,b=texture(tSol,vec3(vec2(m.y,-m.x)/(p*4.)+.37,float(k))).rgb;',
@@ -70,6 +84,7 @@
     /* ct : contraste local de la photo (0 si le jeu ne le mesure pas) ; P.y * uSolU : altitude en mètres */
     'vec3 kwSol(vec3 photo,vec3 P,float d,float ct){float dm=d*uSolU,k=uSolForce*(1.-kwSs(uSolPres,uSolLoin,dm));if(k<.004)return photo;',
     ' vec3 s=pow(max(photo,vec3(0.)),vec3(1./2.2));float w[9];kwSolPoids(s,ct,P.y*uSolU,w);',
+    ' if(uSolCarteOn>.5){vec2 q=(P.xz-uSolCarteB.xy)/(uSolCarteB.zw-uSolCarteB.xy);if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){vec4 C=texture(tSolCarte,q);if(C.g>.5)kwSolCarte(C.r,C.b,w);}}',
     ' int i1=0;float w1=-1.;for(int i=0;i<9;i++)if(w[i]>w1){w1=w[i];i1=i;}int i2=i1==0?1:0;float w2=-1.;for(int i=0;i<9;i++)if(i!=i1&&w[i]>w2){w2=w[i];i2=i;}',
     ' float t=w2/max(w1+w2,1e-4);vec2 m=(P.xz-uSolO)*uSolU;',
     /* les ombres de la photo aérienne sont bleues et bouchées : on les relève un peu, la scène fait ses propres ombres */
@@ -107,8 +122,10 @@
         tSol: { value: A }, uSolMoy: { value: moy }, uSolPas: { value: pas }, uSolTeinte: { value: TEINTE.slice(0, n) },
         uSolForce: { value: o.force == null ? 1 : o.force }, uSolU: { value: unite },
         uSolPres: { value: o.pres == null ? 70 : o.pres }, uSolLoin: { value: o.loin == null ? 340 : o.loin },
-        uSolO: { value: new T.Vector2() }, uSolPlage: { value: o.plage == null ? 25 : o.plage }
+        uSolO: { value: new T.Vector2() }, uSolPlage: { value: o.plage == null ? 25 : o.plage },
+        tSolCarte: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uSolCarteB: { value: new T.Vector4(0, 0, 1, 1) }, uSolCarteOn: { value: 0 }
       };
+      U.tSolCarte.value.needsUpdate = true;
       var per = PERIODE / unite;
       return {
         version: VERSION, info: info, uniforms: U, glsl: GLSL, noms: info.sols.map(function (s) { return s.id; }),
@@ -116,17 +133,26 @@
         force: function (f) { U.uSolForce.value = Math.max(0, Math.min(1, f)); },
         /* un carreau seul, en canevas (taille en points, 256 par défaut), pour un outil qui a ses propres textures */
         carreau: function (id, taille) { var k = info.sols.findIndex(function (s) { return s.id === id; }); if (k < 0) return null; var n2 = taille || 256, c = document.createElement('canvas'); c.width = c.height = n2; c.getContext('2d').drawImage(img, 0, k * t, t, t, 0, 0, n2, n2); return c; },
-        liberer: function () { A.dispose(); }
+        /* 1.2 : carte relevée { donnees: RVBA, l, h, x0, z0, x1, z1 } (rangée 0 = z0) ; R végétation, V = 255 si connu, B lit de ravine */
+        carte: function (c) {
+          if (!c) { U.uSolCarteOn.value = 0; return; }
+          var D = new T.DataTexture(c.donnees instanceof Uint8Array ? c.donnees : new Uint8Array(c.donnees.buffer, c.donnees.byteOffset, c.donnees.byteLength), c.l, c.h);
+          D.format = T.RGBAFormat; D.magFilter = T.LinearFilter; D.minFilter = T.LinearFilter; D.needsUpdate = true;
+          if (U.tSolCarte.value) U.tSolCarte.value.dispose();
+          U.tSolCarte.value = D; U.uSolCarteB.value.set(c.x0, c.z0, c.x1, c.z1); U.uSolCarteOn.value = 1;
+        },
+        liberer: function () { A.dispose(); if (U.tSolCarte.value) U.tSolCarte.value.dispose(); }
       };
     }).catch(function (e) { if (global.console) global.console.warn('[KwFX Sols]', e); return null; });
   }
 
   var SAVOIR = {
-    sujet: 'sols : des sols photographiés à la place du grain de la photo aérienne', version: VERSION, date: '2026-12-25', moduleNom: 'kwelafe-fx-sols.js',
+    sujet: 'sols : des sols photographiés à la place du grain de la photo aérienne', version: VERSION, date: '2026-12-26', moduleNom: 'kwelafe-fx-sols.js',
     resume: 'Près de l\'œil, la photo aérienne garde les couleurs et la répartition, et reçoit le grain de neuf sols photographiés (CC0) : gazon, herbe clairsemée, terre rouge, litière, gratons, enrobé, béton, sable, galets. La photo reprend la main au loin.',
     quand: ['un sol habillé par une photo aérienne (BD ORTHO) vu à pied, en voiture ou en vol bas', 'abords d\'une route relevée', 'campagne autour d\'une ville'],
     regles: [
-      'La nature du sol est déduite de la couleur de la photo aérienne (niveau C), elle n\'est relevée nulle part : le dire à l\'écran, ne jamais la présenter comme un relevé.',
+      'Sans carte, la nature du sol est déduite de la couleur de la photo aérienne (niveau C) : le dire à l\'écran, ne jamais la présenter comme un relevé.',
+      'Avec S.carte (1.2), la végétation vient de l\'infrarouge de la BD ORTHO IRC et les lits de ravine de la BD Topage (niveau B) : ce qui pousse n\'est plus pris pour du béton, le lit est en galets ; l\'espèce d\'herbe et la taille des galets restent devinées.',
       'Les carreaux sont des photos CC0 (ambientCG) retouchées, grandes taches aplaties pour que la répétition ne fasse pas de damier ; tous ont une taille qui divise 96 m, pour recaler l\'origine sans saut (S.maj(camera) à chaque image).',
       'Deux sols au plus par point (les deux plus probables) et deux échelles par sol : quatre lectures de texture, pas plus, pour tenir sur tablette.',
       'Une scène en kilomètres passe unite: 1000 ; les distances pres et loin restent en mètres.',
