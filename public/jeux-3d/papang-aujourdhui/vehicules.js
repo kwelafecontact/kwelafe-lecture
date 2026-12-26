@@ -202,7 +202,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   // le Ti train et les barques, dès que leurs modèles sont là
   function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});return L_}
   N.CI.equiper({donner,cacher,poser,arrets});BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);
-  return{abri,mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
+  return{Modele,abri,mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
     genre:id=>V[id].genre,sorte:genre,aide(){J.aide=J.aide>.8?.7:J.aide>.3?0:.95;if(J.c)J.c.aide=J.aide;return J.aide},
     etat:()=>({etat:J.etat,vehicule:J.v&&J.v.id,kmh:J.c?Math.round(J.c.etat.kmh*10)/10:0,gares:GAR.size,roulent:CI.AUT.filter(c=>c.r).length,libres:LIB.length,...P.etat(),gens:O.etat(),fait:{...J.fait}})};
 }

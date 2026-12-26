@@ -11,21 +11,23 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
   const V=K.VEHICULES,G=new T.Group();G.scale.setScalar(.001);G.position.set(bx,0,bz);G.renderOrder=3;sc.add(G);
   const W=Cd.voieFerree(voie.p.map(([a,b,c])=>[mx(voie.X0+a*.001),c+RAIL,mz(voie.Z0+b*.001)]),{boucle:true});
   const rails=P.rails(W,{talus:1}),vap=P.vapeur({n:petit?70:140}),sil=P.sillage();for(const m of[rails.groupe,vap.points,sil.maille])G.add(m);
+  // tant que la vraie ligne est revenue (gare.js), celle-ci, imaginée, s'en va avec sa halte et sa rame
+  let absent=false;const HM_=[];
   // ---------- la halte
   const HA=(()=>{const q=W.proche(mx(voie.X0+voie.halte[0]*.001),mz(voie.Z0+voie.halte[1]*.001)),a=W.a(q.s,{});return{s:q.s,x:a.x,y:a.y,z:a.z,cap:a.cap}})(),hs=Math.sin(HA.cap),hc=Math.cos(HA.cap); // le quai est à gauche du train, côté boulevard
   const dansH=(x,z)=>{const a=x-HA.x,b=z-HA.z;return[a*hs+b*hc,a*hc-b*hs]},enH=(l,g)=>[HA.x+hs*l+hc*g,HA.z+hc*l-hs*g];
   if(halte){const g=halte.scene||halte;g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh)return;const A=o.geometry.attributes,n=A.position.count,p=new Float32Array(n*3),q=new Float32Array(n*3),c=new Float32Array(n*3),v=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(o.matrixWorld);
       for(let i=0;i<n;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(o.matrixWorld);p.set([v.x,v.y,v.z],i*3);v.fromBufferAttribute(A.normal,i).applyMatrix3(nm).normalize();q.set([v.x,v.y,v.z],i*3);const k=(A.color.itemSize>3?.45+.55*A.color.getW(i):1)*.94;c.set([A.color.getX(i)*k,A.color.getY(i)*k,A.color.getZ(i)*k],i*3)}
-      const B=new T.BufferGeometry();B.setAttribute('position',new T.BufferAttribute(p,3));B.setAttribute('normal',new T.BufferAttribute(q,3));B.setAttribute('color',new T.BufferAttribute(c,3));B.setIndex(o.geometry.index);const m=new T.Mesh(B,new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));m.castShadow=m.receiveShadow=true;const[ox,oz]=enH(-9,Q0);m.position.set(ox,HA.y-.02,oz);m.rotation.y=HA.cap+Math.PI;/* dans le dessin, x va le long et y vers le dos du quai */G.add(m)})}
+      const B=new T.BufferGeometry();B.setAttribute('position',new T.BufferAttribute(p,3));B.setAttribute('normal',new T.BufferAttribute(q,3));B.setAttribute('color',new T.BufferAttribute(c,3));B.setIndex(o.geometry.index);const m=new T.Mesh(B,new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));m.castShadow=m.receiveShadow=true;const[ox,oz]=enH(-9,Q0);m.position.set(ox,HA.y-.02,oz);m.rotation.y=HA.cap+Math.PI;/* dans le dessin, x va le long et y vers le dos du quai */G.add(m);HM_.push(m)})}
   // ---------- marcher sur le lit de cailloux et sur le quai
   let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<=W.points;i++){x0=Math.min(x0,W.X[i]);x1=Math.max(x1,W.X[i]);z0=Math.min(z0,W.Z[i]);z1=Math.max(z1,W.Z[i])}x0=Math.floor(x0)-6;z0=Math.floor(z0)-6;x1=Math.ceil(x1)+6;z1=Math.ceil(z1)+6;
   const NX=x1-x0+1,NZ=z1-z0+1,ID=new Int16Array(NX*NZ).fill(-1);{const D=new Float32Array(NX*NZ).fill(9);for(let i=0;i<W.points;i++){const a=W.X[i],b=W.Z[i];for(let u=Math.floor(a-3-x0);u<=a+3-x0;u++)for(let v=Math.floor(b-3-z0);v<=b+3-z0;v++){const d=Math.hypot(x0+u+.5-a,z0+v+.5-b),k=v*NX+u;if(d<D[k]){D[k]=d;ID[k]=i}}}}
   const oA={};function voieA(x,z){if(x<x0||z<z0||x>=x1||z>=z1)return null;const i=ID[Math.floor(z-z0)*NX+Math.floor(x-x0)];if(i<0)return null;const j=(i+1)%W.points,dx=W.X[j]-W.X[i],dz=W.Z[j]-W.Z[i],l=Math.hypot(dx,dz)||1;oA.d=Math.abs((x-W.X[i])*dz-(z-W.Z[i])*dx)/l;oA.y=W.Y[i];oA.s=i*W.pas;return oA}
-  function haut(X,Z){const x=mx(X),z=mz(Z);if(x<x0-8||z<z0-8||x>x1+8||z>z1+8)return 0;let y=0;const a=voieA(x,z);if(a&&a.d<2.4)y=a.y-.2-Math.max(0,a.d-1.18)*.627;const[l,g]=dansH(x,z);if(g>Q0&&g<Q1){const m=Math.abs(l)-9;if(m<1.02)y=HA.y-.02+HQ-Math.max(0,m)*.69}return y*.001}
+  function haut(X,Z){if(absent)return 0;const x=mx(X),z=mz(Z);if(x<x0-8||z<z0-8||x>x1+8||z>z1+8)return 0;let y=0;const a=voieA(x,z);if(a&&a.d<2.4)y=a.y-.2-Math.max(0,a.d-1.18)*.627;const[l,g]=dansH(x,z);if(g>Q0&&g<Q1){const m=Math.abs(l)-9;if(m<1.02)y=HA.y-.02+HQ-Math.max(0,m)*.69}return y*.001}
   ville.interne.SOLS.push(haut);
   // le quai arrête les voitures, l'abri arrête aussi les gens
   {const pan=(l0,g0,l1,g1,e,h)=>{const a=enH(l0,g0),b=enH(l1,g1);return{x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,cap:Math.atan2(b[0]-a[0],b[1]-a[1]),l:e,L:Math.hypot(b[0]-a[0],b[1]-a[1])/2,haut:HA.y+h,mur:true}};front.push(pan(-10,Q0+.1,10,Q0+.1,.1,.4),pan(-10,Q1-.1,10,Q1-.1,.1,.4),pan(-10,Q0,-10,Q1,.1,.4),pan(10,Q0,10,Q1,.1,.4),pan(-2.6,Q0+2.42,2.6,Q0+2.42,.12,2.9))}
-  function bute(x,z){const[l,g]=dansH(x,z);if(Math.abs(l)>9||g<Q0||g>Q1+.4)return false;const u=g-Q0;if(Math.abs(l)<2.85&&Math.abs(u-2.42)<.28)return true;if(Math.abs(Math.abs(l)-6.8)<1.12&&Math.abs(u-1.4)<.2)return true;return[-2.6,-.87,.87,2.6].some(a=>Math.hypot(l-a,u-.95)<.24)}
+  function bute(x,z){if(absent)return false;const[l,g]=dansH(x,z);if(Math.abs(l)>9||g<Q0||g>Q1+.4)return false;const u=g-Q0;if(Math.abs(l)<2.85&&Math.abs(u-2.42)<.28)return true;if(Math.abs(Math.abs(l)-6.8)<1.12&&Math.abs(u-1.4)<.2)return true;return[-2.6,-.87,.87,2.6].some(a=>Math.hypot(l-a,u-.95)<.24)}
 
   // ---------- la rame : une seule à la fois ; elle attend à la halte
   const R={nom:null,vs:[],T:null,s0:0,b:0};
@@ -48,7 +50,7 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
   // les deux lanternes de la halte, la nuit
   const mL=new T.MeshBasicMaterial({color:0xffd9a0}),mH=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,vertexShader:'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;void main(){float r=length(q);gl_FragColor=vec4(vec3(1.,.72,.38)*.34*pow(max(1.-r,0.),1.7),1.);}'}),NL=new T.Group();NL.visible=false;G.add(NL);
   for(const l of[-4.6,4.6]){const[x,z]=enH(l,Q0+1.9),a=new T.Mesh(new T.SphereGeometry(.105,14,10),mL),b=new T.Mesh(new T.PlaneGeometry(5,2.68).rotateX(-Math.PI/2),mH);a.position.set(x,HA.y+HQ+2.66,z);const[u,w]=enH(l,Q0+1.35);b.position.set(u,HA.y+HQ+.012,w);b.rotation.y=HA.cap+Math.PI/2;NL.add(a,b)}
-  function lumiere(n){NL.visible=n>.3;uO.j.value=1-.9*n}
+  let nuit_=0;function lumiere(n){NL.visible=n>.3&&!absent;nuit_=n;uO.j.value=1-.9*n}
   // du monde à bord de la première, seulement quand on est assez près pour le voir
   function pecheur(oui){const v=B[0];if(v===J.v||oui===!!(v.gens&&v.gens.length))return;if(oui)O.remplir(v,1,4);else(v.gens||[]).slice().forEach(p=>O.retirer(p))}
   function barqueLibre(x,z){let m=null,b=1e9;for(const v of B){const d=Math.hypot(v.x-x,v.z-z);if(d<b){b=d;m=v}}return m}
@@ -56,11 +58,12 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
   function terre(v){for(let r=1.5;r<=16;r+=.75)for(let a=0;a<6.28;a+=.35){const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r,h=sol(kx(x),kz(z))*1000;if(h>.45&&h<9&&!dansBat(kx(x),kz(z))&&!ville.bute(kx(x),kz(z)))return[x,z]}return null}
 
   // ---------- à chaque image ; cx, cz : l'œil, en mètres
-  let bouffee=null;function maj(dt,cx,cz,hautKm,jeu){const dT=Math.hypot(cx-R.T.poses[0].x,cz-R.T.poses[0].z),dB=Math.hypot(cx-B[0].x,cz-B[0].z);G.visible=hautKm<.9;rails.groupe.visible=hautKm<.6;voyageurs(jeu&&dT<160);pecheur(jeu&&dB<140);
-    if(!(J.c&&J.c.rail)&&R.T.vf===0){R.T.etat.charge=0;if(dT>300&&Math.hypot(cx-HA.x,cz-HA.z)>300&&(R.nom!=='locomotive'||Math.abs(R.T.s-R.s0)>2))rame('locomotive')} // laissé en route, il rentre à la halte dès qu'on est loin
+  let bouffee=null;function maj(dt,cx,cz,hautKm,jeu){const dT=Math.hypot(cx-R.T.poses[0].x,cz-R.T.poses[0].z),dB=Math.hypot(cx-B[0].x,cz-B[0].z);G.visible=hautKm<.9;rails.groupe.visible=hautKm<.6&&!absent;if(!absent)voyageurs(jeu&&dT<160);pecheur(jeu&&dB<140);
+    if(!absent&&!(J.c&&J.c.rail)&&R.T.vf===0){R.T.etat.charge=0;if(dT>300&&Math.hypot(cx-HA.x,cz-HA.z)>300&&(R.nom!=='locomotive'||Math.abs(R.T.s-R.s0)>2))rame('locomotive')} // laissé en route, il rentre à la halte dès qu'on est loin
     if(dT<700&&R.nom==='locomotive'&&dt>0){vap.machine(R.vs[0],R.T,dt);if(R.b!==R.T.etat.bouffees){R.b=R.T.etat.bouffees;if(bouffee)bouffee(R.T,dT)}}vap.maj(dt);
     if(dB<900||J.c&&J.c.bateau)for(const v of B){if(v===J.v&&J.c)continue;if(Math.hypot(v.x-cx,v.z-cz)>420&&(v.x!==v.chez[0]||v.z!==v.chez[1])){v.x=v.chez[0];v.z=v.chez[1];v.cap=v.chez[2]}flotter(v)}uO.t.value=J.t;for(const v of B){v.ombre.visible=dB<900||J.v===v;v.ombre.position.set(v.x,eauY(v.x,v.z)+.004,v.z);v.ombre.rotation.y=v.cap}
     if(J.c&&J.c.bateau&&J.etat==='volant')sil.suivre(J.v,J.c,dt)}
+  function absente(v){if(absent===v)return;absent=v;HM_.forEach(m=>{m.visible=!v});vap.points.visible=!v;lumiere(nuit_);if(v){voyageurs(false);R.vs.forEach((q,i)=>{q.x=9e4+i*20;q.z=9e4;q.y=-900});R.T.vf=0}else{const k=R.nom;R.T.s=R.s0;R.T.pas(.005);R.T.poserTrain(R.vs);R.plein=false}}
   rame('locomotive');
-  return{G,W,HA,lumiere,R,B,rame,libre,bute,eau,monde,terre,barqueLibre,flotter,maj,vider:()=>sil.vider(),surBouffee(f){bouffee=f},voieA,enH};
+  return{absente,G,W,HA,lumiere,R,B,rame,libre,bute,eau,monde,terre,barqueLibre,flotter,maj,vider:()=>sil.vider(),surBouffee(f){bouffee=f},voieA,enH};
 }
