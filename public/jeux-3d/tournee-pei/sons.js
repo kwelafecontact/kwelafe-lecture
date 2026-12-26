@@ -1,5 +1,5 @@
 /* Les sons de la tournée : ceux du Studio (moteur et gravier du labo Véhicules, sonothèque du Directeur). Rien ne joue avant un toucher ; page cachée, silence. */
-const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade', 'ville', 'vent'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade', 'ville', 'vent'];
+const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade', 'ville', 'vent', 'grill'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade', 'ville', 'vent', 'grill'];
 export function creerSons() {
   let ac = null, bus = null, actif = true; const S = {}, V = {}, dernier = {};
   function boucle(n, filtre) { const b = S[n]; if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = filtre || 9000; g.gain.value = 0; s.connect(f).connect(g).connect(bus); s.start(0, (n.length * .37) % 1 * b.duration); return { s, g, f }; }
@@ -25,7 +25,7 @@ export function creerSons() {
   function maj(v, gaz, pluie, amb) {
     if (!ac || !V.moteur) return; const t = ac.currentTime, p = (a, x, k) => a.setTargetAtTime(x, t, k || .12);
     /* la boîte : le régime monte, retombe au rapport suivant */
-    const r = v < 2.6 ? v / 2.6 : .35 + ((v - 2.6) % 3.2) / 3.2 * .65;
+    const r = v < 2.6 ? v / 2.6 : v < 12.2 ? .35 + ((v - 2.6) % 3.2) / 3.2 * .65 : v < 20 ? .45 + (v - 12.2) / 7.8 * .55 : .55 + borne((v - 20) / 11, 0, 1) * .4;
     p(V.moteur.s.playbackRate, .72 + r * .55 + gaz * .08); p(V.moteur.g.gain, .3 + gaz * .25 + r * .1);
     if (V.boue) { p(V.boue.g.gain, borne(v / 8, 0, 1) * .5); p(V.boue.s.playbackRate, .75 + v * .035); }
     for (const n of AMB) if (V[n]) p(V[n].g.gain, ((amb && amb[n]) || 0) * (pluie ? .4 : 1), 1.2);
