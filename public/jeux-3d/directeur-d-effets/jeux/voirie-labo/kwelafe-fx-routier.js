@@ -27,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1';
+  var VERSION = '1.2';
   var IISR = 'Instruction interministérielle sur la signalisation routière, 7e partie « Marques sur chaussée », version consolidée du 4 avril 2025 (Cerema)';
   var ARP = 'Cerema, « Aménagement des routes principales », édition août 2022 (chapitres 3 et 4, tableaux 8, 11 et 12)';
   var VIS = 'Cerema, « Conception des routes et autoroutes. Révision des règles sur la visibilité et sur les rayons en angle saillant du profil en long », octobre 2018';
@@ -236,7 +236,7 @@
   var CODES = { axe: 1, voie: 2, rive: 3, stop: 4, cedez: 5, feu: 6, passage: 7, velo: 8, bus: 9, avert: 10 };
   function reseau(rues, o) {
     o = o || {}; var k = o.echelle || 1, M = CDC.marquage, mod = M.modulations, out = [], sym = [];
-    var C = { rues: 0, chaines: 0, axes: 0, voies: 0, rives: 0, continus: 0, stop: 0, cedez: 0, feu: 0, passages: 0, passagesRecales: 0, fleches: 0, velo: 0, bus: 0 };
+    var C = { rues: 0, chaines: 0, axes: 0, voies: 0, rives: 0, continus: 0, stop: 0, cedez: 0, feu: 0, passages: 0, passagesRecales: 0, fleches: 0, velo: 0, bus: 0, tourneAGauche: 0, lettresStop: 0 };
     var cle = function (x, z) { return Math.round(x / 0.6) + ',' + Math.round(z / 0.6); };
     function pos(q, s) { // point, direction et hauteur à la distance s (m) le long d'une rue
       var S = q.S, n = S.length, j = 1; s = Math.max(0, Math.min(q.L, s)); while (j < n - 1 && S[j] < s) j++;
@@ -334,7 +334,11 @@
       var bDeb = premier.q.bouts[premier.inv ? 1 : 0], bFin = dernier.q.bouts[dernier.inv ? 0 : 1];
       var sig = function (c, b, e) { var x = (c.q.r.bouts || [])[b]; return x || (e.giratoire ? 'cedez' : null); };
       var sigDeb = giro ? null : sig(premier, premier.inv ? 1 : 0, bDeb), sigFin = giro ? null : sig(dernier, dernier.inv ? 0 : 1, bFin);
-      var s1 = bDeb.recul, s2 = L - bFin.recul; if (s2 - s1 < 0.8) return; // une rue très courte garde au moins ses lignes transversales
+      var s1 = bDeb.recul, s2 = L - bFin.recul, courte = s2 - s1 < 0.8;
+      if (courte) { // une rue très courte (entre deux carrefours proches) garde au moins ses lignes transversales, au milieu de ce qui reste
+        if (giro || !(sig(premier, premier.inv ? 1 : 0, bDeb) || sig(dernier, dernier.inv ? 0 : 1, bFin) || ch.some(function (c) { return (c.q.r.arrets || []).length; }))) return;
+        var mil = Math.max(0.6, Math.min(L - 0.6, (s1 + s2) / 2)); s1 = Math.max(0.15, mil - 0.45); s2 = Math.min(L - 0.15, mil + 0.45); if (s2 - s1 < 0.3) return;
+      }
       // panneaux et feux relevés le long des rues (arrets : { s en m le long de la rue, vers +1 dans le sens du tracé, type }) : à moins de 15 m d'un carrefour,
       // la ligne va au bord du carrefour ; plus loin, elle se trace au droit du panneau ou du feu (la limite que donne le code de la route)
       var transv = [];
@@ -365,6 +369,16 @@
         return ang > 1e-3 && Math.sqrt(8 * (dl / ang) * 4) < Dmin;
       };
       var l1 = s1 + (sigDeb ? 0.7 : 0), l2 = s2 - (sigFin ? 0.7 : 0); // les lignes longitudinales s'arrêtent sur la ligne transversale
+      // sorties possibles d'un carrefour pour qui y arrive par le bout e : à gauche, à droite, tout droit (les sens uniques qui arrivent ne comptent pas)
+      var sorties = function (e) { var dx = -e.dx, dz = -e.dz, o = { G: false, D: false, T: false };
+        N.get(e.nk).forEach(function (f) { if (f === e) return; var fs = f.q.r.sens || 0; if (fs && (fs === 1) !== (f.b === 0)) return; var cr = dx * f.dz - dz * f.dx, cs = dx * f.dx + dz * f.dz; if (cs > 0.7) o.T = true; else if (cr > 0) o.D = true; else o.G = true; }); return o; };
+      // voie de tourne-à-gauche (IISR art. 114-5 et 115-3) : une route à double sens de trois voies (fiche IGN) devant un carrefour où l'on peut tourner à gauche.
+      // La voie du milieu est réservée à ceux qui tournent : séparée du sens inverse par une ligne continue, de la voie directe par une ligne T3, flèches « à gauche » seules.
+      var TG = { deb: 0, fin: 0 };
+      if (sens === 0 && !giro && r0.axe && (r0.voies || 0) === 3 && P[0].w >= 8.5) {
+        var eli = function (e) { return e.deg >= 3 && sorties(e).G; }, nE = (eli(bDeb) ? 1 : 0) + (eli(bFin) ? 1 : 0);
+        if (nE) { var Lt = Math.min(45, (l2 - l1) / nE - (nE > 1 ? 4 : 0)); if (Lt >= 12) { if (eli(bDeb)) TG.deb = Lt; if (eli(bFin)) TG.fin = Lt; } }
+      }
       // ---- lignes longitudinales
       if (r0.axe && !giro && l2 - l1 > 2) {
         if (sens === 0) {
@@ -376,9 +390,20 @@
             // ligne d'avertissement T3 avant (15 m en ville, 50 m hors agglomération), discontinu T'1 en ville et T1 hors agglomération ailleurs
             var mA = agg ? mod["T'1"] : mod.T1, ap = agg ? 10 : 20, av = agg ? 15 : 50;
             var etat = function (s) { var e = aveugle(s) ? 2 : 0; transv.forEach(function (t) { var x = (t.s - s) * t.vers; if (x >= -0.5 && x <= ap) e = 2; else if (x > ap && x <= ap + av && e < 1) e = 1; }); if (!e && !agg && (aveugle(s - av / 2) || aveugle(s + av / 2))) e = 1; return e; };
-            var deb = l1, e0 = etat(l1 + 0.1);
-            for (var s = l1 + 0.5; ; s += 0.5) { var fin = s >= l2, e1 = fin ? -1 : etat(s); if (e1 !== e0) { ligne(deb, Math.min(s, l2), function () { return 0; }, 2 * u, e0 === 1 ? mod.T3 : mA, e0 === 1 ? CODES.avert : CODES.axe, e0 === 2); if (e0 === 2) C.continus++; deb = s; e0 = e1; } if (fin) break; }
+            var A0 = l1 + (TG.deb ? TG.deb + 8 : 0), B0 = l2 - (TG.fin ? TG.fin + 8 : 0);
+            if (B0 - A0 > 1) { var deb = A0, e0 = etat(A0 + 0.1);
+              for (var s = A0 + 0.5; ; s += 0.5) { var fin = s >= B0, e1 = fin ? -1 : etat(s); if (e1 !== e0) { ligne(deb, Math.min(s, B0), function () { return 0; }, 2 * u, e0 === 1 ? mod.T3 : mA, e0 === 1 ? CODES.avert : CODES.axe, e0 === 2); if (e0 === 2) C.continus++; deb = s; e0 = e1; } if (fin) break; } }
             C.axes++;
+            // les voies de tourne-à-gauche : biseau de 8 m depuis l'axe, puis ligne continue côté sens inverse, ligne T3 côté voie directe, flèches à 15 et 30 m
+            [[TG.fin, l2, 1], [TG.deb, l1, -1]].forEach(function (c) {
+              var Lt = c[0], sE = c[1], vers = c[2]; if (!Lt) return; var lw = P[0].w / 3, cote = -vers, sZ = sE - vers * Lt, sB = sZ - vers * 8;
+              for (var t = 0; t < 6; t++) { var fa = t / 6, fb = (t + 1) / 6; piece(pt(sB + (sZ - sB) * fa, cote * lw / 2 * fa), pt(sB + (sZ - sB) * fb, cote * lw / 2 * fb), 2 * u, CODES.axe); }
+              var a = Math.min(sZ, sE), b = Math.max(sZ, sE);
+              ligne(a, b, function (w) { return cote * w / 6; }, 2 * u, mod.T1, CODES.axe, true); C.continus++;
+              ligne(a, b, function (w) { return -cote * w / 6; }, 2 * u, mod.T3, CODES.voie, false);
+              [15, 30].forEach(function (rec) { if (rec > Lt - 3) return; var p = pt(sE - vers * rec, 0); sym.push({ x: p[0] / k, z: p[1] / k, a: Math.atan2(p[2], p[3]) + (vers > 0 ? 0 : Math.PI), forme: 'G', y: p[5] == null ? null : p[5] / k }); C.fleches++; });
+              C.tourneAGauche++;
+            });
           }
           if (!agg && P[0].w >= 6) { [-1, 1].forEach(function (sg) { ligne(l1, l2, function (w) { return sg * (w / 2 - 0.25); }, 3 * u, mod.T2, CODES.rive, false); }); C.rives += 2; }
         } else {
@@ -403,17 +428,25 @@
         if (sens !== 0 && (sens === 1) !== (vers === 1)) return; // sens unique qui s'éloigne du carrefour : personne n'y arrive
         if (sg === 'feu' && trous.some(function (h) { return vers > 0 ? h[1] > s - 10 : h[0] < s + 10; })) return;
         var la = sg === 'feu' ? M.largeurs.feux.v : 0.5, sr = s - vers * (la / 2 + 0.15), w = pt(sr, 0)[4], m = w / 2 - 0.25;
-        var d0 = sens !== 0 ? -m : vers > 0 ? 0.1 : -m, d1 = sens !== 0 ? m : vers > 0 ? m : -0.1, A = pt(sr, d0), B = pt(sr, d1), lg = Math.hypot(B[0] - A[0], B[1] - A[1]); if (lg < 0.8) return;
+        var tg = c.bout && (vers > 0 ? TG.fin : TG.deb) ? w / 6 : 0; // avec une voie de tourne-à-gauche, la ligne couvre aussi la voie du milieu
+        var d0 = sens !== 0 ? -m : vers > 0 ? 0.1 - tg : -m, d1 = sens !== 0 ? m : vers > 0 ? m : tg - 0.1, A = pt(sr, d0), B = pt(sr, d1), lg = Math.hypot(B[0] - A[0], B[1] - A[1]); if (lg < 0.8) return;
         var mi = function (f) { return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, 0, 0, 0, A[5] == null ? null : A[5] + (B[5] - A[5]) * f]; };
         if (sg === 'stop') piece(mi(0), mi(1), la, CODES.stop); else { var n = Math.floor(lg); for (var t = 0; t < n; t++) piece(mi((t + 0.25) / lg), mi((t + 0.75) / lg), la, CODES[sg]); }
         C[sg]++;
+        // inscription « STOP » en amont de la ligne (IISR art. 118-7) : lettres de 1,50 m de long en ville, 4 m ailleurs (3 m faute de place), au milieu de la voie qui arrive
+        if (sg === 'stop' && !courte) {
+          var gl = V <= 50 ? 1.6 : 3.2, lv = sens !== 0 ? 2 * m : m - 0.1 + tg, sp = sr - vers * (2 + gl / 2);
+          if (lv >= 2.6 && (vers > 0 ? sp - gl / 2 > s1 + 1 : sp + gl / 2 < s2 - 1)) {
+            var dc = sens !== 0 ? (d0 + d1) / 2 : (vers > 0 ? (m + 0.1 - tg) / 2 : -(m + 0.1 - tg) / 2), q = pt(sp, dc);
+            sym.push({ x: q[0] / k, z: q[1] / k, a: Math.atan2(q[2], q[3]) + (vers > 0 ? 0 : Math.PI), forme: gl > 2 ? 'STOP4' : 'STOP', y: q[5] == null ? null : q[5] / k }); C.lettresStop++;
+          }
+        }
       });
       // ---- flèches de sélection (IISR, chap. III) devant un carrefour, sur une approche d'au moins deux voies dans le même sens : à 15 m puis à 45 m
       [[bFin, l2, 1], [bDeb, l1, -1]].forEach(function (c) {
         var e = c[0], s = c[1], vers = c[2]; if (giro || e.deg < 3) return; if (sens !== 0 && (sens === 1) !== (vers === 1)) return;
         var nv = sens === 0 ? (r0.voies >= 4 && P[0].w >= 12 ? 2 : 1) : (r0.voies || 1); if (nv < 2 || !r0.axe) return;
-        var dx = -e.dx, dz = -e.dz, Gc = false, Dc = false, Tc = false; // sorties possibles : à gauche, à droite, tout droit (les sens uniques qui arrivent ne comptent pas)
-        N.get(e.nk).forEach(function (f) { if (f === e) return; var fs = f.q.r.sens || 0; if (fs && (fs === 1) !== (f.b === 0)) return; var cr = dx * f.dz - dz * f.dx, cs = dx * f.dx + dz * f.dz; if (cs > 0.7) Tc = true; else if (cr > 0) Dc = true; else Gc = true; });
+        var so = sorties(e), Gc = so.G, Dc = so.D, Tc = so.T;
         if (!Gc && !Dc && !Tc) return;
         [15, 45].forEach(function (rec) {
           if (l2 - l1 < rec + 12) return; var sp = s - vers * rec, w = pt(sp, 0)[4], gL, lw;
@@ -456,6 +489,10 @@
       'STOP : ligne continue de 0,50 m ; CÉDEZ-LE-PASSAGE : T\'2 de 0,50 m ; effet des feux : T\'2 de 0,15 m, et aucune quand un passage piéton précède le feu. Seulement là où le panneau ou le feu existe (relevé), et sur la moitié de ceux qui arrivent ; en giratoire, à chaque entrée.',
       'Axe continu à l\'approche d\'un STOP, d\'un CÉDEZ-LE-PASSAGE ou d\'un feu (10 m en ville, 20 m hors agglomération), ligne d\'avertissement T3 avant ; les lignes s\'interrompent sur les passages piétons.',
       'Passage piéton recalé sur l\'axe de la rue qu\'il traverse, bandes de 0,50 m et vides de 0,50 m sur toute la largeur de la chaussée ; flèches de sélection seulement sur une approche à deux voies ou plus dans le même sens, selon les sorties qui existent.',
+      'Voie de tourne-à-gauche seulement quand la fiche de la route dit trois voies à double sens et qu\'une sortie à gauche existe : ligne continue côté sens inverse, T3 côté voie directe, flèches « à gauche » seules ; sinon rien.',
+      'Inscription « STOP » seulement en complément d\'une ligne STOP, à 2 m en amont, au milieu de la voie qui arrive : lettres de 1,50 m de long en ville, 3 à 4 m au-delà de 50 km/h (IISR art. 118-7).',
+      'Une rue très courte entre deux carrefours garde ses lignes transversales ; un panneau STOP se rattache au carrefour qui est devant lui, même quand son poteau ne trouve pas de place.',
+      'Places de stationnement et lignes jaunes : seulement ce que la photo montre (traits vus au même pas, rien sous un toit) ; ne jamais en poser par règle.',
       'Pas de ligne axiale sous 5,20 m de chaussée ; ligne continue dans un virage où la visibilité est sous la distance de l\'IISR pour la vitesse.',
       'Toute valeur du CDC garde sa source et son niveau ; une valeur « repère » se fait valider avant une vente.'
     ]
