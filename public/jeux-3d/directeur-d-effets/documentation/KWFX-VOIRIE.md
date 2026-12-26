@@ -269,3 +269,15 @@ Posées dans le Barachois et au rond-point : moellons sur le mur de mer et les m
 ## Version 1.13 (25 décembre 2026) : matières sur le viaduc et le tunnel
 
 La bibliothèque est partagée (`biblio`, `mglDe`) : grain de béton (tablier, piles, mâts, murs et portails du tunnel) et d'enrobé (chaussées), à deux échelles, teintes et coulures relevées gardées. La roche brute, le relief et la Route du Littoral n'ont pas changé : aucune matière de la bibliothèque n'est une roche en place. L'effet est discret de loin. `?matieres=0` compare.
+
+## Sols péi : de la photo aérienne au vrai sol (25 décembre 2026)
+
+Demande de KWélafé : dans Papang, beaucoup de surfaces au sol restaient des prises de vue aériennes floues. Module `KwFX_SOLS` 1.0 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-sols.js`, option `sols` du Cœur, savoir inscrit par le module), page du labo `jeux/voirie-labo/sols.html` (bouton « Sols péi » de la voirie).
+
+- Neuf sols photographiés, libres de tout droit (ambientCG, CC0) : gazon (Grass004), herbe clairsemée (Ground003), terre rouge (Ground053), litière (Ground085), gratons (Gravel024), enrobé (Asphalt031), béton (Concrete034), sable (Ground054), galets de rivière (Gravel035). Fabriqués par `python3 -I outils/voirie-blender/sols_pei.py <dossier ambientCG>` dans `jeux/voirie-labo/textures/sols-couleur.jpg` et `sols.json` : teinte retouchée, grandes taches de lumière aplaties pour que la répétition ne fasse pas de damier.
+- Près de l'œil, la photo aérienne garde les couleurs et la place de chaque chose ; elle reçoit le grain des deux sols les plus probables, à deux échelles (quatre lectures de texture). La photo reprend la main au loin (de 70 à 340 m dans le labo, de 120 à 650 m dans Papang).
+- **La nature du sol est devinée d'après la couleur de la photo (niveau C)**, ce n'est pas un relevé : vert franc ou sombre, rouge, gris lisse ou rugueux, beige près de la mer (le sable s'arrête à 25 m d'altitude). La « Carte des sols » du labo montre ce qui a été deviné.
+- Tous les carreaux ont une taille qui divise 96 m : l'origine du grain se recale sans saut (`S.maj(camera)` à chaque image).
+- `?sols=0` rend l'ancien sol, pour comparer.
+
+Limites : une ombre ou un toit vus sur la photo peuvent être pris pour un sol (sous les bâtiments, rien ne se voit) ; une rivière lisse peut passer pour du béton ; le sable des plages de galets noirs n'a pas sa matière ; coût non mesuré sur tablette. Tests : `tests/kwfx-sols.test.cjs`, `tests/voirie-sols-browser.cjs` (captures `tests/captures-voirie/sols-*`). Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.

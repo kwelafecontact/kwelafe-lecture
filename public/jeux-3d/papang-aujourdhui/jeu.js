@@ -75,7 +75,7 @@ const carres=[[cad.X0,cad.Z0,cad.X1,cad.Z1],...BOURGS.map(b=>[b.cx-b.demi,b.cz-b
 const dejaMieux=(x,z)=>carres.some(([a,b,c,d])=>x>a&&z>b&&x<c&&z<d);
 const presDuBord=(x,z)=>[[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].some(([a,b])=>!dejaMieux(x+a,z+b));
 async function chargerCampagne(){campEtat=1;try{const m=await import('../carte-3d-reunion/pres.js');CAMP=await m.creerPres({T,sc,sol:(x,z)=>Math.max(0,ile.hMesh(x,z)),WK:ile.WK,HK:ile.HK,base:'../carte-3d-reunion/pres/',
-    reserve:window.KwFX_RESERVE?KwFX_RESERVE.creer({THREE:T,base:'../commun/reserve/'}):null,matieres:window.KwFX_TEXTURES,exclu:(x,z)=>dejaMieux(x,z)||!!SP&&SP.vide(x,z),trous:carres,routes:ile.routes,largeurs:ile.largeurs,herbe:true});campEtat=2}catch(e){console.warn('campagne',e);campEtat=3}}
+    reserve:window.KwFX_RESERVE?KwFX_RESERVE.creer({THREE:T,base:'../commun/reserve/'}):null,matieres:window.KwFX_TEXTURES,photos:ville.outils.sols?(id=>ville.outils.sols.carreau(id)):null,exclu:(x,z)=>dejaMieux(x,z)||!!SP&&SP.vide(x,z),trous:carres,routes:ile.routes,largeurs:ile.largeurs,herbe:true});campEtat=2}catch(e){console.warn('campagne',e);campEtat=3}}
 function campagne(){const oui=humain&&!enKaz()&&!auVolant()&&presDuBord(E.x,E.z)&&!releve();
   if(oui&&!campEtat)chargerCampagne();const actif=oui&&!!CAMP;
   if(actif!==campActif){campActif=actif;ile.chaussee(actif);if(!actif&&CAMP)CAMP.finir()}

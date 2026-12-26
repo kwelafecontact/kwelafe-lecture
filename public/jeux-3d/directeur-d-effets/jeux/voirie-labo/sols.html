@@ -1,0 +1,80 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voirie péi · Sols</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#12181d;color:#eef2f3;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) min(44vh,380px)/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#scene{position:relative;min-height:0;overflow:hidden}#c{width:100%;height:100%;display:block;touch-action:none}
+#titre{position:absolute;left:12px;top:10px;right:12px;background:#12181dd9;border-radius:9px;padding:6px 10px;pointer-events:none}h1{font-size:16px;margin:0}#etat{color:#a9b8c0;font-size:14px}
+#volet{position:absolute;top:0;bottom:0;width:2px;background:#f0b13c;pointer-events:none;display:none}
+.etiq{position:absolute;bottom:10px;background:#12181dd9;border-radius:7px;padding:3px 8px;font-size:13px;pointer-events:none;display:none}
+#bas{overflow:auto;background:#1b242b;border-top:1px solid #31404a;padding:12px 14px}
+label{display:block;font-size:14px;color:#a9b8c0;margin-top:4px}input{width:100%;height:44px;margin:0;accent-color:#f0b13c}
+.ligne{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+button,a{font:inherit;color:#eef2f3;background:#25313a;border:1px solid #31404a;border-radius:9px;min-height:44px;padding:8px 10px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+button[aria-pressed=true]{background:#f0b13c;color:#1a1405}p{font-size:14px;color:#a9b8c0;margin:8px 0}
+#legende{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;font-size:13px;color:#cfd9de}#legende span{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+@media (orientation:landscape){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) min(390px,44vw)}#bas{border:0;border-left:1px solid #31404a}}
+</style></head><body><div id="app">
+<div id="scene"><canvas id="c" aria-label="Le sol en 3D"></canvas><div id="volet"></div><div class="etiq" id="eA" style="left:10px">Photo aérienne</div><div class="etiq" id="eB" style="right:10px">Sols péi</div>
+<div id="titre"><h1>Sols péi : de la photo aérienne au vrai sol</h1><div id="etat">Chargement…</div></div></div>
+<div id="bas">
+<div class="ligne" id="vues"><button data-v="photo">Photo aérienne seule</button><button data-v="sols" aria-pressed="true">Sols péi</button><button data-v="volet">Avant / après</button><button data-v="carte">Carte des sols</button></div>
+<div class="ligne" id="lieux"><button data-l="jaures" aria-pressed="true">Rond-point Jean Jaurès</button><button data-l="riviere">Rivière Saint-Denis</button></div>
+<label for="oeil">Hauteur de l’œil : <b id="oeilv">1,7 m</b></label><input id="oeil" type="range" min="0" max="100" value="0">
+<label for="soleil">Hauteur du soleil</label><input id="soleil" type="range" min="8" max="80" value="40">
+<div id="legende"></div>
+<p>Près de l’œil, la photo aérienne (IGN BD ORTHO, Licence Ouverte) garde les couleurs et la place de chaque chose ; elle reçoit le grain de neuf sols photographiés (ambientCG, CC0). Au loin, la photo reprend la main.</p>
+<p><b>La nature du sol est devinée d’après la couleur de la photo (niveau C)</b> : ce n’est pas un relevé. La « Carte des sols » montre ce que le jeu a deviné.</p>
+<a href="index.html">Retour à la route</a></div></div>
+<script src="kwelafe-fx-sols.js"></script>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script><script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search);
+/* deux photos : le rond-point (20 cm par point, 250 × 230 m) et un morceau de la rivière Saint-Denis pris dans Papang (79 cm par point, 367 m) */
+const LIEUX = { jaures: { photo: 'zone/jaures.jpg', l: 250, h: 230, oeil: [12, 1.7, 30], cible: [12, 1.2, -6], alt: 40 }, riviere: { photo: 'textures/sols-demo-riviere.jpg', l: 367, h: 367, oeil: [70, 1.7, 40], cible: [95, 1.2, 10], alt: 60 } };
+const COUL = ['#3d9a2a', '#a29a46', '#b4472a', '#2d4a22', '#7a7a7a', '#2a2a2c', '#d4d4cf', '#e9c896', '#9aa3ab'];
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c3d8); scene.fog = new THREE.Fog(0xb7cad9, 250, 900);
+const cam = new THREE.PerspectiveCamera(55, 1, .1, 3000);
+const soleil = new THREE.DirectionalLight(0xfff0dc, 2.4); scene.add(soleil, new THREE.HemisphereLight(0xdde8f4, 0x6b6152, 1.0));
+const orb = new OrbitControls(cam, $('c')); orb.enableDamping = false; orb.maxPolarAngle = Math.PI * .495; orb.addEventListener('change', dessiner);
+const S = await KwFX_SOLS.charger({ THREE, base: 'textures/', unite: 1, anisotropie: Math.min(8, R.capabilities.getMaxAnisotropy()) });
+const U = { uVue: { value: 1 }, uVolet: { value: .5 }, uTaille: { value: new THREE.Vector2(1, 1) }, uCoul: { value: COUL.map(c => new THREE.Color(c)) } };
+const mat = new THREE.MeshLambertMaterial();
+mat.onBeforeCompile = s => {
+  Object.assign(s.uniforms, U, S ? S.uniforms : {});
+  s.vertexShader = 'varying vec3 vPw;\n' + s.vertexShader.replace('#include <project_vertex>', 'vPw=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+  s.fragmentShader = 'varying vec3 vPw;uniform float uVue,uVolet;uniform vec2 uTaille;uniform vec3 uCoul[9];\n' + (S ? S.glsl : '') + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    ${S ? `
+#ifdef USE_MAP
+{vec3 ph=diffuseColor.rgb;float ct=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));
+      float d=distance(cameraPosition,vPw);bool photo=uVue<.5||(uVue>1.5&&uVue<2.5&&gl_FragCoord.x<uVolet*uTaille.x);
+      if(uVue>2.5){float w[9];kwSolPoids(pow(max(ph,vec3(0.)),vec3(.4545)),ct,vPw.y,w);int k=0;float m=-1.;for(int i=0;i<9;i++)if(w[i]>m){m=w[i];k=i;}diffuseColor.rgb=mix(ph,pow(uCoul[k],vec3(2.2)),.85);}
+      else if(!photo)diffuseColor.rgb=kwSol(ph,vPw,d,ct);}
+#endif
+` : ''}`);
+};
+mat.customProgramCacheKey = () => 'kw-sols-labo';
+const plan = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); plan.rotation.x = -Math.PI / 2; scene.add(plan);
+let lieu = null;
+async function choisir(id) {
+  lieu = LIEUX[id]; const t = await new THREE.TextureLoader().loadAsync(lieu.photo); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(16, R.capabilities.getMaxAnisotropy());
+  if (mat.map) mat.map.dispose(); mat.map = t; mat.needsUpdate = true; plan.scale.set(lieu.l, lieu.h, 1);
+  cam.position.set(...lieu.oeil); orb.target.set(...lieu.cible); $('oeil').value = 0; orb.update();
+  [...$('lieux').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.l === id)); dessiner();
+}
+function vue(v) { U.uVue.value = { photo: 0, sols: 1, volet: 2, carte: 3 }[v]; [...$('vues').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); const vo = v === 'volet'; ['volet', 'eA', 'eB'].forEach(i => $(i).style.display = vo ? 'block' : 'none'); $('legende').style.display = v === 'carte' ? 'grid' : 'none'; dessiner(); }
+function oeil() { const f = $('oeil').value / 100, h = 1.7 + Math.pow(f, 2.2) * 300; const d = cam.position.clone().sub(orb.target); d.y = 0; const L = Math.max(4, d.length()); d.setLength(Math.max(L, h * .9)); cam.position.set(orb.target.x + d.x, h, orb.target.z + d.z); $('oeilv').textContent = (h < 10 ? h.toFixed(1) : Math.round(h)).toString().replace('.', ',') + ' m'; orb.update(); }
+function dessiner() { if (!lieu) return; const h = $('soleil').value * Math.PI / 180; soleil.position.set(-.5 * Math.cos(h), Math.sin(h), .7 * Math.cos(h)); if (S) S.maj(cam); R.render(scene, cam);
+  $('etat').textContent = S ? `${lieu === LIEUX.jaures ? 'Photo de 2025, 20 cm par point' : 'Photo de Papang, 79 cm par point'} · œil à ${cam.position.y.toFixed(1).replace('.', ',')} m` : 'Sols indisponibles (?sols=0 ou fichier manquant) : photo seule'; }
+function taille() { const b = $('scene').getBoundingClientRect(); R.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.fov = cam.aspect < 1 ? 68 : 55; cam.updateProjectionMatrix(); U.uTaille.value.set(b.width * R.getPixelRatio(), b.height * R.getPixelRatio()); $('volet').style.left = (U.uVolet.value * 100) + '%'; dessiner(); }
+$('legende').innerHTML = (S ? S.info.sols : []).map((s, i) => `<div><span style="background:${COUL[i]}"></span>${s.nom}</div>`).join('');
+$('vues').onclick = e => { const b = e.target.closest('button'); if (b) vue(b.dataset.v); };
+$('lieux').onclick = e => { const b = e.target.closest('button'); if (b) choisir(b.dataset.l); };
+$('oeil').oninput = () => { oeil(); dessiner(); }; $('soleil').oninput = dessiner;
+$('c').addEventListener('pointermove', e => { if (U.uVue.value === 2 && e.buttons && e.shiftKey) { const b = $('c').getBoundingClientRect(); U.uVolet.value = (e.clientX - b.left) / b.width; $('volet').style.left = (U.uVolet.value * 100) + '%'; dessiner(); } });
+new ResizeObserver(taille).observe($('scene'));
+await choisir(Q.get('lieu') === 'riviere' ? 'riviere' : 'jaures'); vue(Q.get('vue') || 'sols'); taille();
+if (Q.get('oeil')) { $('oeil').value = Q.get('oeil'); oeil(); dessiner(); }
+window.KwSolsLabo = { pret: () => !!lieu, vue, choisir, dessiner, oeil: v => { $('oeil').value = v; oeil(); dessiner(); }, sols: () => !!S };
+</script></body></html>
