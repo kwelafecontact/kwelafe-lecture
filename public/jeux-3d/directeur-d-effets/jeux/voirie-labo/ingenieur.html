@@ -1,0 +1,138 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voirie péi · L'ingénieur routier</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#12181d;color:#eef2f3;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left))}
+header{padding:14px 0 6px}h1{font-size:19px;margin:0}h2{font-size:16px;margin:18px 0 6px}p,li{color:#b7c5cc;font-size:14px;margin:6px 0}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button,a.b{font:inherit;color:#eef2f3;background:#25313a;border:1px solid #31404a;border-radius:9px;min-height:44px;padding:8px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button[aria-pressed=true]{background:#f0b13c;color:#1a1405;border-color:#f0b13c}
+.carte{background:#1b242b;border:1px solid #31404a;border-radius:12px;padding:10px 12px;margin:10px 0}
+canvas{width:100%;display:block;background:#0f1418;border-radius:9px;touch-action:pan-y}
+#profil{height:260px}#plan{height:240px}#coupe{height:230px}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}.chiffres div{background:#141b20;border-radius:8px;padding:6px 8px;font-size:13px;color:#cfd9de}.chiffres b{display:block;font-size:18px;color:#fff}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#cfd9de;margin-top:6px}.leg span{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #2a363f;padding:6px 4px;text-align:left;vertical-align:top;color:#cfd9de}th{color:#fff}
+.n-source{color:#8fd19e}.n-calcul{color:#8ec9f0}.n-repere{color:#f0c36c}
+footer{margin:18px 0 26px;text-align:center}
+.lien{display:inline-block;padding:10px 18px;border-radius:12px;background:#1b242b;border:1px solid #f0b13c;color:#ffd27a;text-decoration:none;box-shadow:0 0 14px #f0b13c66}
+</style></head><body>
+<header><h1>L'ingénieur routier</h1><p>Une vraie route ne se pose pas sur le terrain : elle se dessine. Pentes droites, raccords de grand rayon, terrain taillé ou rapporté pour la porter, raccord en douceur au bout d'un pont, marquage peint selon le règlement. Cet atelier montre ce que fait l'ingénieur sur de vraies rues de Saint-Denis.</p>
+<div class="ligne"><a class="b" href="index.html">← Voirie péi</a></div></header>
+
+<div class="carte"><h2 style="margin-top:0">1. Le profil en long : plus de bosses</h2>
+<p>Le relief laser de la ville n'a qu'un point tous les 6 mètres. Une rue posée dessus en prend tous les ressauts. L'ingénieur la redessine en restant à 1 m au plus du terrain (30 cm le long d'un bâtiment).</p>
+<div class="ligne" id="choixRue"></div>
+<canvas id="profil" aria-label="Profil en long de la rue"></canvas>
+<div class="leg"><div><span style="background:#8a6a4a"></span>terrain relevé</div><div><span style="background:#e2574c"></span>rue posée sur le relief</div><div><span style="background:#5fd0ff"></span>rue dessinée par l'ingénieur</div></div>
+<div class="chiffres" id="chiffresRue"></div></div>
+
+<div class="carte"><h2 style="margin-top:0">2. Le raccord d'un pont</h2>
+<p>Au bout d'un pont, le tablier est souvent plus haut que la rue (hauteurs relevées sur trois ponts de Saint-Denis, terrain d'approche dessiné plat pour la lecture). Une rampe droite fait deux cassures. L'ingénieur trace une courbe en S : la chaussée quitte le tablier en douceur et rejoint la rue sans arête.</p>
+<div class="ligne" id="choixPont"></div>
+<canvas id="pont" style="height:220px" aria-label="Chaussée d'approche d'un pont"></canvas>
+<div class="leg"><div><span style="background:#8a6a4a"></span>terrain</div><div><span style="background:#e2574c"></span>rampe droite à 7 %</div><div><span style="background:#5fd0ff"></span>raccord en S</div><div><span style="background:#d9d9d9"></span>tablier</div></div>
+<div class="chiffres" id="chiffresPont"></div></div>
+
+<div class="carte"><h2 style="margin-top:0">3. Le marquage au sol</h2>
+<p>Les lignes vues sur la photo aérienne restent. Là où un arbre, une ombre ou une voiture les cache, l'ingénieur peint ce que demande le règlement : ligne axiale discontinue en ville, ligne continue dans un virage où l'on ne voit pas assez loin, arrêt avant le carrefour.</p>
+<div class="ligne" id="choixMarq"></div>
+<canvas id="plan" aria-label="La rue vue du dessus avec son marquage"></canvas>
+<div class="leg"><div><span style="background:#ffffff"></span>ligne vue sur la photo</div><div><span style="background:#ffd27a"></span>ligne ajoutée (déduite du règlement)</div></div>
+<div class="chiffres" id="chiffresMarq"></div>
+<p>Les lignes ajoutées sont déduites du règlement, pas relevées : une rue dont la photo ne montre aucune ligne n'en reçoit pas, sauf une rue principale.</p></div>
+
+<div class="carte"><h2 style="margin-top:0">4. Comment une route est faite</h2>
+<canvas id="coupe" aria-label="Coupe d'une chaussée"></canvas>
+<ul id="couches"></ul></div>
+
+<div class="carte"><h2 style="margin-top:0">5. Le cahier des charges</h2>
+<p>Chaque valeur garde sa source. <span class="n-source">Source</span> : lue dans le texte cité. <span class="n-calcul">Calcul</span> : déduite d'une source par une formule. <span class="n-repere">Repère</span> : valeur courante du métier, à faire valider.</p>
+<table id="cdc"></table></div>
+
+<footer><a class="lien" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></footer>
+
+<script src="kwelafe-fx-routier.js"></script>
+<script>
+'use strict';
+const KR = window.KwFX_ROUTIER, $ = id => document.getElementById(id);
+let DONNEES = null, iRue = 0, iPont = 0, iMarq = 0;
+function toile(c) { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return [g, r.width, r.height]; }
+function bouton(parent, txt, actif, f) { const b = document.createElement('button'); b.textContent = txt; b.setAttribute('aria-pressed', actif ? 'true' : 'false'); b.onclick = f; parent.appendChild(b); return b; }
+function chiffres(el, L) { el.innerHTML = L.map(([t, v]) => `<div><b>${v}</b>${t}</div>`).join(''); }
+function courbe(g, S, Y, fx, fy, col, ep) { g.strokeStyle = col; g.lineWidth = ep; g.beginPath(); S.forEach((s, i) => i ? g.lineTo(fx(s), fy(Y[i])) : g.moveTo(fx(s), fy(Y[i]))); g.stroke(); }
+function axes(g, w, h, x0, x1, y0, y1, m) { g.fillStyle = '#7d8c94'; g.font = '12px system-ui'; g.fillText(`${Math.round(x1 - x0)} m`, w - m - 40, h - 6); g.fillText(`${(y1 - y0).toFixed(1)} m de haut`, m, 14); }
+
+// ---------- 1. profil en long
+function dessinerRue() {
+  const R = DONNEES.rues[iRue], S = R.S, G = R.G;
+  const P = KR.profil(S, G, { categorie: R.im <= 3 ? 'urbaine' : 'desserte', tol: R.T || 1, fixes: [{ i: 0, y: G[0] }, { i: S.length - 1, y: G[S.length - 1] }] });
+  const [g, w, h] = toile($('profil')), m = 10, x0 = S[0], x1 = S[S.length - 1];
+  let y0 = Infinity, y1 = -Infinity; for (const v of G) { y0 = Math.min(y0, v); y1 = Math.max(y1, v); } for (const v of P.Y) { y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+  const pad = Math.max(0.5, (y1 - y0) * 0.15); y0 -= pad; y1 += pad;
+  const fx = s => m + (s - x0) / (x1 - x0) * (w - 2 * m), fy = y => h - 22 - (y - y0) / (y1 - y0) * (h - 44);
+  g.clearRect(0, 0, w, h); g.fillStyle = '#2a2218'; g.beginPath(); g.moveTo(fx(x0), h); S.forEach((s, i) => g.lineTo(fx(s), fy(G[i]) + 2)); g.lineTo(fx(x1), h); g.fill();
+  courbe(g, S, G, fx, fy, '#8a6a4a', 1.5); courbe(g, S, R.D || G, fx, fy, '#e2574c', 2); courbe(g, S, P.Y, fx, fy, '#5fd0ff', 3); axes(g, w, h, x0, x1, y0, y1, m);
+  const A0 = KR.audit(S, R.D || G, { categorie: P.stats.categorie }), A1 = P.stats.apres;
+  chiffres($('chiffresRue'), [['bosses (plus de 8 cm sur 12 m)', `${A0.bosses} → ${A1.bosses}`], ['successions de bosses', `${A0.successions} → ${A1.successions}`], ['pente la plus forte', `${A0.penteMax} % → ${A1.penteMax} %`], ['plus petit rayon du profil', `${A0.rayonMin || '∞'} m → ${A1.rayonMin || '∞'} m`], ['écart au terrain (moyen)', `${Math.round(P.stats.ecartMoyen * 100)} cm`], ['catégorie', P.stats.categorie]]);
+}
+// ---------- 2. pont
+function dessinerPont() {
+  const B = DONNEES.ponts[iPont], RAC = KR.raccordPont(B.h0, { categorie: 'urbaine', pmax: 0.07 }), L = Math.max(RAC.longueur, B.h0 / 0.07) + 20;
+  const S = [], Gt = [], Dr = [], Sc = [];
+  for (let s = 0; s <= L; s += 1) { const g = B.g ? B.g(s) : 0; S.push(s); Gt.push(g); Dr.push(Math.max(g, B.h0 - 0.07 * s + (B.g ? B.g(0) : 0))); Sc.push(Math.max(g, RAC.f(s) + (B.g ? B.g(0) : 0))); }
+  const [g, w, h] = toile($('pont')), m = 10, x0 = -25, x1 = L; let y0 = Math.min(...Gt) - 0.5, y1 = B.h0 + (B.g ? B.g(0) : 0) + 1;
+  const fx = s => m + (s - x0) / (x1 - x0) * (w - 2 * m), fy = y => h - 22 - (y - y0) / (y1 - y0) * (h - 44);
+  g.clearRect(0, 0, w, h); g.fillStyle = '#d9d9d9'; g.fillRect(fx(x0), fy(Sc[0]) - 2, fx(0) - fx(x0), 6); g.fillStyle = '#5b646a'; g.fillRect(fx(-12) - 4, fy(Sc[0]) + 4, 8, fy(y0) - fy(Sc[0]));
+  courbe(g, S, Gt, fx, fy, '#8a6a4a', 1.5); courbe(g, S, Dr, fx, fy, '#e2574c', 2); courbe(g, S, Sc, fx, fy, '#5fd0ff', 3); axes(g, w, h, x0, x1, y0, y1, m);
+  const cass = a => { let mx = 0; for (let i = 1; i < a.length - 1; i++) mx = Math.max(mx, Math.abs((a[i + 1] - a[i]) - (a[i] - a[i - 1]))); return Math.round(mx * 1000) / 10; };
+  chiffres($('chiffresPont'), [['hauteur du tablier sur la rue', `${B.h0.toFixed(2)} m`], ['longueur du raccord en S', `${Math.round(RAC.longueur)} m`], ['rayon des deux paraboles', `${RAC.rayon} m`], ['plus forte cassure (droite → S)', `${cass(Dr)} → ${cass(Sc)} %`]]);
+}
+// ---------- 3. marquage
+function dessinerMarq() {
+  const R = DONNEES.marquage[iMarq], X = R.X.map(v => v / 1000), Z = R.Z.map(v => v / 1000), S = [0];
+  for (let i = 1; i < X.length; i++) S.push(S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]));
+  const ph = R.photo || [], couvert = (x, z, ax, az) => ph.some(([a, b, c, d]) => { const mx = (a + c) / 2000, mz = (b + d) / 2000, dx = mx - x, dz = mz - z; return Math.abs(dx * ax + dz * az) < 0.007 && Math.abs(-dx * az + dz * ax) < 0.0012; });
+  const T = KR.tracer(X, Z, S, { largeur: R.w, sens: R.sens || 0, agglomeration: true, V: R.im <= 3 ? 50 : 30 }, { echelle: 1000, couvert, arretDebut: 9, arretFin: 9, degagement: 4 });
+  const [g, w, h] = toile($('plan')); let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; R.X.forEach((v, i) => { a = Math.min(a, v); b = Math.max(b, v); c = Math.min(c, R.Z[i]); d = Math.max(d, R.Z[i]); });
+  const ech = Math.min((w - 40) / Math.max(1, b - a), (h - 40) / Math.max(1, d - c)), fx = x => 20 + (x - a) * ech + ((w - 40) - (b - a) * ech) / 2, fz = z => 20 + (z - c) * ech + ((h - 40) - (d - c) * ech) / 2;
+  g.clearRect(0, 0, w, h); g.strokeStyle = '#3a4248'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = Math.max(6, R.w * ech); g.beginPath(); R.X.forEach((x, i) => i ? g.lineTo(fx(x), fz(R.Z[i])) : g.moveTo(fx(x), fz(R.Z[i]))); g.stroke();
+  const trait = (x1, z1, x2, z2, col, e) => { g.strokeStyle = col; g.lineWidth = e; g.lineCap = 'butt'; g.beginPath(); g.moveTo(fx(x1), fz(z1)); g.lineTo(fx(x2), fz(z2)); g.stroke(); };
+  ph.forEach(([x1, z1, x2, z2]) => trait(x1, z1, x2, z2, '#ffffff', Math.max(1.5, 0.12 * ech)));
+  T.segments.forEach(s => trait(s[0] * 1000, s[1] * 1000, s[2] * 1000, s[3] * 1000, '#ffd27a', Math.max(1.5, s[4] * 1000 * ech)));
+  chiffres($('chiffresMarq'), [['largeur de chaussée', `${R.w.toFixed(1)} m`], ['traits vus sur la photo', ph.length], ['traits ajoutés', T.segments.length], ['dont en ligne continue', T.continues], ['modulation', T.spec.lignes[0] ? `${T.spec.lignes[0].modulation} (${T.spec.lignes[0].trait} m / ${T.spec.lignes[0].vide} m)` : 'aucune (moins de 5,20 m)'], ['largeur du trait', T.spec.lignes[0] ? `${Math.round(T.spec.lignes[0].largeur * 100)} cm` : '—']]);
+}
+// ---------- 4. coupe
+function dessinerCoupe() {
+  const C = KR.structure('fort').couches.slice().reverse(), [g, w, h] = toile($('coupe')), cols = ['#f4f4f0', '#3b3d40', '#6b5a48', '#8b7a62', '#a88d6a', '#7a4a32'];
+  g.clearRect(0, 0, w, h); let y = 14; const ech = (h - 40) / 1.25;
+  C.forEach((k, i) => { const e = k.ep ? Math.max(k.ep[1], 0.02) : 0.28, hh = Math.max(6, e * ech); g.fillStyle = cols[i % cols.length]; g.fillRect(20, y, w * 0.45, hh); g.fillStyle = '#eef2f3'; g.font = '13px system-ui'; g.fillText(`${k.nom}${k.ep ? (k.ep[1] < 0.01 ? ` · ${Math.round(k.ep[0] * 1000)} à ${Math.round(k.ep[1] * 1000)} mm` : ` · ${Math.round(k.ep[0] * 100)} à ${Math.round(k.ep[1] * 100)} cm`) : ''}`, w * 0.45 + 32, y + Math.min(hh, 16) - 3); y += hh + 2; });
+  $('couches').innerHTML = C.map(k => `<li><b>${k.nom}</b> : ${k.role}</li>`).join('') + '<li><b>en travers</b> : chaussée en toit à 2,5 % de chaque côté pour que la pluie parte vers les caniveaux (ARP 2022).</li>';
+}
+// ---------- 5. cahier des charges
+function remplirCDC() {
+  const C = KR.CDC, L = [], cl = n => 'n-' + (n === 'repère' ? 'repere' : n);
+  const aj = (sujet, val, o) => L.push(`<tr><td>${sujet}</td><td>${val}</td><td class="${cl(o.n)}">${o.n}</td><td>${o.s}</td></tr>`);
+  const M = C.marquage;
+  aj('Largeur unité u (autres routes)', '5 cm', M.unite.autre); aj('Largeur unité u (grandes routes)', '6 cm', M.unite.grande); aj('Ligne axiale', '2 u', M.largeurs.axe); aj('Ligne de rive', '3 u', M.largeurs.rive);
+  for (const k of ['T1', "T'1", 'T2', 'T3']) aj(`Modulation ${k}`, `${M.modulations[k].trait} m de trait, ${M.modulations[k].vide} m de vide`, M.modulations[k]);
+  aj('Pas de ligne axiale sous', '5,20 m de chaussée', M.seuilAxe); aj('Ligne de stop', '50 cm', M.largeurs.stop); aj('Passage piéton', 'bandes de 50 cm, vides de 50 à 80 cm, 2,50 m au moins en ville', M.passage);
+  aj('Visibilité minimale (ligne continue en dessous)', M.visibilite.v.map(([v, d]) => `${v} km/h : ${d} m`).join(', '), M.visibilite);
+  for (const k of ['R1', 'R2', 'urbaine', 'desserte']) { const c = KR.categorie(k); aj(`Profil en long ${k}`, `pente ${Math.round(c.pmax * 100)} %, rayon saillant ${c.Rs} m, rentrant ${c.Rr} m`, C.profil[k]); }
+  for (const k of ['toit', 'deversMax', 'penteMin', 'trottoir', 'bordure']) { const o = C.travers[k]; aj({ toit: 'Chaussée en toit', deversMax: 'Dévers maximal', penteMin: 'Pente minimale pour l’eau', trottoir: 'Pente du trottoir', bordure: 'Hauteur de bordure' }[k], o.u === 'm' ? `${Math.round(o.v * 100)} cm` : `${(o.v * 100).toFixed(1).replace('.0', '')} %`, o); }
+  aj('Hauteur libre sous un ouvrage', '4,30 m', C.ouvrage.gabarit); aj('Raccord d’un pont', 'courbe en S, pente et rayon de la catégorie', C.ouvrage.raccord);
+  $('cdc').innerHTML = '<tr><th>Règle</th><th>Valeur</th><th>Niveau</th><th>Source</th></tr>' + L.join('');
+}
+function choix() {
+  const r = $('choixRue'), p = $('choixPont'), q = $('choixMarq'); r.innerHTML = p.innerHTML = q.innerHTML = '';
+  DONNEES.rues.forEach((R, i) => bouton(r, R.nom, i === iRue, () => { iRue = i; choix(); dessinerRue(); }));
+  DONNEES.ponts.forEach((B, i) => bouton(p, B.nom, i === iPont, () => { iPont = i; choix(); dessinerPont(); }));
+  DONNEES.marquage.forEach((R, i) => bouton(q, R.nom, i === iMarq, () => { iMarq = i; choix(); dessinerMarq(); }));
+}
+function tout() { dessinerRue(); dessinerPont(); dessinerMarq(); dessinerCoupe(); }
+fetch('ingenieur-rues.json').then(r => r.json()).then(D => {
+  D.ponts.forEach(B => { if (B.T) { const T = B.T; B.g = s => { const i = Math.max(0, Math.min(T.length - 1, Math.round(s / (B.pas || 2)))); return T[i] - T[0]; }; } });
+  DONNEES = D; choix(); remplirCDC(); tout(); window.__pret = true;
+}).catch(e => { document.body.insertAdjacentHTML('afterbegin', '<p>Les rues relevées n’ont pas pu être lues.</p>'); console.warn(e); });
+addEventListener('resize', () => { if (DONNEES) tout(); });
+window.KwIngenieur = { get donnees() { return DONNEES; }, tout };
+</script></body></html>
