@@ -23,15 +23,20 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
       if(c<mc){mc=c;const s=r.S[n-1]+(r.S[n]-r.S[n-1])*u;m={r,b,recul:b?r.L-s:s,sx:ax+bx*u,sz:az+bz*u,dx:bx/l*(b?1:-1),dz:bz/l*(b?1:-1),w:r.w,ex,ez,d}}}return m}
   // un panneau tombé sur la chaussée (précision des photos : quelques mètres) est ramené au bord ; au-delà il n'est pas posé
   function auBord(p,dx,dz){for(const g of[0,.0008,.0016,.0024,.0032,.004])for(const s of g?[1,-1]:[1]){const x=p.x-dz*g*s,z=p.z+dx*g*s;if(!chaussee(x,z,-.2)&&!(toitEn(x,z)>0))return{x,z}}
+    for(const l of[.0015,-.0015,.003,-.003])for(const g of[0,.0008,.0016,.0024,.0032,.004,.0055])for(const s of g?[1,-1]:[1]){const x=p.x-dz*g*s+dx*l,z=p.z+dx*g*s+dz*l;if(!chaussee(x,z,-.2)&&!(toitEn(x,z)>0))return{x,z}} // jusqu'à 5,5 m du point relevé, et 3 m le long de la rue
     // relevé à la main : deux feux sont sous un balcon, que l'emprise du bâtiment avale ; on sort juste de l'emprise, au ras du trottoir
     if(p.rue)for(let g=.0004;g<.0025;g+=.0002)for(const s of[1,-1]){const x=p.x-dz*g*s,z=p.z+dx*g*s;if(!(toitEn(x,z)>0))return{x,z}}return null}
   // un panneau et un feu relevés sur le même poteau gardent la même place ; le panneau passe alors devant le mât
   const POTEAU=new Map(),cleP=q=>q.lat+','+q.lon,NB=new Map();for(const q of releve?releve.panneaux:[])NB.set(cleP(q),(NB.get(cleP(q))||0)+1);
-  for(const q of releve?releve.panneaux:[]){const a=q.face*Math.PI/180,nx=Math.sin(a),nz=-Math.cos(a),dx=-nx,dz=-nz,m=rueDe(q,dx,dz),p=POTEAU.get(cleP(q))||auBord(q,dx,dz);if(!p)continue;POTEAU.set(cleP(q),p);
+  for(const q of releve?releve.panneaux:[]){const a=q.face*Math.PI/180,nx=Math.sin(a),nz=-Math.cos(a),dx=-nx,dz=-nz,m=rueDe(q,dx,dz),p=POTEAU.get(cleP(q))||auBord(q,dx,dz);
+    // STOP et CÉDEZ-LE-PASSAGE : la ligne au sol se rattache même quand le poteau ne trouve pas de place (emprise d'un bâtiment, précision des photos).
+    // Un panneau à plus de 15 m d'un bout de rue vise en général la rue d'à côté, celle qui arrive au carrefour : on la cherche d'abord (SANS, plus bas).
+    if((q.t==='stop'||q.t==='cedez')&&!(cache&&cache(q.x,q.z))){if(m&&m.recul<=.015)(m.r[q.t]||(m.r[q.t]=[]))[m.b]=m.recul;else SANS.push({x:q.x,z:q.z,dx,dz,t:q.t,m})}
+    if(!p)continue;POTEAU.set(cleP(q),p);
     const o={...p,a:Math.atan2(nx,nz),dx,dz,w:m?m.w:.006};
     if(q.t==='feu'){const F={...o,lu:q.rue,sx:m?m.sx:p.x-dz*-.004,sz:m?m.sz:p.z+dx*-.004,recul:m?m.recul:.004,dx:m?m.dx:dx,dz:m?m.dz:dz,m};FEUX.push(F);POINTS.push(F)}
     else{if(!par[0][q.t])continue;if(NB.get(cleP(q))>1&&q.rue)o.av=.00017;dalle(p.x,p.z)[q.t].push(o);COMPTE[q.t]++;const lim={v30:30,v50:50,v70:70,v90:90,zone30:30}[q.t];if(lim&&m)(m.r.lim||(m.r.lim=[]))[m.b]=lim;
-      if((q.t==='stop'||q.t==='cedez')&&m&&!(cache&&cache(p.x,p.z)))(m.r[q.t]||(m.r[q.t]=[]))[m.b]=m.recul;else if((q.t==='stop'||q.t==='cedez')&&!m)SANS.push({x:q.x,z:q.z,dx,dz,t:q.t})}}
+      }}
   // les feux d'un même carrefour (moins de 40 m) partagent leur cycle : un axe est vert pendant que l'autre est rouge
   const reste=new Set(FEUX);for(const F of FEUX){if(!reste.has(F))continue;const q=[F];reste.delete(F);for(let i=0;i<q.length;i++)for(const G of reste)if(Math.hypot(G.x-q[i].x,G.z-q[i].z)<.028){q.push(G);reste.delete(G)}
     const off=hash(F.x,F.z)*CYCLE;for(const G of q){G.off=off;G.ph=Math.abs(G.dx*F.dx+G.dz*F.dz)>.7?0:1;dalle(G.x,G.z).feux.push(G);if(G.m)(G.m.r.feu||(G.m.r.feu=[]))[G.m.b]=G}COMPTE.carrefours++;COMPTE.feux+=q.length}
@@ -49,9 +54,16 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
     // panneaux STOP, CÉDEZ-LE-PASSAGE et feux relevés : leur place le long de la rue (à plus de 60 m d'un bout, le panneau ne vise sans doute pas cette rue)
     const arrets=r=>{const A=[];for(const t of['feu','stop','cedez'])(r[t]||[]).forEach((v,b)=>{if(v==null)return;const rec=t==='feu'?v.recul:v;if(!(rec<=.06))return;A.push({s:(b?r.L-rec:rec)*1000,vers:b?1:-1,type:t})});return A};
     // un STOP ou un CÉDEZ-LE-PASSAGE que la recherche fine n'a rattaché à aucune rue : le bout de rue le plus proche (20 m), abordé dans le sens où le panneau se lit
-    for(const q of SANS){let m=null,md=.02;for(const L of RU)for(const r of L){if(r.t>4||r.X.length<2)continue;for(const b of[0,1]){const n=r.X.length,i=b?n-1:0,j=b?n-2:1,d=Math.hypot(r.X[i]-q.x,r.Z[i]-q.z);if(d>=md)continue;
-      const ax=r.X[i]-r.X[j],az=r.Z[i]-r.Z[j],l=Math.hypot(ax,az)||1;if((ax*q.dx+az*q.dz)/l<.5)continue;if((r.f&3)===(b?2:1))continue;md=d;m={r,b}}}
-      if(m)(m.r[q.t]||(m.r[q.t]=[]))[m.b]=Math.min(md,.012)}
+    // le carrefour : un nœud où se rejoignent au moins trois rues, devant le panneau (dans le sens où il se lit), à 22 m au plus ; la rue qui y arrive dans ce sens
+    // (direction prise sur ses 6 derniers mètres, et non sur son dernier segment). À défaut, l'ancien rattachement s'il est à moins de 60 m d'un bout.
+    const NOEUD=new Map(),nk=(x,z)=>Math.round(x/.0008)+','+Math.round(z/.0008);for(const L of RU)for(const r of L){if(r.t>4||r.X.length<2||r.L<.002)continue;for(const b of[0,1]){const i=b?r.X.length-1:0,k=nk(r.X[i],r.Z[i]);NOEUD.set(k,(NOEUD.get(k)||0)+1)}}
+    const deg=(x,z)=>{let n=0;const a=Math.round(x/.0008),b=Math.round(z/.0008);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)n+=NOEUD.get((a+i)+','+(b+j))||0;return n};
+    const recule=(r,b,d)=>{const n=r.X.length;let i=b?n-1:0,st=b?-1:1,reste=d;while(i+st>=0&&i+st<n){const l=Math.hypot(r.X[i+st]-r.X[i],r.Z[i+st]-r.Z[i]);if(l>=reste){const f=reste/l;return[r.X[i]+(r.X[i+st]-r.X[i])*f,r.Z[i]+(r.Z[i+st]-r.Z[i])*f]}reste-=l;i+=st}return[r.X[i],r.Z[i]]};
+    for(const q of SANS){let m=null,mc=1e9,mal=0;for(const L of RU)for(const r of L){if(r.t>4||r.X.length<2||r.L<.002)continue;for(const b of[0,1]){if((r.f&3)===(b?2:1))continue;const n=r.X.length,i=b?n-1:0,ex=r.X[i]-q.x,ez=r.Z[i]-q.z,d=Math.hypot(ex,ez);if(d>.022)continue;
+        const al=ex*q.dx+ez*q.dz,lat=Math.abs(-ex*q.dz+ez*q.dx);if(al<-.006||lat>.014)continue;if(deg(r.X[i],r.Z[i])<3)continue;
+        const [px,pz]=recule(r,b,Math.min(.006,r.L*.8)),ax=r.X[i]-px,az=r.Z[i]-pz,l=Math.hypot(ax,az)||1,co=(ax*q.dx+az*q.dz)/l;if(co<.5)continue;
+        const c=d+(1-co)*.012;if(c<mc){mc=c;m={r,b};mal=Math.max(0,al)}}}
+      if(m)(m.r[q.t]||(m.r[q.t]=[]))[m.b]=Math.min(mal,.012);else if(q.m&&q.m.recul<=.06)(q.m.r[q.t]||(q.m.r[q.t]=[]))[q.m.b]=q.m.recul}
     const rues=[];for(const L of RU)for(const r of L){if(r.t>4||r.X.length<2||r.L<.002)continue;const agg=!!(r.f&4),pieton=!!((r.g||0)&32);
       const grande=r.im<=4||!agg||(r.t>=1&&r.t<=3),axe=!pieton&&(grande||KwFX_ROUTIER.couverture(r.X,r.Z,r.S,couvert,{echelle:1000})>=.15);
       const lim=r.lim?Math.min(...r.lim.filter(v=>v)):0;
@@ -61,7 +73,13 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
     for(const p of res.pieces){const x=(p[0]+p[2])/2,z=(p[1]+p[3])/2;if(cache&&cache(x,z))continue;const lg=Math.hypot(p[2]-p[0],p[3]-p[1]);if(lg<1e-6)continue;
       const y1=p[6]!=null?p[6]:sol(p[0],p[1]),y2=p[7]!=null?p[7]:sol(p[2],p[3]);dalle(x,z).bandes.push({x,z,y:(y1+y2)/2,a:Math.atan2(p[2]-p[0],p[3]-p[1]),lg,la:p[4],pe:-Math.atan2(y2-y1,lg),k:p[5]});MQ.pieces++}
     for(const q of res.symboles){if(cache&&cache(q.x,q.z))continue;(dalle(q.x,q.z).symboles||(dalle(q.x,q.z).symboles=[])).push({...q,y:q.y!=null?q.y:sol(q.x,q.z)});MQ.symboles++}
-    COMPTE.marquage=res.compte;MQ.ms=Math.round(performance.now()-t0)}
+    // places de stationnement relevées sur la photo aérienne (outils/papang-aujourdhui/stationnement_reel.py) : lignes blanches de 2u (IISR art. 118-2 A, 10 cm en ville).
+    // Seulement les traits vus, complétés au même pas sous les voitures ; rien sous un toit. Les lignes jaunes ne sont pas posées : la photo à 15 cm ne les montre pas.
+    // Le jeu borde les rues de ville d'un trottoir de 1,60 m (supposé) là où la photo montre parfois les places au ras de la chaussée : le trait commence au bout du trottoir.
+    MQ.places=0;for(const p0 of releve&&releve.places||[]){const sur=(f)=>chaussee(p0[0]+(p0[2]-p0[0])*f,p0[1]+(p0[3]-p0[1])*f,-1.65);let f0=0;while(f0<1&&sur(f0))f0+=.05;let f1=1;while(f1>f0&&sur(f1))f1-=.05;if(f1-f0<.3)continue;
+      const p=[p0[0]+(p0[2]-p0[0])*f0,p0[1]+(p0[3]-p0[1])*f0,p0[0]+(p0[2]-p0[0])*f1,p0[1]+(p0[3]-p0[1])*f1],x=(p[0]+p[2])/2,z=(p[1]+p[3])/2;if(cache&&cache(x,z))continue;if(toitEn(x,z)>0||toitEn(p[0],p[1])>0||toitEn(p[2],p[3])>0)continue;
+      const lg=Math.hypot(p[2]-p[0],p[3]-p[1]);if(lg<1e-6)continue;const y1=sol(p[0],p[1]),y2=sol(p[2],p[3]);dalle(x,z).bandes.push({x,z,y:(y1+y2)/2,a:Math.atan2(p[2]-p[0],p[3]-p[1]),lg,la:.0001,pe:-Math.atan2(y2-y1,lg),k:11});MQ.places++}
+    res.compte.places=MQ.places;COMPTE.marquage=res.compte;MQ.ms=Math.round(performance.now()-t0)}
   // ---------- les plots : dans les vides de la ligne blanche, là où elle est peinte (mêmes règles que la chaussée dans ville.js)
   function plots(k){return[]; /* pas de plots : aucun relevé ne les montre (25 décembre 2026) */const L=[];for(const r of RU[k]){if(r.pos!==0||r.t>3)continue;const hw=r.w*500,sg=(r.t<=3&&r.im<=4?1:0)*((r.f&3)===0&&r.t===0?1:0)+(r.t>=1?2:0),axe=sg%2===1&&hw>2.4,large=sg>1&&hw>4.5;if(!axe&&!large)continue;
       const pas=large?13:8,dec=large?4.5:2.2,t0=r.f>>3&1,t1=r.f>>4&1;let i=1;for(let s=dec;s<r.L*1000;s+=pas){const u=s/1000,loin=Math.min(t0?s:99,t1?r.L*1000-s:99);if(loin<9)continue;while(i<r.S.length-1&&r.S[i]<u)i++;const f=(u-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f;if(cache&&cache(x,z))continue;
@@ -96,6 +114,9 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
   const symGeo=(w,l)=>new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).rotateY(Math.PI);
   for(const f in SYMF)SYM[f]={geo:symGeo(.0024,.005),m:symMat(peinture(96,200,SYMF[f]))};
   SYM.BUS={geo:symGeo(.0016,.0032),m:symMat(peinture(64,256,(g,W,H)=>{g.font='bold 56px Arial';g.textAlign='center';g.textBaseline='middle';g.save();g.scale(1,1.45);['B','U','S'].forEach((c,i)=>g.fillText(c,W/2,(H/1.45)*(i+.5)/3));g.restore()}))};
+  // inscription « STOP » (IISR art. 118-7) : caractères fortement allongés dans le sens de la marche ; 1,60 m de long en ville, 3,20 m au-delà de 50 km/h
+  const motStop=(g,W,H)=>{g.font='bold 120px Arial';g.textAlign='center';g.textBaseline='alphabetic';g.save();g.scale(1,H/96);g.fillText('STOP',W/2,90);g.restore()};
+  SYM.STOP={geo:symGeo(.0024,.0016),m:symMat(peinture(512,256,motStop))};SYM.STOP4={geo:symGeo(.0026,.0032),m:symMat(peinture(512,512,motStop))};
   SYM.VELO={geo:symGeo(.0011,.0017),m:symMat(peinture(80,128,(g,W,H)=>{g.lineWidth=6;g.translate(W/2,H/2);g.rotate(-Math.PI/2);g.beginPath();g.arc(-30,10,17,0,7);g.moveTo(47,10);g.arc(30,10,17,0,7);g.moveTo(-30,10);g.lineTo(-6,-20);g.lineTo(22,-20);g.lineTo(30,10);g.moveTo(-6,-20);g.lineTo(2,10);g.lineTo(22,-20);g.moveTo(-10,-28);g.lineTo(2,-28);g.moveTo(22,-20);g.lineTo(18,-32);g.stroke()}))};
   const M={};for(const k in FACES){const t=toile(FACES[k]);M[k]=air(new T.MeshLambertMaterial({map:t,alphaTest:.5}),'sig-'+k,{}, {emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.55;'})} // film réfléchissant : lisible la nuit
   const face=new T.PlaneGeometry(.0007,.0007).translate(0,.0026,.00004),dos=new T.PlaneGeometry(.0006,.0006).rotateY(Math.PI).translate(0,.0026,-.00002);
