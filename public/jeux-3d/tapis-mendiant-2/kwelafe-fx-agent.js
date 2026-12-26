@@ -117,6 +117,8 @@
     { mots: /physique|bille|kanett|empil|rebond|chute|domino|lancer de de/, modules: ['rapier'], pourquoi: 'vraie physique' },
     { mots: /quiz|question|devinette|sirandane/, modules: ['quiz'], pourquoi: 'banques de questions sourcées' },
     { mots: /vol |voler|oiseau|paille-en-queue|petrel|papangue|tec-tec/, modules: ['vol', 'oiseaux'], pourquoi: 'vol au-dessus de l\'île, oiseaux animés' },
+    { mots: /feu de bois|boucan|foyer|alambic|distill|geranium/, modules: ['boucan'], pourquoi: 'feu de bois et alambic calculés' },
+    { mots: /cuisine|cari|rougail|achard|marmite|kalou/, modules: ['cuisson'], pourquoi: 'couper, piler et cuire, recettes sourcées' },
     { mots: /survie|naufrage|outil qui s'use|torche/, modules: ['survie'], pourquoi: 'mécaniques de survie' },
     { mots: /sol |terre|sable|chemin|sentier/, modules: ['sol', 'textures'], pourquoi: 'sols et matières de l\'île' },
     { mots: /cinema|plan dramatique|mise en scene/, modules: ['studios'], pourquoi: 'techniques de grands studios' }

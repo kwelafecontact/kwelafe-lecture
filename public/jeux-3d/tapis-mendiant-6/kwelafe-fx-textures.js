@@ -386,7 +386,7 @@
       kwGraine: { value: opt.graine == null ? 3 : opt.graine }, kwMoyenne: { value: new THREE.Vector3(moy[0], moy[1], moy[2]) } };
     mat.onBeforeCompile = function (shader, renderer) {
       Object.keys(U).forEach(function (k) { shader.uniforms[k] = U[k]; });
-      var uvNom = shader.fragmentShader.indexOf('vMapUv') >= 0 || (THREE.ShaderChunk.map_pars_fragment || '').indexOf('vMapUv') >= 0 ? 'vMapUv' : 'vUv';
+      var C = THREE.ShaderChunk || {}, uvNom = shader.fragmentShader.indexOf('vMapUv') >= 0 || [C.map_pars_fragment, C.map_fragment, C.uv_pars_fragment].join(' ').indexOf('vMapUv') >= 0 ? 'vMapUv' : 'vUv';   /* three r152 et suivants : vMapUv est déclaré dans uv_pars_fragment (corrigé le 21 déc. 2026, le matériau ne compilait pas en r187) */
       var conv = (THREE.ShaderChunk.map_fragment || '').indexOf('mapTexelToLinear') >= 0 ? 'texelColor = mapTexelToLinear( texelColor );' : '';
       var grad = renderer && renderer.capabilities && renderer.capabilities.isWebGL2 ? '#define KW_GRAD\n' : '';
       shader.fragmentShader = shader.fragmentShader

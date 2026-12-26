@@ -8,7 +8,9 @@
  * gameplay hiérarchiques, courbes à tangentes (FRichCurve), séquenceur, arbres de comportement avec tableau noir et requêtes d'environnement
  * (EQS), machines à états d'animation et espaces de mélange, IK à deux os et FABRIK, ressorts critiques (Holden 2021), bras de ressort de
  * caméra, systèmes de particules à pile de modules (Niagara), entités en structure de tableaux avec LOD de simulation (Mass), « stat unit »,
- * attributs, effets et capacités de jeu (Gameplay Ability System, lot 4), entrées par actions et contextes (Enhanced Input, lot 4).
+ * attributs, effets et capacités de jeu (Gameplay Ability System, lot 4), entrées par actions et contextes (Enhanced Input, lot 4),
+ * arbres d'états hiérarchiques (State Tree), modèles de vue liés et pile d'écrans (UMG), tests automatiques (Automation) et graphe de
+ * matière évalué en JavaScript et compilé en GLSL (Material graph) (lot 6, 15 décembre 2026).
  * AUCUN code, AUCUNE ressource d'Unreal Engine n'est copié (sa licence ne le permet pas) : ce sont des réécritures à partir des principes.
  * Les noms sont français, comme dans tout KwFX.
  *
@@ -25,6 +27,10 @@
  *   const A = U.attributs({ valeurs: { vie: { base: 80, max: 100 } } }); A.appliquer({ type: 'duree', duree: 5, modifs: [{ attr: 'vie', op: 'mult', val: 1.2 }] }); A.tick(dt); A.valeur('vie')
  *   const C = U.capacites({ attributs: A }); C.donner({ nom: 'filet', cout: { endurance: 10 }, recharge: 2 }); C.activer('filet'); C.etat('filet')
  *   const I = U.entrees({ actions: { saut: {} }, contextes: [{ nom: 'jeu', mappages: [{ action: 'saut', source: 'toucher', declencheurs: [{ type: 'tape' }] }] }] }); I.pousser('toucher', 1); I.tick(dt); I.sur('saut', 'declenche', f)
+ *   const E = U.etats.arbre({ nom: 'ile', initial: 'jour', etats: [{ nom: 'jour', etats: [{ nom: 'calme' }, { nom: 'averse', transitions: [{ quand: 'delai', delai: 5, vers: 'calme' }] }], transitions: [{ quand: 'evenement', evenement: 'nuit', vers: 'nuit' }] }, { nom: 'nuit' }] }); E.demarrer(); E.tick(dt); E.envoyer('nuit'); E.actif()
+ *   const M = U.vues.modele({ valeurs: { vie: 80 }, calculs: { critique: { depend: ['vie'], f: m => m.lire('vie') < 25 } } }); U.vues.lier(M, 'vie', { element: el }); U.vues.pile().pousser('menu', { modal: true })
+ *   const T = U.auto.suite('monde'); T.test('le tick avance', (v) => { v.egal(1 + 1, 2); }); T.executer().then(r => console.log(r.texte())); U.auto.simuler(monde, { secondes: 2 })
+ *   const G = U.matiere.graphe(); G.noeud('t', 'temps').noeud('s', 'sin', {}, ['t']); G.sortie('s'); G.evaluer({ temps: 1 }); G.glsl({ nom: 'kwMat' }).code
  *   const R = U.masse.creer({ capacite: 2000, fragments: ['x','y','vx','vy'], lod: [20, 60, 140] }); R.processeur(…); R.tick(dt)
  *
  * Honnêteté : tout est vérifié par node (tests/kwfx-unreal.test.cjs) et le labo jeux/kwfx-unreal-labo/ dans Chromium (rendu logiciel).
@@ -34,7 +40,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_UNREAL) return;
-  var VERSION = '1.1', DATE = '2026-12-13';
+  var VERSION = '1.2', DATE = '2026-12-15';
   var EPS = 1e-9;
 
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -1057,10 +1063,258 @@
     return I;
   }
 
+  /* ============================== 11. ARBRES D'ÉTATS (State Tree, lot 6) ============================== */
+  // États hiérarchiques : un état peut contenir des sous-états ; l'état actif est un chemin de la racine à une feuille.
+  // Les transitions se lisent de la feuille vers la racine (la plus proche gagne). Quand : 'evenement', 'condition' (testée à chaque tick),
+  // 'delai' (secondes passées dans l'état), 'succes' / 'echec' (la tâche de la feuille se termine).
+  function etatsArbre(def, o) {
+    o = o || {};
+    var contexte = o.contexte || {}, noeuds = {}, chemin = [], tempsDans = {}, histo = [], MAX = o.maxTransitions || 8, demarre = false;
+    function lire(n, parent) {
+      if (!n || !n.nom) throw new Error('état sans nom');
+      if (noeuds[n.nom]) throw new Error('nom d\'état en double : ' + n.nom);
+      var s = { nom: n.nom, parent: parent, def: n, enfants: [], initial: n.initial };
+      noeuds[n.nom] = s;
+      (n.etats || []).forEach(function (e) { s.enfants.push(lire(e, s)); });
+      return s;
+    }
+    var racine = lire(def, null);
+    function descendre(s) { var p = [s]; while (s.enfants.length) { s = (s.initial && noeuds[s.initial] && noeuds[s.initial].parent && noeuds[s.initial].parent === s) ? noeuds[s.initial] : s.enfants[0]; p.push(s); } return p; }
+    function cheminVers(nom) { var s = noeuds[nom], p = []; while (s) { p.unshift(s); s = s.parent; } return p; }
+    function entrer(s) { tempsDans[s.nom] = 0; s.fini = null; histo.push('+' + s.nom); if (s.def.entrer) s.def.entrer(contexte, E); }
+    function sortir(s) { histo.push('-' + s.nom); if (s.def.sortir) s.def.sortir(contexte, E); delete tempsDans[s.nom]; }
+    function aller(nom) {
+      if (!noeuds[nom]) throw new Error('état inconnu : ' + nom);
+      var vers = cheminVers(nom), complet = vers.slice(0, -1).concat(descendre(noeuds[nom]));
+      var k = 0; while (k < chemin.length && k < complet.length && chemin[k] === complet[k]) k++;
+      k = Math.min(k, vers.length - 1);                       // l'état visé est toujours quitté puis réentré, même s'il est déjà actif
+      for (var i = chemin.length - 1; i >= k; i--) sortir(chemin[i]);
+      chemin = complet;
+      for (var j = k; j < chemin.length; j++) entrer(chemin[j]);
+    }
+    function essayer(quand, evenement, donnees) {
+      for (var i = chemin.length - 1; i >= 0; i--) {
+        var ts = chemin[i].def.transitions || [];
+        for (var j = 0; j < ts.length; j++) {
+          var t = ts[j];
+          if (t.quand !== quand) continue;
+          if (quand === 'evenement' && t.evenement !== evenement) continue;
+          if (quand === 'delai' && !(tempsDans[chemin[i].nom] >= t.delai)) continue;
+          if ((quand === 'succes' || quand === 'echec') && chemin[chemin.length - 1].fini !== quand) continue;
+          if (t.condition && !t.condition(contexte, donnees, E)) continue;
+          if (quand === 'condition' && !t.condition) continue;
+          return t;
+        }
+      }
+      return null;
+    }
+    function resoudre(quand, evenement, donnees) {
+      var n = 0, t, fait = false;
+      while (n++ < MAX && (t = essayer(quand, evenement, donnees))) { if (t.action) t.action(contexte, donnees, E); aller(t.vers); fait = true; if (quand === 'evenement') break; }
+      if (n > MAX) E.alertes.push('boucle de transitions coupée (' + MAX + ')');
+      return fait;
+    }
+    var E = {
+      alertes: [], contexte: contexte,
+      demarrer: function () { if (demarre) return E; demarre = true; chemin = []; aller(def.initial && noeuds[def.initial] ? def.initial : racine.nom); return E; },
+      actif: function () { return chemin.map(function (s) { return s.nom; }); },
+      dans: function (nom) { for (var i = 0; i < chemin.length; i++) if (chemin[i].nom === nom) return true; return false; },
+      historique: function () { return histo.slice(); },
+      tempsDans: function (nom) { return tempsDans[nom]; },
+      envoyer: function (evenement, donnees) { if (!demarre) E.demarrer(); return resoudre('evenement', evenement, donnees); },
+      tick: function (dt) {
+        if (!demarre) E.demarrer();
+        for (var i = 0; i < chemin.length; i++) tempsDans[chemin[i].nom] += dt;
+        var f = chemin[chemin.length - 1];
+        if (f.def.tick && !f.fini) { var r = f.def.tick(contexte, dt, E); if (r === true || r === 'succes') f.fini = 'succes'; else if (r === false || r === 'echec') f.fini = 'echec'; }
+        if (f.fini) resoudre(f.fini); resoudre('delai'); resoudre('condition');
+        return E;
+      }
+    };
+    return E;
+  }
+
+  /* ============================== 12. VUES LIÉES (UMG : modèle de vue, liaisons, pile d'écrans, lot 6) ============================== */
+  function modeleVue(o) {
+    o = o || {};
+    var v = copie(o.valeurs || {}), obs = {}, calculs = o.calculs || {}, deps = {}, cle;
+    function prevenir(k, nv, an) { (obs[k] || []).slice().forEach(function (f) { f(nv, an, k); }); }
+    function recalculer(k) { var nv = calculs[k].f(M), an = v[k]; if (nv !== an) { v[k] = nv; prevenir(k, nv, an); propager(k); } }
+    function propager(k) { (deps[k] || []).forEach(recalculer); }
+    for (cle in calculs) (function (k) { (calculs[k].depend || []).forEach(function (d) { (deps[d] = deps[d] || []).push(k); }); })(cle);
+    var M = {
+      lire: function (k, repli) { return k in v ? v[k] : repli; },
+      ecrire: function (k, nv) {
+        if (calculs[k]) throw new Error('« ' + k + ' » est une valeur calculée : on ne l\'écrit pas');
+        var an = v[k], ex = k in v; v[k] = nv;
+        if (!ex || an !== nv) { prevenir(k, nv, an); propager(k); } return nv;
+      },
+      observer: function (k, f) { (obs[k] = obs[k] || []).push(f); return function () { var l = obs[k] || [], i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }; },
+      instantane: function () { return copie(v); }
+    };
+    for (cle in calculs) v[cle] = calculs[cle].f(M);
+    return M;
+  }
+  // lier(modele, 'vie', cible, { format }) : cible = fonction(valeur) ou { element, propriete } (textContent par défaut) ; renvoie la fonction qui délie.
+  function lierVue(M, k, cible, o) {
+    o = o || {};
+    var fmt = o.format || function (x) { return x; };
+    var appliquer = typeof cible === 'function' ? cible : function (x) { var e = cible.element; if (e) e[cible.propriete || 'textContent'] = x; };
+    appliquer(fmt(M.lire(k)));
+    return M.observer(k, function (nv) { appliquer(fmt(nv)); });
+  }
+  // Pile d'écrans : l'écran du haut reçoit les touches ; un écran modal bloque ceux du dessous ; « fermer » dépile.
+  function pileEcrans() {
+    var pile = [];
+    var P = {
+      pousser: function (nom, o) { o = o || {}; pile.push({ nom: nom, modal: !!o.modal, ouvrir: o.ouvrir, fermer: o.fermer }); if (o.ouvrir) o.ouvrir(); return P; },
+      retirer: function (nom) { for (var i = pile.length - 1; i >= 0; i--) if (pile[i].nom === nom) { var e = pile.splice(i, 1)[0]; if (e.fermer) e.fermer(); return true; } return false; },
+      fermerHaut: function () { return pile.length ? P.retirer(pile[pile.length - 1].nom) : false; },
+      haut: function () { return pile.length ? pile[pile.length - 1].nom : null; },
+      visibles: function () { return pile.map(function (e) { return e.nom; }); },
+      recoitLesEntrees: function () { var r = []; for (var i = pile.length - 1; i >= 0; i--) { r.unshift(pile[i].nom); if (pile[i].modal) break; } return r; },
+      acceptePourEcran: function (nom) { return P.recoitLesEntrees().indexOf(nom) >= 0; }
+    };
+    return P;
+  }
+
+  /* ============================== 13. TESTS AUTOMATIQUES (Automation, lot 6) ============================== */
+  function ecart(msg) { var e = new Error(msg); e.kwEchec = true; return e; }
+  var verifier = {
+    vrai: function (c, m) { if (!c) throw ecart(m || 'condition fausse'); },
+    egal: function (a, b, m) { if (a !== b) throw ecart((m || 'pas égal') + ' : ' + String(a) + ' ≠ ' + String(b)); },
+    proche: function (a, b, tol, m) { if (!(Math.abs(a - b) <= (tol == null ? 1e-6 : tol))) throw ecart((m || 'pas proche') + ' : ' + a + ' ≠ ' + b); },
+    lance: function (f, m) { var a = false; try { f(); } catch (e) { a = true; } if (!a) throw ecart(m || 'aucune erreur levée'); }
+  };
+  function suiteTests(nom, o) {
+    o = o || {};
+    var tests = [], S = {
+      nom: nom,
+      test: function (n, f, opt) { opt = opt || {}; tests.push({ nom: n, f: f, tags: opt.tags || o.tags || [], delai: opt.delai || o.delai || 2000, ignore: !!opt.ignore }); return S; },
+      executer: function (filtre) {
+        filtre = filtre || {};
+        var t0 = maintenant(), details = [], chaine = Promise.resolve();
+        tests.forEach(function (t) {
+          chaine = chaine.then(function () {
+            if (t.ignore || (filtre.tags && !filtre.tags.some(function (g) { return t.tags.indexOf(g) >= 0; })) || (filtre.nom && t.nom.indexOf(filtre.nom) < 0)) { details.push({ nom: t.nom, etat: 'ignore', ms: 0 }); return; }
+            var d0 = maintenant(), minut;
+            var essai = new Promise(function (ok, ko) { try { Promise.resolve(t.f(verifier)).then(ok, ko); } catch (e) { ko(e); } });
+            var limite = new Promise(function (ok, ko) { minut = setTimeout(function () { ko(ecart('délai dépassé (' + t.delai + ' ms)')); }, t.delai); });
+            return Promise.race([essai, limite]).then(function () { clearTimeout(minut); details.push({ nom: t.nom, etat: 'reussi', ms: maintenant() - d0 }); },
+              function (e) { clearTimeout(minut); details.push({ nom: t.nom, etat: 'echoue', message: String(e && e.message || e), ms: maintenant() - d0 }); });
+          });
+        });
+        return chaine.then(function () {
+          var n = function (s) { return details.filter(function (d) { return d.etat === s; }).length; };
+          return { suite: nom, total: details.length, reussis: n('reussi'), echoues: n('echoue'), ignores: n('ignore'), ms: maintenant() - t0, details: details,
+            ok: n('echoue') === 0,
+            texte: function () { return nom + ' : ' + n('reussi') + ' réussis, ' + n('echoue') + ' échoués, ' + n('ignore') + ' ignorés' + details.filter(function (d) { return d.etat === 'echoue'; }).map(function (d) { return '\n  ✗ ' + d.nom + ' : ' + d.message; }).join(''); } };
+        });
+      }
+    };
+    return S;
+  }
+  // Fait avancer un monde (ou toute fonction tick) à pas fixe, sans horloge réelle : même résultat à chaque lancement.
+  function simuler(cible, o) {
+    o = o || {};
+    var pas = o.pas || 1 / 60, n = Math.round((o.secondes || 1) / pas), f = typeof cible === 'function' ? cible : function (dt) { cible.tick(dt); };
+    for (var i = 0; i < n; i++) { f(pas, i); if (o.jusqua && o.jusqua(i, pas)) return { images: i + 1, arretAnticipe: true }; }
+    return { images: n, arretAnticipe: false };
+  }
+
+  /* ============================== 14. GRAPHE DE MATIÈRE (Material graph, lot 6) ============================== */
+  // Nœuds à valeur réelle, évalués en JavaScript et compilés en GLSL ES 3.00 : le même graphe donne la même matière sur le processeur
+  // (aperçu, tests) et sur la carte graphique. Sortie : un nombre ou une couleur (trois nombres).
+  var OPS = {
+    constante: { n: 0, js: function (p) { return p.valeur; }, glsl: function (p) { return fl(p.valeur); } },
+    param:     { n: 0, js: function (p, c) { var q = c.params || {}; return q[p.nom] != null ? q[p.nom] : (p.defaut != null ? p.defaut : 0); }, glsl: function (p) { return 'u_' + ident(p.nom); } },
+    temps:     { n: 0, js: function (p, c) { return c.temps || 0; }, glsl: function () { return 'kwT'; } },
+    u:         { n: 0, js: function (p, c) { return (c.uv || [0, 0])[0]; }, glsl: function () { return 'kwUV.x'; } },
+    v:         { n: 0, js: function (p, c) { return (c.uv || [0, 0])[1]; }, glsl: function () { return 'kwUV.y'; } },
+    ajouter:   { n: 2, js: function (p, a) { return a[0] + a[1]; }, glsl: function (p, a) { return '(' + a[0] + ' + ' + a[1] + ')'; } },
+    soustraire:{ n: 2, js: function (p, a) { return a[0] - a[1]; }, glsl: function (p, a) { return '(' + a[0] + ' - ' + a[1] + ')'; } },
+    multiplier:{ n: 2, js: function (p, a) { return a[0] * a[1]; }, glsl: function (p, a) { return '(' + a[0] + ' * ' + a[1] + ')'; } },
+    diviser:   { n: 2, js: function (p, a) { return Math.abs(a[1]) < 1e-6 ? 0 : a[0] / a[1]; }, glsl: function (p, a) { return '(abs(' + a[1] + ') < 1e-6 ? 0.0 : ' + a[0] + ' / ' + a[1] + ')'; } },
+    min:       { n: 2, js: function (p, a) { return Math.min(a[0], a[1]); }, glsl: function (p, a) { return 'min(' + a[0] + ', ' + a[1] + ')'; } },
+    max:       { n: 2, js: function (p, a) { return Math.max(a[0], a[1]); }, glsl: function (p, a) { return 'max(' + a[0] + ', ' + a[1] + ')'; } },
+    puissance: { n: 2, js: function (p, a) { return Math.pow(Math.max(a[0], 0), a[1]); }, glsl: function (p, a) { return 'pow(max(' + a[0] + ', 0.0), ' + a[1] + ')'; } },
+    sin:       { n: 1, js: function (p, a) { return Math.sin(a[0]); }, glsl: function (p, a) { return 'sin(' + a[0] + ')'; } },
+    cos:       { n: 1, js: function (p, a) { return Math.cos(a[0]); }, glsl: function (p, a) { return 'cos(' + a[0] + ')'; } },
+    abs:       { n: 1, js: function (p, a) { return Math.abs(a[0]); }, glsl: function (p, a) { return 'abs(' + a[0] + ')'; } },
+    frac:      { n: 1, js: function (p, a) { return a[0] - Math.floor(a[0]); }, glsl: function (p, a) { return 'fract(' + a[0] + ')'; } },
+    borner:    { n: 1, js: function (p, a) { return borne(a[0], p.min != null ? p.min : 0, p.max != null ? p.max : 1); }, glsl: function (p, a) { return 'clamp(' + a[0] + ', ' + fl(p.min != null ? p.min : 0) + ', ' + fl(p.max != null ? p.max : 1) + ')'; } },
+    melanger:  { n: 3, js: function (p, a) { return a[0] + (a[1] - a[0]) * a[2]; }, glsl: function (p, a) { return 'mix(' + a[0] + ', ' + a[1] + ', ' + a[2] + ')'; } },
+    marche:    { n: 3, js: function (p, a) { var t = borne((a[2] - a[0]) / ((a[1] - a[0]) || 1e-6), 0, 1); return t * t * (3 - 2 * t); }, glsl: function (p, a) { return 'smoothstep(' + a[0] + ', ' + a[1] + ', ' + a[2] + ')'; } }
+  };
+  function fl(x) { var s = String(+x); return /[.e]/.test(s) ? s : s + '.0'; }
+  function ident(s) { return String(s).replace(/[^A-Za-z0-9_]/g, '_'); }
+  function grapheMatiere() {
+    var N = {}, ordre = [], sortie = null, G = {
+      noeud: function (id, op, p, entrees) {
+        if (!OPS[op]) throw new Error('opération inconnue : ' + op);
+        if (N[id]) throw new Error('nœud en double : ' + id);
+        N[id] = { id: id, op: op, p: p || {}, e: entrees || [] }; ordre.push(id); return G;
+      },
+      sortie: function (s) { sortie = s; return G; },          // 'id' (nombre) ou ['idR','idG','idB'] (couleur)
+      valider: function () {
+        var er = [], etat = {};
+        if (sortie == null) er.push('aucune sortie');
+        (Array.isArray(sortie) ? sortie : [sortie]).forEach(function (s) { if (s != null && !N[s]) er.push('sortie inconnue : ' + s); });
+        ordre.forEach(function (id) {
+          var n = N[id];
+          if (n.e.length !== OPS[n.op].n) er.push(id + ' : ' + n.op + ' veut ' + OPS[n.op].n + ' entrée(s), en reçoit ' + n.e.length);
+          n.e.forEach(function (e) { if (!N[e]) er.push(id + ' : entrée inconnue « ' + e + ' »'); });
+        });
+        function visiter(id, pile) {
+          if (!N[id] || etat[id] === 2) return;
+          if (etat[id] === 1) { er.push('cycle : ' + pile.concat(id).join(' → ')); return; }
+          etat[id] = 1; N[id].e.forEach(function (e) { visiter(e, pile.concat(id)); }); etat[id] = 2;
+        }
+        ordre.forEach(function (id) { visiter(id, []); });
+        return er.filter(function (x, i, a) { return a.indexOf(x) === i; });
+      },
+      evaluer: function (ctx) {
+        ctx = ctx || {};
+        var er = G.valider(); if (er.length) throw new Error(er[0]);
+        var cache = {};
+        function valeur(id) {
+          if (id in cache) return cache[id];
+          var n = N[id], op = OPS[n.op], r;
+          if (op.n === 0) r = op.js(n.p, ctx); else r = op.js(n.p, n.e.map(valeur));
+          return (cache[id] = r);
+        }
+        return Array.isArray(sortie) ? sortie.map(valeur) : valeur(sortie);
+      },
+      // Renvoie { code, uniforms, parametres } : une fonction GLSL « <nom>(vec2 kwUV, float kwT) » qui rend float ou vec3.
+      glsl: function (o) {
+        o = o || {};
+        var er = G.valider(); if (er.length) throw new Error(er[0]);
+        var nom = ident(o.nom || 'kwMatiere'), utiles = {}, prof = {}, uniforms = [];
+        function marquer(id) { if (utiles[id]) return; utiles[id] = true; N[id].e.forEach(marquer); }
+        (Array.isArray(sortie) ? sortie : [sortie]).forEach(marquer);
+        function profondeur(id) { if (id in prof) return prof[id]; var m = 0; N[id].e.forEach(function (e) { m = Math.max(m, profondeur(e) + 1); }); return (prof[id] = m); }
+        function nomDe(id) { return 'n_' + ident(id); }
+        var tri = ordre.filter(function (id) { return utiles[id]; }).sort(function (a, b) { return profondeur(a) - profondeur(b); });
+        var lignes = tri.map(function (id) {
+          var n = N[id];
+          if (n.op === 'param') { var u = 'u_' + ident(n.p.nom); if (uniforms.indexOf(u) < 0) uniforms.push(u); }
+          return '  float ' + nomDe(id) + ' = ' + OPS[n.op].glsl(n.p, n.e.map(nomDe)) + ';';
+        });
+        var couleur = Array.isArray(sortie), type = couleur ? 'vec3' : 'float';
+        var retour = couleur ? 'vec3(' + sortie.map(nomDe).join(', ') + ')' : nomDe(sortie);
+        var code = uniforms.map(function (u) { return 'uniform float ' + u + ';'; }).join('\n') + (uniforms.length ? '\n' : '')
+          + type + ' ' + nom + '(vec2 kwUV, float kwT) {\n' + lignes.join('\n') + '\n  return ' + retour + ';\n}\n';
+        return { code: code, uniforms: uniforms, fonction: nom, type: type };
+      },
+      operations: function () { return Object.keys(OPS); }
+    };
+    return G;
+  }
+
   /* ============================== Savoir pour la mémoire d'iakwfx ============================== */
   var SAVOIR = {
     sujet: 'techniques-unreal-cadre', version: VERSION, date: DATE, moduleNom: 'kwelafe-fx-unreal.js',
-    resume: 'Cadre de jeu à la manière d\'Unreal Engine, écrit pour KwFX : variables de console et échelles de qualité, monde (acteurs, groupes de tick, minuteries, étiquettes), courbes et séquenceur, arbres de comportement avec tableau noir et EQS, machine à états d\'animation et espaces de mélange, IK à deux os et FABRIK, ressorts critiques et bras de ressort de caméra, particules à pile de modules (Niagara), entités avec LOD de simulation (Mass), profileur « stat unit », attributs et capacités de jeu (Gameplay Ability System), entrées par actions et contextes (Enhanced Input).',
+    resume: 'Cadre de jeu à la manière d\'Unreal Engine, écrit pour KwFX : variables de console et échelles de qualité, monde (acteurs, groupes de tick, minuteries, étiquettes), courbes et séquenceur, arbres de comportement avec tableau noir et EQS, machine à états d\'animation et espaces de mélange, IK à deux os et FABRIK, ressorts critiques et bras de ressort de caméra, particules à pile de modules (Niagara), entités avec LOD de simulation (Mass), profileur « stat unit », attributs et capacités de jeu (Gameplay Ability System), entrées par actions et contextes (Enhanced Input), arbres d\'états (State Tree), modèles de vue et pile d\'écrans (UMG), tests automatiques (Automation), graphe de matière compilé en GLSL (Material graph).',
     types: [
       { id: 'cvars', nom: 'Variables de console et échelles', regle: 'Tout réglage de qualité passe par KwFX_UNREAL.cvars (?q=0..4, ?cvar=nom=val) ; un mobile ne dépasse jamais « haut ».' },
       { id: 'monde', nom: 'Monde, tick et minuteries', regle: 'Les acteurs avancent par groupes de tick ; le temps de jeu se dilate ou se met en pause sans toucher au temps réel ; les minuteries ne se perdent pas.' },
@@ -1069,6 +1323,10 @@
       { id: 'niagara', nom: 'Particules par modules', regle: 'Un émetteur = initialisations + mises à jour empilées, tampon en tableaux typés, aucune allocation par image.' },
       { id: 'attributs', nom: 'Attributs, effets et capacités', regle: 'Chaque jauge (vie, endurance, calme) a une base et des effets (instantané, durée, périodique) agrégés dans un ordre fixe : (base + ajouts) x multiplicateurs, puis écrase. Une capacité affiche son coût et sa recharge ; rien n\'est caché au joueur.' },
       { id: 'entrees', nom: 'Entrées par actions et contextes', regle: 'Le jeu lit des actions (sauter, déplacer), pas des touches. Des contextes avec priorité relient des sources brutes (toucher, glisser, manette) à des actions, avec déclencheurs (appui, tape, tenue, double, glisser) et modificateurs (zone morte, échelle, inversion). Préférer le glisser au simple toucher.' },
+      { id: 'etats', nom: 'Arbres d\'états', regle: 'Pour une conduite longue (météo, tour de jeu, phase d\'un cyclone), des états hiérarchiques avec entrer, tick, sortir et transitions (événement, condition, délai, succès) : la transition de la feuille gagne sur celle du parent ; une boucle de transitions est coupée et signalée.' },
+      { id: 'vues', nom: 'Vues liées et pile d\'écrans', regle: 'L\'interface lit un modèle de vue (valeurs et valeurs calculées) par des liaisons, jamais l\'état du jeu directement ; un écran modal bloque les entrées de ceux du dessous.' },
+      { id: 'auto', nom: 'Tests automatiques et simulation', regle: 'Chaque règle de jeu a une suite de tests avec filtre par étiquettes ; la simulation à pas fixe donne le même résultat à chaque lancement.' },
+      { id: 'matiere-graphe', nom: 'Graphe de matière', regle: 'Une matière simple se décrit en nœuds (temps, uv, sin, mélanger...) ; le même graphe s\'évalue en JavaScript et se compile en GLSL ES 3.00 ; un cycle ou une entrée manquante est refusé avant de compiler.' },
       { id: 'masse', nom: 'Foules en tableaux', regle: 'Beaucoup d\'entités : fragments en tableaux typés et LOD de simulation (proche à chaque image, loin une image sur N).' }
     ],
     regles: [
@@ -1083,9 +1341,12 @@
       'Le LOD de simulation de masse() suppose les fragments x et y ; sans observateur, tout est au LOD 0.',
       'Les effets de durée se retirent seuls dans tick(dt) : sans tick, ils restent. Un effet instantané ne laisse aucune trace à retirer.',
       'Un mappage "consomme" sa source pour les contextes de priorité plus basse seulement quand il est actif.',
+      'Un arbre d\'états est évalué à chaque tick : garder les conditions peu coûteuses ; les noms d\'états sont uniques dans l\'arbre.',
+      'Le GLSL du graphe de matière est vérifié en texte par node et compilé par la carte dans le labo ; seuls les nombres réels existent (pas de vecteurs entre nœuds).',
+      'Une suite de tests ne remplace pas un essai sur iPhone ou iPad.',
       'Pas de réseau, pas de physique Chaos, pas de Blueprint : ce n\'est pas Unreal Engine.'
     ],
-    sources: ['Documentation d\'Unreal Engine : Scalability, Gameplay Tags, Behavior Trees, EQS, Niagara, Mass Entity, Sequencer, Spring Arm', 'Holden, « Spring-It-On », 2021', 'Aristidou et Lasenby, FABRIK, 2011']
+    sources: ['Documentation d\'Unreal Engine : Scalability, Gameplay Tags, Behavior Trees, EQS, Niagara, Mass Entity, Sequencer, Spring Arm, State Tree, UMG et View Models, Automation System, Material Editor', 'Holden, « Spring-It-On », 2021', 'Aristidou et Lasenby, FABRIK, 2011']
   };
 
   var API = {
@@ -1093,7 +1354,9 @@
     cvars: cvars, echelles: echelles, profil: profil, tags: conteneurTags, monde: monde,
     courbe: courbe, courbeCouleur: courbeCouleur, sequence: sequence,
     tableauNoir: tableauNoir, bt: bt, eqs: eqs, anim: anim, ik: ik, ressort: ressort, camera: camera,
-    niagara: niagara, masse: { creer: masse }, attributs: attributs, capacites: capacites, entrees: entrees, savoir: SAVOIR
+    niagara: niagara, masse: { creer: masse }, attributs: attributs, capacites: capacites, entrees: entrees,
+    etats: { arbre: etatsArbre }, vues: { modele: modeleVue, lier: lierVue, pile: pileEcrans },
+    auto: { suite: suiteTests, verifier: verifier, simuler: simuler }, matiere: { graphe: grapheMatiere, operations: Object.keys(OPS) }, savoir: SAVOIR
   };
   global.KwFX_UNREAL = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

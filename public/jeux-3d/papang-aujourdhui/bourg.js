@@ -8,7 +8,7 @@ export const BOURGS=[{id:'cilaos',nom:'Cilaos',cx:-5.47346,cz:1.02461,demi:1.2}]
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},doux=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const MURS=[0xf4efe2,0xf1e3b8,0xbfdccd,0xc4d9ec,0xf0cbb4,0xe9e9e4,0xd9e4b4,0xf6d98a];
 export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
-  const {U,air}=ville.outils,aniso=Math.min(8,ren.capabilities.getMaxAnisotropy()),charge=new T.TextureLoader();
+  const {U,air,sols:SOLP}=ville.outils,aniso=Math.min(8,ren.capabilities.getMaxAnisotropy()),charge=new T.TextureLoader();
   const L=BOURGS.map(b=>({...b,X0:b.cx-b.demi,Z0:b.cz-b.demi,pret:false,attente:null}));
   const dedans=(b,x,z,m=0)=>Math.abs(x-b.cx)<b.demi-m&&Math.abs(z-b.cz)<b.demi-m;
   const en=(x,z)=>L.find(b=>b.pret&&dedans(b,x,z,.01))||null;
@@ -17,6 +17,9 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;return t})();
   const tole=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');for(let x=0;x<64;x++){const v=Math.round(228+26*Math.sin(x/64*Math.PI*2*8));g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,0,1,64)}g.fillStyle='rgba(60,50,45,.22)';g.fillRect(0,61,64,3);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;return t})();
   const lam=(o,cle)=>air(new T.MeshLambertMaterial(o),cle);
+  // sols péi (KwFX Sols) : le même grain photographié qu'à Saint-Denis, la nature du sol devinée d'après la photo (niveau C)
+  const solBourg=t=>{const m=new T.MeshLambertMaterial({map:t});if(!SOLP)return air(m,'bg-sol');m.userData.u=SOLP.uniforms;
+    return air(m,'bg-sol-p',{},{tete:SOLP.glsl,couleur:'{float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(diffuseColor.rgb,vPw,distance(cameraPosition,vPw),ctS);}'})};
   const mMur=lam({map:fen,vertexColors:true,side:T.DoubleSide},'bg-mur'),mToit=lam({map:tole,vertexColors:true,side:T.DoubleSide},'bg-toit'),
     mRue=lam({color:0x55585c,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},'bg-rue');
   
@@ -40,7 +43,7 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
       const M=pt+1,P=new Float32Array(M*M*3),Uv=new Float32Array(M*M*2),I=[];for(let j=0;j<M;j++)for(let i=0;i<M;i++){const q=j*M+i,gi=a*pt+i,gj=c*pt+j;P.set([X0+gi*pas,H[gj*N+gi],Z0+gj*pas],q*3);Uv.set([i/pt,j/pt],q*2)}
       for(let j=0;j<pt;j++)for(let i=0;i<pt;i++){const q=j*M+i;I.push(q,q+M,q+1,q+1,q+M,q+M+1)}
       const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(Uv,2));g.setIndex(I);g.computeVertexNormals();
-      const m=new T.Mesh(g,lam({map:t},'bg-sol'));m.receiveShadow=true;groupe.add(m);ok()},undefined,non)})));
+      const m=new T.Mesh(g,solBourg(t));m.receiveShadow=true;groupe.add(m);ok()},undefined,non)})));
     // bâtiments, et la carte des toits pour les collisions (mailles de 2 m)
     const NT=Math.round(C*500),toits=new Float32Array(NT*NT),cel=C/NT,paq=new Map(),cx=J.centre[0],cz=J.centre[1],coul=new T.Color();
     const lot=(x,z)=>{const k=((x-X0)/C*6|0)+((z-Z0)/C*6|0)*6;let o=paq.get(k);if(!o)paq.set(k,o={m:{P:[],C:[],U:[]},t:{P:[],C:[],U:[]}});return o};

@@ -109,17 +109,26 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   progres(.42,'Photo de la ville');
   const ensemble=await new Promise(r=>{const t=charge.load(base+'ensemble.webp',()=>r(t));t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false});
   const bru=(()=>{const n=256,d=new Uint8Array(n*n*4),oct=g=>{const q=Float32Array.from({length:g*g},Math.random);return(x,y)=>{const a=x/n*g,b=y/n*g,i=a|0,j=b|0,u=a-i,v=b-j,s=t=>t*t*(3-2*t),U=s(u),V=s(v),p=(k,l)=>q[(l%g)*g+k%g];return(p(i,j)*(1-U)+p(i+1,j)*U)*(1-V)+(p(i,j+1)*(1-U)+p(i+1,j+1)*U)*V}},o=[8,16,32,64,128].map(oct);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4,a=o.map(f=>f(x,y));d[k]=clamp(((a[1]*.3+a[2]*.3+a[3]*.25+a[4]*.15)-.5)*2.1+.5,0,1)*255;d[k+1]=clamp(((a[0]*.5+a[1]*.3+a[2]*.2)-.5)*2+.5,0,1)*255;d[k+2]=clamp((a[3]*.4+a[4]*.6-.5)*1.9+.5,0,1)*255;d[k+3]=255}const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
-  const SOLF={tete:'varying float vA;uniform sampler2D uBr;uniform float uFin,kSansMer;\n',couleur:`
+  // sols péi (labo « Voirie péi », KwFX Sols) : près de l'œil, le grain de neuf sols photographiés (CC0) remplace celui de la photo aérienne ;
+  // la nature du sol est devinée d'après la couleur de la photo (niveau C). ?sols=0 rend l'ancien sol.
+  const SOLP=window.KwFX_SOLS?await KwFX_SOLS.charger({THREE:T,base:'sols/',unite:1000,anisotropie:aniso,pres:120,loin:650}):null;
+  if(SOLP)sc.onBeforeRender=((av)=>function(r,s,c){SOLP.maj(c);if(av)av.apply(this,arguments)})(sc.onBeforeRender&&sc.onBeforeRender!==T.Object3D.prototype.onBeforeRender?sc.onBeforeRender:null);
+  const SOLF={tete:'varying float vA;uniform sampler2D uBr;uniform float uFin,kSansMer;\n'+(SOLP?'#define KW_SOLS\n'+SOLP.glsl:''),couleur:`
     float dS=distance(cameraPosition,vPw);vec3 kk=diffuseColor.rgb;
+#if defined(KW_SOLS)&&defined(USE_MAP)
+    {float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(kk,vPw,dS,ctS)*.66;}
+#else
     float ng=texture2D(uBr,vPw.xz*2900.).b,nh=texture2D(uBr,vPw.zx*900.).r;float n1=texture2D(uBr,vPw.xz*230.).b,n2=texture2D(uBr,vPw.zx*61.).r,n3=texture2D(uBr,vPw.xz*17.).g,lu=dot(kk,vec3(.3,.55,.15));
     float vert=smoothstep(-.012,.018,kk.g-max(kk.r,kk.b)+.004)*(1.-smoothstep(.30,.42,lu));
     vec3 herbe=mix(vec3(.050,.075,.022),vec3(.17,.18,.075),smoothstep(.25,.75,n1*.5+n2*.5))*(.65+.7*n3)*(.75+1.3*lu/.3);
     vec3 dur=mix(vec3(clamp(lu,.09,.42)),clamp(kk,vec3(.05),vec3(.5)),.18)*vec3(1.04,1.,.93)*(.52+.55*n1+.42*n2);
     float fi_=1.-smoothstep(.006,.035,dS);herbe*=mix(1.,.55+.95*mix(ng,nh,.45),fi_);dur*=mix(1.,.80+.40*mix(ng,nh,.5),fi_);vec3 pres=mix(dur,herbe,vert);float p1=1.-smoothstep(.045,.20,dS),p2=1.-smoothstep(.15,.7,dS);kk*=mix(1.,.72+.56*(n2*.6+n1*.4),p2);
-    diffuseColor.rgb=mix(kk,pres,p1*.86)*.66;diffuseColor.a*=vA;
+    diffuseColor.rgb=mix(kk,pres,p1*.86)*.66;
+#endif
+    diffuseColor.a*=vA;
     // près de l'œil, la mer est celle du labo « Mer et houle » : la mer de la photo aérienne s'efface
     if(distance(vPw.xz,cameraPosition.xz)<kSansMer&&vPw.y<.0012&&(vA<.98||max(diffuseColor.b,diffuseColor.g)>diffuseColor.r*1.08||vPw.y<.0005))discard;`};
-  const mSol=(map,tr,cle)=>{const m=new T.MeshLambertMaterial({map,transparent:tr});m.userData.u={uBr:{value:bru},uFin:{value:1}};return air(m,cle||'sol'+(tr?'t':''),{tete:'attribute float aA;varying float vA;\n',corps:'vA=aA;'},SOLF)};
+  const mSol=(map,tr,cle)=>{const m=new T.MeshLambertMaterial({map,transparent:tr});m.userData.u=Object.assign({uBr:{value:bru},uFin:{value:1}},SOLP?SOLP.uniforms:{});return air(m,cle||'sol'+(tr?'t':''),{tete:'attribute float aA;varying float vA;\n',corps:'vA=aA;'},SOLF)};
   const IDX={};
   function geoSol(i,j,pas){const n=128/pas,W=n+1,N=W*W+4*W,P=new Float32Array(N*3),Q=new Float32Array(N*3),A=new Float32Array(N),UV=new Float32Array(N*2);let ymin=9,ymax=-9;
     const o=(k,a,b,bas)=>{const gi=i*128+a*pas,gj=j*128+b*pas,g=gj*VX+gi,h=FH[g];P[k*3]=a*pas*PX;P[k*3+1]=h-(bas?.02:0);P[k*3+2]=b*pas*PZ;const l=FH[g-(gi>0?1:0)],r=FH[g+(gi<VX-1?1:0)],u=FH[g-(gj>0?VX:0)],d=FH[g+(gj<VZ-1?VX:0)];let nx=(l-r)/(2*PX),nz=(u-d)/(2*PZ);const L=Math.hypot(nx,1,nz);Q[k*3]=nx/L;Q[k*3+1]=1/L;Q[k*3+2]=nz/L;A[k]=MER[g]/255;UV[k*2]=a/n;UV[k*2+1]=b/n;ymin=Math.min(ymin,h);ymax=Math.max(ymax,h)};
@@ -489,7 +498,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
   return{interne:{KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,solNu,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
-    FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
+    FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
     etat:()=>({bat:DAL.filter(d=>d.bat).length,rues:DAL.filter(d=>d.rue).length,photo:DAL.filter(d=>d.tex&&d.tex.pret).length,flore:FL.etat(),somm:DAL.reduce((a,d)=>a+(d.bat?d.bat.geometry.userData.n:0),0),autos:AUT.filter(a=>a.r).length})};

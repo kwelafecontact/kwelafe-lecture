@@ -6,7 +6,7 @@ const hasard=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;retur
 const doux=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
 // Options pour un autre jeu (Papang) : exclu(x,z) là où le jeu a déjà mieux, trous (rectangles [x0,z0,x1,z1], 6 au plus) où le sol s'efface,
 // routes (et leurs largeurs) à laisser libres, herbe: true pour semer aussi l'herbe.
-export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',exclu=()=>false,trous=[],routes=null,largeurs=[],herbe=false}){
+export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',exclu=()=>false,trous=[],routes=null,largeurs=[],herbe=false,photos=null}){
   const rangs=(await(await fetch(base+'index.json')).json()).carres,liste=new Set(Object.keys(rangs)),SX=WK/NI,SZ=HK/NJ;
   const carres=new Map(),G=new T.Group();G.visible=false;sc.add(G);
   // les carrés sont rangés par blocs de quatre ; on garde les derniers lus
@@ -42,7 +42,9 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
     const i=Math.floor(x/.05),j=Math.floor(z/.05);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const[ax,az,bx,bz,l]of VOIES.get((i+a)+','+(j+b))||[]){const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<l)return true}return false}
   // ---------- le sol : la photo aérienne, puis le grain des matières de l'île selon ce qu'il y a là
   const NOMS=['herbe','terre-rouge','gratons','litiere','beton'],tex=[],moy=[];
-  for(const n of NOMS){const cv=matieres.versCanvas(matieres.generer(n,{taille:256}));const g=cv.getContext('2d');const d=g.getImageData(0,0,256,256).data;let r=0,v=0,b=0;for(let k=0;k<d.length;k+=4){r+=d[k];v+=d[k+1];b+=d[k+2]}moy.push((r*.3+v*.59+b*.11)/65536/255);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;tex.push(t)}
+  // photos : (nom) -> canevas de 256 points d'un sol photographié (KwFX Sols, labo « Voirie péi ») ; sans lui, les matières dessinées de KwFX Textures
+  const PHOTO={herbe:'gazon','terre-rouge':'terre-rouge',gratons:'gratons',litiere:'litiere',beton:'beton'};
+  for(const n of NOMS){const cv=(photos&&photos(PHOTO[n]))||matieres.versCanvas(matieres.generer(n,{taille:256}));const g=cv.getContext('2d');const d=g.getImageData(0,0,256,256).data;let r=0,v=0,b=0;for(let k=0;k<d.length;k+=4){r+=d[k];v+=d[k+1];b+=d[k+2]}moy.push((r*.3+v*.59+b*.11)/65536/255);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;tex.push(t)}
   const lum={value:1},ici={value:new T.Vector2()},rects={value:Array.from({length:6},(_,i)=>new T.Vector4(...(trous[i]||[1e9,1e9,1e9,1e9])))};
   //           herbe, terre, roche, litière (le reste : béton)
   const POIDS={0:[0,1,0,0],1:[1,0,0,0],2:[.6,0,0,.4],3:[.25,0,0,.75],4:[0,.55,0,.45],5:[.3,.7,0,0],6:[0,0,0,0],7:[0,0,0,0],8:[0,1,0,0],9:[0,0,1,0],10:[0,.4,0,.6]};

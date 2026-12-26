@@ -1,0 +1,106 @@
+{
+ "taille": 512,
+ "version": "1.0",
+ "sols": [
+  {
+   "id": "gazon",
+   "nom": "Gazon et herbe rase",
+   "metres": 1.6,
+   "source": "ambientCG Grass004 (CC0)",
+   "moyenne": [
+    0.343,
+    0.417,
+    0.163
+   ]
+  },
+  {
+   "id": "friche",
+   "nom": "Herbe clairsemée sur terre",
+   "metres": 2.4,
+   "source": "ambientCG Ground003 (CC0)",
+   "moyenne": [
+    0.512,
+    0.479,
+    0.257
+   ]
+  },
+  {
+   "id": "terre-rouge",
+   "nom": "Terre rouge et feuilles",
+   "metres": 2.0,
+   "source": "ambientCG Ground053 (CC0)",
+   "moyenne": [
+    0.483,
+    0.316,
+    0.218
+   ]
+  },
+  {
+   "id": "litiere",
+   "nom": "Litière sous les arbres",
+   "metres": 2.0,
+   "source": "ambientCG Ground085 (CC0)",
+   "moyenne": [
+    0.408,
+    0.33,
+    0.232
+   ]
+  },
+  {
+   "id": "gratons",
+   "nom": "Gratons et gravier de basalte",
+   "metres": 1.2,
+   "source": "ambientCG Gravel024 (CC0)",
+   "moyenne": [
+    0.278,
+    0.274,
+    0.266
+   ]
+  },
+  {
+   "id": "enrobe",
+   "nom": "Enrobé (parkings, cours)",
+   "metres": 2.0,
+   "source": "ambientCG Asphalt031 (CC0)",
+   "moyenne": [
+    0.234,
+    0.234,
+    0.234
+   ]
+  },
+  {
+   "id": "beton",
+   "nom": "Béton et dalles",
+   "metres": 2.4,
+   "source": "ambientCG Concrete034 (CC0)",
+   "moyenne": [
+    0.576,
+    0.569,
+    0.547
+   ]
+  },
+  {
+   "id": "sable",
+   "nom": "Sable de plage",
+   "metres": 2.0,
+   "source": "ambientCG Ground054 (CC0)",
+   "moyenne": [
+    0.609,
+    0.526,
+    0.394
+   ]
+  },
+  {
+   "id": "galets",
+   "nom": "Galets de rivière",
+   "metres": 1.6,
+   "source": "ambientCG Gravel035 (CC0)",
+   "moyenne": [
+    0.456,
+    0.459,
+    0.434
+   ]
+  }
+ ],
+ "methode": "photos CC0 d'ambientCG, teinte retouchée, grandes taches aplaties ; la nature du sol est déduite de la couleur de la photo aérienne (niveau C)"
+}
