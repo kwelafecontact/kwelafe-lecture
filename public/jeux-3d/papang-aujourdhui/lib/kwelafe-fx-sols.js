@@ -13,13 +13,13 @@
  *                l'œil en unités de la scène, ct contraste local de la photo, 0 si inconnu : il sépare les galets d'une rivière d'un béton)
  *   S.maj(camera) : à appeler à chaque image (recale l'origine du grain, sans saut visible)
  *   S.force(0..1), S.carreau(id, taille) -> canevas d'un sol, S.liberer()
- *   1.1 : S.carte({ donnees: RVBA, l, h, x0, z0, x1, z1 }) : une carte relevée (végétation dans l'infrarouge, lits de ravine) corrige la couleur
+ *   1.2 : S.carte({ donnees: RVBA, l, h, x0, z0, x1, z1 }) : une carte relevée (végétation dans l'infrarouge, lits de ravine) corrige la couleur
  *   KwFX_SOLS.classer(r, g, b, { relief, alt, plage, carte: { veg, lit } }) -> 9 poids (couleur sRGB 0..1), même calcul que le shader, pour les tests et les outils
  *   ?sols=0 : charger() rend null, le jeu garde son ancien sol.
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1';
+  var VERSION = '1.2';
   var NOMS = ['gazon', 'friche', 'terre-rouge', 'litiere', 'gratons', 'enrobe', 'beton', 'sable', 'galets'];
   /* période commune de tous les carreaux (et de leur échelle × 4) : décaler l'origine d'un multiple ne change rien à l'image */
   var PERIODE = 96;
@@ -57,7 +57,7 @@
     return w;
   }
 
-  /* 1.1 : une carte relevée corrige la couleur. veg = végétation mesurée dans l'infrarouge (BD ORTHO IRC), lit = lit de ravine (BD Topage).
+  /* 1.2 : une carte relevée corrige la couleur. veg = végétation mesurée dans l'infrarouge (BD ORTHO IRC), lit = lit de ravine (BD Topage).
      Écrit deux fois à l'identique (ici et kwSolCarte dans le shader). */
   function selonCarte(w, v, L) {
     var m = 1 - 0.85 * v, k = 1 - 0.75 * L, i;
@@ -133,7 +133,7 @@
         force: function (f) { U.uSolForce.value = Math.max(0, Math.min(1, f)); },
         /* un carreau seul, en canevas (taille en points, 256 par défaut), pour un outil qui a ses propres textures */
         carreau: function (id, taille) { var k = info.sols.findIndex(function (s) { return s.id === id; }); if (k < 0) return null; var n2 = taille || 256, c = document.createElement('canvas'); c.width = c.height = n2; c.getContext('2d').drawImage(img, 0, k * t, t, t, 0, 0, n2, n2); return c; },
-        /* 1.1 : carte relevée { donnees: RVBA, l, h, x0, z0, x1, z1 } (rangée 0 = z0) ; R végétation, V = 255 si connu, B lit de ravine */
+        /* 1.2 : carte relevée { donnees: RVBA, l, h, x0, z0, x1, z1 } (rangée 0 = z0) ; R végétation, V = 255 si connu, B lit de ravine */
         carte: function (c) {
           if (!c) { U.uSolCarteOn.value = 0; return; }
           var D = new T.DataTexture(c.donnees instanceof Uint8Array ? c.donnees : new Uint8Array(c.donnees.buffer, c.donnees.byteOffset, c.donnees.byteLength), c.l, c.h);
@@ -152,7 +152,7 @@
     quand: ['un sol habillé par une photo aérienne (BD ORTHO) vu à pied, en voiture ou en vol bas', 'abords d\'une route relevée', 'campagne autour d\'une ville'],
     regles: [
       'Sans carte, la nature du sol est déduite de la couleur de la photo aérienne (niveau C) : le dire à l\'écran, ne jamais la présenter comme un relevé.',
-      'Avec S.carte (1.1), la végétation vient de l\'infrarouge de la BD ORTHO IRC et les lits de ravine de la BD Topage (niveau B) : ce qui pousse n\'est plus pris pour du béton, le lit est en galets ; l\'espèce d\'herbe et la taille des galets restent devinées.',
+      'Avec S.carte (1.2), la végétation vient de l\'infrarouge de la BD ORTHO IRC et les lits de ravine de la BD Topage (niveau B) : ce qui pousse n\'est plus pris pour du béton, le lit est en galets ; l\'espèce d\'herbe et la taille des galets restent devinées.',
       'Les carreaux sont des photos CC0 (ambientCG) retouchées, grandes taches aplaties pour que la répétition ne fasse pas de damier ; tous ont une taille qui divise 96 m, pour recaler l\'origine sans saut (S.maj(camera) à chaque image).',
       'Deux sols au plus par point (les deux plus probables) et deux échelles par sol : quatre lectures de texture, pas plus, pour tenir sur tablette.',
       'Une scène en kilomètres passe unite: 1000 ; les distances pres et loin restent en mètres.',

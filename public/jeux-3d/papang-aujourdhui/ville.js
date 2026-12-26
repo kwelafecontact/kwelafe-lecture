@@ -243,6 +243,9 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   const dedans=(q,x,z)=>{let r=false;for(let i=0,n=q.length/2,j=n-1;i<n;j=i++){const zi=q[i*2+1],zj=q[j*2+1];if((zi>z)!==(zj>z)&&x<(q[j*2]-q[i*2])*(z-zi)/(zj-zi)+q[i*2])r=!r}return r};
   function toitVu(x,z){ // vrai si un bâtiment dessiné couvre le point (26 déc. 2026 : rues de la BD TOPO qui passaient sous un immeuble)
     const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(!B.cache&&B.a[0].length&&dedans(B.a[0],px,pz))return true}}return false}
+  function basePres(x,z,m){ // altitude (km) du pied du plus bas des bâtiments à moins de m mètres (boîte englobante), ou 9
+    const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let y=9;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90)continue;
+      for(let u=Math.floor((px-m)/30);u<=Math.floor((px+m)/30);u++)for(let v=Math.floor((pz-m)/30);v<=Math.floor((pz+m)/30);v++){const q=GR[jj*DX+ii].get(u*1000+v);if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(px>=B.bb[0]-m&&px<=B.bb[2]+m&&pz>=B.bb[1]-m&&pz<=B.bb[3]+m)y=Math.min(y,B.y/1000)}}}return y}
   function toitEn(x,z){ // altitude (km) du toit au-dessus du point, ou -1
     const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return m}
   // ---------- construction d'une dalle de bâtiments
@@ -267,7 +270,9 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
       let tc=b.c.slice();const lum=(tc[0]+tc[1]+tc[2])/3;if(lum<70)tc=tc.map(c=>c+28);
       const ca=Math.cos(b.an),sa=Math.sin(b.an);let l0=1e9,l1=-1e9,t0=1e9,t1=-1e9;for(let i=0;i<m;i++){const l=e[i*2]*ca+e[i*2+1]*sa,t=-e[i*2]*sa+e[i*2+1]*ca;l0=Math.min(l0,l);l1=Math.max(l1,l);t0=Math.min(t0,t);t1=Math.max(t1,t)}
       const LL=l1-l0,TT=t1-t0,rect=aire/(LL*TT)>.86,pente=b.rk>0&&b.re>.3,tm=(t0+t1)/2,pt=(l,t,y)=>[l*ca-t*sa,y,l*sa+t*ca];
-      const bas=y0-1.2,par=!pente&&H>5.5?.55:0; // muret de toiture
+      let bas=y0-1.2;const par=!pente&&H>5.5?.55:0; // muret de toiture
+      if(RH.abaisses)for(let i=0;i<m;i++){const j=(i+1)%m;for(const f of[0,.5]){const g=solNu(wx+(e[i*2]+(e[j*2]-e[i*2])*f)/1000,wz+(e[i*2+1]+(e[j*2+1]-e[i*2+1])*f)/1000)*1000-.3;if(g<bas)bas=g}} // rues des Hauts : le soubassement descend jusqu'au déblai
+
       const ty=(x,z)=>{const t=Math.abs(-x*sa+z*ca-tm)/(TT/2);return y0+H+b.re*Math.max(0,1-t)};
       const murs=(q,sg,pig)=>{const c=q.length/2;let u=0;for(let i=0;i<c;i++){const j=(i+1)%c,ax=q[i*2],az=q[i*2+1],bx=q[j*2],bz=q[j*2+1],D=Math.hypot(bx-ax,bz-az);if(D<.05)continue;const nx=(bz-az)/D*sg,nz=-(bx-ax)/D*sg;
           const nb=Math.max(1,Math.round(D/3)),bw=D/nb*nb; // travées calées sur la longueur du mur
@@ -374,7 +379,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
      jusqu'à une maille et demie de leurs bords, le relief est lissé (environ 9 m), sans dépasser 1,50 m d'écart avec la mesure. On ne touche à rien à moins de
      4 m d'un bâtiment (à moitié jusqu'à 7 m), ni près d'un pont, d'une route relevée, d'un monument, du front de mer, du Jardin de l'État, des gares et des terrains de sport. */
   const PLAT={n:0,max:0};
-  if(RUES26&&!/[?&]plateforme=0/.test(location.search)){const N0=FH.slice(),prot=[],pg=new Map(),pc=(x,z)=>Math.floor(x/.02)*65536+Math.floor(z/.02);
+  // ce que le relief ne doit pas perdre sous les rues : monuments, ponts, routes relevées, voie du train, front de mer, Jardin de l'État, gares et terrains
+  const PRT=RUES26?await (async()=>{const prot=[],pg=new Map(),pc=(x,z)=>Math.floor(x/.02)*65536+Math.floor(z/.02);
     const proteger=(x,z,r)=>{prot.push([x,z,r]);for(let a=Math.floor((x-r)/.02);a<=Math.floor((x+r)/.02);a++)for(let b=Math.floor((z-r)/.02);b<=Math.floor((z+r)/.02);b++){const c=a*65536+b;(pg.get(c)||pg.set(c,[]).get(c)).push(prot.length-1)}};
     for(const m of MONU)proteger(m.x,m.z,Math.max(m.l,m.p)*.00075+.012);
     for(const [mx,mz,,,R] of PERRON)proteger(mx,mz,R+.01);proteger(TERR.mx,TERR.mz,.06);
@@ -384,6 +390,9 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     for(const R of RAMPES)for(let i=0;i<R.P.length;i+=16)proteger(R.P[i],R.P[i+1],.02);
     try{const vo=await (await fetch(base+'voie.json')).json();for(let i=0;i<vo.p.length;i+=3)proteger(vo.X0+vo.p[i][0]/1000,vo.Z0+vo.p[i][1]/1000,.04)}catch(e){}
     const protege=(x,z)=>{for(const k of pg.get(pc(x,z))||[]){const [px,pz,r]=prot[k];if(Math.hypot(x-px,z-pz)<r)return true}return cache(x,z)||solFM(x,z)>0||solJE(x,z)>0||!!routes&&routes.surVille(x,z)!=null};
+    const MP=new Uint8Array(VX*VZ),MZ=new Uint8Array(VX*VZ),nx_=k=>X0+(k%VX)*PX,nz_=k=>Z0+Math.floor(k/VX)*PZ,mp=k=>{if(!MP[k])MP[k]=protege(nx_(k),nz_(k))?2:1;return MP[k]===2},mz=k=>{if(!MZ[k])MZ[k]=dansZone(nx_(k),nz_(k))?2:1;return MZ[k]===2}; // un point du relief : protégé, dans une zone (mémorisé : servi au lissage et aux rues des Hauts)
+    return{protege,dansZone,mp,mz,noeud:k=>mp(k)||mz(k)}})():null;
+  if(RUES26&&!/[?&]plateforme=0/.test(location.search)){const N0=FH.slice(),{mp,mz}=PRT;
     const poids=new Map(); // point du relief -> poids du lissage (1 sur la chaussée, 0 à 1,5 maille au-delà du bord)
     for(const L of RU)for(const r of L){if(r.pos!==0||r.t>=5||r.X.length<2)continue;const hw=r.w/2+((r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035?.0016:0),R=hw+PX*1.5;
       for(let i=1;i<r.X.length;i++){const ax=r.X[i-1],az=r.Z[i-1],dx=r.X[i]-ax,dz=r.Z[i]-az,l2=dx*dx+dz*dz||1e-12;
@@ -393,11 +402,78 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
     const NK=[1,4,6,4,1],lisse1=new Map(),lis=(src,k)=>{let a=0;for(let b=-2;b<=2;b++){let c=0;for(let u=-2;u<=2;u++)c+=NK[u+2]*src(k+b*VX+u);a+=NK[b+2]*c}return a/256};
     const etendu=new Set();for(const k of poids.keys())for(let b=-2;b<=2;b++)for(let u=-2;u<=2;u++)etendu.add(k+b*VX+u);
     for(const k of etendu){const x=k%VX,y=Math.floor(k/VX);if(x<2||y<2||x>VX-3||y>VZ-3){lisse1.set(k,N0[k]);continue}lisse1.set(k,lis(q=>N0[q],k))}
-    for(const [k,w] of poids){if(MER[k]<200)continue;const x=X0+(k%VX)*PX,z=Z0+Math.floor(k/VX)*PZ;if(protege(x,z))continue;
+    for(const [k,w] of poids){if(MER[k]<200)continue;const x=X0+(k%VX)*PX,z=Z0+Math.floor(k/VX)*PZ;if(mp(k))continue;
       // terrains de sport et gares : leur creux garde la main, et le relief ne bouge pas à moins de deux mailles d'un point creusé
-      if(dansZone(x,z)){let cr=false;for(const [a,b] of[[0,0],[PX,0],[-PX,0],[0,PZ],[0,-PZ],[2*PX,0],[-2*PX,0],[0,2*PZ],[0,-2*PZ],[PX,PZ],[-PX,PZ],[PX,-PZ],[-PX,-PZ]])if([tele,sports].some(q=>q&&q.creux(x+a,z+b)!=null)){cr=true;break}if(cr)continue}
+      if(mz(k)){let cr=false;for(const [a,b] of[[0,0],[PX,0],[-PX,0],[0,PZ],[0,-PZ],[2*PX,0],[-2*PX,0],[0,2*PZ],[0,-2*PZ],[PX,PZ],[-PX,PZ],[PX,-PZ],[-PX,-PZ]])if([tele,sports].some(q=>q&&q.creux(x+a,z+b)!=null)){cr=true;break}if(cr)continue}
       let db=1e9;for(const [a,b] of[[0,0],[.003,0],[-.003,0],[0,.003],[0,-.003],[.006,0],[-.006,0],[0,.006],[0,-.006]])if(toitEn(x+a,z+b)>0)db=Math.min(db,Math.hypot(a,b));const wb=db===0?0:db<.004?.0:db<.007?.5:1;if(!wb)continue;
       const S=lis(q=>lisse1.has(q)?lisse1.get(q):N0[q],k),v=N0[k]+clamp(w*wb*(S-N0[k]),-.0015,.0015);if(Math.abs(v-N0[k])<1e-5)continue;FH[k]=v;PLAT.n++;PLAT.max=Math.max(PLAT.max,Math.abs(v-N0[k])*1000)}}
+  /* rues des Hauts relevées au laser (26 déc. 2026, KWélafé : « relever une à une les rues les plus penchées des Hauts de Saint-Denis »).
+     Le relief n'a qu'un point tous les 6,3 m : sur un versant à 40 %, une rue de 6 m posée dessus penchait de 2 m en travers, comme le versant.
+     Les 3 137 rues au-dessus de 150 m ont été relevées une à une sur le laser de l'IGN (LiDAR HD, 50 cm, outils/papang-aujourdhui/rues_hauts.py) :
+     tous les 2 m, la hauteur de la chaussée à l'axe et son dévers (plafonné à 8 %). La rue est posée sur ce plan ; les points du relief qui la portent vont au plan : ils descendent côté amont (déblai)
+     et remontent côté aval (remblai, 4 m au plus) ; où le relief ne peut pas suivre (maison, rue voisine plus basse), un talus (1 pour 1,5) rejoint le relief, ou un mur de basalte au-delà de 60 cm.
+     Sous une maison, le relief ne descend pas à plus de 1,10 m sous son pied ; à côté, son soubassement descend avec le déblai ; rien ne bouge près d'un pont, d'un monument ou d'une zone relevée ; une rue qui rejoint une rue non relevée y revient sur 15 m. ?hauts=0 : sans. */
+  const RH={rues:0,stations:0,abaisses:0,remblais:0,max:0,reste:0,hist:[0,0,0,0,0],P:[],TAL:.003,MUR:.0006};
+  const RHON=!/[?&]hauts=0/.test(location.search);RH.actif=RHON; // ?hauts=0 : les relevés sont lus (pour comparer) mais la ville reste comme avant
+  if(RUES26){let J=null,B=null;try{J=await (await fetch(base+'rues-hauts.json')).json();B=await octets(base+'rues-hauts.png')}catch(e){}const t0=performance.now();
+    if(J&&B){const pas=J.pas,TAL=RH.TAL,PT=1.5,{protege,dansZone}=PRT;
+      for(const e of J.rues){const r=RU[e.k]&&RU[e.k][e.i];if(!r||r.pos!==0||Math.abs(r.X[0]-e.x)>2e-5||Math.abs(r.Z[0]-e.z)>2e-5)continue;
+        let n=e.n;const S=r.S,Lr=S[S.length-1],X=new Float64Array(n),Z=new Float64Array(n),H=new Float64Array(n),D=new Float64Array(n),W=new Float64Array(n),NX=new Float64Array(n),NZ=new Float64Array(n);let h=e.h0,j=1;
+        for(let q=0;q<n;q++){const p=(e.p+q)*4;if(q)h+=B.p[p]*256+B.p[p+1]-32768;H[q]=h*1e-6;D[q]=(B.p[p+2]-128)/1000;const s=Math.min(q*pas,Lr);while(j<S.length-1&&S[j]<=s)j++;const l=S[j]-S[j-1]||1e-9,f=clamp((s-S[j-1])/l,0,1);X[q]=r.X[j-1]+(r.X[j]-r.X[j-1])*f;Z[q]=r.Z[j-1]+(r.Z[j]-r.Z[j-1])*f}
+        if(n>2&&Math.hypot(X[n-1]-X[n-2],Z[n-1]-Z[n-2])<.0005){const m=n-2;X[m]=X[n-1];Z[m]=Z[n-1];H[m]=H[n-1];D[m]=D[n-1];n--} // dernier point à quelques millimètres de l'avant-dernier : un seul (sinon la pente entre les deux s'emballe)
+        for(let q=0;q<n;q++){const a=Math.max(0,q-1),b=Math.min(n-1,q+1),tx=X[b]-X[a],tz=Z[b]-Z[a],l=Math.hypot(tx,tz)||1;NX[q]=-tz/l;NZ[q]=tx/l}
+        const tro=(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035;RH.P.push({r,k:e.k,n,X,Z,H,D,W,NX,NZ,R:r.w/2+(tro?.0016:0)+.0002});RH.stations+=n}
+      RH.rues=RH.P.length;
+      // une rue relevée qui rejoint une rue au sol non relevée ou un pont y revient sur 15 m ; une impasse ou un chemin ne la font pas revenir
+      const RV=new Set(RH.P.map(P=>P.r)),bc=(x,z)=>Math.floor(x/.003)*65536+Math.floor(z/.003),NR=new Map();
+      for(const L of RU)for(const r of L){if(RV.has(r)||r.X.length<2||(r.pos?r.t>=8:r.t>=5))continue;for(const e of[0,r.X.length-1]){const c=bc(r.X[e],r.Z[e]);(NR.get(c)||NR.set(c,[]).get(c)).push(r.X[e],r.Z[e])}}
+      const autre=(x,z)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=NR.get(bc(x+a*.003,z+b*.003));if(L)for(let i=0;i<L.length;i+=2)if(Math.hypot(L[i]-x,L[i+1]-z)<.003)return true}return false};
+      const ZE=new Map(),dehors=(x,z)=>x<X0+2*PX||z<Z0+2*PZ||x>X1-2*PX||z>Z1-2*PZ; // hors de la carte fine de la ville : la rue garde le relief de l'île
+      const poids=()=>{for(const P of RH.P){const n=P.n,zero=ZE.get(P)||new Uint8Array(n);ZE.set(P,zero);for(let q=0;q<n;q++){const x=P.X[q],z=P.Z[q];if(protege(x,z)||dehors(x,z))zero[q]=1;else if(dansZone(x,z))for(const f of[0,-P.R,P.R,-P.R-TAL,P.R+TAL])if([tele,sports].some(o=>o&&o.creux(x+P.NX[q]*f,z+P.NZ[q]*f)!=null)){zero[q]=1;break}} /* terrain de sport, gare : la rue y garde le sol de la ville */if(autre(P.X[0],P.Z[0]))zero[0]=1;if(autre(P.X[n-1],P.Z[n-1]))zero[n-1]=1;
+        let d=1e9;for(let q=0;q<n;q++){d=zero[q]?0:d+pas;P.W[q]=d}d=1e9;for(let q=n-1;q>=0;q--){d=zero[q]?0:d+pas;P.W[q]=ss(0,.015,Math.min(P.W[q],d))}}};poids();
+      // carrefours (trois rues ou plus) : la rue qui continue tout droit, la plus large, garde son plan ; les autres prennent sa surface à leur bouche et la rejoignent en 10 m
+      {const FI=new Map();for(const P of RH.P)for(const e of[0,P.n-1]){const c=bc(P.X[e],P.Z[e]);(FI.get(c)||FI.set(c,[]).get(c)).push([P,e])}
+        const prolonge=(P,x,z)=>{let best=null;for(let q=1;q<P.n;q++){const ax=P.X[q-1],az=P.Z[q-1],dx=P.X[q]-ax,dz=P.Z[q]-az,l=Math.hypot(dx,dz)||1e-9;if(Math.hypot(ax-x,az-z)>.03)continue;const t=clamp(((x-ax)*dx+(z-az)*dz)/(l*l),0,1),px=ax+dx*t,pz=az+dz*t,e=Math.hypot(px-x,pz-z);if(!best||e<best[0]){const al=((x-px)*dx+(z-pz)*dz)/l,d=(x-px)*(-dz/l)+(z-pz)*(dx/l),H=P.H[q-1]+(P.H[q]-P.H[q-1])*t,D=P.D[q-1]+(P.D[q]-P.D[q-1])*t;best=[e,H+(P.H[q]-P.H[q-1])/l*al+D*d]}}return best};
+        const vu=new Set();RH.carrefours=0;
+        for(const L of FI.values())for(const [P,e] of L){if(vu.has(P.n*1e7+e+P.X[e]))continue;const x=P.X[e],z=P.Z[e],grp=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const [Q,f] of FI.get(bc(x+a*.003,z+b*.003))||[])if(Math.hypot(Q.X[f]-x,Q.Z[f]-z)<.003){grp.push([Q,f]);vu.add(Q.n*1e7+f+Q.X[f])}
+          if(grp.length===2){const [[A,ea],[B2,eb]]=grp;if(A===B2)continue;const sg=A.NX[ea]*B2.NX[eb]+A.NZ[ea]*B2.NZ[eb]<0?-1:1,h0=(A.H[ea]+B2.H[eb])/2,d0=(A.D[ea]+sg*B2.D[eb])/2; // une rue qui en continue une autre : les deux bouts se rejoignent sur 6 m
+            for(const [C,f,dd] of[[A,ea,d0],[B2,eb,sg*d0]]){const dh=h0-C.H[f],dv=dd-C.D[f];for(let k=0;k<C.n&&k*pas<.006;k++){const q=f?C.n-1-k:k,fr=1-ss(0,.006,k*pas);C.H[q]+=dh*fr;C.D[q]+=dv*fr}}continue}
+          if(grp.length<3)continue;RH.carrefours++;const dir=([Q,f])=>{const g=f?Math.max(0,f-3):Math.min(Q.n-1,3),dx=Q.X[g]-Q.X[f],dz=Q.Z[g]-Q.Z[f],l=Math.hypot(dx,dz)||1;return[dx/l,dz/l]};
+          let m=null;for(let a=0;a<grp.length;a++)for(let b=a+1;b<grp.length;b++){const u=dir(grp[a]),v=dir(grp[b]),sc=grp[a][0].R+grp[b][0].R-(u[0]*v[0]+u[1]*v[1])*.003;if(!m||sc>m[0])m=[sc,grp[a][0],grp[b][0]]}
+          const M=[m[1],m[2]],Rm=Math.max(m[1].R,m[2].R),Lz=Rm+.01;
+          for(const [C,f] of grp){if(M.includes(C))continue;const hw=C.r.w/2;for(let k=0;k<C.n;k++){const q=f?C.n-1-k:k,sd=Math.min(k*pas,C.n*pas);if(sd>Lz)break;const fr=ss(Rm,Lz,sd),at=(x,z)=>{let b=null;for(const Q of M){const r=prolonge(Q,x,z);if(r&&(!b||r[0]<b[0]))b=r}return b?b[1]:null};
+            const x=C.X[q],z=C.Z[q],ha=at(x+C.NX[q]*hw,z+C.NZ[q]*hw),hb=at(x-C.NX[q]*hw,z-C.NZ[q]*hw),h0=at(x,z);if(ha===null||hb===null||h0===null)continue;
+            C.H[q]=h0+(C.H[q]-h0)*fr;C.D[q]=(ha-hb)/(2*hw)+(C.D[q]-(ha-hb)/(2*hw))*fr}}}}
+      const plan=(P,q,t,d)=>{const H=P.H[q-1]+(P.H[q]-P.H[q-1])*t,D=P.D[q-1]+(P.D[q]-P.D[q-1])*t;return H+D*d};
+      if(RHON){
+      // le relief épouse la chaussée. La chaussée est un plan (pente en long, dévers) : si les trois points d'un triangle du relief sont sous ce plan prolongé,
+      // tout le triangle l'est. Chaque point du relief dont un triangle porte la chaussée va donc au plan, à sa place : il descend côté amont (déblai), remonte côté aval
+      // (remblai, couvert par la photo du sol comme un talus naturel). Deux rues qui se partagent un point : il prend la plus basse des deux, aucune n'est recouverte.
+      {const N0=FH.slice(),fixe=new Uint8Array(VX*VZ),vu=new Uint8Array(VX*VZ),BAS=.008,HAUT=.004;
+        const tri=(x,z)=>{const a=clamp((x-X0)/PX,0,VX-1.001),b=clamp((z-Z0)/PZ,0,VZ-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*VX+i;return u+v<=1?[k,k+1,k+VX]:[k+VX+1,k+VX,k+1]};
+        // une rue au sol non relevée (bas de la ville, rue refusée au relevé) garde le relief sous elle : on ne lui fait ni marche ni bosse
+        const CE=new Set(),ce=(x,z)=>Math.floor(x/.05)*65536+Math.floor(z/.05);for(const P of RH.P)for(let q=0;q<P.n;q+=5)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)CE.add(ce(P.X[q]+a*.05,P.Z[q]+b*.05));
+        for(const L of RU)for(const r of L){if(RV.has(r)||r.pos||r.t>=5||r.X.length<2||!r.X.some((x,i)=>CE.has(ce(x,r.Z[i]))))continue;const E=echant(r,.003),hw=r.w/2+((r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035?.0016:0);for(let q=0;q<E.X.length;q++){const a0=Math.max(0,q-1),a1=Math.min(E.X.length-1,q+1),tx=E.X[a1]-E.X[a0],tz=E.Z[a1]-E.Z[a0],tl=Math.hypot(tx,tz)||1,o=[-tz/tl,tx/tl];for(const f of[-hw,0,hw])for(const k of tri(E.X[q]+o[0]*f,E.Z[q]+o[1]*f)){fixe[k]=1;vu[k]=1}}}
+        const epouser=()=>{FH.set(N0);RH.abaisses=RH.remblais=RH.reste=0;RH.max=0;RH.hist=[0,0,0,0,0];const CIB=new Map();
+        const libre=k=>{if(vu[k])return!fixe[k];vu[k]=1;fixe[k]=MER[k]<200||PRT.mp(k)||PRT.mz(k)&&pres2(X0+(k%VX)*PX,Z0+Math.floor(k/VX)*PZ)?1:0;return!fixe[k]}; /* une zone de gare ou de terrain ne tient que les points à moins de deux mailles d'un creux */
+        let nc=0;const pres2=(x,z)=>{for(const [a,b] of[[0,0],[PX,0],[-PX,0],[0,PZ],[0,-PZ],[2*PX,0],[-2*PX,0],[0,2*PZ],[0,-2*PZ],[PX,PZ],[-PX,PZ],[PX,-PZ],[-PX,-PZ]])if([tele,sports].some(q=>q&&q.creux(x+a,z+b)!=null))return true;return false}; // terrain de sport, gare : le relief n'y remonte pas
+        for(const P of RH.P){const R=P.R-.0002,nd=Math.max(2,Math.ceil(2*R/.0015));for(let q=1;q<P.n;q++){const ax=P.X[q-1],az=P.Z[q-1],dx=P.X[q]-ax,dz=P.Z[q]-az,l=Math.hypot(dx,dz)||1e-9,tx=dx/l,tz=dz/l,nx=-tz,nz=tx,gr=(P.H[q]-P.H[q-1])/l;
+          for(const t of[0,1]){if(t===0&&q>1)continue;const x0=ax+dx*t,z0=az+dz*t,w=P.W[q-1]+(P.W[q]-P.W[q-1])*t,H=P.H[q-1]+(P.H[q]-P.H[q-1])*t,D=P.D[q-1]+(P.D[q]-P.D[q-1])*t;if(w<.02)continue;
+            for(let a=0;a<=nd;a++){const d=-R+2*R*a/nd,x=x0+nx*d,z=z0+nz*d;nc++;for(const k of tri(x,z)){const kx=X0+(k%VX)*PX-x0,kz=Z0+Math.floor(k/VX)*PZ-z0,y=H+gr*(kx*tx+kz*tz)+D*(kx*nx+kz*nz)-.00002,c=N0[k]-w*(N0[k]-y);if(!CIB.has(k)||c<CIB.get(k))CIB.set(k,c)}}}}}
+        for(const [k,c] of CIB){if(!libre(k)){RH.reste++;continue}const x=X0+(k%VX)*PX,z=Z0+Math.floor(k/VX)*PZ,pres=[[0,0],[.003,0],[-.003,0],[0,.003],[0,-.003]].some(([a,b])=>toitEn(x+a,z+b)>0);
+          if(c>N0[k]+1e-6){if(pres||pres2(x,z))continue;FH[k]=Math.min(c,N0[k]+HAUT);RH.remblais++;continue} // côté aval : le relief remonte jusqu'au bord de la chaussée (4 m au plus, jamais contre une maison), on le voit comme un talus naturel
+          const v=Math.max(N0[k]-BAS,c,toitEn(x,z)>0?Math.min(N0[k],basePres(x,z,0)-.0011):-1);if(v>=N0[k]-1e-7){RH.reste++;continue}FH[k]=v;RH.abaisses++;RH.max=Math.max(RH.max,(N0[k]-v)*1000);const dm=(N0[k]-v)*1000;RH.hist[dm<.5?0:dm<1?1:dm<2?2:dm<4?3:4]++} // sous une maison, pas plus de 1,10 m sous son pied ; à côté, si le déblai passe sous un mur, le mur descend avec lui (geoBat)
+        RH.contraintes=nc};epouser();
+        let tenus=0;for(const P of RH.P){const R=P.R-.0002;for(let q=0;q<P.n;q++){if(P.W[q]<.02)continue;for(const f of[0,-R,R])if(solNu(P.X[q]+P.NX[q]*f,P.Z[q]+P.NZ[q]*f)-(P.H[q]+P.D[q]*f)>.0003){tenus++;break}}}
+        RH.tenus=tenus}
+      // la chaussée relevée et son talus de remblai : tout ce qui se pose sur le sol les suit
+      const G=new Map(),gc=(x,z)=>Math.floor(x/.01)*65536+Math.floor(z/.01);
+      for(const P of RH.P)for(let q=1;q<P.n;q++){const m=P.R+TAL,x0=Math.min(P.X[q-1],P.X[q])-m,x1=Math.max(P.X[q-1],P.X[q])+m,z0=Math.min(P.Z[q-1],P.Z[q])-m,z1=Math.max(P.Z[q-1],P.Z[q])+m;for(let a=Math.floor(x0/.01);a<=Math.floor(x1/.01);a++)for(let b=Math.floor(z0/.01);b<=Math.floor(z1/.01);b++){const c=a*65536+b;(G.get(c)||G.set(c,[]).get(c)).push(P,q)}}
+      RH.surface=(x,z)=>{const L=G.get(gc(x,z));if(!L)return -1;let h=-1;for(let i=0;i<L.length;i+=2){const P=L[i],q=L[i+1],ax=P.X[q-1],az=P.Z[q-1],dx=P.X[q]-ax,dz=P.Z[q]-az,l2=dx*dx+dz*dz||1e-12,l=Math.sqrt(l2),t0=((x-ax)*dx+(z-az)*dz)/l2,dep=Math.max(-t0,t0-1)*l;if(l<.0002||t0<0&&q===1||t0>1&&q===P.n-1||dep>.0008)continue; // au-delà du bout du segment : c'est le voisin qui répond (dans un virage, jusqu'à 80 cm, la pente du segment prolongée)
+        const t=t0,px=ax+dx*t,pz=az+dz*t,nx=-dz/l,nz=dx/l,d=(x-px)*nx+(z-pz)*nz,ad=Math.abs(d);if(ad>=P.R+TAL)continue;
+        const w=clamp(P.W[q-1]+(P.W[q]-P.W[q-1])*t,0,1);if(w<.001)continue;if(ad<P.R){const g=solNu(x,z),y=plan(P,q,t,d);h=Math.max(h,g-w*(g-y));continue}
+        const sg=d<0?-1:1,ex=px+nx*sg*P.R,ez=pz+nz*sg*P.R,ge=solNu(ex,ez),f=w*(plan(P,q,t,sg*P.R)-ge);if(f<=0||f>RH.MUR)continue; /* plus de 60 cm : un mur, on n'y marche pas */const tt=Math.min(TAL,f*PT);if(ad>=P.R+tt)continue;h=Math.max(h,solNu(x,z)+f*(1-(ad-P.R)/tt))}return h};
+      SOLS.push(RH.surface)}RH.ms=Math.round(performance.now()-t0)}}
   // la chaussée des rues au sol : rien de ce qui borde les rues ne doit s'y trouver (24 déc. 2026 : lampadaires, murs et arbres y étaient plantés)
   let CHG=null;
   function chaussee(x,z,m=0){if(!CHG){CHG=new Map();for(const L of RU)for(const r of L){if(r.pos!==0||r.t>4||r.im>5||r.w<.0036)continue;for(let i=1;i<r.X.length;i++){const s=[r.X[i-1],r.Z[i-1],r.X[i],r.Z[i],r.w/2],p=r.w/2+.001;for(let a=Math.floor((Math.min(s[0],s[2])-p)/.02);a<=Math.floor((Math.max(s[0],s[2])+p)/.02);a++)for(let b=Math.floor((Math.min(s[1],s[3])-p)/.02);b<=Math.floor((Math.max(s[1],s[3])+p)/.02);b++){const c=a*4096+b;let q=CHG.get(c);if(!q)CHG.set(c,q=[]);q.push(s)}}}}
@@ -453,6 +529,9 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
         if(av){q4(av[2],l2[2],l2[0],av[0]);q4(av[1],l2[1],l2[3],av[3]);q4(av[6],l2[6],l2[4],av[4]);q4(av[5],l2[5],l2[7],av[7])}
         else if(R.deb)q4(bord(-1,w,-.001,be),bord(1,w,-.001,be),bord(1,w,dh+.00016,be),bord(-1,w,dh+.00016,be)); // mur de culée sous le bout du tablier
         av=l2}}
+    // rues des Hauts relevées : où le relief n'a pas pu remonter jusqu'au bord de la chaussée (maison, rue voisine plus basse), talus jusqu'au relief ; au-delà de 60 cm, mur de soutènement en basalte
+    const tb=[.19,.18,.16];if(RH.actif)for(const Q of RH.P)if(Q.k===k){let av=null;for(let q=0;q<Q.n;q++){const l2=[];let f0=0;for(const sg of[-1,1]){const ex=Q.X[q]+Q.NX[q]*sg*Q.R,ez=Q.Z[q]+Q.NZ[q]*sg*Q.R,ge=solNu(ex,ez),f=Math.max(0,Q.W[q]*(Q.H[q]+Q.D[q]*sg*Q.R-ge)),tt=f>RH.MUR?.0003:Math.min(RH.TAL,f*1.5),bx=ex+Q.NX[q]*sg*tt,bz=ez+Q.NZ[q]*sg*tt;f0=Math.max(f0,f);l2.push(v(ex,ge+f+.0001,ez,tb),v(bx,solNu(bx,bz)-.0003,bz,tb),f)}
+        if(av){if(Math.max(av[2],l2[2])>.00005)q4(av[1],l2[1],l2[0],av[0]);if(Math.max(av[5],l2[5])>.00005)q4(av[3],av[4],l2[4],l2[3])}av=l2}}
     if(!n)return null;const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('color',new T.Float32BufferAttribute(C2,3));G.setIndex(I);G.computeVertexNormals();G.computeBoundingSphere();return G}
   // ---------- modèles Blender
   progres(.68,'Monuments');
@@ -573,7 +652,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
       FIN=budget?performance.now()+budget:Infinity;const r=TRAVAIL.g.next();if(r.done){TRAVAIL.fin(r.value);TRAVAIL=null}return true}return !!meilleur}
   // rue la plus proche
   function rue(x,z,max=.03){let m=max,n=0;const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;for(const r of RU[jj*DX+ii]){if(!r.nom)continue;for(let k=1;k<r.X.length;k++){const ax=r.X[k-1],az=r.Z[k-1],dx=r.X[k]-ax,dz=r.Z[k]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<m){m=d;n=r.nom}}}}return n?V.noms[n]:''}
-  return{interne:{KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,solNu,solDecor:sol,cache,toitVu,RACC,PLAT,bordsRue,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
+  return{interne:{KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,RH,solNu,solDecor:sol,cache,toitVu,RACC,PLAT,bordsRue,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG},V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||FAC.bute(x,z)||SIG.bute(x,z)||BO.bute(x,z)||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z),maison:BV,interieur:BVI,rue,dalles,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
     FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.55;mTe.opacity=n},
