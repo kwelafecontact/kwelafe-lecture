@@ -101,7 +101,11 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
     cedez:g=>{poly(g,[[1,10],[127,10],[64,122]],'#c4161c');poly(g,[[24,24],[104,24],[64,95]],'#fff')},
     interdit:g=>{rond(g,63,'#fff');rond(g,59,'#c4161c');g.fillStyle='#fff';g.fillRect(22,53,84,22)},
     pieton:g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#1456a8';g.fillRect(5,5,118,118);poly(g,[[64,14],[116,108],[12,108]],'#fff');g.strokeStyle='#111';g.lineWidth=7;g.lineCap='round';g.beginPath();g.arc(68,48,4,0,7);g.moveTo(66,58);g.lineTo(60,78);g.moveTo(60,78);g.lineTo(50,100);g.moveTo(60,78);g.lineTo(74,90);g.lineTo(76,101);g.moveTo(65,62);g.lineTo(51,73);g.moveTo(65,63);g.lineTo(80,73);g.stroke();g.fillStyle='#111';for(const x of[28,48,68,88])g.fillRect(x,104,11,4)}};
-  const gris=air(new T.MeshLambertMaterial({color:0x8b8f93}),'sigg'),noir=air(new T.MeshLambertMaterial({color:0x17181a}),'sign'),blanc=air(new T.MeshLambertMaterial({color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb',{}, {emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.25;'});
+  // peinture usée : elle laisse voir l'enrobé par petites plaques, davantage par endroits (aspect supposé, la place des lignes ne change pas)
+  const neuve=/[?&]route27=0/.test(location.search),USURE=neuve?'':`float uh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i),uh(i+vec2(1,0)),f.x),mix(uh(i+vec2(0,1)),uh(i+vec2(1,1)),f.x),f.y);}\n`,USE=neuve?'':`{vec2 p=mod(vPw.xz*1000.,512.);float d=distance(vPw,cameraPosition)*1000.,z=smoothstep(.35,.8,ub(p*.16)),w=ub(p*4.7)*.5+ub(p*13.)*.3+ub(p*41.)*.2,a=smoothstep(.60-.13*z,.72-.10*z,w);
+  diffuseColor.rgb=mix(diffuseColor.rgb*(.80+.16*ub(p*2.1))*vec3(1.,.985,.95),vec3(.11,.107,.10),mix(.16+.12*z,a*.86,1.-smoothstep(18.,55.,d)));}`;
+  const gris=air(new T.MeshLambertMaterial({color:0x8b8f93}),'sigg'),noir=air(new T.MeshLambertMaterial({color:0x17181a}),'sign'),blanc=air(new T.MeshLambertMaterial({color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb',{}, {tete:USURE,couleur:USE,emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.25;'});
   // marques au sol dessinées : flèches de sélection (5 m de long en ville, IISR chap. III), « BUS » et vélo ; la pointe va dans le sens de la marche (+Z local)
   const peinture=(lw,lh,faire)=>{const c=document.createElement('canvas');c.width=lw;c.height=lh;const g=c.getContext('2d');g.fillStyle='#fff';g.strokeStyle='#fff';faire(g,lw,lh);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
   const fleche=(g,W,H,tg)=>{ // tg : 0 tout droit, -1 à gauche, 1 à droite ; tg2 : la branche tout droit en plus
@@ -110,7 +114,7 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
       tourne:(sg)=>{g.lineWidth=tige;g.lineCap='butt';g.beginPath();g.moveTo(cx,H*.98);g.lineTo(cx,H*.5);g.quadraticCurveTo(cx,H*.3,cx+sg*W*.2,H*.27);g.stroke();tete(cx+sg*W*.26,H*.27,sg*Math.PI/2*.92)}}};
   const SYMF={T:(g,W,H)=>fleche(g,W,H).droit(),G:(g,W,H)=>fleche(g,W,H).tourne(-1),D:(g,W,H)=>fleche(g,W,H).tourne(1),
     TG:(g,W,H)=>{const f=fleche(g,W,H);f.droit();f.tourne(-1)},TD:(g,W,H)=>{const f=fleche(g,W,H);f.droit();f.tourne(1)}};
-  const SYM={};const symMat=t=>{const m=air(new T.MeshLambertMaterial({map:t,alphaTest:.5,color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb-'+t.uuid.slice(0,4),{}, {emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.25;'});return m};
+  const SYM={};const symMat=t=>{const m=air(new T.MeshLambertMaterial({map:t,alphaTest:.5,color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb-'+t.uuid.slice(0,4),{}, {tete:USURE,couleur:USE,emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.25;'});return m};
   const symGeo=(w,l)=>new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).rotateY(Math.PI);
   for(const f in SYMF)SYM[f]={geo:symGeo(.0024,.005),m:symMat(peinture(96,200,SYMF[f]))};
   SYM.BUS={geo:symGeo(.0016,.0032),m:symMat(peinture(64,256,(g,W,H)=>{g.font='bold 56px Arial';g.textAlign='center';g.textBaseline='middle';g.save();g.scale(1,1.45);['B','U','S'].forEach((c,i)=>g.fillText(c,W/2,(H/1.45)*(i+.5)/3));g.restore()}))};
