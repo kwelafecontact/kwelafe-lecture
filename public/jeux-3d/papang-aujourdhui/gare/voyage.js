@@ -114,26 +114,27 @@ export async function creerHorizon({ THREE, scene, US, adresse = 'relief.json' }
 
 /* ==================== la place assise, le trajet, la bascule ==================== */
 export function creerTrajet({ THREE, ville, train, cam, scene, coup, boucle, dire, fin }) {
-  const { tn, vs, W } = train, S0 = ville.sB, PLACES = [['Fenêtre', -.70, 2.17, -.30, 1.12], ['Autre fenêtre', .70, 2.17, -.30, -1.12], ['Plate-forme', -.55, 2.40, 2.98, 1.30]]; let etat = 'dehors', place = 0, yaw = 1.12, tang = 0, T = 0, tT = 0, prec = 0;
+  const { tn, vs, W } = train, S0 = ville.sB, PLACES = [['Fenêtre', -.70, 2.17, -.30, 1.12], ['Autre fenêtre', .70, 2.17, -.30, -1.12], ['Plate-forme', -.55, 2.40, 2.98, 1.30]]; const DR = new THREE.Vector3(); let sif = 0, att = 0 /* le temps de la cloche et du sifflet, avant de partir */, etat = 'dehors', place = 0, yaw = 1.12, tang = 0, T = 0, tT = 0, prec = 0;
   const lampe = new THREE.PointLight(0xffb566, 0, 9, 1.6); scene.add(lampe); const V3 = new THREE.Vector3(), LIEUX = [[ville.pA - 780, 'Le Barachois'], [ville.pA - 560, 'La rue du bord de mer'], [ville.pA - 30, 'La rivière Saint-Denis'], [ville.pB + 40, 'La plaine de la Redoute'], [ville.sB - 330, 'La distillerie'], [ville.sB - 60, 'La bouche du tunnel']];
   const lieu = s => { let r = 'La gare de Saint-Denis'; for (const [a, n] of LIEUX) if (s > a) r = n; return r; };
   const O = { get etat() { return etat; }, lampe, dedans: () => etat !== 'dehors', place: () => PLACES[place][0], sombre: 0,
-    monter() { etat = 'aller'; place = 0; yaw = PLACES[0][4]; tang = 0; tT = 0; tn.commande.frein = 0; coup('ferme', .4, 1); setTimeout(() => coup('sifflet', .5, 1), 500); dire(); },
+    monter() { etat = 'aller'; place = 0; yaw = PLACES[0][4]; tang = 0; tT = 0; tn.commande.frein = 0; sif = 0; att = 3.4; coup('portiere', .6); coup('cloche', .3, 1, 5000, .7); coup('sifflet-court', .3, 1, 3600, 2.3); dire(); },
     regard: () => [place, yaw, tang], entrer(r) { etat = 'tunnel'; [place, yaw, tang] = r; tT = 0; tn.commande.frein = 0; dire(); },
     changer() { place = (place + 1) % PLACES.length; yaw = PLACES[place][4]; tang = 0; dire(); }, tourner(dx, dy) { yaw = (yaw - dx * .0042); tang = Math.max(-.75, Math.min(.7, tang + dy * .0036)); },
-    sauter() { if (etat === 'aller') { tn.s = Math.max(tn.s, S0 - 60); tn.vf = 12; } else if (etat === 'retour') { const c = train.sRetour + 150; if (tn.s > c) { tn.s = c; tn.vf = 11; } } },
-    descendre() { etat = 'dehors'; lampe.intensity = 0; O.sombre = 0; boucle(0, 0); fin(ville.epoque); },
+    sauter() { att = 0; if (etat === 'aller') { tn.s = Math.max(tn.s, S0 - 60); tn.vf = 12; } else if (etat === 'retour') { const c = train.sRetour + 150; if (tn.s > c) { tn.s = c; tn.vf = 11; } } },
+    descendre() { if (etat !== 'dehors') coup('portiere', .5, .94); etat = 'dehors'; lampe.intensity = 0; O.sombre = 0; boucle(null); fin(ville.epoque); },
     texte() { const s = tn.s; if (etat === 'tunnel') return 'Dans le tunnel · ' + Math.round(2026 - 76 * Math.min(1, tT / 6.5)); return (ville.epoque ? 'Autrefois' : 'Aujourd’hui') + ' · ' + lieu(s); },
     maj(dt) {
-      if (etat === 'dehors') return; const c = tn.commande; T += dt; c.frein = 0; let but = 13;
+      if (etat === 'dehors') return; const c = tn.commande; T += dt; c.frein = 0; let but = 13; if (att > 0) att -= dt;
       if (etat === 'aller') { if (tn.s > S0 + 34) { etat = 'tunnel'; tT = 0; } }
-      else if (etat === 'tunnel') { but = 12; tT += dt; if (!ville.epoque && tn.s > S0 + 118) { /* tout le train est sous la roche : on change d'époque et la locomotive repart dans l'autre sens ; la voiture, elle, ne bouge pas */ const dec = tn.sens * (tn.s - W.proche(vs[2].x, vs[2].z).s), sv = tn.s - dec; tn.sens = -1; tn.s = sv - dec; ville.epoque_(1); coup('sifflet', .18, .92, 900); } if (ville.epoque && tn.s < S0 - 4) { etat = 'retour'; dire(); } }
-      else if (etat === 'retour') { const d = tn.s - train.sRetour; but = Math.min(13, Math.sqrt(Math.max(0, 2 * .75 * d))); if (d < .04 || but < .06) { etat = 'arrive'; tn.vf = 0; coup('choc', .12, .5); dire(); } }
-      if (etat === 'arrive') { tn.vf = 0; c.gaz = 0; c.frein = 1; } else { const a = but > tn.vf ? .62 : .95; tn.vf += Math.max(-a * dt, Math.min(a * dt, but - tn.vf)); c.gaz = tn.vf < but - .3 ? .7 : .22; }
-      const v0 = tn.vf; tn.pas(dt); if (etat !== 'arrive') tn.vf = v0; tn.poserTrain(vs);
+      else if (etat === 'tunnel') { but = 12; tT += dt; if (!ville.epoque && tn.s > S0 + 118) { /* tout le train est sous la roche : on change d'époque et la locomotive repart dans l'autre sens ; la voiture, elle, ne bouge pas */ const dec = tn.sens * (tn.s - W.proche(vs[2].x, vs[2].z).s), sv = tn.s - dec; tn.sens = -1; tn.s = sv - dec; ville.epoque_(1); coup('sifflet', .34, .9, 1500); } if (ville.epoque && tn.s < S0 - 4) { etat = 'retour'; dire(); } }
+      else if (etat === 'retour') { const d = tn.s - train.sRetour; but = Math.min(13, Math.sqrt(Math.max(0, 2 * .75 * d))); if (d < .04 || but < .06) { etat = 'arrive'; tn.vf = 0; dire(); } }
+      if (etat === 'arrive' || att > 0) { tn.vf = 0; c.gaz = 0; c.frein = 1; } else { const a = but > tn.vf ? .62 : .95; tn.vf += Math.max(-a * dt, Math.min(a * dt, but - tn.vf)); c.gaz = tn.vf < but - .3 ? .7 : .22; }
+      const v0 = tn.vf; tn.pas(dt); if (etat !== 'arrive' && att <= 0) tn.vf = v0; tn.poserTrain(vs);
       const v = vs[2], sc = Math.sin(v.cap), cc = Math.cos(v.cap), P = PLACES[place], ba = Math.min(1, tn.vf / 9), sv = W.proche(v.x, v.z).s;
       cam.position.set(v.x + cc * P[1] + sc * P[3], v.y + P[2] + .010 * ba * Math.sin(T * 11.3) + .006 * ba * Math.sin(T * 17.9), v.z - sc * P[1] + cc * P[3]); const l = v.cap - yaw; V3.set(Math.sin(l) * Math.cos(tang), Math.sin(tang), Math.cos(l) * Math.cos(tang)); cam.up.set(0, 1, 0); cam.lookAt(V3.add(cam.position));
       const p = (sv - S0) + (P[3]) * tn.sens, k = Math.max(0, Math.min(1, (p + 3) / 20)); O.sombre = k * k * (3 - 2 * k); lampe.position.set(v.x, v.y + 2.05, v.z); lampe.intensity = (.5 + 3.4 * O.sombre) * (1 + .06 * Math.sin(T * 13) * Math.sin(T * 7.1));
-      boucle(Math.min(1, tn.vf / 11) * (.22 + .30 * O.sombre), O.sombre); if (Math.floor(T * 2) !== prec) { prec = Math.floor(T * 2); dire(); } } };
+      /* on siffle avant la bouche du tunnel, puis avant la gare */ if (etat === 'aller' && sif < 1 && tn.s > S0 - 95) { sif = 1; coup('sifflet-court', .34, 1, 3600); coup('sifflet-court', .34, 1, 3600, 1.25); } if (etat === 'retour' && sif < 2 && tn.s < train.sRetour + 230) { sif = 2; coup('sifflet', .36, 1, 3600); }
+      { const x = vs[0].x - cam.position.x, z = vs[0].z - cam.position.z, l_ = Math.hypot(x, z) || 1; DR.set(1, 0, 0).applyQuaternion(cam.quaternion); boucle({ dt, tn, dist: l_, voiture: 0, dedans: place === 2 ? .35 : .85, rang: 2, sombre: O.sombre, pont: ville.pB > ville.pA ? Math.max(0, Math.min(1, (sv - ville.pA + 3) / 5, (ville.pB + 3 - sv) / 5)) : 0, cote: (DR.x * x + DR.z * z) / l_ }); } if (Math.floor(T * 2) !== prec) { prec = Math.floor(T * 2); dire(); } } };
   return O;
 }
