@@ -27,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   var IISR = 'Instruction interministérielle sur la signalisation routière, 7e partie « Marques sur chaussée », version consolidée du 4 avril 2025 (Cerema)';
   var ARP = 'Cerema, « Aménagement des routes principales », édition août 2022 (chapitres 3 et 4, tableaux 8, 11 et 12)';
   var VIS = 'Cerema, « Conception des routes et autoroutes. Révision des règles sur la visibilité et sur les rayons en angle saillant du profil en long », octobre 2018';
@@ -225,6 +225,210 @@
     return tot ? vu / tot : 0;
   }
 
+
+  // ---------- le marquage d'un réseau entier (version 1.1, 26 décembre 2026, demande de KWélafé : « tous les tracés sont mal réalisés »)
+  // Toutes les lignes se calculent sur l'axe des rues, celui-là même qui dessine la chaussée : elles tombent donc à leur place, en courbe comme en pente.
+  // rues = [{ X, Z, Y?, largeur (m), sens (0 double, 1 dans le sens du tracé, 2 à l'inverse), voies?, V?, type (0 route, 1 deux chaussées, 2 autoroutier,
+  //   3 bretelle, 4 giratoire), importance (1 la plus forte), agglomeration, axe (vrai : la rue reçoit ses lignes longitudinales), velo et bus (bits : 1 droite, 2 gauche, dans le sens du tracé),
+  //   bouts: [debut, fin], chacun 'stop' | 'cedez' | 'feu' | null, arrets: [{ s (m), vers (+1 : dans le sens du tracé), type }] (panneaux et feux relevés) }]. Coordonnées dans une même unité ; o.echelle = mètres par unité.
+  // o.passages = [[x, z, angle, demiLargeur, longueur(m)]] lus sur la photo aérienne : chacun est recalé sur l'axe de la rue qu'il traverse.
+  // Sortie (unité d'entrée) : pieces = [[x1, z1, x2, z2, largeur, code, y1, y2]] (y : seulement si la rue a des Y), symboles = [{ x, z, a, forme, y }], compte.
+  var CODES = { axe: 1, voie: 2, rive: 3, stop: 4, cedez: 5, feu: 6, passage: 7, velo: 8, bus: 9, avert: 10 };
+  function reseau(rues, o) {
+    o = o || {}; var k = o.echelle || 1, M = CDC.marquage, mod = M.modulations, out = [], sym = [];
+    var C = { rues: 0, chaines: 0, axes: 0, voies: 0, rives: 0, continus: 0, stop: 0, cedez: 0, feu: 0, passages: 0, passagesRecales: 0, fleches: 0, velo: 0, bus: 0 };
+    var cle = function (x, z) { return Math.round(x / 0.6) + ',' + Math.round(z / 0.6); };
+    function pos(q, s) { // point, direction et hauteur à la distance s (m) le long d'une rue
+      var S = q.S, n = S.length, j = 1; s = Math.max(0, Math.min(q.L, s)); while (j < n - 1 && S[j] < s) j++;
+      var f = (s - S[j - 1]) / (S[j] - S[j - 1] || 1e-9), dx = q.X[j] - q.X[j - 1], dz = q.Z[j] - q.Z[j - 1], l = Math.hypot(dx, dz) || 1e-9;
+      return [q.X[j - 1] + dx * f, q.Z[j - 1] + dz * f, dx / l, dz / l, q.Y ? q.Y[j - 1] + (q.Y[j] - q.Y[j - 1]) * f : null];
+    }
+    // 1. les nœuds : bouts de rues qui se touchent (à 60 cm près)
+    var N = new Map(), R = [];
+    rues.forEach(function (r, i) {
+      var n = r.X.length; if (n < 2) return;
+      var X = r.X.map(function (v) { return v * k; }), Z = r.Z.map(function (v) { return v * k; }), Y = r.Y ? r.Y.map(function (v) { return v * k; }) : null, S = [0];
+      for (var j = 1; j < n; j++) S.push(S[j - 1] + Math.max(1e-6, Math.hypot(X[j] - X[j - 1], Z[j] - Z[j - 1])));
+      var q = { i: i, r: r, X: X, Z: Z, Y: Y, S: S, L: S[n - 1], w: r.largeur, bouts: [null, null] }; R.push(q);
+      [0, 1].forEach(function (b) {
+        var a = b ? n - 1 : 0, P = pos(q, b ? Math.max(0, q.L - 6) : Math.min(q.L, 6)), dx = P[0] - X[a], dz = P[1] - Z[a], l = Math.hypot(dx, dz) || 1; // direction en quittant le nœud, prise à 6 m
+        var e = { q: q, b: b, x: X[a], z: Z[a], dx: dx / l, dz: dz / l, nk: cle(X[a], Z[a]) }; q.bouts[b] = e;
+        (N.get(e.nk) || N.set(e.nk, []).get(e.nk)).push(e);
+      });
+    });
+    // 2. le recul de chaque bout : la moitié de la chaussée croisée, coupée en biais, plus 1 m ; rien si la rue continue simplement
+    R.forEach(function (q) {
+      q.bouts.forEach(function (e) {
+        var L = N.get(e.nk); e.deg = L.length; e.recul = 0.8;
+        if (L.length === 2) { e.suite = L[0] === e ? L[1] : L[0]; e.recul = 0; }
+        else if (L.length > 2) {
+          // rue principale qui traverse : une rue en face, dans l'alignement, et toutes les autres moins importantes (ou nettement plus étroites) : ses lignes continuent
+          var imp = function (x) { return x.q.r.importance == null ? 5 : x.q.r.importance; }, face = null;
+          L.forEach(function (f) { if (f !== e && e.dx * f.dx + e.dz * f.dz < -0.9 && (!face || f.q.w > face.q.w)) face = f; });
+          var regle = function (x) { return (x.q.r.bouts || [])[x.b]; }; // un feu, un STOP ou un CÉDEZ-LE-PASSAGE sur l'un des deux bouts : ce n'est pas une traversée
+          if (face && !regle(e) && !regle(face) && q.r.type !== 4 && face.q.r.type !== 4 && L.every(function (f) { return f === e || f === face || imp(f) > imp(e) || (imp(f) === imp(e) && f.q.w < e.q.w - 1.5); }) && imp(face) <= imp(e) + 1) { e.suite = face; e.recul = 0; e.traverse = true; return; }
+          var m = 0; L.forEach(function (f) { if (f === e) return; var c = e.dx * f.dx + e.dz * f.dz; if (Math.abs(c) > 0.9) return; m = Math.max(m, f.q.w / 2 / Math.max(0.5, Math.abs(e.dx * f.dz - e.dz * f.dx))); });
+          e.recul = Math.min(22, m + 1.0); e.giratoire = q.r.type !== 4 && L.some(function (f) { return f.q.r.type === 4; });
+        }
+      });
+    });
+    // 3. les chaînes : une rue qui se continue sans carrefour, de même sens et de largeur voisine, se peint d'un seul tenant (sans saut dans le rythme des traits)
+    var vu = new Set(), CH = [];
+    var pareil = function (a, b) { return a !== b && a.r.type !== 4 && b.r.type !== 4 && Math.abs(a.w - b.w) < 1.6 && !a.r.sens === !b.r.sens && !!a.r.axe === !!b.r.axe && !!a.r.agglomeration === !!b.r.agglomeration && (a.r.voies || 0) === (b.r.voies || 0); };
+    R.forEach(function (q0) {
+      if (vu.has(q0)) return;
+      var q = q0, b = 0, garde = 0, tour = new Set([q0]); // on remonte au début de la chaîne
+      while (garde++ < 400) { var e = q.bouts[b]; if (!e.suite || e.suite.suite !== e || !pareil(q, e.suite.q) || vu.has(e.suite.q) || tour.has(e.suite.q)) break; q = e.suite.q; b = 1 - e.suite.b; tour.add(q); }
+      var ch = [], cur = q, deb = b; garde = 0;
+      while (cur && !vu.has(cur) && garde++ < 400) {
+        vu.add(cur); ch.push({ q: cur, inv: deb === 1 });
+        var fin = cur.bouts[1 - deb]; if (!fin.suite || fin.suite.suite !== fin || !pareil(cur, fin.suite.q)) break;
+        var sC = cur.r.sens || 0, sN = fin.suite.q.r.sens || 0; if (sC && ((deb === 1 ? 3 - sC : sC) !== (fin.suite.b === 1 ? 3 - sN : sN))) break; // deux sens uniques opposés ne font pas une chaîne
+        cur = fin.suite.q; deb = fin.suite.b;
+      }
+      if (ch.length) CH.push(ch);
+    });
+    // 4. stations tous les 0,5 m le long de chaque chaîne
+    var PAS = 0.5, D = [];
+    CH.forEach(function (ch) {
+      var P = [], s0 = 0;
+      ch.forEach(function (c, ci) {
+        var q = c.q, n = Math.max(1, Math.ceil(q.L / PAS));
+        for (var t = ci ? 1 : 0; t <= n; t++) { var s = c.inv ? q.L * (1 - t / n) : q.L * t / n, p = pos(q, s); P.push({ x: p[0], z: p[1], y: p[4], w: q.w, s: s0 + q.L * t / n }); }
+        s0 += q.L;
+      });
+      if (P.length < 3 || s0 < 1.5) return;
+      var off = [], so = 0; ch.forEach(function (c) { off.push(so); so += c.q.L; });
+      for (var i = 0; i < P.length; i++) { var a = P[Math.max(0, i - 4)], b = P[Math.min(P.length - 1, i + 4)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; P[i].dx = dx / l; P[i].dz = dz / l; } // direction lissée sur ±2 m
+      D.push({ ch: ch, P: P, L: s0, pass: [], off: off });
+    });
+    // 5. les passages piétons : chacun va à la chaîne dont il traverse l'axe (direction de la rue à 37° près), au plus près
+    if (o.passages && o.passages.length) {
+      var G = new Map(), gk = function (x, z) { return Math.floor(x / 12) * 100003 + Math.floor(z / 12); };
+      o.passages.forEach(function (p, i) { var x = p[0] * k, z = p[1] * k, c = gk(x, z); (G.get(c) || G.set(c, []).get(c)).push({ i: i, x: x, z: z, ux: Math.sin(p[2]), uz: Math.cos(p[2]), lg: p[4] || 2.5, best: null, bd: 1e9 }); });
+      D.forEach(function (d) {
+        for (var j = 0; j < d.P.length; j += 2) { var A = d.P[j]; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) (G.get(gk(A.x, A.z) + a * 100003 + b) || []).forEach(function (p) {
+          var ex = p.x - A.x, ez = p.z - A.z, lon = ex * A.dx + ez * A.dz, lat = Math.abs(-ex * A.dz + ez * A.dx); if (Math.abs(lon) > PAS * 1.2 || lat > A.w / 2 + 2) return;
+          if (Math.abs(p.ux * A.dx + p.uz * A.dz) < 0.8) return; if (lat < p.bd) { p.bd = lat; p.best = { d: d, s: A.s + lon }; } }); }
+      });
+      G.forEach(function (L) { L.forEach(function (p) { if (!p.best) return; p.best.d.pass.push({ s: p.best.s, l: Math.max(2.5, Math.min(6, p.lg)) }); C.passagesRecales++; }); });
+    }
+    // 6. la peinture, chaîne par chaîne
+    D.forEach(function (d) {
+      var ch = d.ch, P = d.P, L = d.L, premier = ch[0], dernier = ch[ch.length - 1], r0 = premier.q.r;
+      var pt = function (s, dc) { // point à la distance s, décalé de dc mètres sur la droite du sens de la chaîne ; [x, z, dx, dz, largeur, y]
+        var f = Math.max(0, Math.min(P.length - 1, s / L * (P.length - 1))), j = Math.min(P.length - 2, Math.floor(f)), u = f - j, A = P[j], B = P[j + 1];
+        var dx = A.dx + (B.dx - A.dx) * u, dz = A.dz + (B.dz - A.dz) * u, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        return [A.x + (B.x - A.x) * u - dz * dc, A.z + (B.z - A.z) * u + dx * dc, dx, dz, A.w + (B.w - A.w) * u, A.y == null ? null : A.y + (B.y - A.y) * u];
+      };
+      var piece = function (A, B, la, code) { out.push([A[0] / k, A[1] / k, B[0] / k, B[1] / k, la / k, code, A[5] == null ? null : A[5] / k, B[5] == null ? null : B[5] / k]); };
+      var trait = function (sa, sb, dfn, la, code) { // bande de sa à sb, en morceaux de 1,5 m au plus pour suivre la courbe et la pente
+        if (sb - sa < 0.15) return; var n = Math.max(1, Math.ceil((sb - sa) / 1.5));
+        for (var t = 0; t < n; t++) { var u = sa + (sb - sa) * t / n, v = sa + (sb - sa) * (t + 1) / n; piece(pt(u, dfn(pt(u, 0)[4])), pt(v, dfn(pt(v, 0)[4])), la, code); }
+      };
+      C.chaines++; C.rues += ch.length;
+      var agg = !!r0.agglomeration, V = r0.V || (agg ? 50 : 80), typ = r0.type || 0, giro = typ === 4;
+      var u = V >= 110 || typ === 2 ? M.unite.autoroute.v : (V >= 70 ? M.unite.grande.v : M.unite.autre.v);
+      var sw = function (b) { return premier.inv ? ((b & 1) << 1) | ((b & 2) >> 1) : b; }, velo = sw(r0.velo || 0), bus = sw(r0.bus || 0);
+      var sensQ = function (c) { var s = c.q.r.sens || 0; return s && c.inv ? 3 - s : s; }, sens = sensQ(premier);
+      var bDeb = premier.q.bouts[premier.inv ? 1 : 0], bFin = dernier.q.bouts[dernier.inv ? 0 : 1];
+      var sig = function (c, b, e) { var x = (c.q.r.bouts || [])[b]; return x || (e.giratoire ? 'cedez' : null); };
+      var sigDeb = giro ? null : sig(premier, premier.inv ? 1 : 0, bDeb), sigFin = giro ? null : sig(dernier, dernier.inv ? 0 : 1, bFin);
+      var s1 = bDeb.recul, s2 = L - bFin.recul; if (s2 - s1 < 0.8) return; // une rue très courte garde au moins ses lignes transversales
+      // panneaux et feux relevés le long des rues (arrets : { s en m le long de la rue, vers +1 dans le sens du tracé, type }) : à moins de 15 m d'un carrefour,
+      // la ligne va au bord du carrefour ; plus loin, elle se trace au droit du panneau ou du feu (la limite que donne le code de la route)
+      var transv = [];
+      if (!giro) ch.forEach(function (c, ci) { (c.q.r.arrets || []).forEach(function (a) {
+        var sc = d.off[ci] + (c.inv ? c.q.L - a.s : a.s), vc = c.inv ? -a.vers : a.vers;
+        if (vc > 0 && s2 - sc < 15 && bFin.deg >= 3) { if (!sigFin) sigFin = a.type; }
+        else if (vc < 0 && sc - s1 < 15 && bDeb.deg >= 3) { if (!sigDeb) sigDeb = a.type; }
+        else if (sc > s1 - 15 && sc < s2 + 15) transv.push({ s: Math.max(s1 + 0.6, Math.min(s2 - 0.6, sc)), vers: vc, t: a.type });
+      }); });
+      if (sigDeb) transv.push({ s: s1, vers: -1, t: sigDeb, bout: true }); if (sigFin) transv.push({ s: s2, vers: 1, t: sigFin, bout: true });
+      // bords des voies générales, dans le repère de la chaîne : la voie de bus (3 m) et la bande cyclable (1,5 m) se prennent sur la chaussée
+      var bordG = function (w) { return -w / 2 + (bus & 2 ? 3 : velo & 2 ? 1.5 : 0); }, bordD = function (w) { return w / 2 - (bus & 1 ? 3 : velo & 1 ? 1.5 : 0); };
+      // passages piétons : bandes de 0,50 m, vides de 0,50 m, en travers de toute la chaussée ; les lignes s'y interrompent
+      var trous = d.pass.map(function (p) { return [p.s - p.l / 2 - 0.5, p.s + p.l / 2 + 0.5]; }).sort(function (a, b) { return a[0] - b[0]; });
+      d.pass.forEach(function (p) {
+        var w = pt(p.s, 0)[4], n = Math.max(2, Math.floor(w - 0.6) + 1);
+        for (var t = 0; t < n; t++) { var dc = (t - (n - 1) / 2) * 1.0; piece(pt(p.s - p.l / 2, dc), pt(p.s + p.l / 2, dc), 0.5, CODES.passage); }
+        C.passages++;
+      });
+      var libre = function (sa, sb) { for (var t = 0; t < trous.length; t++) if (sb > trous[t][0] && sa < trous[t][1]) return false; return true; };
+      var ligne = function (sa, sb, dfn, la, md, code, plein) { // continue (interrompue aux passages) ou discontinue au rythme md
+        if (plein) { var cur = sa; trous.forEach(function (h) { if (h[1] <= cur || h[0] >= sb) return; trait(cur, h[0], dfn, la, code); cur = Math.max(cur, h[1]); }); trait(cur, sb, dfn, la, code); return; }
+        var s = sa + 0.3; while (s + 0.2 < sb) { var e = Math.min(sb, s + md.trait); if (libre(s, e)) trait(s, e, dfn, la, code); s += md.trait + md.vide; }
+      };
+      // visibilité dans les virages (IISR, art. 115-1) : sous la distance demandée pour la vitesse, la ligne axiale devient continue
+      var Dmin = visibilite(V), aveugle = function (s) {
+        var A = pt(Math.max(0, s - 25), 0), B = pt(Math.min(L, s + 25), 0), ang = Math.abs(Math.atan2(A[2] * B[3] - A[3] * B[2], A[2] * B[2] + A[3] * B[3])), dl = Math.min(L, s + 25) - Math.max(0, s - 25);
+        return ang > 1e-3 && Math.sqrt(8 * (dl / ang) * 4) < Dmin;
+      };
+      var l1 = s1 + (sigDeb ? 0.7 : 0), l2 = s2 - (sigFin ? 0.7 : 0); // les lignes longitudinales s'arrêtent sur la ligne transversale
+      // ---- lignes longitudinales
+      if (r0.axe && !giro && l2 - l1 > 2) {
+        if (sens === 0) {
+          if (r0.voies >= 4 && P[0].w >= 12) { // 2 × 2 voies sans terre-plein : axe continu, voies séparées par des lignes T1 (T'1 en ville)
+            ligne(l1, l2, function () { return 0; }, 2 * u, mod.T1, CODES.axe, true); C.axes++; C.continus++;
+            [-1, 1].forEach(function (sg) { ligne(l1, l2, function (w) { return sg * (sg > 0 ? bordD(w) : -bordG(w)) / 2; }, 2 * u, agg ? mod["T'1"] : mod.T1, CODES.voie, false); C.voies++; });
+          } else if (P[0].w >= M.seuilAxe.v) {
+            // axe : continu à l'approche d'un STOP, d'un CÉDEZ-LE-PASSAGE ou d'un feu (10 m en ville, 20 m hors agglomération) et dans les virages aveugles,
+            // ligne d'avertissement T3 avant (15 m en ville, 50 m hors agglomération), discontinu T'1 en ville et T1 hors agglomération ailleurs
+            var mA = agg ? mod["T'1"] : mod.T1, ap = agg ? 10 : 20, av = agg ? 15 : 50;
+            var etat = function (s) { var e = aveugle(s) ? 2 : 0; transv.forEach(function (t) { var x = (t.s - s) * t.vers; if (x >= -0.5 && x <= ap) e = 2; else if (x > ap && x <= ap + av && e < 1) e = 1; }); if (!e && !agg && (aveugle(s - av / 2) || aveugle(s + av / 2))) e = 1; return e; };
+            var deb = l1, e0 = etat(l1 + 0.1);
+            for (var s = l1 + 0.5; ; s += 0.5) { var fin = s >= l2, e1 = fin ? -1 : etat(s); if (e1 !== e0) { ligne(deb, Math.min(s, l2), function () { return 0; }, 2 * u, e0 === 1 ? mod.T3 : mA, e0 === 1 ? CODES.avert : CODES.axe, e0 === 2); if (e0 === 2) C.continus++; deb = s; e0 = e1; } if (fin) break; }
+            C.axes++;
+          }
+          if (!agg && P[0].w >= 6) { [-1, 1].forEach(function (sg) { ligne(l1, l2, function (w) { return sg * (w / 2 - 0.25); }, 3 * u, mod.T2, CODES.rive, false); }); C.rives += 2; }
+        } else {
+          // sens unique : lignes entre les voies (T'1 en ville, T1 ailleurs) ; chaussée d'une route à deux chaussées ou autoroute : rive gauche continue, rive droite T2
+          var nv = r0.voies || Math.max(1, Math.round((bordD(P[0].w) - bordG(P[0].w)) / 3.3)), mV = agg && V <= 50 ? mod["T'1"] : mod.T1;
+          for (var v = 1; v < nv; v++) (function (v) { ligne(l1, l2, function (w) { return bordG(w) + (bordD(w) - bordG(w)) * v / nv; }, 2 * u, mV, CODES.voie, false); C.voies++; })(v);
+          if (typ >= 1 && typ <= 3 && P[0].w >= 5) {
+            var g = sens === 1 ? -1 : 1; ligne(l1, l2, function (w) { return g * (w / 2 - 0.25); }, 3 * u, mod.T1, CODES.rive, true); ligne(l1, l2, function (w) { return -g * (w / 2 - 0.25); }, 3 * u, mod.T2, CODES.rive, false); C.rives += 2;
+          }
+        }
+      }
+      // ---- voies de bus (ligne continue de 25 cm, « BUS » tous les 50 m) et bandes cyclables (ligne T3, vélo tous les 50 m), d'après la fiche IGN de la rue
+      if (r0.axe && !giro && l2 - l1 > 10) [[1, 1], [2, -1]].forEach(function (c) {
+        var cote = c[1], ang = function (p) { return Math.atan2(p[2], p[3]) + (cote < 0 && sens === 0 ? Math.PI : sens === 2 ? Math.PI : 0); };
+        if (bus & c[0] && P[0].w >= 9) { ligne(l1, l2, function (w) { return cote * (w / 2 - 3); }, 0.25, mod.T1, CODES.bus, true); C.bus++; for (var s = l1 + 12; s < l2 - 8; s += 50) { var p = pt(s, cote * (pt(s, 0)[4] / 2 - 1.5)); sym.push({ x: p[0] / k, z: p[1] / k, a: ang(p), forme: 'BUS', y: p[5] == null ? null : p[5] / k }); } }
+        else if (velo & c[0] && P[0].w >= 6) { ligne(l1, l2, function (w) { return cote * (w / 2 - 1.5); }, 3 * M.unite.cyclable.v, mod.T3, CODES.velo, false); C.velo++; for (var s = l1 + 10; s < l2 - 6; s += 50) { var p = pt(s, cote * (pt(s, 0)[4] / 2 - 0.75)); sym.push({ x: p[0] / k, z: p[1] / k, a: ang(p), forme: 'VELO', y: p[5] == null ? null : p[5] / k }); } }
+      });
+      // ---- lignes transversales : STOP (continue, 0,50 m), CÉDEZ-LE-PASSAGE (T'2 : 0,50 m de trait, 0,50 m de vide, 0,50 m de large),
+      //      effet des feux (T'2, 0,15 m ; aucune quand un passage piéton précède le feu : c'est lui qui fait la limite) ; seulement sur la moitié de ceux qui arrivent
+      transv.forEach(function (c) {
+        var sg = c.t, s = c.s, vers = c.vers; if (!sg) return;
+        if (sens !== 0 && (sens === 1) !== (vers === 1)) return; // sens unique qui s'éloigne du carrefour : personne n'y arrive
+        if (sg === 'feu' && trous.some(function (h) { return vers > 0 ? h[1] > s - 10 : h[0] < s + 10; })) return;
+        var la = sg === 'feu' ? M.largeurs.feux.v : 0.5, sr = s - vers * (la / 2 + 0.15), w = pt(sr, 0)[4], m = w / 2 - 0.25;
+        var d0 = sens !== 0 ? -m : vers > 0 ? 0.1 : -m, d1 = sens !== 0 ? m : vers > 0 ? m : -0.1, A = pt(sr, d0), B = pt(sr, d1), lg = Math.hypot(B[0] - A[0], B[1] - A[1]); if (lg < 0.8) return;
+        var mi = function (f) { return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, 0, 0, 0, A[5] == null ? null : A[5] + (B[5] - A[5]) * f]; };
+        if (sg === 'stop') piece(mi(0), mi(1), la, CODES.stop); else { var n = Math.floor(lg); for (var t = 0; t < n; t++) piece(mi((t + 0.25) / lg), mi((t + 0.75) / lg), la, CODES[sg]); }
+        C[sg]++;
+      });
+      // ---- flèches de sélection (IISR, chap. III) devant un carrefour, sur une approche d'au moins deux voies dans le même sens : à 15 m puis à 45 m
+      [[bFin, l2, 1], [bDeb, l1, -1]].forEach(function (c) {
+        var e = c[0], s = c[1], vers = c[2]; if (giro || e.deg < 3) return; if (sens !== 0 && (sens === 1) !== (vers === 1)) return;
+        var nv = sens === 0 ? (r0.voies >= 4 && P[0].w >= 12 ? 2 : 1) : (r0.voies || 1); if (nv < 2 || !r0.axe) return;
+        var dx = -e.dx, dz = -e.dz, Gc = false, Dc = false, Tc = false; // sorties possibles : à gauche, à droite, tout droit (les sens uniques qui arrivent ne comptent pas)
+        N.get(e.nk).forEach(function (f) { if (f === e) return; var fs = f.q.r.sens || 0; if (fs && (fs === 1) !== (f.b === 0)) return; var cr = dx * f.dz - dz * f.dx, cs = dx * f.dx + dz * f.dz; if (cs > 0.7) Tc = true; else if (cr > 0) Dc = true; else Gc = true; });
+        if (!Gc && !Dc && !Tc) return;
+        [15, 45].forEach(function (rec) {
+          if (l2 - l1 < rec + 12) return; var sp = s - vers * rec, w = pt(sp, 0)[4], gL, lw;
+          if (sens === 0) { lw = (vers > 0 ? bordD(w) : -bordG(w)) / 2; gL = vers > 0 ? 0 : 0; } else { lw = (bordD(w) - bordG(w)) / nv; }
+          for (var v = 0; v < nv; v++) {
+            var forme = v === 0 ? (Gc ? (Tc && nv === 2 ? 'TG' : 'G') : 'T') : v === nv - 1 ? (Dc ? (Tc && nv === 2 ? 'TD' : 'D') : 'T') : 'T';
+            var dc = sens === 0 ? vers * lw * (v + 0.5) : (vers > 0 ? bordG(w) + lw * (v + 0.5) : bordD(w) - lw * (v + 0.5));
+            var p = pt(sp, dc); sym.push({ x: p[0] / k, z: p[1] / k, a: Math.atan2(p[2], p[3]) + (vers > 0 ? 0 : Math.PI), forme: forme, y: p[5] == null ? null : p[5] / k }); C.fleches++;
+          }
+        });
+      });
+    });
+    return { pieces: out, symboles: sym, compte: C, codes: CODES };
+  }
+
   // ---------- les couches d'une chaussée (de bas en haut)
   function structure(trafic) {
     var fort = trafic === 'fort';
@@ -247,13 +451,16 @@
       'Près d\'un bâtiment, une tolérance faible (30 cm environ) : le pied des façades ne doit pas sortir de terre ni s\'enfoncer.',
       'Un carrefour et le bout d\'un pont sont des points tenus (fixes) : toutes les rues qui s\'y rejoignent y prennent la même hauteur.',
       'La chaussée d\'approche d\'un pont suit raccordPont : courbe en S, jamais une rampe droite qui fait un angle avec le tablier et avec la rue.',
-      'Ligne relevée sur la photo d\'abord ; une ligne peinte par règle (tracer) seulement dans les trous de la photo, et la dire déduite du cahier des charges (niveau C).',
-      'Une rue dont la photo ne montre aucune ligne n\'en a sans doute pas : ne combler que les rues déjà marquées sur une partie de leur longueur (couverture) ou les rues principales.',
+      'Le marquage d\'un réseau se calcule sur l\'axe des rues qui dessine la chaussée (reseau) : jamais des traits lus sur la photo et posés tels quels, ils tombent à côté des voies.',
+      'La photo aérienne dit seulement si une petite rue est marquée (couverture) ; les rues principales et hors agglomération reçoivent toujours leurs lignes.',
+      'STOP : ligne continue de 0,50 m ; CÉDEZ-LE-PASSAGE : T\'2 de 0,50 m ; effet des feux : T\'2 de 0,15 m, et aucune quand un passage piéton précède le feu. Seulement là où le panneau ou le feu existe (relevé), et sur la moitié de ceux qui arrivent ; en giratoire, à chaque entrée.',
+      'Axe continu à l\'approche d\'un STOP, d\'un CÉDEZ-LE-PASSAGE ou d\'un feu (10 m en ville, 20 m hors agglomération), ligne d\'avertissement T3 avant ; les lignes s\'interrompent sur les passages piétons.',
+      'Passage piéton recalé sur l\'axe de la rue qu\'il traverse, bandes de 0,50 m et vides de 0,50 m sur toute la largeur de la chaussée ; flèches de sélection seulement sur une approche à deux voies ou plus dans le même sens, selon les sorties qui existent.',
       'Pas de ligne axiale sous 5,20 m de chaussée ; ligne continue dans un virage où la visibilité est sous la distance de l\'IISR pour la vitesse.',
       'Toute valeur du CDC garde sa source et son niveau ; une valeur « repère » se fait valider avant une vente.'
     ]
   };
-  var API = { version: VERSION, CDC: CDC, categorie: categorie, profil: profil, audit: audit, raccordPont: raccordPont, marquage: marquage, tracer: tracer, couverture: couverture, structure: structure, visibilite: visibilite,
+  var API = { version: VERSION, CDC: CDC, categorie: categorie, profil: profil, audit: audit, raccordPont: raccordPont, marquage: marquage, tracer: tracer, couverture: couverture, reseau: reseau, CODES: CODES, structure: structure, visibilite: visibilite,
     regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR, etat: function () { return { version: VERSION }; } };
   global.KwFX_ROUTIER = API;
   if (global.KwFX) global.KwFX.routier = API;

@@ -47,7 +47,7 @@ export async function chargerGare() {
   // ---- la gare : aujourd'hui, puis pierre par pierre
   let sc, ren, cam, ville, petit, PARC, HM, sonOui, info, fini, AU, G05, modele, chantier = 0;
   g.monter = async o => {
-    ({ sc, ren, cam, ville, petit, HM, sonOui, info, fini } = o); if (!window.KwFX_CHANTIER) await script(B + 'kwelafe-fx-chantier.js'); modele = (await glb('gare')).scene; modele.updateMatrixWorld(true); const N = n => modele.getObjectByName(n), C = window.KwFX_CHANTIER;
+    ({ sc, ren, cam, ville, petit, HM, sonOui, info, fini } = o); if (ST) ville.interne.sonsTrain = ST; if (!window.KwFX_CHANTIER) await script(B + 'kwelafe-fx-chantier.js'); modele = (await glb('gare')).scene; modele.updateMatrixWorld(true); const N = n => modele.getObjectByName(n), C = window.KwFX_CHANTIER;
     AU = C.creer({ THREE: T, scene: sc, maille: N('aujourdhui'), table: N('aujourdhui-table'), duree: ENVOL - 1.3, chute: 1.1, hauteur: 34, sens: 's-envole', patine: .7 }).repere(MAT, sc, .001);
     G05 = C.creer({ THREE: T, scene: sc, maille: N('gare1905'), table: N('gare1905-table'), duree: DUREE, chute: 1.75, hauteur: 34 }).repere(MAT, sc, .001); g.fin = ENVOL - RECOUV + G05.fin; poser(0); g.pret = true; return g;
   };
@@ -85,7 +85,7 @@ export async function chargerGare() {
   }
   function garer(s) { const { tn, vs } = L; tn.sens = 1; tn.s = s; tn.vf = 0; tn.pas(.005); tn.poserTrain(vs); }
   function ranger() { if (!L) return; garer(40); L.etat = 'loin'; L.la = false; L.vs.forEach(v => { v.y = -900; }); }
-  function arriver() { garer(L.kD - 130); L.etat = 'arrive'; L.tn.vf = 11; L.b = L.tn.etat.bouffees; coup('sifflet', .5, 1); }
+  function arriver() { garer(L.kD - 130); L.etat = 'arrive'; L.tn.vf = 11; siffler('sifflet', .42); }
   g.aLaGare = () => { ligne(); if (!L) return; garer(L.kD); L.etat = 'la'; L.la = true; L.tn.commande.gaz = 0; L.tn.commande.frein = 1; };
 
   // ---- le Saint-Denis d'autrefois : une scène à part, en mètres, chargée quand on reconstruit la gare
@@ -100,13 +100,13 @@ export async function chargerGare() {
     V2 = await L.M.creerVille({ THREE: T, scene: PS, GLTFLoader, renderer: ren, US, V: tr, qualite: petit ? 0 : 1, jour: false, adresse: B, voyage: L.gl, sol16: h.buffer, reduire: petit ? 2048 : 0, solsBase: 'sols/', arbresBase: B, fiches }); await L.M.creerHorizon({ THREE: T, scene: PS, US, adresse: B + 'montagne.json' });
     const N = i => modele.getObjectByName(i), G2 = window.KwFX_CHANTIER.creer({ THREE: T, scene: PS, maille: N('gare1905'), table: N('gare1905-table'), duree: DUREE, chute: 1.75, hauteur: 34 }); G2.aller(G2.fin + 9); pont.matrixAutoUpdate = false; pont.matrix.copy(INV); PS.add(pont);
     plat = window.KwFX_PLATEAU.creer({ THREE: T, renderer: ren, scene: PS, Sky, heure: 15.5, exposition: .34, sol: false, nuages: .35, rayon: 38, carte: petit ? 1024 : 2048, biaisNormal: .03, brume: [900, 16000], profil: petit ? 'bas' : undefined }); if (plat) { plat.regler({ soleil: { direction: soleil(15.5) } }); plat.pause(true); PS.environmentIntensity *= .45; PS.traverse(l => { if (l.isHemisphereLight) l.color.lerp(new T.Color(1, 1, 1), .55); }); PS.add(new T.HemisphereLight(0xffeedd, 0xa08a6c, 2.4)); /* à l'ombre, la terre et les murs renvoient aussi une lumière chaude */ } else { PS.background = new T.Color(0xa9c8dd); const s = new T.DirectionalLight(0xfff2dc, 3); s.position.set(-40, 70, 60); PS.add(new T.HemisphereLight(0xe4eef6, 0x6b7450, 1.6), s); }
-    tj = L.M.creerTrajet({ THREE: T, ville: V2, train: tr, cam: PC, scene: PS, coup, boucle, dire, fin: () => descendre() }); g.voyage = true; return g; })().catch(e => { g.erreur = String(e && e.stack || e); console.warn('voyage du Ti train', e); throw e; }); }
+    tj = L.M.creerTrajet({ THREE: T, ville: V2, train: tr, cam: PC, scene: PS, coup: trainCoup, boucle: trainBoucle, dire, fin: () => descendre() }); g.voyage = true; return g; })().catch(e => { g.erreur = String(e && e.stack || e); console.warn('voyage du Ti train', e); throw e; }); }
   g.preparer = preparer;
 
   // ---- à bord : dans la ville d'aujourd'hui d'abord ; la place assise et le regard sont ceux du labo
   g.offre = () => { if (!E || !g.pret || g.abord || g.passe) return null; const [x, z] = loc(E.x, E.z); if (Math.abs(x) > 75 || z > 70 || z < -45 || E.y * 1000 > 75) return null; if (g.va) return null; if (g.phase === 'jour') return 'construire'; if (z < -7 && L && L.etat === 'arrive') return 'arrive'; if (z < -7 && L && L.la && Math.abs(E.y * 1000 - Y0) < 3) return g.voyage ? 'monter' : g.erreur ? 'defaire' : 'attendre'; return 'defaire'; };
   function camPose() { const p = faux.position; cam.position.set(L.kx(p.x), p.y / 1000, L.kz(p.z)); cam.quaternion.copy(faux.quaternion); cam.up.set(0, 1, 0); const f = cam.aspect < 1 ? 74 : 62; if (Math.abs(cam.near - .00009) > 1e-6 || cam.fov !== f) { cam.near = .00009; cam.fov = f; cam.updateProjectionMatrix(); } }
-  g.monterBord = () => { ouvrirSon(); faux = faux || new T.PerspectiveCamera(); g.abord = true; g.ici = 'jour'; const vk = { sB: L.kM, pA: L.kA, pB: L.kB, epoque: 0, epoque_() {} }; tj1 = L.M.creerTrajet({ THREE: T, ville: vk, train: { tn: L.tn, vs: L.vs, W: L.W, sRetour: 0 }, cam: faux, scene: { add() {} }, coup, boucle, dire, fin() {} }); L.etat = 'bord'; tj1.monter(); };
+  g.monterBord = () => { ouvrirSon(); faux = faux || new T.PerspectiveCamera(); g.abord = true; g.ici = 'jour'; const vk = { sB: L.kM, pA: L.kA, pB: L.kB, epoque: 0, epoque_() {} }; tj1 = L.M.creerTrajet({ THREE: T, ville: vk, train: { tn: L.tn, vs: L.vs, W: L.W, sRetour: 0 }, cam: faux, scene: { add() {} }, coup: trainCoup, boucle: trainBoucle, dire, fin() {} }); L.etat = 'bord'; tj1.monter(); };
   const actif = () => g.ici === 'jour' ? tj1 : tj;
   g.texte = () => actif() ? actif().texte() : ''; g.etape = () => g.abord ? actif().etat : 'dehors'; g.changer = () => actif().changer(); g.regarder = (a, b) => actif().tourner(a, b);
   g.sauter = () => actif().sauter(); g.placeTexte = () => actif().place();
@@ -120,7 +120,7 @@ export async function chargerGare() {
   function descendre() { const f = () => { g.abord = false; if (tn2.s - sRet > 2 || tj.etat !== 'arrive') { if (!V2.epoque) V2.epoque_(1); tn2.sens = -1; tn2.s = sRet; tn2.vf = 0; tn2.pas(.005); tn2.poserTrain(vs2); } PC.near = .3; taillePC(); fini(poseQuai(clamp(vs2[2].x, -30, 30))); }; if (tn2.s - sRet > 2) g.fondu(f); else f(); }
   const poseQuai = x => { const [X, Z] = km(x, -10.6), [a, b] = km(x - 1, -10.9); return { x: X, z: Z, y: (Y0 + QUAI) / 1000, cap: Math.atan2(a - X, b - Z) }; };
   g.poseQuai = poseQuai; g.arrivee = () => { const [x, z] = km(-9, 27), [a, b] = km(0, 0); return { x, z, cap: Math.atan2(a - x, b - z) }; };
-  g.revenir = f => g.fondu(() => { g.passe = false; g.ici = 'jour'; if (plat) plat.pause(true); sc.add(HM.mesh); boucle(0, 0); cam.fov = 0; f(); });
+  g.revenir = f => g.fondu(() => { g.passe = false; g.ici = 'jour'; if (plat) plat.pause(true); sc.add(HM.mesh); trainBoucle(null); cam.fov = 0; f(); });
 
   // ---- marcher dans le Saint-Denis d'autrefois
   g.solPasse = (X, Z) => { const [x, z] = loc(X, Z); let y = V2.haut(1, x, z) + Y0; y = Math.max(y, plancher(x, z)); const d = pres(x, z, 2.6); if (d !== null) y = Math.max(y, W2.a(W2.proche(x, z).s, TMP).y + Y0 - .2 - Math.max(0, d - 1.18) * .627); return Math.max(0, y / 1000); }; const TMP = {};
@@ -128,10 +128,14 @@ export async function chargerGare() {
   g.oeilPasse = (X, Z) => { const [x, z] = loc(X, Z); return V2.gene(x, z, .5) || murs(x, z, .5) || train(x, z, tn2, vs2, .5); };
 
   // ---- les sons du labo Véhicules, déjà dans le jeu
-  let ac = null, bo = null; const TP = {}, ouvrirSon = () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (ac.state === 'suspended') ac.resume(); }, tampon = n => TP[n] || (TP[n] = fetch('sons/vehicules/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null));
+  let ac = null; const TP = {}, ouvrirSon = () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (ac.state === 'suspended') ac.resume(); if (ST) ST.ouvrir(); }, tampon = n => TP[n] || (TP[n] = fetch('sons/vehicules/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null));
   async function coup(n, vol, vit, coupe) { if (!ac || !sonOui()) return; const b = await tampon(n); if (!b) return; const q = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(); q.buffer = b; q.playbackRate.value = vit || 1; v.gain.value = vol; f.type = 'lowpass'; f.frequency.value = coupe || 18000; q.connect(f); f.connect(v); v.connect(ac.destination); q.start(); }
-  async function boucle(vol, sombre) { if (!ac) return; if (!bo) { bo = { g: ac.createGain(), f: ac.createBiquadFilter() }; bo.f.type = 'lowpass'; bo.g.gain.value = 0; bo.f.connect(bo.g); bo.g.connect(ac.destination); const b = await tampon('rail'); if (b) { const q = ac.createBufferSource(); q.buffer = b; q.loop = true; q.connect(bo.f); q.start(); } } bo.g.gain.setTargetAtTime(sonOui() ? vol : 0, ac.currentTime, .15); bo.f.frequency.setTargetAtTime(6000 - 4300 * sombre, ac.currentTime, .2); }
-  g.silence = () => { if (bo) bo.g.gain.setTargetAtTime(0, ac.currentTime, .1); };
+  // le train a son propre moteur de sons, celui du labo (gare/sons-train.js) : bouffées, joints de rail, freins, pont, tunnel
+  let ST = null; const stP = import('./gare/sons-train.js').then(M => { ST = M.creerSonsTrain({ adresse: B + 'train.mp3', actif: () => sonOui() }); if (ac) ST.ouvrir(); g.sons = ST; if (ville) ville.interne.sonsTrain = ST; }).catch(e => console.warn('sons du Ti train', e)), trainCoup = (...a) => ST && ST.coup(...a), trainBoucle = o => { if (ST) o ? ST.maj(o.dt, o) : ST.silence(); }, DV = new T.Vector3();
+  const siffler = (n, vol) => trainCoup(n, vol * Math.min(1, 60 / Math.max(60, loin())), 1, Math.max(1800, 9000 * Math.exp(-loin() / 500)));
+  // entendu de dehors : la distance à la locomotive et à la voiture la plus proche, et de quel côté
+  function dehors(dt, tn, vs, kx, kz) { if (!ST) return; const u = kx ? 1000 : 1, c = kx ? cam.position : PC.position, q = kx ? cam.quaternion : PC.quaternion, X = v => (kx ? kx(v.x) : v.x) * u - c.x * u, Z = v => (kx ? kz(v.z) : v.z) * u - c.z * u; let m = 1e9; for (const v of vs) m = Math.min(m, Math.hypot(X(v), Z(v))); const x = X(vs[0]), z = Z(vs[0]), l = Math.hypot(x, z) || 1; if (l > 1200) return; DV.set(1, 0, 0).applyQuaternion(q); ST.maj(dt, { tn, dist: l, voiture: m, cote: (DV.x * x + DV.z * z) / l }); }
+  g.silence = () => trainBoucle(null);
   let dire = () => {}; g.surDire = f => { dire = f; };
   let posAv = 0, tP = 0; const loin = () => Math.hypot(E.x - g.x, E.z - g.z) * 1000; const loinVoie = () => { const [x, z] = loc(E.x, E.z); let m = 1e12; for (let i = 0; i < V.length; i += 4) { const a = V[i][0] - x, b = V[i][2] - z, d = a * a + b * b; if (d < m) m = d; } return Math.sqrt(m); };
 
@@ -139,14 +143,16 @@ export async function chargerGare() {
   g.maj = dt => {
     if (!g.pret) return; if (g.passe) return majPasse(dt);
     if (g.va) { const n = g.T + g.va * dt; if (n >= g.fin || n <= 0) { const m = g.va; g.va = 0; poser(n); if (m < 0) couloir(false); else if (L) arriver(); dire(); } else { poser(n); tP += dt; const k = G05.posees(Math.max(0, g.T - (ENVOL - RECOUV))); if (k !== posAv && tP > .075 && loin() < 400) { const f = Math.min(1, Math.abs(k - posAv) / 220); coup('choc', (.05 + .13 * f) * Math.min(1, 60 / loin()), .5 + .55 * ((k * .618) % 1), 900 + 900 * ((k * .377) % 1)); tP = 0; posAv = k; } } }
+    // le petit train du bord de mer, celui que l'on conduit, s'entend avec le même moteur
+    if (!g.voie && PARC && PARC.L && PARC.L.R.nom === 'locomotive' && ST && ST.pret) dehors(dt, PARC.L.R.T, PARC.L.R.vs, PARC.kx, PARC.kz);
     if (!L) return; const pr = g.abord || loinVoie() < 1500; L.G.visible = pr; if (L.po) L.po.visible = L.rails.visible; const { tn, vs } = L;
-    if (g.abord) { const b0 = tn.etat.bouffees; tj1.maj(dt); if (tn.etat.bouffees !== b0) coup('bouffee', .2, 1); camPose(); const v = vs[2]; E.x = L.kx(v.x); E.z = L.kz(v.z); E.y = v.y / 1000; E.cap = v.cap; const s = L.W.proche(faux.position.x, faux.position.z).s, r = L.kM - s; const e = voile(); if (r < 16) { e.style.transition = 'none'; e.style.opacity = clamp((16 - r) / 12, 0, 1); } if (r < 1.5) { if (g.voyage) { entrerPasse(); setTimeout(() => { e.style.transition = 'opacity .8s'; e.style.opacity = 0; }, g.vite ? 0 : 120); } } }
-    else if (L.etat === 'arrive') { const d = L.kD - tn.s, v = Math.min(11, Math.sqrt(Math.max(0, 1.6 * d))); if (d < .03 || v < .05) { tn.vf = 0; L.etat = 'la'; L.la = true; tn.commande.gaz = 0; tn.commande.frein = 1; coup('choc', .12, .5); dire(); } else { tn.vf = v; tn.commande.gaz = d > 70 ? .55 : .16; tn.commande.frein = 0; } tn.pas(dt); tn.poserTrain(vs); if (tn.etat.bouffees !== L.b) { L.b = tn.etat.bouffees; coup('bouffee', Math.min(.5, 14 / Math.max(14, loin())), 1); } }
-    const vu = L.etat !== 'loin'; L.vap.points.visible = vu; if (vu && pr) { L.vap.machine(vs[0], tn, dt); L.vap.maj(dt); }
+    if (g.abord) { tj1.maj(dt); camPose(); const v = vs[2]; E.x = L.kx(v.x); E.z = L.kz(v.z); E.y = v.y / 1000; E.cap = v.cap; const s = L.W.proche(faux.position.x, faux.position.z).s, r = L.kM - s; const e = voile(); if (r < 16) { e.style.transition = 'none'; e.style.opacity = clamp((16 - r) / 12, 0, 1); } if (r < 1.5) { if (g.voyage) { entrerPasse(); setTimeout(() => { e.style.transition = 'opacity .8s'; e.style.opacity = 0; }, g.vite ? 0 : 120); } } }
+    else if (L.etat === 'arrive') { const d = L.kD - tn.s, v = Math.min(11, Math.sqrt(Math.max(0, 1.6 * d))); if (d < .03 || v < .05) { tn.vf = 0; L.etat = 'la'; L.la = true; tn.commande.gaz = 0; tn.commande.frein = 1; dire(); } else { tn.vf = v; tn.commande.gaz = d > 70 ? .55 : .16; tn.commande.frein = 0; } tn.pas(dt); tn.poserTrain(vs); }
+    const vu = L.etat !== 'loin'; if (vu && pr && !g.abord) dehors(dt, tn, vs, x => L.kx(x), z => L.kz(z)); L.vap.points.visible = vu; if (vu && pr) { L.vap.machine(vs[0], tn, dt); L.vap.maj(dt); }
   };
   const PT = new T.Vector3();
-  function majPasse(dt) { US.t.value += dt; if (g.abord) { const x = tn2.etat.bouffees; tj.maj(dt); if (tn2.etat.bouffees !== x) coup('bouffee', .2 + .16 * tj.sombre, 1, tj.sombre > .5 ? 1500 : 0); const v = vs2[2], [X, Z] = km(v.x, v.z); E.x = X; E.z = Z; E.y = (v.y + Y0) / 1000; }
-    else { PC.position.copy(cam.position).applyMatrix4(INV); PC.quaternion.copy(QK).multiply(cam.quaternion); if (PC.fov !== cam.fov || PC.aspect !== cam.aspect) taillePC(); PC.updateMatrixWorld(); }
+  function majPasse(dt) { US.t.value += dt; if (g.abord) { tj.maj(dt); const v = vs2[2], [X, Z] = km(v.x, v.z); E.x = X; E.z = Z; E.y = (v.y + Y0) / 1000; }
+    else { PC.position.copy(cam.position).applyMatrix4(INV); PC.quaternion.copy(QK).multiply(cam.quaternion); if (PC.fov !== cam.fov || PC.aspect !== cam.aspect) taillePC(); PC.updateMatrixWorld(); dehors(dt, tn2, vs2, null); }
     if (PC.aspect !== cam.aspect) taillePC(); vap2.machine(vs2[0], tn2, dt); vap2.maj(dt); P2.maj(dt, PC); V2.maj(dt, W2.proche(PC.position.x, PC.position.z).s, PC, soleil(15.5)); if (plat) { if (g.abord) PT.set(0, 0, -14).applyQuaternion(PC.quaternion).add(PC.position); else { const [x, z] = loc(E.x, E.z); PT.set(x, E.y * 1000 - Y0, z); } plat.cadrer([PT.x, PT.y, PT.z], g.abord ? 40 : 26); plat.maj(dt); } }
   // sous la roche : on baisse le soleil, le ciel et leur reflet, il ne reste que la lampe de la voiture
   g.rendre = () => { if (!g.passe) return false; ren.shadowMap.needsUpdate = true; const k = g.abord ? tj.sombre : 0; if (k < .002) { ren.render(PS, PC); return true; } const M = [], q = 1 - .965 * k, e = PS.environmentIntensity; PS.traverse(o => { if (o.isLight && o !== tj.lampe) { M.push([o, o.intensity]); o.intensity *= q; } }); PS.environmentIntensity = e * q; ren.render(PS, PC); M.forEach(([o, i]) => { o.intensity = i; }); PS.environmentIntensity = e; return true; };

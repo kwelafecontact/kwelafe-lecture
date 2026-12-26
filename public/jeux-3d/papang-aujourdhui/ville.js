@@ -318,6 +318,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   {let p=0;for(let j=0;j<DZ;j++)for(let i=0;i<DX;i++){const n=DR.getUint32(p,true);p+=4;const L=[],ox=X0+i*LX,oz=Z0+j*LZ;for(let k=0;k<n;k++){const r={t:DR.getUint8(p),im:DR.getUint8(p+1),pos:DR.getUint8(p+2),f:DR.getUint8(p+3),w:DR.getUint8(p+4)/10000,nom:DR.getUint16(p+5,true),X:[],Z:[],Y:[],S:[0]},m=DR.getUint8(p+7);p+=8;for(let t=0;t<m;t++){r.X.push(ox+DR.getInt32(p,true)*1e-5);r.Z.push(oz+DR.getInt32(p+4,true)*1e-5);r.Y.push(DR.getUint16(p+8,true)/20000);p+=10;if(t)r.S.push(r.S[t-1]+Math.hypot(r.X[t]-r.X[t-1],r.Z[t]-r.Z[t-1]))}adoucir(r);r.L=r.S[r.S.length-1];L.push(r)}RU.push(L)}}
   /* aménagements cyclables, voies de bus, rues piétonnes (BD TOPO ; 26 déc. 2026) : un octet par tronçon, même ordre que routes.png (bits : vélo à droite,
      à gauche, piste, bus à droite, à gauche, piétons ; droite = côté x positif de la chaussée). ?ign=0 les retire. */
+  // nombre de voies, largeur et vitesse de chaque rue (BD TOPO, outils/papang-aujourdhui/voies_ign.py) : le marquage au sol peint le bon nombre de voies
+  try{const DV=await paquet(base+'voies-ign.png');let p=0;for(const L of RU){const n=DV.getUint32(p,true);p+=4;if(n!==L.length)throw new Error('voies-ign.png ne suit plus routes.png');for(const r of L){r.nv=DV.getUint8(p);r.lc=DV.getUint8(p+1)/10;r.vt=DV.getUint8(p+2);p+=3}}}catch(e){console.warn('Papang : voies des rues non lues',e)}
   if(new URLSearchParams(location.search).get('ign')!=='0')try{const DG=await paquet(base+'routes-ign.png');let p=0;for(const L of RU){const n=DG.getUint32(p,true);p+=4;if(n!==L.length)throw new Error('routes-ign.png ne suit plus routes.png');for(const r of L)r.g=DG.getUint8(p++)}}catch(e){console.warn('Papang : fiches IGN des rues non lues',e);RU.forEach(L=>L.forEach(r=>{r.g=0}))}
   /* raccords (26 déc. 2026, contrôle de toutes les rues demandé par KWélafé, règle du labo Voirie péi : deux rues qui se touchent sont raccordées).
      Dans la BD TOPO, des bouts de rue s'arrêtaient à moins de 8 m de la rue qu'ils visent sans la toucher : un trou d'herbe entre deux chaussées.
@@ -651,19 +653,8 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   let releve=null;try{releve=await (await fetch(base+'signalisation.json')).json()}catch(e){console.warn('signalisation',e)}
   if(releve)try{releve.passages=(await (await fetch(base+'passages.json')).json()).passages}catch(e){console.warn('passages',e)}
   if(releve)try{releve.lignes=(await (await fetch(base+'lignes.json')).json()).traits}catch(e){console.warn('lignes',e)}
-  /* marquage au sol (26 déc. 2026, KWélafé : « le tracé au sol n'est pas présent à certains endroits ») : les lignes relevées sur la photo aérienne d'abord ;
-     dans leurs trous seulement, et seulement sur une rue que la photo montre marquée sur un cinquième au moins de sa longueur (ou une rue principale), l'ingénieur routier (KwFX_ROUTIER.tracer) peint ce que demande l'IISR, 7e partie, pour la rue : axe T'1 en ville et T1 hors agglomération
-     sur une chaussée à double sens d'au moins 5,20 m, lignes de voies sur un sens unique large, ligne continue dans un virage où la visibilité manque, arrêt avant les carrefours.
-     Ces lignes sont déduites du cahier des charges (niveau C), pas relevées : la photo garde la main partout où elle montre une ligne. ?marquage26=0 : sans. */
-  const MARQ={actif:false,rues:0,traits:0,continues:0,photo:0,sansLigne:0};
-  if(releve&&window.KwFX_ROUTIER&&!/[?&]marquage26=0/.test(location.search)){MARQ.actif=true;const PH=releve.lignes||(releve.lignes=[]);MARQ.photo=PH.length;
-    const GL=new Map(),gk=(x,z)=>Math.floor(x/.004)*65536+Math.floor(z/.004);
-    for(const [x1,z1,x2,z2] of PH){const x=(x1+x2)/2,z=(z1+z2)/2,l=Math.hypot(x2-x1,z2-z1)||1e-9,c=gk(x,z);(GL.get(c)||GL.set(c,[]).get(c)).push([x,z,(x2-x1)/l,(z2-z1)/l])}
-    const couvert=(x,z,ax,az)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const [px,pz,ux,uz] of GL.get(gk(x,z)+a*65536+b)||[]){const dx=px-x,dz=pz-z;if(Math.abs(dx*ax+dz*az)>.007||Math.abs(-dx*az+dz*ax)>.0012)continue;if(Math.abs(ux*ax+uz*az)>.9)return true}return false};
-    for(const L of RU)for(const r of L){if(r.pos!==0||r.t>3||r.L<.02||r.X.length<2)continue;if(r.X.every((x,i)=>vide(x,r.Z[i])))continue;
-      const cv=KwFX_ROUTIER.couverture(r.X,r.Z,r.S,couvert,{echelle:1000});if(cv<.2&&r.im>2){MARQ.sansLigne=(MARQ.sansLigne||0)+1;continue} // aucune ligne sur la photo : la rue n'en a sans doute pas
-      const agg=!!(r.f&4),T=KwFX_ROUTIER.tracer(r.X,r.Z,r.S,{largeur:r.w*1000,sens:(r.f&3)?1:0,voies:(r.f&3)&&(r.t===1||r.t===2)&&r.w>=.0065?2:1,agglomeration:agg,V:agg?(r.im<=3?50:30):(r.im<=2?80:50)},{echelle:1000,couvert:(x,z,ax,az)=>vide(x,z)||couvert(x,z,ax,az),arretDebut:r.f>>3&1?9:1,arretFin:r.f>>4&1?9:1,degagement:4});
-      if(!T.segments.length)continue;MARQ.rues++;MARQ.continues+=T.continues;for(const g of T.segments){PH.push([g[0],g[1],g[2],g[3],g[4],1]);MARQ.traits++}}}
+  /* le marquage au sol est calculé dans signalisation.js (KwFX_ROUTIER.reseau, 26 déc. 2026) ; l'ancien comblement des trous de la photo (MARQ) est retiré */
+  const MARQ={actif:false};
   const SIG=creerSignalisation({sc,air,U,sol,RU,chaussee,cache:vide,toitEn,DX,DZ,LX,LZ,X0,Z0,releve});
   const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare,temps:()=>U.uT.value}),AUT=CI.AUT;
   // ---------- dalles : ce qui existe autour du joueur
