@@ -42,3 +42,6 @@ Aucune photo libre d'un exemple réel de l'île n'a été trouvée : jet simple 
 
 ## Limites
 Mesuré dans Chromium (rendu logiciel) seulement. Pas mesuré : les 60 images par seconde sur iPad, les 30 minutes sur iPhone. Sons non écoutés. Réalisme jugé à l'œil sur captures. Les arbres du fond sont des images lointaines.
+
+## Netteté sur iPad et iPhone (27 décembre 2026)
+Signalé par KWélafé : image dégradée. Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone, quel que soit l'appareil ; le labo le prenait pour un vieil appareil : image à la moitié de la finesse de l'écran (836 points au lieu de 1 672 sur un iPad simulé), eau sans fond ni reflet, arbres du fond en photos de 104 points. Maintenant la belle image est le départ sur ces appareils, et `cadence()` dans `labo.js` baisse la finesse (2, 1,75, 1,5, 1,25) puis un cran d'effets seulement si l'appareil ne suit pas ; si baisser ne fait rien gagner, la finesse revient. Vraies plantes 3D autour de la place, photos au-delà de 50 m seulement, ombres éclaircies par la lumière de la place. Règle : **ne jamais choisir une qualité d'après `navigator.hardwareConcurrency` sur un appareil Apple** ; tester aussi avec un écran à deux points par pixel et 2 cœurs annoncés. `KwFX_CHAINE.choisir` et d'autres labos ont encore ce défaut, non corrigés. Cadence réelle sur iPad et iPhone non mesurée.
