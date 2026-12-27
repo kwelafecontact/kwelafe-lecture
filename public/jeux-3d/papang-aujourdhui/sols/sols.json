@@ -1,6 +1,6 @@
 {
  "taille": 512,
- "version": "1.1",
+ "version": "1.2",
  "sols": [
   {
    "id": "gazon",
@@ -121,6 +121,17 @@
     0.304,
     0.305,
     0.303
+   ]
+  },
+  {
+   "id": "rocher",
+   "nom": "Rocher de basalte",
+   "metres": 3.0,
+   "source": "Poly Haven dark_rock_02 (CC0)",
+   "moyenne": [
+    0.194,
+    0.19,
+    0.183
    ]
   }
  ],
