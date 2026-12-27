@@ -80,7 +80,8 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
   function installer(g){const sc=g.scene;
     if(mix){mix.stopAllAction();for(const c of[...porte.children]){porte.remove(c);c.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const k of['map','normalMap'])o.material[k]&&o.material[k].dispose();o.material.dispose()}})}
       A={};cour=null;for(const n in os)delete os[n];base.length=0;doigts.length=0;H.passe=null;H.posture='debout';pente=0}
-    sc.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=true;const m=o.material;
+    sc.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=!(/cheveux_\w*[12]$/.test(o.name)&&new URLSearchParams(location.search).get('ombres')!=='0');const m=o.material; // les trois couches de cheveux se recouvrent : une seule porte l'ombre
+
       if(m.transparent&&!/high-poly/.test(m.name)){m.transparent=false;m.alphaTest=.35;m.depthWrite=true;m.side=T.DoubleSide}});
     mix=new T.AnimationMixer(sc);for(const c of g.animations){const n=c.name.replace(/\.\d+$/,''),a=mix.clipAction(c);if(n in UNE){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}A[n]=a}
     if(!anciens){anciens=true;for(const o of HM.mesh.children)if(!(o.isMesh&&o.geometry.type==='CircleGeometry'))o.visible=false} // l'ancienne silhouette s'efface, l'ombre ronde reste
