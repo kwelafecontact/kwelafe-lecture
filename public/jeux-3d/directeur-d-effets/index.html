@@ -2450,6 +2450,28 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="fontaine">
+  <h2>Fontaines : l’eau qui monte, tombe et mouille la pierre</h2>
+  <p class="sous">Le débit décide de tout : à faible débit l’eau colle au rebord, puis elle tombe en filets, puis en nappe. Trois vraies fontaines de l’île et un banc d’essai pour le jet. Le volume d’eau est conservé, les ronds rebondissent, le vent penche l’eau et mouille le sol du bon côté. Débits estimés. Module <code>KwFX_FONTAINE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-fo="saint-pierre">Saint-Pierre</button>
+    <button class="b" type="button" data-fo="cathedrale">Cathédrale</button>
+    <button class="b" type="button" data-fo="wallace">Wallace</button>
+    <button class="b" type="button" data-fo="banc">Le jet seul</button>
+    <button class="b" type="button" data-fo="physique">Voir la physique</button>
+  </div>
+  <iframe id="fontaineCadre" data-src="jeux/fontaine-labo/index.html" title="Labo des fontaines" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#08121a"></iframe>
+  <p class="sous"><a href="jeux/fontaine-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-FONTAINE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('fontaineCadre');
+    document.querySelectorAll('#fontaine [data-fo]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwFontaineLabo; if (L && L.pret()) { if (b.dataset.fo === 'physique') L.physique(); else L.choisir(b.dataset.fo, true); } } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="houle">
   <h2>Mer et houle : du large jusqu’à la barrière de corail</h2>
   <p class="sous">Le module <code>KwFX_HOULE</code> fait la mer de La Réunion. La houle se règle comme dans un bulletin : hauteur, période, direction d’où elle vient, vent. Elle arrive du large, ralentit et gonfle sur les petits fonds, déferle sur la barrière et laisse le lagon calme derrière elle. Sur la côte au vent, sans récif, elle arrive entière sur le basalte. Les côtes du labo sont inventées et les mers types sont des repères, sauf la houle australe ; ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -13700,7 +13722,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

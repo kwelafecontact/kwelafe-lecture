@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Fontaine : l'eau des fontaines</title>
+<meta name="claude:search" content="Labo 3D des fontaines de La Réunion : jet, nappe, bassin, pierre mouillée. On règle le débit, le vent, l'heure et la météo, on touche l'eau, on voit la physique.">
+<style>
+  :root { color-scheme: dark; --fond: #08121a; --carte: #0f1d28; --trait: #23394a; --texte: #eef6fa; --doux: #a9c0cd; --feu: #35a3c4; --braise: #8fdcf0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 344px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06101a; touch-action: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  .repere { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; padding: 3px 9px; border-radius: 8px; background: rgba(6, 16, 24, .84); border: 1px solid var(--trait); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .large { grid-column: 1 / 3; }
+  button, select { font: inherit; color: var(--texte); background: #172a38; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 48px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0d4a5e; border-color: var(--feu); }
+  button.fort { font-weight: 700; min-height: 56px; border-width: 2px; }
+  .reg { display: grid; grid-template-columns: 84px minmax(0, 1fr) 76px; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  #etat { margin: 12px 0 6px; padding: 10px 12px; border-radius: 11px; background: #0a1620; border: 1px solid var(--trait); font-size: 14px; white-space: pre-line; color: var(--doux); }
+  details { border-top: 1px solid var(--trait); margin-top: 10px; font-size: 14px; color: var(--doux); } summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--texte); }
+  details ul { margin: 0 0 10px; padding-left: 18px; } details li { margin-bottom: 6px; }
+  pre { margin: 8px 0; padding: 10px; border-radius: 11px; background: #081119; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); } [hidden] { display: none !important; }
+  .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 56vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 3; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="aide">Glisse pour tourner, pince pour t'approcher. Touche l'eau.</div></div>
+  <div id="panneau">
+    <h1>L'eau des fontaines</h1>
+    <p class="intro" id="intro"></p>
+    <div class="grille" id="fontaines"></div>
+    <div class="grille"><button type="button" class="fort" id="bMarche" aria-pressed="true">Arrêter l'eau</button><button type="button" class="fort" id="bPhysique" aria-pressed="false">Voir la physique</button>
+      <button type="button" id="bLent" aria-pressed="false">Ralenti</button><button type="button" id="bSon" aria-pressed="false">Écouter</button></div>
+    <h2>L'eau</h2>
+    <div class="reg"><label for="debit">Débit</label><input id="debit" type="range" min="0.2" max="7" step="0.1" value="2.2"><output id="vDebit"></output></div>
+    <div class="reg"><label for="hauteur">Hauteur</label><input id="hauteur" type="range" min="0.1" max="1.6" step="0.05" value="0.55"><output id="vHauteur"></output></div>
+    <div class="reg" id="lNombre"><label for="nombre">Jets</label><input id="nombre" type="range" min="1" max="8" step="1" value="1"><output id="vNombre"></output></div>
+    <div class="reg" id="lAngle"><label for="angle">Angle</label><input id="angle" type="range" min="35" max="90" step="1" value="90"><output id="vAngle"></output></div>
+    <div class="reg"><label for="trouble">Eau trouble</label><input id="trouble" type="range" min="0" max="1" step="0.05" value="0.05"><output id="vTrouble"></output></div>
+    <div class="reg"><label for="usure">Usure</label><input id="usure" type="range" min="0" max="1" step="0.05" value="0.45"><output id="vUsure"></output></div>
+    <h2>Le temps qu'il fait</h2>
+    <div class="grille" id="meteos"><button type="button" data-met="beau">Beau temps</button><button type="button" data-met="alize">Alizé</button><button type="button" data-met="averse">Averse</button><button type="button" data-met="grain">Grain</button></div>
+    <div class="reg"><label for="vent">Vent</label><input id="vent" type="range" min="0" max="60" step="1" value="6"><output id="vVent"></output></div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="6" max="20" step="0.25" value="15.5"><output id="vHeure"></output></div>
+    <h2>Regarder</h2>
+    <div class="grille" id="vues"><button type="button" data-vue="place">La place</button><button type="button" data-vue="pres">De près</button><button type="button" data-vue="vasque">Le haut</button><button type="button" data-vue="bassin">Le bassin</button><button type="button" data-vue="sous">Sous l'eau</button><button type="button" data-vue="arc" id="bArc">L'arc-en-ciel</button></div>
+    <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
+    <div id="etat">Chargement…</div>
+    <details><summary>Ce qui est vrai, ce qui est estimé</summary><ul id="preuves"></ul></details>
+    <details><summary>La poser dans une scène</summary><pre id="code"></pre><button type="button" id="bCopier" style="width:100%">Copier le code</button></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-meteo.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-fontaine.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

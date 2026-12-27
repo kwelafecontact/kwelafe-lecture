@@ -356,3 +356,13 @@ Demande de KWélafé : les toits de Papang se ressemblaient tous. La Voirie s'oc
 - Papang (`ville.js`) : `?toits=0` rend l'ancien dessin. Nouveau toit à un pan, faîtières, gouttières, objets relevés ; le chauffe-eau posé au hasard n'apparaît plus que sur les toits non relevés.
 - Limites : maisons du kit et monuments (rue de Paris) inchangés ; une tache blanche peut être un reflet ; matière probable seulement ; quelques hauteurs corrigées changent la façade. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.
 - Test : `tests/kwfx-toits.test.cjs`.
+## Compétence IA n° 2 : les ombres des bâtiments et des arbres retirées de la photo (27 décembre 2026)
+
+Le jeu dessine lui-même les ombres de ses bâtiments et de ses arbres ; celles de la BD ORTHO, figées à l'heure du vol, faisaient double emploi en ville. `outils/kwfx-voirie/ia/ombres_objets.py` (appelé par `delumer.py`, `--sans-objets` rend l'ancienne photo pour comparer) :
+
+1. le soleil du vol est cherché sur la ville : la direction dont les ombres portées par le LiDAR HD (MNT + MNH, bâtiments et arbres compris) expliquent le mieux les zones sombres et bleutées du sol. Trouvé : azimut 40°, hauteur 31° (corrélation 0,68), proche du soleil retrouvé sur la forêt (36°, 33°) ;
+2. l'ombre possible est calculée sur le LiDAR, puis confirmée par la photo (pixel sombre par rapport au sol au soleil voisin) : la BD ORTHO n'est pas une vraie orthophoto, les toits penchent de quelques pixels ;
+3. le rapport soleil / ombre est mesuré au bout des ombres, juste avant et juste après leur fin, sur le même sol (environ 65 000 paires par dalle bâtie ; rouge 4,9, vert 3,4, bleu 2,5) ;
+4. l'ombre est éclairée par ce rapport, couleur par couleur, et la teinte bleue qui reste au fond est ramenée à celle du sol au soleil voisin.
+
+Les houppiers gardent leurs ombres propres (c'est leur volume) ; seules les ombres posées sur le sol et sur les toits sont retirées. La couleur du sol sous une ombre est reconstituée (niveau B). Restes connus : quelques parkings d'enrobé gardent un gris plus sombre, de légers liserés chauds au bord de certains bâtiments. Relief fin inchangé, 110 dalles refaites (0,9 Mo de moins). **Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.**
