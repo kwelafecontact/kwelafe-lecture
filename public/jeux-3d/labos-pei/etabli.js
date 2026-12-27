@@ -101,7 +101,7 @@ export async function ouvrir(D) { typo(D);
   D.etapes.forEach(e => (e.reglages || []).forEach(g => { A.v[g.id] = g.val; }));
 
   /* ---------- la scène ---------- */
-  function qualite() { if (Q.get('qualite') != null) return +Q.get('qualite'); const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; }
+  function qualite() { if (Q.get('qualite') != null) return +Q.get('qualite'); const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; }
   async function glb(nom) {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), ld = new GLTFLoader(), u = 'modeles/' + nom + '.glb';
     const bon = await fetch(u).then(x => x.ok && !/text\/html/.test(x.headers.get('content-type') || '') ? x.arrayBuffer() : null).catch(() => null); let b = bon;
@@ -110,7 +110,7 @@ export async function ouvrir(D) { typo(D);
   }
   async function monter() {
     const DEH = ['hauts', 'kann', 'vanilleraie', 'rucher', 'saline', 'sud', 'cap', 'lagon', 'kour', 'ilet', 'salazie', 'pente', 'verger', 'embouchure', 'champthe'].includes(D.decor); T = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
-    const c = el('canvas'); c.id = 'c3'; $('scene').insertBefore(c, $('dit')); r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); const ql = qualite(); r.setPixelRatio(Math.min(devicePixelRatio || 1, ql >= 2 ? 2 : 1.5));
+    const c = el('canvas'); c.id = 'c3'; $('scene').insertBefore(c, $('dit')); r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); const ql = qualite(); r.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(ql >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, ql >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r, { taille });
     sc = new T.Scene(); sc.background = new T.Color('#9fb4b4'); cam = new T.PerspectiveCamera(28, 1.5, .1, DEH ? 900 : 400); rayon = new T.Raycaster(); const ciel = new T.HemisphereLight('#dfe9ee', '#6b5138', 1.1), so = new T.DirectionalLight('#fff0d8', 2.6); so.position.set(-6, 10, 9); sc.add(ciel, so);
     ct = new OrbitControls(cam, $('scene')); ct.enableDamping = true; ct.dampingFactor = .09; ct.enablePan = false; ct.maxPolarAngle = Math.PI * .497; ct.minAzimuthAngle = -1.25; ct.maxAzimuthAngle = 1.25; ct.minDistance = D.proche || 3; ct.maxDistance = D.loin || 60;
     if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T, renderer: r, scene: sc, camera: cam, Sky, heure: 9, lumieres: [ciel, so], sol: false, soleil: { direction: [-.42, .62, .66] }, soleilForce: 13, vouteForce: .34, environnementForce: .2, rayon: D.rayon || 9, biaisNormal: .014 * Math.max(1, (D.rayon || 9) / 11), nuages: 0, brume: DEH ? [80, 700] : [60, 300], exposition: .3, profil: ['bas', 'moyen', 'haut'][ql], cadence: 33.3, image: { aoRayon: .35, rayons: 0, reflets: false }, ...(D.lumiere || {}) }); } catch (e) { console.warn('[établi] chaîne de rendu indisponible', e); R = null; } }

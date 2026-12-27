@@ -51,7 +51,7 @@ export default {
   valeurs: { pas: 4, part: 78 },
 
   monte(A) {
-    const T = A.trois(), G = A.groupe(), V = (x, y, z) => new T.Vector3(x, y, z), p = A.pieces, X = { t: 0, vu: [0, 0, 0, 0, 0], auto: false, u: 0, i: -1 }, borne = (x, a, b) => Math.max(a, Math.min(b, x)), pas = (x, a, b) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion() }), alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647, bas = /qualite=0/.test(location.search) || navigator.hardwareConcurrency <= 2;
+    const T = A.trois(), G = A.groupe(), V = (x, y, z) => new T.Vector3(x, y, z), p = A.pieces, X = { t: 0, vu: [0, 0, 0, 0, 0], auto: false, u: 0, i: -1 }, borne = (x, a, b) => Math.max(a, Math.min(b, x)), pas = (x, a, b) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion() }), alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647, bas = /qualite=0/.test(location.search) || (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4) <= 2;
     const M = new T.Matrix4(), Q = new T.Quaternion(), P = V(0, 0, 0), S = V(1, 1, 1), AX = V(1, 0, 0), AY = V(0, 1, 0), AZ = V(0, 0, 1);
     /* ---- l'eau : un miroir ridé, teinté par le fond ---- */
     const motif = A.modeles['eau-motif'][0].material.normalMap; motif.wrapS = motif.wrapT = T.RepeatWrapping; const ride = r => { const t = motif.clone(); t.repeat.set(r, r); t.needsUpdate = true; return t; }, R1 = ride(.11), R2 = ride(.35);

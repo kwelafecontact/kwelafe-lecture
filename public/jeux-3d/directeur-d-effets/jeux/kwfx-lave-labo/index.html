@@ -91,6 +91,7 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
@@ -120,7 +121,7 @@ S.sur('route', e => dire('La coulée coupe la route nationale après ' + Math.ro
 S.sur('mer', e => dire('La lave arrive à la mer après ' + Math.round(e.heures) + ' heures : un panache de vapeur monte.'));
 S.sur('fin', () => dire('L\'éruption est finie. La lave est figée : c\'est de la roche neuve.'));
 
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function ecrire() {
   $('vDebit').textContent = lire('debit') + ' m³/s'; $('vFluidite').textContent = Math.round(lire('fluidite') * 100) + ' %'; $('vPluie').textContent = Math.round(lire('pluie') * 100) + ' %';
   const h = lire('heure'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0'); const t = lire('temps'); $('vTemps').textContent = t ? '1 s = ' + (t >= 60 ? (t / 60).toFixed(1).replace('.', ',') + ' h' : t + ' min') : 'en pause';
@@ -190,7 +191,7 @@ function vitre() {
 
 async function monter() {
   T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5));
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(qualite() >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille });
   sc = new T3.Scene(); sc.background = new T3.Color('#6aa0d0'); cam = new T3.PerspectiveCamera(38, 1.6, 0.05, 2400);
   lampeCiel = new T3.HemisphereLight('#bcd6ff', '#3a2e26', 1.1); lampeSoleil = new T3.DirectionalLight('#fff0d8', 2.4); sc.add(lampeCiel, lampeSoleil);
   const img = await new Promise(ok => new T3.TextureLoader().load('sol-fournaise.jpg', ok, undefined, () => ok(null)));

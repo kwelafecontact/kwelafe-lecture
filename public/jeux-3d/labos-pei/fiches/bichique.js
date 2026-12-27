@@ -62,7 +62,7 @@ export default {
 
   monte(A) {
     const T = A.trois(), V = (x, y, z) => new T.Vector3(x, y, z), p = A.pieces, G = A.groupe(), PI = Math.PI, AX = V(1, 0, 0), AY = V(0, 1, 0), AZ = V(0, 0, 1), borne = (x, a, b) => Math.max(a, Math.min(b, x)), lin = (x, a, b) => borne((x - a) / (b - a), 0, 1), pas = (x, a, b) => { const t = lin(x, a, b); return t * t * (3 - 2 * t); }, tq = (a, r) => new T.Quaternion().setFromAxisAngle(a, r), alea = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-    const bas = /qualite=0/.test(location.search) || (!/qualite=/.test(location.search) && (navigator.hardwareConcurrency || 4) <= 2), libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion(), cache: false }), met = (n, pos, q) => { const L = libre(n); L.pos.copy(pos).sub(p[n].pos); if (q) L.q.copy(q); };
+    const bas = /qualite=0/.test(location.search) || (!/qualite=/.test(location.search) && (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4) <= 2), libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion(), cache: false }), met = (n, pos, q) => { const L = libre(n); L.pos.copy(pos).sub(p[n].pos); if (q) L.q.copy(q); };
     const X = { t: 3, l: -1, m: -1, n: -1, coup: -1, cle: '' }, RB = 4, RQ = .9, LV = 26, NB = 240, YN = 10, Z0 = 66, eau = x => Math.max(0, 6 + .04 * (x - 10)), axe = x => -80 + 7 * Math.sin(x * .025), vdc = i => { let v = 0, b = .5; while (i) { v += b * (i & 1); i >>= 1; b /= 2; } return v; };
 
     /* ---- les organes, en vraie taille (l'allègement range parfois une échelle dans le nœud) ---- */

@@ -4,7 +4,7 @@ const E = { pret: false, erreur: null, images: 0, pause: Q.get('pause') === '1',
 const VUES = { sous: 'Debout sous les arbres', trouee: 'Au bord de la trouée', ras: 'Au ras du sol', ciel: 'Au-dessus de la forêt' }, TROU = [-4.5, -5.5];
 let T3, r3, sc, cam, M = null, S = null, V = null, H = null, H0 = null, der = 0, vol = null, bas = null, marche = 0, tAn = 0, CA = {};
 const lire = id => +$(id).value, coche = id => $(id).checked, pct = x => vir(x * 100, x < .1 ? 1 : 0) + ' %';
-function qualite() { const c = navigator.hardwareConcurrency || 4, v = Q.get('qualite') || 'auto', p = Math.min(innerWidth, innerHeight); return v !== 'auto' ? +v : c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; }
+function qualite() { const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), v = Q.get('qualite') || 'auto', p = Math.min(innerWidth, innerHeight); return v !== 'auto' ? +v : c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; }
 
 /* ---- calculer une histoire ---- */
 function histoire(action) { const c = [E.lieu, action, action === 'rien' ? 0 : lire('quand'), coche('cyclone'), E.lieu === 'bas' && coche('mouche')].join(); return CA[c] || (CA[c] = K.vivre({ lieu: E.lieu, action, quand: lire('quand'), cyclone: coche('cyclone'), mouche: coche('mouche'), modeles: M })); }
@@ -40,7 +40,7 @@ function vue(id, vite) { const av = E.vue; E.vue = id; if (av !== id && (av === 
 function temps() { const h = lire('heure'), b = lire('brume'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round(h % 1 * 60)).padStart(2, '0'); $('vBrume').textContent = ['aucun', 'léger', 'épais', 'très épais'][b < .06 ? 0 : b < .4 ? 1 : b < .75 ? 2 : 3]; if (V) V.regler({ heure: h, brume: E.vue === 'ciel' ? Math.max(0, b - .1) : b, vent: .3 }); }
 function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 72 : 60; cam.updateProjectionMatrix(); }
 async function monter() {
-  T3 = await import('three'); const q = qualite(); r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: false, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][q])); sc = new T3.Scene(); cam = new T3.PerspectiveCamera(60, 1.5, .05, 12000); taille();
+  T3 = await import('three'); const q = qualite(); r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: false, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse([1, 1.25, 1.6][q]) : Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][q]))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille }); sc = new T3.Scene(); cam = new T3.PerspectiveCamera(60, 1.5, .05, 12000); taille();
   M = await X.charger({ THREE: T3, base: '../sousbois-labo/modeles/' }); await K.charger({ THREE: T3, base: 'modeles/', foret: M });
   H0 = histoire('rien'); H = histoire(E.action); S = K.scene(H, E.an, M); S.degage = 1.25; V = X.creer({ THREE: T3, renderer: r3, scene: sc, modeles: M, simulation: S, qualite: q, fige: E.pause }); calculer(); temps();
 }

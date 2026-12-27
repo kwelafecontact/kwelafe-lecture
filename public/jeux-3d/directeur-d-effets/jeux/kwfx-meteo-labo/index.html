@@ -90,6 +90,7 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
@@ -117,7 +118,7 @@ const RL = KI.relief(KW_RELIEF_ILE), I = KI.simulation({ relief: RL, meteo: M, i
 let T3, r3, sc, cam, ctrl, R = null, V = null, der = 0, lampeCiel = null, lampeSoleil = null, tInfos = 0, tCoupe = 0, ici = null, sol = null;
 const nb = (v, d) => v.toFixed(d || 0).replace('.', ','), milles = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' '), hTexte = h => { h = ((h % 24) + 24) % 24; let m = Math.round((h % 1) * 60), a = Math.floor(h); if (m === 60) { m = 0; a = (a + 1) % 24; } return a + ' h ' + String(m).padStart(2, '0'); };
 function dire(t) { const b = $('bandeau'); if (!t) { b.classList.remove('vu'); return; } b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 6500); }
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 /* la pluie devant l'œil et le son suivent le point où l'on est, pas toute l'île : même forme d'état que KwFX_METEO */
 const EN = { pluie: 0, nuage: 0, vent: 0 };
 const local = { etat() { const e = M.etat(), p = EN.pluie, n = Object.assign({}, e.n, { pluie: Math.min(1.4, Math.log(1 + p) / Math.log(51)), vent: Math.min(1.5, EN.vent / 120), nuages: 0, brume: 0 }); return Object.assign(e, { pluie: p, vent: EN.vent * 0.7, rafale: EN.vent, brume: 0, nuages: 0, arc: 0, eclair: 0, flaques: 0, n }); }, sur() { return () => {}; }, avancer() {} };
@@ -185,7 +186,7 @@ function code() {
 }
 async function monter() {
   T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5));
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(qualite() >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille });
   sc = new T3.Scene(); sc.background = new T3.Color('#8fb8dc'); cam = new T3.PerspectiveCamera(34, 1.6, 0.5, 14000);
   lampeCiel = new T3.HemisphereLight('#bcd6ff', '#3a2e26', 0.01); lampeSoleil = new T3.DirectionalLight('#fff0d8', 0.01); sc.add(lampeCiel, lampeSoleil);
   const image = (f, srgb) => new Promise(ok => new T3.TextureLoader().load(f, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = T3.SRGBColorSpace; t.needsUpdate = true; ok(t); }, undefined, () => ok(null)));

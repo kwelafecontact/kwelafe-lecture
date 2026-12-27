@@ -67,6 +67,7 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
@@ -90,7 +91,7 @@ const rose = d => ROSE[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
 let T3, r3, sc, cam, ctrl, R = null, V = null, M = null, der = 0, lampeCiel = null, lampeSoleil = null, FOND = null, tInfos = 0;
 const lire = id => +$(id).value;
 function dire(t) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 6000); }
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function ecrire() {
   $('vHauteur').textContent = lire('hauteur').toFixed(1).replace('.', ',') + ' m'; $('vPeriode').textContent = lire('periode') + ' s'; $('vDirection').textContent = rose(lire('direction')); $('vVent').textContent = lire('vent') + ' km/h';
   const h = lire('heure'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0');
@@ -181,7 +182,7 @@ function scenario(n) {
 }
 async function monter() {
   T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.5][qualite()]));      /* le calcul au pixel est lourd : on ne dessine pas chaque point d'un écran très fin */
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse([1, 1.25, 1.5][qualite()]) : Math.min(devicePixelRatio || 1, [1, 1.25, 1.5][qualite()]))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille });      /* le calcul au pixel est lourd : on ne dessine pas chaque point d'un écran très fin */
   sc = new T3.Scene(); sc.background = new T3.Color('#7fb2dc'); cam = new T3.PerspectiveCamera(42, 1.6, 0.3, 9000);
   lampeCiel = new T3.HemisphereLight('#bcd6ff', '#3a4a52', 1.1); lampeSoleil = new T3.DirectionalLight('#fff0d8', 2.4); sc.add(lampeCiel, lampeSoleil);
   if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: lire('heure'), lumieres: [lampeCiel, lampeSoleil], sol: false, ombres: false, brume: [1400, 8200], nuages: E.nuages, exposition: 0.3, adaptation: false, profil: qualite() >= 2 ? 'haut' : 'moyen', image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false } }); } catch (e) { console.warn('[labo houle] chaîne de rendu indisponible', e); R = null; } }

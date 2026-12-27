@@ -51,7 +51,7 @@
     if (petit || coeurs <= 4) return 'moyen';
     return 'haut';
   }
-  function ecran() { var n = global.navigator || {}; return { largeur: global.innerWidth || 0, hauteur: global.innerHeight || 0, coeurs: n.hardwareConcurrency || 4 }; }
+  function ecran() { var n = global.navigator || {}; return { largeur: global.innerWidth || 0, hauteur: global.innerHeight || 0, coeurs: (/iPad|iPhone|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1)) ? 8 : n.hardwareConcurrency || 4   /* Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : voir KwFX_NETTETE */ }; }
   function nomProfil(p) { var q = param('vitre'); if (q && PROFILS[q]) return q; if (p && PROFILS[p]) return p; return choisir(ecran()); }
   function alea(g) { var a = (g >>> 0) || 1; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 

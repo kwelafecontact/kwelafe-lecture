@@ -77,7 +77,7 @@
     var k = Math.max(0, Math.min(1, ((+hauteur || 0) - 4) / 28)); k = k * k * (3 - 2 * k);
     return 1 + ((max == null ? 1.9 : max) - 1) * (1 - k);
   }
-  function ecran() { var n = global.navigator || {}; return { largeur: global.innerWidth || 0, hauteur: global.innerHeight || 0, ratio: global.devicePixelRatio || 1, coeurs: n.hardwareConcurrency || 4 }; }
+  function ecran() { var n = global.navigator || {}; return { largeur: global.innerWidth || 0, hauteur: global.innerHeight || 0, ratio: global.devicePixelRatio || 1, coeurs: (/iPad|iPhone|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1)) ? 8 : n.hardwareConcurrency || 4   /* Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : voir KwFX_NETTETE */ }; }
   function nomProfil(p) { var q = param('chaine'); if (q && PROFILS[q]) return q; if (p && PROFILS[p]) return p; return choisir(ecran()); }
 
   function creer(o) {

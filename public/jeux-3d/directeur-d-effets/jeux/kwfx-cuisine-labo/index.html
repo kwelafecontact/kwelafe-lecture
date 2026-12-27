@@ -68,6 +68,7 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
@@ -82,7 +83,7 @@ const O = {}, MAT = {}, morceaux = [], decor = [];   /* objets du modèle, mati�
 let P = K.pilon(), M = K.marmite(), courbe = [], file = [], ecoute = {}, h0 = 7; const alea = () => (h0 = (h0 * 16807) % 2147483647) / 2147483647;
 const emettre = (n, d) => (ecoute[n] || []).forEach(f => { try { f(d); } catch (e) {} }), son = (n, v) => emettre('son', { nom: n, volume: v == null ? .6 : v });
 const lire = id => +$(id).value, nb = (x, d) => x.toFixed(d || 0).replace('.', ','), marque = (sel, k, v) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v));
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function dire(t, d) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), d || 4200); }
 
 /* ---------- la physique (Rapier) ---------- : 1 unité = 10 cm, donc g = 98 */
@@ -247,7 +248,7 @@ async function modeles() {
 }
 async function monter() {
   T3 = await import('three'); const [{ OrbitControls }, mod, feu] = await Promise.all([import('three/addons/controls/OrbitControls.js'), import('../commun/vendor/rapier.mjs'), import('../labos-pei/etabli-feu.js')]); RA = mod.default || mod; if (RA.init) await RA.init(); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5)); sc = new T3.Scene(); sc.background = new T3.Color('#a9c3d3'); cam = new T3.PerspectiveCamera(32, 1.6, .1, 900);
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(qualite() >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille }); sc = new T3.Scene(); sc.background = new T3.Color('#a9c3d3'); cam = new T3.PerspectiveCamera(32, 1.6, .1, 900);
   const ciel = new T3.HemisphereLight('#d6e4f0', '#6a5238', .8), soleil = new T3.DirectionalLight('#fff1dc', 2.6); soleil.position.set(-7, 9, 13); sc.add(ciel, soleil);
   if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: 9.5, lumieres: [ciel, soleil], sol: false, soleil: { direction: [-.47, .5, .73] }, soleilForce: 11, vouteForce: .28, environnementForce: .16, rayon: 13, biaisNormal: .02, brume: [60, 420], nuages: .35, exposition: .22, profil: ['bas', 'moyen', 'haut'][qualite()], cadence: 33.3, image: { aoRayon: .5, rayons: 0, reflets: false } }); } catch (e) { console.warn('[labo cuisine] chaîne de rendu indisponible', e); R = null; } }
   if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 1; r3.shadowMap.enabled = true; soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 }); soleil.shadow.normalBias = .02; }
