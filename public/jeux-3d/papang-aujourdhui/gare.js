@@ -2,6 +2,7 @@
 // sont gardés dans le labo pour le jeu « L'île lontan » (27 décembre 2026, décision de KWélafé).
 // La gare est là, volets clos ; le pont de la Jamaïque et les rails pavés aussi. On fait venir le train : les rails reviennent le temps de la balade, au milieu de la ville moderne, de la bouche du tunnel à la ravine du Chaudron.
 // Relevé (IGN, Licence Ouverte) : place et hauteurs de la gare (LiDAR HD, BD ORTHO), tracé de la voie sur la photo aérienne des années 1950, ravine du pont. Vu sur des photos libres (Panoramax) : gare, pont, rails.
+// Les deux entrepôts de la compagnie (outils/gare-blender/entrepots.py) : même place et mêmes toits sur la photo IGN des années 1950 ; ?vestiges=0 les retire. L'annexe récente de l'entrepôt orange est sur l'ancienne voie, elle s'efface avec elle.
 // Imaginé, l'écran le dit : les ponts disparus, la bouche du tunnel. ?gare=0 le retire, ?est=0 retire la voie vers l'est. Fichiers copiés du labo par outils/papang-aujourdhui/ranger_gare.cjs.
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -29,27 +30,30 @@ export async function chargerGare() {
   g.suivre = e => { E = e; };
   // ---- ce que la ville laisse à sa place
   const c0 = km(0, -4); g.zones = [[c0[0], c0[1], .062]]; g.x = c0[0]; g.z = c0[1]; const cj = km(...JAM), cr = km(RAILS[0], RAILS[1]); g.lieux = { jamaique: cj, rails: cr };
+  // les entrepôts : coin sud-ouest, fin du mur du boulevard, profondeur vers la mer, égout, faîtage (LiDAR HD) ; le dernier est l'annexe
+  const VES = new URLSearchParams(location.search).get('vestiges') !== '0', ENT = VES ? [[-134.15, 11, -82.2, 12, 12.25, 5.42, 7.7], [-196.6, 5.75, -139.5, 6.45, 9.6, 5.55, 7.6], [-197.2, -5.35, -168.6, -5.35, 13.45, 3.85, 4.6]].map(([a, b, c, d, p, h, f], i) => { const l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l; return { h, f, annexe: i === 2, dans: (x, z, e) => { const s = (x - a) * u + (z - b) * v, t = (x - a) * v - (z - b) * u; return s > -e && s < l + e && t > -e && t < p + e; } }; }) : [];
+  const entrepot = (x, z, e) => x > -205 && x < -75 && z > -25 && z < 20 && ENT.find(q => !(q.annexe && g.voie) && q.dans(x, z, e)); if (VES) { g.lieux.entrepots = km(-108, 5); g.arriveeEntrepots = () => { const [x, z] = km(-69, 28), [a, b] = km(-90, 6); return { x, z, cap: Math.atan2(a - x, b - z) }; }; }
   // les vacoas de la jardinière ; l'arbre rond du pignon est rangé avec eux, son espèce est devinée sur la photo
   g.arbres = [[11.4, -8.6, 3.9, 1.5], [13.9, -9.3, 4.2, 1.6], [16.4, -8.8, 4.4, 1.6], [18.9, -9.6, 4, 1.5], [23.4, -.5, 4.3, 1.7]].map(([x, z, h, r]) => [...km(x, z), h, r, 'vacoa']);
   g.creux = (X, Z) => { const [x, z] = loc(X, Z); return Math.abs(x) < 46 && z > -17 && z < 6.6 ? (Y0 - .10) / 1000 : null; };
-  g.batiment = (X, Z) => { const [x, z] = loc(X, Z); return Math.abs(x) < 23 && z > -13 && z < 5 || Math.abs(x - 27.9) < 3 && Math.abs(z) < 3; };
-  g.vide = (X, Z) => { const [x, z] = loc(X, Z); return x > -25 && x < 32 && z > -17.5 && z < 10.5 || Math.hypot(x - JAM[0], z - JAM[1]) < 6.5; };
+  g.batiment = (X, Z) => { const [x, z] = loc(X, Z); if (VES && x < -80 && x > -199.2 && z > -14 && z < 16.5) return true; return Math.abs(x) < 23 && z > -13 && z < 5 || Math.abs(x - 27.9) < 3 && Math.abs(z) < 3; };
+  g.vide = (X, Z) => { const [x, z] = loc(X, Z); if (ENT.length && x > -205 && x < -75 && (ENT.some(q => q.dans(x, z, 2.2)) || x > -128 && x < -103 && z > 8 && z < 19.5)) return true; return x > -25 && x < 32 && z > -17.5 && z < 10.5 || Math.hypot(x - JAM[0], z - JAM[1]) < 6.5; };
   // ---- marcher : la terrasse, le pont (sur ses longerons, sans tablier, on ne passe pas), le lit de la voie
   const DJ = [Math.cos(50.1 * Math.PI / 180), -Math.sin(50.1 * Math.PI / 180)], jam = (x, z) => { const u = x - JAM[0], v = z - JAM[1]; return [u * DJ[0] + v * DJ[1], u * DJ[1] - v * DJ[0]]; };
   const plancher = (x, z) => x > -8.6 && x < 6.95 && z < -5 && z > -13.8 ? Y0 + .36 : 0;
   g.sol = (X, Z) => { const [x, z] = loc(X, Z); let y = plancher(x, z); if (Math.abs(x - JAM[0]) < 18 && Math.abs(z - JAM[1]) < 18) { const [u, v] = jam(x, z), a = Math.abs(u), b = Math.abs(v); if (a > 4.8 && a < 16.2 && b < 7.4) y = YJ - .06 - .62 * Math.max(0, b - 2.15) - .55 * Math.max(0, a - 11); /* les rives du pont */ } if (g.voie && L) { const d = pres(x, z, 2.6); if (d !== null) y = Math.max(y, railEn(x, z) - .2 - Math.max(0, d - 1.18) * .627); } return y / 1000; };
   const murs = (x, z, e = .3) => { const [u, v] = bat(x, z), a = Math.abs(u); return a > 7.7 && a < 21.05 + e && v > -e && v < 8.95 + e || a <= 7.8 && v > 1.2 - e && v < 8.3 + e || a < 21 && Math.abs(v + 2.1) < .02 + e * .7 || x > 9.6 - e && x < 21.6 + e && z < -5.4 + e && z > -12.9 - e || x > 26 - e && x < 29.8 + e && z > -2.4 - e && z < 2 + e || x > -8.7 - e && x < -.4 + e && Math.abs(z + 13.65) < e; };
   const train = (x, z, tn, vs, e = .3) => vs.some(v => { const u = x - v.x, w = z - v.z, s = Math.sin(v.cap), c = Math.cos(v.cap); return Math.abs(u * s + w * c) < 3.1 + e && Math.abs(u * c - w * s) < 1.15 + e; });
-  g.bute = (X, Z) => { const [x, z] = loc(X, Z); if (x < 40 && x > -40 && z < 12 && z > -25 && murs(x, z)) return true; if (!g.voie && Math.abs(x - JAM[0]) < 9 && Math.abs(z - JAM[1]) < 9) { const [u, v] = jam(x, z); if (Math.abs(u) < 5.1 && Math.abs(v) < 2) return true; } return !!L && (L.la || L.etat === 'conduit') && train(L.mx(X), L.mz(Z), L.tn, L.vs); };
-  g.toit = (X, Z) => { const [x, z] = loc(X, Z); if (Math.abs(x) > 24 || z < -10 || z > 8) return -1; const [u, v] = bat(x, z), a = Math.abs(u); if (a > 21.3 || v < -.4 || v > 9.3) return -1; if (a < 7.7) return (Y0 + 7.2) / 1000; return (Y0 + Math.min(12.1, 7.4 + 1.02 * Math.min(v + .4, 9.3 - v), 7.4 + 1.3 * (6.9 - Math.abs(a - 14.38)))) / 1000; };
+  g.bute = (X, Z) => { const [x, z] = loc(X, Z); if (x < 40 && x > -40 && z < 12 && z > -25 && murs(x, z)) return true; if (entrepot(x, z, .3)) return true; if (!g.voie && Math.abs(x - JAM[0]) < 9 && Math.abs(z - JAM[1]) < 9) { const [u, v] = jam(x, z); if (Math.abs(u) < 5.1 && Math.abs(v) < 2) return true; } return !!L && (L.la || L.etat === 'conduit') && train(L.mx(X), L.mz(Z), L.tn, L.vs); };
+  g.toit = (X, Z) => { const [x, z] = loc(X, Z), q = entrepot(x, z, 1.1); if (q) return (Y0 + (q.h + q.f) / 2 + .5) / 1000; if (Math.abs(x) > 24 || z < -10 || z > 8) return -1; const [u, v] = bat(x, z), a = Math.abs(u); if (a > 21.3 || v < -.4 || v > 9.3) return -1; if (a < 7.7) return (Y0 + 7.2) / 1000; return (Y0 + Math.min(12.1, 7.4 + 1.02 * Math.min(v + .4, 9.3 - v), 7.4 + 1.3 * (6.9 - Math.abs(a - 14.38)))) / 1000; };
   g.uniformes = { uVT: { value: null }, uVB: { value: new T.Vector4(0, 0, 1, 1) }, uVOn: { value: 0 } }; { const t = new T.DataTexture(new Float32Array([99, 0]), 1, 1, T.RGFormat, T.FloatType); t.needsUpdate = true; g.uniformes.uVT.value = t; }
   g.efface = (X, Z) => { if (!g.voie) return false; const [x, z] = loc(X, Z); return pres(x, z, 2.7) !== null; };
   let L = null, railEn = () => 0;   // L : la ligne d'aujourd'hui, dans la carte du jeu (mètres du parc de véhicules)
 
   // ---- la gare et les vestiges, tels qu'ils sont
-  let sc, ren, cam, ville, petit, PARC, sonOui, info, fini, LI = null, va = 0, PLA = null;
+  let sc, ren, cam, ville, petit, PARC, sonOui, info, fini, LI = null, AN = null, va = 0, PLA = null;
   g.monter = async o => {
-    ({ sc, ren, cam, ville, petit, sonOui, info, fini } = o); if (ST) ville.interne.sonsTrain = ST; if (!window.KwFX_CHANTIER) await script(B + 'kwelafe-fx-chantier.js'); const [ga, ve] = await Promise.all([glb('gare2026'), glb('vestiges')]), C = window.KwFX_CHANTIER;
+    ({ sc, ren, cam, ville, petit, sonOui, info, fini } = o); if (ST) ville.interne.sonsTrain = ST; if (!window.KwFX_CHANTIER) await script(B + 'kwelafe-fx-chantier.js'); const [ga, ve, en] = await Promise.all([glb('gare2026'), glb('vestiges'), VES ? glb('entrepots') : null]), C = window.KwFX_CHANTIER;
     // les matières du chantier (enduit, tôle, bois, fer), sans chantier : tout est posé
     const pose = (src, n, M, patine) => { src.scene.updateMatrixWorld(true); const c = C.creer({ THREE: T, scene: sc, maille: src.scene.getObjectByName(n), table: src.scene.getObjectByName(n + '-table'), duree: 1, chute: 1, hauteur: 30, sens: 's-envole', patine }).repere(M, sc, .001); c.aller(0); const m = sc.children.filter(q => q.name === 'chantier').pop(); m.name = n;
       if (src === ve) { const f = m.material.onBeforeCompile; m.material.onBeforeCompile = q => { f(q); q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif(kTe.a>7.5){material.specularColor*=.08;material.specularColorBlended*=.08;}'); }; m.material.customProgramCacheKey = () => 'vestiges'; } /* feuilles et terre sont mates : sans cela le ciel les blanchit */
@@ -57,6 +61,7 @@ export async function chargerGare() {
     const place = (x, y, z, deg) => MAT.clone().multiply(new T.Matrix4().makeTranslation(x, y - Y0, z)).multiply(new T.Matrix4().makeRotationY(-deg * Math.PI / 180));
     const jm = place(JAM[0], YJ, JAM[1], -50.1), hs = Math.max(...[-7, 0, 7].map(d => ville.sol(...km(RAILS[0], RAILS[1] + d)) * 1000));
     PLA = [[pose(ga, 'gare2026', MAT, .45), g.x, g.z, .9], [pose(ve, 'jamaique', jm, 0), ...cj, .6], [LI = pose(ve, 'lianes', jm, 0), ...cj, .3], [pose(ve, 'rails', place(RAILS[0], hs + .012, RAILS[1], RAILS[2]), 0), ...cr, .3]];
+    if (en) { const c = km(-140, 0); for (const n of ['entrepot-basalte', 'entrepot-orange', 'entrepot-annexe']) PLA.push([pose(en, n, MAT, .6), ...c, 1.6]); AN = PLA[PLA.length - 1][0]; }
     ren.shadowMap.needsUpdate = true; g.pret = true; return g;
   };
   // faire venir le train : les rails remontent, puis il arrive ; le laisser repartir : tout redevient la ville
@@ -64,7 +69,7 @@ export async function chargerGare() {
   const lever = dt => { L.a = clamp(L.a + va * dt / 1.4, 0, 1); const a = lisse(0, 1, L.a); L.rails.visible = a > 0; L.rails.position.y = -.5 * (1 - a); if (va > 0 && L.a >= 1) { va = 0; arriver(); dire(); } else if (va < 0 && L.a <= 0) { va = 0; couloir(false); dire(); } ren.shadowMap.needsUpdate = true; };
   g.poser = f => { if (!ligne()) return; va = 0; L.a = f > 0 ? 1 : 0; if (f > 0) { couloir(true); L.rails.visible = true; L.rails.position.y = 0; } else { ranger(); L.rails.visible = false; couloir(false); } };
   // les bâtiments, murs et arbres d'aujourd'hui posés sur l'ancienne voie s'effacent tant que la voie est là
-  let bats = null; function couloir(v) { if (g.voie === v) return; g.voie = v; if (LI) LI.visible = !v; const I = ville.interne; if (!bats) { bats = []; I.BAT.forEach((l, k) => { const X = I.X0 + (k % I.DX) * I.LX, Z = I.Z0 + Math.floor(k / I.DX) * I.LZ, [cx, cz] = loc(X + I.LX / 2, Z + I.LZ / 2), rd = Math.hypot(I.LX, I.LZ) * 500 + 5; if (!V.some((p, i) => { const q = V[i + 1] || p; for (let f = 0; f < 1; f += .25) if (Math.hypot(p[0] + (q[0] - p[0]) * f - cx, p[2] + (q[2] - p[2]) * f - cz) < rd) return true; return false; })) return; for (const b of l) { const e = b.a[0]; if (!e || e.length < 6 || b.cache) continue; let t = false; for (let i = 0; i < e.length && !t; i += 2) { const j = (i + 2) % e.length, n = Math.max(1, Math.ceil(Math.hypot(e[j] - e[i], e[j + 1] - e[i + 1]) / 1.5)); for (let q = 0; q < n && !t; q++) { const f = q / n, [x, z] = loc(X + (e[i] + (e[j] - e[i]) * f) / 1000, Z + (e[i + 1] + (e[j + 1] - e[i + 1]) * f) / 1000); t = pres(x, z, 2.1) !== null; } } if (t) bats.push(b); } }); }
+  let bats = null; function couloir(v) { if (g.voie === v) return; g.voie = v; if (LI) LI.visible = !v; if (AN) AN.visible = !v; const I = ville.interne; if (!bats) { bats = []; I.BAT.forEach((l, k) => { const X = I.X0 + (k % I.DX) * I.LX, Z = I.Z0 + Math.floor(k / I.DX) * I.LZ, [cx, cz] = loc(X + I.LX / 2, Z + I.LZ / 2), rd = Math.hypot(I.LX, I.LZ) * 500 + 5; if (!V.some((p, i) => { const q = V[i + 1] || p; for (let f = 0; f < 1; f += .25) if (Math.hypot(p[0] + (q[0] - p[0]) * f - cx, p[2] + (q[2] - p[2]) * f - cz) < rd) return true; return false; })) return; for (const b of l) { const e = b.a[0]; if (!e || e.length < 6 || b.cache) continue; let t = false; for (let i = 0; i < e.length && !t; i += 2) { const j = (i + 2) % e.length, n = Math.max(1, Math.ceil(Math.hypot(e[j] - e[i], e[j + 1] - e[i + 1]) / 1.5)); for (let q = 0; q < n && !t; q++) { const f = q / n, [x, z] = loc(X + (e[i] + (e[j] - e[i]) * f) / 1000, Z + (e[i + 1] + (e[j + 1] - e[i + 1]) * f) / 1000); t = pres(x, z, 2.1) !== null; } } if (t) bats.push(b); } }); }
     if (PARC && PARC.L) PARC.L.absente(v); if (v && L) peindre(); g.uniformes.uVOn.value = v && L ? 1 : 0;
     bats.forEach(b => { b.cache = v; b.absent = v; /* ni murs de près (kit.js), ni toit */ }); const r = Math.hypot(I.LX, I.LZ) * 500 + 5; ville.rafraichir(d => { const [x, z] = loc(d.x + I.LX / 2, d.z + I.LZ / 2); for (let i = 0; i < V.length; i++) if (Math.hypot(V[i][0] - x, V[i][2] - z) < r + 30) return true; return false; }); }
   // une carte de la voie pour le dessin de la ville : distance à l'axe et hauteur du rail, un point tous les 2 m
@@ -145,7 +150,7 @@ export async function chargerGare() {
 
   // ---- à chaque image
   g.maj = dt => {
-    if (!g.pret) return; for (const [m, x, z, r] of PLA) { const v = Math.hypot(x - cam.position.x, z - cam.position.z) < r && !(m === LI && g.voie); if (m.visible !== v) m.visible = v; } if (L && va) lever(dt);
+    if (!g.pret) return; for (const [m, x, z, r] of PLA) { const v = Math.hypot(x - cam.position.x, z - cam.position.z) < r && !((m === LI || m === AN) && g.voie); if (m.visible !== v) m.visible = v; } if (L && va) lever(dt);
     // le petit train du bord de mer, celui que l'on conduit, s'entend avec le même moteur
     if (!g.voie && PARC && PARC.L && PARC.L.R.nom === 'locomotive' && ST && ST.pret) dehors(dt, PARC.L.R.T, PARC.L.R.vs, PARC.kx, PARC.kz);
     if (!L) return; const pr = g.abord || loinVoie() < 1500; L.G.visible = pr; for (const [o, x, z, r] of L.TR) o.visible = Math.hypot(x - L.mx(cam.position.x), z - L.mz(cam.position.z)) < r + 1400; if (L.po) L.po.visible = L.rails.visible; const { tn, vs } = L;
