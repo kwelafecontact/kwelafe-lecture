@@ -63,13 +63,14 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-roches.js"></script>
 <script type="module">
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), K = KwFX_ROCHES;
 const E = { mode: 'roche', id: 'oceanite', qualite: Q.get('qualite') || 'auto', images: 0, pret: false, trie: false, acc: 0, graine: +(Q.get('graine') || 7) };
 let T3, r3, sc, cam, ctrl, V = null, S = null, sol, soleil, der = 0;
 const COUL = { olivine: '#8fae2e', basalte: '#5a5f66', verre: '#33363c', magnetite: '#7f8796', pyroxene: '#4d6350', corail: '#e6d3b4', coquille: '#e9c6b0', piquant: '#b99aa8', foram: '#f0e6cd' };
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function dire(t) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 4600); }
 const bouton = (dans, id, t, f) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = t; b.addEventListener('click', f); $(dans).append(b); };
 Object.keys(K.roches).forEach(id => bouton('roches', id, K.roches[id].nom, () => roche(id))); Object.keys(K.sables).forEach(id => bouton('sables', id, K.sables[id].nom, () => sable(id)));
@@ -89,7 +90,7 @@ function code() { $('code').textContent = E.mode === 'roche' ? ['// kwelafe-fx-r
 function decor() { if (!sol) return; const r = E.mode === 'roche'; sol.scale.setScalar(r ? 1 : 1); sol.material.color.set(r ? '#5b4a3c' : { noir: '#17171a', vert: '#2c3216', blanc: '#a8977c', mele: '#5e574c' }[E.id]); sol.position.y = r ? 0 : -0.9; soleil.intensity = r ? 3.6 : 3; sc.environmentIntensity = r ? 0.62 : 0.5; const k = r ? 9 : 34; Object.assign(soleil.shadow.camera, { left: -k, right: k, top: k, bottom: -k }); soleil.shadow.camera.updateProjectionMatrix(); soleil.shadow.normalBias = r ? 0.03 : 0.08; soleil.shadow.needsUpdate = true; }
 async function monter() {
   T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5)); r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 1.05; r3.shadowMap.enabled = true; r3.shadowMap.type = T3.PCFShadowMap;
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(qualite() >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille }); r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 1.05; r3.shadowMap.enabled = true; r3.shadowMap.type = T3.PCFShadowMap;
   sc = new T3.Scene(); cam = new T3.PerspectiveCamera(32, 1.6, 0.1, 400);
   /* un ciel clair au nord, le soleil d'un côté, une cour sombre de l'autre : ce que les cristaux renvoient */
   const e = new T3.Scene(), dome = new T3.Mesh(new T3.SphereGeometry(20, 32, 16), new T3.ShaderMaterial({ side: T3.BackSide, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; void main(){ vec3 n = normalize(d); vec3 c = mix(vec3(.16,.12,.09), vec3(.42,.56,.78), smoothstep(-.1,.35,n.y)); c = mix(c, vec3(1.1,1.15,1.2), smoothstep(.35,.95,n.y)*.8); c += vec3(9.,7.6,5.6)*smoothstep(.95,.985,dot(n, normalize(vec3(.55,.7,.35)))); c += vec3(1.6,1.6,1.7)*smoothstep(.72,.9,dot(n, normalize(vec3(-.8,.45,.2)))); gl_FragColor = vec4(c, 1.); }' })); e.add(dome); const pm = new T3.PMREMGenerator(r3); sc.environment = pm.fromScene(e, 0.02).texture; sc.environmentIntensity = 0.62; pm.dispose();

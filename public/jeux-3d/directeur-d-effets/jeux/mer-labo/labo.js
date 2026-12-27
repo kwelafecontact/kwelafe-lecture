@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const q = new URLSearchParams(location.search);
-const qual = q.has('qualite') ? +q.get('qualite') : (navigator.hardwareConcurrency > 4 ? 2 : 1);
+const qual = q.has('qualite') ? +q.get('qualite') : ((window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4) > 4 ? 2 : 1);
 const FOND = -6, TUILE = 12, M = window.KwFX_FONDMARIN;
 let graine = 7; const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
 const entre = (a, b) => a + (b - a) * hasard();

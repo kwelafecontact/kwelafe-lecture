@@ -366,3 +366,16 @@ Le jeu dessine lui-même les ombres de ses bâtiments et de ses arbres ; celles 
 4. l'ombre est éclairée par ce rapport, couleur par couleur, et la teinte bleue qui reste au fond est ramenée à celle du sol au soleil voisin.
 
 Les houppiers gardent leurs ombres propres (c'est leur volume) ; seules les ombres posées sur le sol et sur les toits sont retirées. La couleur du sol sous une ombre est reconstituée (niveau B). Restes connus : quelques parkings d'enrobé gardent un gris plus sombre, de légers liserés chauds au bord de certains bâtiments. Relief fin inchangé, 110 dalles refaites (0,9 Mo de moins). **Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.**
+
+## Sols péi 1.6 : plus de traînées sur les parois (27 décembre 2026)
+
+Sur une falaise, toutes les images vues du dessus n'ont qu'un point pour toute la hauteur de roche : la photo aérienne, mais aussi la normale et le ciel visible du relief fin (compétence IA de la Voirie). C'est ce dernier qui dessinait l'essentiel des traînées : la lumière du jeu suivait des normales qui changent d'un point à l'autre le long de la paroi.
+
+- `kwSolLisse(image, uv, P, lod)` lit une image lissée le long de la courbe de niveau, sur 20 m, sans jamais mélanger le haut et le bas de la falaise (un flou rond le faisait : la paroi devenait grise). Alpha = part de paroi (pente de plus de 55° environ).
+- `kwSolDeplie(photo, map, uv, P)`, à appeler avant `kwSol`, applique ce lissage à la photo ; Papang (`ville.js`, `bourg.js`) l'applique aussi au relief fin ; le labo `sols.html` à la photo.
+- Sur le rocher d'une paroi, des bancs de coulées empilées (1 à 13 m, légèrement ondulés, lits de scories plus roux), comme les falaises de l'île : aspect général (niveau C), pas un relevé.
+- `?paroi=0` rend l'avant ; `S.paroi(false)` le coupe dans un jeu.
+
+Captures : `tests/captures-papang-sols/paroi-cap-bernard-*-avant-apres.jpg` (avant à gauche). Test : `tests/papang-parois-browser.py`.
+
+Limites : les grandes taches de couleur de la photo restent étirées sur la hauteur (la photo ne dit rien de plus) ; une paroi couverte de végétation change peu ; coût : 18 lectures de texture de plus, seulement sur les parois, non mesuré sur iPhone et iPad.

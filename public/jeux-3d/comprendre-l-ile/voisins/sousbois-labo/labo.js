@@ -4,7 +4,7 @@ const E = { pret: false, erreur: null, images: 0, pause: Q.get('pause') === '1',
 const VUES = { marcher: 'Debout sous les arbres', ras: 'Au ras de la mousse', tronc: 'Contre un tronc', couronne: 'Dans la couronne', toit: 'Au-dessus de la forêt', perchee: 'Une plante perchée' };
 let T3, r3, sc, cam, M = null, S = null, V = null, R = null, oiseau = null, der = 0, tInfos = 0, vol = null, noP = -1, bas = null, marche = 0;
 const lire = id => +$(id).value;
-function qualite() { const c = navigator.hardwareConcurrency || 4, v = Q.get('qualite') || 'auto', p = Math.min(innerWidth, innerHeight); return v !== 'auto' ? +v : c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; }
+function qualite() { const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), v = Q.get('qualite') || 'auto', p = Math.min(innerWidth, innerHeight); return v !== 'auto' ? +v : c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; }
 const solIci = (x, z) => X.sol(x, z);
 
 /* ---- choisir une forêt ---- */
@@ -47,7 +47,7 @@ function eclairer() { if (oiseau && V) V.eclairer(oiseau.a.objet, oiseau.p); }
 /* ---- la page ---- */
 function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 72 : 60; cam.updateProjectionMatrix(); }
 async function monter() {
-  T3 = await import('three'); const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), q = qualite(); r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: false, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][q])); sc = new T3.Scene(); cam = new T3.PerspectiveCamera(60, 1.5, .05, 12000); taille();
+  T3 = await import('three'); const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), q = qualite(); r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: false, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse([1, 1.25, 1.6][q]) : Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][q]))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille }); sc = new T3.Scene(); cam = new T3.PerspectiveCamera(60, 1.5, .05, 12000); taille();
   M = await X.charger({ THREE: T3, base: 'modeles/' }); if (window.KwFX_RESERVE) R = KwFX_RESERVE.creer({ THREE: T3, GLTFLoader, base: '../commun/reserve/' });
   S = X.simuler({ foret: E.foret, modeles: M }); V = X.creer({ THREE: T3, renderer: r3, scene: sc, modeles: M, simulation: S, qualite: q, fige: E.pause }); foret(E.foret);
 }

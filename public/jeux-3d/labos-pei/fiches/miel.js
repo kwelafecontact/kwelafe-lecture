@@ -55,7 +55,7 @@ export default {
   valeurs: { mois: 4, seche: 54 },
 
   monte(A) {
-    const T = A.trois(), G = A.groupe(), V = (x, y, z) => new T.Vector3(x, y, z), p = A.pieces, X = { t: 2, tourne: 0, auto: false, u: 0, i: -1 }, libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion() }), borne = (x, a, b) => Math.max(a, Math.min(b, x)), pas = (x, a, b) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bas = (A.rendu() ? navigator.hardwareConcurrency <= 2 : 0) || /qualite=0/.test(location.search), alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const T = A.trois(), G = A.groupe(), V = (x, y, z) => new T.Vector3(x, y, z), p = A.pieces, X = { t: 2, tourne: 0, auto: false, u: 0, i: -1 }, libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion() }), borne = (x, a, b) => Math.max(a, Math.min(b, x)), pas = (x, a, b) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bas = (A.rendu() ? (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4) <= 2 : 0) || /qualite=0/.test(location.search), alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
     const Q0 = new T.Quaternion(), AXE = { x: V(1, 0, 0), y: V(0, 1, 0), z: V(0, 0, 1) }, tour = (a, r) => new T.Quaternion().setFromAxisAngle(AXE[a], r), M = new T.Matrix4(), M2 = new T.Matrix4(), UN = V(1, 1, 1);
     /* ---- le verre des pots et les miels ---- */
     const vr = verre(T); ['baie', 'letchi', 'foret', 'vert'].forEach(n => p['pot-' + n].mailles.forEach(m => { m.material = vr; m.renderOrder = 8; m.castShadow = false; }));

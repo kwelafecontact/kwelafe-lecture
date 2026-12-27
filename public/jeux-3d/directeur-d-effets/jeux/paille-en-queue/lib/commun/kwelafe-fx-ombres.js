@@ -67,7 +67,7 @@
   function profil(qualite, appareil) {
     if (qualite && PROFILS[qualite]) return PROFILS[qualite];
     var a = appareil || {}, nav = global.navigator || {};
-    var mem = a.memoire == null ? (nav.deviceMemory || 0) : a.memoire, coeurs = a.coeurs == null ? (nav.hardwareConcurrency || 0) : a.coeurs;
+    var mem = a.memoire == null ? (nav.deviceMemory || 0) : a.memoire, coeurs = a.coeurs == null ? ((/iPad|iPhone|iPod/.test(nav.userAgent || '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)) ? 8 : nav.hardwareConcurrency || 0) : a.coeurs;
     var petit = a.ecranMin == null ? (global.screen ? Math.min(global.screen.width, global.screen.height) : 800) : a.ecranMin;
     if ((mem && mem <= 2) || (coeurs && coeurs <= 2)) return PROFILS.bas;
     if (petit < 500 || (coeurs && coeurs <= 4)) return PROFILS.moyen;

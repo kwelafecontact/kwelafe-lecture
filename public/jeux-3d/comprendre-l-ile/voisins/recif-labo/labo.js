@@ -8,10 +8,10 @@ const lire = i => +$(i).value, borne = (x, a, b) => Math.max(a, Math.min(b, x)),
 const SCENES = { polype: 'Un polype', chantier: 'Le chantier', ete: 'L\'été 2025', histoire: 'De 1999 à 2026', apres: 'Et après ?' };
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], mois = s => MOIS[Math.min(11, Math.floor(s * 7 / 30.44))];
 const E = { pret: false, complet: false, erreur: null, scene: SCENES[Q.get('scene')] ? Q.get('scene') : 'polype', t: borne(+(Q.get('t') || 0), 0, 1), joue: false, vue: Q.get('vue') || '', S: 1, Sv: 1, mort: 0, images: 0, dit: '', sel: null };
-const QUAL = (() => { const v = Q.get('qualite'); if (v && v !== 'auto') return borne(+v | 0, 0, 2); const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; })();
+const QUAL = (() => { const v = Q.get('qualite'); if (v && v !== 'auto') return borne(+v | 0, 0, 2); const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : c <= 4 || p < 500 ? 1 : 2; })();
 const dire = t => { if (E.dit !== t) { E.dit = t; $('recit').textContent = t; $('recit').hidden = !t; } }, voile = t => { $('voile').textContent = t || ''; $('voile').classList.toggle('vu', !!t); };
 let r3; try { r3 = new T.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: PAUSE }); } catch (e) { voile('Cet appareil ne peut pas afficher la 3D.'); throw e; }
-r3.toneMapping = T.ACESFilmicToneMapping; r3.setPixelRatio(PAUSE ? 1 : Math.min(devicePixelRatio || 1, [1, 1.35, 1.8][QUAL])); r3.shadowMap.enabled = true; r3.shadowMap.type = T.PCFShadowMap;
+r3.toneMapping = T.ACESFilmicToneMapping; r3.setPixelRatio(PAUSE ? 1 : (window.KwFX_NETTETE ? KwFX_NETTETE.finesse([1, 1.35, 1.8][QUAL]) : Math.min(devicePixelRatio || 1, [1, 1.35, 1.8][QUAL]))); if (window.KwFX_NETTETE && !PAUSE) KwFX_NETTETE.veiller(r3, { taille }); r3.shadowMap.enabled = true; r3.shadowMap.type = T.PCFShadowMap;
 const cam = new T.PerspectiveCamera(48, 1, .03, 900), C = new OrbitControls(cam, r3.domElement); C.enableDamping = true; C.dampingFactor = .08; C.enablePan = false; C.zoomSpeed = .7;
 const uT = { value: 0 }, GL = new GLTFLoader(), charger = {}; const modele = u => charger[u] || (charger[u] = GL.loadAsync(u)), octets = {}, tampon = u => octets[u] || (octets[u] = fetch(u).then(r => r.arrayBuffer()));
 

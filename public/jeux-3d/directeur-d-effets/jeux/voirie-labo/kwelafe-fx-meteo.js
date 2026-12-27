@@ -248,7 +248,7 @@
 
   /* ============ 3. Le calque 2D : pluie, impacts, flaques, brume, éclairs, arc-en-ciel ============ */
   var PROFILS = { bas: { gouttes: 140, impacts: 24, brume: 2, nuages: 0, debris: 0 }, moyen: { gouttes: 380, impacts: 60, brume: 3, nuages: 5, debris: 10 }, haut: { gouttes: 800, impacts: 120, brume: 4, nuages: 8, debris: 22 } };
-  function profilAuto() { var n = global.navigator || {}, c = n.hardwareConcurrency || 4, m = n.deviceMemory || 4, petit = global.innerWidth && Math.min(global.innerWidth, global.innerHeight) < 500; return c <= 4 || m <= 2 ? 'bas' : (petit || c <= 6) ? 'moyen' : 'haut'; }
+  function profilAuto() { var n = global.navigator || {}, c = (/iPad|iPhone|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1)) ? 8 : n.hardwareConcurrency || 4, m = n.deviceMemory || 4, petit = global.innerWidth && Math.min(global.innerWidth, global.innerHeight) < 500; return c <= 4 || m <= 2 ? 'bas' : (petit || c <= 6) ? 'moyen' : 'haut'; }
   function eclairTrace(x0, y0, x1, y1, r, out, prof) {
     var seg = [], n = 9, i, px = x0, py = y0;
     for (i = 1; i <= n; i++) { var t = i / n, x = mix(x0, x1, t) + (r() - 0.5) * (1 - t * 0.5) * Math.abs(y1 - y0) * 0.22, y = mix(y0, y1, t); if (i === n) { x = x1; y = y1; } seg.push([px, py, x, y]); if (prof < 2 && r() < 0.32) eclairTrace(x, y, x + (r() - 0.5) * Math.abs(y1 - y0) * 0.7, y + (y1 - y) * (0.3 + r() * 0.4), r, out, prof + 1); px = x; py = y; }

@@ -56,7 +56,7 @@ export default {
 
   monte(A) {
     const T = A.trois(), G = A.groupe(), V = (x, y, z) => new T.Vector3(x, y, z), p = A.pieces, X = { t: 0, auto: false, u: 0, i: -1, ouvert: false }, borne = (x, a, b) => Math.max(a, Math.min(b, x)), pas = (x, a, b) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, libre = n => p[n].libre || (p[n].libre = { pos: V(0, 0, 0), q: new T.Quaternion() }), alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const M = new T.Matrix4(), Q = new T.Quaternion(), P = V(0, 0, 0), S = V(1, 1, 1), AX = V(1, 0, 0), AY = V(0, 1, 0), AZ = V(0, 0, 1), bas = /qualite=0/.test(location.search) || navigator.hardwareConcurrency <= 2;
+    const M = new T.Matrix4(), Q = new T.Quaternion(), P = V(0, 0, 0), S = V(1, 1, 1), AX = V(1, 0, 0), AY = V(0, 1, 0), AZ = V(0, 0, 1), bas = /qualite=0/.test(location.search) || (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4) <= 2;
     const BRUIT = 'float hc(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}float nc(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hc(i),hc(i+vec3(1,0,0)),f.x),mix(hc(i+vec3(0,1,0)),hc(i+vec3(1,1,0)),f.x),f.y),mix(mix(hc(i+vec3(0,0,1)),hc(i+vec3(1,0,1)),f.x),mix(hc(i+vec3(0,1,1)),hc(i+vec3(1,1,1)),f.x),f.y),f.z);}';
     /* ---- le lagon : l'eau laisse voir le fond, puis devient bleue après le récif ---- */
     const motif = A.modeles['eau-motif'][0].material.normalMap, ride = r => { const t = motif.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(r, r); t.needsUpdate = true; return t; };

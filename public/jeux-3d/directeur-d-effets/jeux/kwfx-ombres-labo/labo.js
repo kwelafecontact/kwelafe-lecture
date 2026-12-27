@@ -20,7 +20,7 @@ const hTexte = h => { let m = Math.round((h % 1) * 60), a = Math.floor(h); if (m
 const ROSE = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'], rose = d => { const n = ROSE[Math.round((((d % 360) + 360) % 360) / 45) % 8]; return (/^[eo]/.test(n) ? 'à l\'' : 'au ') + n; };
 const L = id => K.lieu(DL, id || E.lieu), kour = () => E.vue === 'kour' || E.vue === 'varangue' || E.vue === 'arbre';
 function dire(t) { const b = $('bandeau'); if (!t) { b.classList.remove('vu'); return; } b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 7500); }
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function quel() { let [m, j] = E.date.split('-').map(Number); if (!m) { const d = new Date(Date.now() + 4 * 36e5); m = d.getUTCMonth() + 1; j = d.getUTCDate(); } return { annee: 2026, mois: m, jour: j }; }
 /* part du soleil reçue en un lieu : sa ligne des montagnes, la même que pour le premier et le dernier rayon */
 const part = (l, s) => { const c = Math.min(1, Math.max(0, (s.elevation - K.masque(l, s.azimut) + K.RAYON_SOLEIL) / (2 * K.RAYON_SOLEIL))); return c * c * (3 - 2 * c); };
@@ -113,7 +113,7 @@ async function lireRelief() { const rep = await fetch(RELIEF); if (!rep.ok) thro
 async function monter() {
   T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {} CIEL = Sky;
   F = await lireRelief(); RL = K.reduire(F, 4);
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5));
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(qualite() >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille });
   sc = new T3.Scene(); sc.background = new T3.Color('#8fb8dc'); cam = new T3.PerspectiveCamera(34, 1.6, 0.5, 14000); lampes = [new T3.HemisphereLight('#bcd6ff', '#3a2e26', 0.01), new T3.DirectionalLight('#fff0d8', 0.01)]; sc.add(...lampes);
   const [s1, f1] = await Promise.all([image(TEX + 'sol-ile.jpg', true), image(TEX + 'fin-ile.jpg', false)]);
   if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: 9, lumieres: lampes, sol: false, ombres: false, brume: [300, 1500], nuages: 0, exposition: 0.3, adaptation: false, profil: qualite() >= 2 ? 'haut' : 'moyen', image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false } }); } catch (e) { console.warn('[labo ombres] chaîne de rendu indisponible', e); R = null; } }

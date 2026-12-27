@@ -78,6 +78,7 @@
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
@@ -88,7 +89,7 @@ const Q = new URLSearchParams(location.search), $ = id => document.getElementByI
 const E = { roche: K.roches[Q.get('roche')] ? Q.get('roche') : 'pintade', forme: K.formes[Q.get('forme')] ? Q.get('forme') : 'zorey', outil: 'degrossir', vue: 'ensemble', graine: +(Q.get('graine') || 974), qualite: Q.get('qualite') || 'auto', regarde: false, images: 0, pret: false, erreur: null, acc: 0 };
 let T3, r3, sc, cam, ctrl, R = null, V = null, OU = null, S = null, der = 0;
 const lire = id => +$(id).value, marque = (sel, k, v) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === v));
-function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
+function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function dire(t) { const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 4200); }
 const PHRASES = { degrossi: 'Le galet est dégrossi : un corps qui se resserre vers le pied.', zorey: 'Les zorèy sont sortis de la pierre.', creux: 'Le creux est fait : c\'était le moment le plus délicat.', lisse: 'Le bord et le fond sont lissés.', huile: 'L\'huile a noirci le pilon. Il est prêt à être rincé, puis pilé avec du riz et du gros sel.' };
 const PHRASES_V = Object.assign({}, PHRASES, { zorey: 'Le pied et les deux zorèy sont sortis de la pierre.' });
@@ -136,7 +137,7 @@ async function outilsBlender() {
 }
 async function monter() {
   T3 = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js'); let Sky = null; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) {}
-  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio(Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5));
+  r3 = new T3.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance' }); r3.setPixelRatio((window.KwFX_NETTETE ? KwFX_NETTETE.finesse(qualite() >= 2 ? 2 : 1.5) : Math.min(devicePixelRatio || 1, qualite() >= 2 ? 2 : 1.5))); if (window.KwFX_NETTETE) KwFX_NETTETE.veiller(r3, { taille });
   sc = new T3.Scene(); sc.background = new T3.Color('#a9c3d3'); cam = new T3.PerspectiveCamera(30, 1.6, .05, 900);
   const ciel = new T3.HemisphereLight('#cfe0f2', '#5a5044', 1.2), soleil = new T3.DirectionalLight('#fff1dc', 2.6); soleil.position.set(4, 7, 3); sc.add(ciel, soleil);
   if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: lire('heure'), lumieres: [ciel, soleil], sol: { nom: 'terre-rouge', taille: 900, maille: 2.6, teinte: [.62, 1.3, 1.45] }, soleilForce: 15, vouteForce: .5, environnementForce: .13, rayon: 6.5, biaisNormal: .012, brume: [30, 210], nuages: .3, exposition: .3, profil: ['bas', 'moyen', 'haut'][qualite()], cadence: 33.3, image: { aoRayon: .3, rayons: 0, reflets: false } }); } catch (e) { console.warn('[labo pierre] chaîne de rendu indisponible', e); R = null; } }
