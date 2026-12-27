@@ -10,7 +10,7 @@ export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=nul
   const [tF,tL]=await Promise.all([image(base+'flore-feuilles.webp',1),image(base+'flore-loin.webp',petit?.75:1)]);
   const uR={value:petit?.028:.034},VENT='float vk=uT*1.25+kb.x*620.+kb.z*480.;float vr=sin(vk)+.45*sin(vk*2.3+1.7);';
   // ---------- de près : les vraies feuilles
-  const FE={tete:'varying vec4 vC;varying float vDj;uniform float uR;uniform vec3 kSol;\n',couleur:`
+  const FE={tete:'varying vec4 vC;varying float vDj;uniform float uR;\n',couleur:`
     {float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vDj>uR-.0011*n||distance(cameraPosition,vPw)<.0014+.0012*n)discard;
     vec2 q=fwidth(vMapUv)*2048.;float a=sampledDiffuseColor.a*(1.+.28*max(0.,log2(max(q.x,q.y))));diffuseColor.a=clamp(a,0.,1.);diffuseColor.rgb=diffuse*sampledDiffuseColor.rgb*sampledDiffuseColor.rgb*1.6*vC.rgb*vC.rgb;
     #ifdef USE_INSTANCING_COLOR
@@ -35,7 +35,7 @@ export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=nul
     transformed=ce+(ri*position.x*kx+up*position.y)*B.x*vis+vec3(vr,0.,cos(vk*.83))*.010*(position.y+.5)*B.y*ky;
     vec2 q=vec2(position.x+.5,ro+.5-position.y);vMapUv=A.xy+vec2(a0+q.x,q.y)*A.zw;vB=A.xy+vec2(a1+q.x,q.y)*A.zw;vFa=fa;vTe=iT;vXY=vec2(position.x*B.x/B.z,(position.y+.0)*B.x/B.y*1.5);vBx=ri;vBy=normalize(vec3(0.,cos(el),0.)-dh*sin(el));vBz=normalize(dh*cos(el)+vec3(0.,sin(el),0.));vPw=(modelMatrix*vec4(transformed,1.)).xyz;}`;
   const uni={uS1:{value:S1},uS2:{value:S2},uR,kSolV:U.kSol};
-  const mLoin=air(new T.MeshLambertMaterial({map:tL,alphaTest:.40,side:T.DoubleSide,alphaToCoverage:true}),'flol',{tete:'uniform float uT;uniform vec3 uJ;\n'+TETE,corps:CORPS(false)},{tete:'varying vec2 vB;varying float vFa;varying vec4 vTe;varying vec3 vBx,vBy,vBz;varying vec2 vXY;varying float vDj;uniform float uR;uniform vec3 kSol;\n',couleur:`
+  const mLoin=air(new T.MeshLambertMaterial({map:tL,alphaTest:.40,side:T.DoubleSide,alphaToCoverage:true}),'flol',{tete:'uniform float uT;uniform vec3 uJ;\n'+TETE,corps:CORPS(false)},{tete:'varying vec2 vB;varying float vFa;varying vec4 vTe;varying vec3 vBx,vBy,vBz;varying vec2 vXY;varying float vDj;uniform float uR;\n',couleur:`
     {float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vDj<uR-.0011*n||distance(cameraPosition,vPw)<.0014+.0012*n)discard;
     vec4 b=texture2D(map,vB);float a=mix(sampledDiffuseColor.a,b.a,vFa);vec3 c=mix(sampledDiffuseColor.rgb*sampledDiffuseColor.a,b.rgb*b.a,vFa)/max(a,.02);vec2 q=fwidth(vMapUv)*vec2(${LW*(petit?.75:1)}.,${LH*(petit?.75:1)}.);float lo=max(0.,log2(max(q.x,q.y)));diffuseColor.a=clamp((a-.06)*(1.+.30*lo),0.,1.);diffuseColor.rgb=c*c*vTe.rgb;}`,
     emis:'{vec2 p=clamp(vXY,-1.,1.);normal=normalize((viewMatrix*vec4(vBx*p.x*.9+vBy*(p.y*.75+.12)+vBz*sqrt(max(.05,1.-dot(p,p)*.8))*.62+vec3(0.,.22,0.),0.)).xyz);totalEmissiveRadiance+=diffuseColor.rgb*kLum*.10;}'});mLoin.userData.u=uni;
