@@ -36,6 +36,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
       if(a.pont){const tb=((x-a.x)*a.dx+(z-a.z)*a.dz)/a.l2,lg=Math.sqrt(a.l2);if(e<.5&&tb*lg>-.3&&(tb-1)*lg<.3){const y=Math.max(a.y0+(a.y1-a.y0)*t,s+.04)+.12;if((ref==null||y<ref+1.6)&&y>pont)pont=y}continue}
       if(a.g===2){if(e<0){li=Math.max(li,.11);if(!SF.rue)mou=1}continue}
       if(e<SF.bord)SF.bord=e;let h=0;if(e<0){h=.16;SF.rue=true;mou=0}else if(a.tro){h=e<.35?.16-.06*e/.35:e<1.6?.10:e<2.3?.10*(1-(e-1.6)/.7):0;if(e<1.7&&!SF.rue)mou=0}else if(e<.9)h=.16*(1-e/.9);if(h>li)li=h}
+    {const h=ville.trottoir&&ville.trottoir(kx(x),kz(z));if(h!=null){li=0;mou=0;SF.rue=h<=.161}} // rue de Paris : le sol du marcheur porte déjà la chaussée et le trottoir en relief
     SF.y=s+li;if(pont>-1e8&&pont>SF.y-.6){SF.y=Math.max(SF.y,pont);SF.rue=true;mou=0}SF.mou=mou;return SF}
   let refY=null;const e0=.55;
   function solPneu(x,z,o){const a=surface(x+e0,z,refY).y-surface(x-e0,z,refY).y,b=surface(x,z+e0,refY).y-surface(x,z-e0,refY).y,s=surface(x,z,refY),nx=-a/(2*e0),nz=-b/(2*e0),l=1/Math.hypot(nx,1,nz);o.y=s.y;o.nx=nx*l;o.ny=l;o.nz=nz*l;o.mou=s.mou;o.mu=(s.mou===0?1:s.mou===1?.72:.86)*(1-.3*mouille());o.freine=s.mou===0?0:s.mou===1?.05:.03;return o}
