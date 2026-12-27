@@ -19,7 +19,7 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
   const lam=(o,cle)=>air(new T.MeshLambertMaterial(o),cle);
   // sols péi (KwFX Sols) : le même grain photographié qu'à Saint-Denis, la nature du sol devinée d'après la photo (niveau C)
   const solBourg=t=>{const m=new T.MeshLambertMaterial({map:t});if(!SOLP)return air(m,'bg-sol');m.userData.u=SOLP.uniforms;
-    return air(m,'bg-sol-p',{},{tete:SOLP.glsl,couleur:'{float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(diffuseColor.rgb,vPw,distance(cameraPosition,vPw),ctS);}'})};
+    return air(m,'bg-sol-p',{},{tete:SOLP.glsl,couleur:'{diffuseColor.rgb=kwSolDeplie(diffuseColor.rgb,map,vMapUv,vPw);float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(diffuseColor.rgb,vPw,distance(cameraPosition,vPw),ctS);}'})};
   const mMur=lam({map:fen,vertexColors:true,side:T.DoubleSide},'bg-mur'),mToit=lam({map:tole,vertexColors:true,side:T.DoubleSide},'bg-toit'),
     mRue=lam({color:0x55585c,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},'bg-rue');
   
