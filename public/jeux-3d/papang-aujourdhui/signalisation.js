@@ -8,7 +8,7 @@ export const CYCLE=40; // secondes : 17 de vert, 3 d'orange, pour chacun des deu
 export function etatFeu(F,t){const s=(t+F.off)%CYCLE,axe=s<CYCLE/2?0:1;if(F.ph!==axe)return 'rouge';return s%(CYCLE/2)<CYCLE/2-3?'vert':'orange'}
 
 const PANNEAUX=['stop','cedez','interdit','pieton','giratoire','v30','v50','v70','v90','zone30','nonstat','nonarret','parking'];
-export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0,releve=null}){
+export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0,releve=null}){
   const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],giratoire:[],v30:[],v50:[],v70:[],v90:[],zone30:[],nonstat:[],nonarret:[],parking:[],lignes:[],bandes:[]}));
   const dalle=(x,z)=>{const i=clamp(Math.floor((x-X0)/LX),0,DX-1),j=clamp(Math.floor((z-Z0)/LZ),0,DZ-1);return par[j*DX+i]};
   const COMPTE={carrefours:0,feux:0,stop:0,cedez:0,interdit:0,pieton:0,giratoire:0,v30:0,v50:0,v70:0,v90:0,zone30:0,nonstat:0,nonarret:0,parking:0};
@@ -70,7 +70,7 @@ export function creerSignalisation({sc,air,U,sol,RU,chaussee,cache=null,toitEn,D
       rues.push({X:r.X,Z:r.Z,Y:r.pos>0?r.X.map((x,i)=>Math.max(r.Y[i],sol(x,r.Z[i])+.00004)+.00012-.00016):null,largeur:r.w*1000,sens:r.f&3,voies:r.nv||0,V:lim||(r.t===2?90:agg?50:80),type:r.t,importance:r.im,agglomeration:agg,axe,
         velo:(r.g||0)&4?0:(r.g||0)&3,bus:((r.g||0)>>3)&3,bouts:[null,null],arrets:arrets(r)})}
     const res=KwFX_ROUTIER.reseau(rues,{echelle:1000,passages:releve&&releve.passages||[]});MQ.compte=res.compte;
-    for(const p of res.pieces){const x=(p[0]+p[2])/2,z=(p[1]+p[3])/2;if(cache&&cache(x,z))continue;const lg=Math.hypot(p[2]-p[0],p[3]-p[1]);if(lg<1e-6)continue;
+    for(const p of res.pieces){if(bordures&&!bordures.ligne(p))continue;const x=(p[0]+p[2])/2,z=(p[1]+p[3])/2;if(cache&&cache(x,z))continue;const lg=Math.hypot(p[2]-p[0],p[3]-p[1]);if(lg<1e-6)continue;
       const y1=p[6]!=null?p[6]:sol(p[0],p[1]),y2=p[7]!=null?p[7]:sol(p[2],p[3]);dalle(x,z).bandes.push({x,z,y:(y1+y2)/2,a:Math.atan2(p[2]-p[0],p[3]-p[1]),lg,la:p[4],pe:-Math.atan2(y2-y1,lg),k:p[5]});MQ.pieces++}
     for(const q of res.symboles){if(cache&&cache(q.x,q.z))continue;(dalle(q.x,q.z).symboles||(dalle(q.x,q.z).symboles=[])).push({...q,y:q.y!=null?q.y:sol(q.x,q.z)});MQ.symboles++}
     // places de stationnement relevées sur la photo aérienne (outils/papang-aujourdhui/stationnement_reel.py) : lignes blanches de 2u (IISR art. 118-2 A, 10 cm en ville).
