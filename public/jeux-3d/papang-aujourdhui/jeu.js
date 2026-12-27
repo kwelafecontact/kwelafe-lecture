@@ -38,7 +38,7 @@ const RV=await chargerRavines(cad).catch(e=>{console.warn('ravines',e);return nu
 const ile=await creerIle({ren,sc,base:'donnees/ile/',secteur:cad,petit,trous:[...(RT?RT.trous:[]),...BOURGS.map(b=>[b.cx,b.cz,b.demi-.15])]});
 const ville=await creerVille({ren,sc,ile,petit,tablette,base:'donnees/',progres,routes:RT,tele:TL,sports:SP,gare:GR});
 const BG=creerBourgs({ren,sc,ile,petit,tablette,ville,base:'donnees/'});
-let E_=null;const solSans=(x,z)=>{const li=RT&&RT.surLittoral(x,z,E_?E_.y:null);if(li!=null)return li;if(ville.dans(x,z)){const s=ville.sol(x,z),t=TL&&E_?TL.sol(x,z,E_.y):0,u=GR?GR.sol(x,z):0;return Math.max(s,t,u)}const r=RT&&RT.solIle(x,z,E_?E_.y:null);return r!=null?r:Math.max(0,ile.hMesh(x,z))};
+let E_=null;const solSans=(x,z)=>{const li=RT&&RT.surLittoral(x,z,E_?E_.y:null);if(li!=null)return li;if(ville.dans(x,z)){const s=ville.sol(x,z),t=TL&&E_?TL.sol(x,z,E_.y):0,u=GR?GR.sol(x,z):0,p=E_&&ville.passerelle?ville.passerelle(x,z,E_.y):0;return Math.max(s,t,u,p)}const r=RT&&RT.solIle(x,z,E_?E_.y:null);return r!=null?r:Math.max(0,ile.hMesh(x,z))};
 const enTrain=()=>!!GR&&GR.abord; // à bord du Ti train (gare.js)
 const sol=(x,z)=>{const s=solSans(x,z);if(!SP)return s;const t=SP.sol(x,z,E_?E_.y:null);return t>s?t:s},butes=(x,z)=>ville.dans(x,z)&&ville.bute(x,z)||!!SP&&SP.bute(x,z);
 // ---------- lumière : la même que l'île
