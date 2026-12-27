@@ -1,0 +1,70 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voirie péi · Ponts et passerelles de Saint-Denis</title><link rel="icon" href="data:,">
+<style>
+:root{--f:#12181d;--p:#1b242b;--l:#31404a;--t:#eef2f3;--d:#a9b8c0;--a:#f0b13c}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:var(--f);color:var(--t);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"scene" "panneau";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#scene{grid-area:scene;position:relative;min-height:0;overflow:hidden}#c3{width:100%;height:100%;display:block;touch-action:none}
+#panneau{grid-area:panneau;height:min(40vh,360px);overflow:auto;background:var(--p);border-top:1px solid var(--l);padding:12px 14px;-webkit-overflow-scrolling:touch}
+button,select{font:inherit;color:var(--t);background:#25313a;border:1px solid var(--l);border-radius:9px;min-height:44px;padding:6px 10px;cursor:pointer}select{width:100%}
+button:focus-visible,select:focus-visible{outline:3px solid #7cc7ff;outline-offset:1px}
+h1{font-size:15px;margin:0}h2{font-size:17px;margin:10px 0 8px}p{margin:0 0 9px}.d{color:var(--d);font-size:14px}a{color:#8fd0ff}
+#titre{position:absolute;left:12px;top:10px;background:#12181dd9;border-radius:9px;padding:6px 10px;pointer-events:none;max-width:70%}
+table{border-collapse:collapse;width:100%;font-size:14px}td{padding:5px 6px 5px 0;border-bottom:1px solid var(--l);vertical-align:top}td:first-child{color:var(--d);width:38%}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.n{display:inline-block;border-radius:6px;font-weight:700;padding:1px 7px;color:#10160f}.nA{background:#58c98a}.nB{background:#f0b13c}.nC{background:#f08a7a}
+#voile{position:absolute;inset:0;display:grid;place-items:center;background:var(--f);text-align:center;padding:20px}
+@media (orientation:landscape){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) min(380px,42vw);grid-template-areas:"scene panneau"}#panneau{height:auto;border-top:0;border-left:1px solid var(--l)}}
+</style></head><body><div id="app">
+<div id="scene"><canvas id="c3" aria-label="Pont en 3D"></canvas><div id="titre"><h1>Ponts et passerelles de Saint-Denis</h1><div class="d" id="etat">Chargement…</div></div><div id="voile">Chargement des ouvrages…</div></div>
+<div id="panneau"><p><a href="index.html">← Voirie péi</a></p><label for="choix" class="d">Ouvrage</label><select id="choix"></select><div class="g"><button id="prec">Précédent</button><button id="suiv">Suivant</button></div><div id="fiche"></div></div></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script><script type="module">
+/* Voirie péi, ponts et passerelles (27 déc. 2026) : atelier, pas un jeu. Même fichier que Papang (ponts.js, copie identique), mêmes fiches (zone/ponts.png).
+   Sans les rues de Papang, le tablier est posé à l'altitude relevée par le laser et le sol sous l'ouvrage à l'altitude relevée sous lui. */
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paquet } from './lib/octets.js';
+import { creerOuvrages } from './ponts.js';
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+const c3=$('c3'),ren=new T.WebGLRenderer({canvas:c3,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.shadowMap.enabled=true;ren.outputColorSpace=T.SRGBColorSpace;
+const sc=new T.Scene();sc.background=new T.Color(0x9cc4e4);sc.fog=new T.Fog(0x9cc4e4,.25,1.2);
+const cam=new T.PerspectiveCamera(45,1,.0002,6);const ctl=new OrbitControls(cam,c3);ctl.enableDamping=true;
+sc.add(new T.HemisphereLight(0xdfeeff,0x5a5040,1.15));const sol0=new T.DirectionalLight(0xfff2dc,2.3);sol0.castShadow=true;sol0.shadow.mapSize.set(2048,2048);sc.add(sol0,sol0.target);
+// garde-corps (Blender) : même fusion que les modèles de Papang (couleur de la matière × couleur des sommets, en kilomètres)
+const KB=await paquet('zone/ponts-kit.png'),kn=KB.getUint32(0,true),KI=JSON.parse(new TextDecoder().decode(new Uint8Array(KB.buffer,KB.byteOffset+4,kn))),gl=new GLTFLoader(),MOD={};
+for(const n in KI){const u=new Uint8Array(KB.buffer,KB.byteOffset+4+kn+KI[n][0],KI[n][1]).slice(),g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q.index?q.toNonIndexed():q)});
+  MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001)}
+// fiches : sol relevé sous chaque ouvrage (altitude du tablier moins le vide mesuré, 3 m quand le laser ne voit pas le sol)
+const PB=await paquet('zone/ponts.png'),pn=PB.getUint32(0,true),O=JSON.parse(new TextDecoder().decode(new Uint8Array(PB.buffer,PB.byteOffset+4,pn)));
+const PTS=[];for(const o of O)o.X.forEach((x,i)=>PTS.push([x,o.Z[i],(o.Y[i]-(o.vide[i]??3))/1000]));
+function sol(x,z){let b=1e9,y=0;for(const p of PTS){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<b){b=d;y=p[2]}}return y}
+const OUV=await creerOuvrages({sc,sol,RU:[],base:'zone/',air:m=>m,MOD});
+const terrain=new T.Mesh(new T.CircleGeometry(1,64).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x6f7a5e}));terrain.receiveShadow=true;sc.add(terrain);
+const TYPES={barreaux:'barreaudage vertical et main courante',lisses:'poteaux et lisses horizontales',parapet:'muret de béton plein',basalte:'muret de moellons de basalte',glissiere:'glissière métallique'};
+const ord=O.map((o,i)=>i).sort((a,b)=>O[b].L-O[a].L);
+$('choix').innerHTML=ord.map(i=>{const o=O[i];return`<option value="${i}">${o.nom||(o.genre==='passerelle'?'Passerelle':'Pont')} · ${o.L.toFixed(0)} m${o.gc.src==='photo'?' · photo':''}</option>`}).join('');
+function montrer(i){const o=O[i],N=o.X.length,m=N>>1,tx=o.X[Math.min(N-1,m+1)]-o.X[Math.max(0,m-1)],tz=o.Z[Math.min(N-1,m+1)]-o.Z[Math.max(0,m-1)],l=Math.hypot(tx,tz)||1,x=o.X[m],z=o.Z[m],y=o.Y[m]/1000,L=o.L/1000;
+  ctl.target.set(x,y-.002,z);const D=Math.max(.025,L*.55);cam.position.set(x-tz/l*D+tx/l*D*.35,y+Math.max(.004,L*.05),z+tx/l*D+tz/l*D*.35);terrain.position.set(x,sol(x,z)-.0002,z);terrain.scale.setScalar(Math.max(.25,L*1.6));
+  sol0.position.set(x+.15,y+.25,z+.08);sol0.target.position.set(x,y,z);const cm=sol0.shadow.camera,e=Math.max(.06,L);cm.left=cm.bottom=-e;cm.right=cm.top=e;cm.near=.01;cm.far=.6;cm.updateProjectionMatrix();
+  const med=a=>{const v=a.filter(h=>h>0).sort((p,q)=>p-q);return v.length?v[v.length>>1].toFixed(2)+' m':'aucun'};
+  const W=[...o.W].sort((a,b)=>a-b)[N>>1],G=o.gc;
+  $('etat').textContent=(o.nom||(o.genre==='passerelle'?'Passerelle':'Pont'))+' · '+o.L.toFixed(0)+' m';
+  $('fiche').innerHTML=`<h2>${o.nom||(o.genre==='passerelle'?'Passerelle':'Pont')}</h2><table>
+  <tr><td>Longueur, largeur</td><td>${o.L.toFixed(1)} m, ${W.toFixed(1)} m <span class="n nA">A</span> laser</td></tr>
+  <tr><td>Tablier</td><td>altitude et pente tous les 2 m <span class="n nA">A</span> laser (classe 17)</td></tr>
+  <tr><td>Garde-corps</td><td>${TYPES[G.t]||G.t} ${G.src==='photo'?'<span class="n nB">B</span> photo':'<span class="n nC">C</span> deviné d’après le laser'}</td></tr>
+  <tr><td>Hauteur gauche, droite</td><td>${med(o.gL.h)}, ${med(o.gR.h)} <span class="n nA">A</span> laser</td></tr>
+  ${o.treillis?`<tr><td>Poutres en treillis</td><td>${o.treillis.h.toFixed(1)} m de haut, ${o.treillis.travees.length} travées, motif de ${o.treillis.motif} m <span class="n nA">A</span> laser</td></tr>`:''}
+  <tr><td>Épaisseur du tablier</td><td>${o.ep.toFixed(2)} m <span class="n nC">C</span> estimée d’après la portée</td></tr>
+  <tr><td>Appuis</td><td>${o.piles.length?o.piles.length+' relevés <span class="n nA">A</span>':'non vus par le laser : à relever sur place ou sur photo'}</td></tr>
+  ${o.photo?`<tr><td>Photo regardée</td><td><a href="https://api.panoramax.xyz/#focus=pic&pic=${o.photo}" target="_blank" rel="noopener">Panoramax</a> (etalab-2.0, non copiée)</td></tr>`:''}
+  ${o.note?`<tr><td>Note</td><td>${o.note}</td></tr>`:''}</table>
+  <p class="d" style="margin-top:8px">Sources : LiDAR HD de l’IGN (2025) et BD TOPO, Licence Ouverte ; photos Panoramax en etalab-2.0, regardées et jamais copiées. Garde-corps faits dans Blender.</p>`;
+  $('choix').value=i}
+let k=Math.max(0,ord.indexOf(+Q.get('i')||ord[0]));if(Q.get('k')){const j=O.findIndex(o=>o.k===Q.get('k'));if(j>=0)k=ord.indexOf(j)}
+$('choix').onchange=e=>{k=ord.indexOf(+e.target.value);montrer(ord[k])};$('prec').onclick=()=>{k=(k+ord.length-1)%ord.length;montrer(ord[k])};$('suiv').onclick=()=>{k=(k+1)%ord.length;montrer(ord[k])};
+function taille(){const r=c3.getBoundingClientRect();ren.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()}addEventListener('resize',taille);taille();montrer(ord[k]);$('voile').hidden=true;
+const pause=Q.get('pause')==='1';function boucle(){ctl.update();ren.render(sc,cam);if(!pause)requestAnimationFrame(boucle)}boucle();
+window.KwPontsLabo={ouvrages:O,montrer:k2=>{const j=O.findIndex(o=>o.k===k2);if(j>=0){k=ord.indexOf(j);montrer(j);ctl.update();ren.render(sc,cam)}return j>=0},dessiner:()=>{ctl.update();ren.render(sc,cam)}};
+</script></body></html>

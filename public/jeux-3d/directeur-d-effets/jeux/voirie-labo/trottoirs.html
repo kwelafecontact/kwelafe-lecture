@@ -1,0 +1,29 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voirie péi · Trottoirs</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"../commun/three.module.js"}}</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#12181d;color:#eef2f3;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#scene{position:relative;min-height:0;overflow:hidden}#c{width:100%;height:100%;display:block;touch-action:none}
+#titre{position:absolute;left:12px;top:10px;right:12px;background:#12181dd9;border-radius:9px;padding:6px 10px;pointer-events:none}h1{font-size:16px;margin:0}#etat{color:#c3cfd6;font-size:14px}
+#bas{background:#1b242b;border-top:1px solid #31404a;padding:12px 14px;max-height:44vh;overflow:auto}
+label{display:block;font-size:14px;color:#c3cfd6}input{width:100%;height:44px;margin:0;accent-color:#f0b13c}
+.ligne{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+button,a{font:inherit;color:#eef2f3;background:#25313a;border:1px solid #31404a;border-radius:9px;min-height:44px;padding:8px 10px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+button[aria-pressed=true]{background:#f0b13c;color:#1a1405}p{font-size:14px;color:#c3cfd6;margin:8px 0 0}
+</style></head><body><div id="app"><div id="scene"><canvas id="c"></canvas><div id="titre"><h1>Trottoirs en relief : rue de Paris, Saint-Denis</h1><div id="etat">Chargement…</div></div></div>
+<div id="bas"><label for="s">Avancer dans la rue</label><input id="s" type="range" min="-550" max="235" step="1" value="-300"><div class="ligne"><button data-l="jour" aria-pressed="true">Jour</button><button data-l="soir" aria-pressed="false">Soir</button><a href="index.html">Voirie péi</a></div>
+<p>Place et hauteur des bordures lues sur le relief laser de l'IGN (LiDAR HD, Licence Ouverte). Aspect d'après des photos Panoramax de mai 2026. Bordures abaissées aux passages et arrondis des coins : supposés. Le relief de la rue est mis à plat ici.</p></div></div>
+<script type="module">
+import * as T from 'three';import {creerTrottoirs,MATIERE} from './trottoirs/trottoirs.js';
+const $=i=>document.getElementById(i),c=$('c'),ren=new T.WebGLRenderer({canvas:c,antialias:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.0001,2);ren.setPixelRatio(Math.min(2,devicePixelRatio));
+const TRO=await creerTrottoirs({base:'trottoirs/',passages:(await(await fetch('trottoirs/passages.json')).json()).passages});
+const tx=await new T.TextureLoader().loadAsync('trottoirs/grain-route.webp');tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.flipY=false;tx.anisotropy=8;
+const br=(()=>{const n=128,g=[8,16,32].map(k=>[k,Float32Array.from({length:k*k*3},Math.random)]),d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let v=0;v<4;v++){let s=0;for(const[k,q]of g){const a=x/n*k,b=y/n*k,i=a|0,j=b|0,u=a-i,w=b-j,p=(m,o)=>q[((o%k)*k+m%k)*3+v%3];s+=((p(i,j)*(1-u)+p(i+1,j)*u)*(1-w)+(p(i,j+1)*(1-u)+p(i+1,j+1)*u)*w)/3}d[(y*n+x)*4+v]=Math.max(0,Math.min(255,((s-.5)*2+.5)*255))}const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
+const mat=new T.MeshLambertMaterial();mat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uBr:{value:br},uGr:{value:tx},uMou:{value:0}});s.vertexShader='varying vec3 vPw;'+MATIERE.sommet+s.vertexShader.replace('#include <project_vertex>','vPw=(modelMatrix*vec4(transformed,1.)).xyz;vB=aB;\n#include <project_vertex>');s.fragmentShader='varying vec3 vPw;'+MATIERE.tete+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+MATIERE.couleur)};
+const M=TRO.monter({sc,sol:()=>0,mat}).M,[mx,mz]=TRO.mond(-160,0),route=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x6a6b6d}));route.position.set(mx,.00016,mz);sc.add(route);
+const so=new T.DirectionalLight(),ci=new T.HemisphereLight();sc.add(so,so.target,ci);let s=-300,vue=0;
+function lumiere(l){const j=l==='jour';so.color.set(j?0xfff3e0:0xffa95c);so.intensity=j?2.6:3.2;so.position.set(mx+(j?.5:-1),j?1:.25,mz-.4);so.target.position.set(mx,0,mz);ci.color.set(j?0xbcd4f0:0x8d86a0);ci.groundColor.set(0x8a8070);ci.intensity=j?3:2.6;sc.background=new T.Color(j?0x8fb4dc:0xe0a07c);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));voir()}
+function voir(){const w=c.clientWidth,h=c.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?72:56;cam.updateProjectionMatrix();const[x,z]=TRO.mond(s,2.6),[u,v]=TRO.mond(s+7,4.6+vue*8);cam.position.set(x,.0017,z);cam.lookAt(u,.0002,v);ren.render(sc,cam);const f=k=>{const q=TRO.coupe(k,s);return q?Math.round((q.h)*100)+' cm, trottoir de '+(q.m-q.y).toFixed(1).replace('.',',')+' m':'rue de côté'};$('etat').textContent='Ouest : '+f(0)+'. Est : '+f(1)+'.'}
+$('s').oninput=e=>{s=+e.target.value;voir()};document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lumiere(b.dataset.l));let p=null;c.onpointerdown=e=>{p=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(p===null)return;vue=Math.max(-2,Math.min(2,vue-(e.clientX-p)/220));p=e.clientX;voir()};c.onpointerup=c.onpointercancel=()=>p=null;addEventListener('resize',voir);
+lumiere('jour');window.KwTrottoirsLabo={TRO,M,lumiere,aller(v){s=v;voir()},ren};
+</script></body></html>

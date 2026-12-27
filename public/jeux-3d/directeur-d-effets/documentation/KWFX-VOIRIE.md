@@ -340,3 +340,19 @@ Demande de KWélafé : « on reste à Saint-Denis », la montagne doit être ré
 **Mode d'emploi.** `python3 -I outils/kwfx-voirie/ia/telecharger.py <travail> jeux/papang-aujourdhui/donnees`, puis `python3 -I outils/kwfx-voirie/ia/delumer.py <travail> jeux/papang-aujourdhui/donnees --ecrire` (environ 4 minutes). L'outil part toujours des téléchargements bruts, jamais des dalles déjà délumées. Dans le jeu, `?relieffin=0` rend l'ancien sol. Test : `tests/papang-relief-fin.test.cjs`.
 
 **Limites.** La photo est une mosaïque de plusieurs vols ; un seul soleil est retiré. Les ombres des bâtiments et des arbres sur la ville restent (seul le relief est retiré). Sur les falaises les plus raides, la photo étirée laisse encore des traînées verticales, plus douces qu'avant. Couleur des ombres profondes reconstituée (niveau C). Fluidité sur iPhone et iPad non mesurée.
+
+## Toits péi : chaque toit relevé, pas inventé (27 décembre 2026)
+
+Demande de KWélafé : les toits de Papang se ressemblaient tous. La Voirie s'occupe maintenant de leur forme, de leurs couleurs et de leurs détails, lus sur les vraies données.
+
+- Sources (Licence Ouverte 2.0) : LiDAR HD de l'IGN (surface du dessus, MNS, 50 cm) et BD ORTHO (20 cm), par carrés de 200 m.
+- Calage : la BD ORTHO n'est pas une vraie orthophoto, un toit penche de 1 à 4 m selon sa hauteur. Chaque emprise est recalée sur les bords de la photo (corrélation dans ±4 m), puis un décalage par quartier (proportionnel à la hauteur) départage les cas douteux.
+- Forme : plat, un pan, deux pans ou quatre pans, ajustés sur les points du laser dans l'axe de l'emprise ; une forme ne gagne que si elle bat nettement le toit plat, sinon le toit reste plat.
+- Couleur : couleur principale et seconde couleur (tôles remplacées), rouille et saleté mesurées sur la photo, matière probable (tôle, bac acier, tuile, béton, terrasse : niveau C, le dire).
+- Objets vus : chauffe-eau solaires, panneaux, cuves et climatiseurs, quand la photo les montre.
+- Chaîne : `outils/kwfx-voirie/toits/` (`telecharger.py`, `analyser.py`, `ecrire.py`, `echantillons.py`, `planche.py`) ; cache hors du dépôt. `ecrire.py` produit `jeux/papang-aujourdhui/donnees/toits.png` (même ordre que `bati.png`) : **à refaire si `bati.png` change**, puis `alleger.py`.
+- Module `KwFX_TOITS` 1.0 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-toits.js`, copies identiques dans Papang et le labo) : `lire` et `GLSL` (`kwToit` : tôles feuille par feuille, ondulations, vis, coulures de rouille, tuiles, terrasses).
+- Labo : `jeux/voirie-labo/toits.html` (bouton « Toits péi »), 43 toits de six quartiers à comparer avec leur photo.
+- Papang (`ville.js`) : `?toits=0` rend l'ancien dessin. Nouveau toit à un pan, faîtières, gouttières, objets relevés ; le chauffe-eau posé au hasard n'apparaît plus que sur les toits non relevés.
+- Limites : maisons du kit et monuments (rue de Paris) inchangés ; une tache blanche peut être un reflet ; matière probable seulement ; quelques hauteurs corrigées changent la façade. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.
+- Test : `tests/kwfx-toits.test.cjs`.

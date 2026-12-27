@@ -1,0 +1,86 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voirie péi · Toits</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#12181d;color:#eef2f3;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) min(46vh,400px)/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#scene{position:relative;min-height:0;overflow:hidden}#c{width:100%;height:100%;display:block;touch-action:none}
+#titre{position:absolute;left:12px;top:10px;right:12px;background:#12181dd9;border-radius:9px;padding:6px 10px;pointer-events:none}h1{font-size:16px;margin:0}#etat{color:#a9b8c0;font-size:14px}
+#bas{overflow:auto;background:#1b242b;border-top:1px solid #31404a;padding:12px 14px}
+.ligne{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+button,a{font:inherit;color:#eef2f3;background:#25313a;border:1px solid #31404a;border-radius:9px;min-height:44px;padding:8px 10px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+button[aria-pressed=true]{background:#f0b13c;color:#1a1405}p{font-size:14px;color:#a9b8c0;margin:8px 0}
+#fiche{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:start;margin-top:10px}#photo{width:128px;height:128px;border-radius:8px;background:#000 no-repeat;image-rendering:auto}
+.nu{display:inline-block;width:22px;height:22px;border-radius:5px;vertical-align:-6px;margin-right:6px;border:1px solid #0006}
+#fiche b{color:#eef2f3}
+@media (orientation:landscape){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) min(390px,44vw)}#bas{border:0;border-left:1px solid #31404a}}
+</style></head><body><div id="app">
+<div id="scene"><canvas id="c" aria-label="Toits relevés en 3D"></canvas>
+<div id="titre"><h1>Toits péi : chaque toit relevé, pas inventé</h1><div id="etat">Chargement…</div></div></div>
+<div id="bas">
+<div class="ligne" id="lieux"></div>
+<div class="ligne"><button data-v="biais" aria-pressed="true">Vue en biais</button><button data-v="dessus">Vue de dessus</button><button data-v="photos">Photos et toits côte à côte</button><a href="index.html">Retour à Voirie péi</a></div>
+<div id="fiche"><div id="photo" aria-label="Photo aérienne du toit"></div><div id="infos"><p>Touchez un toit pour voir sa fiche et la photo aérienne qui a servi au relevé.</p></div></div>
+<p>Forme et pente : relief laser du dessus des toits (IGN, LiDAR HD, MNS 50 cm). Couleur, tôles remplacées, rouille, salissures, chauffe-eau et panneaux : photo aérienne (IGN, BD ORTHO 20 cm), recalée sur chaque toit. Licence Ouverte 2.0. La matière (tôle, tuiles, béton) est probable, déduite de la couleur et de la forme. Les murs sont simplifiés ici : seul le toit est relevé.</p>
+<p><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>
+</div></div>
+<script src="kwelafe-fx-toits.js"></script>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+const D=await fetch('toits/echantillons.json').then(r=>r.json());
+const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.outputColorSpace=THREE.SRGBColorSpace;ren.shadowMap.enabled=true;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x9fc4dc);sc.fog=new THREE.Fog(0x9fc4dc,180,520);
+const cam=new THREE.PerspectiveCamera(40,1,.5,2000);const ctl=new OrbitControls(cam,$('c'));ctl.enableDamping=true;ctl.maxPolarAngle=1.45;
+sc.add(new THREE.HemisphereLight(0xdfeefa,0x6b5a46,1.1));const sol=new THREE.DirectionalLight(0xfff1dc,2.4);sol.position.set(-60,120,40);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0004;sol.shadow.normalBias=.06;Object.assign(sol.shadow.camera,{left:-160,right:160,top:160,bottom:-160,far:400});sc.add(sol);
+const terre=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.MeshLambertMaterial({color:0x7d8a5c}));terre.rotation.x=-Math.PI/2;terre.receiveShadow=true;sc.add(terre);
+const G=KwFX_TOITS.GLSL;
+function matiereToit(t,i){const m=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});const c1=new THREE.Color().setRGB(...t.coul.map(v=>v/255),THREE.SRGBColorSpace),c2=new THREE.Color().setRGB(...(t.coul2||t.coul).map(v=>v/255),THREE.SRGBColorSpace);
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uC1:{value:c1},uC2:{value:c2},uP:{value:new THREE.Vector4(t.mat,Math.min(1,t.rouille),Math.min(1,t.sale),t.part2)},uSd:{value:(i*.6180339)%1}});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aM;varying vec2 vM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uC1,uC2;uniform vec4 uP;uniform float uSd;varying vec2 vM;\n'+G).replace('#include <color_fragment>','#include <color_fragment>\n{vec2 fw=fwidth(vM);float px=max(fw.x,fw.y);float det=1.-smoothstep(.35,1.6,px);diffuseColor.rgb=kwToit(uC1,uC2,vM,uP.x,uP.y,uP.z,uP.w,uSd,det,px);}')};
+  m.customProgramCacheKey=()=>'toit';return m}
+const mMur=new THREE.MeshLambertMaterial({color:0xe9e2d4}),mObj=new THREE.MeshLambertMaterial({color:0x172033}),mBlanc=new THREE.MeshLambertMaterial({color:0xe6e8e6});
+const maisons=[];
+function maison(t,i,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);g.userData={t,i};
+  const pts=t.contour.map(([x,y])=>new THREE.Vector2(x,y));const H=Math.max(2.6,Math.min(12,t.hauteur));
+  const sh=new THREE.Shape(pts);const mur=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:H,bevelEnabled:false}),mMur);mur.rotation.x=-Math.PI/2;mur.castShadow=mur.receiveShadow=true;g.add(mur);
+  const e0=t.e0,e1=t.e1;let l0=1e9,l1=-1e9,s0=1e9,s1=-1e9;for(const [x,y] of t.contour){const l=x*e0[0]+y*e0[1],s=x*e1[0]+y*e1[1];l0=Math.min(l0,l);l1=Math.max(l1,l);s0=Math.min(s0,s);s1=Math.max(s1,s)}
+  const o=.4;l0-=o;l1+=o;s0-=o;s1+=o;const P=(l,s,y)=>[l*e0[0]+s*e1[0],y,-(l*e0[1]+s*e1[1])];const pos=[],uv=[];
+  const pan=(A,lx)=>{const a=A[0];for(let k=1;k<A.length-1;k++)for(const q of[a,A[k],A[k+1]]){pos.push(...P(q[0],q[1],q[2]));uv.push((lx?q[1]:q[0])+60,(lx?q[0]:q[1])+70)}};
+  const r=t.rise,L1=s1-s0,sm=(s0+s1)/2,lm=(l0+l1)/2,py=r/(L1/2);
+  if(t.forme==='plat'){pan([[l0+o,s0+o,H+.05],[l1-o,s0+o,H+.05],[l1-o,s1-o,H+.05],[l0+o,s1-o,H+.05]])}
+  else if(t.forme==='deux_s'||t.forme==='quatre'){const y0=H-o*py,yr=H+r;const c=t.forme==='quatre'?Math.min((l1-l0)/2,L1/2):0;
+    pan([[l0,s0,y0],[l1,s0,y0],[l1-c,sm,yr],[l0+c,sm,yr]]);pan([[l1,s1,y0],[l0,s1,y0],[l0+c,sm,yr],[l1-c,sm,yr]]);if(c){pan([[l1,s0,y0],[l1,s1,y0],[l1-c,sm,yr]]);pan([[l0,s1,y0],[l0,s0,y0],[l0+c,sm,yr]])}}
+  else if(t.forme==='deux_l'){const L0=l1-l0,p2=r/(L0/2),y0=H-o*p2,yr=H+r;pan([[l0,s0,y0],[lm,s0,yr],[lm,s1,yr],[l0,s1,y0]],1);pan([[l1,s1,y0],[lm,s1,yr],[lm,s0,yr],[l1,s0,y0]],1)}
+  else{const sur=t.forme==='pan_s',dirS=sur?t.sens:0,dirL=sur?0:t.sens,Lx=sur?L1:(l1-l0),p1=r/Lx;const y=(l,s)=>H+r*((sur?(dirS>0?(s-s0):(s1-s)):(dirL>0?(l-l0):(l1-l)))/Lx);pan([[l0,s0,y(l0,s0)],[l1,s0,y(l1,s0)],[l1,s1,y(l1,s1)],[l0,s1,y(l0,s1)]],!sur)}
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('aM',new THREE.Float32BufferAttribute(uv,2));gg.computeVertexNormals();
+  const toit=new THREE.Mesh(gg,matiereToit(t,i));toit.castShadow=toit.receiveShadow=true;g.add(toit);
+  // hauteur du toit au point (x,y) : rayon vertical sur le toit
+  const rc=new THREE.Raycaster();g.updateMatrixWorld(true);
+  for(const ob of t.objets){const p=new THREE.Vector3(ox+ob.x,50,oz-ob.y);rc.set(p,new THREE.Vector3(0,-1,0));const h=rc.intersectObject(toit)[0];if(!h)continue;
+    const w=Math.max(.6,ob.lo),d=Math.max(.5,ob.la),a=ob.ang*Math.PI/180;
+    if(ob.t===3){const b=new THREE.Mesh(new THREE.BoxGeometry(w,.55,d),mBlanc);b.position.set(ob.x,h.point.y+.3,-ob.y);b.rotation.y=a;g.add(b)}
+    else{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),mObj);b.position.set(ob.x,h.point.y+(ob.t===1?.3:.14),-ob.y);b.rotation.y=a;b.rotation.x=ob.t===1?-.25:0;b.castShadow=true;g.add(b);
+      if(ob.t===1){const tq=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,w,12),mBlanc);tq.rotation.z=Math.PI/2;tq.position.set(0,.18,-d/2-.2);b.add(tq)}}}
+  sc.add(g);maisons.push(g);return g}
+const lieux=[...new Set(D.toits.map(t=>t.lieu))];let lieu=Q.get('lieu')||'tous';
+$('lieux').innerHTML=`<button data-l="tous">Tous</button>`+lieux.map(l=>`<button data-l="${l}">${l}</button>`).join('');
+function poser(){maisons.splice(0).forEach(g=>sc.remove(g));const L=D.toits.map((t,i)=>[t,i]).filter(([t])=>lieu==='tous'||t.lieu===lieu);const n=Math.ceil(Math.sqrt(L.length)),pas=26;
+  L.forEach(([t,i],k)=>maison(t,i,(k%n-(n-1)/2)*pas,(Math.floor(k/n)-(Math.ceil(L.length/n)-1)/2)*pas));
+  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lieu));$('etat').textContent=L.length+' toits de Saint-Denis, '+(lieu==='tous'?'six quartiers':lieu);return n*pas}
+let tailleVue=poser();
+function vue(v){document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v==='photos'){location.hash='photos';montrerPhotos();return}
+  const r=tailleVue*.75;if(v==='dessus')cam.position.set(0,r*1.6,.01);else cam.position.set(-r*.7,r*.75,r*.9);ctl.target.set(0,4,0);ctl.update()}
+function montrerPhotos(){const W=D.taille;let h='<p>Chaque photo (à gauche) et le toit dessiné d\'après elle (fiche).</p><div class="ligne">';D.toits.forEach((t,i)=>{h+=`<button data-i="${i}" style="padding:0;background:url(toits/photos.jpg) -${(i%D.colonnes)*W}px -${Math.floor(i/D.colonnes)*W}px;width:${W}px;height:${W}px" aria-label="Toit ${i+1}"></button>`});$('infos').innerHTML=h+'</div>'}
+const NOMF={plat:'plat',deux_s:'deux pans',deux_l:'deux pans (faîtage sur la largeur)',quatre:'quatre pans',pan_s:'un pan',pan_l:'un pan (sur la longueur)'},OBJ=['','chauffe-eau solaire','panneaux photovoltaïques','citerne ou climatiseur'];
+function fiche(i){const t=D.toits[i],W=D.taille;$('photo').style.background=`#000 url(toits/photos.jpg) -${(i%D.colonnes)*W}px -${Math.floor(i/D.colonnes)*W}px`;
+  const c=v=>`rgb(${v.join(',')})`,ob={};t.objets.forEach(o=>ob[o.t]=(ob[o.t]||0)+1);
+  $('infos').innerHTML=`<p><b>${t.lieu}</b></p><p>Forme : <b>${NOMF[t.forme]}</b>${t.pente?`, pente ${Math.round(Math.atan(t.pente)*180/Math.PI)}°, faîtage ${t.rise.toFixed(1)} m au-dessus de l'égout`:''}</p><p>Matière probable : <b>${KwFX_TOITS.MATIERES[t.mat]}</b></p><p><span class="nu" style="background:${c(t.coul)}"></span>couleur principale${t.coul2?`<br><span class="nu" style="background:${c(t.coul2)}"></span>tôles d'une autre couleur : ${Math.round(t.part2*100)} %`:''}</p><p>Rouille : ${Math.round(t.rouille*100)} % · salissures : ${Math.round(t.sale*100)} %</p><p>${Object.keys(ob).length?Object.entries(ob).map(([k,n])=>n+' '+OBJ[k]).join(', '):'Rien de posé dessus'}</p><p>Contour recalé sur la photo de ${Math.hypot(...t.decalage).toFixed(1)} m (la photo penche les toits).</p>`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){lieu=b.dataset.l;tailleVue=poser();vue('biais')}else if(b.dataset.v)vue(b.dataset.v);else if(b.dataset.i)fiche(+b.dataset.i)});
+const rc=new THREE.Raycaster(),pt=new THREE.Vector2();let bas=null;
+$('c').addEventListener('pointerdown',e=>bas=[e.clientX,e.clientY]);$('c').addEventListener('pointerup',e=>{if(!bas||Math.hypot(e.clientX-bas[0],e.clientY-bas[1])>6)return;const r=$('c').getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(pt,cam);const h=rc.intersectObjects(maisons,true)[0];if(h){let g=h.object;while(g&&!g.userData.t)g=g.parent;if(g)fiche(g.userData.i)}});
+function taille(){const r=$('scene').getBoundingClientRect();ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}addEventListener('resize',taille);taille();vue(Q.get('vue')||'biais');fiche(0);
+let pause=Q.get('pause')==='1';window.KwToitsLabo={dessiner:()=>{ctl.update();ren.render(sc,cam)},fiche,vue,donnees:D,lieu:l=>{lieu=l;tailleVue=poser();vue('biais')}};
+(function boucle(){if(!pause){ctl.update();ren.render(sc,cam)}requestAnimationFrame(boucle)})();
+</script></body></html>
