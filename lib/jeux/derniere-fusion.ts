@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:petit-train-lontan": { date: "2026-12-27T21:59:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2026-12-27T20:59:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-27T18:07:00+01:00", pr: null },
   "3d:comprendre-l-ile": { date: "2026-12-27T18:07:00+01:00", pr: null },
@@ -55,7 +56,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:marche-forain": { date: "2026-12-07T10:50:00+01:00", pr: null },
   "3d:cyclone-alerte-carte": { date: "2026-12-07T10:49:00+01:00", pr: null },
   "3d:regulateur-de-trafic": { date: "2026-12-07T10:48:00+01:00", pr: null },
-  "3d:petit-train-lontan": { date: "2026-12-07T10:47:00+01:00", pr: null },
   "3d:canyoning-trou-de-fer": { date: "2026-12-07T10:46:00+01:00", pr: null },
   "3d:baleines-de-l-hiver": { date: "2026-12-07T10:45:00+01:00", pr: null },
   "3d:gardien-du-lagon": { date: "2026-12-07T10:44:00+01:00", pr: null },

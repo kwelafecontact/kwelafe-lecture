@@ -26,7 +26,8 @@
     ['jaune', '0,431 0,561 767,516'], ['jaune', '1536,431 1536,561 767,516'],
     ['rouge', '0,990 767,516 1536,990 1536,1024 0,1024']
   ];
-  var SELECTEURS = ['[data-kw-menu]', '#title', '#titre', '#e-titre', '#menu', '.card.title', '#intro', '.intro', '#accueil', '#home', '.ecran-titre', '#startScreen', '.kfp-accueil', '#vpan .vp', '#load', '#loading', 'main > header'];
+  var SELECTEURS = ['[data-kw-menu]', '#title', '#titre', '#e-titre', '#menu', '.card.title', '#intro', '.intro', '#accueil', '#home', '.ecran-titre', '#startScreen', '.kfp-accueil', '#vpan .vp', '#load', '#loading', 'main > header',
+    '.k-voile.ouvert .k-carte:has(h1)', '.ecran.accueil', 'section.hero', '#kwp-start', '#fiche.carte'];
 
   function svg(largeur) {
     var w = largeur || 56, h = Math.round(w * 2 / 3);
