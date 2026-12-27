@@ -2452,7 +2452,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
 
 <section class="band" id="pluie">
   <h2>Pluie : chaque goutte a sa taille, sa vitesse et sa forme</h2>
-  <p class="sous">La météo commande, la pluie obéit : on choisit un temps et les gouttes suivent, de la bruine des Hauts au cyclone. Le toit et les arbres abritent, puis ils gouttent. Lot 1 : la chute et les types de pluie ; les éclaboussures, l’eau qui glisse et les flaques viendront ensuite. Tailles des gouttes relevées ailleurs qu’à La Réunion. Module <code>KwFX_PLUIE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">La météo commande, la pluie obéit : on choisit un temps et les gouttes suivent, de la bruine des Hauts au cyclone. Le toit et les arbres abritent, puis ils gouttent. Chaque goutte éclabousse selon ce qu’elle touche : tôle, feuille, terre, basalte, bois ou eau. L’eau qui glisse et les flaques viendront ensuite. Tailles des gouttes relevées ailleurs qu’à La Réunion. Module <code>KwFX_PLUIE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
     <button class="b" type="button" data-pl="bruine">Bruine des Hauts</button>
     <button class="b" type="button" data-pl="averse">Averse</button>
@@ -2460,6 +2460,8 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     <button class="b" type="button" data-pl="cyclone">Cyclone</button>
     <button class="b" type="button" data-pl="arc">Arc-en-ciel</button>
     <button class="b" type="button" data-pl="lent">Voir les gouttes</button>
+    <button class="b" type="button" data-pl="tole">Goutte sur la tôle</button>
+    <button class="b" type="button" data-pl="eau">Goutte dans l’eau</button>
   </div>
   <iframe id="pluieCadre" data-src="jeux/pluie-labo/index.html" title="Labo de la pluie" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#08121a"></iframe>
   <p class="sous"><a href="jeux/pluie-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-PLUIE.md">Mode d’emploi et limites</a></p>
@@ -2467,7 +2469,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   (function () {
     var fr = document.getElementById('pluieCadre');
     document.querySelectorAll('#pluie [data-pl]').forEach(function (b) {
-      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else { L.lent(1); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') L.matiere(k); else { L.lent(1); if (L.etat().vue === 'choc') L.vue('kour'); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>

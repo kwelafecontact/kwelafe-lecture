@@ -14,6 +14,7 @@
   #scene { position: relative; min-height: 0; overflow: hidden; background: #06101a; touch-action: none; }
   #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #horloge { position: absolute; left: 12px; top: 12px; z-index: 5; pointer-events: none; padding: 7px 12px; border-radius: 11px; background: rgba(6, 16, 24, .8); border: 1px solid var(--trait); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 172px; }
   #aide.vu { opacity: 0; }
   .repere { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; padding: 3px 9px; border-radius: 8px; background: rgba(6, 16, 24, .84); border: 1px solid var(--trait); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
@@ -38,16 +39,21 @@
 </head>
 <body>
 <div id="app">
-  <div id="scene"><canvas id="c3"></canvas><div id="aide">Glisse pour tourner, pince pour t'approcher.</div></div>
+  <div id="scene"><canvas id="c3"></canvas><div id="horloge" hidden></div><div id="aide">Glisse pour tourner, pince pour t'approcher.</div></div>
   <div id="panneau">
     <h1>La pluie goutte par goutte</h1>
     <p class="intro">Une kour sous la pluie de l'île. Chaque goutte a sa taille, sa vitesse et sa forme, calculées.</p>
     <div class="grille" id="pluies"></div>
     <p class="kr" id="dit"></p>
+    <h2>Où tombe la goutte ?</h2>
+    <div class="grille" id="mats"></div>
+    <p class="kr" id="ditMat"></p>
+    <div class="reg"><label for="taille">Goutte</label><input id="taille" type="range" min="0.5" max="5.5" step="0.1" value="4"><output id="vTaille">4,0 mm</output></div>
+    <div class="grille"><button type="button" class="large" id="bEncore">Refaire tomber la goutte</button></div>
     <h2>Le temps qui passe</h2>
     <div class="grille" id="lents"><button type="button" data-lent="1">Normal</button><button type="button" data-lent="0.1">10 fois plus lent</button><button type="button" data-lent="0.005" class="large">200 fois plus lent : voir les gouttes</button></div>
     <h2>Regarder</h2>
-    <div class="grille" id="vues"><button type="button" data-vue="kour">La kour</button><button type="button" data-vue="varangue">Sous la varangue</button><button type="button" data-vue="toit">Le bord du toit</button><button type="button" data-vue="arbre">Sous le manguier</button><button type="button" data-vue="arc">Dos au soleil</button><button type="button" data-vue="course">La course des gouttes</button></div>
+    <div class="grille" id="vues"><button type="button" data-vue="kour">La kour</button><button type="button" data-vue="varangue">Sous la varangue</button><button type="button" data-vue="toit">Le bord du toit</button><button type="button" data-vue="arbre">Sous le manguier</button><button type="button" data-vue="arc">Dos au soleil</button><button type="button" data-vue="sol">Au ras du sol</button><button type="button" data-vue="course" class="large">La course des gouttes</button></div>
     <div class="grille"><button type="button" class="fort" id="bAvec" aria-pressed="true">Sans la pluie</button><button type="button" class="fort" id="bSon" aria-pressed="false">Écouter</button></div>
     <h2>Régler</h2>
     <div class="reg"><label for="pluie">Pluie</label><input id="pluie" type="range" min="0" max="100" step="1" value="50"><output id="vPluie"></output></div>

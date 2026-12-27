@@ -1,8 +1,8 @@
 # Labo « Pluie » (27 décembre 2026)
 
-Page `jeux/pluie-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PLUIE` 0.1 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-pluie.js`), option `pluie` du Cœur, onglet « Pluie » du Directeur d'effets. Aucun moteur modifié, aucun jeu branché, Letchi Express non touché.
+Page `jeux/pluie-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PLUIE` 0.2 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-pluie.js`), option `pluie` du Cœur, onglet « Pluie » du Directeur d'effets. Aucun moteur modifié, aucun jeu branché, Letchi Express non touché.
 
-**Lot 1 sur 6 : la chute et les types de pluie.** Suite : 2 impacts et éclaboussures ; 3 eau qui glisse sur les parois et matières mouillées ; 4 flaques et récipients qui se remplissent ; 5 objets qui traversent l'eau ou y tombent, eau poussée ; 6 scènes et sons.
+**Lots 1 et 2 sur 6 faits : la chute et les types de pluie, puis le choc et les éclaboussures.** Suite : 3 eau qui glisse sur les parois et matières mouillées ; 4 flaques et récipients qui se remplissent ; 5 objets qui traversent l'eau ou y tombent, eau poussée ; 6 scènes et sons.
 
 ## S'en servir
 ```js
@@ -13,6 +13,27 @@ P.egouttoirs([{ genre: 'bord', a, b, surface: 34, sol: 0 }]);      // bords de t
 // à chaque image : M.avancer(dt); P.maj(dt); P.preparer(renderer, scene, camera); puis le dessin
 ```
 `P.ralenti` ralentit le temps, `P.grossir` grossit les gouttes (le dire à l'écran), `P.contraste` règle la force des traits, `?pluie=0` coupe tout. Un objet marqué `userData.kwSansAbri` n'abrite pas. Ne pas empiler avec `fx.averse` ni avec le calque de pluie de `KwFX_METEO`.
+
+```js
+objet.userData.kwMatiere = 'terre';                                 // tole, feuille, terre, pierre, bois ou eau ; sinon deviné au nom de la matière
+const c = KwFX_PLUIE.choc(4, KwFX_PLUIE.vitesse(4), 'tole');        // régime, galette, couronne, gouttelettes, hauteur, portée, trou dans l'eau, cratère, pli de la feuille
+const B = KwFX_PLUIE.banc({ THREE, parent }); B.poser(objet, 'tole'); B.lancer(4); B.maj(dt);   // un seul choc, de tout près
+```
+
+## Lot 2 : le choc
+- Vue « Où tombe la goutte ? » : une goutte de 0,5 à 5,5 mm sur une tôle, une feuille de songe, une motte de terre rouge, une dalle de basalte, une planche ou une bassine d'eau, à leur vraie taille. Le temps ralentit seul (jusqu'à 600 fois), l'écran dit de combien et depuis combien de millièmes de seconde.
+- Dans la kour, chaque choc lit la matière et la pente de ce qu'il touche (une seconde image de la carte d'abri, peinte par matière) : gouttelettes une à une près de l'œil, petit panache au loin, rond sur ce qui est mouillé. L'eau qui tombe du toit et des feuilles éclabousse aussi, au moment où elle arrive.
+- L'eau des gouttelettes fait exactement la part annoncée, leur énergie reste sous celle de la goutte (tests).
+- Les six morceaux sont faits par `outils/pluie-blender/matieres.py` (`.blend` gardé, un seul `modeles/matieres.glb`) ; la feuille de songe est celle du labo Potager.
+
+| Chose | Preuve |
+|---|---|
+| Régimes sur l'eau (elle s'enfonce, petit jet, couronne, dôme) | Murphy et coll. (2015), lus dans un article qui les cite |
+| Bulle qui fait « ploc » pour les gouttes de 0,8 à 1,1 mm | Pumphrey |
+| Terre projetée à un tiers environ de la vitesse de la goutte | Sun et coll., 2021, *Frontiers in Earth Science* 9 |
+| Éclatement au-delà de K = 57,7 (Mundo, Sommerfeld et Tropea, 1995) ; largeur de la galette (Clanet et coll., 2004) ; temps de rebond (Richard, Clanet et Quéré, 2002) ; 28 % de l'énergie dans le trou | Formules connues, chiffres cités de tête, articles non rouverts |
+| Part d'eau projetée par matière, hauteur des couronnes et de la colonne, souplesse de la feuille, cratère, couleurs mouillées | **Repères** |
+| Nombre de chocs dessinés | Une partie seulement des vrais, serrés devant l'œil |
 
 ## Ce qui est calculé
 - Taille des gouttes selon l'intensité, ramenée à la quantité d'eau exacte demandée ; nombre par mètre cube, coups au sol.
@@ -37,11 +58,11 @@ Aucune mesure publiée de tailles de gouttes **au sol** à La Réunion n'a été
 
 ## Fichiers et contrôles
 - Page seule : `node outils/artefact-partie.cjs pluie <dossier>` ; dans l'artefact du Directeur, l'onglet y mène.
-- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
+- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
 - Tests : `tests/kwfx-pluie.test.cjs`, `tests/pluie-labo-browser.cjs`, `tests/directeur-pluie-browser.py`.
 
 ## Limites
-Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons non écoutés, réalisme jugé à l'œil. Les éclaboussures sont une version simple, le sol mouillé change d'un bloc, les flaques ne se remplissent pas : ce sont les lots suivants.
+Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons non écoutés, réalisme jugé à l'œil. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Le sol mouillé change d'un bloc, les flaques ne se remplissent pas : ce sont les lots suivants.
 
 # Netteté des labos sur iPad et iPhone (`KwFX_NETTETE`, 27 décembre 2026)
 Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : 26 labos et les ateliers de l'établi prenaient ces appareils pour de vieux appareils et dessinaient une image floue. `KwFX_NETTETE.coeurs()` reconnaît un appareil Apple, `finesse([...])` part de la belle image, `veiller(renderer, { taille })` mesure la cadence et baisse d'un cran seulement si l'appareil ne suit pas. `KwFX_CHAINE`, `KwFX_VITRE`, `KwFX_METEO` et `KwFX_OMBRES` ont la même correction. Pas changés, parce que tous les jeux s'en servent : `kwelafe-fx.js`, gouverneur, compétences de performance, Unreal, flore3d, insectes3d. Tests : `tests/kwfx-nettete.test.cjs`, `tests/labos-nettete-browser.cjs` (iPad simulé). Cadence réelle non mesurée sur appareil.
