@@ -21,13 +21,15 @@
  *   du relief de la scène (dérivées de P dans le shader, rien à changer à l'appel de kwSol), jamais de la couleur. Ce qui est vert (photo
  *   ou infrarouge de la carte relevée) n'est pas du rocher. S.falaise(false) coupe la pente, S.falaise(true, [debut, fin]) la règle.
  *   KwFX_SOLS.classer(r, g, b, { relief, alt, plage, lit: [galets, sable, rocher], pente, falaise: [debut, fin], carte: { veg, lit } }) -> 12 poids (couleur sRGB 0..1), même calcul que le shader, pour les tests et les outils
+ *   1.6 : sur une paroi, les images vues du dessus sont lissées le long de la courbe de niveau (kwSolLisse, kwSolDeplie à appeler avant kwSol) et le rocher
+ *         reçoit des bancs de coulées empilées : plus de traînées verticales. ?paroi=0 rend l'avant.
  *   1.5 : sur une paroi, tous les sols (et plus seulement le rocher) sont projetés sur le côté, et la clarté étirée de la photo y est adoucie :
  *         la végétation d'un rempart ne s'étire plus en traînées.
  *   ?sols=0 : charger() rend null, le jeu garde son ancien sol.
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.5';
+  var VERSION = '1.6';
   var NOMS = ['gazon', 'friche', 'terre-rouge', 'litiere', 'gratons', 'enrobe', 'beton', 'sable', 'galets', 'sable-noir', 'galets-plage', 'rocher'];
   var N = NOMS.length;
   /* période commune de tous les carreaux (et de leur échelle × 4) : décaler l'origine d'un multiple ne change rien à l'image */
@@ -88,7 +90,7 @@
   }
 
   var GLSL = [
-    'precision highp sampler2DArray;uniform sampler2DArray tSol;uniform vec3 uSolMoy[12];uniform float uSolPas[12],uSolTeinte[12],uSolForce,uSolU,uSolPres,uSolLoin,uSolPlage,uSolCarteOn;uniform vec3 uSolFalaise;uniform vec2 uSolO;uniform sampler2D tSolCarte;uniform vec4 uSolCarteB;',
+    'precision highp sampler2DArray;uniform sampler2DArray tSol;uniform vec3 uSolMoy[12];uniform float uSolPas[12],uSolTeinte[12],uSolForce,uSolU,uSolPres,uSolLoin,uSolPlage,uSolCarteOn;uniform vec3 uSolFalaise;uniform float uSolParoi;uniform vec2 uSolO;uniform sampler2D tSolCarte;uniform vec4 uSolCarteB;',
     'uniform sampler2D tLitI,tLitA;uniform vec4 uLitB,uLitG;uniform vec2 uLitP;',
     'float kwSs(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}',
     /* masque du bord de mer : quadrillage (uLitB : x0, z0, case, marche) de tuiles rangées dans un atlas (uLitG : nx, nz, colonnes, points par tuile) */
@@ -104,6 +106,7 @@
     ' for(int i=0;i<9;i++)w[i]*=1.-mm;w[7]+=sab*(1.-fo);w[9]=sab*fo;w[10]=gal;w[11]=roc;}',
     'void kwSolCarte(float v,float L,inout float w[12]){float m=1.-.85*v,k=1.-.75*L;for(int i=2;i<9;i++)if(i!=3)w[i]*=m;w[11]*=m;w[0]+=v*.15;w[1]+=v*.2;w[3]+=v*.15;',
     ' for(int i=0;i<9;i++)if(i!=8&&i!=4)w[i]*=k;w[8]+=L*1.1;w[4]+=L*.35;}',
+    'float kwH1(float n){return fract(sin(n*12.9898)*43758.5453);}float kwN1(float x){float i=floor(x),f=fract(x);return mix(kwH1(i),kwH1(i+1.),f*f*(3.-2.*f));}',
     'float kwLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}',
     /* un carreau à deux échelles : la grande (× 4, tournée) casse la répétition de la petite */
     'vec3 kwCarreau(vec2 m,int k){float p=uSolPas[k];vec3 a=texture(tSol,vec3(m/p,float(k))).rgb,b=texture(tSol,vec3(vec2(m.y,-m.x)/(p*4.)+.37,float(k))).rgb;',
@@ -113,6 +116,15 @@
     'float kwSolPente(vec3 n){return length(n.xz)/max(abs(n.y),1e-6);}',
     /* sur une paroi (1.5 : tous les sols, plus seulement le rocher), le carreau est vu de face : projeté sur le côté (et non du dessus comme la photo aérienne, qui s'y étire), fondu selon l'inclinaison */
     'vec3 kwCarreauT(vec3 M,vec3 n,int k){float a=abs(n.y);if(a>.85)return kwCarreau(M.xz,k);vec3 c=kwCarreau(abs(n.x)>abs(n.z)?M.zy:M.xy,k);float t=kwSs(.4,.85,a);return t>.02?mix(c,kwCarreau(M.xz,k),t):c;}',
+    /* 1.6 : sur une paroi, une image vue du dessus (photo aérienne, normale ou ciel visible du relief) n'a qu'un point pour toute la hauteur de roche, d'où des traînées
+     * verticales. kwSolLisse la lit lissée le long de la courbe de niveau (seule direction où elle porte encore de l'information), sur 20 m, sans mélanger le haut et le bas
+     * de la falaise ; alpha = part de paroi. L'image doit être liée à la position par une transformation affine (u = a·x + b, v = c·z + d), comme les dalles de Papang.
+     * kwSolDeplie l'applique à la photo, avant kwSol ; le grain vient ensuite du carreau vu de face (kwCarreauT). */
+    'vec4 kwSolLisse(sampler2D m,vec2 uv,vec3 P,float lod){vec3 n=kwSolNormale(P);vec2 ux=dFdx(uv),uy=dFdy(uv);vec3 px=dFdx(P),py=dFdy(P);',
+    ' float sx=(ux.x*px.x+uy.x*py.x)/max(px.x*px.x+py.x*py.x,1e-14),sz=(ux.y*px.z+uy.y*py.z)/max(px.z*px.z+py.z*py.z,1e-14);',
+    ' float pv=(1.-kwSs(.35,.8,abs(n.y)))*min(uSolParoi,1.);if(pv<.01||length(n.xz)<1e-4)return vec4(0.);vec2 d=normalize(vec2(-n.z,n.x)),du=vec2(d.x*sx,d.y*sz)*(2.5/uSolU);',
+    ' vec3 c=vec3(0.);float w=0.;for(int k=-4;k<=4;k++){float g=exp(-float(k*k)/8.);c+=textureLod(m,uv+du*float(k),lod).rgb*g;w+=g;}return vec4(c/w,pv);}',
+    'vec3 kwSolDeplie(vec3 photo,sampler2D m,vec2 uv,vec3 P){vec4 L=kwSolLisse(m,uv,P,1.);vec3 o=textureLod(m,uv,1.).rgb;return L.a<.01?photo:mix(photo,photo*clamp(L.rgb/max(o,vec3(.004)),vec3(.25),vec3(4.)),L.a);}',
     /* ct : contraste local de la photo (0 si le jeu ne le mesure pas) ; P.y * uSolU : altitude en mètres */
     'vec3 kwSol(vec3 photo,vec3 P,float d,float ct){float dm=d*uSolU,k=uSolForce*(1.-kwSs(uSolPres,uSolLoin,dm));if(k<.004)return photo;',
     ' vec3 s=pow(max(photo,vec3(0.)),vec3(1./2.2)),nn=kwSolNormale(P);float w[12];kwSolPoids(s,ct,P.y*uSolU,kwLit(P.xz),uSolFalaise.x>.5?kwSolPente(nn):0.,w);',
@@ -126,7 +138,11 @@
     /* rocher d'une paroi : la photo y est étirée, sa clarté est adoucie (moyenne géométrique avec celle du carreau) et le carreau donne la teinte */
     ' float pv=1.-kwSs(.4,.85,abs(nn.y));{float q=sqrt(lp*kwLum(uSolMoy[i1]));B1=c1*mix(lp,q,pv*(i1==11?.7:.5))/max(kwLum(uSolMoy[i1]),.01);}{float q=sqrt(lp*kwLum(uSolMoy[i2]));B2=c2*mix(lp,q,pv*(i2==11?.7:.5))/max(kwLum(uSolMoy[i2]),.01);}',
     ' vec3 s1=mix(A1,B1,mix(uSolTeinte[i1],1.,pv*(i1==11?1.:.6))),s2=mix(A2,B2,mix(uSolTeinte[i2],1.,pv*(i2==11?1.:.6)));',
-    ' return mix(photo,mix(s1,s2,t),k);}'
+    /* 1.6 : rocher d'une paroi : coulées de basalte empilées (bancs de 1 à 9 m, légèrement ondulés, lits de scories plus roux), comme les falaises de l'île ; aspect
+     * général, pas un relevé (niveau C). La photo vue du dessus ne dit rien de la hauteur : ce sont ces bancs qui la portent. */
+    ' vec3 sc=mix(s1,s2,t);float rk=(i1==11?1.-t:0.)+(i2==11?t:0.),sp=pv*rk*min(uSolParoi,1.);if(sp>.01){float y=P.y*uSolU+2.2*kwN1((P.x+P.z)*uSolU/37.)+1.1*kwN1((P.x-P.z)*uSolU/11.),',
+    '  b=.5*kwN1(y/5.2)+.3*kwN1(y/1.9+7.)+.2*kwN1(y/13.+3.),r=kwSs(.72,.95,kwN1(y/5.7+11.));sc*=mix(vec3(1.),(.68+.64*b)*mix(vec3(1.),vec3(1.1,.94,.84),r),.85*sp);}',
+    ' return mix(photo,sc,k);}'
   ].join('\n') + '\n';
 
   function charger(o) {
@@ -157,6 +173,7 @@
         uSolForce: { value: o.force == null ? 1 : o.force }, uSolU: { value: unite },
         uSolPres: { value: o.pres == null ? 70 : o.pres }, uSolLoin: { value: o.loin == null ? 340 : o.loin },
         uSolO: { value: new T.Vector2() }, uSolPlage: { value: o.plage == null ? 25 : o.plage },
+        uSolParoi: { value: o.paroi === false || /[?&]paroi=0/.test((global.location && global.location.search) || '') ? 0 : 1 },
         uSolFalaise: { value: new T.Vector3(o.falaise === false ? 0 : 1, (o.falaise && o.falaise[0]) || FALAISE[0], (o.falaise && o.falaise[1]) || FALAISE[1]) },
         tSolCarte: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uSolCarteB: { value: new T.Vector4(0, 0, 1, 1) }, uSolCarteOn: { value: 0 },
         tLitI: { value: null }, tLitA: { value: null }, uLitB: { value: new T.Vector4(0, 0, 1, 0) }, uLitG: { value: new T.Vector4(1, 1, 1, 1) }, uLitP: { value: new T.Vector2(1, 1) }
@@ -187,6 +204,8 @@
         force: function (f) { U.uSolForce.value = Math.max(0, Math.min(1, f)); },
         /* 1.4 : rocher des pentes fortes ; falaise(false) le coupe (une scène sans relief ou au relief inventé), falaise(true, [1.1, 2]) le règle */
         falaise: function (on, seuils) { var v = U.uSolFalaise.value; v.x = on === false ? 0 : 1; if (seuils) { v.y = seuils[0]; v.z = seuils[1]; } },
+        /* 1.6 : photo dépliée sur les parois (kwSolDeplie) ; paroi(false) la coupe, ?paroi=0 aussi */
+        paroi: function (on) { U.uSolParoi.value = on === false ? 0 : 1; },
         /* un carreau seul, en canevas (taille en points, 256 par défaut), pour un outil qui a ses propres textures */
         carreau: function (id, taille) { var k = info.sols.findIndex(function (s) { return s.id === id; }); if (k < 0) return null; var n2 = taille || 256, c = document.createElement('canvas'); c.width = c.height = n2; c.getContext('2d').drawImage(img, 0, k * t, t, t, 0, 0, n2, n2); return c; },
         /* 1.2 : carte relevée { donnees: RVBA, l, h, x0, z0, x1, z1 } (rangée 0 = z0) ; R végétation, V = 255 si connu, B lit de ravine */
@@ -204,7 +223,7 @@
   }
 
   var SAVOIR = {
-    sujet: 'sols : des sols photographiés à la place du grain de la photo aérienne', version: VERSION, date: '2026-12-26', moduleNom: 'kwelafe-fx-sols.js',
+    sujet: 'sols : des sols photographiés à la place du grain de la photo aérienne', version: VERSION, date: '2026-12-27', moduleNom: 'kwelafe-fx-sols.js',
     resume: 'Près de l\'œil, la photo aérienne garde les couleurs et la répartition, et reçoit le grain de douze sols photographiés (CC0) : gazon, herbe clairsemée, terre rouge, litière, gratons, enrobé, béton, sable, galets, au bord de mer sable noir et galets de plage, et le rocher de basalte des estrans rocheux et des falaises. La photo reprend la main au loin.',
     quand: ['un sol habillé par une photo aérienne (BD ORTHO) vu à pied, en voiture ou en vol bas', 'abords d\'une route relevée', 'campagne autour d\'une ville'],
     regles: [
@@ -219,6 +238,7 @@
       'Le masque du bord de mer se fabrique dans le repère de la scène du jeu (Papang : kilomètres de cadre.py ; labo : mètres autour du centre de la photo).',
       'Rocher (1.4) : zone d\'estran « Rocher » de l\'IGN, ou pente du relief au-delà de 48° (entier à 63°) ; jamais d\'après la couleur. Le vert de la photo et l\'infrarouge de la carte relevée l\'enlèvent : un rempart boisé reste boisé.',
       'La pente se lit dans le shader (dérivées de la position monde) : elle suit les triangles du relief, un relief grossier adoucit les falaises. Scène sans vrai relief : S.falaise(false).',
+      'Sur une paroi (1.6), toute image vue du dessus (photo aérienne, normale et ciel visible du relief fin) se lit lissée le long de la courbe de niveau (kwSolLisse, kwSolDeplie), jamais floue dans tous les sens : un flou rond mélange le haut et le bas de la falaise ; le rocher y reçoit des bancs de coulées empilées (niveau C). ?paroi=0 rend l\'avant.',
       'Sur une paroi, le rocher est projeté sur le côté (vu de face), pas du dessus : la photo aérienne s\'y étire en traînées, le grain du rocher non. Deux lectures de plus, seulement pour le rocher incliné.',
       'L\'ordre des poids ne change pas : neuf poids de base, puis le bord de mer (sable noir, galets de plage, rocher), puis la carte relevée, puis la normalisation sur 12 ; même ordre dans classer et dans le shader.'
     ]

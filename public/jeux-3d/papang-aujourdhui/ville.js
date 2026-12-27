@@ -127,7 +127,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
   const SOLF={tete:'varying float vA;uniform sampler2D uBr;uniform float uFin,kSansMer;\n'+(SOLP?'#define KW_SOLS\n'+SOLP.glsl:''),couleur:`
     float dS=distance(cameraPosition,vPw);vec3 kk=diffuseColor.rgb;
 #if defined(KW_SOLS)&&defined(USE_MAP)
-    {float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(kk,vPw,dS,ctS)*.66;}
+    {kk=kwSolDeplie(kk,map,vMapUv,vPw);float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(kk,vPw,dS,ctS)*.66;}
 #else
     float ng=texture2D(uBr,vPw.xz*2900.).b,nh=texture2D(uBr,vPw.zx*900.).r;float n1=texture2D(uBr,vPw.xz*230.).b,n2=texture2D(uBr,vPw.zx*61.).r,n3=texture2D(uBr,vPw.xz*17.).g,lu=dot(kk,vec3(.3,.55,.15));
     float vert=smoothstep(-.012,.018,kk.g-max(kk.r,kk.b)+.004)*(1.-smoothstep(.30,.42,lu));
@@ -150,7 +150,7 @@ export async function creerVille({ren,sc,ile,petit,tablette,base,progres=()=>{},
       const bi=b.split('_')[0],r=(RELF.colonnes&&RELF.colonnes[bi]||[]).indexOf(b);
       if(r>=0)fetch(base+'relief-fin/c'+bi+'.webp').then(x=>x.blob()).then(createImageBitmap).then(col=>createImageBitmap(col,0,r*1024,2048,1024).then(bm=>{col.close();if(ATL[b]&&ATL[b].t===t){t.image=bm;t.needsUpdate=true}else bm.close()})).catch(()=>{})}a.n++;return a.t},
     rendreRel=b=>{const a=ATL[b];if(a&&--a.n<=0){if(a.t.image&&a.t.image.close)a.t.image.close();a.t.dispose();delete ATL[b]}};
-  const SOLR=Object.assign({},SOLF,{tete:'#define KW_REL\nuniform sampler2D tRel;uniform vec2 uRelO;\n'+SOLF.tete,couleur:'vec3 kwRel=texture2D(tRel,vMapUv*vec2(.25,.5)+uRelO).rgb;diffuseColor.rgb*=.5+.5*kwRel.b;\n'+SOLF.couleur,
+  const SOLR=Object.assign({},SOLF,{tete:'#define KW_REL\nuniform sampler2D tRel;uniform vec2 uRelO;\n'+SOLF.tete,couleur:'vec2 uvR=vMapUv*vec2(.25,.5)+uRelO;vec3 kwRel=texture2D(tRel,uvR).rgb;\n#ifdef KW_SOLS\n{vec4 L=kwSolLisse(tRel,uvR,vPw,0.);kwRel=mix(kwRel,L.rgb,L.a);}\n#endif\ndiffuseColor.rgb*=.5+.5*kwRel.b;\n'+SOLF.couleur,
     normale:'{vec2 q=kwRel.rg*2.-1.;vec3 nW=vec3(q.x,sqrt(max(.04,1.-dot(q,q))),q.y);normal=normalize((viewMatrix*vec4(normalize(nW),0.)).xyz);}'});
   const mSol=(map,tr,cle,rel)=>{const m=new T.MeshLambertMaterial({map,transparent:tr});m.userData.u=Object.assign({uBr:{value:bru},uFin:{value:1}},rel?{tRel:{value:rel.t},uRelO:{value:new T.Vector2(rel.o[0],rel.o[1])}}:{},SOLP?SOLP.uniforms:{});return air(m,(cle||'sol'+(tr?'t':''))+(rel?'r':''),{tete:'attribute float aA;varying float vA;\n',corps:'vA=aA;'},rel?SOLR:SOLF)};
   const IDX={};
