@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La gare renaît</title>
+<meta name="claude:search" content="Labo 3D de Kwélafé Production : la gare de Saint-Denis de La Réunion se reconstruit comme en 1905. Des milliers de pierres et de bardeaux tombent du ciel, puis le train à vapeur arrive à quai. On monte à bord : il suit la vraie voie jusqu’au tunnel et ressort dans le Saint-Denis des années 1950. On choisit la vue, l’heure et l’avancement du chantier.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#a9c8dd;color:#16241c;font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#fiche{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(320px,calc(100vw - 48px));max-height:calc(100vh - 220px);overflow:auto;background:#f5f3ebf2;border-radius:14px;padding:12px 16px;box-sizing:border-box}
+#fiche b{display:block;font-size:19px;line-height:1.25}#fiche span{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+#plus{margin-top:8px;font-size:14px}#plus[hidden]{display:none}#plus div{margin-top:6px}
+button{min-height:46px;box-sizing:border-box;padding:8px 14px;border:0;border-radius:12px;background:#17352a;color:#fff;font:600 15px/1.3 system-ui,sans-serif}
+button[aria-pressed=true]{background:#f3c94e;color:#16241c}button:disabled{opacity:.45}
+#go{background:#f3c94e;color:#16241c;font-size:17px;min-height:52px;padding:8px 20px}
+#bDetail{margin-top:10px;min-height:44px}
+#bas{position:fixed;left:0;right:0;bottom:0;padding:0 calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:grid;gap:10px;pointer-events:none}
+.rang{display:flex;gap:10px;align-items:center;overflow-x:auto;scrollbar-width:none;pointer-events:auto;touch-action:pan-x}.rang::-webkit-scrollbar{display:none}.rang>*{flex:none}
+label{display:flex;align-items:center;gap:10px;background:#f5f3ebf2;border-radius:12px;padding:0 14px;height:46px;font-weight:600;font-size:15px}
+input[type=range]{width:170px;height:44px;accent-color:#17352a;margin:0}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#17352a;color:#fff;z-index:3;text-align:center;padding:24px}#att[hidden]{display:none}
+button[hidden]{display:none!important}#monter{background:#f3c94e;color:#16241c}#bord{display:none}.abord #bord{display:flex}.abord #vues,.abord #go,.abord #train,.abord #monter{display:none}
+#rideau{position:fixed;inset:0;background:#efe6d2;opacity:0;transition:opacity .4s;pointer-events:none;z-index:2}
+@media (orientation:landscape) and (max-height:520px){#fiche{padding:8px 12px;width:260px;max-height:calc(100vh - 150px)}}
+</style></head><body>
+<div id="rideau"></div>
+<div id="att">Les pierres arrivent…</div>
+<div id="fiche"><b id="titre">La gare de Saint-Denis</b><span id="etat">Aujourd’hui</span><div id="plus" hidden>
+<div><strong>Relevé :</strong> la gare (42,2 m, 12 m au faîtage), le relief, les bâtiments d’aujourd’hui, le tracé de la voie et 3 514 toits d’autrefois, sur la photo aérienne des années 1950 (IGN, Licence Ouverte 2.0). La bouche du tunnel tombe à 7 m du point donné par l’Inventaire des tunnels ferroviaires.</div>
+<div><strong>Regardé, jamais copié :</strong> quatre cartes postales de 1904 à 1910 et une vue des années 2000 (ministère de la Culture, archéologie dans l’océan Indien).</div>
+<div><strong>Imaginé :</strong> les façades, les couleurs et la hauteur des kaz, le dessin du pont et de la bouche du tunnel ; à la gare, les étages, les balcons, l’auvent et le toit central de 1905.</div>
+<div><strong>À savoir :</strong> la gare est celle de 1905, la ville celle des années 1950. Le vrai tunnel dure des kilomètres ; ici, quelques secondes. Une caserne floutée par l’IGN reste vide.</div>
+<div><strong>Le train :</strong> locomotive à vapeur de 1878, longueur, largeur et poids de la vraie. Les voitures sont dessinées par Kwélafé.</div>
+</div><button id="bDetail" type="button" aria-expanded="false">Les sources</button></div>
+<div id="bas">
+  <div class="rang"><button id="go" type="button" disabled>Reconstruire la gare</button><button id="train" type="button" disabled>Faire venir le train</button><button id="monter" type="button" disabled hidden>Monter à bord</button><button id="son" type="button" aria-pressed="true">Son</button><button type="button" onclick="location.href='aujourdhui.html'">La gare en 2026</button><button type="button" onclick="location.href='bois.html'">La gare de bois</button></div>
+  <div class="rang" id="bord"><button id="descendre" type="button">Descendre</button><button id="place" type="button">Changer de place</button><button id="sauter" type="button">Aller au tunnel</button></div>
+  <div class="rang" id="vues"><button type="button" data-v="rue">Rue</button><button type="button" data-v="face">Face</button><button type="button" data-v="balcon">Balcon</button><button type="button" data-v="quai">Quai</button><button type="button" data-v="vol">Vue du papang</button><button type="button" data-v="ville">Toute la ville</button>
+  <label>Chantier <input id="temps" type="range" min="0" max="1" step="0.001" value="0" aria-label="Avancement du chantier"></label><label>Heure <input id="heure" type="range" min="6.5" max="18" step="0.25" value="15.5" aria-label="Heure"></label></div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chantier.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
+<script src="../vehicules-labo/cotes.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-conduite.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>
