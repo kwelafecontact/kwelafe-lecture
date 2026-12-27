@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rue de Paris, Saint-Denis</title>
+<meta name="claude:search" content="Labo 3D de Kwélafé Production : cent mètres de la rue de Paris à Saint-Denis de La Réunion en fin d’après-midi. Maison blanche à balcon, kaz grise et son portail, villa Mas, musée Léon-Dierx, mur de basalte, cocotiers. On marche ou on roule, on change l’heure, on compare avec le rendu actuel de Papang.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#d9b48c;color:#1d1a16;font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#fiche{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(290px,calc(100vw - 48px));max-height:calc(100vh - 190px);overflow:auto;background:#fbf6ecf0;border-radius:14px;padding:10px 14px;box-sizing:border-box}
+#fiche b{display:block;font-size:18px;line-height:1.25}#fiche span{display:block;font-size:14px}
+#plus{margin-top:8px;font-size:14px}#plus div{margin-top:7px}#plus[hidden],#att[hidden],#avant[hidden]{display:none}
+button{min-height:46px;box-sizing:border-box;padding:8px 16px;border:0;border-radius:12px;background:#2a3a44;color:#fff;font:600 15px/1.3 system-ui,sans-serif}
+button[aria-pressed=true]{background:#f2b84b;color:#1d1a16}
+#bas{position:fixed;left:0;right:0;bottom:0;padding:0 calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;box-sizing:border-box}
+#bas::-webkit-scrollbar{display:none}#bas>*{flex:none}
+label{display:flex;align-items:center;gap:10px;background:#fbf6ecf0;border-radius:12px;padding:0 14px;height:46px;font-weight:600;font-size:15px}
+input[type=range]{width:150px;height:44px;accent-color:#2a3a44;margin:0}
+#avant{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
+#fiche,#bas{z-index:2}#att{position:fixed;inset:0;display:grid;place-items:center;background:#2a3a44;color:#fff;z-index:3;text-align:center;padding:24px}
+#bDetail{margin-top:8px;min-height:44px;padding:8px 12px}
+</style></head><body>
+<img id="avant" alt="Le même endroit dans Papang aujourd’hui" hidden>
+<div id="att">La rue se prépare…</div>
+<div id="fiche"><b id="titre">Rue de Paris</b><span id="etat">Saint-Denis, du n° 26 au musée Léon-Dierx</span><div id="plus" hidden>
+<div><strong>Mesuré :</strong> emprises et hauteurs des bâtiments (BD TOPO, IGN), relief des montagnes (IGN), façades, murs, portails et grilles lus sur des photos de rue libres de mars 2026 (Panoramax, Licence Ouverte 2.0). Place à un ou deux mètres près le long de la rue.</div>
+<div><strong>Modelé dans Blender :</strong> aucune photo n’est collée sur un mur.</div>
+<div><strong>Imaginé :</strong> les côtés et l’arrière des maisons, les jardins derrière les murs, l’emplacement exact des arbres, les voitures, les maisons sur la montagne.</div>
+<div><strong>Pas repris :</strong> les photos exposées sur les grilles, les affiches, les enseignes et les tags.</div>
+</div><button id="bDetail" type="button" aria-expanded="false">Les sources</button></div>
+<div id="bas"><button id="marcher" type="button" aria-pressed="false">Marcher</button><button id="rouler" type="button" aria-pressed="false">Rouler</button><button id="compare" type="button" aria-pressed="false">Voir avant</button><button id="lieu" type="button">Autre endroit</button>
+<label>Heure <input id="heure" type="range" min="7" max="18.5" step="0.05" value="18.05" aria-label="Heure"></label></div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../vehicules-labo/cotes.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>

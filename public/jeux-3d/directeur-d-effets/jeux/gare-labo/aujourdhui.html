@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La gare et ses vestiges, 2026</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#a9c8dd;color:#16241c;font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#fiche{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(340px,calc(100vw - 24px));max-height:40vh;overflow:auto;background:#f5f3ebf2;border-radius:14px;padding:12px 16px;box-sizing:border-box}
+#fiche b{display:block;font-size:19px;line-height:1.25}#fiche span{display:block;font-size:14px;margin-top:4px}
+#bas{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap}
+button,a{min-height:46px;box-sizing:border-box;padding:11px 14px;border:0;border-radius:12px;background:#17352a;color:#fff;font:600 15px/1.5 system-ui,sans-serif;text-decoration:none}
+button[aria-pressed=true]{background:#f3c94e;color:#16241c}
+</style></head><body>
+<div id="fiche"><b id="t">Chargement…</b><span id="s"></span></div>
+<div id="bas"><button type="button" data-v="gare">La gare</button><button type="button" data-v="jamaique">Le pont</button><button type="button" data-v="rails">Les rails</button><button type="button" data-v="entrepots">Les entrepôts</button><a href="index.html">La gare de 1905</a></div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module">
+/* Labo : les modèles de 2026 à tourner avec le doigt, avant leur pose dans Papang. ?vue=gare|jamaique|rails|entrepots, ?pause=1 pour les essais. */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const P = new URLSearchParams(location.search), $ = i => document.getElementById(i), R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true; R.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0xa9c8dd); S.fog = new THREE.Fog(0xa9c8dd, 80, 260); S.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .45;
+const so = new THREE.DirectionalLight(0xfff0d8, 3); so.position.set(-30, 45, 38); so.castShadow = true; so.shadow.mapSize.set(2048, 2048); Object.assign(so.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 5, far: 130 }); so.shadow.normalBias = .04; S.add(so);
+const sol = new THREE.Mesh(new THREE.CircleGeometry(260, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b8475, roughness: 1 })); sol.receiveShadow = true; S.add(sol);
+const cam = new THREE.PerspectiveCamera(45, 1, .1, 600), C = new OrbitControls(cam, R.domElement); C.maxPolarAngle = 1.52; C.enableDamping = true;
+const V = {
+  gare: { n: ['gare2026'], o: [-26, 9, 44], c: [0, 4, 2], sol: -.08, t: 'La gare de Saint-Denis en 2026', s: 'Hauteurs au laser de l’IGN, façades d’après des photos de rue libres (Panoramax). La fresque n’est pas reproduite.' },
+  jamaique: { n: ['jamaique', 'lianes'], o: [9, 4.2, 13], c: [0, .4, 0], sol: -4.6, t: 'Le pont de la Jamaïque', s: 'Poutrelles de fer rouillées, mangées par les lianes, au-dessus de la ravine. D’après des photos Panoramax de 2026.' },
+  rails: { n: ['rails'], o: [3.5, 2.4, 5], c: [0, 0, 0], sol: -.12, t: 'Les rails du petit train', s: 'Un bout de voie encore pris dans le sol, à Saint-Denis.' },
+  entrepots: { n: ['entrepot-basalte', 'entrepot-orange', 'entrepot-annexe'], o: [70, 14, 52], c: [6, 2, 0], sol: .1, t: 'Les deux entrepôts du petit train', s: 'Même place et mêmes toits sur la photo aérienne de l’IGN des années 1950. Façades d’après des photos Panoramax de 2026, enseignes non reprises. Côté mer et annexe : devinés.' }
+}, O = {};
+const taille = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.fov = 45; cam.updateProjectionMatrix(); };
+function voir(k) { const v = V[k], z = Math.max(1, 1.35 / cam.aspect); for (const n in O) O[n].visible = v.n.includes(n); sol.position.y = v.sol; C.target.set(...v.c); cam.position.set(...v.o).sub(C.target).multiplyScalar(z).add(C.target); C.minDistance = 2; C.maxDistance = 90; $('t').textContent = v.t; $('s').textContent = v.s; document.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k)); }
+const L = new GLTFLoader(); addEventListener('resize', taille); taille();
+Promise.all(['gare2026', 'vestiges', 'entrepots'].map(f => L.loadAsync('modeles/' + f + '.glb'))).then(G => {
+  for (const g of G) for (const o of [...g.scene.children]) { if (/-table$/.test(o.name)) continue; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; const te = m.geometry.attributes._teinte, c = new Float32Array(te.count * 3); for (let i = 0; i < te.count; i++) { c[i * 3] = (te.getX(i) / 255) ** 2; c[i * 3 + 1] = (te.getY(i) / 255) ** 2; c[i * 3 + 2] = (te.getZ(i) / 255) ** 2; } m.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); m.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide }); } }); if (/^entrepot/.test(o.name)) o.position.x += 140; O[o.name] = o; S.add(o); }
+  voir(V[P.get('vue')] ? P.get('vue') : 'gare'); document.querySelectorAll('button').forEach(b => b.onclick = () => voir(b.dataset.v));
+  const d = () => { C.update(); R.render(S, cam); }; window.KwGare2026 = { voir, dessiner: d, noms: Object.keys(O), pret: true }; if (P.get('pause')) d(); else R.setAnimationLoop(d);
+}).catch(e => { $('t').textContent = 'Le chargement a échoué'; $('s').textContent = String(e.message || e); });
+</script></body></html>
