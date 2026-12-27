@@ -27,7 +27,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_VOIRIE) return;
-  var VERSION = '1.14', DEMI = 10, TUILE = 125;
+  var VERSION = '1.15', DEMI = 10, TUILE = 125;
   function octets(b) { if (typeof Buffer !== 'undefined' && Buffer.from) { var q = Buffer.from(b, 'base64'); return q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength); } var t = atob(b), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; }
   function mix(a, b, t) { return a + (b - a) * t; }
   function ligne(P, s) { if (s <= P[0][0]) return P[0][1]; for (var i = 1; i < P.length; i++) if (s <= P[i][0]) return mix(P[i - 1][1], P[i][1], (s - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1)); return P[P.length - 1][1]; }
@@ -788,8 +788,10 @@ fleche(poly, m.type, W); x.restore(); }
     { id: 'classes-de-sol', outil: 'outils/kwfx-voirie/ia/delumer.py', fait: 'range chaque pixel dans une classe de sol apprise sur l’infrarouge (BD ORTHO IRC) et la hauteur de la végétation (MNH du LiDAR HD)', niveau: 'B' },
     { id: 'delumination', outil: 'outils/kwfx-voirie/ia/delumer.py', fait: 'sépare la photo en couleur propre et lumière du vol, retire les ombres figées des remparts ; au fond des ombres, couleur des arbres éclairés voisins et grain des houppiers tiré du MNH', niveau: 'C dans les ombres profondes (couleur reconstituée), B ailleurs' },
     { id: 'relief-fin', outil: 'outils/kwfx-voirie/ia/delumer.py', fait: 'normales du relief à 1,6 m et part du ciel visible, cuites depuis le LiDAR HD, pour que le soleil du jeu éclaire chaque ravine', niveau: 'A (mesure)' },
+    { id: 'ombres-objets', outil: 'outils/kwfx-voirie/ia/ombres_objets.py', fait: 'retire de la photo les ombres des bâtiments et des arbres : ombre possible calculée sur le LiDAR (MNT + MNH) avec le soleil du vol retrouvé sur la ville, confirmée par la photo, éclairée par le rapport soleil / ombre mesuré au bout des ombres, teinte ramenée à celle du sol voisin', niveau: 'B (couleur du sol sous l’ombre reconstituée)' },
     { id: 'parois', outil: 'KwFX_SOLS 1.5', fait: 'sur une paroi, les sols photographiés sont projetés de côté et la photo étirée est adoucie', niveau: 'C (nature du sol devinée sur la couleur, sauf carte relevée)' }
   ];
+  regles.push('Le jeu dessine les ombres de ses bâtiments et de ses arbres : retirer celles de la photo (outils/kwfx-voirie/ia/ombres_objets.py) ; le soleil du vol se cherche sur les ombres de la ville, et le rapport soleil / ombre se mesure au bout des ombres, sur le même sol.');
   regles.push('Avant de poser une photo aérienne sur un relief : la délumer (outils/kwfx-voirie/ia/delumer.py), sinon les ombres du jour du vol restent figées sur les remparts ; une ombre reconstituée est de niveau C et se dit.');
   var savoir = { sujet: 'voirie : les vraies routes de La Réunion d’après des mesures', version: VERSION, date: '2026-12-24', moduleNom: 'kwelafe-fx-voirie.js',
     resume: 'Une route réelle reconstruite depuis le LiDAR HD (chaussée, dévers, bordures), l’orthophoto (marquages) et des photos de rue libres (mobilier), avec une fiche et un niveau de confiance par objet, des flaques dans les vrais creux, les trottoirs, la voie partagée et les bords plantés séparés par l’intensité du laser, les bâtiments, leurs façades relevées sur photo, les palmiers, les arbres et les vacoas un par un, et un contrôle sur des points gardés à part.',
