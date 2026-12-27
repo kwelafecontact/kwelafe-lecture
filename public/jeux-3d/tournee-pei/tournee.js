@@ -107,12 +107,21 @@ const CARREFOURS = [
   { i: CARREFOUR2, choix: [[0, '← La route du volcan', 'la plaine de graviers, la ravine'], [3, '↑ Le Sud et Cilaos', 'Saint-Pierre, Saint-Leu, Cilaos'], [4, '→ L’Est et sa lave', 'Plaine-des-Palmistes, Sainte-Rose, Saint-Benoît']], panneau: ['← Le Volcan', '↑ Cilaos', 'Ste-Rose →'] },
   { i: CARREFOUR4, choix: [[0, '↑ Le littoral', 'le lagon, les filaos, Ti Jean'], [6, '← La route des Tamarins', '110 km/h jusqu’à Saint-Paul']], panneau: ['← St-Paul 110', '↑ Le Lagon'] }];
 const presCarrefour = (x, z, d) => CARREFOURS.some(c => Math.hypot(x - TR[c.i].x, z - TR[c.i].z) < d);
+/* un raccord de carrefour : un arc de 14 m de rayon, tangent à la route qu'on quitte ou qu'on rejoint (sens : 1 au départ, -1 à l'arrivée). Un car ne tourne pas à angle vif. */
+const RACCORD = 14;
+function raccord(o, sens, vers) {
+  const dx = o.tx * sens, dz = o.tz * sens, c = (vers[0] - o.x) * dz - (vers[1] - o.z) * dx > 0 ? 1 : -1, r = RACCORD, L = [], cx = o.x + dz * c * r, cz = o.z - dx * c * r;
+  const pt = a => [cx - dz * c * r * Math.cos(a) + dx * r * Math.sin(a), cz + dx * c * r * Math.cos(a) + dz * r * Math.sin(a), o.y]; let fin = 0;
+  /* on tourne jusqu'à regarder la suite de la route */
+  for (let a = .05; a < 3.6; a += .02) { const p = pt(a), hx = dx * Math.cos(a) + dz * c * Math.sin(a), hz = dz * Math.cos(a) - dx * c * Math.sin(a), vx = vers[0] - p[0], vz = vers[1] - p[1]; fin = a; if ((vx * hz - vz * hx) * c <= 0 && vx * hx + vz * hz > 0) break; }
+  const n = Math.max(1, Math.round(fin / .45)); for (let k = 1; k <= n; k++) L.push(pt(fin * k / n)); L.long = fin * r; return sens > 0 ? L : Object.assign(L.reverse(), { long: fin * r });
+}
 { const total = [];
   for (const R0 of ROUTES) {
     const de = R0.de == null ? CARREFOUR : R0.de, J = TR[de];
-    const G = TR[R0.suite], P = [[J.x, J.z, J.y], ...R0.pts, [G.x, G.z, G.y]], c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[2], p[1])), false, 'centripetal'), lg = c.getLength(), n = Math.round(lg / PASR), i0 = TR.length, t = TRONCS.length;
-    const LL = c.getLengths(P.length * 80), a = pt => LL[Math.round(pt / (P.length - 1) * P.length * 80)] / lg;
-    for (let i = 0; i < n; i++) { const u = i / n, p = c.getPointAt(u), d = c.getTangentAt(u), h = Math.hypot(d.x, d.z), bout = lisse(0, .06, u) * (1 - lisse(.94, 1, u)); TR.push({ x: p.x, z: p.z, tx: d.x / h, tz: d.z / h, s: (i0 + i) * PASR, y: p.y + (Math.sin(i * .021) * .7 + Math.sin(i * .009) * 1.1) * bout, t, u }); }
+    const G = TR[R0.suite], A = raccord(J, 1, R0.pts[0]), B = raccord(G, -1, R0.pts[R0.pts.length - 1]), P = [[J.x, J.z, J.y], ...A, ...R0.pts, ...B, [G.x, G.z, G.y]], c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[2], p[1])), false, 'centripetal'), lg = c.getLength(), n = Math.round(lg / PASR), i0 = TR.length, t = TRONCS.length;
+    const LL = c.getLengths(P.length * 80), rang = pt => pt < 1 ? pt * (A.length + 1) : pt + A.length, a = pt => LL[Math.round(rang(pt) / (P.length - 1) * P.length * 80)] / lg;
+    for (let i = 0; i < n; i++) { const u = i / n, p = c.getPointAt(u), d = c.getTangentAt(u), h = Math.hypot(d.x, d.z), bout = lisse(0, .06, u) * (1 - lisse(.94, 1, u)); TR.push({ x: p.x, z: p.z, tx: d.x / h, tz: d.z / h, s: (i0 + i) * PASR, y: p.y + (Math.sin(i * .021) * .7 + Math.sin(i * .009) * 1.1) * bout, t, u, rac: u * lg < A.long + 2 || (1 - u) * lg < B.long + 2 ? 1 : 0 }); }
     TRONCS.push({ i0, n, de, suite: R0.suite, nom: R0.nom, dit: R0.dit });
     R0.zones.forEach((z, k) => total.push(Object.assign({ av: k ? undefined : ZONES.findIndex(q => q.id === (R0.av || 'jardins')), de0: i0 + a(z.a) * n, fin0: i0 + (R0.zones[k + 1] ? a(R0.zones[k + 1].a) : 1) * n }, z)));
   }
@@ -938,10 +947,10 @@ function situer() {
   const x = C.p[0], z = C.p[2]; let p = pres(x, z, J.t);
   const K = J.t === 0 && p ? CARREFOURS.find(c => p.i >= c.i - 6 && p.i < c.i + 200) : null, ic = K ? K.i : 0;
   if (K && p.i < ic + 60) {
-    let m = Math.abs(p.d) + (J.auto && J.choix > 0 ? 9 : .8), t = 0; for (let k = 1; k < TRONCS.length; k++) { if (TRONCS[k].de !== ic || (J.auto && J.choix > 0 && k !== J.choix)) continue; const q = pres(x, z, k); if (!q || q.i < TRONCS[k].i0 + 3) continue; const e = Math.abs(q.d) - (J.choix === k ? .8 : 0); if (e < m) { m = e; t = k; p = q; } }
+    let m = Math.abs(p.d) + (J.auto && J.choix > 0 ? 9 : J.choix > 0 ? .8 : -1.2), t = 0; /* sans choix, il faut être nettement sur l'autre route : elles partent côte à côte */ for (let k = 1; k < TRONCS.length; k++) { if (TRONCS[k].de !== ic || (J.auto && J.choix > 0 && k !== J.choix)) continue; const q = pres(x, z, k); if (!q || q.i < TRONCS[k].i0 + 3) continue; const e = Math.abs(q.d) - (J.choix === k ? .8 : 0); if (e < m) { m = e; t = k; p = q; } }
     if (t) { J.t = t; J.choix = t; } else if (p.i > ic + 40) J.choix = null;
   } else if (K) J.choix = null;
-  else if (J.t && p && p.i > TRONCS[J.t].i0 + TRONCS[J.t].n - 12) { const q = pres(x, z, 0); if (q) { J.t = 0; J.choix = null; p = q; } }
+  else if (J.t && p && p.i > TRONCS[J.t].i0 + TRONCS[J.t].n - 4) { const q = pres(x, z, 0); if (q) { J.t = 0; J.choix = null; p = q; } }
   if (!p) { p = pres(x, z); if (p) { J.t = p.t; if (p.t === 0) J.choix = null; } }
   if (p) J.i = p.i; J.p = p; return p;
 }

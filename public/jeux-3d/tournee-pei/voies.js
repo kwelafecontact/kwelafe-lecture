@@ -17,6 +17,7 @@ export function emprise(TR) {
 /* la vitesse que la route permet : la voie, les virages et les ralentisseurs qui viennent, avec la distance pour freiner */
 export function allure({ TR, i, plus, PASR, choix, ral, normale = 9.5, virage = 2.3 }) {
   let v = 99; for (let m = 0; m <= 270; m += 9) { const a = plus(i, Math.round(m / PASR), choix), b = plus(a, Math.round(18 / PASR), choix), c = Math.abs(Math.atan2(TR[a].tx * TR[b].tz - TR[a].tz * TR[b].tx, TR[a].tx * TR[b].tx + TR[a].tz * TR[b].tz)) / 18, ici = Math.min(lerp(normale, RAPIDE.v, TR[a].r || 0), TR[a].r > .05 && c > .0012 ? Math.max(normale, Math.sqrt(virage / c)) : 99); v = Math.min(v, Math.sqrt(ici * ici + 2 * 1.7 * m)); if (m === 0 && !(TR[i].r > 0) && !(TR[plus(i, 60, choix)].r > 0)) { v = ici; break; } }
+  for (let m = 0; m <= 48; m += 4) if (TR[plus(i, Math.round(m / PASR), choix)].rac) { v = Math.min(v, Math.sqrt(5.2 * 5.2 + 2 * 1.5 * m)); break; } /* les raccords de carrefour se prennent à 19 km/h */
   for (const r of ral) if (r.haut) { const d = (r.i - i) * PASR; if (d > -4 && d < 60) v = Math.min(v, Math.sqrt(4.6 * 4.6 + 2 * 1.7 * Math.max(0, d - 3.2))); }
   return v;
 }
