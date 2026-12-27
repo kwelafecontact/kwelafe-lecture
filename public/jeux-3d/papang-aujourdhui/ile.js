@@ -15,6 +15,7 @@ function tex(i){const t=new T.Texture(i);t.colorSpace=T.SRGBColorSpace;t.anisotr
 const PAYS=window.KwFX_PAYSAGES;const uvDe=(la,lo)=>[((lo+180)/360*8192-5351)/17,((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*8192-4580)/16]; // carte Web Mercator, zoom 13, 17 x 16 tuiles
 const cf=document.createElement('canvas');cf.width=hw;cf.height=hh;cf.getContext('2d').drawImage(ib,0,0,hw,hh);ib.src='';
 const K=PAYS.carte(T,{relief:{H:HM,l:hw,h:hh,m:WK*1000/hw},km:[WK,HK],fond:tex(cf),rivieres:RIVERS,rues:[...ROADS[5],...ROADS[6]],uv:uvDe,petit,anisotropie:Math.min(8,ren.capabilities.getMaxAnisotropy())});sc.add(K.large,K.ciel);
+const PAVE_ERR=new URLSearchParams(location.search).get('relief')!=='plein',PAVE_PX=1; // ?relief=plein : l'ancienne règle (plein détail à moins de 13 km)
 const terre=new T.Group(),BL=[];sc.add(terre); // relief en pavés : on ne dessine que ceux que la caméra voit, plus grossiers au loin
 function roadTex(kind){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');
  g.fillStyle='#4b4e53';g.fillRect(0,0,128,256);
@@ -24,13 +25,16 @@ function roadTex(kind){const c=document.createElement('canvas');c.width=128;c.he
  const x=new T.CanvasTexture(c);x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=8;return x}
 const RC=[[.016,0],[.016,0],[.013,1],[.0105,2],[.0085,2],[.0065,3],[.006,3]]; // largeur km, type
 const RTEX=[roadTex(0),roadTex(1),roadTex(2),roadTex(3)];
-const roadGroup=new T.Group();sc.add(roadGroup);const rmeshes=[];
+const roadGroup=new T.Group();sc.add(roadGroup);const rmeshes=[],LOTS_ROUTES=new URLSearchParams(location.search).get('routes')!=='bloc'; // ?routes=bloc : une seule pièce par classe, comme avant
 const rvs='attribute vec2 off;varying vec2 vUv;varying float vD;uniform float wMin;uniform float dy;void main(){vUv=uv;vec3 p=position;p.y+=dy;float d=distance(cameraPosition,p);float s=max(1.,d*wMin);p.x+=off.x*s;p.z+=off.y*s;vD=d;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}';
 const rfs='uniform sampler2D map;uniform vec3 farCol;varying vec2 vUv;varying float vD;void main(){vec3 c=texture2D(map,vUv).rgb;float f=smoothstep(3.,22.,vD);c=mix(c,farCol,f*.9);gl_FragColor=vec4(c,1.);}';
 const FARC=PAYS?[[.93,.66,.40],[.93,.66,.40],[.90,.78,.54],[.86,.82,.70],[.80,.79,.73],[.74,.74,.70],[.72,.72,.69]]:[[1,.47,.16],[1,.47,.16],[1,.8,.35],[1,.92,.62],[.95,.92,.84],[.88,.84,.74],[.88,.84,.74]];
 function ribbons(DATA,hwArr,tlMin,mk,group,tag){for(let ci=0;ci<DATA.length;ci++){const ways=DATA[ci];if(!ways.length)continue;const hw=hwArr[ci]/2,tl=Math.max(tlMin,hwArr[ci]*4.2);
+ // en 4 × 4 lots par la position du début de chaque voie : la carte graphique ne dessine que les lots dans le champ (avant, toute l'île à chaque image)
+ const PAQ=new Map();for(const w of ways){const c=Math.min(3,Math.max(0,w[0]*4|0))*4+Math.min(3,Math.max(0,w[1]*4|0));if(!PAQ.has(c))PAQ.set(c,[]);PAQ.get(c).push(w)}
+ for(const lot of (LOTS_ROUTES?PAQ.values():[ways])){
  const P=[],O=[],UV=[],idx=[];let vi=0;
- for(const w of ways){const n0=w.length/2;if(n0<2)continue;const X=[],Z=[];
+ for(const w of lot){const n0=w.length/2;if(n0<2)continue;const X=[],Z=[];
   for(let i=0;i<n0;i++){const x=(w[i*2]-.5)*WK,z=(w[i*2+1]-.5)*HK;if(i>0){const px=X[X.length-1],pz=Z[Z.length-1],L=Math.hypot(x-px,z-pz),k=Math.ceil(L/.03);for(let j=1;j<k;j++){X.push(px+(x-px)*j/k);Z.push(pz+(z-pz)*j/k)}}X.push(x);Z.push(z)}
   const n=X.length;let len=0;const base0=vi;
   for(let i=0;i<n;i++){let tx=0,tz=0;if(i>0){tx+=X[i]-X[i-1];tz+=Z[i]-Z[i-1]}if(i<n-1){tx+=X[i+1]-X[i];tz+=Z[i+1]-Z[i]}const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
@@ -39,7 +43,7 @@ function ribbons(DATA,hwArr,tlMin,mk,group,tag){for(let ci=0;ci<DATA.length;ci++
    for(let s=0;s<2;s++){P.push(X[i],0,Z[i]);const sg=s?1:-1;O.push(nx*hw*m*sg,nz*hw*m*sg);UV.push(s,len/tl);vi++}}
   for(let i=0;i<n-1;i++){const a=base0+i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('off',new T.BufferAttribute(new Float32Array(O),2));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(UV),2));g.setIndex(new T.BufferAttribute(new Uint32Array(idx),1));
- const m=mk(ci);m.geometry=g;m.frustumCulled=false;m.userData.ci=ci;m.userData.tag=tag;group.add(m);rmeshes.push(m)}}
+ const m=mk(ci);m.geometry=g;m.frustumCulled=false;m.userData.ci=ci;m.userData.tag=tag;group.add(m);rmeshes.push(m)}}}
 const DY={value:0}; // à pied, la chaussée se pose au sol
 const mkRoad=ci=>new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:{dy:DY,map:{value:RTEX[RC[ci][1]]},wMin:{value:K?.072:.1},farCol:{value:new T.Vector3(...FARC[ci])}},vertexShader:rvs,fragmentShader:rfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
 // à pied, la photo aérienne (pres.js) montre déjà le vrai lit : le ruban d'eau de la carte s'efface dessous, sinon il flotte à 60 cm du sol et verdit la rue et les jambes
@@ -49,7 +53,7 @@ const pArr=pos.array;
 function hMesh(x,z){const fx=Math.min(NX-1.001,Math.max(0,(x/WK+.5)*(NX-1))),fy=Math.min(NY-1.001,Math.max(0,(z/HK+.5)*(NY-1)));const x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0;const i=y0*NX+x0;
  const ha=pArr[i*3+1],hd=pArr[(i+1)*3+1],hb=pArr[(i+NX)*3+1],hc=pArr[(i+NX+1)*3+1];
  return ax+ay<=1?ha+ax*(hd-ha)+ay*(hb-ha):hc+(1-ax)*(hb-hc)+(1-ay)*(hd-hc)}
-updateRoads=()=>{for(const m of rmeshes){const P=m.geometry.attributes.position;for(let i=0;i<P.count;i+=2){const y=Math.max(0,hMesh(P.getX(i),P.getZ(i)))+(m.userData.tag=='v'?.0006:.0009);P.setY(i,y);P.setY(i+1,y)}P.needsUpdate=true;if(K&&m.userData.tag=='v'){const n=P.count,A=new Float32Array(n);for(let i=0;i<n;i+=2){const a=Math.max(0,i-6),b=Math.min(n-2,i+6),L=Math.hypot(P.getX(b)-P.getX(a),P.getZ(b)-P.getZ(a));A[i]=A[i+1]=L>.6?0:Math.min(1,Math.max(0,Math.abs(P.getY(a)-P.getY(b))/(L||1)-.06)*2.2)}m.geometry.setAttribute('raide',new T.BufferAttribute(A,1))}}};
+updateRoads=()=>{for(const m of rmeshes){const P=m.geometry.attributes.position;queueMicrotask(()=>{if(!LOTS_ROUTES)return;m.geometry.computeBoundingSphere();m.geometry.boundingSphere.radius+=.4;m.frustumCulled=true}); /* sphère après la pose des hauteurs, élargie pour l'élargissement des voies au loin */for(let i=0;i<P.count;i+=2){const y=Math.max(0,hMesh(P.getX(i),P.getZ(i)))+(m.userData.tag=='v'?.0006:.0009);P.setY(i,y);P.setY(i+1,y)}P.needsUpdate=true;if(K&&m.userData.tag=='v'){const n=P.count,A=new Float32Array(n);for(let i=0;i<n;i+=2){const a=Math.max(0,i-6),b=Math.min(n-2,i+6),L=Math.hypot(P.getX(b)-P.getX(a),P.getZ(b)-P.getZ(a));A[i]=A[i+1]=L>.6?0:Math.min(1,Math.max(0,Math.abs(P.getY(a)-P.getY(b))/(L||1)-.06)*2.2)}m.geometry.setAttribute('raide',new T.BufferAttribute(A,1))}}};
 const HS=(x,z)=>Math.max(0,hMesh(x,z));
 const XZ=c=>{const P=[];for(let i=0;i<c.length;i+=2)P.push([(c[i]-.5)*WK,(c[i+1]-.5)*HK]);return P};
 const rgb=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
@@ -104,8 +108,10 @@ M.falls.forEach((f,i)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(x,z))return;
  const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist})});
 return{K,T,WK,HK,hMesh,geo,pos,NX,NY,dans,routes:ROADS,largeurs:RC,chaussee(v){DY.value=v?-.00085:0;PIED.value=v?1:0},
  creuser(mer){const{I0,J0,NI,NJ}=secteur;for(let j=1;j<NJ;j++)for(let i=1;i<NI;i++){const k=(J0+j)*NX+I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true;
-  const B=52,bout=(a,m,s)=>{const o=[];for(let i=a;i<Math.min(a+B,m-1);i+=s)o.push(i);o.push(Math.min(a+B,m-1));return o},idx=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),I=[];for(let j=0;j<Z.length-1;j++)for(let i=0;i<X.length-1;i++){const a=Z[j]*NX+X[i],d=Z[j]*NX+X[i+1],b=Z[j+1]*NX+X[i],c=Z[j+1]*NX+X[i+1];if(!pArr[a*3+1]&&!pArr[b*3+1]&&!pArr[c*3+1]&&!pArr[d*3+1]&&s===1){}I.push(a,b,d,b,c,d)}return new T.BufferAttribute(new Uint32Array(I),1)};
-  for(let j=0;j<NY-1;j+=B)for(let i=0;i<NX-1;i+=B){const X=bout(i,NX,4),Z=bout(j,NY,4),bx=new T.Box3(),v=new T.Vector3();for(const b of Z)for(const a of X)bx.expandByPoint(v.fromArray(pArr,(b*NX+a)*3));bx.min.y-=.1;bx.max.y+=.15;const m=new T.Mesh(new T.BufferGeometry(),K.mat),f=[idx(i,j,1),idx(i,j,4)];m.geometry.setAttribute('position',pos);m.geometry.setAttribute('uv',uvA);m.geometry.setIndex(f[1]);m.geometry.boundingSphere=bx.getBoundingSphere(new T.Sphere());terre.add(m);BL.push({m,f,k:1,bx})}},
- tick(t,cam,d){for(const b of BL){const q=b.bx.distanceToPoint(cam.position)<13?0:1;if(q!==b.k){b.k=q;b.m.geometry.setIndex(b.f[q])}}K.regler({t});for(const m of rivMats)m.uniforms.t.value=t;for(const w of wfs){const on=w.pied.distanceTo(cam.position)<14;w.g.visible=on;if(on)w.V.maj(t,0)}
+  const B=52,bout=(a,m,s)=>{const o=[];for(let i=a;i<Math.min(a+B,m-1);i+=s)o.push(i);o.push(Math.min(a+B,m-1));return o},idx=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),I=[];for(let j=0;j<Z.length-1;j++)for(let i=0;i<X.length-1;i++){const a=Z[j]*NX+X[i],d=Z[j]*NX+X[i+1],b=Z[j+1]*NX+X[i],c=Z[j+1]*NX+X[i+1];if(!pArr[a*3+1]&&!pArr[b*3+1]&&!pArr[c*3+1]&&!pArr[d*3+1]&&s===1){}I.push(a,b,d,b,c,d)}return new T.BufferAttribute(new Uint32Array(I),1)},
+   /* écart (km) entre le pavé plein et sa version à un point sur s : sert à ne l'alléger que si l'écart fait moins d'un pixel à l'écran */
+   ecart=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),y=(i,j)=>pArr[(j*NX+i)*3+1];let e=0;for(let b=0;b<Z.length-1;b++)for(let a=0;a<X.length-1;a++){const x0=X[a],x1=X[a+1],z0=Z[b],z1=Z[b+1],A=y(x0,z0),B=y(x1,z0),C=y(x0,z1),D=y(x1,z1);for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const u=(i-x0)/(x1-x0||1),v=(j-z0)/(z1-z0||1),h=(A*(1-u)+B*u)*(1-v)+(C*(1-u)+D*u)*v;e=Math.max(e,Math.abs(y(i,j)-h))}}return e*1.25};
+  for(let j=0;j<NY-1;j+=B)for(let i=0;i<NX-1;i+=B){const X=bout(i,NX,4),Z=bout(j,NY,4),bx=new T.Box3(),v=new T.Vector3();for(const b of Z)for(const a of X)bx.expandByPoint(v.fromArray(pArr,(b*NX+a)*3));bx.min.y-=.1;bx.max.y+=.15;const m=new T.Mesh(new T.BufferGeometry(),K.mat),f=[idx(i,j,1),idx(i,j,2),idx(i,j,4)];m.geometry.setAttribute('position',pos);m.geometry.setAttribute('uv',uvA);m.geometry.setIndex(f[2]);m.geometry.boundingSphere=bx.getBoundingSphere(new T.Sphere());terre.add(m);BL.push({m,f,k:2,bx,e:[0,ecart(i,j,2),ecart(i,j,4)]})}},
+ tick(t,cam,d){const px=ren.domElement.height/(2*Math.tan((cam.fov||50)*Math.PI/360));for(const b of BL){const D=Math.max(.05,b.bx.distanceToPoint(cam.position));let q;if(!PAVE_ERR)q=D<13?0:2;else{q=0;if(b.e[2]*px/D<PAVE_PX)q=2;else if(b.e[1]*px/D<PAVE_PX)q=1}if(q!==b.k){b.k=q;b.m.geometry.setIndex(b.f[q])}}K.regler({t});for(const m of rivMats)m.uniforms.t.value=t;for(const w of wfs){const on=w.pied.distanceTo(cam.position)<14;w.g.visible=on;if(on)w.V.maj(t,0)}
   for(const m of rmeshes){const c=m.userData.ci;m.visible=m.userData.tag=='v'||c<=4||d<12}for(const m of bmeshes)m.visible=m.userData.ci<=4||d<12}};
 }

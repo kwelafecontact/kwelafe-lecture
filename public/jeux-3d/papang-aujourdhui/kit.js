@@ -56,7 +56,7 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
           if(f>0&&balc&&D>(rue?4:5.5)){const nb=Math.floor(D-.3),dec=(D-nb)/2;for(let q=0;q<nb;q++){piece('dalle',dec+q+.5,base,1,1,0xcfccc2);piece(se%5<2?'gardeCreole':'gardeFer',dec+q+.5,base,1,1,garde,.86)}}}
         if(rue&&fh>2.6&&((st===0&&se%4===1)||(st===2&&se%3<2)))piece('auvent',D/2,Math.min(fh+.05,2.95),D-.2,1,toile)}
       // ---------- le mur, découpé autour des ouvertures, avec ses quatre joues
-      const quad=(pa,pb,pc,pd,nn,col,k4)=>{for(const[p,kk]of[[pa,k4[0]],[pb,k4[1]],[pc,k4[2]],[pa,k4[0]],[pc,k4[2]],[pd,k4[3]]]){P.push(p[0],p[1],p[2]);N.push(nn[0],nn[1],nn[2]);C.push(col[0]*kk,col[1]*kk,col[2]*kk)}};
+      const som=(p,nn,col,kk)=>{P.push(p[0],p[1],p[2]);N.push(nn[0],nn[1],nn[2]);C.push(col[0]*kk,col[1]*kk,col[2]*kk)},quad=(pa,pb,pc,pd,nn,col,k4)=>{som(pa,nn,col,k4[0]);som(pb,nn,col,k4[1]);som(pc,nn,col,k4[2]);som(pa,nn,col,k4[0]);som(pc,nn,col,k4[2]);som(pd,nn,col,k4[3])}; // sans tableaux temporaires : 1,2 Go de déchets en 300 pas de marche avant
       const pt=(u,z,d)=>{const[x,w]=monde(u,d);return[x,y0+z,w]};
       const teinte=(u,z)=>(z<.7?.72+z*.3:1)*(.89+.14*hash(Math.round(u*.7)+se,Math.round(z*.9)+i))*(hash(Math.round(u*2.3)+i,Math.round(z*.35)+se)>.88?.84:1);
       const bande=(u0,u1,z0,z1)=>{const nu=Math.max(1,Math.ceil((u1-u0)/1.6)),nz2=Math.max(1,Math.ceil((z1-z0)/1.4));for(let a=0;a<nu;a++)for(let g=0;g<nz2;g++){const ua=u0+(u1-u0)*a/nu,ub=u0+(u1-u0)*(a+1)/nu,za=z0+(z1-z0)*g/nz2,zb=z0+(z1-z0)*(g+1)/nz2;quad(pt(ua,za,0),pt(ub,za,0),pt(ub,zb,0),pt(ua,zb,0),[nx,0,nz],mur,[teinte(ua,za),teinte(ub,za),teinte(ub,zb),teinte(ua,zb)])}};
@@ -72,7 +72,7 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
     // altitudes en mètres comme celles du jeu (le sol vaut y0)
     const y=1/1000;for(let i=1;i<P.length;i+=3)P[i]*=y;for(const p of pieces)p[2]*=y;
     return{P:new Float32Array(P),C:new Float32Array(C),N:new Float32Array(N),pieces}}
-  let murs=null,cx=1e9,cz=1e9,actif=false;const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),S=new T.Vector3(),V=new T.Vector3();
+  let CAPM=0,murs=null,cx=1e9,cz=1e9,actif=false;const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),S=new T.Vector3(),V=new T.Vector3();
   function voir(x,z,alt){
     if(alt>.09){if(actif){actif=false;uK.value.z=0;for(const p of Object.values(PIECES))for(const q of p.parts)q.im.visible=false;if(murs)murs.visible=false}return}
     if(actif&&Math.hypot(x-cx,z-cz)<.012)return;
@@ -80,13 +80,14 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
     L.sort((p,q)=>p[0]-q[0]);// quelques millisecondes de fabrication par image ; tant qu'il en manque, on garde ce qui est déjà affiché (plus d'à-coups)
     const t0=performance.now();for(const[,e]of L)if(!e.v){if(performance.now()-t0>5){cx=1e9;return}e.v=batir(e)}const manque=false;
     let n=0;for(const[,e]of L)if(e.v)n+=e.v.P.length;
-    const P=new Float32Array(n),N=new Float32Array(n),C=new Float32Array(n);let i=0;for(const p of Object.values(PIECES))p.n=0;
+    // un seul tampon gardé d'un pas à l'autre : refaire 8 Mo de murs tous les 12 m réveillait le ramasse-miettes (jusqu'à 165 ms d'image figée)
+    if(n>CAPM||!murs){CAPM=Math.max(3,Math.ceil(n*1.4/3)*3);if(murs){sc.remove(murs);murs.geometry.dispose()}const G=new T.BufferGeometry();for(const[nom,]of[['position'],['normal'],['color']])G.setAttribute(nom,new T.BufferAttribute(new Float32Array(CAPM),3).setUsage(T.DynamicDrawUsage));
+      murs=new T.Mesh(G,mPeint);murs.name='kit-murs';murs.frustumCulled=false;murs.receiveShadow=true;sc.add(murs)}
+    const GA=murs.geometry.attributes,P=GA.position.array,N=GA.normal.array,C=GA.color.array;let i=0;for(const p of Object.values(PIECES))p.n=0;
     for(const[,e]of L){const v=e.v;if(!v)continue;P.set(v.P,i);N.set(v.N,i);C.set(v.C,i);i+=v.P.length;
       for(const[nom,px,py,pz,a,sx,sy,col,nx,nz]of v.pieces){const d=Math.hypot(px-x,pz-z);if(d>RAYON+.002||(d>.02&&(x-px)*nx+(z-pz)*nz<-.008))continue;const p=PIECES[nom];if(!p||p.n>=p.parts[0].im.instanceMatrix.count)continue;
         M.compose(V.set(px,py,pz),Q.setFromAxisAngle(Y,a),S.set(.001*sx,.001*sy,.001));for(const q of p.parts){q.im.setMatrixAt(p.n,M);if(q.teinte)q.im.setColorAt(p.n,c.set(col))}p.n++}}
     for(const p of Object.values(PIECES))for(const q of p.parts){q.im.count=p.n;q.im.visible=p.n>0;q.im.instanceMatrix.needsUpdate=true;if(q.im.instanceColor)q.im.instanceColor.needsUpdate=true}
-    if(murs){sc.remove(murs);murs.geometry.dispose()}
-    const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(N,3));G.setAttribute('color',new T.BufferAttribute(C,3));
-    murs=new T.Mesh(G,mPeint);murs.name='kit-murs';murs.frustumCulled=false;murs.receiveShadow=true;sc.add(murs);
+    for(const A of[GA.position,GA.normal,GA.color]){A.clearUpdateRanges();A.addUpdateRange(0,n);A.needsUpdate=true}murs.geometry.setDrawRange(0,n/3);murs.visible=n>0;
     uK.value.set(x,z,RAYON);actif=true;if(!manque){cx=x;cz=z}else{cx=1e9}}
   return{voir,revoir(){cx=1e9}}}
