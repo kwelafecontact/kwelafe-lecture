@@ -8,12 +8,12 @@ Troisième demande, le même jour : des véhicules plus beaux, avec des courbes,
 
 Quatrième demande, le 24 décembre 2026 : cinq véhicules typiques de l'île, le Ti train et ses voitures, l'autorail, le pick-up bâché, le tracteur de cannes et la barque de pêche.
 
-- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.4, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.3, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.2, les gens).
+- Modules, dans `jeux/paille-en-queue/lib/commun/`, options du Cœur : `kwelafe-fx-vehicules.js` (`KwFX_VEHICULES` 1.7, le parc et la circulation), `kwelafe-fx-conduite.js` (`KwFX_CONDUITE` 1.3, conduire), `kwelafe-fx-occupants.js` (`KwFX_OCCUPANTS` 1.2, les gens).
 - Labo : `jeux/vehicules-labo/` (outil, pas un jeu : ni score, ni minuteur, ni voix), section « Véhicules péi » du Directeur d'effets.
-- Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), quinze `.glb` dans `jeux/vehicules-labo/modeles/`.
+- Modèles : `outils/vehicules-blender/` (Python et Blender, `.blend` gardés), vingt et un `.glb` dans `jeux/vehicules-labo/modeles/`.
 - Cotes : `jeux/vehicules-labo/cotes.js`, fabriqué par `outils/vehicules-blender/cotes.py`.
 
-## Les quarante véhicules
+## Le parc (les engins du lot 5 et les services de l'île ont leur partie plus bas)
 
 | Famille | Véhicules |
 |---|---|
@@ -253,3 +253,29 @@ L'appareil pique du nez puis prend de la vitesse, se cabre pour freiner et revie
 - Test : `tests/vehicules-sons-browser.cjs`.
 - Pluie et vent en conduite : quatre boucles ElevenLabs de plus (24 décembre 2026, mêmes conditions de licence) : pluie dehors, pluie sur le toit (vue de dedans, véhicule fermé), vent, vent de cyclone. Les niveaux suivent le temps choisi ; ce sont des repères. Pas de tonnerre.
 - Moteur en couches (24 décembre 2026, `jeux/vehicules-labo/moteur.js`) : ralenti, mi-régime et haut régime fondus selon le régime, coupure nette au passage de rapport, pétarades au lever de pied. Validé à l'oreille par KWélafé sur le coupé, puis étendu : sportive (V10), motos, diesel (purge d'air au passage de rapport), voitures ordinaires, limousine (V8 sans pétarades), à l'atelier comme en conduite. L'autorail, la barque et l'hélicoptère gardent leur boucle.
+
+## Version 1.7 : les services de l'île (28 décembre 2026)
+
+Demande de KWélafé : à chaque métier du labo Personnages son véhicule, le drapeau de La Réunion sur l'aile avant droite, des véhicules beaux, détaillés, dans l'esprit des grandes berlines allemandes.
+
+Deux dessins neufs, à nous : **Mafat**, un grand break bas, et **Dimitile**, un grand SUV (`outils/vehicules-blender/service.py`) : calandre en losanges reprise des lambrequins, regard mince, barre de lumière sur toute la largeur derrière. Du style demandé on garde l'allure (épaules carrées, pavillon tendu, lignes nettes), jamais un contour, une calandre ni un logo.
+
+| Métier | Véhicule | Ce qui se voit |
+|---|---|---|
+| Gendarmerie | Mafat, bleu | aile blanche, filet rouge |
+| Police | Mafat, blanc | aile bleue, filet rouge ; la compacte et le fourgon d'avant gagnent le drapeau |
+| Police municipale | Dimitile, blanc | aile couleur du lagon |
+| SAMU | Dimitile, blanc | aile rouge, filet jaune ; l'ambulance et le médecin d'avant gagnent le drapeau |
+| Pompiers | fourgon-pompe, feux de forêts, pick-up et secours aux victimes d'avant | le drapeau |
+| Secours en montagne | Maïdo, 4 × 4 long | civière, corde et malles sur la galerie |
+| Agents des routes | Tang, pick-up | flèche de lumière relevée, six cônes, feux orange |
+| Dépanneur | Trapèr | plateau d'aluminium qui bascule, treuil, rampes, cales, fourche de levage |
+| Éboueurs | Gran Balé | trémie, pelle, lève-bacs, deux marchepieds, fougère sur la caisse |
+| Agents communaux | Ti Galé | benne qui bascule, branches, sacs, bacs, balai et râteau |
+
+- Le drapeau est Lo Mahavéli, relevé dans `kwelafe-fx-drapeau.js` et taillé dans la tôle (`drapeau()`), un seul par véhicule, à droite. Sur les véhicules d'avant c'est une petite tenue de plus (rangée dans `modeles/secours.glb`) : leurs modèles n'ont pas bougé, `tenue` accepte maintenant une liste.
+- `ambre: 1` : feux orange, ni sirène ni priorité. `bascule` : angle du plateau, commandé par `v.benne` de 0 à 1 (bouton « Basculer le plateau » de l'atelier).
+- Lieu « Un matin de travail » dans `K.LIEUX`.
+- Livrées, noms, tailles des trois camions, masses, puissances et réglages de conduite : inventés ou repères. Des camions de ce genre ont été regardés en photo sur le net, rien n'a été copié ; aucun relevé de cotes ni photo de l'île n'a servi : à faire relire par les gens du métier. Aucun insigne officiel, aucune croix, aucune arme. Avant une vente : les mots « Gendarmerie », « Police » et « SAMU » et l'aspect d'un véhicule officiel sont à faire vérifier, comme les formes face aux dessins déposés.
+- Ils portent `atelier: 1` et ne roulent pas encore dans Papang (`ranger_vehicules.cjs` écarte `service` et `travaux`, l'artefact de Papang est presque plein) ; les drapeaux, eux, y sont.
+- Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
