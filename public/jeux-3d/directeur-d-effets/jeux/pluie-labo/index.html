@@ -14,6 +14,7 @@
   #scene { position: relative; min-height: 0; overflow: hidden; background: #06101a; touch-action: none; }
   #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(6, 16, 24, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #acc { position: absolute; left: 12px; top: 12px; z-index: 5; pointer-events: none; padding: 7px 12px; border-radius: 11px; background: rgba(6, 16, 24, .8); border: 1px solid var(--trait); font-size: 14px; }
   #horloge { position: absolute; left: 12px; top: 12px; z-index: 5; pointer-events: none; padding: 7px 12px; border-radius: 11px; background: rgba(6, 16, 24, .8); border: 1px solid var(--trait); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 172px; }
   #aide.vu { opacity: 0; }
   .repere { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; padding: 3px 9px; border-radius: 8px; background: rgba(6, 16, 24, .84); border: 1px solid var(--trait); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -39,12 +40,16 @@
 </head>
 <body>
 <div id="app">
-  <div id="scene"><canvas id="c3"></canvas><div id="horloge" hidden></div><div id="aide">Glisse pour tourner, pince pour t'approcher.</div></div>
+  <div id="scene"><canvas id="c3"></canvas><div id="horloge" hidden></div><div id="acc" hidden></div><div id="aide">Glisse pour tourner, pince pour t'approcher.</div></div>
   <div id="panneau">
     <h1>La pluie goutte par goutte</h1>
     <p class="intro">Une kour sous la pluie de l'île. Chaque goutte a sa taille, sa vitesse et sa forme, calculées.</p>
     <div class="grille" id="pluies"></div>
     <p class="kr" id="dit"></p>
+    <h2>Les flaques et les seaux</h2>
+    <div class="grille"><button type="button" data-vue="flaque">La flaque</button><button type="button" data-vue="seau">Le seau</button><button type="button" data-vue="fut">Le fût sous le toit</button><button type="button" data-vue="bandez">La bandèz</button></div>
+    <div class="grille"><button type="button" data-vite="1" aria-pressed="true">Vraie vitesse</button><button type="button" data-vite="60" aria-pressed="false">60 fois plus vite</button><button type="button" id="bPasser">Passer 30 minutes</button><button type="button" id="bVider">Tout vider</button><button type="button" id="bRigole" class="large" aria-pressed="false">Creuser une rigole</button></div>
+    <p class="kr">Après la pluie, on vide tout ce qui garde l'eau : les moustiques y pondent.</p>
     <h2>Où tombe la goutte ?</h2>
     <div class="grille" id="mats"></div>
     <p class="kr" id="ditMat"></p>
@@ -81,6 +86,7 @@
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-allege.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-meteo.js"></script>
 <script src="../commun/reserve/catalogue.js"></script>

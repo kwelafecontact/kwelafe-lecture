@@ -2,7 +2,7 @@
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
   "3d:petit-train-lontan": { date: "2026-12-28T12:23:00+01:00", pr: null },
-  "3d:directeur-d-effets": { date: "2026-12-27T23:57:00+01:00", pr: null },
+  "3d:directeur-d-effets": { date: "2026-12-28T13:19:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2026-12-27T22:06:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-27T18:07:00+01:00", pr: null },
   "3d:comprendre-l-ile": { date: "2026-12-27T18:07:00+01:00", pr: null },

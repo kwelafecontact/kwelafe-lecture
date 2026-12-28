@@ -1,5 +1,5 @@
 /*!
- * KwFX Chaîne v1.2 : la chaîne de rendu commune des scènes three.js (21 décembre 2026)
+ * KwFX Chaîne v1.3 : la chaîne de rendu commune des scènes three.js (21 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Jusqu'ici chaque labo et chaque jeu 3D réglait son image à sa façon : l'un avait le ciel et l'étalonnage (KwFX Plateau), l'autre le
@@ -23,6 +23,9 @@
  *   R.cadrer([x, y, z], rayon) ; R.pause(true) ; R.etat() ; R.liberer() ; R.soleil (la lampe du soleil) ; R.plateau ; R.cinema
  *   KwFX_CHAINE.profils() ; KwFX_CHAINE.choisir({ largeur, hauteur, ratio, coeurs }) ; KwFX_CHAINE.adaptation(hauteurDuSoleil)   // calculs purs
  *   exposition : celle du plein jour (0,22 par défaut). L'adaptation de l'œil la monte quand le soleil descend (adaptation: false pour la couper).
+ *
+ *   v1.3 (28 déc. 2026) : avec kwelafe-fx-allege.js chargé avant, les lots en instances ne dessinent que ce que la caméra voit et la carte
+ *        d'ombres se refait une image sur deux, sans changer l'image (allege: false ou ?allege=0 pour couper). R.allege = son état.
  *
  * Les profils (du plus léger au plus beau) :
  *   bas   : ciel sans nuages, carte d'ombres de 1024, pas de chaîne d'image (tonalité ACES du moteur, rendu direct)
@@ -49,7 +52,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_CHAINE) return;
-  var VERSION = '1.2', derniere = null;
+  var VERSION = '1.3', derniere = null;
 
   var PROFILS = {
     bas:   { plateau: 'bas', carte: 1024, cinema: false, niveau: 0, fxaa: false, image: {} },
@@ -125,19 +128,21 @@
     function cielReflet() { var f = scene.fog && scene.fog.color; return f ? [f.r / 0.35, f.g / 0.35, f.b / 0.35] : null; }
     function demonter() { if (C) { try { C.liberer(); } catch (e) {} C = null; } if (P) { try { P.liberer(); } catch (e2) {} P = null; } }
 
+    var AL = o.ALLEGE || global.KwFX_ALLEGE, allege = AL && o.allege !== false ? AL.brancher({ THREE: THREE, renderer: renderer, scene: scene }) : null, omb = AL && o.allege !== false && o.ombres !== false ? AL.ombres(renderer) : null;
     if (!monter()) return non((PL.etat && PL.etat().raison) || 'le plateau n\'a pas pu être posé');
 
     var R = {
       version: VERSION,
       get plateau() { return P; }, get cinema() { return C; }, get soleil() { return P && P.soleil; }, get profil() { return nom; },
       rendre: function () {
-        if (C && !en_pause) C.rendre();
-        else renderer.render(scene, camera);
+        if (omb) omb.avant();
+        try { if (C && !en_pause) C.rendre(); else renderer.render(scene, camera); } finally { if (omb) omb.apres(); }
       },
       maj: function (dt) { if (P) P.maj(dt); },
-      cadrer: function (c, r) { if (P) P.cadrer(c, r); return R; },
+      get allege() { return allege && allege.etat(); },
+      cadrer: function (c, r) { if (omb) omb.refaire(); if (P) P.cadrer(c, r); return R; },
       regler: function (r) {
-        r = r || {};
+        r = r || {}; if (omb) omb.refaire();
         if (r.profil && PROFILS[r.profil] && r.profil !== nom) { var s = P && P.etat(); nom = r.profil; demonter(); if (s && s.nuages != null && o.nuages == null) o.nuages = s.nuages; monter(); }
         var pr = {}; ['heure', 'nuages'].forEach(function (k) { if (r[k] != null) pr[k] = r[k]; }); if ('soleil' in r) { pr.soleil = r.soleil; o.soleil = r.soleil; }
         if (r.heure != null) heure = +r.heure;
@@ -161,13 +166,13 @@
       /* v1.2 */
       affinage: function () { return (C && !en_pause && C.affinage) ? C.affinage() : 0; },
       mise: function (d) { if (C && C.mise) C.mise(d); return R; },
-      pause: function (b) { en_pause = !!b; if (P) P.pause(en_pause); return R; },
+      pause: function (b) { en_pause = !!b; if (omb) omb.refaire(); if (P) P.pause(en_pause); return R; },
       etat: function () {
         var e = { version: VERSION, actif: !!P && !en_pause, profil: nom, heure: heure, exposition: { jour: expoBase, vue: expoVue }, plateau: P ? P.etat() : null, image: null, reglages: copie(image) };
         if (C) { var c = C.etat(); e.image = { actif: c.actif, niveau: c.niveau, plafond: c.plafond, taa: !!c.taa, fxaa: c.fxaa, adaptatif: c.adaptatif, erreur: c.erreur, taille: c.taille }; }
         return e;
       },
-      liberer: function () { demonter(); }
+      liberer: function () { if (allege) allege.liberer(); demonter(); }
     };
     return R;
   }
