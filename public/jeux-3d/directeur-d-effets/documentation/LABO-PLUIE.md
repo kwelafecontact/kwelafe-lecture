@@ -1,8 +1,8 @@
-# Labo « Pluie » (27 décembre 2026)
+# Labo « Pluie » (28 décembre 2026)
 
-Page `jeux/pluie-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PLUIE` 0.3 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-pluie.js`), option `pluie` du Cœur, onglet « Pluie » du Directeur d'effets. Aucun moteur modifié, aucun jeu branché, Letchi Express non touché.
+Page `jeux/pluie-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PLUIE` 0.4 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-pluie.js`), option `pluie` du Cœur, onglet « Pluie » du Directeur d'effets. Aucun moteur modifié, aucun jeu branché, Letchi Express non touché.
 
-**Lots 1 à 3 sur 6 faits : la chute et les types de pluie, le choc et les éclaboussures, l'eau qui glisse et les matières mouillées.** Suite : 4 flaques et récipients qui se remplissent ; 5 objets qui traversent l'eau ou y tombent, eau poussée ; 6 scènes et sons.
+**Lots 1 à 4 sur 6 faits : la chute et les types de pluie, le choc et les éclaboussures, l'eau qui glisse et les matières mouillées, les flaques et les récipients qui se remplissent.** Suite : 5 objets qui traversent l'eau ou y tombent, eau poussée ; 6 scènes et sons.
 
 ## S'en servir
 ```js
@@ -26,6 +26,33 @@ P.detremper(0); P.temps = 300;                                      // repartir 
 const W = KwFX_PLUIE.paroi({ THREE, parent }); W.poser(objet, 'vitre'); W.pencher(90); W.pluie(45); W.deposer(x, z, 4); // de tout près
 // à chaque image : W.maj(dt); W.dessiner(renderer); puis le dessin de la scène. W.retirer() rend l'objet et sa matière d'origine
 ```
+
+```js
+const F = KwFX_PLUIE.flaques({ x, z, l, p, pas: 0.08, sol: (x, z) => hauteur, dedans, dur, couvert });  // calcul pur, sans image
+F.pleuvoir(45, dt); F.couler(dt); F.liste(); F.creuser(xa, za, xb, zb, { fond }); F.compte;               // litres reçus, bus, séchés, sortis
+const V = KwFX_PLUIE.recipient({ profil: [[0.1087, 0.028], [0.1435, 0.258]] }); V.plein(45); V.niveau();   // du fond au bord, en mètres
+const K = KwFX_PLUIE.bassin({ THREE, parent, pluie: P, flaques: F, terre: matiere, qualite, plancher });   // le rendu
+K.poser(V, objet, { x, z, y }); K.toit(a, b, egouttoir); K.vite = 60;                                      // à chaque image : K.maj(dt); K.preparer(renderer, scene, camera)
+```
+
+## Lot 4 : l'eau qui remplit
+- Section « Les flaques et les seaux » : la flaque, le seau, le fût sous le bord du toit, la bandèz ; vraie vitesse, 60 fois plus vite (écrit à l'écran), « Passer 30 minutes », « Tout vider », « Creuser une rigole » avec le doigt.
+- La kour a de vrais creux. L'eau y descend case par case, la terre en boit, le reste monte jusqu'au passage le plus bas puis s'en va vers l'herbe. Une rigole creusée jusqu'à l'herbe vide la flaque (de 52 à 10 litres dans le test).
+- Chaque récipient a sa contenance, calculée sur son modèle ; il prend la pluie de son ouverture et, sous le toit, la part du bord qu'il couvre, puis il déborde dans la kour. À 45 mm/h, le seau met près de quatre heures à se remplir.
+- L'eau ne se perd pas : reçue + versée = posée + bue + séchée + sortie (tests). Le remplissage accéléré arrive au même niveau que le vrai, à 4 mm près.
+- L'écran rappelle de vider ce qui garde l'eau, à cause des moustiques (ARS La Réunion : au moins une fois par semaine).
+- Fût et seau : `outils/pluie-blender/recipients.py` (`.blend` gardé, `modeles/recipients.glb`, photos regardées dans `references.json`). Bandèz et marmite : objets de Villèle du labo Objets 3D, non modifiés.
+
+| Chose | Preuve |
+|---|---|
+| Eau qui coule d'une case à l'autre | Bates, Horritt et Fewtrell (2010) ; lissage de de Almeida et coll. (2012), sans lui une flaque pleine se met à ballotter toute seule. Méthodes connues, articles non rouverts |
+| Niveau de débordement d'un creux | Barnes et coll. (2014) |
+| Fût de 216,5 litres | Fût normalisé (ISO 15750-1), chiffre cité de tête ; hauteur calée sur la contenance |
+| Seau de 12 litres (11,6 calculés) | Taille **estimée** d'après les proportions d'une photo |
+| Bandèz et marmite | Mesurées sur les modèles du labo Objets 3D |
+| Creux de la kour, eau que la terre boit (45 puis 8 mm/h), rugosité, terre dans l'eau | **Repères** |
+
+Aucune des deux photos (seau, fût) n'est prise à La Réunion. Il n'y a pas de soucoupe de pot : aucune photo libre trouvée.
 
 ## Lot 3 : l'eau qui glisse, la matière qui se mouille
 - « Où glisse l'eau ? » : tôle, vitre, feuille de songe, bois, basalte ou terre rouge, à leur vraie taille, sur un support qu'on fait pencher de 0 à 90 degrés. On touche la surface pour y poser une goutte, on fait pleuvoir dessus, on fait sécher.
@@ -80,11 +107,11 @@ Aucune mesure publiée de tailles de gouttes **au sol** à La Réunion n'a été
 
 ## Fichiers et contrôles
 - Page seule : `node outils/artefact-partie.cjs pluie <dossier>` ; dans l'artefact du Directeur, l'onglet y mène.
-- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
+- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc|flaque|seau|fut|bandez`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
 - Tests : `tests/kwfx-pluie.test.cjs`, `tests/pluie-labo-browser.cjs`, `tests/directeur-pluie-browser.py`.
 
 ## Limites
-Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons non écoutés, réalisme jugé à l'œil. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Les flaques ne se remplissent pas encore (lot 4). Les plantes de la kour ne se mouillent pas, sauf la feuille du banc d'essai. La trace d'une goutte ne creuse pas la terre. Coût mesuré en calcul logiciel, qualité légère : la kour environ 20 % plus lourde qu'au lot 2, la tôle ou la vitre de près environ deux fois la kour.
+Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons non écoutés, réalisme jugé à l'œil. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Le reflet des flaques est celui d'un miroir plat (absent en qualité légère). Vider un seau ne verse pas son eau dans la kour. Les plantes de la kour ne se mouillent pas, sauf la feuille du banc d'essai. La trace d'une goutte ne creuse pas la terre. Coût mesuré en calcul logiciel, qualité légère : la kour environ 20 % plus lourde qu'au lot 2, la tôle ou la vitre de près environ deux fois la kour.
 
 # Netteté des labos sur iPad et iPhone (`KwFX_NETTETE`, 27 décembre 2026)
 Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : 26 labos et les ateliers de l'établi prenaient ces appareils pour de vieux appareils et dessinaient une image floue. `KwFX_NETTETE.coeurs()` reconnaît un appareil Apple, `finesse([...])` part de la belle image, `veiller(renderer, { taille })` mesure la cadence et baisse d'un cran seulement si l'appareil ne suit pas. `KwFX_CHAINE`, `KwFX_VITRE`, `KwFX_METEO` et `KwFX_OMBRES` ont la même correction. Pas changés, parce que tous les jeux s'en servent : `kwelafe-fx.js`, gouverneur, compétences de performance, Unreal, flore3d, insectes3d. Tests : `tests/kwfx-nettete.test.cjs`, `tests/labos-nettete-browser.cjs` (iPad simulé). Cadence réelle non mesurée sur appareil.

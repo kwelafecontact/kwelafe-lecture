@@ -30,10 +30,10 @@
     ambiance: { nom: 'Table de mixage', phrase: 'Compose l’ambiance d’un lieu avec plusieurs pistes de la sonothèque. L’heure, la pluie et le vent montent et baissent chaque piste. Aucune voix.', onglets: [['ambiance', 'Mixage']], option: 'ambiance', mots: 'ambiance mixage table sons pistes fader lagon foret riviere veillee marche pluie tole cyclone vent oiseaux insectes nuit jour heure boucle fond sonore' },
     meteo: { nom: 'Météo', phrase: 'Le temps calculé sur le vrai relief de La Réunion, nuages et pluie en 3D. Paysage et orage suivent la même météo.', onglets: [['meteo', 'Toute l’île'], ['paysage', 'Paysage vivant'], ['orage', 'Orage sur l’eau']], option: 'meteo', mots: 'pluie averse cyclone alerte orage eclairs vent brume paysage vivant alize relief nuages arc-en-ciel stations' },
     lagon: { nom: 'Le lagon de La Réunion', phrase: 'De la plage à la barrière, sous l’eau : les 166 poissons recensés dans les lagons de l’île, les coraux, l’herbier, les oursins et tout ce qui vit au fond. Chaque poisson nage à sa façon. Touche-le pour savoir son nom, suis-le, reviens la nuit avec une lampe.', onglets: [['lagon', 'Lagon']], option: 'lagon', mots: 'lagon poisson poissons corail recif barriere herbier platier sable chirurgien papillon perroquet capucin baliste demoiselle labre merou murene pterois poisson pierre ballon oursin holothurie etoile benitier zourite nage plongee masque ermitage saline saint leu reserve marine clown anemone tortue tombant' },
-    eau: { nom: 'Eau claire et alevins', phrase: 'Un bassin de rivière, sa cascade et un coin de lagon, vus de dessus, de dessous et à fleur d’eau. Les bichiques remontent et grimpent, l’eau brunit en crue. Puis un étang de la côte : le cordon de galets s’ouvre, l’eau douce rencontre la mer.', onglets: [['eauVive', 'Rivière et lagon'], ['etang', 'Étangs et embouchures']], option: 'eau-vive', mots: 'etang embouchure cordon galets breche maree sel saumatre saint-paul gol lagon riviere refraction poissons alevins caustiques bichique cascade crue courant corail demoiselle capucin nain sous l eau fleur d eau galets bassin' },
+    eau: { nom: 'Rivière, lagon et étangs', phrase: 'Un bassin de rivière, sa cascade et un coin de lagon, vus de dessus, de dessous et à fleur d’eau. Les bichiques remontent et grimpent, l’eau brunit en crue. Puis un étang de la côte : le cordon de galets s’ouvre, l’eau douce rencontre la mer.', onglets: [['eauVive', 'Rivière et lagon'], ['etang', 'Étangs et embouchures']], option: 'eau-vive', mots: 'etang embouchure cordon galets breche maree sel saumatre saint-paul gol lagon riviere refraction poissons alevins caustiques bichique cascade crue courant corail demoiselle capucin nain sous l eau fleur d eau galets bassin' },
     houle: { nom: 'Mer et houle', phrase: 'La houle arrive du large, gonfle sur les petits fonds et déferle sur la barrière de corail. Lagon calme, houle australe, alizé sur la falaise, houle cyclonique, soleil couchant sur la mer.', onglets: [['houle', 'Mer']], option: 'houle', mots: 'mer houle vague ocean lagon recif barriere corail australe alize cyclone deferlement ecume moutons large surf rivage plage falaise' },
     merFond: { nom: 'La mer, surface et fond', phrase: 'Sous la surface et au ras de l’eau : rayons de soleil, fond de sable qui se soulève au passage des poissons et se redépose, poissons volants, et le paille-en-queue qui plonge pour pêcher.', onglets: [['merFond', 'Surface et fond']], mots: 'mer sous marin eau surface fond sable depot rayon lumiere soleil caustique poisson volant paille en queue plongee capucin houle' },
-    pluie: { nom: 'Pluie', phrase: 'La pluie de l’île goutte par goutte : bruine des Hauts, alizé, averse, orage, cyclone, fin de pluie et arc-en-ciel. Chaque goutte a sa taille et sa vitesse, le toit abrite, les feuilles gouttent. Ralentis le temps deux cents fois pour voir les gouttes.', onglets: [['pluie', 'Pluie']], option: 'pluie', mots: 'pluie goutte averse bruine orage cyclone alize arc en ciel toit varangue abri mouille ralenti vitesse taille vent rideau physique' },
+    pluie: { nom: 'Pluie', phrase: 'La pluie de l’île goutte par goutte : bruine des Hauts, alizé, averse, orage, cyclone, fin de pluie et arc-en-ciel. Chaque goutte a sa taille et sa vitesse, le toit abrite, les feuilles gouttent. Les flaques se forment dans les vrais creux, le seau et le fût se remplissent. Ralentis le temps deux cents fois pour voir les gouttes.', onglets: [['pluie', 'Pluie']], option: 'pluie', mots: 'pluie goutte averse bruine orage cyclone alize arc en ciel toit varangue abri mouille ralenti vitesse taille vent rideau physique flaque seau fut recipient debordement rigole boue' },
     fontaine: { nom: 'Fontaines', phrase: 'L’eau des fontaines de La Réunion : le jet qui monte et se casse en gouttes, la vasque qui déborde, le bassin qui fait des ronds, la pierre qui se mouille et sèche. Saint-Pierre, la Cathédrale de Saint-Denis et la fontaine Wallace. Touche l’eau, règle le débit et le vent, regarde la physique.', onglets: [['fontaine', 'Fontaines']], option: 'fontaine', mots: 'fontaine jet eau bassin vasque nappe cascade goutte eclaboussure pierre mouillee mousse calcaire place jardin wallace saint pierre cathedrale robinet arc en ciel physique debit' },
     personnages: { nom: 'Personnages', phrase: 'Les gens des jeux : l’héroïne, le porteur de Mafate, la marchande, le gramoun et la jeune d’aujourd’hui. Ils marchent, saluent, ramassent, sursautent, se protègent de la pluie et te suivent des yeux. Touche-les, conduis-les, règle leur caractère, regarde leurs os.', onglets: [['personnages', 'Les personnages']], option: 'personnages', mots: 'personnage gens heros heroine porteur mafate marchande gramoun jeune bertel panier marcher courir sauter geste saluer reaction regard yeux paupiere squelette os animation caractere pluie vent froid' },
     matieres: { nom: 'Atelier des matières', phrase: 'Les matériaux 3D (eau, lave, tôle, feuillage) et les 67 textures sans couture de l’île.', onglets: [['tsl', 'Matériaux 3D'], ['textures', 'Textures 2D']], option: 'tsl', mots: 'textures matieres materiaux tsl basalte tole lave sable hex tiling shader' },
@@ -78,13 +78,15 @@
   /* ---- mémoire de l'appareil (jamais indispensable) ---- */
   function lire(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function garder(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
-  var favoris = lire('kw_dir_favoris', null), recents = lire('kw_dir_recents', []), profil = lire('kw_dir_profil', 'moyen');
+  var favoris = lire('kw_dir_favoris', null), recents = lire('kw_dir_recents', []), profil = lire('kw_dir_profil', null);
   if (!Array.isArray(favoris)) {   /* reprise des favoris de l'ancien « Atelier de production » */
     favoris = []; var anc = lire('kwfx.studio.workspace.v1', null);
     if (anc && Array.isArray(anc.favorites)) anc.favorites.forEach(function (s) { var l = SECTION[s] || RETIRES[s]; if (LABOS[l] && favoris.indexOf(l) < 0) favoris.push(l); });
   }
   favoris = favoris.filter(function (l) { return LABOS[l]; }); recents = (Array.isArray(recents) ? recents : []).filter(function (l) { return LABOS[l]; });
-  if (['recent', 'moyen', 'ancien'].indexOf(profil) < 0) profil = 'moyen';
+  /* un ordinateur puissant ne doit pas démarrer sur le réglage d'un téléphone ; dès qu'on choisit un appareil, c'est ce choix qui est gardé */
+  function ordinateur() { var n = navigator, tactile = /Android|iPad|iPhone|iPod|Mobile/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1); return !tactile && (n.hardwareConcurrency || 0) >= 8; }
+  if (['pc', 'recent', 'moyen', 'ancien'].indexOf(profil) < 0) profil = ordinateur() ? 'pc' : 'moyen';
 
   /* ---- matières de la coque : fabriquées par KwFX_TEXTURES (rien de vectoriel), une fois, puis posées en CSS ---- */
   function matieres() {
@@ -226,7 +228,7 @@
     catch (e) { montre('Le code est affiché dessous, sélectionne-le.'); }
   }
   /* Profil d'appareil : le même choix partout. Il règle l'économie de la page et la qualité des labos qui savent la régler. */
-  var PROFILS = { recent: { nom: 'iPad récent', tsl: '4', eco: false }, moyen: { nom: 'iPhone moyen', tsl: '2', eco: false }, ancien: { nom: 'Appareil ancien', tsl: '1', eco: true } };
+  var PROFILS = { pc: { nom: 'Ordinateur', tsl: '4', eco: false }, recent: { nom: 'iPad récent', tsl: '4', eco: false }, moyen: { nom: 'iPhone moyen', tsl: '2', eco: false }, ancien: { nom: 'Appareil ancien', tsl: '1', eco: true } };
   function appliquerProfil(parGeste) {
     var P = PROFILS[profil]; D.documentElement.dataset.kwProfil = profil;
     /* l'état vrai du mode économie est celui des Réglages (la case n'est à jour que panneau ouvert) */
@@ -234,8 +236,8 @@
     if (eco && parGeste && R && !!R.eco !== P.eco) { eco.checked = P.eco; eco.dispatchEvent(new Event('change', { bubbles: true })); }
     var s = sectionOuverte(); if (!s) return;
     if (etat.onglet === 'tsl') profilTsl(s, P.tsl, 0);   /* la qualité du labo des matériaux suit le profil, dès que le labo est prêt */
-    if (etat.onglet === 'nettete' && parGeste) { var n = s.querySelector('[data-nt="' + profil + '"]'); if (n) n.click(); }
-    if (parGeste) dire('Profil « ' + P.nom + ' » : ' + (P.eco ? 'mode économie de la page, qualité légère.' : profil === 'recent' ? 'qualité riche.' : 'qualité normale.'));
+    if (etat.onglet === 'nettete' && parGeste) { var n = s.querySelector('[data-nt="' + (profil === 'pc' ? 'recent' : profil) + '"]'); if (n) n.click(); }
+    if (parGeste) dire('Profil « ' + P.nom + ' » : ' + (P.eco ? 'mode économie de la page, qualité légère.' : profil === 'recent' || profil === 'pc' ? 'qualité riche.' : 'qualité normale.'));
   }
 
   var tslT = 0;
