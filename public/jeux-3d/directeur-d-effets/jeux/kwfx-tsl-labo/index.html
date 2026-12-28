@@ -64,7 +64,9 @@ const THREE = r.THREE, renderer = r.renderer, GPU = !!renderer.isWebGPURenderer;
 let T = null; try { T = await import('../commun/three.tsl.js'); } catch (e) { T = null; }
 try { renderer.toneMapping = /[?&]ton=agx/.test(Q) ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;   /* ACES : couleurs franches des tropiques ; ?ton=agx pour comparer */ } catch (e) { /* étalonnage absent */ }
 try { renderer.shadowMap.enabled = !/[?&]ombres=0/.test(Q); renderer.shadowMap.type = THREE.PCFShadowMap; } catch (e) { /* ombres absentes */ }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+/* sur ordinateur (profil du Directeur), l'image est dessinée plus fine que l'écran */
+let ordi = /[?&]ordi=1/.test(location.search); try { if (parent !== window && !/[?&]ordi=0/.test(location.search)) ordi = ordi || parent.document.documentElement.dataset.kwProfil === 'pc'; } catch (e) { }
+renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, ordi ? 1.6 : 1), 2));
 
 /* ---------- décor de Blender ---------- */
 let DECOR = null;

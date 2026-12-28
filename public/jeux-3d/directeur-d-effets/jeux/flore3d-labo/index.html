@@ -170,7 +170,7 @@ const JUSTES = { 'Bois de couleurs des Hauts': { nom: 'Tan rouge', latin: 'Weinm
 const VERS = { letchi: 'letchi', vacoa: 'vacoa', vanille: 'vanille', frangipanier: 'frangipanier-blanc', frangipanierrose: 'frangipanier-rose', frangipanierrouge: 'frangipanier-rouge', hortensia: 'hortensia', oiseauparadis: 'oiseau-de-paradis', roseedouard: 'rose-edouard', bougainvillier: 'bougainvillier', roseporcelaine: 'rose-de-porcelaine', anthurium: 'anthurium', geranium: 'geranium-rosat', manguier: 'manguier', flamboyant: 'flamboyant', badamier: 'badamier', filao: 'filao', tamarin: 'tamarin-des-hauts', boiscouleurs: 'tan-rouge', camphrier: 'camphrier', palmiste: 'palmiste-rouge', latanier: 'latanier-rouge', cocotier: 'cocotier', fanjan: 'fanjan', fanjanmale: 'fanjan-male', nidoiseau: 'fougere-nid-d-oiseau', angraecum: 'angraecum-eburneum', faham: 'faham', bananier: 'bananier', canne: 'canne-a-sucre', choca: 'choca-vert' };
 const ANCIENS = Object.assign({ 'bl:blanc': 'frangipanier-blanc', 'bl:rose': 'frangipanier-rose', 'bl:pourpre': 'frangipanier-rouge', 'bl:rosedouard': 'rose-edouard', 'bl:rosedouardjeu': 'rose-edouard', 'bl:hortensia': 'hortensia', 'bl:strelitzia': 'oiseau-de-paradis' }, VERS);
 /* les plantes vivantes (KwFX_PLANTES, 22 déc. 2026) passent devant ; les autres attendent leur lot et restent en flore3d */
-const budgetVif = () => !R ? 40000 : { bas: 22000, moyen: 42000, haut: 60000, cine: 60000 }[R.profil] || 42000;
+const budgetVif = () => !R ? 40000 : R.ordinateur && R.profil === 'haut' ? 140000 : { bas: 22000, moyen: 42000, haut: 60000, cine: 60000 }[R.profil] || 42000;
 const W = creerVivant({ THREE, GLTFLoader, scene, cam, renderer: r, zone, rendu: () => R, plateau: pl, budget: budgetVif, choisir: id => { esp.value = id; }, herbe: b => { herbes.forEach(h => { h.objet.visible = b; }); }, soleil: () => { const p = pl(), l = p && p.soleil; if (!l) return [.4, .8, .3]; const d = l.position.clone(); if (l.target) d.sub(l.target.position); return d.normalize().toArray(); } });
 { const g = document.createElement('optgroup'), a = document.createElement('optgroup'); g.label = 'Plantes vivantes'; a.label = 'Modèles d\'avant, à reprendre'; /* vide depuis le lot 5 : le groupe ne s'affiche que si flore3d gagne une espèce */ W.especes().forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom; g.appendChild(o); }); flore.especes().filter(e => !VERS[e.id]).map(nomJuste).forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom + (e.creole ? ' (' + e.creole + ')' : ''); a.appendChild(o); }); esp.append(g); if (a.children.length) esp.append(a);
   /* ?flore3d=1 : voir aussi les modèles du module flore3d, ceux que les jeux utilisent encore (f3:<espèce>) */
@@ -197,7 +197,7 @@ function viderDalles() { dalles.forEach(h => { h.liberer(); flore.groupes = flor
 function degagerPieds(h, x, z) { if (!pays || !pays.pieds) return; const P = pays.pieds(x, z, DALLE * .75), M = new THREE.Matrix4(), o = h.objet, zero = new THREE.Matrix4().makeScale(0, 0, 0); if (!P.length) return; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); const e = M.elements, s = Math.hypot(e[0], e[2]) * .45; for (const q of P) if (Math.hypot(e[12] - q[0], e[14] - q[1]) < q[2] + s) { o.setMatrixAt(i, zero); break; } } o.instanceMatrix.needsUpdate = true; }
 function majHerbePaysage() {
   if (!pays || !pl() || !herbeVoulue) { if (dalles.size) viderDalles(); return; }
-  const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : 1, cx = cam.position.x, cz = cam.position.z - 16, garde = new Set();
+  const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : R.ordinateur ? 1.7 : 1, cx = cam.position.x, cz = cam.position.z - 16, garde = new Set();
   const i0 = Math.floor((cx - 62) / DALLE), i1 = Math.floor((cx + 62) / DALLE), j0 = Math.floor((cz - 62) / DALLE), j1 = Math.floor((cz + 62) / DALLE);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const x = (i + .5) * DALLE, z = (j + .5) * DALLE, d = Math.hypot(x - cx, z - cz);
@@ -208,7 +208,7 @@ function majHerbePaysage() {
 }
 function poserHerbe() {
   enleverHerbe(); if (!pl() || !herbeVoulue || mode !== 'plante' || solPose !== 'herbe') return;   /* ni gazon sur le sable ni sur la roche */
-  const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : 1;   /* moins de touffes sur les profils légers */
+  const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : R.ordinateur ? 1.7 : 1;   /* moins de touffes sur les profils légers */
   const l = Math.max(9, Math.min(70, dist * 1.5)), d1 = Math.min(32, 4000 / (l * l)) * k;   /* au plus 4 000 touffes serrées en profil haut, plus la couronne : de 6 000 à 37 000 triangles selon le profil et la qualité de flore3d */
   [[l, d1, 0.3, 11], [l * 2.1, d1 * 0.12, 0.34, 12]].forEach(z => { const h = flore.herbe({ zone: { x: 0, z: 0, l: z[0], p: z[0] }, densite: z[1], hauteur: z[2], graine: z[3], couleur: '#76a646' }); h.objet.receiveShadow = true; h.objet.material.roughness = 1;   /* cartes à normale verticale : sans cela elles brillent en miroir face au soleil bas */
     herbes.push(h); });
