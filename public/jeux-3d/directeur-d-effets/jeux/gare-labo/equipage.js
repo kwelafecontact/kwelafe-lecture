@@ -55,7 +55,7 @@ export function creerEquipage({ THREE, scene, gltf, matiere, SORTE, sol, seul = 
     let ns = 0; const pose = (M) => { SAC.setMatrixAt(ns++, M); }; for (const [x, y, h, r] of PILE) pose(place(O_, x, y, sol(x, y) + h, K.CAPQ + Math.PI / 2 + r));
     /* le sac en l'air, entre la tête du porteur et la chaloupe */
     const E = []; for (let k = 0; k < 4; k++) E.push(K.chaloupe(k, t)); etat.bateaux = E; const vol = K.envol(t); let quai = -1, nav = -1;
-    E.forEach((e, k) => { if (e.ph === 'quai') quai = k; if (e.ph === 'navire') nav = k; const ro = .5 + .5 * Math.min(1, e.v), pi = e.rame * .008 * Math.sin(2 * Math.PI * e.coup); Bt[k].makeRotationY(e.cap).multiply(J.makeRotationX(.018 * ro * Math.sin(t * .83 + k * 2) - .05 * Math.max(-1, Math.min(1, e.vire * 4)))).multiply(J.makeRotationZ(pi + .010 * Math.sin(t * .61 + k))).setPosition(e.x, e.enf + .03 * Math.sin(t * .9 + k * 1.7), -e.y); COQ.setMatrixAt(k, Bt[k]); });
+    E.forEach((e, k) => { if (e.ph === 'quai') quai = k; if (e.ph === 'navire') nav = k; const ro = .5 + .5 * Math.min(1, e.v), pi = e.rame * .008 * Math.sin(2 * Math.PI * e.coup); Bt[k].makeRotationY(e.cap).multiply(J.makeRotationX(.018 * ro * Math.sin(t * .83 + k * 2) - .05 * Math.max(-1, Math.min(1, e.vire * 4)))).multiply(J.makeRotationZ(pi + .010 * Math.sin(t * .61 + k))).setPosition(e.x, e.enf + (e.houle || 0) + .03 * Math.sin(t * .9 + k * 1.7), -e.y); if (e.gite) Bt[k].multiply(J.makeRotationX(e.gite)); if (e.tangage) Bt[k].multiply(J.makeRotationZ(e.tangage)); COQ.setMatrixAt(k, Bt[k]); });
     const tenu = [null, null, null, null]; etat.sac = null;
     /* les porteurs */
     for (let j = 0; j < K.C.porteurs; j++) {
