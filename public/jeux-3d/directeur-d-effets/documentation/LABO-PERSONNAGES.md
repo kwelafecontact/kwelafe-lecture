@@ -38,7 +38,7 @@ await p.changer('jeune', false);   // repasser au modèle détaillé
 - Limites : pas de clignement ni de sourcils, cheveux bouclés de l'héroïne en une masse, visage moins fin de tout près : garder le modèle détaillé pour qui on regarde. Tailles et teintes de la foule calculées, pas relevées. Fluidité non mesurée sur iPhone ni iPad.
 
 ## Deux couches
-1. **Mouvements capturés** (dans les modèles) : debout, marche, course, recul, saut, accroupi, allongé, ramper. ACCAD, Ohio State University, Female1, CC BY 3.0, crédit obligatoire. Les mêmes pour les cinq.
+1. **Mouvements capturés** (dans les modèles) : debout, marche, course, recul, saut, accroupi, allongé, ramper. ACCAD, Ohio State University, Female1, CC BY 3.0, crédit obligatoire. Marche, course et recul sont propres à chacun depuis la version 1.6 ; le reste est commun aux cinq.
 2. **Calcul par-dessus** (`p.ameliore = false` le coupe, bouton « Voir le mouvement d'origine ») :
    - avance de chaque marche mesurée sur le modèle, cadence réglée sur la vitesse ;
    - pieds posés sur la pente, bassin qui descend, genoux qui plient ; allongé, le corps descend jusqu'au sol ;
@@ -105,3 +105,23 @@ Accord de KWélafé après la comparaison avec quatre personnages de référence
 - **Gramoun** : la manche s'arrêtait net et laissait voir le vide. Elle finit par un revers (`revers.py`, `revers.blend`, `ajouter-revers.cjs`).
 - Refaire : décoder les modèles, `plis.py <modèles> <travail> <nom> <haut|bas> <droit|plie>` pour chaque vêtement (2 à 10 minutes chacun), puis `plis_image.py` et `plis_blend.py`.
 - Limites : relief de l'image, pas du contour ; deux poses seulement, donc pas de pli propre au dos courbé ni au bras levé très haut ; souplesse de chaque étoffe réglée à l'œil ; ni les modèles légers ni les personnes tirées au hasard n'ont ces plis ; coût non mesuré sur appareil.
+
+## Version 1.6 : à chacun sa démarche (28 décembre 2026)
+Avant, les cinq jouaient la même capture ; chez quatre d'entre eux elle tournait même 1,25 fois trop lentement.
+
+| Personnage | Capture | Pas, dos |
+|---|---|---|
+| Héroïne | ACCAD Female1, inchangée | 1,05 m/s |
+| Porteur | ACCAD Male1 (40 %) et Male2 (60 %) ; course et recul : Male2 | long, coudes pliés |
+| Marchande | la capture commune, une marche neutre et un peu de « WiggleHips » dans les jambes (100STYLE) | posé, hanches |
+| Gramoun | 100STYLE « Neutral » (60 %) et « Old » (40 %) | petits pas, buste penché d'environ 13 degrés |
+| Jeune | la capture commune et 100STYLE « Elated » (60 % jambes, 30 % bras) | ressort, bras libres |
+
+- Outil : `outils/personnages/mouvements/` (`telecharger.py`, `bvh.py`, `adapter.py`, `fabriquer.py`). Résultat : `jeux/commun/mouvements/demarches.json` (118 Ko pour les quatre), chargé avec la peau (`mouvements` ou `peau` dans `installer`). `P.demarche` dit si elle est là, `?demarche=0` la coupe, « Voir le mouvement d'origine » montre l'ancienne.
+- Contrôle de l'outil : la marche de l'héroïne refaite depuis la capture brute retombe à 2 ou 3 degrés près sur les cuisses et les tibias, et à la même vitesse (1,05 contre 1,03 m/s).
+- Le gramoun se met à trotter dès 1,15 m/s (`trot`), les autres vers 1,9. Une main chargée s'écarte du corps plus lentement.
+- Au repos, chacun a ses gestes préférés (`gestes`), choisis par nous.
+- **Saut sur place refait** (signalé par KWélafé en vidéo) : le gramoun flottait 20 cm au-dessus du sol pendant toute l'action et tous finissaient par un pas en l'air. Les pieds restent plantés pendant l'élan, le corps suit une chute calculée (26 cm, 19 cm pour le gramoun, pieds pliés compris), et se reçoit au même endroit ; de la capture il reste le buste et les bras. S'accroupir et se relever, 18 cm trop haut chez le gramoun, sont recalés au chargement.
+- Refaire ces fichiers si un squelette change ou si un modèle est remplacé.
+
+Limites : dosages, choix des styles et inclinaison de la tête sont des repères, pas des habitants de l'île filmés ; les marches de 100STYLE sont jouées par un acteur. Accroupi, ramper et le haut du corps du saut restent communs. Les gens tirés au hasard gardent la capture commune. Papang n'est pas branché. Non testé sur iPhone ni iPad.
