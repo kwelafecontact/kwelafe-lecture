@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>KwFX Personnages : les gens des jeux</title>
-<meta name="claude:search" content="Labo 3D des personnages de La Réunion : porteur de Mafate, marchande, gramoun, héroïne, jeune d'aujourd'hui. Mouvements, gestes, réactions, caractère, squelette.">
+<meta name="claude:search" content="Labo 3D des personnages de La Réunion : porteur de Mafate, marchande, gramoun, héroïne, jeune d'aujourd'hui. Mouvements, gestes, réactions, caractère, squelette. Nouveau personnage au hasard, habillé péi : chemisette, jupe à volant, corsage, savates, chapeau de paille, bertel.">
 <style>
   :root { color-scheme: dark; --fond: #0c1512; --carte: #13211c; --trait: #2b4439; --texte: #f1f7f3; --doux: #adc4b8; --feu: #e2a33a; --braise: #ffd48a; }
   * { box-sizing: border-box; }
@@ -19,6 +19,12 @@
   #manche { position: absolute; left: 22px; bottom: 22px; width: 116px; height: 116px; border-radius: 50%; background: rgba(8, 18, 14, .42); border: 2px solid rgba(255, 255, 255, .35); z-index: 6; touch-action: none; }
   #manche i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255, 255, 255, .85); pointer-events: none; }
   #bCourir { position: absolute; right: 22px; bottom: 34px; width: 92px; height: 92px; min-height: 0; border-radius: 50%; z-index: 6; background: rgba(8, 18, 14, .55); border: 2px solid rgba(255, 255, 255, .35); font-weight: 700; touch-action: none; }
+  #bSauter { position: absolute; right: 126px; bottom: 22px; width: 78px; height: 78px; min-height: 0; border-radius: 50%; z-index: 6; background: rgba(8, 18, 14, .55); border: 2px solid rgba(255, 255, 255, .35); font-weight: 700; touch-action: none; }
+  #coupe { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .8); pointer-events: none; z-index: 3; } #coupe span { position: absolute; top: 62px; right: 10px; padding: 4px 12px; border-radius: 999px; background: rgba(8, 18, 14, .8); font-size: 13.5px; } #coupe span + span { right: auto; left: 10px; color: var(--braise); }
+  #bulles div { display: none; position: absolute; left: 0; top: 0; max-width: 210px; width: max-content; padding: 4px 11px; border-radius: 12px; background: rgba(255, 252, 244, .92); color: #1c2a24; font-size: 12.5px; line-height: 1.3; text-align: center; pointer-events: none; z-index: 4; }
+  #tete { margin: 0 0 12px; padding: 10px 12px; border-radius: 11px; background: #0b1612; border: 1px solid var(--trait); } #pense { margin: 0 0 8px; color: var(--braise); min-height: 21px; }
+  #besoins { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; color: var(--doux); } #besoins b { display: block; height: 6px; border-radius: 3px; background: #22362d; overflow: hidden; margin-top: 3px; } #besoins i { display: block; height: 100%; width: 0; background: var(--feu); }
+  #sait { margin: 9px 0 0; font-size: 13px; color: var(--doux); white-space: pre-line; }
   #bCourir[aria-pressed="true"] { background: #7a4f0f; }
   #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
   h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
@@ -28,6 +34,7 @@
   button.fort { font-weight: 700; min-height: 56px; border-width: 2px; }
   #qui { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; } #qui button { padding: 3px; min-height: 58px; } #qui i { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; background: url(../papang-aujourdhui/heroine/portraits.jpg) 0 0 / 500% 100%; }
   #nom { font-weight: 700; color: var(--braise); margin: 0 0 10px; }
+  #fiche { margin: -4px 0 10px; color: var(--doux); font-size: 14px; } #lNumero { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--doux); } #numero { width: 82px; min-height: 48px; font: inherit; font-size: 16px; color: var(--texte); background: #0b1612; border: 1px solid var(--trait); border-radius: 11px; padding: 6px 8px; } button:disabled { opacity: .5; }
   #onglets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 12px; } #onglets button { padding: 6px 2px; font-size: 14px; }
   .reg { display: grid; grid-template-columns: 128px minmax(0, 1fr) 58px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
   .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -40,31 +47,44 @@
   .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
   @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 56vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 3; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
   @media (max-width: 900px) and (orientation: landscape) { #app { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: none; height: 100%; } #scene { position: relative; } #dit { bottom: auto; top: 14px; max-width: calc(100% - 28px); } }
-  @media (max-width: 480px) { #manche { width: 96px; height: 96px; left: 14px; bottom: 14px; } #bCourir { width: 78px; height: 78px; right: 14px; bottom: 23px; } #dit { bottom: auto; top: 14px; max-width: calc(100% - 28px); } }
+  @media (max-width: 480px) { #manche { width: 96px; height: 96px; left: 14px; bottom: 14px; } #bCourir { width: 78px; height: 78px; right: 14px; bottom: 23px; } #bSauter { width: 66px; height: 66px; right: 102px; bottom: 14px; } #dit { bottom: auto; top: 14px; max-width: calc(100% - 28px); } }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="scene"><canvas id="c3"></canvas><div id="aide">Touche le personnage : il réagit. Glisse à côté pour tourner autour.</div><div id="dit" hidden></div>
-    <div id="manche" role="application" aria-label="Manche : glisse pour faire marcher le personnage"><i></i></div><button type="button" id="bCourir" aria-pressed="false">Courir</button></div>
+    <div id="manche" role="application" aria-label="Manche : glisse pour faire marcher le personnage"><i></i></div><button type="button" id="bCourir" aria-pressed="false">Courir</button><button type="button" id="bSauter">Sauter</button><div id="bulles" aria-hidden="true"></div><div id="coupe" hidden><span>Avant</span><span>Après</span></div></div>
   <div id="panneau">
     <h1>Les personnages péi</h1>
     <p class="intro">Choisis quelqu'un, fais-le vivre, puis règle son caractère.</p>
-    <div id="qui"></div><p id="nom"></p>
+    <div id="qui"></div><p id="nom"></p><p id="fiche" hidden></p>
+    <div class="grille" id="tirage"><button type="button" class="fort large" id="bNouveau">Nouveau personnage</button><button type="button" id="bTenue" disabled>Changer sa tenue</button><button type="button" id="bFoule" aria-pressed="false">Des gens au hasard</button><label id="lNumero">Son numéro<input type="number" id="numero" min="1" max="999999" inputmode="numeric" placeholder="42"></label><button type="button" id="bNumero">Retrouver</button></div>
+    <div class="grille"><button type="button" id="bMonde" aria-pressed="false">Beaucoup de monde</button><button type="button" id="bLeger" aria-pressed="false">Version légère</button></div>
+    <div id="tete"><p id="pense"></p><div id="besoins"></div><p id="sait"></p></div>
     <div class="grille"><button type="button" class="fort" id="bVivre" aria-pressed="false">Laisser vivre</button><button type="button" class="fort" id="bTous" aria-pressed="false">Tous ensemble</button><button type="button" class="large" id="bAvant" aria-pressed="false">Voir le mouvement d'origine</button></div>
     <div id="onglets" role="tablist"><button type="button" role="tab" data-onglet="bouger">Bouger</button><button type="button" role="tab" data-onglet="gestes">Gestes</button><button type="button" role="tab" data-onglet="reagir">Réagir</button><button type="button" role="tab" data-onglet="caractere">Caractère</button></div>
-    <section data-page="bouger"><div class="grille"><button type="button" data-essai="1.35">Marcher sur place</button><button type="button" data-essai="4.3">Courir sur place</button><button type="button" id="bSaut">Sauter</button><button type="button" id="bRecule" aria-pressed="false">Reculer</button><button type="button" data-posture="accroupi">S'accroupir</button><button type="button" data-posture="couche">S'allonger</button><button type="button" id="bPente">Monter la butte</button><button type="button" id="bStop">S'arrêter</button></div></section>
+    <section data-page="bouger"><div class="grille"><button type="button" data-essai="1.35">Marcher sur place</button><button type="button" data-essai="4.3">Courir sur place</button><button type="button" id="bSaut">Sauter</button><button type="button" id="bRecule" aria-pressed="false">Reculer</button><button type="button" data-posture="accroupi">S'accroupir</button><button type="button" data-posture="couche">S'allonger</button><button type="button" data-ordre="traverser marches">Monter les marches</button><button type="button" data-ordre="traverser tronc">Sauter le tronc</button><button type="button" data-ordre="asseoir banc-1">S'asseoir au banc</button><button type="button" data-ordre="voir kiosque">Aller au kiosque</button><button type="button" id="bPente">Monter la butte</button><button type="button" id="bStop">S'arrêter</button></div></section>
     <section data-page="gestes" hidden><div class="grille" id="gestes"></div></section>
     <section data-page="reagir" hidden><div class="grille" id="reactions"></div><h2>Le temps qu'il fait</h2><div class="grille" id="temps"></div></section>
     <section data-page="caractere" hidden><div id="reglages"></div><div class="grille"><button type="button" id="bOrigine">Revenir au départ</button><button type="button" id="bCopier">Copier pour un jeu</button></div></section>
+    <h2>Rendu plus vrai</h2>
+    <div class="reg"><label for="rVrai">Force</label><input type="range" id="rVrai" min="0" max="1" step="0.05" value="1"><output id="oVrai">100 %</output></div>
+    <div class="grille"><button type="button" class="large" id="bCompare" aria-pressed="false">Comparer avant et après</button></div>
     <h2>Regarder</h2>
     <div class="grille"><button type="button" data-vue="entier">En entier</button><button type="button" data-vue="visage">Le visage</button><button type="button" data-vue="mains">Le buste</button><button type="button" data-vue="pieds">Les pieds</button><button type="button" id="bOs" aria-pressed="false">Voir les os</button><button type="button" id="bLent" aria-pressed="false">Ralenti</button><button type="button" class="large" id="bCharge" aria-pressed="true">Porter le bertel et le panier</button></div>
     <div id="etat">Chargement…</div>
     <details><summary>Ce qui est vrai, ce qui est calculé</summary><ul>
       <li><b>Marcher, courir, sauter, s'accroupir, ramper</b> : mouvements capturés sur une vraie personne, les mêmes pour les cinq (ACCAD, Ohio State University, CC BY 3.0).</li>
       <li><b>Longueur du pas</b> : mesurée sur chaque modèle, pour que le pied ne glisse pas.</li>
+      <li><b>Leur tête</b> : ils voient devant eux, se souviennent, ont quatre envies et choisissent la plus forte. Ce sont des règles écrites, pas une intelligence qui comprend ce qu'on lui dit.</li>
+      <li><b>Les gens au hasard</b> : corps et visages mélangés par le calcul (données libres de MakeHuman). Leurs vêtements sont cousus dans Blender d'après des photos libres prises à La Réunion, regardées et jamais copiées. Le tirage est inventé : il ne décrit pas la population. Aucune personne réelle n'est représentée.</li>
+      <li><b>La peau</b> : textures libres de MakeHuman, faites d'après photos. Le teint de chacun est un choix.</li>
+      <li><b>Le rendu plus vrai</b> : l'idée du DLSS 5 (peau, cheveux, tissus, ombres de contact), refaite par KwFX avec des calculs. Ce n'est pas le DLSS de NVIDIA, qui demande une carte graphique RTX, et ce n'est pas une IA.</li>
+      <li><b>Le saut en courant</b> : calculé, avec une vraie chute.</li>
       <li><b>Gestes, réactions, regard, paupières</b> : calculés par KwFX. À comparer à de vraies vidéos.</li>
       <li><b>Taille et caractère de chacun</b> : supposés, à régler ici.</li>
+      <li><b>Version légère</b> : tirée du modèle détaillé, pour montrer beaucoup de monde. De tout près, elle a moins de détails et ne cligne pas des yeux.</li>
+      <li><b>Beaucoup de monde</b> : tailles et couleurs de vêtements changées par le calcul.</li>
       <li><b>Le jardin autour</b> : imaginé, avec des plantes de l'île.</li>
       <li><b>Pas encore là</b> : bouche et expressions du visage, robe et bretelles qui flottent.</li></ul></details>
     <details><summary>Le mettre dans un jeu</summary><pre id="code"></pre></details>
@@ -79,7 +99,10 @@
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script src="../commun/reserve/catalogue.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vivant.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-personnages.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-pnj.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-generateur.js"></script>
 <script type="module" src="labo.js"></script>
 </body>
 </html>
