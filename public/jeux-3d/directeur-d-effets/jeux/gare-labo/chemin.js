@@ -10,6 +10,8 @@ import { creerEquipage } from './equipage.js';
 import { creerVille, creerHorizon } from './voyage.js';
 import { creerMatieres } from './matieres-1882.js';
 import { creerMer } from './mer-1882.js';
+import { creerSonsTrain } from './sons-train.js';
+import { creerSonsSucre } from './sons-sucre.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), PAUSE = Q.get('pause') === '1', OR = 2.399963, S = window.KwSucre, KM = window.KwMarine, KC = window.KwChaloupes, MER = -8.6, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lisse = KM.lisse;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .3, 20000), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: PAUSE });
 document.body.prepend(R.domElement); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;
@@ -54,7 +56,7 @@ const surRoute = s => { const [x, y] = S.route.a(s), p = de('marine', x, y); p.y
 const F = V3(), CAP = V3();   /* la place du sac suivi et le sens de sa marche */
 let W1 = 0, W2 = 0, TR = null;   /* le wagon du sac : à la gare, à la marine */
 const FICHES = {
-  carte: { t: 'Le chemin du sucre, vers 1882', r: 'Relevé : la voie, longue de 965 m entre la gare et la marine, le relief et les toits de la ville, lus sur les données et une photo aérienne de l’IGN (1950). L’entrepôt vient de la fouille de 2019, la gare de bois et le port de photos d’Adrien Blondel.', s: 'Supposé : la ville de 1882 elle-même. Ses maisons sont posées là où la photo de 1950 les montre, avec des façades imaginées. La place exacte de la gare de bois n’est pas connue.' },
+  carte: { t: 'Le chemin du sucre, vers 1882', r: 'Relevé : la voie, longue de 965 m entre la gare et la marine, le relief et les toits de la ville, lus sur les données et une photo aérienne de l’IGN (1950). L’entrepôt vient de la fouille de 2019, la gare de bois et le port de photos d’Adrien Blondel.', s: 'Supposé : la ville de 1882 elle-même. Ses maisons sont posées là où la photo de 1950 les montre, avec des façades imaginées. La place exacte de la gare de bois n’est pas connue. Les bruits sont fabriqués, ils n’ont pas été enregistrés sur place.' },
   gare: { t: 'La gare : le sac monte dans le train', r: 'Relevé : le hangar de planches, le wagon couvert et la petite machine, mesurés sur une photo de Blondel, entre 1877 et 1886. Les sacs de vacoa pesaient 75 kg (Maillard, 1862).', s: 'Supposé : la place de la gare de bois au bord de la voie, les porteurs et le tas de sacs. La gare de pierre, bâtie en 1882, n’est pas montrée.' },
   train: { t: 'Le train longe la ville', r: 'Relevé : la courbe de la voie, sur une photo aérienne de 1950, à 1,4 m près de la rue de Nice d’aujourd’hui. En 1889, les trains de marchandises allaient à 25 km/h : c’est la vitesse montrée.', s: 'Supposé : trois wagons, les maisons le long de la voie et leurs couleurs.' },
   marine: { t: 'La marine : du wagon à l’entrepôt', r: 'Relevé : l’entrepôt, la rue pavée et le ballast de la voie, sur les plans de la fouille de 2019 (Inrap). La voie passait bien devant l’entrée.', s: 'Supposé : l’arrêt du train ici et le travail des porteurs. On ne sait pas si l’entrepôt gardait encore du sucre en 1882.' },
@@ -92,7 +94,7 @@ function pose() { if (vue === 'carte') return CARTE(); const p = SC[vue](t); if 
 function poser(p) { cam.position.copy(p.o); C.target.copy(p.c); cam.fov = p.fov; cam.updateProjectionMatrix(); }
 function fiche() { const f = FICHES[vue]; $('t').textContent = f.t; $('r').textContent = f.r; $('s').textContent = f.s; $('suivi').textContent = vue === 'carte' ? 'Suivre le sac' : pause ? 'Reprendre' : 'Pause'; document.querySelectorAll('#bas button').forEach(b => { const s = b.dataset.v === vue; b.setAttribute('aria-pressed', s); if (s) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }); }
 function heures() { tMar = vue === 'marine' ? S.T0M : 97; tPor = vue === 'quai' ? S.T0P : vue === 'chaloupe' ? S.merA(0) : vue === 'navire' ? S.TE : 1372; EQ.port.maj(tPor); }
-function voir(k, t0 = 0, net = PAUSE) { const f = () => { vue = k; t = t0; libre = pause = false; glisse = null; train.poser(k === 'gare' || k === 'carte' ? W1 : W2); char.s = k === 'quai' || k === 'chaloupe' || k === 'navire' ? S.route.lon : 3.4; heures(); fiche(); poser(pose()); C.update(); pF.copy(F); for (const e of LIEUX) e.e.hidden = k !== 'carte'; if (trace) trace.visible = k === 'carte'; }; if (net) { f(); return; } voile(f); }
+function voir(k, t0 = 0, net = PAUSE) { const f = () => { vue = k; t = t0; libre = pause = false; glisse = null; SS.oublier(); train.poser(k === 'gare' || k === 'carte' ? W1 : W2); char.s = k === 'quai' || k === 'chaloupe' || k === 'navire' ? S.route.lon : 3.4; heures(); fiche(); poser(pose()); C.update(); pF.copy(F); for (const e of LIEUX) e.e.hidden = k !== 'carte'; if (trace) trace.visible = k === 'carte'; }; if (net) { f(); return; } voile(f); }
 let vo = null; function voile(f) { if (vo) { clearTimeout(vo); } const e = $('voile'); e.style.transition = 'opacity .35s'; e.style.opacity = 1; vo = setTimeout(() => { vo = null; f(); e.style.opacity = 0; }, 370); }
 C.addEventListener('start', () => { libre = true; });
 function taille() { const w = innerWidth, h = innerHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); if (chaine && chaine.taille) chaine.taille(w, h); if (ville) { poser(pose()); C.update(); } }
@@ -139,7 +141,38 @@ function dessiner(dt = .016) {
   for (const f of FLOT) { const u = f.userData, k = u.gros ? .25 : 1; f.position.y = .035 * k * Math.sin(US.t.value * .9 + u.ph); f.rotation.x = .022 * k * Math.sin(US.t.value * .8 + u.ph * 1.3); f.rotation.z = .012 * k * Math.sin(US.t.value * .63 + u.ph); }
   FL.visible = vue !== 'carte'; { const k = Math.max(.6, cam.position.distanceTo(F) / 9); FL.scale.setScalar(k); FL.position.copy(F).add(V3(0, (.62 + .05 * Math.sin(US.t.value * 3)) * (.5 + .5 * k) + .1, 0)); FL.rotation.y = US.t.value * 1.4; }
   mer.U.uT.value = US.t.value % 3600; mer.oeil(cam.position); for (const m of Object.values(MA)) m.oeil(cam.position); for (const [o, m] of ROULE) { o.updateWorldMatrix(true, false); m.suivre(o.matrixWorld); m.oeil(cam.position); } fumee(bouge ? dt : 0); P.maj(bouge ? dt : 0, cam); ville.maj(dt, vue === 'carte' ? (W1 + W2) / 2 : W.proche(cam.position.x, cam.position.z).s, cam, S_); for (const f of FO) f.maj(dt, cam, { soleil: S_, vent: 2 }); if (vue === 'carte') { cam.updateMatrixWorld(); etiquettes(); }
-  const ray = vue === 'carte' ? 520 : vue === 'train' ? 60 : 32; if (chaine) { chaine.cadrer(C.target, ray); chaine.maj(dt); chaine.rendre(); } else { L_.d.position.copy(SOL_).add(C.target); L_.d.target.position.copy(C.target); R.render(scene, cam); }
+  entendre(dt); const ray = vue === 'carte' ? 520 : vue === 'train' ? 60 : 32; if (chaine) { chaine.cadrer(C.target, ray); chaine.maj(dt); chaine.rendre(); } else { L_.d.position.copy(SOL_).add(C.target); L_.d.target.position.copy(C.target); R.render(scene, cam); }
+}
+
+/* ---- les sons : chaque bruit part d'un vrai geste du calcul ---- */
+let muet = false; const actif = () => !muet && !document.hidden, ST = creerSonsTrain({ actif }), SS = creerSonsSucre({ actif }), ouvrir = () => { if (!muet) { ST.ouvrir(); SS.ouvrir(); } };
+const DR = V3(), q_ = V3(), croc0 = V3(), RL = .44, pseudo = { vf: 0, s: 0, tours: 0, sens: 1, commande: { gaz: 0 }, fiches: [{ D: 2 * RL, L: WA[0] - 2.86, nez: 0, E: 1.94 }, ...[1, 2, 3].map(() => ({ L: 5.72, nez: 2.86, E: 2.6 }))] };   /* la petite machine : roues de 88 cm */
+const ou = p => { q_.copy(p).sub(cam.position); const d = q_.length(); return { d, cote: DR.dot(q_) / Math.max(1, d) }; }, fort = (d, r = 4) => r / Math.max(r, d);
+function pas(id, p, m, sol) { if (p.v > .15 && SS.compte('pas' + id, Math.floor(p.s / .45))) { const o = ou(m); SS.coup('pas', .62 * fort(o.d, 3.2) * (sol || 1), { cote: o.cote }); } }
+function entendre(dt) {
+  if (!SS.pret || pause || dt <= 0) return; DR.set(1, 0, 0).applyQuaternion(cam.quaternion); const N = { mer: { carte: .34, gare: .10, train: .16, marine: .05, charrette: .08 + .10 * lisse(S.D1 - .5, S.D1 + 1, t), quai: .13, chaloupe: .17, navire: .20 }[vue] };
+  if (vue === 'gare' || vue === 'train' || vue === 'marine') {   /* le train */
+    const a = ou(train.g[0].position), b = Math.min(...train.g.slice(1).map(g => g.position.distanceTo(cam.position))), dv = train.v - pseudo.vf; if (vue === 'train') { if (t < 1 && SS.compte('sifflet', t >= .2 ? 1 : 0)) ST.coup('sifflet-court', .34); if (SS.compte('freins', dv < 0 && train.v < 2.3 ? 1 : 0)) ST.coup('freins2', .26); pseudo.commande.gaz = dv > 1e-4 ? .8 : dv < -1e-4 ? 0 : .3; }
+    pseudo.vf = vue === 'train' ? train.v : 0; pseudo.s = train.s; pseudo.tours = train.s / RL; ST.maj(dt, { tn: pseudo, dist: vue === 'train' ? a.d : a.d * 2.2, voiture: b, cote: a.cote });
+  } else { ST.silence(); pseudo.vf = 0; }
+  if (vue === 'gare') { const p = S.porteurGare(t), m = de('gare', p.x, p.y); pas('g', p, m); if (SS.compte('g+', t >= .8 ? 1 : 0)) SS.coup('tresse', .95, ou(m)); if (SS.compte('g-', p.ph === 'donne' && p.w > 2.2 ? 1 : 0)) { SS.coup('sac', .9, ou(m)); SS.coup('planche', .45, ou(m)); } }
+  if (vue === 'marine' || vue === 'charrette') {   /* les porteurs de la marine */
+    for (let j = 0; j < KM.C.porteurs; j++) { const p = KM.porteur(j, tMar); pas('m' + j, p, de('marine', p.x, p.y), vue === 'charrette' ? .2 : j === S.JM ? .8 : .28); if (SS.compte('m+' + j, p.ph === 'prend' && p.w > .8 ? 1 : 0)) { const o = ou(de('marine', p.x, p.y, .6)); SS.coup('tresse', .8 * fort(o.d), o); } }
+    if (SS.compte('m-', Math.floor((tMar - 2.7) / KM.C.pas))) { const L = KM.PLACES[Math.max(0, Math.min(KM.PLACES.length - 1, KM.ranges(tMar) - 1))], o = ou(de('marine', L[0], L[1], L[2])); SS.coup('sac', 1.25 * fort(o.d, 5), { ...o, grave: o.d > 9 ? 1800 : 0 }); }
+  }
+  if (vue === 'charrette') {   /* deux bœufs, quatre sabots chacun ; un grincement par tour de roue */
+    const o = ou(V3(char.v.x, char.v.y + .6, char.v.z)), v = Math.min(1, (char.v.v || 0) / S.VC), f = fort(o.d, 7); N.roues = [.50 * v * f, .92 + .08 * v]; if (v) for (let r = 0; r < 2; r++) if (SS.compte('b' + r, Math.floor((char.s / 1.1752 + r * .382) * 4))) SS.coup('sabot', .42 * f, o);
+    if (SS.compte('es', Math.floor(char.s / 4.4 + .35))) SS.coup('essieu', .36 * f, o); if (SS.compte('bef', t > .7 && t < S.D1 ? 1 : 0)) SS.coup('bef', .75, o); pas('c', { s: char.s, v: char.v.v || 0 }, V3(char.v.x, char.v.y, char.v.z), .7);
+  }
+  if (AU_PORT.includes(vue)) {
+    const E = EQ.port.etat; let pres = 99;
+    if (vue === 'quai') for (let j = 0; j < KC.C.porteurs; j++) { const p = KC.porteur(j, tPor), m = de('port', p.x, p.y, 1.1); pas('q' + j, p, m, j === S.JP ? 1 : .6); if (SS.compte('q+' + j, p.ph === 'prend' && p.w > .8 ? 1 : 0)) { const o = ou(m); SS.coup('tresse', .5 * fort(o.d, 8), o); } }
+    E.bateaux.forEach((e, k) => { const o = ou(de('port', e.x, e.y, .3)); pres = Math.min(pres, o.d); if (e.ph === 'quai' && SS.compte('s' + k, e.sacs)) { SS.coup(e.sacs < 9 ? 'planche' : 'sac', 1.0 * fort(o.d, 10), o); if (e.sacs >= 9) SS.coup('planche', .35 * fort(o.d, 10), o); }
+      if (e.rame > .1) { const c = e.coup + .04, f = e.rame * fort(o.d, 9); if (SS.compte('r' + k, Math.floor(c))) { SS.coup('rame', 1.15 * f, o); SS.coup('rame', .5 * f, { ...o, dans: .05, vit: .92 }); SS.coup('tolet', .32 * f, o); } if (SS.compte('t' + k, Math.floor(c - .46))) SS.coup('tolet', .15 * f, { ...o, vit: 1.1 }); } });
+    N.clapot = (vue === 'quai' ? .30 : .24) * fort(pres, 8);
+    const g = ou(de('port', 27, 568, 2)); N.coque = .55 * fort(g.d, 16); if (E.croc) { const vc = E.croc.distanceTo(croc0) / dt; N.poulie = vc < 9 ? .62 * Math.min(1, vc / .8) * fort(g.d, 16) : 0; croc0.copy(E.croc); const w = KC.elingue(E.bateaux.find(e => e.ph === 'navire').w).t; if (SS.compte('e+', w < 2.6 ? 0 : 1 + Math.floor((w - 2.6) / 1.15 > 4 ? 4 : (w - 2.6) / 1.15))) SS.coup('tresse', .34 * fort(g.d, 16), g); if (SS.compte('e-', w > 19.6 ? 1 : 0)) { SS.coup('planche', .75 * fort(g.d, 16), g); SS.coup('sac', .5 * fort(g.d, 16), { ...g, dans: .06 }); } }
+  }
+  SS.nappes(N);
 }
 
 /* ---- le montage ---- */
@@ -172,7 +205,8 @@ Promise.all([...['gare1882', 'loco1882', 'marine', 'barachois', 'rade', 'equipag
   { const h = new THREE.Group(); await creerHorizon({ THREE, scene: h, US }).catch(e => console.warn('relief', e)); const m = h.children.filter(o => o.geometry.type !== 'CircleGeometry'); scene.add(...m); }
   await arbres().catch(e => console.warn('arbres', e)); tracer(); voir(FICHES[Q.get('scene')] ? Q.get('scene') : 'carte', +Q.get('t') || 0, true); taille(); fiche();
   document.querySelectorAll('#bas button').forEach(b => b.onclick = () => voir(b.dataset.v)); $('suivi').onclick = () => { if (vue === 'carte') { voir('gare'); return; } pause = !pause; if (!pause) libre = false; fiche(); }; $('plus').onclick = () => { const o = $('d').hidden; $('d').hidden = !o; $('plus').setAttribute('aria-expanded', o); $('plus').textContent = o ? 'Fermer' : 'Relevé ou supposé ?'; }; $('att').hidden = true;
-  window.KwChemin = { voir, dessiner, cam, C, scene, chaine, R, G, F, train, char, ville, hSol, de, EQ, W, DUREE, get vue() { return vue; }, get t() { return t; }, get W1() { return W1; }, get W2() { return W2; }, pret: true }; if (PAUSE) { dessiner(0); return; } let t0 = performance.now(); R.setAnimationLoop(q => { const d = Math.min(.1, (q - t0) / 1000); t0 = q; dessiner(d); });
+  document.querySelectorAll('button').forEach(b => b.addEventListener('click', ouvrir)); $('son').onclick = () => { muet = !muet; $('son').textContent = muet ? 'Son : non' : 'Son : oui'; $('son').setAttribute('aria-pressed', !muet); ouvrir(); };
+  window.KwChemin = { voir, ST, SS, entendre, dessiner, cam, C, scene, chaine, R, G, F, train, char, ville, hSol, de, EQ, W, DUREE, get vue() { return vue; }, get t() { return t; }, get W1() { return W1; }, get W2() { return W2; }, pret: true }; if (PAUSE) { dessiner(0); return; } let t0 = performance.now(); R.setAnimationLoop(q => { const d = Math.min(.1, (q - t0) / 1000); t0 = q; dessiner(d); });
 }).catch(e => { $('att').textContent = 'Le chargement a échoué : ' + (e.message || e); console.error(e); });
 /* ---- les arbres du port : ceux de la butte et du quai, comme dans le labo du Barachois ---- */
 async function arbres() {

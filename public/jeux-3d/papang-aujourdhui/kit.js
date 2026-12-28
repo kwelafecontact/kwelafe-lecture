@@ -73,12 +73,12 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
     const y=1/1000;for(let i=1;i<P.length;i+=3)P[i]*=y;for(const p of pieces)p[2]*=y;
     return{P:new Float32Array(P),C:new Float32Array(C),N:new Float32Array(N),pieces}}
   let CAPM=0,murs=null,cx=1e9,cz=1e9,actif=false;const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),S=new T.Vector3(),V=new T.Vector3();
-  function voir(x,z,alt){
+  function voir(x,z,alt,budget=0){
     if(alt>.09){if(actif){actif=false;uK.value.z=0;for(const p of Object.values(PIECES))for(const q of p.parts)q.im.visible=false;if(murs)murs.visible=false}return}
     if(actif&&Math.hypot(x-cx,z-cz)<.012)return;
     const L=[];for(let a=Math.floor((x-RAYON-.04)/CASE);a<=Math.floor((x+RAYON+.04)/CASE);a++)for(let g=Math.floor((z-RAYON-.04)/CASE);g<=Math.floor((z+RAYON+.04)/CASE);g++)for(const e of GR.get(a*4096+g)||[]){if(e.b.absent)continue;const d=Math.hypot(e.x-x,e.z-z)-e.r;if(d<RAYON+.012)L.push([d,e])}
     L.sort((p,q)=>p[0]-q[0]);// quelques millisecondes de fabrication par image ; tant qu'il en manque, on garde ce qui est déjà affiché (plus d'à-coups)
-    const t0=performance.now();for(const[,e]of L)if(!e.v){if(performance.now()-t0>5){cx=1e9;return}e.v=batir(e)}const manque=false;
+    const t0=performance.now();for(const[,e]of L)if(!e.v){if(budget&&performance.now()-t0>budget){cx=1e9;return}e.v=batir(e)}const manque=false;if(budget&&performance.now()-t0>1){cx=1e9;return} // les murs neufs se posent à l'image suivante : fabriquer et poser le même tour coûtait 9 ms
     let n=0;for(const[,e]of L)if(e.v)n+=e.v.P.length;
     // un seul tampon gardé d'un pas à l'autre : refaire 8 Mo de murs tous les 12 m réveillait le ramasse-miettes (jusqu'à 165 ms d'image figée)
     if(n>CAPM||!murs){CAPM=Math.max(3,Math.ceil(n*1.4/3)*3);if(murs){sc.remove(murs);murs.geometry.dispose()}const G=new T.BufferGeometry();for(const[nom,]of[['position'],['normal'],['color']])G.setAttribute(nom,new T.BufferAttribute(new Float32Array(CAPM),3).setUsage(T.DynamicDrawUsage));
