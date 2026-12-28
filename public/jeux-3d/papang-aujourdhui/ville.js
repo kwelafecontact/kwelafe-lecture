@@ -1,6 +1,8 @@
 // Saint-Denis d'aujourd'hui, bâtie sur les données ouvertes de l'IGN (BD TOPO, LiDAR HD, BD ORTHO, Licence Ouverte Etalab 2.0).
 // 1 unité = 1 km, comme l'île du labo. Tout se construit par dalles de 809 m autour du joueur.
 import{cases,colonnes,surfaceProfil}from'./cases.js';
+import{defiltrer}from'./lib/defiltrer.js';
+import {reduire} from './memoire.js';
 import * as T from 'three';
 import{tout,copie,sphere,grand}from'./tranches.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -124,7 +126,8 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
   const tx=(u,ok)=>{const t=DECODE&&u.includes('/sol/')?bitmap(u,ok):charge.load(u,ok);t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false;return t};
   // ---------- sol : photo aérienne posée sur le relief fin
   progres(.42,'Photo de la ville');
-  const ensemble=await new Promise(r=>{const t=charge.load(base+'ensemble.webp',()=>r(t));t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false});
+  const ensemble=await new Promise(r=>{const t=charge.load(base+'ensemble.webp',()=>r(t));t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false});const carteIm=ensemble.image; // lue par la petite carte
+  if(petit||tablette)await reduire(ensemble,.5);
   const bru=(()=>{const n=256,d=new Uint8Array(n*n*4),oct=g=>{const q=Float32Array.from({length:g*g},Math.random);return(x,y)=>{const a=x/n*g,b=y/n*g,i=a|0,j=b|0,u=a-i,v=b-j,s=t=>t*t*(3-2*t),U=s(u),V=s(v),p=(k,l)=>q[(l%g)*g+k%g];return(p(i,j)*(1-U)+p(i+1,j)*U)*(1-V)+(p(i,j+1)*(1-U)+p(i+1,j+1)*U)*V}},o=[8,16,32,64,128].map(oct);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4,a=o.map(f=>f(x,y));d[k]=clamp(((a[1]*.3+a[2]*.3+a[3]*.25+a[4]*.15)-.5)*2.1+.5,0,1)*255;d[k+1]=clamp(((a[0]*.5+a[1]*.3+a[2]*.2)-.5)*2+.5,0,1)*255;d[k+2]=clamp((a[3]*.4+a[4]*.6-.5)*1.9+.5,0,1)*255;d[k+3]=255}const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
   // sols péi (labo « Voirie péi », KwFX Sols) : près de l'œil, le grain de neuf sols photographiés (CC0) remplace celui de la photo aérienne ;
   // la nature du sol est devinée d'après la couleur de la photo (niveau C). ?sols=0 rend l'ancien sol.
@@ -169,7 +172,8 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
     for(let b=0;b<W;b++)for(let a=0;a<W;a++)o(b*W+a,a,b);
     let k=W*W;for(let a=0;a<W;a++)o(k++,a,0,1);for(let a=0;a<W;a++)o(k++,a,n,1);for(let a=0;a<W;a++)o(k++,0,a,1);for(let a=0;a<W;a++)o(k++,n,a,1);
     if(!IDX[pas]){const I=[];for(let b=0;b<n;b++)for(let a=0;a<n;a++){const p=b*W+a;I.push(p,p+W,p+1,p+W,p+W+1,p+1)}const s=W*W;for(let a=0;a<n;a++){I.push(a,a+1,s+a,s+a,a+1,s+a+1);const f=n*W+a,F=s+W+a;I.push(f,F,f+1,F,F+1,f+1);const g=a*W,G=s+2*W+a;I.push(g,G,g+W,G,G+1,g+W);const h=a*W+n,H=s+3*W+a;I.push(h,h+W,H,H,h+W,H+1)}IDX[pas]=new T.BufferAttribute(new Uint32Array(I),1)}
-    const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(Q,3));G.setAttribute('aA',new T.BufferAttribute(A,1));G.setAttribute('uv',new T.BufferAttribute(UV,2));G.setIndex(IDX[pas]);
+    const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(Q,3));G.setAttribute('aA',new T.BufferAttribute(A,1));G.setAttribute('uv',new T.BufferAttribute(UV,2));IDX[pas].garde=true;G.setIndex(IDX[pas]); // une seule liste pour toutes les dalles : elle repart sur la carte graphique quand on en jette une
+
     G.boundingSphere=new T.Sphere(new T.Vector3(LX/2,(ymin+ymax)/2,LZ/2),Math.hypot(LX/2,LZ/2,(ymax-ymin)/2+.02));return G}
   // ---------- façades
   const mBat=air(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'bat',{tete:'attribute vec2 aF;attribute vec4 aB;attribute vec4 aT;varying vec2 vF;flat varying vec4 vB;flat varying vec4 vT;\n',corps:'vF=aF*.01;vB=aB;vT=aT;'},{
@@ -729,8 +733,8 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
   progres(.68,'Monuments');
   const VXF=window.KwFX_VITRAUX&&new URLSearchParams(location.search).get('vitraux')!=='0'?window.KwFX_VITRAUX:null; // vitres et vitraux des monuments (KwFX Vitraux, 26 déc. 2026)
   const MB=await paquet(base+'modeles.png'),MT=4+MB.getUint32(0,true),MD=JSON.parse(new TextDecoder().decode(new Uint8Array(MB.buffer,MB.byteOffset+4,MT-4))),gl=new GLTFLoader(),MOD={};
-  for(const n in MD){const u=new Uint8Array(MB.buffer,MB.byteOffset+MT+MD[n][0],MD[n][1]).slice(),g=await gl.parseAsync(u.buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.clone();if(!q.index){const m=q.attributes.position.count,ix=new Uint32Array(m);for(let i=0;i<m;i++)ix[i]=i;q.setIndex(new T.BufferAttribute(ix,1))} // sommets partagés : bien moins de mémoire
-    q.applyMatrix4(o.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));const fin=n.startsWith('rue-')||n.startsWith('chapelle-')?({EN:0,NE:1,PL:1,VT:5,ME:4,BO:1,TO:2,PI:3,FE:4,VE:5,SO:3})[o.material.name.slice(0,2)]:null;if(fin!==null)q.setAttribute('kwFin',new T.BufferAttribute(new Float32Array(m).fill(fin),1));if(VXF)VXF.marquer(q,fin===5?{name:'VIT',color:c}:o.material,{id:n.replace(/-loin$/,'')},T.BufferAttribute);A.push(q)});MOD[n]=mergeGeometries(A);MOD[n].scale(.001,.001,.001);
+  for(const n in MD){const u=new Uint8Array(MB.buffer,MB.byteOffset+MT+MD[n][0],MD[n][1]).slice(),g=await gl.parseAsync(defiltrer(u).buffer,'');const A=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.clone();if(!q.index){const m=q.attributes.position.count,ix=new Uint32Array(m);for(let i=0;i<m;i++)ix[i]=i;q.setIndex(new T.BufferAttribute(ix,1))} // sommets partagés : bien moins de mémoire
+    q.applyMatrix4(o.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);const c=o.material.color,m=q.attributes.position.count,k=new Float32Array(m*3);for(let i=0;i<m;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));const fin=n.startsWith('rue-')||n.startsWith('chapelle-')?({EN:0,NE:1,PL:1,VT:5,ME:4,BO:1,TO:2,PI:3,FE:4,VE:5,SO:3})[o.material.name.slice(0,2)]:null;if(fin!==null)q.setAttribute('kwFin',new T.BufferAttribute(new Float32Array(m).fill(fin),1));if(VXF)VXF.marquer(q,fin===5?{name:'VIT',color:c}:o.material,{id:n.replace(/-loin$/,'')},T.BufferAttribute);A.push(q)});MOD[n]=mergeGeometries(A);A.length=0; /* les fonctions ci-dessous gardaient toutes les pièces d'origine en mémoire */ MOD[n].scale(.001,.001,.001);
     if(!n.startsWith('boisvilliers')){const G=MOD[n];G.computeBoundingBox();G.computeBoundingSphere();if(!/[?&](marches=0|formes=1)/.test(location.search))for(const a of[...Object.values(G.attributes),G.index])a.onUpload(function(){this.array=null})}} // une fois sur la carte graphique, la copie en mémoire ne sert plus (gardée pour le relevé des marches, ?marches=0)
   
   // l'eau des fontaines et des bassins des monuments (25 déc. 2026) : la couleur peinte dans Blender (bleu-vert, à plat) devient une eau qui bouge et renvoie le ciel
@@ -908,7 +912,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   // dessine dans un seul point de l'écran : tout part à la carte graphique avec les vrais shaders, sans en compiler d'autres pour une image à part
   function coin(ren,f){ren.setScissorTest(true);ren.setScissor(0,0,1,1);try{f()}finally{ren.setScissorTest(false)}}
   return{envoyer,passerelle:(x,z,y)=>OUV?OUV.solPasserelle(x,z,y):0,ouvrages:OUV,trottoir:TRO?TRO.haut:null,preparer,prechauffer,interne:{TRO,TROM,mesurer:a=>{MES=a},KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,RH,solNu,solDecor:sol,cache,toitVu,RACC,PLAT,PROF,MARQ,bordsRue,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG,ARB},eau:EAU,V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||!(gare&&gare.efface(x,z))&&(FAC.bute(x,z)||SIG.bute(x,z)||!!ARB&&ARB.bute(x,z)||BO.bute(x,z))||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z)||!!gare&&gare.bute(x,z),monument:n=>{const i=MONU.findIndex(m=>m.n===n);return i<0?null:MONUM[i]},maison:BV,interieur:BVI,rue,dalles,rafraichir,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
-    FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
+    FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,carteIm,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1,
     eclairer(ren,dir,couleur,nu){if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     soir(v){U.uSoir.value=v},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.42;mTe.opacity=Math.min(1,n*1.6);mHa.opacity=Math.min(.9,n*1.1)},

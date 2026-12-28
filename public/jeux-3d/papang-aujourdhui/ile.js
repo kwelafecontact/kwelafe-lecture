@@ -10,11 +10,13 @@ const hw=ih.l,hh=ih.h,px=ih.p;const HM=new Float32Array(hw*hh);
 for(let i=0;i<hw*hh;i++){HM[i]=((px[i*4]*256+px[i*4+1])/65535*3471-400)}
 function hAt(u,v){const x=Math.min(hw-1.001,Math.max(0,u*hw-.5)),y=Math.min(hh-1.001,Math.max(0,v*hh-.5));const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0;const a=HM[y0*hw+x0],b=HM[y0*hw+x0+1],c=HM[(y0+1)*hw+x0],d=HM[(y0+1)*hw+x0+1];return Math.max(0,(a*(1-fx)+b*fx)*(1-fy)+(c*(1-fx)+d*fx)*fy)}
 const KM=M.mpp/1000,WK=M.W*KM,HK=M.H*KM;const EX=1.0;let updateRoads=()=>{};
-const NX=768,NY=724;const geo=new T.PlaneGeometry(WK,HK,NX-1,NY-1);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position,uvA=geo.attributes.uv;
+const NX=768,NY=724;const geo=new T.PlaneGeometry(WK,HK,NX-1,NY-1);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position,uvA=geo.attributes.uv;pos.garde=true;geo.setIndex(null);geo.deleteAttribute('normal'); // les pavés ont leurs propres listes ; le relief est relu et retouché
+
 function tex(i){const t=new T.Texture(i);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(16,ren.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t}
 const PAYS=window.KwFX_PAYSAGES;const uvDe=(la,lo)=>[((lo+180)/360*8192-5351)/17,((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*8192-4580)/16]; // carte Web Mercator, zoom 13, 17 x 16 tuiles
 const cf=document.createElement('canvas');cf.width=hw;cf.height=hh;cf.getContext('2d').drawImage(ib,0,0,hw,hh);ib.src='';
-const K=PAYS.carte(T,{relief:{H:HM,l:hw,h:hh,m:WK*1000/hw},km:[WK,HK],fond:tex(cf),rivieres:RIVERS,rues:[...ROADS[5],...ROADS[6]],uv:uvDe,petit,anisotropie:Math.min(8,ren.capabilities.getMaxAnisotropy())});sc.add(K.large,K.ciel);
+const K=PAYS.carte(T,{relief:{H:HM,l:hw,h:hh,m:WK*1000/hw},km:[WK,HK],fond:tex(cf),rivieres:RIVERS,rues:[...ROADS[5],...ROADS[6]],uv:uvDe,petit,anisotropie:Math.min(8,ren.capabilities.getMaxAnisotropy())});sc.add(K.large,K.ciel);K.uniforms.kOmbre.value.source.garde=true; // refaite à chaque changement d'heure
+
 const PAVE_ERR=new URLSearchParams(location.search).get('relief')!=='plein',PAVE_PX=1; // ?relief=plein : l'ancienne règle (plein détail à moins de 13 km)
 const terre=new T.Group(),BL=[];sc.add(terre); // relief en pavés : on ne dessine que ceux que la caméra voit, plus grossiers au loin
 function roadTex(kind){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');
