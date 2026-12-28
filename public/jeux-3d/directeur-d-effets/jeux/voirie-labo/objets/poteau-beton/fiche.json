@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "poteau-beton",
+ "nom": "Poteau électrique en béton",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "béton, acier, câble",
+ "description": "Pans creux, colliers et gaine lus sur les photos.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b1c858f1-b0d8-47e9-a1e8-d424a85dc324",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b1c858f1-b0d8-47e9-a1e8-d424a85dc324, cinor sig, 16 avril 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=05d8d417-c99e-4998-bf0e-f13b60460a01",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 05d8d417-c99e-4998-bf0e-f13b60460a01, cinor sig, 16 avril 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Pans creux, colliers et gaine lus sur les photos. Hauteur de 10,20 m prise dans les tailles courantes (9 à 14 m).",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 156.8,
+  "hauteur": 1045.0,
+  "profondeur": 30.8
+ }
+}

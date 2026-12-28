@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "corbeille",
+ "nom": "Corbeille de rue",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "plastique, acier",
+ "description": "Forme ronde à chapeau lue sur la photo.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=3cdd3d78-10d2-4aa4-94f9-016e27f575cc",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 3cdd3d78-10d2-4aa4-94f9-016e27f575cc, gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme ronde à chapeau lue sur la photo. Tailles et colliers : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 47.6,
+  "hauteur": 98.3,
+  "profondeur": 58.0
+ }
+}

@@ -1903,6 +1903,7 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   <h2>L’aéroport Roland-Garros</h2>
   <p class="sous">L’aéroport de La Réunion d’après le plan officiel de l’aviation civile et le laser de l’IGN : pistes de 3 200 m et 2 670 m, aérogare, aérogare des arrivées, tour, passerelles. Cinq avions et vingt engins faits dans Blender : ils se posent, roulent, on s’occupe d’eux au poste, puis ils décollent.</p>
   <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-ae="cabine">À bord, côté hublot</button>
     <button class="b" type="button" data-ae="parking">Le parking</button>
     <button class="b" type="button" data-ae="pied">Au pied de l’avion</button>
     <button class="b" type="button" data-ae="piste">Au bord de la piste</button>
@@ -1916,7 +1917,7 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   (function () {
     var fr = document.getElementById('aeroportCadre');
     document.querySelectorAll('#aeroport [data-ae]').forEach(function (b) {
-      b.addEventListener('click', function () { var k = b.getAttribute('data-ae'); try { var w = fr.contentWindow, L = w && w.KwAeroportLabo; if (!L) return; if (k === 'atterrir') w.document.getElementById('bAtt').click(); else if (k === 'decoller') w.document.getElementById('bDec').click(); else L.vue({ mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
+      b.addEventListener('click', function () { var k = b.getAttribute('data-ae'); try { var w = fr.contentWindow, L = w && w.KwAeroportLabo; if (!L) return; if (k === 'atterrir') w.document.getElementById('bAtt').click(); else if (k === 'cabine') L.monter(); else if (k === 'decoller') w.document.getElementById('bDec').click(); else L.vue({ mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>

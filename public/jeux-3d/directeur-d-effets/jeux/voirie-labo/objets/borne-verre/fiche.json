@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "borne-verre",
+ "nom": "Borne à verre",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "tôle, caoutchouc",
+ "description": "Deux modules, montant vert et trous ronds lus sur la photo.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=a56b9007-c578-4e6c-b5c9-f85b770541fd",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax a56b9007-c578-4e6c-b5c9-f85b770541fd, gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Deux modules, montant vert et trous ronds lus sur la photo. Volume extérieur d'environ 3 m³. Décor refait par nous.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 185.0,
+  "hauteur": 202.9,
+  "profondeur": 97.8
+ }
+}

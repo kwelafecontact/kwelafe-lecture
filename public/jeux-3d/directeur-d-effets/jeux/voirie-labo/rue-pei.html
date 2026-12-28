@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rue péi, les objets en haute qualité</title>
+<meta name="claude:search" content="Objets 3D d'une rue de La Réunion d'aujourd'hui : camion-bar avec sa vitrine de samoussas, table de dominos, chaise en plastique, bacs de tri à couvercle jaune, borne à verre, boîtes aux lettres sur un mur de basalte, banc, corbeille, poteaux électriques, boules de pétanque. On tourne autour, on s'approche et on compare avec la version précédente. Atelier, pas un jeu. Autres noms : mobilier urbain, Saint-Denis, food truck.">
+<style>
+:root{--nuit:#14323a;--letchi:#b3202a;--sable:#f3ead9;--encre:#1c2426}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;background:#bfd3d8;color:var(--encre);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",sans-serif;overflow:hidden}
+main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#zone{position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1{position:absolute;left:18px;top:14px;right:18px;margin:0;font-size:clamp(22px,4.4vw,34px);line-height:1.08;color:var(--nuit);pointer-events:none}
+#etat{position:absolute;left:18px;bottom:12px;right:18px;margin:0;font-size:15px;color:var(--nuit);pointer-events:none}
+#bas{background:var(--nuit);color:var(--sable);padding:12px 18px 16px;display:grid;gap:10px}
+.choix{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#6d959c transparent}.choix button{flex:none}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #6d959c;background:transparent;color:var(--sable);cursor:pointer}
+button[aria-pressed=true]{background:var(--sable);color:var(--nuit);border-color:var(--sable);font-weight:600}button:focus-visible{outline:3px solid #f2b01e;outline-offset:2px}
+.rang{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#note{margin:0;font-size:15px;max-width:75ch}#avant[aria-pressed=true]{background:var(--letchi);border-color:var(--letchi);color:#fff}
+@media(max-height:480px){#note{display:none}h1{font-size:20px}}
+</style>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+</head><body><main>
+<div id="zone"><canvas id="c"></canvas><h1>Rue péi</h1><p id="etat" role="status">Chargement du coin de rue…</p></div>
+<div id="bas"><div class="choix" id="choix"></div><div class="rang"><button id="avant" aria-pressed="false">Voir l'ancienne version</button><button id="tourner" aria-pressed="true">Tourner tout seul</button></div><p id="note"></p></div>
+</main>
+<script type="module">
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+/* Atelier, pas un jeu. Objets : outils/rue-blender/rue.py ; ancienne version : jeux/monuments-labo/modeles/rues/objets.glb ; parasol : jeux/marche-labo/. L'ordre des objets dans le coin de rue est imaginé. */
+const $ = id => document.getElementById(id), ANCIEN = '../monuments-labo/modeles/rues/objets.glb', PARASOL = '../marche-labo/objets/parasol-forain/detail.glb', Q = new URLSearchParams(location.search);
+const L = [['coin', 'Coin de rue', null, 'Tous les objets réunis. Leur place est imaginée : ce n\'est pas une vraie rue.'],
+ ['camion-bar', 'Camion-bar', null, 'D\'après deux photos d\'un camion-bar de l\'île. Le véhicule est dessiné par nous, sans aucune marque. Dans la vitrine : samoussas, bouchons, bonbons piment et pains.'],
+ ['table-dominos', 'Table de dominos', null, 'Une vraie partie : les nombres se suivent et les 28 dominos y sont, posés ou en main.'],
+ ['chaise-plastique', 'Chaise', null, 'La chaise blanche à barreaux qu\'on voit devant les camions-bars.'],
+ ['bac-tri', 'Bac de tri', 'objet-poubelles', 'Le bac de 240 litres à couvercle jaune, aux tailles du fabricant : 58 cm sur 73, et 1,06 m de haut.'],
+ ['grand-bac', 'Grand bac', 'objet-poubelles', 'Le bac de 660 litres à quatre roues, avec ses freins et son peigne.'],
+ ['borne-verre', 'Borne à verre', null, 'Environ 3 m³, la taille demandée par la CINOR. Le décor est à nous : des collines qui descendent vers la mer.'],
+ ['boites-lettres', 'Boîtes aux lettres', null, 'Vingt-sept boîtes sous un auvent de tôle, sur un muret de basalte, comme dans une résidence de Saint-Denis.'],
+ ['banc-public', 'Banc', 'objet-banc', 'Sept lames de bois usé sur des pieds de fonte reliés par un arc.'],
+ ['corbeille', 'Corbeille', null, 'Corbeille verte à chapeau, tenue à son poteau par deux colliers.'],
+ ['poteau-beton', 'Poteau en béton', null, 'Creusé d\'une gorge, avec sa gaine blanche, ses colliers et le câble torsadé en haut.'],
+ ['poteau-bois', 'Poteau en bois', 'objet-poteau', 'Un peu penché, avec son boîtier et ses fils de téléphone roulés.'],
+ ['boules-petanque', 'Pétanque', null, 'Six boules de 74 mm, le but de 30 mm et le cercle de 50 cm : les tailles du règlement.']];
+/* id, x, z, tour (degrés) : le coin de rue, en mètres */
+const COIN = [['camion-bar', 0, -1.2, 0], ['table-dominos', -3.3, 2.4, 4], ['chaise-plastique', -3.33, 1.67, 3], ['chaise-plastique', -3.25, 3.15, 186], ['chaise-plastique', -4.33, 2.47, 96], ['chaise-plastique', -2.25, 2.33, -82], ['chaise-plastique', -6.1, 3.0, 130], ['parasol', -5.3, 2.1, 12], ['grand-bac', 4.75, -2.2, -6], ['bac-tri', 3.65, -2.3, 5], ['borne-verre', -4.9, -1.9, 12], ['banc-public', 4.2, 1.9, -24], ['corbeille', 5.5, 1.3, -24], ['boites-lettres', 7.4, -2.2, -14], ['poteau-beton', -3.4, -3.3, 0], ['poteau-bois', 9.9, -3.8, 0], ['boules-petanque', .2, 4.3, 20]];
+const lire = u => new Promise((ok, ko) => new GLTFLoader().load(u, ok, undefined, e => fetch(u + '.json').then(r => { if (!r.ok) throw e; return r.json(); }).then(j => { const b = atob(j.glb), t = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) t[i] = b.charCodeAt(i); new GLTFLoader().parse(t.buffer, '', ok, ko); }).catch(ko)));
+const cache = {}, charge = u => cache[u] = cache[u] || lire(u).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; for (const t of [m.material.map, m.material.normalMap]) if (t) t.anisotropy = 8; m.material.shadowSide = T.DoubleSide; } }); return g.scene; });
+const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .82; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
+const sc = new T.Scene(); sc.background = new T.Color('#bfd3d8'); sc.fog = new T.Fog('#bfd3d8', 26, 70); const pm = new T.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .55;
+const sol = new T.Mesh(new T.CircleGeometry(80, 64), new T.MeshStandardMaterial({ color: '#9a9184', roughness: .95 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; sc.add(sol); sc.add(new T.HemisphereLight('#dcecff', '#8a7a62', .7));
+const so = new T.DirectionalLight('#fff0d8', 3.4); so.castShadow = true; so.shadow.mapSize.set(4096, 4096); so.shadow.bias = -.0003; sc.add(so, so.target);
+const cam = new T.PerspectiveCamera(32, 1, .02, 160), ct = new OrbitControls(cam, r.domElement); ct.enableDamping = true; ct.maxPolarAngle = 1.62; ct.autoRotateSpeed = .7; ct.enablePan = true;
+let ob = null, choisi = 'coin', vieux = false, tour = 0, images = 0, pret = false;
+async function garni() {
+  const G = new T.Group(); await Promise.all(COIN.map(async ([id, x, z, t]) => { const s = (await charge(id === 'parasol' ? PARASOL : 'objets/' + id + '/detail.glb')).clone(); s.position.set(x, 0, z); s.rotation.y = t * Math.PI / 180; G.add(s); }));
+  /* le câble tendu entre les deux poteaux, des bouts de pince à l'autre, avec sa flèche */
+  const a = new T.Vector3(-3.4 + .78, 9.74, -3.3), b = new T.Vector3(9.9 - .575, 7.84, -3.8), P = []; for (let i = 0; i <= 40; i++) { const t = i / 40, p = a.clone().lerp(b, t); p.y -= 4 * .32 * t * (1 - t); P.push(p); } const f = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 80, .017, 8), new T.MeshStandardMaterial({ color: '#18191a', roughness: .6 })); f.castShadow = true; G.add(f); return G;
+}
+let G0 = null;
+async function montrer(id, cadre = true) {
+  const f = L.find(x => x[0] === id) || L[0], n = ++tour; choisi = f[0]; pret = false; if (!f[2]) vieux = false; [...$('choix').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === choisi)); $('avant').hidden = !f[2]; $('avant').setAttribute('aria-pressed', vieux); $('avant').textContent = vieux ? 'Revenir à la nouvelle' : 'Voir l\'ancienne version'; $('note').textContent = f[3]; $('etat').textContent = 'Chargement…';
+  try {
+    let o; if (f[0] === 'coin') o = await (G0 = G0 || garni()); else if (vieux) { o = (await charge(ANCIEN)).getObjectByName(f[2]).clone(); o.position.set(0, 0, 0); } else o = (await charge('objets/' + f[0] + '/detail.glb')).clone();
+    if (n !== tour) return; if (ob) sc.remove(ob); const g = new T.Group(); g.add(o); ob = g; sc.add(g); const b = new T.Box3().setFromObject(g), c = b.getCenter(new T.Vector3()), t = b.getSize(new T.Vector3()); if (f[0] === 'coin') { c.set(1.1, 1.5, .4); t.set(14.6, 4.6, 6); } else if (b.min.y < 0) { c.y -= b.min.y / 2; t.y += b.min.y; }
+    let tri = 0; g.traverse(m => { if (m.isMesh) { const q = m.geometry; tri += (q.index ? q.index.count : q.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); } }); $('etat').textContent = Math.round(tri).toLocaleString('fr-FR') + ' triangles' + (vieux ? ', ancienne version' : '');
+    const h = Math.tan(cam.fov / 2 * Math.PI / 180), d = Math.max(t.y * .62 / h, Math.max(t.x, t.z) * .58 / h / Math.min(cam.aspect, 1.6)) + Math.max(t.x, t.z) * (f[0] === 'coin' ? .12 : f[0].startsWith('poteau') ? .3 : .95), ra = Math.max(t.x, t.y, t.z); so.position.set(c.x - ra * 1.1, c.y + ra * 2, c.z + ra * 1.5); so.target.position.copy(c); const s = so.shadow.camera; s.left = s.bottom = -ra * 1.05; s.right = s.top = ra * 1.05; s.near = ra * .3; s.far = ra * 5; s.updateProjectionMatrix(); so.shadow.normalBias = ra * .004; so.shadow.needsUpdate = true;
+    sc.fog.near = Math.max(26, d * 1.4); sc.fog.far = Math.max(70, d * 4); cam.near = d * .02; cam.updateProjectionMatrix(); if (cadre) { const e = f[0] === 'coin' ? .22 : f[0].startsWith('poteau') ? .02 : f[0] === 'camion-bar' ? .16 : f[0] === 'borne-verre' || f[0] === 'boites-lettres' ? .14 : .4, a = .42; ct.target.copy(c); cam.position.set(c.x + Math.sin(a) * Math.cos(e) * d, c.y + Math.sin(e) * d, c.z + Math.cos(a) * Math.cos(e) * d); ct.minDistance = Math.max(ra * .12, d * .03); ct.maxDistance = d * 2.2; ct.update(); } pret = true;
+  } catch (e) { console.error(e); $('etat').textContent = 'Cet objet ne s\'est pas chargé. Touche-le de nouveau pour réessayer.'; if (f[0] === 'coin') G0 = null; }
+}
+$('choix').innerHTML = L.map(f => '<button data-id="' + f[0] + '" aria-pressed="false">' + f[1] + '</button>').join(''); $('choix').onclick = e => { const b = e.target.closest('button'); if (b) { vieux = false; montrer(b.dataset.id); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } };
+$('avant').onclick = () => { vieux = !vieux; montrer(choisi, false); }; $('tourner').onclick = () => { ct.autoRotate = !ct.autoRotate; $('tourner').setAttribute('aria-pressed', ct.autoRotate); };
+const taille = () => { const z = $('zone'); r.setSize(z.clientWidth, z.clientHeight, false); cam.aspect = z.clientWidth / z.clientHeight; cam.updateProjectionMatrix(); if (pret) r.render(sc, cam); }; new ResizeObserver(taille).observe($('zone')); taille();
+ct.autoRotate = Q.get('pause') !== '1'; const boucle = () => { ct.update(); r.render(sc, cam); images++; }; if (Q.get('pause') !== '1') r.setAnimationLoop(boucle);
+window.KwRuePei = { pret: () => pret, montrer, vieux: v => { vieux = v; return montrer(choisi, false); }, dessiner: boucle }; montrer(Q.get('objet') || 'coin');
+</script></body></html>
