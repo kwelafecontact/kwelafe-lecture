@@ -4,7 +4,7 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:papang-aujourdhui": { date: "2026-12-28T20:20:00+01:00", pr: null },
   "3d:ile-lontan": { date: "2026-12-28T19:30:00+01:00", pr: null },
   "3d:chemin-du-sucre": { date: "2026-12-28T19:30:00+01:00", pr: null },
-  "3d:directeur-d-effets": { date: "2026-12-28T19:25:00+01:00", pr: null },
+  "3d:directeur-d-effets": { date: "2026-12-28T21:01:00+01:00", pr: null },
   "3d:carte-3d-reunion": { date: "2026-12-28T19:09:00+01:00", pr: null },
   "3d:petit-train-lontan": { date: "2026-12-28T16:23:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-27T18:07:00+01:00", pr: null },
