@@ -1765,6 +1765,139 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   })();
   </script>
 </section>
+<section class="band" id="monuments">
+  <h2>Monuments péi : les bâtiments qui font reconnaître une ville</h2>
+  <p class="sous">Quarante-quatre monuments modelés dans Blender d’après le laser de l’IGN et des photos libres, jamais copiées. Leur vraie place est gardée, pour les poser dans une ville. Les droits de quelques bâtiments récents et des temples restent à vérifier avant une vente : leur fiche le dit. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-mo="eglise-sainte-anne">Église de Sainte-Anne</button>
+    <button class="b" type="button" data-mo="phare-bel-air">Phare de Bel-Air</button>
+    <button class="b" type="button" data-mo="temple-colosse">Temple du Colosse</button>
+    <button class="b" type="button" data-mo="hotel-de-ville-saint-pierre">Hôtel de ville de Saint-Pierre</button>
+    <button class="b" type="button" data-mo="eglise-cilaos">Église de Cilaos</button>
+    <button class="b" type="button" data-mo="kaz-galerie-hell-bourg">Kaz de Hell-Bourg</button>
+  </div>
+  <iframe id="monumentsCadre" data-src="jeux/monuments-labo/index.html" title="Labo Monuments péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/monuments-labo/index.html">Ouvrir le labo en plein écran</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('monumentsCadre');
+    document.querySelectorAll('#monuments [data-mo]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-mo'), w = fr.contentWindow; try { if (w && w.KwMonumentsLabo) w.KwMonumentsLabo.montrer(k); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="rueParis">
+  <h2>Rue de Paris : jusqu’où peut aller le détail</h2>
+  <p class="sous">L’essai de qualité qui a servi de modèle à Saint-Denis dans Papang. Chaque façade est mesurée sur des photos de rue libres, puis modelée ; aucune photo n’est collée sur un mur. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-rp="8">Le matin</button>
+    <button class="b" type="button" data-rp="12">Midi</button>
+    <button class="b" type="button" data-rp="17.4">Le soir</button>
+    <button class="b" type="button" data-rp="a0">Vers la montagne</button>
+    <button class="b" type="button" data-rp="a2">La villa Mas</button>
+    <button class="b" type="button" data-rp="a5">Le musée Léon-Dierx</button>
+  </div>
+  <iframe id="rueParisCadre" data-src="jeux/rue-paris-labo/index.html" title="Labo Rue de Paris" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/rue-paris-labo/index.html">Ouvrir le labo en plein écran</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('rueParisCadre');
+    document.querySelectorAll('#rueParis [data-rp]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-rp'), w = fr.contentWindow; try { var L = w && w.KwRueParis; if (!L || !L.pret) return; if (k.charAt(0) === 'a') L.aller(+k.slice(1)); else L.jour(+k); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="sports">
+  <h2>Stades et terrains péi</h2>
+  <p class="sous">Une ligne n’est dessinée que si la photo aérienne la montre. Tribunes, clôtures, gymnases et modules de skatepark viennent du laser ; l’intérieur des salles est supposé et l’écran le dit. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-sp="ensemble">Vue d’ensemble</button>
+    <button class="b" type="button" data-sp="pres">Sur le terrain</button>
+    <button class="b" type="button" data-sp="dessus">Vu d’en haut</button>
+  </div>
+  <iframe id="sportsCadre" data-src="jeux/sports-labo/index.html" title="Labo des stades et terrains" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/sports-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-SPORTS.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('sportsCadre');
+    document.querySelectorAll('#sports [data-sp]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-sp'), w = fr.contentWindow; try { if (w && w.KwSportsLabo) w.KwSportsLabo.vue(k); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="telepherique">
+  <h2>Le téléphérique de Saint-Denis</h2>
+  <p class="sous">Gares, pylônes et câbles sont mesurés au laser. Les intérieurs et la façade de Bancoul sont supposés. Ces gares datent de 2022 : l’accord des architectes et de la CINOR est à demander avant une vente. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-te="cabine">En cabine</button>
+    <button class="b" type="button" data-te="suivre">Suivre une cabine</button>
+    <button class="b" type="button" data-te="gare">Les gares</button>
+    <button class="b" type="button" data-te="pylone">Les pylônes</button>
+    <button class="b" type="button" data-te="ligne">Toute la ligne</button>
+  </div>
+  <iframe id="telepheriqueCadre" data-src="jeux/telepherique-labo/index.html" title="Labo du téléphérique" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/telepherique-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-TELEPHERIQUE.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('telepheriqueCadre');
+    document.querySelectorAll('#telepherique [data-te]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-te'), w = fr.contentWindow; try { if (w && w.KwTelepheriqueLabo) w.KwTelepheriqueLabo.vue({ mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="littoral">
+  <h2>La Route du Littoral</h2>
+  <p class="sous">Le viaduc en mer, les digues, la falaise et ses cascades, d’après les données libres de l’IGN. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-li="conduire">Conduire</button>
+    <button class="b" type="button" data-li="survol">Survoler</button>
+    <button class="b" type="button" data-li="mer">Vue de la mer</button>
+    <button class="b" type="button" data-li="pluie">Il pleut</button>
+    <button class="b" type="button" data-li="beau">Il fait beau</button>
+  </div>
+  <iframe id="littoralCadre" data-src="jeux/littoral-labo/index.html" title="Labo de la Route du Littoral" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/littoral-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-LITTORAL.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('littoralCadre');
+    document.querySelectorAll('#littoral [data-li]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-li'), w = fr.contentWindow; try { var L = w && w.KwLittoralLabo; if (!L) return; if (k === 'pluie' || k === 'beau') L.aller({ pluie: k === 'pluie' ? 1 : 0 }); else w.document.querySelector('[data-mode=' + k + ']').click(); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="gare">
+  <h2>La gare et le port, d’hier à aujourd’hui</h2>
+  <p class="sous">Sept pages, une par lieu et par époque. La gare de 2026 va dans Papang ; les lieux d’autrefois sont gardés pour « L’île lontan » et n’entrent jamais dans Papang. Les photos anciennes sont regardées et mesurées, jamais copiées, et chaque page dit ce qui est supposé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-ga="index">La gare se rebâtit (1905)</button>
+    <button class="b" type="button" data-ga="aujourdhui">La gare en 2026</button>
+    <button class="b" type="button" data-ga="bois">La gare de bois, vers 1880</button>
+    <button class="b" type="button" data-ga="barachois">Le Barachois, vers 1880</button>
+    <button class="b" type="button" data-ga="marine">L’entrepôt de la marine, vers 1882</button>
+    <button class="b" type="button" data-ga="chemin">Le chemin du sucre, vers 1882</button>
+    <button class="b" type="button" data-ga="ruines">Les usines en ruine</button>
+  </div>
+  <iframe id="gareCadre" data-src="jeux/gare-labo/index.html" title="Labo de la gare et du port" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/gare-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/RUINES-LONTAN.md">Sources des ruines</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('gareCadre');
+    document.querySelectorAll('#gare [data-ga]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-ga'), w = fr.contentWindow; var base = fr.getAttribute('data-src').replace(/[^\/]*$/, ''); fr.src = base + k + '.html'; });
+    });
+  })();
+  </script>
+</section>
 <section class="band" id="vehicules">
   <h2>Véhicules péi</h2>
   <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec quarante-six véhicules dessinés par Kwélafé : citadine, berline, SUV, 4 × 4, sportives, motos, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers, et ceux de l’île : le car courant d’air, la charrette à bœufs, le pick-up bâché, le Ti train et l’autorail, le tracteur de cannes et la barque de pêche. Les portières s’ouvrent, il y a du monde dedans, et tu peux les prendre et les conduire sur la route d’essai, sur les rails et sur l’eau (<code>KwFX_CONDUITE</code> et <code>KwFX_OCCUPANTS</code>). On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -13772,7 +13905,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

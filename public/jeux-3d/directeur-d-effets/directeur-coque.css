@@ -1,5 +1,5 @@
 /* Coque du Directeur d'effets Kwélafé (refonte du 20 déc. 2026).
-   Une barre toujours visible, un accueil en 7 familles, un seul labo ouvert à la fois.
+   Une barre toujours visible, un accueil en 8 familles, un seul labo ouvert à la fois.
    Les matières (basalte, enduit, bardeau) sont fabriquées par KwFX_TEXTURES et posées en variables CSS par directeur-coque.js.
    Règle de KWélafé : les animations ne tiennent pas compte de « Réduire les animations ». Aucun clignotement rapide. */
 :root{
