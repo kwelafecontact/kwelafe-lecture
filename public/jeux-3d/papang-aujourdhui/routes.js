@@ -74,7 +74,7 @@ export async function chargerRoutes() {
   };
 
   function monter({ ren, sc, cam, ile, soleil, ciel, petit, dansVille }) {
-    const qualite = petit ? 0 : 1, zc = new T.PerspectiveCamera(), Y = new T.Vector3(0, 1, 0), qz = new T.Quaternion(), v = new T.Vector3();
+    const qualite = petit ? 0 : 1, zc = new T.PerspectiveCamera(), champ = new T.Frustum(), PV = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), qz = new T.Quaternion(), v = new T.Vector3();
     // le ciel que la route renvoie : un dégradé, sans lui l'enrobé reste noir
     const reflet = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 64); d.addColorStop(0, '#7fa9e8'); d.addColorStop(.48, '#e4edf7'); d.addColorStop(.52, '#9a9891'); d.addColorStop(1, '#55544f'); g.fillStyle = d; g.fillRect(0, 0, 32, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; return t; })();
     let commun = null; const textures = () => commun || (commun = (async () => {
@@ -105,6 +105,7 @@ export async function chargerRoutes() {
       }
       if (!V) return;
       if (l.ville) scene.environment = reflet;
+      if (l.ville) { l.boite = new T.Box3().setFromObject(scene).expandByScalar(40); if (l.boite.max.x - l.boite.min.x > 4000) l.boite = null; }
       l.V = V; l.scene = scene; l.sun = sun; l.hemi = hemi; l.pret = true; if (l.lit) creuserLit(l); else if (!l.ville) creuser(l);
     }
     // loin de la ville, la carte de l'île (un point tous les 100 m) est abaissée sous le relevé, qui est au mètre
@@ -123,7 +124,9 @@ export async function chargerRoutes() {
         const y = (bas - 8) * S / 1000; if (y < pos.getY(k)) pos.setY(k, y); }
       pos.needsUpdate = true;
     }
-    const proche = (l, p) => l.lit ? l.proche(p) : Math.hypot(p.x - l.o[0], p.z - l.o[1]) < l.portee && p.y - l.y0 < l.portee * .7;
+    // la recherche du bord de la Route du Littoral à 1,8 km coûte 2,5 ms : refaite tous les 15 m de chemin seulement
+    const litProche = (l, p) => { if (!l.vuEn || l.vuEn.distanceToSquared(p) > .000225) { (l.vuEn = l.vuEn || new T.Vector3()).copy(p); l.vuLit = l.proche(p); } return l.vuLit; };
+    const proche = (l, p) => l.lit ? litProche(l, p) : Math.hypot(p.x - l.o[0], p.z - l.o[1]) < l.portee && p.y - l.y0 < l.portee * .7;
     return {
       L,
       async preparer(p) { await Promise.all(L.filter(l => !l.demande && (l.ville || proche(l, p))).map(l => (l.demande = construire(l).catch(e => console.warn('route ' + l.id, e))))); },
@@ -137,11 +140,18 @@ export async function chargerRoutes() {
           else l.V.regler({ mouille: 0, phares: l.id === 'peterboth', jour: new T.Color().copy(soleil.color).multiplyScalar(nuit === 1 ? .05 : 1) });
         }
       },
+      // pendant le chargement : shaders, photos et formes des quartiers relevés partent à la carte graphique (88 ms d'image figée à la première apparition)
+      async chauffer() {
+        this.maj(0, 0);
+        for (const l of L) if (l.pret) { await ren.compileAsync(l.scene, zc); const M = []; l.scene.traverseVisible(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; M.push(o); } });
+          const a = ren.autoClear; ren.autoClear = false; ren.setScissorTest(true); ren.setScissor(0, 0, 1, 1); try { ren.render(l.scene, zc); } finally { ren.setScissorTest(false); ren.autoClear = a; for (const o of M) o.frustumCulled = true; } }
+      },
       dessiner(t) {
         const auto = ren.autoClear; ren.autoClear = false;
         for (const l of L) if (l.pret && l.vu) {
           const [x, z] = l.loc(cam.position.x, cam.position.z); zc.position.set(x, (cam.position.y - l.y0) * 1000 / S, z); qz.setFromAxisAngle(Y, l.th); zc.quaternion.copy(qz).multiply(cam.quaternion);
           zc.fov = cam.fov; zc.aspect = cam.aspect; zc.near = cam.near * 1000 / S; zc.far = cam.far * 1000 / S; zc.updateProjectionMatrix(); zc.updateMatrixWorld();
+          if (l.boite && !champ.setFromProjectionMatrix(PV.multiplyMatrices(zc.projectionMatrix, zc.matrixWorldInverse)).intersectsBox(l.boite)) continue; // tout le quartier est hors de l'image
           if (l.V.maj) l.V.maj(zc, t); ren.render(l.scene, zc);
         }
         ren.autoClear = auto;

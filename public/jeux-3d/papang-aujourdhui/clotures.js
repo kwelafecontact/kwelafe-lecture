@@ -1,6 +1,7 @@
 // Ce qui borde les rues : murs, grilles, haies et portails sur les vraies limites de parcelles (Parcellaire Express), voitures garées, poteaux et fils.
 // La place des murs suit le cadastre ; leur matière, leur hauteur, les voitures et les poteaux sont supposés.
 import * as T from 'three';
+import{copie,sphere,grand}from'./tranches.js';
 const T4=T.Matrix4;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]};
@@ -29,7 +30,6 @@ export async function creerBords({vues={},cache=null,chaussee=null,sc,base,petit
     else if(st<7.5){a=clamp(.022/max(.022,px),.12,1.);}
     diffuseColor.rgb=c;diffuseColor.a=a;if(a<.03)discard;}`});m.userData.u={uBr:{value:bru}};
   const ENDUIT=['#e9e4d6','#efe3c4','#d9d6cc','#e6d3ae','#cfd6d6','#ead9cc','#c9c3b4','#e3e6e2'].map(lin),METAL=['#2f3c34','#23303d','#3c2a20','#d8d8d2','#4a4f52','#5a2620'].map(lin);
-  const octets=(Type,L,f)=>{const o=new Type(L.length);for(let i=0;i<L.length;i++)o[i]=f(L[i]);return o}; // bien plus rapide que Type.from(L,f)
   function* murs(k,tard=()=>false){const[p0,n]=CL[k],i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ,P=[],N=[],K=[],V=[],I=[];let v=0;if(!n)return null;
     const pt=(x,y,z,nx,ny,nz,c,u,w,s)=>{P.push(x-ox,y,z-oz);N.push(nx,ny,nz);K.push(c[0],c[1],c[2]);V.push(u,w,s);return v++};
     // un pan vertical de A à B, du bas y0 au haut y1 au-dessus du sol (mètres), suivant la pente
@@ -56,7 +56,7 @@ export async function creerBords({vues={},cache=null,chaussee=null,sc,base,petit
       if(fl&1&&L>.0028){const w=Math.min(.0032,L-.0007),a=(L-w)/2/L,b=1-a,X=f=>ax+(bx-ax)*f,Z=f=>az+(bz-az)*f,c=ENDUIT[sty%8],me=METAL[(sty>>3)%6];if(a*L>.0006){cloture(ax,az,X(a),Z(a),sty,0,u0);cloture(X(b),Z(b),bx,bz,sty,0,u0+4)}
         const e=.00016/L;for(const f of[a,b])mur(X(f-e),Z(f-e),X(f+e),Z(f+e),1.95,.34,c,0,0,[.48,.47,.44]);mur(X(a+e),Z(a+e),X(b-e),Z(b-e),1.65,.05,me,sty&1?6:4,0)}
       else cloture(ax,az,bx,bz,sty,fl,u0)}
-    if(!v)return null;yield;const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(octets(Int8Array,N,a=>a*127),3,true));G.setAttribute('aK',new T.BufferAttribute(octets(Uint8Array,K,a=>Math.round(clamp(a,0,1)*255)),3,true));G.setAttribute('aV',new T.Float32BufferAttribute(V,3));G.setIndex(I);G.computeBoundingSphere();const o=new T.Mesh(G,m);o.position.set(ox,0,oz);o.castShadow=o.receiveShadow=true;return o}
+    if(!v)return null;yield;const G=new T.BufferGeometry(),PF=yield*copie(Float32Array,P,tard);G.setAttribute('position',new T.BufferAttribute(PF,3));G.setAttribute('normal',new T.BufferAttribute(yield*copie(Int8Array,N,tard,a=>a*127),3,true));G.setAttribute('aK',new T.BufferAttribute(yield*copie(Uint8Array,K,tard,a=>Math.round(clamp(a,0,1)*255)),3,true));G.setAttribute('aV',new T.BufferAttribute(yield*copie(Float32Array,V,tard),3));G.setIndex(new T.BufferAttribute(yield*copie(grand(I,P.length/3),I,tard),1));G.boundingSphere=yield*sphere(T,PF,tard);const o=new T.Mesh(G,m);o.position.set(ox,0,oz);o.castShadow=o.receiveShadow=true;return o}
   const TE=[[.86,.86,.85],[.80,.80,.80],[.62,.63,.65],[.05,.05,.06],[.30,.32,.34],[.40,.03,.03],[.04,.10,.28],[.55,.52,.45],[.10,.22,.18]],M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),v3=new T.Vector3(),s3=new T.Vector3(1,1,1),kc=new T.Color();
   // voiture simple, pour celles qu'on voit de loin
   const LOINV=(()=>{const P=[],K=[],q=(a,b,c,d,k)=>{for(const p of[a,b,c,a,c,d]){P.push(...p.map(v=>v*.001));K.push(k,k,k)}},b=(x,y0,y1,z0,z1,t0,t1,xt,k,kt)=>{const A=[[-x,y0,z0],[x,y0,z0],[x,y0,z1],[-x,y0,z1]],B=[[-xt,y1,t0],[xt,y1,t0],[xt,y1,t1],[-xt,y1,t1]];q(A[1],A[0],B[0],B[1],k);q(A[3],A[2],B[2],B[3],k);q(A[0],A[3],B[3],B[0],k);q(A[2],A[1],B[1],B[2],k);q(B[3],B[2],B[1],B[0],kt)};b(.86,.22,.92,-2.05,2.05,-2.0,1.95,.84,.95,.95);b(.80,.92,1.44,-1.75,.95,-1.35,.35,.66,.03,.95);b(.84,.02,.24,-1.7,1.7,-1.7,1.7,.84,.02,.02);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));g.computeVertexNormals();return g})();
