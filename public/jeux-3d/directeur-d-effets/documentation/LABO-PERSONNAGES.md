@@ -148,3 +148,5 @@ await p.changer(p.fiche, false);   // la même personne, détaillée
 - Labo : « Version légère » marche pour une personne tirée au hasard ; dans « Beaucoup de monde », deux personnes sur trois sont des inconnus, tous différents.
 - Refaire `leger.cjs` après tout changement de la garde-robe, du corps ou des peaux.
 - Limites : dosages des démarches choisis par nous ; de loin, pas de paupières, de dents ni de lèvres mobiles, l'ombre des plis ne suit pas la pose ; environ 0,2 ms de calcul par personne et par image et 80 à 100 ms pour en créer une sur le poste de contrôle ; fluidité non mesurée sur iPhone ni iPad. Papang pas branché.
+
+Premier jeu servi par les personnes légères : Papang (28 décembre 2026), par `KwFX_PASSANTS` et `jeux/papang-aujourdhui/passants.js`.

@@ -10,3 +10,6 @@
 
 # Versions légères (28 décembre 2026)
 - `*-leger.png` : tirées des cinq modèles ci-dessus par `outils/personnages-blender/`, mêmes sources, mêmes licences, même crédit ACCAD.
+
+# Les passants (28 décembre 2026), dossier `passants/`
+- Corps et habits tirés au hasard : Kwélafé Production, Blender, MPFB et MakeHuman (CC0), copie du labo Personnages. Façons de marcher : 100STYLE (Mason, Starke, Komura), CC BY 4.0, mêlées et modifiées. Personne n'est relevé : ces gens sont imaginés.
