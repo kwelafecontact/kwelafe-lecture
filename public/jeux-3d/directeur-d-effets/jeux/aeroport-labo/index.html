@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aéroport Roland-Garros</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e8;font:16px/1.4 system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#tete{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));right:16px;text-shadow:0 1px 5px #000c,0 0 2px #0008;pointer-events:none;max-width:640px}
+#tete b{font-size:19px;display:block}#tete span{font-size:15px;display:block}#mes{font-variant-numeric:tabular-nums}
+#geste{display:inline-block!important;margin-top:6px;background:#10283cd9;border-radius:10px;padding:6px 11px;text-shadow:none}#geste:empty{display:none!important}
+#bas{position:fixed;left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{min-height:46px;box-sizing:border-box;padding:10px 14px;border:0;border-radius:13px;background:#10283cd9;color:#fff;font:600 15px/1.6 system-ui,sans-serif}
+button[aria-pressed=true]{background:#1f7a4d}button.or{background:#c2571a}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#10283c;z-index:3;text-align:center;padding:24px}
+#info{position:fixed;inset:0;background:#0b1c2bf2;z-index:4;overflow:auto;padding:26px 22px;touch-action:pan-y}#info[hidden]{display:none}#info div{max-width:660px;margin:auto}#info h2{font-size:20px;margin:18px 0 6px}#info p{margin:0 0 10px}
+body.nu #tete,body.nu #bas{display:none}
+@media (max-width:560px){button{padding:7px 10px;font-size:14px;min-height:44px}#bas{gap:6px}}
+</style></head><body>
+<div id="att">Chargement de l'aéroport…</div>
+<div id="tete"><b>Aéroport Roland-Garros</b><span id="lieu"></span><span id="mes"></span><span id="geste"></span></div>
+<div id="bas">
+  <button data-mode="parking" aria-pressed="true">Parking</button><button data-mode="pied" aria-pressed="false">Au pied</button><button data-mode="avion" aria-pressed="false">Avion</button><button data-mode="hublot" aria-pressed="false">Hublot</button><button data-mode="tour" aria-pressed="false">Tour</button><button data-mode="piste" aria-pressed="false">Piste</button><button data-mode="survol" aria-pressed="false">Survol</button>
+  <button id="bAtt" class="or">Atterrissage</button><button id="bDec" class="or">Décollage</button><button id="bSui">Avion suivant</button><button id="bVit">Vitesse ×1</button><button id="heure">Matin</button><button id="bSon">Son</button><button id="bInfo">Les mesures</button>
+</div>
+<div id="info" hidden><div>
+<button id="fInfo">Fermer</button>
+<h2>Ce qui est publié</h2><p>Les deux pistes viennent du plan officiel de l'aviation civile : 12/30, 3 200 m, et 14/32, 2 670 m, larges de 45 m, avec leurs seuils décalés, la pente d'approche de 3° de la piste 14 et la zone d'arrêt au bout de la 12, côté port de Sainte-Marie. Les avions ont la longueur, l'envergure, la hauteur et l'empattement publiés par leurs constructeurs.</p>
+<h2>Ce qui est mesuré</h2><p>Le relief, les toits de l'aérogare et de l'aérogare des arrivées, la tour, les bâtiments et les arbres viennent du laser de l'IGN. Les marques au sol, les postes, les axes jaunes et les passerelles sont lus sur la photo aérienne, puis redessinés.</p>
+<h2>Ce qui est regardé</h2><p>Les façades, d'après des photos de rue libres. Côté avions, aucune photo libre n'était disponible : la façade y est déduite de la forme du toit et de l'arrière du bâtiment.</p>
+<h2>Ce qui est supposé</h2><p>Le choix des pistes (atterrissage en 14, décollage en 12, face à l'alizé), les vitesses, l'ordre et la durée des gestes autour de l'avion. Une vraie escale long-courrier dure plus d'une heure : ici elle tient en trois minutes. Ce labo ne sert pas à l'exploitation.</p>
+<h2>Ce qui n'est pas montré</h2><p>La base militaire voisine, que l'IGN floute : elle reste une prairie. Les livrées des avions sont inventées, sans nom ni logo de compagnie.</p>
+<h2>Sources</h2><p>Service de l'information aéronautique, AD 2 FMEE, 6 août 2026. IGN : BD ORTHO, LiDAR HD, BD TOPO (Licence Ouverte 2.0). Panoramax : photos de 2023 (Licence Ouverte 2.0) et de 2025, regardées seulement. Aéroport de La Réunion Roland-Garros : dossier de presse de l'aérogare des arrivées, mars 2024. Sols : ambientCG (CC0). <a style="color:#9fd4ff" href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</div></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="plan.js"></script><script src="kwelafe-fx-aeroport.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>

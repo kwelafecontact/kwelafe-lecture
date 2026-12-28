@@ -277,5 +277,5 @@ Deux dessins neufs, à nous : **Mafat**, un grand break bas, et **Dimitile**, un
 - `ambre: 1` : feux orange, ni sirène ni priorité. `bascule` : angle du plateau, commandé par `v.benne` de 0 à 1 (bouton « Basculer le plateau » de l'atelier).
 - Lieu « Un matin de travail » dans `K.LIEUX`.
 - Livrées, noms, tailles des trois camions, masses, puissances et réglages de conduite : inventés ou repères. Des camions de ce genre ont été regardés en photo sur le net, rien n'a été copié ; aucun relevé de cotes ni photo de l'île n'a servi : à faire relire par les gens du métier. Aucun insigne officiel, aucune croix, aucune arme. Avant une vente : les mots « Gendarmerie », « Police » et « SAMU » et l'aspect d'un véhicule officiel sont à faire vérifier, comme les formes face aux dessins déposés.
-- Ils portent `atelier: 1` et ne roulent pas encore dans Papang (`ranger_vehicules.cjs` écarte `service` et `travaux`, l'artefact de Papang est presque plein) ; les drapeaux, eux, y sont.
+- Ils se conduisent dans Papang depuis le 28 décembre 2026 au soir (`tests/papang-services-browser.py`).
 - Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
