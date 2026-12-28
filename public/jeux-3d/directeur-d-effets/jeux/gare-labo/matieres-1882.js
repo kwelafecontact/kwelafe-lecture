@@ -64,7 +64,9 @@ float l=length(p-vec2(8.,-4.));vec3 he=mix(vec3(.20,.20,.075),vec3(.33,.28,.13),
 te=mix(te,he*.9,smoothstep(.66,.80,n_(p*.8)*.5+f*.35+.15*g)*.45*smoothstep(1.2,3.,b));
 diffuseColor.rgb=te;` };
 const DV = n => `uniform vec2 uV[${n}];\nfloat dv_(vec2 p){float m=1e9;for(int i=1;i<${n};i++){vec2 a=uV[i-1],b=uV[i]-a,c=p-a;m=min(m,length(c-b*clamp(dot(c,b)/dot(b,b),0.,1.)));}return m;}\n`;
-export function creerMatieres({ THREE, zone, groupe, voie = null }) {
+/* grain : les vrais sols photographiés de KwFX Sols (CC0), posés près de l'œil sur les couleurs du décor ; les pavés et le ballast gardent leur dessin */
+const GRAIN = { gare: '1.', port: 'smoothstep(.4,1.2,w_.y)', marine: '(1.-clamp(max(max(av,ru),bl),0.,1.))' };
+export function creerMatieres({ THREE, zone, groupe, voie = null, grain = null }) {
   const Z = { uZ: { value: new THREE.Matrix4() }, uO: { value: new THREE.Vector3() } }, local = s => s.replaceAll('cameraPosition', 'uO');
   groupe.updateMatrixWorld(true); Z.uZ.value.copy(groupe.matrixWorld).invert();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -77,7 +79,7 @@ export function creerMatieres({ THREE, zone, groupe, voie = null }) {
   /* le sol du décor ; bord(x, z) dit où il se fond dans le reste de la carte (1 : plein, 0 : effacé) */
   function sol(bord) {
     const t = new THREE.MeshStandardMaterial({ roughness: 1, transparent: !!bord, polygonOffset: !!bord, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    t.onBeforeCompile = s => { Object.assign(s.uniforms, Z); if (voie) s.uniforms.uV = { value: voie.map(p => new THREE.Vector2(p[0], -p[1])) }; s.vertexShader = 'uniform mat4 uZ;varying vec3 w_,o_;\n' + s.vertexShader.replace('#include <begin_vertex>', POSE + 'o_=normalize(inverse(transpose(mat3(uZ*modelMatrix)))*normal);'); s.fragmentShader = 'uniform vec3 uO;varying vec3 w_,o_;\n' + BRUIT + (voie ? DV(voie.length) : '') + s.fragmentShader.replace('#include <color_fragment>', '{' + local(SOL[zone]) + (bord ? 'diffuseColor.a*=clamp(' + bord + ',0.,1.);' : '') + '}'); }; t.customProgramCacheKey = () => 'sol-1882-' + zone; return t;
+    t.onBeforeCompile = s => { Object.assign(s.uniforms, Z); if (grain) Object.assign(s.uniforms, grain.uniforms); if (voie) s.uniforms.uV = { value: voie.map(p => new THREE.Vector2(p[0], -p[1])) }; s.vertexShader = 'uniform mat4 uZ;varying vec3 w_,o_;\n' + s.vertexShader.replace('#include <begin_vertex>', POSE + 'o_=normalize(inverse(transpose(mat3(uZ*modelMatrix)))*normal);'); s.fragmentShader = 'uniform vec3 uO;varying vec3 w_,o_;\n' + BRUIT + (grain ? grain.glsl : '') + (voie ? DV(voie.length) : '') + s.fragmentShader.replace('#include <color_fragment>', '{' + local(SOL[zone]) + (grain ? '{vec3 g_=kwSol(diffuseColor.rgb,w_,distance(w_,uO),0.);vec3 t_=diffuseColor.rgb*clamp(kwLum(g_)/max(kwLum(diffuseColor.rgb),.02),.35,2.2);diffuseColor.rgb=mix(diffuseColor.rgb,mix(t_,g_,.22),' + GRAIN[zone] + ');}' : '') + (bord ? 'diffuseColor.a*=clamp(' + bord + ',0.,1.);' : '') + '}'); }; t.customProgramCacheKey = () => 'sol-1882-' + zone + (grain ? '-grain' : ''); return t;
   }
   function habiller(o, m = mat) {
     const g = o.geometry, te = g.attributes._teinte, n = te.count, c = new Float32Array(n * 3), r = new Float32Array(n * 3);
