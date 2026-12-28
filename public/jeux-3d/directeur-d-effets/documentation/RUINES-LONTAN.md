@@ -3,7 +3,7 @@
 Demande de KWélafé : trouver tous les bâtiments en ruine de l'île, leurs plans et leur aspect dans les archives, les reconstruire et les mettre dans Petit train lontan.
 
 ## Le recensement
-- 41 sites du patrimoine, à partir des fiches des Monuments historiques (POP, base Mérimée) de La Réunion : 9 remontés, 14 cheminées debout modélisées seules, 18 encore à étudier (liste `RESTE` de `ruines.js`). Un site absent des fiches n'y est pas : la liste n'est donc pas « tout ».
+- 42 sites du patrimoine, à partir des fiches des Monuments historiques (POP, base Mérimée) de La Réunion : 10 remontés, 14 cheminées debout modélisées seules, 18 encore à étudier (liste `RESTE` de `ruines.js`). L'église de Champ-Borne vient du tri de l'IGN plus bas. Un site absent des fiches n'y est pas : la liste n'est donc pas « tout ».
 - À côté, la BD TOPO de l'IGN porte 560 bâtiments « En ruine » le 27 décembre 2026. Beaucoup sont des serres, hangars ou maisons sans nom : ils ne sont pas repris.
 
 ## Les sources, site par site
@@ -17,6 +17,7 @@ Demande de KWélafé : trouver tous les bâtiments en ruine de l'île, leurs pla
 | Méralikan | fiche PA97400009, BD ORTHO | estimée (un abri récent couvre le massif) | fiche PA97400009 |
 | Quartier-Français, La Mare | photo 1950-1965 | cheminées au LiDAR, nefs supposées | cheminées : photos Commons |
 | Beaufonds | photo 1950-1965 | supposées | supposé ; cheminée non placée |
+| Champ-Borne (église) | LiDAR HD, BD ORTHO, BD TOPO (25,9 × 11,2 m et sacristie) | LiDAR HD, mur par mur, tous les mètres ; pignon du chevet 13 m | façade d'avant 1962 : photo ancienne ; murs, sept fenêtres, contreforts, chœur : six photos récentes (toutes Commons) ; trois contreforts visibles sur la photo IGN de 1950 |
 
 Précision : environ 1 m sur la photo de 1950-1965, 0,5 m sur le LiDAR. Les dimensions publiées du lazaret (« quarante mètres ») ne tiennent pas devant le relevé de 2012 et la photo : 31 m.
 Deux textes disent les dortoirs à étage ; l'escalier extérieur du relevé va dans ce sens ; la gravure n'en montre qu'une file. L'étage est retenu.
@@ -34,3 +35,15 @@ Non Stable. Essayé dans Chromium (rendu logiciel) seulement, jamais sur un vrai
 
 ## Reste
 18 sites à étudier ; plans d'usines à demander aux Archives ; place de la cheminée de Beaufonds ; intérieurs et machines ; bout est de Quartier-Français ; halle nord de Vue Belle.
+
+## Tri des 560 bâtiments « En ruine » de la BD TOPO (28 décembre 2026)
+21 serres ; 297 font moins de 100 m². Vingt candidats regardés à l'œil sur la photo IGN de 1950-1965 et sur la BD ORTHO, choisis parmi les édifices religieux, les grandes surfaces et le voisinage des monuments. Les autres ne sont triés que par nature, taille et distance à un monument : une petite ruine ancienne peut avoir échappé au tri.
+- **Remontée le 28 décembre 2026 : l'ancienne église Saint-Nicolas de Champ-Borne** (Saint-André, 281 m²). Notice d'inventaire Mérimée IA00040367 (murs de lave, moellon et brique, toit à longs pans, « vestiges »), qui n'est pas une fiche de monument protégé. Ouverte en 1847, effondrée au cyclone de 1905, relevée en 1907, toit emporté par Jenny en février 1962 (27 ou 28 selon les sources). Supposés : matière du toit (tôle), châssis, murs côté mer sous un arbre, place de la croix du parvis et du pavillon. La position du rivage est approchée. Dans `ruines.py`, fonction `eglise` ; dans `ruines3d.js`, `MER`, `SOL` et `EL` donnent à un site son rivage, son soleil et la hauteur de l'œil.
+- Salle Jeanne-d'Arc (Saint-André, PA97400111, 1943) et chapelle Saint-Thomas-des-Indiens (Saint-Denis, PA97400024, 1862) : en ruine pour l'IGN, murs visibles sans toit, à étudier.
+- Cours à murs de Ravine-Creuse (491 m²), à 86 m de la cheminée : déjà là en 1950-1965.
+- Longère de la Grande-Chaloupe (269 m², près des anciennes installations du chemin de fer) : couverte en 1950-1965, murs seuls aujourd'hui.
+- Écartés, absents de la photo de 1950-1965 : Pierrefonds sud, La Trinité 310 m², Bois-Rouge, immeuble du Port. Savanna : l'IGN dit « en ruine », la photo récente montre un bâtiment à toit neuf.
+- Non tranché : murs de la Plaine des Palmistes (818 m²), invisibles sur la photo ancienne.
+
+## Plans trouvés dans les répertoires en ligne des Archives départementales (28 décembre 2026)
+Ravine-Creuse 11 J 630, 637, 638, 660 et 61 Fi 159-165 ; Vue-Belle 11 J 639, 660 et 61 Fi 168-186 ; Beaufonds 11 J 626-628, 661 et 61 Fi 166-167 ; gares et halles 118 Fi 70-79 ; fours à chaux 9 M 3 ; Baril 11 J 2018 ; îlet à Guillaume 1 X 67 ; lazarets CP 198/6, 198/7, 228, 677 ; Grand-Fond CP 520 ; La Trinité CP 997. Documents non vus, seulement leur titre. Les répertoires sont en « reproduction non commerciale » : demander l'accord pour toute reproduction. Demande rédigée, à envoyer par KWélafé.
