@@ -3,7 +3,7 @@
 Demande de KWélafé : trouver tous les bâtiments en ruine de l'île, leurs plans et leur aspect dans les archives, les reconstruire et les mettre dans Petit train lontan.
 
 ## Le recensement
-- 42 sites du patrimoine, à partir des fiches des Monuments historiques (POP, base Mérimée) de La Réunion : 10 remontés, 14 cheminées debout modélisées seules, 18 encore à étudier (liste `RESTE` de `ruines.js`). L'église de Champ-Borne vient du tri de l'IGN plus bas. Un site absent des fiches n'y est pas : la liste n'est donc pas « tout ».
+- 43 sites du patrimoine, à partir des fiches des Monuments historiques (POP, base Mérimée) de La Réunion : 11 remontés, 14 cheminées debout modélisées seules, 18 encore à étudier (liste `RESTE` de `ruines.js`). L'église de Champ-Borne et la salle Jeanne-d'Arc viennent du tri de l'IGN plus bas. Un site absent des fiches n'y est pas : la liste n'est donc pas « tout ».
 - À côté, la BD TOPO de l'IGN porte 560 bâtiments « En ruine » le 27 décembre 2026. Beaucoup sont des serres, hangars ou maisons sans nom : ils ne sont pas repris.
 
 ## Les sources, site par site
@@ -18,6 +18,7 @@ Demande de KWélafé : trouver tous les bâtiments en ruine de l'île, leurs pla
 | Quartier-Français, La Mare | photo 1950-1965 | cheminées au LiDAR, nefs supposées | cheminées : photos Commons |
 | Beaufonds | photo 1950-1965 | supposées | supposé ; cheminée non placée |
 | Champ-Borne (église) | LiDAR HD, BD ORTHO, BD TOPO (25,9 × 11,2 m et sacristie) | LiDAR HD, mur par mur, tous les mètres ; pignon du chevet 13 m | façade d'avant 1962 : photo ancienne ; murs, sept fenêtres, contreforts, chœur : six photos récentes (toutes Commons) ; trois contreforts visibles sur la photo IGN de 1950 |
+| Salle Jeanne-d'Arc | nuage de points LiDAR HD (27,8 × 9,1 m, façade 10,8 m) | nuage de points : façade 13,7 m au-dessus du sol du fond, épaules 8,9 et 7,7 m, murs 4,95 m, pignon arrière 9,7 m | cinq photos Commons (deux avec le toit de tôle, trois de 2024) ; notice PA97400111 |
 
 Précision : environ 1 m sur la photo de 1950-1965, 0,5 m sur le LiDAR. Les dimensions publiées du lazaret (« quarante mètres ») ne tiennent pas devant le relevé de 2012 et la photo : 31 m.
 Deux textes disent les dortoirs à étage ; l'escalier extérieur du relevé va dans ce sens ; la gravure n'en montre qu'une file. L'étage est retenu.
@@ -39,7 +40,8 @@ Non Stable. Essayé dans Chromium (rendu logiciel) seulement, jamais sur un vrai
 ## Tri des 560 bâtiments « En ruine » de la BD TOPO (28 décembre 2026)
 21 serres ; 297 font moins de 100 m². Vingt candidats regardés à l'œil sur la photo IGN de 1950-1965 et sur la BD ORTHO, choisis parmi les édifices religieux, les grandes surfaces et le voisinage des monuments. Les autres ne sont triés que par nature, taille et distance à un monument : une petite ruine ancienne peut avoir échappé au tri.
 - **Remontée le 28 décembre 2026 : l'ancienne église Saint-Nicolas de Champ-Borne** (Saint-André, 281 m²). Notice d'inventaire Mérimée IA00040367 (murs de lave, moellon et brique, toit à longs pans, « vestiges »), qui n'est pas une fiche de monument protégé. Ouverte en 1847, effondrée au cyclone de 1905, relevée en 1907, toit emporté par Jenny en février 1962 (27 ou 28 selon les sources). Supposés : matière du toit (tôle), châssis, murs côté mer sous un arbre, place de la croix du parvis et du pavillon. La position du rivage est approchée. Dans `ruines.py`, fonction `eglise` ; dans `ruines3d.js`, `MER`, `SOL` et `EL` donnent à un site son rivage, son soleil et la hauteur de l'œil.
-- Salle Jeanne-d'Arc (Saint-André, PA97400111, 1943) et chapelle Saint-Thomas-des-Indiens (Saint-Denis, PA97400024, 1862) : en ruine pour l'IGN, murs visibles sans toit, à étudier.
+- **Remontée le 28 décembre 2026 : la salle Jeanne-d'Arc** (Saint-André, PA97400111, commencée en 1943, dessinée par les prêtres selon la notice). Le modèle de surface de l'IGN oublie la façade (mince, classée à part) : la lire dans le nuage de points `.copc.laz` par `laspy.CopcReader`. Supposés : faîtage (11,9 m, d'après une photo et la pente du pignon), enduit clair, côté jardin, intérieur. Restauration annoncée par la commune (marché publié le 31 mars 2025), avancement non vérifié : l'état montré est celui des photos de 2024. **Avant une vente** : bâtiment de 1943, date de décès de l'auteur non trouvée, droits à vérifier.
+- Chapelle Saint-Thomas-des-Indiens (Saint-Denis, PA97400024, 1862) : en ruine pour l'IGN, murs visibles sans toit, à étudier.
 - Cours à murs de Ravine-Creuse (491 m²), à 86 m de la cheminée : déjà là en 1950-1965.
 - Longère de la Grande-Chaloupe (269 m², près des anciennes installations du chemin de fer) : couverte en 1950-1965, murs seuls aujourd'hui.
 - Écartés, absents de la photo de 1950-1965 : Pierrefonds sud, La Trinité 310 m², Bois-Rouge, immeuble du Port. Savanna : l'IGN dit « en ruine », la photo récente montre un bâtiment à toit neuf.
