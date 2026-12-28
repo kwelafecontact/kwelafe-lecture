@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:chemin-du-sucre": { date: "2026-12-28T16:02:00+01:00", pr: null },
   "3d:petit-train-lontan": { date: "2026-12-28T15:48:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2026-12-28T15:27:00+01:00", pr: null },
   "3d:directeur-d-effets": { date: "2026-12-28T14:48:00+01:00", pr: null },
