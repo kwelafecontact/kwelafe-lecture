@@ -84,10 +84,10 @@ async function ouvrir(boite, id, o = {}) {
   if (!o.photo) requestAnimationFrame(v.boucle); if (o.batir) aller(1); if (o.pret) o.pret(); return v;
 }
 const MER = { champborne: { dir: [.676, -.737], bord: 34 } };   // vers le nord-est, à une trentaine de mètres du mur : le rivage de galets de Champ-Borne
-const EL = { jeannedarc: .15, champborne: .15 };
-const SOL = { jeannedarc: [1.75, 1.5, -.3], champborne: [-1.75, 1.75, -.35] };   // le soleil du nord éclaire la façade de l'église
-const CADRE = { champborne: [1.0, 0], jeannedarc: [1.7, 0], lazaret2: [.60, 24], meralikan: [1.12, 0] };   // recul et décalage : le cimetière clos du lazaret reste hors du premier regard
-const AZ = { jeannedarc: 1.6, pierrefonds: -.62, lazaret2: .25, vuebelle: .5, bruniquel: -.5, baril: .35, meralikan: -2.15, quartierfrancais: .2, beaufonds: .5, lamare: -.35, champborne: -1.86 };
+const EL = { saintthomas: .16, jeannedarc: .15, champborne: .15 };
+const SOL = { saintthomas: [.9, 1.5, 1.35], jeannedarc: [1.75, 1.5, -.3], champborne: [-1.75, 1.75, -.35] };   // le soleil du nord éclaire la façade de l'église
+const CADRE = { saintthomas: [1.25, 0], champborne: [1.0, 0], jeannedarc: [1.7, 0], lazaret2: [.60, 24], meralikan: [1.12, 0] };   // recul et décalage : le cimetière clos du lazaret reste hors du premier regard
+const AZ = { saintthomas: .22, jeannedarc: 1.6, pierrefonds: -.62, lazaret2: .25, vuebelle: .5, bruniquel: -.5, baril: .35, meralikan: -2.15, quartierfrancais: .2, beaufonds: .5, lamare: -.35, champborne: -1.86 };
 function aller(e, tout) { if (!V) return; V.but = e; if (tout) V.poser(e); V.sale = 3; }
 function fermer() { if (!V) return; const v = V; V = null; v.ro && v.ro.disconnect(); v.oc.dispose(); v.sc.traverse(m => { m.geometry && m.geometry.dispose(); if (m.material) { for (const k of ['map', 'normalMap']) m.material[k] && !Object.values(TX).includes(m.material[k]) && m.material[k].dispose(); m.material.dispose(); } }); for (const f of v.forets || []) { try { f.liberer(); } catch (e) { } } v.r.dispose(); v.r.forceContextLoss && v.r.forceContextLoss(); v.r.domElement.remove(); }
 window.KwRuines3D = { ouvrir, aller, fermer, get vue() { return V; }, DUREE };
