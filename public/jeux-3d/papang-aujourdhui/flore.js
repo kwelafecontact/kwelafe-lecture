@@ -1,6 +1,7 @@
 // La flore du labo des plantes, plantée dans la ville : quarante plantes de KwFX_PLANTES et KwFX_FLEURS, cuites par outils/papang-aujourdhui/flore/.
 // De près, la plante en feuilles ; plus loin, ses photos prises sous huit côtés et deux hauteurs. La place des arbres est relevée, l'espèce est supposée.
 import * as T from 'three';
+import{tout}from'./tranches.js';
 const IMAGES=new Map(),clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=null,sc,base,semis=base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
   let [J,G,DA,DJ]=await Promise.all([fetch(base+'flore.json').then(r=>r.json()),paquet(base+'flore.png'),paquet(semis+'arbres.png'),paquet(semis+'jardins.png')]);
@@ -58,10 +59,10 @@ export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=nul
   function plante(k,q){const p=JA[k][0]+q*6,i=k%DX,j=k/DX|0,t=DJ.getUint8(p+5)/255;o.x=X0+(i+DJ.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DJ.getUint16(p+2,true)/65535)*LZ;const e=o.e=DJ.getUint8(p+4),[a,b]=TJ[ID[e]]||[.75,.5];o.ky=o.kx=a+b*t;o.t=.88+.24*hash(q,k);return o}
   const teinte=(a,g)=>{const j=hash(a.x*913,a.z*417);g[0]=a.t*(.90+.22*j);g[1]=a.t*(.97+.06*j);g[2]=a.t*(1.04-.16*j);return g},rot=a=>hash(a.x*991,a.z*577)*6.2832;
   const DEN=petit?.6:1;
-  function lot(k,n,lire){if(!n)return null;const P=[],Q=[],C=[],i=k%DX,j=k/DX|0,ox=X0+i*LX,oz=Z0+j*LZ,g=[0,0,0];let y0=9,y1=-9;for(let q=0;q<n;q++){if(DEN<1&&hash(q,k)>DEN)continue;const a=lire(k,q),y=sol(a.x,a.z);y0=Math.min(y0,y);y1=Math.max(y1,y+a.ky*.01);P.push(a.x-ox,y-.0001-PIED[a.e]*a.ky*.001,a.z-oz,a.ky);Q.push(a.e,rot(a),a.kx,hash(q,3));teinte(a,g);C.push(g[0],g[1],g[2],1)}
+  function* lot(k,n,lire,tard=()=>false){if(!n)return null;const P=[],Q=[],C=[],i=k%DX,j=k/DX|0,ox=X0+i*LX,oz=Z0+j*LZ,g=[0,0,0];let y0=9,y1=-9;for(let q=0;q<n;q++){if(q&&!(q&31)&&tard())yield;if(DEN<1&&hash(q,k)>DEN)continue;const a=lire(k,q),y=sol(a.x,a.z);y0=Math.min(y0,y);y1=Math.max(y1,y+a.ky*.01);P.push(a.x-ox,y-.0001-PIED[a.e]*a.ky*.001,a.z-oz,a.ky);Q.push(a.e,rot(a),a.kx,hash(q,3));teinte(a,g);C.push(g[0],g[1],g[2],1)}
     const G=new T.InstancedBufferGeometry();G.index=QU.index;G.setAttribute('position',QU.attributes.position);G.setAttribute('normal',QU.attributes.normal);G.setAttribute('uv',QU.attributes.uv);G.setAttribute('iP',new T.InstancedBufferAttribute(new Float32Array(P),4));G.setAttribute('iQ',new T.InstancedBufferAttribute(new Float32Array(Q),4));G.setAttribute('iT',new T.InstancedBufferAttribute(new Float32Array(C),4));G.instanceCount=P.length/4;G.boundingSphere=new T.Sphere(new T.Vector3(LX/2,(y0+y1)/2,LZ/2),Math.hypot(LX/2,LZ/2,(y1-y0)/2)+.03);
     const m=new T.Mesh(G,mLoin);m.customDepthMaterial=mOmb;m.position.set(ox,0,oz);m.receiveShadow=true;sc.add(m);return m}
-  const loin=k=>lot(k,AR[k][1],arbre),jardin=k=>lot(k,JA[k][1],plante),ranger=m=>{if(m){sc.remove(m);const g=m.geometry;for(const n of['position','normal','uv'])g.deleteAttribute(n);g.index=null;g.dispose()}};
+  const loinG=(k,tard)=>lot(k,AR[k][1],arbre,tard),jardinG=(k,tard)=>lot(k,JA[k][1],plante,tard),loin=k=>tout(loinG(k)),jardin=k=>tout(jardinG(k)),ranger=m=>{if(m){sc.remove(m);const g=m.geometry;for(const n of['position','normal','uv'])g.deleteAttribute(n);g.index=null;g.dispose()}};
   // ---------- ce qui est près du joueur
   let jx=1e9,jz=1e9,jb=null;const M=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color(),RM=uR.value,RAa=petit?.011:.019;
   function proches(x,z,haut){const bas=haut<RM*1.4;if(bas===jb&&(!bas||Math.hypot(x-jx,z-jz)<.0035))return;jb=bas;jx=x;jz=z;if(!bas){uR.value=0;for(const p of PL)p.ma.visible=p.mb.visible=false;return}
@@ -72,5 +73,5 @@ export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=nul
     for(const a of L){const p=PL[a.e];let m,n;if(a.d<RAa*(.5+.5*Math.min(2.2,a.ky*p.h/4))&&p.na<NA){m=p.ma;n=p.na++}else if(p.nb<NB){m=p.mb;n=p.nb++}else{lim=Math.min(lim,a.d);break}
       Q4.setFromAxisAngle(AY,rot(a));const s=KM*.001;M.compose(v3.set(a.x,sol(a.x,a.z)-.0001-PIED[a.e]*a.ky*.001,a.z),Q4,s3.set(a.kx*s,a.ky*s,a.kx*s));m.setMatrixAt(n,M);teinte(a,g);m.setColorAt(n,kc.setRGB(g[0],g[1],g[2]))}
     uR.value=lim;for(const p of PL)for(const[m,n]of[[p.ma,p.na],[p.mb,p.nb]]){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}
-  return{arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})};
+  return{arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,loinG,jardinG,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})};
 }
