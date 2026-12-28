@@ -26,7 +26,7 @@ export async function creerFacades({sc,air,sol,donnees}){
       L.forEach(([x,z,r,col],i)=>{M4.makeScale(r*.001,1,r*.001*(.5+hasard()*.7));M4.setPosition(x-ox,sol(x,z)+.00017,z-oz);im.setMatrixAt(i,M4);im.setColorAt(i,c.set(col))});
       im.position.set(ox,0,oz);im.frustumCulled=false;im.name='trottoir-taches';sc.add(im)} }
   // poteaux, pieds d'étals et abribus : on ne passe pas au travers
-  const bute=(x,z)=>{for(const[px,pz,r]of obst)if((x-px)*(x-px)+(z-pz)*(z-pz)<(r+.0002)**2)return true;return false};
+  const bute=(x,z)=>{for(let i=0;i<obst.length;i++){const o=obst[i];if((x-o[0])*(x-o[0])+(z-o[1])*(z-o[1])<(o[2]+.0002)**2)return true}return false};
   // devant une façade : ni muret, ni haie, ni jardin du jeu (ils cachaient les boutiques)
   const devant=(x,z)=>zones.some(([ax,az,ux,uz,nx,nz,l])=>{const s=(x-ax)*ux+(z-az)*uz,e=(x-ax)*nx+(z-az)*nz;return s>-.0005&&s<l+.0005&&e>-.0003&&e<.0035});
   return{murs:liste,bute,devant}}
