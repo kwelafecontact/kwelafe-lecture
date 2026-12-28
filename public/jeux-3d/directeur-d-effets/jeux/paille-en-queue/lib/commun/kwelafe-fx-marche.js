@@ -135,7 +135,7 @@
     plan.etals.forEach(e => M.etals.push(poserEtal(e)));
     M.refaire = i => { const e = plan.etals[i], s = M.etals[i]; if (s.vente) finVente(s, true); s.file.slice().forEach(c => c.lacher && c.lacher()); s.file.length = 0; s.places.forEach(p => { p.pris = null; }); monde.retirer(e.id); monde.retirer(e.id + '-fond'); const n = poserEtal(e), v = s.vendeur; Object.assign(s, n); s.vendeur = v; if (v) { v.tache = null; v.etal = s; } M.clients.forEach(c => c.oublier(s.id)); return s; };
     const noter = t => { M.journal.push(t); if (M.journal.length > 40) M.journal.shift(); }, dist = (p, x, z) => Math.hypot(x - p.position.x, z - p.position.z);
-    const dire = (q, t, duree) => { t = t[0].toUpperCase() + t.slice(1); q.dit = t; q.ditT = duree || 2.6; M.sur('dit', { qui: q, texte: t }); };
+    const dire = (q, t, duree) => { t = t[0].toUpperCase() + t.slice(1); q.dit = t; q.ditT = duree || 2.6; if (q.corps && q.corps.parler) q.corps.parler(t); M.sur('dit', { qui: q, texte: t }); };
 
     /* ---- marcher : le chemin et les égards viennent de KwFX PNJ ---- */
     function jambes(B) {

@@ -52,10 +52,10 @@ export function preparer(l) {
 // L'ancien décor s'efface sous le relevé. plus : jusqu'à quelle hauteur au-dessus du relevé (m).
 export function creerMasque(villes, S) {
   if (!villes.length) return null;
-  const U = {}; villes.forEach((l, i) => { U['uRcT' + i] = { value: l.raccord.tex }; U['uRcA' + i] = { value: new T.Vector4(l.o[0], l.o[1], l.c, l.s) }; U['uRcY' + i] = { value: l.y0 }; });
-  const tete = 'varying vec3 vRc;\n' + villes.map((l, i) => `uniform sampler2D uRcT${i};uniform vec4 uRcA${i};uniform float uRcY${i};\n`).join('');
+  const U = {}; villes.forEach((l, i) => { U['uRcT' + i] = { value: l.raccord.tex }; U['uRcA' + i] = { value: new T.Vector4(l.o[0], l.o[1], l.c, l.s) }; U['uRcY' + i] = { value: l.y0 }; if (l.raccord.actif) U['uRcF' + i] = l.raccord.actif; });
+  const tete = 'varying vec3 vRc;\n' + villes.map((l, i) => `uniform sampler2D uRcT${i};uniform vec4 uRcA${i};uniform float uRcY${i};${l.raccord.actif ? `uniform float uRcF${i};` : ''}\n`).join('');
   const test = plus => villes.map((l, i) => { const D_ = l.raccord.D || D; return `{vec2 q=(vRc.xz-uRcA${i}.xy)*${(1000 / S).toFixed(6)};vec2 p=vec2(q.x*uRcA${i}.z+q.y*uRcA${i}.w,-q.x*uRcA${i}.w+q.y*uRcA${i}.z);vec2 uv=(p+${D_.toFixed(1)})/${(2 * D_).toFixed(1)};
-    if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec2 t=texture2D(uRcT${i},uv).rg;if(t.r<${MARGE.toFixed(2)}&&(vRc.y-uRcY${i})*${(1000 / S).toFixed(6)}<t.g+${plus.toFixed(2)})discard;}}\n`; }).join('');
+    if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec2 t=texture2D(uRcT${i},uv).rg;if(t.r<${MARGE.toFixed(2)}${l.raccord.actif ? `&&(t.g<200.||uRcF${i}>.5)` : ''}&&(vRc.y-uRcY${i})*${(1000 / S).toFixed(6)}<t.g+${plus.toFixed(2)})discard;}}\n`; }).join('');
   return (m, plus) => {
     const avant = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => { avant.call(m, s, r); Object.assign(s.uniforms, U);

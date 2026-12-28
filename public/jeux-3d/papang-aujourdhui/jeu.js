@@ -75,7 +75,7 @@ const [bx,bz]=xz(-20.8705,55.4478);
 const E={x:bx,z:bz-.35,y:.105,cap:.05,tangage:0,roulis:0,vit:.03,pose:false,distance:0};
 heure(hi);E_=E;if(TL)TL.suivre(E);if(SP)SP.suivre(E);if(GR)GR.suivre(E);
 const toitVol=(x,z)=>{const t=ville.toitEn(x,z);return Math.max(t,TL?TL.toit(x,z):-1,SP?SP.toit(x,z):-1,GR?GR.toit(x,z):-1)}; // en vol, les toits des gares comptent aussi
-const ROUTES=RT&&RT.monter({ren,sc,cam,ile,soleil,ciel,petit,dansVille:ville.dans});if(ROUTES){progres(.86,'Les routes relevées');await ROUTES.preparer(E)}
+const ROUTES=RT&&RT.monter({ren,sc,cam,ile,soleil,ciel,petit,dansVille:ville.dans,cadre:cad,solNu:ville.interne.solNu});if(ROUTES){progres(.86,'Les routes relevées');await ROUTES.preparer(E)}
 // le sol ne se traverse pas et garde les traces (KwFX Empreintes) ; unité de la scène : le kilomètre
 const EMP=KwFX_EMPREINTES.creer({THREE:T,scene:sc,unite:.001}),vise=new T.Vector3();
 function gardeSol(){if(enTrain()||enKaz()||chezMoi||jeu!=='vol'&&!ARRET)return;const tunnel=RT&&RT.piste(E.x,E.z,E.cap);if(tunnel&&tunnel.id==='peterboth')return;

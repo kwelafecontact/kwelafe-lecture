@@ -48,7 +48,7 @@ export async function chargerRoutes() {
   return {
     L,
     trous: L.filter(l => !l.ville && !l.lit).map(l => [l.o[0], l.o[1], (-l.D.lointain.x0 - 60) / 1000]).concat(lit ? lit.trous : []),
-    surLittoral: (X, Z, haut) => lit ? lit.chaussee(X, Z, haut) : null,
+    surLittoral: (X, Z, haut) => { if (!lit) return null; const y = lit.chaussee(X, Z, haut); return y != null ? y : lit.paroi(X, Z); },
     // conduire sur le viaduc et dans le tunnel : la voie la plus proche, et si l'on y est encore
     piste(X, Z, cap) {
       if (lit && lit.pret) { const q = lit.piste(X, Z, cap); if (q) return q; }
@@ -62,7 +62,7 @@ export async function chargerRoutes() {
       }
       return null;
     },
-    couvert: (X, Z) => villes.some(l => l.couvert(X, Z)) || !!(lit && lit.chaussee(X, Z) != null),
+    couvert: (X, Z) => villes.some(l => l.couvert(X, Z)) || !!(lit && (lit.chaussee(X, Z) != null || lit.dedans(...lit.loc(X, Z)) > 5)),
     masquer: creerMasque(villes, S),
     // à appeler quand la ville connaît son emprise : le masque de la Route du Littoral s'ajoute à ceux des relevés
     masquerAvec(dansVille) { const m = lit && lit.masque(dansVille); return creerMasque(m ? villes.concat(m) : villes, S); },
@@ -73,7 +73,7 @@ export async function chargerRoutes() {
     monter
   };
 
-  function monter({ ren, sc, cam, ile, soleil, ciel, petit, dansVille }) {
+  function monter({ ren, sc, cam, ile, soleil, ciel, petit, dansVille, cadre, solNu }) {
     const qualite = petit ? 0 : 1, zc = new T.PerspectiveCamera(), champ = new T.Frustum(), PV = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), qz = new T.Quaternion(), v = new T.Vector3();
     // le ciel que la route renvoie : un dégradé, sans lui l'enrobé reste noir
     const reflet = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 64); d.addColorStop(0, '#7fa9e8'); d.addColorStop(.48, '#e4edf7'); d.addColorStop(.52, '#9a9891'); d.addColorStop(1, '#55544f'); g.fillStyle = d; g.fillRect(0, 0, 32, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; return t; })();
@@ -91,8 +91,10 @@ export async function chargerRoutes() {
       if (l.lit) {
         const C = await l.textures();
         // dans Saint-Denis, la ville garde son sol ; on ne pose que la chaussée, ses glissières et ses ouvrages
-        const sansDalle = d => !!dansVille && [[20, 20], [180, 20], [20, 180], [180, 180]].some(([a, b]) => { const k = l.km(d.x + a, 0, d.z + b); return dansVille(k[0], k[2]); });
-        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, qualite, sansDalle, mer: false });
+        // sauf la paroi de l'entrée, prise au relevé (entree.json)
+        const domaine = cadre && solNu && l.dedans ? l.domaine(cadre) : null; if (domaine) l.raccorder(cadre, solNu);
+        const sansDalle = d => { if (!dansVille) return false; let dehors = true; for (const [a, b] of [[20, 20], [180, 20], [20, 180], [180, 180]]) { const k = l.km(d.x + a, 0, d.z + b); if (dansVille(k[0], k[2])) dehors = false; } if (dehors) return false; if (domaine) for (let b = 0; b <= 200; b += 8) for (let a = 0; a <= 200; a += 8) if (domaine(d.x + a, d.z + b) > 0) return false; return true; };
+        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, qualite, sansDalle, domaine, mer: false });
       } else if (l.ville) {
         const JA = l.id === 'jaures', C = await textures(), n = x => modele(x);
         const [ortho, loin, fac, pal, arb, clo, plus, nuage] = await Promise.all([tex(B + 'zone/' + (JA ? 'jaures.jpg' : 'ortho.jpg')), JA ? tex(B + 'zone/jaures-loin.jpg') : null, n(JA ? 'facades-jaures' : 'facades'), n(JA ? 'palmiers-jaures' : 'palmiers'), n(JA ? 'arbres-jaures' : 'arbres'), n(JA ? 'murs-jaures' : 'clotures'), JA ? n('mobilier-jaures') : null, json(B + 'zone/' + (JA ? 'jaures-nuage' : 'nuage') + '.json')]);
@@ -141,7 +143,7 @@ export async function chargerRoutes() {
       maj(t, nuit) {
         for (const l of L) {
           if (!l.demande && proche(l, cam.position)) l.demande = construire(l).catch(e => console.warn('route ' + l.id, e));
-          if (!l.pret) continue; l.vu = proche(l, cam.position); if (!l.vu) { if (l.ville && l.V.liberer && Math.hypot(cam.position.x - l.o[0], cam.position.z - l.o[1]) > l.portee + .6) rendre(l); continue; }
+          if (!l.pret) continue; l.vu = proche(l, cam.position); if (l.actif) l.actif.value = l.vu ? 1 : 0; if (!l.vu) { if (l.ville && l.V.liberer && Math.hypot(cam.position.x - l.o[0], cam.position.z - l.o[1]) > l.portee + .6) rendre(l); continue; }
           l.sun.color.copy(soleil.color); l.sun.intensity = soleil.intensity; v.copy(soleil.position).sub(soleil.target.position).applyAxisAngle(Y, l.th).multiplyScalar(100); l.sun.position.copy(v);
           l.hemi.color.copy(ciel.color); l.hemi.groundColor.copy(ciel.groundColor); l.hemi.intensity = ciel.intensity; if (l.lit) { l.scene.fog = sc.fog ? (l.scene.fog || sc.fog.clone()) : null; if (l.scene.fog) { l.scene.fog.color.copy(sc.fog.color); if (sc.fog.isFog) { l.scene.fog.near = sc.fog.near * 1000 / S; l.scene.fog.far = sc.fog.far * 1000 / S; } else l.scene.fog.density = sc.fog.density * S / 1000; } continue; } if (l.ville) l.scene.environmentIntensity = nuit === 1 ? .08 : .7;
           if (l.ville) l.V.regler({ nuit: nuit === 1 ? 1 : 0, mouille: 0, eau: 0, pluie: 0, loin: 1 });
