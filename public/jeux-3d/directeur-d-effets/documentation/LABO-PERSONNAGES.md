@@ -34,7 +34,7 @@ await p.changer('jeune', false);   // repasser au modèle détaillé
 - Bertel, panier et bâton restent des morceaux à part, on peut les retirer.
 - Refaire après tout changement d'un modèle détaillé : `KW_NPM=<dossier npm> node outils/personnages-blender/faire.cjs [nom]` (Blender `legers.py`, `.blend` gardés). Les mouvements sont recopiés du modèle détaillé, clé pour clé.
 - Dans le labo : « Version légère » et « Beaucoup de monde » (15 à 33 personnes selon l'appareil).
-- Les gens tirés au hasard (KwFX Générateur) n'ont pas encore de version légère, et le « rendu plus vrai » ne s'applique qu'aux modèles détaillés.
+- Les gens tirés au hasard ont leur version légère depuis la version 1.7 ; le « rendu plus vrai » ne s'applique qu'aux modèles détaillés.
 - Limites : pas de clignement ni de sourcils, cheveux bouclés de l'héroïne en une masse, visage moins fin de tout près : garder le modèle détaillé pour qui on regarde. Tailles et teintes de la foule calculées, pas relevées. Fluidité non mesurée sur iPhone ni iPad.
 
 ## Deux couches
@@ -88,7 +88,7 @@ But final donné par KWélafé : des personnages au hasard, avec des vêtements 
 - Refaire : `node outils/personnages/relever-formes.cjs`, puis `python3 outils/personnages/garde-robe/fabriquer.py` et `matieres.py` (`.blend` gardé). Une nouvelle pièce s'écrit dans `vetements.py`, se range dans `PLACE` (`fabriquer.py`) et dans `tirer`.
 - Labo : « Nouveau personnage », « Changer sa tenue », « Des gens au hasard », « Son numéro » ; `?graine=42`.
 - Règles : une tenue ne dépend jamais du visage ni du teint (un test le contrôle), aucune origine n'est nommée, adultes seulement.
-- Limites : proportions du tirage en repères ; visages sans expression ; pas de saris ni de tenues de fête religieuse, pas d'enfants ; en courant, une jupe longue se tend entre les jambes ; environ 13 pièces dessinées par personne, donc une foule demandera des modèles légers ; aucun jeu branché ; mesuré dans Chromium seulement, non testé sur iPhone/iPad.
+- Limites : proportions du tirage en repères ; visages sans expression ; pas de saris ni de tenues de fête religieuse, pas d'enfants ; en courant, une jupe longue se tend entre les jambes ; environ 13 pièces dessinées par personne détaillée (une seule en version légère, 1.7) ; aucun jeu branché ; mesuré dans Chromium seulement, non testé sur iPhone/iPad.
 Tests : `tests/kwfx-generateur.test.cjs`, `tests/personnages-labo-browser.cjs`.
 
 ## Le rendu plus vrai : KwFX Vivant 1.0 (27 décembre 2026)
@@ -104,7 +104,7 @@ Accord de KWélafé après la comparaison avec quatre personnages de référence
 - **Héroïne** : la doublure du t-shirt perçait en éclats sombres quand le bras se levait. 1 250 triangles cachés retirés (`doublure.py`, `retirer-doublure.cjs`).
 - **Gramoun** : la manche s'arrêtait net et laissait voir le vide. Elle finit par un revers (`revers.py`, `revers.blend`, `ajouter-revers.cjs`).
 - Refaire : décoder les modèles, `plis.py <modèles> <travail> <nom> <haut|bas> <droit|plie>` pour chaque vêtement (2 à 10 minutes chacun), puis `plis_image.py` et `plis_blend.py`.
-- Limites : relief de l'image, pas du contour ; deux poses seulement, donc pas de pli propre au dos courbé ni au bras levé très haut ; souplesse de chaque étoffe réglée à l'œil ; ni les modèles légers ni les personnes tirées au hasard n'ont ces plis ; coût non mesuré sur appareil.
+- Limites : relief de l'image, pas du contour ; deux poses seulement, donc pas de pli propre au dos courbé ni au bras levé très haut ; souplesse de chaque étoffe réglée à l'œil ; les modèles légers n'ont pas ces plis ; coût non mesuré sur appareil.
 
 ## Version 1.6 : à chacun sa démarche (28 décembre 2026)
 Avant, les cinq jouaient la même capture ; chez quatre d'entre eux elle tournait même 1,25 fois trop lentement.
@@ -124,4 +124,17 @@ Avant, les cinq jouaient la même capture ; chez quatre d'entre eux elle tournai
 - **Saut sur place refait** (signalé par KWélafé en vidéo) : le gramoun flottait 20 cm au-dessus du sol pendant toute l'action et tous finissaient par un pas en l'air. Les pieds restent plantés pendant l'élan, le corps suit une chute calculée (26 cm, 19 cm pour le gramoun, pieds pliés compris), et se reçoit au même endroit ; de la capture il reste le buste et les bras. S'accroupir et se relever, 18 cm trop haut chez le gramoun, sont recalés au chargement.
 - Refaire ces fichiers si un squelette change ou si un modèle est remplacé.
 
-Limites : dosages, choix des styles et inclinaison de la tête sont des repères, pas des habitants de l'île filmés ; les marches de 100STYLE sont jouées par un acteur. Accroupi, ramper et le haut du corps du saut restent communs. Les gens tirés au hasard gardent la capture commune. Papang n'est pas branché. Non testé sur iPhone ni iPad.
+Limites : dosages, choix des styles et inclinaison de la tête sont des repères, pas des habitants de l'île filmés ; les marches de 100STYLE sont jouées par un acteur. Accroupi, ramper et le haut du corps du saut restent communs.  Papang n'est pas branché. Non testé sur iPhone ni iPad.
+
+## Version 1.7 : les gens tirés au hasard, comme les cinq (28 décembre 2026)
+`KwFX_PERSONNAGES` 1.7 et `KwFX_GENERATEUR` 1.1. Une même graine redonne la même personne qu'avant ; seule sa vitesse change un peu si elle est âgée ou forte.
+```js
+const p = fx.personnages.creer({ fiche: KwFX_GENERATEUR.tirer(42), leger: true, position: [4, 0, 2] }); // pour la foule
+await p.changer(p.fiche, false);   // la même personne, détaillée
+```
+- **Démarche** : cinq façons de marcher par sexe (posée, vive, aînée, lourde, fière), toutes en phase, mêlées selon `fiche.demarche`. L'âge et la corpulence comptent, jamais le visage, le teint ni la tenue (un test le contrôle). Fichier `jeux/commun/mouvements/demarches-hasard.json` (288 Ko), refait par `fabriquer.py ... hasard`. Sources : ACCAD et 100STYLE.
+- **Plis** : tee-shirt, débardeur, chemisette, corsage, pantalon et short simulés dans Blender, droits puis pliés (`garde-robe/exporter-plis.cjs`, `plis.py`, `plis_image.py`), ajoutés aux coutures d'avant. Les jupes gardent leurs plis cousus.
+- **Version légère** : 7 500 à 11 000 triangles au lieu de 47 000 à 67 000, un seul morceau au lieu de 10 à 16. Aucun point nouveau : une liste choisie parmi les points du modèle détaillé (`garde-robe/leger.cjs`), donc valable pour tous les corps. Les images de toute la foule tiennent dans deux piles (`leger-petit.webp`, `leger-grand.webp`).
+- Labo : « Version légère » marche pour une personne tirée au hasard ; dans « Beaucoup de monde », deux personnes sur trois sont des inconnus, tous différents.
+- Refaire `leger.cjs` après tout changement de la garde-robe, du corps ou des peaux.
+- Limites : dosages des démarches choisis par nous ; de loin, pas de paupières, de dents ni de lèvres mobiles, l'ombre des plis ne suit pas la pose ; environ 0,2 ms de calcul par personne et par image et 80 à 100 ms pour en créer une sur le poste de contrôle ; fluidité non mesurée sur iPhone ni iPad. Papang pas branché.
