@@ -97,12 +97,12 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
   // là où un relevé de « Voirie péi » redessine la rue (routes.js), le sol du jeu passe dessous et les doublons disparaissent
   const cache=routes?routes.couvert:()=>false;
   // sous un relevé, on marche sur le relevé, même si le sol du jeu passait plus haut
-  const masquer=routes&&routes.masquerAvec((x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1),HAUT={sol:3,solt:3,rue:3,front:3,pont:1,clo:3};
+  const masquer=routes&&routes.masquerAvec((x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1),HAUT={sol:3,solt:3,solr:3,soltr:3,rue:3,front:3,pont:1,clo:3}; /* solr et soltr : les mêmes sols avec le relief fin ; oubliés, ils recouvraient la Route du Littoral (28 déc. 2026) */
   ile.K.cote(MER,VX,VZ,[X0,Z0,X1,Z1]); /* la carte de l'île suit la côte relevée */
   ile.creuser((i,j)=>{let m=0;for(let b=-24;b<=24;b+=4)for(let a=-24;a<=24;a+=4)if(MER[clamp(j*16+b,0,VZ-1)*VX+clamp(i*16+a,0,VX-1)]<250)m=1;return m});
   const DX=14,DZ=10,LX=(X1-X0)/DX,LZ=(Z1-Z0)/DZ;
   // ---------- lumière et air communs
-  const EFFACE=new Set(gare?['clo','facade','flo','flol','kit','sigb','sigg','sign','plot','sol','solt']:[]); // ce qui s'efface sur l'ancienne voie tant que le Ti train est revenu (gare.js)
+  const EFFACE=new Set(gare?['clo','facade','flo','flol','kit','sigb','sigg','sign','plot','sol','solt','solr','soltr']:[]); // ce qui s'efface sur l'ancienne voie tant que le Ti train est revenu (gare.js)
   const U={...(gare?gare.uniformes:{}),uKit:{value:new T.Vector3()},uNuit:{value:0},uSoir:{value:0},uLP:{value:Array.from({length:8},()=>new T.Vector4(0,-9,0,0))},uMou:{value:0},uT:{value:0},kSansMer:K.uniforms.kSansMer,uJ:{value:new T.Vector3()},kSol:K.uniforms.kSol,kLum:K.uniforms.kLum,kAmb:K.uniforms.kAmb,kHor:K.uniforms.kHor,kZen:K.uniforms.kZen,kAir:K.uniforms.kAir};
   // soir (27 déc. 2026) : la brume s'éclaire du côté du soleil et un voile doré prend l'air de la rue ; les lampadaires les plus proches éclairent vraiment sol et façades
   const BRUME='uniform vec3 kLum,kAmb,kHor,kSol;uniform float kAir,uSoir;vec3 brume(vec3 c,vec3 P,float d){float dy=P.y-cameraPosition.y,b=.55,I=abs(dy)<.02?exp(-b*max(0.,P.y)):(exp(-b*max(0.,cameraPosition.y))-exp(-b*max(0.,P.y)))/(b*dy);float f=1.-exp(-.052*kAir*max(0.,d-.6)*max(0.,I));c=mix(c,mix(vec3(.105,.215,.43)*(kLum+kAmb)*.72,kHor,smoothstep(.25,.95,f)),f);if(uSoir>.001){float mu=max(0.,dot((P-cameraPosition)/max(d,1e-6),kSol)),g=pow(mu,5.);c=mix(c,vec3(1.25,.62,.24)*(.30+.95*g),uSoir*(1.-exp(-d*(.55+2.6*g)))*(.42+.45*g));}return c;}\n';

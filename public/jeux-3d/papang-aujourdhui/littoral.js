@@ -46,9 +46,10 @@ export async function chargerLittoral(S) {
   l.textures = async () => {
     const m = defiltrer(await donnees(B + 'modeles.png'));
     const gl = (await new GLTFLoader().parseAsync(m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength), '')).scene;
-    const planches = await Promise.all(Array.from({ length: J.planches }, (_, k) => new T.TextureLoader().loadAsync(B + 'ortho' + String(k).padStart(2, '0') + '.jpg')));
+    const planches = await Promise.all(Array.from({ length: J.planches }, (_, k) => new T.TextureLoader().loadAsync(B + 'ortho' + String(k).padStart(2, '0') + '.webp')));
+    const [falaise, roche, rameaux] = await Promise.all([B + 'falaise.webp', B + 'roche.webp', './routes/modeles/rameaux.webp'].map(u => new T.TextureLoader().loadAsync(u))); rameaux.colorSpace = T.SRGBColorSpace;
     planches.forEach(t => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; });
-    return { gl, planches };
+    return { gl, planches, falaise, roche, rameaux };
   };
   // là où la ville du jeu passe sous la route, son sol et ses rues s'effacent sous la chaussée (même procédé que les relevés de ville)
   l.masque = dansVille => {
