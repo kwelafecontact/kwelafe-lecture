@@ -1,6 +1,6 @@
 # Labo « Personnages » (27 décembre 2026)
 
-Page `jeux/personnages-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PERSONNAGES` 1.0 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-personnages.js`), option `personnages` du Cœur, onglet « Personnages » du Directeur d'effets, famille « Créer en 3D ». Aucun jeu branché : Papang garde pour l'instant son propre `heroine.js`.
+Page `jeux/personnages-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PERSONNAGES` 1.4 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-personnages.js`), option `personnages` du Cœur, onglet « Personnages » du Directeur d'effets, famille « Créer en 3D ». Aucun jeu branché : Papang garde pour l'instant son propre `heroine.js`.
 
 Les modèles restent dans `jeux/papang-aujourdhui/heroine/` (un seul exemplaire) : un modèle refait dans Blender s'améliore partout.
 
@@ -13,6 +13,29 @@ p.prendre('accroupi'); p.sauter(); p.temps = 'pluie'; p.vent = [11, 3]; p.regard
 p.regler({ taille: 1.7, voute: 0.3 }); p.maj(dt); // maj à chaque image
 ```
 Qui : `heroine`, `porteur`, `marchande`, `gramoun`, `jeune`. Longueurs en mètres ; `sol(x, z)` donne la hauteur du sol, `libre(x, z)` dit si la place est libre.
+
+## La version légère et la foule (28 décembre 2026)
+Méthode apprise de quatre modèles montrés par KWélafé (un seul morceau, une seule image, tout en triangles utiles) ; ni leur dessin ni leurs mouvements ne sont repris.
+```js
+const p = fx.personnages.creer({ qui: 'jeune', leger: true, teinte: 2.1, position: [4, 0, 2] }); // teinte : 0 à 6,28, tourne la couleur du haut
+p.rythme = 2;                      // au loin : calculé une image sur deux
+await p.changer('jeune', false);   // repasser au modèle détaillé
+```
+| | Détaillé | Léger |
+|---|---|---|
+| Héroïne | 138 333 triangles | 15 238, 1 morceau |
+| Porteur | 58 470 | 11 493, 3 morceaux |
+| Marchande | 61 648 | 12 252, 3 morceaux |
+| Gramoun | 52 658 | 11 009, 2 morceaux |
+| Jeune | 53 056 | 11 536, 2 morceaux |
+
+- Même taille, mêmes places des mains, de la tête et des pieds : 1,4 cm d'écart au plus pendant un salut.
+- Une seule image de 1024 points par personne, couleurs et ombre des plis cuites ensemble (Cycles). Dans une foule, formes et images ne sont lues qu'une fois ; ce qui sort de l'image n'est pas dessiné.
+- Bertel, panier et bâton restent des morceaux à part, on peut les retirer.
+- Refaire après tout changement d'un modèle détaillé : `KW_NPM=<dossier npm> node outils/personnages-blender/faire.cjs [nom]` (Blender `legers.py`, `.blend` gardés). Les mouvements sont recopiés du modèle détaillé, clé pour clé.
+- Dans le labo : « Version légère » et « Beaucoup de monde » (15 à 33 personnes selon l'appareil).
+- Les gens tirés au hasard (KwFX Générateur) n'ont pas encore de version légère, et le « rendu plus vrai » ne s'applique qu'aux modèles détaillés.
+- Limites : pas de clignement ni de sourcils, cheveux bouclés de l'héroïne en une masse, visage moins fin de tout près : garder le modèle détaillé pour qui on regarde. Tailles et teintes de la foule calculées, pas relevées. Fluidité non mesurée sur iPhone ni iPad.
 
 ## Deux couches
 1. **Mouvements capturés** (dans les modèles) : debout, marche, course, recul, saut, accroupi, allongé, ramper. ACCAD, Ohio State University, Female1, CC BY 3.0, crédit obligatoire. Les mêmes pour les cinq.
@@ -35,3 +58,42 @@ Qui : `heroine`, `porteur`, `marchande`, `gramoun`, `jeune`. Longueurs en mètre
 - Quand la marchande court, sa robe s'ouvre sur la jambe.
 - Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Calcul : environ 0,15 ms par personne et par image sur le poste de contrôle.
 - Page seule : `node outils/artefact-partie.cjs personnages <dossier>`. Tests : `tests/kwfx-personnages.test.cjs`, `tests/personnages-labo-browser.cjs`, `tests/directeur-personnages-browser.py`.
+
+## Version 1.1 : la posture et la douceur des gestes (27 décembre 2026)
+Signalé par KWélafé : un déhanché au repos, des gestes saccadés. Mesuré : la capture de repos d'ACCAD, la même pour les cinq, penchait le bassin de 15,5° d'un côté et 9,5° de l'autre, le décalait de 13 cm et pliait un genou jusqu'à 44°.
+- **Debout** : cette capture n'est plus jouée. La station est calculée à l'ouverture (`fabriquerDebout`) : corps moyen de la marche, bassin d'aplomb, talons à 17 cm et 14° entre les pieds (McIlroy et Maki, 1997, 262 personnes, mesures pour 1,70 m). Un léger flottement, et le poids passe d'un pied à l'autre toutes les 9 à 20 s (repères ; plus rare pour le gramoun, Prado et coll. 2011 : quatre fois moins de grands transferts chez les aînés). Réglage « Déhanché au repos », à zéro.
+- **Marche** : bassin moins balancé (réglage par personnage), pieds posés droit devant (quatre modèles avaient les deux pieds tournés d'environ 17° du même côté). Debout, marche et course se mélangent selon la vitesse sur un seul pas ; petits pas au départ, à l'arrêt et en tournant.
+- **Gestes** : vitesse en cloche (Flash et Hogan, 1985), trajet en arc, regard puis dos puis bras puis main, seconde main un peu après la première. Un geste coupé s'efface depuis là où il en est.
+- **Mesures** (accélération la plus forte d'une main, gramoun) : geste interrompu 892 à 33 m/s² ; se relever 298 à 20 ; ramasser 157 à 54 ; debout 11 à 1.
+- **Limites** : la course garde des accélérations fortes (178 m/s² au plus) ; temps, amplitudes et décalages des gestes sont des repères ; le bâton du porteur ne touche pas le sol ; pas testé sur iPhone ni iPad. Papang garde ses anciens mouvements.
+
+
+## Version 1.2 : ossature, saut, mains, peau, parcours et têtes (27 décembre 2026)
+Demandes de KWélafé, le même soir.
+- **Ossature** : deux os de torsion par avant-bras, un par bras ; le volume du corps habillé est relevé sur chaque modèle et les bras n'y entrent plus (course de l'héroïne : 6,4 cm avant, 0,1 après). Reste jusqu'à quelques centimètres, un instant, dans des gestes rapides de la marchande et du porteur. `P.ossature = false` rend l'ancien.
+- **Saut en courant** (`P.sauter()`) : appel, vol en vraie chute, réception sur l'autre pied. Avec `P.agile = true` et `haut(x, z)`, il voit venir un obstacle de 8 à 42 cm et règle ses derniers pas. Vingt sauts sur vingt passent le tronc (31 cm) sans le toucher.
+- **Mains** : chaque phalange se plie sur sa charnière, de l'index au petit doigt.
+- **Peau** : couleur et relief en 2048 points (`jeux/commun/peau/`, `outils/personnages/peau.py`), à partir de peaux MakeHuman CC0. Le teint de chacun est un choix.
+- **Parcours** : perron et tronc faits dans Blender (`outils/personnages/parcours.py`, `.blend` gardé), kiosque, bancs et muret du labo des kaz, letchis de la réserve.
+- **Têtes** : module `KwFX_PNJ` 1.0 (`monde`, `creer`, `eviter`) : champ de vue, mémoire, quatre envies (repos, compagnie, curiosité, gourmandise), choix par notes, chemin sur grille de 25 cm, évitement prédictif, places réservées, conversations où l'on se dit ce qu'on connaît. `t.ordre(genre, id)` demande une chose précise. **Ce sont des règles écrites, pas une intelligence qui comprend.** Envies et vitesses : repères.
+Un jeu donne `sol(x, z)`, `haut(x, z)` et la liste de ses objets (`places`, `siege`, `voir`, `traverse`).
+Tests : `tests/kwfx-pnj.test.cjs`, `tests/kwfx-personnages.test.cjs`, `tests/personnages-labo-browser.cjs` (97 contrôles). Mesuré dans Chromium seulement, non testé sur iPhone/iPad.
+
+## Des personnes tirées au hasard : KwFX Générateur 1.0 (27 décembre 2026)
+But final donné par KWélafé : des personnages au hasard, avec des vêtements qui rappellent La Réunion, réutilisables dans les autres jeux. Premier lot fait.
+- `KwFX_GENERATEUR.tirer(42)` rend une fiche en calcul pur ; **la même graine redonne toujours la même personne**. `fx.personnages.creer({ fiche })` la fait vivre comme les cinq autres (marche, gestes, réactions, `KwFX_PNJ`, `KwFX_VIVANT`). Il faut `kwelafe-fx-generateur.js` et `garderobe: '../commun/garde-robe/'`. Options : `tirer(n, { homme, age, tenue: { haut: 'chemise' }, coupe, barbe, teint, taille })`.
+- Corps : une somme de formes (sexe, âge de 18 à 88 ans, corpulence, muscle, trois pôles de visage mêlés, 26 traits) de MakeHuman / MPFB, données CC0. Même squelette de 53 os pour tous.
+- Garde-robe : tee-shirt, débardeur, chemisette, corsage à volant, pantalon, short, jupe, jupe longue à grand volant, savates deux doigts, baskets, chapeau de paille, capeline en vacoa, feutre, casquette, bertel. Dix coiffures, trois barbes, quatorze tissus fleuris (ceux du Tapis mendiant), carreaux, rayures et pois tissés fil par fil.
+- Chaque point d'un vêtement est accroché à trois points de la peau : il suit n'importe quel corps. La peau couverte n'est pas dessinée. La jupe est repoussée par les cuisses et les mollets à chaque image.
+- Refaire : `node outils/personnages/relever-formes.cjs`, puis `python3 outils/personnages/garde-robe/fabriquer.py` et `matieres.py` (`.blend` gardé). Une nouvelle pièce s'écrit dans `vetements.py`, se range dans `PLACE` (`fabriquer.py`) et dans `tirer`.
+- Labo : « Nouveau personnage », « Changer sa tenue », « Des gens au hasard », « Son numéro » ; `?graine=42`.
+- Règles : une tenue ne dépend jamais du visage ni du teint (un test le contrôle), aucune origine n'est nommée, adultes seulement.
+- Limites : proportions du tirage en repères ; visages sans expression ; pas de saris ni de tenues de fête religieuse, pas d'enfants ; en courant, une jupe longue se tend entre les jambes ; environ 13 pièces dessinées par personne, donc une foule demandera des modèles légers ; aucun jeu branché ; mesuré dans Chromium seulement, non testé sur iPhone/iPad.
+Tests : `tests/kwfx-generateur.test.cjs`, `tests/personnages-labo-browser.cjs`.
+
+## Le rendu plus vrai : KwFX Vivant 1.0 (27 décembre 2026)
+Demande de KWélafé : « une version d'effet DLSS pour les personnages ». Le vrai DLSS 5 de NVIDIA est un réseau de neurones pour cartes GeForce RTX : impossible dans un navigateur ou sur iPad, et rien n'en est repris. `KwFX_VIVANT` (`kwelafe-fx-vivant.js`, option `vivant` du Cœur) vise les mêmes points par le calcul. Ce n'est ni une IA ni un agrandissement d'image : il ne fait pas gagner de vitesse, il en coûte.
+- Peau : bord de l'ombre doux et chaud, film gras, duvet, oreilles et doigts devant le soleil. Cheveux : reflets en travers du fil. Tissus : trame, bord clair, carrés de compression effacés sur les tissus unis. Vannerie : relief tiré de sa propre image. Œil mouillé.
+- Creux, finesse de la chair et sens des cheveux relevés point par point : `node outils/personnages/relever-formes.cjs` puis `python3 outils/personnages/creux.py` (écrit `jeux/commun/peau/<qui>-creux.webp` et `creux.json`), **à refaire si un modèle change**. Les bras qui bougent ont en plus une ombre calculée par os.
+- `P.vrai = 0..1` ; `P.rendu.coupure` coupe l'image en deux ; `?vivant=0` coupe. Dans le labo : curseur « Force » et « Comparer avant et après ».
+- Limites : forces de lumière réglées à l'œil ; coût non mesuré sur appareil ; la chair fine s'éclaire même si un arbre cache le soleil ; mèches en cartes de la jeune toujours déchiquetées ; WebGLRenderer seulement ; Papang pas branché.
