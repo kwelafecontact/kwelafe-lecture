@@ -89,7 +89,7 @@ export async function chargerRoutes() {
         const C = await l.textures();
         // dans Saint-Denis, la ville garde son sol ; on ne pose que la chaussée, ses glissières et ses ouvrages
         const sansDalle = d => !!dansVille && [[20, 20], [180, 20], [20, 180], [180, 180]].some(([a, b]) => { const k = l.km(d.x + a, 0, d.z + b); return dansVille(k[0], k[2]); });
-        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, qualite, sansDalle, mer: false });
+        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, qualite, sansDalle, mer: false });
       } else if (l.ville) {
         const JA = l.id === 'jaures', C = await textures(), n = x => modele(x);
         const [ortho, loin, fac, pal, arb, clo, plus, nuage] = await Promise.all([tex(B + 'zone/' + (JA ? 'jaures.jpg' : 'ortho.jpg')), JA ? tex(B + 'zone/jaures-loin.jpg') : null, n(JA ? 'facades-jaures' : 'facades'), n(JA ? 'palmiers-jaures' : 'palmiers'), n(JA ? 'arbres-jaures' : 'arbres'), n(JA ? 'murs-jaures' : 'clotures'), JA ? n('mobilier-jaures') : null, json(B + 'zone/' + (JA ? 'jaures-nuage' : 'nuage') + '.json')]);

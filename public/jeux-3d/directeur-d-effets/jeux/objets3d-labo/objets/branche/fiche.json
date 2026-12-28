@@ -1,0 +1,27 @@
+{
+ "etat": "essai",
+ "id": "branche",
+ "nom": "Branche charriée par la rivière",
+ "nomCreole": "",
+ "matieres": "bois",
+ "description": "Un obstacle naturel de rivière. Modelée dans Blender pour Bisik rush.",
+ "usages": [
+  "jeux"
+ ],
+ "references": [],
+ "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "niveaux": {
+  "detail": {
+   "fichier": "jeu.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 90.3,
+  "hauteur": 32.9,
+  "profondeur": 154.2
+ }
+}

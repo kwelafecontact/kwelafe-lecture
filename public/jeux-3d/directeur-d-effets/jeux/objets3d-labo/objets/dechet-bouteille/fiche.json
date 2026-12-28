@@ -1,0 +1,27 @@
+{
+ "etat": "essai",
+ "id": "dechet-bouteille",
+ "nom": "Bouteille plastique vide",
+ "nomCreole": "",
+ "matieres": "plastique",
+ "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte. Modelée dans Blender pour Bisik rush.",
+ "usages": [
+  "jeux"
+ ],
+ "references": [],
+ "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "niveaux": {
+  "detail": {
+   "fichier": "jeu.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 12.4,
+  "hauteur": 32,
+  "profondeur": 12.4
+ }
+}
