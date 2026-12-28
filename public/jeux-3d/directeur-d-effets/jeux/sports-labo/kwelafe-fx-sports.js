@@ -127,6 +127,23 @@
     L.gradin = gradin; return L;
   }
 
+  /** Les couleurs d'un sol, agrandies K fois sans marches d'escalier (la teinte la plus présente autour de chaque point), rangée par rangée.
+   *  Générateur : il rend la main à chaque rangée. cal(r, g, b) accorde les teintes à l'hôte. */
+  function* coloris(e, D, K, relief, cal) {
+    const [w, h] = e.m, n = e.pal.length, W = w * K, H = h * K, d = new Uint8ClampedArray(W * H * 4), C = e.pal.map(c => cal(...c)), nat = e.mat.map(m => relief ? m === 0 : m < 4), dx = e.dx ? D.subarray(w * h) : null, wd = e.dx && e.dx[0], hd = e.dx && e.dx[1], po = new Float32Array(n + 1);
+    // le poids d'un voisin ne dépend que de la place du point dans sa case : K × K jeux de seize poids
+    const PO = new Float64Array(K * K * 16); for (let b = 0; b < K; b++) for (let a = 0; a < K; a++) { const fx = (a + .5) / K - .5, fy = (b + .5) / K - .5, i0 = Math.floor(fx), j0 = Math.floor(fy); for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) { const p = i0 + i - fx, r = j0 + j - fy; PO[(b * K + a) * 16 + (j + 1) * 4 + i + 1] = Math.exp(-(p * p + r * r) * 1.1); } }
+    for (let y = 0; y < H; y++) { const fy = (y + .5) / K - .5, j0 = Math.floor(fy); for (let x = 0; x < W; x++) { let l; const fx = (x + .5) / K - .5;
+      if (K === 1) l = D[y * w + x]; else { const i0 = Math.floor(fx);
+        // les seize voisins ont presque toujours la même teinte : rien à départager
+        let pareil = i0 > 0 && j0 > 0 && i0 < w - 2 && j0 < h - 2; if (pareil) { l = D[(j0 - 1) * w + i0 - 1]; for (let j = -1; pareil && j < 3; j++) { const k = (j0 + j) * w + i0; pareil = D[k - 1] === l && D[k] === l && D[k + 1] === l && D[k + 2] === l; } }
+        if (!pareil) { po.fill(0); const q = (y % K * K + x % K) * 16; for (let j = -1; j < 3; j++) { const b = j0 + j; if (b < 0 || b >= h) continue; for (let i = -1; i < 3; i++) { const a = i0 + i; if (a < 0 || a >= w) continue; const c = D[b * w + a]; if (c !== 255) po[c] += PO[q + (j + 1) * 4 + i + 1]; } } l = 0; for (let c = 1; c < n; c++) if (po[c] > po[l]) l = c; if (!po[l]) l = 255; } }
+      if (l === 255) l = 0; // hors du terrain : la première teinte, jamais vue
+      const p = (y * W + x) * 4; let c = C[l]; if (nat[l] && dx) { const a = clamp(fx / w * wd, 0, wd - 1.001), b = clamp(fy / h * hd, 0, hd - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = (j * wd + i) * 3, m = k + wd * 3, f = o => (dx[k + o] * (1 - u) + dx[k + 3 + o] * u) * (1 - v) + (dx[m + o] * (1 - u) + dx[m + 3 + o] * u) * v; c = cal(f(0), f(1), f(2)); }
+      d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; } yield; }
+    return d;
+  }
+
   // ---------- le rendu
   const BRUIT = 'float ksH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ksB(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ksH(i),ksH(i+vec2(1,0)),f.x),mix(ksH(i+vec2(0,1)),ksH(i+vec2(1,1)),f.x),f.y);}\n';
   function creer(o) {
@@ -155,11 +172,10 @@
     const Z = {}, octets = z => Z[z] || (Z[z] = Promise.resolve(cartes(z)).then(b => new Uint8Array(b)).catch(e => { console.warn('sports', z, e); return null; }));
     const gonfler = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     const cla = o.clarte || 1, cal = (r, g, b) => { r *= cla; g *= cla; b *= cla; const m = (r + g + b) / 3, k = 1.32 * (cla < 1 ? .92 : 1); return [clamp((m + (r - m) * k) * .90 - 9, 4, 250), clamp((m + (g - m) * k) * .90 - 9, 4, 250), clamp((m + (b - m) * k) * .90 - 9, 4, 250)]; };
-    function peindre(q, D) { const e = q.e, [w, h] = e.m, n = e.pal.length, K = e.g === 'grand' ? 1 : w * h < 45000 ? 3 : 2, W = w * K, H = h * K, im = new ImageData(W, H), d = im.data, C = e.pal.map(c => cal(...c)), nat = e.mat.map(m => q.rel ? m === 0 : m < 4), dx = e.dx ? D.subarray(w * h) : null, wd = e.dx && e.dx[0], hd = e.dx && e.dx[1], po = new Float32Array(n + 1), lab = new Uint8Array(W * H);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let l; const fx = (x + .5) / K - .5, fy = (y + .5) / K - .5; if (K === 1) l = D[y * w + x]; else { po.fill(0); const i0 = Math.floor(fx), j0 = Math.floor(fy); for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) { const a = i0 + i, b = j0 + j; if (a < 0 || b < 0 || a >= w || b >= h) continue; const c = D[b * w + a]; if (c === 255) continue; const p = a - fx, r = b - fy; po[c] += Math.exp(-(p * p + r * r) * 1.1); } l = 0; for (let c = 1; c < n; c++) if (po[c] > po[l]) l = c; if (!po[l]) l = 255; }
-        if (l === 255) { let m = 0; l = 0; /* hors du terrain : la première teinte, jamais vue */ }
-        lab[y * W + x] = l; let c = C[l]; if (nat[l] && dx) { const a = clamp(fx / w * wd, 0, wd - 1.001), b = clamp(fy / h * hd, 0, hd - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, f = k => (dx[(j * wd + i) * 3 + k] * (1 - u) + dx[(j * wd + i + 1) * 3 + k] * u) * (1 - v) + (dx[((j + 1) * wd + i) * 3 + k] * (1 - u) + dx[((j + 1) * wd + i + 1) * 3 + k] * u) * v; c = cal(f(0), f(1), f(2)); }
-        const p = (y * W + x) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; }
+    // la couleur d'un sol se calcule par petits morceaux (28 déc. 2026) : d'un seul bloc, chaque terrain arrêtait l'image 40 à 140 ms à l'arrivée en ville
+    let tour = Promise.resolve(); const pause = () => new Promise(r => setTimeout(r));
+    async function teinter(...a) { const avant = tour; let fini; tour = new Promise(r => { fini = r; }); await avant; try { const g = coloris(...a); let t = performance.now(), n; while (!(n = g.next()).done) if (performance.now() - t > 3) { await pause(); t = performance.now(); } return n.value; } finally { fini(); } } // un terrain à la fois, 3 ms par image
+    async function peindre(q, D) { const e = q.e, [w, h] = e.m, K = e.g === 'grand' ? 1 : w * h < 45000 ? 3 : 2, W = w * K, H = h * K; const im = new ImageData(await teinter(e, D, K, q.rel, cal), W, H); if (q.etat !== 1) return null;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.putImageData(im, 0, 0); g.lineCap = 'butt'; g.lineJoin = 'round'; const px = 5 * K;
       for (const [l, c, la, t] of q.lignes) { const lw = la * px; g.lineWidth = Math.max(1, lw); g.strokeStyle = `rgba(${TEINTE[c].join()},${Math.min(.92, .25 + lw * .7)})`; g.setLineDash(t ? [.15 * px, .15 * px] : []); g.beginPath(); l.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](W / 2 + p[0] * px, H / 2 - p[1] * px)); g.stroke(); }
       const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = o.aniso || 4; const M_ = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) M_[i] = D[i] === 255 ? 0 : e.mat[D[i]] * 25; const tm = new T.DataTexture(M_, w, h, T.RedFormat); tm.flipY = false; tm.unpackAlignment = 1; tm.needsUpdate = true; return [t, tm]; }
@@ -221,7 +237,7 @@
       let m; if (e.g === 'bassin') { const c = e.pal[0], k = cal(...c), sp = e.f && /sportif|mixte/i.test(e.f.type || '') || !e.f && e.p.length < 7 && e.L > 24 && e.W > 9, nl = sp ? Math.round(e.W / 2.5) : 0; q.nage = [sp && e.L > 20 && nl > 2 ? (e.f && e.f.pi && Math.abs(e.f.pi - nl) < 3 ? e.f.pi : nl) : 0, 0]; q.nage[1] = q.nage[0] ? e.W / q.nage[0] : 1; m = mEau(q, [Math.min(k[0], 90) / 255, Math.max(k[1], 150) / 255, Math.max(k[2], 165) / 255]);
         // margelle
         const R_ = [], n = e.p.length, off = e.p.map((p, i) => { const a = e.p[(i + n - 1) % n], b = e.p[(i + 1) % n], u1 = [p[0] - a[0], p[1] - a[1]], u2 = [b[0] - p[0], b[1] - p[1]], l1 = hyp(...u1) || 1, l2 = hyp(...u2) || 1; let nx = u1[1] / l1 + u2[1] / l2, ny = -u1[0] / l1 - u2[0] / l2; const l = nx * nx + ny * ny || 1, k = Math.min(.9, 2 / l * .38); return [p[0] + nx * k, p[1] + ny * k]; }); const f = (a, y1, b, y2) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = [a[i][0], Y(...a[i]) + y1, -a[i][1]], B = [a[j][0], Y(...a[j]) + y1, -a[j][1]], C = [b[j][0], Y(...b[j]) + y2, -b[j][1]], D_ = [b[i][0], Y(...b[i]) + y2, -b[i][1]]; R_.push(...A, ...D_, ...C, ...A, ...C, ...B); } }; f(e.p, 0, e.p, .14); f(e.p, .14, off, .14); f(off, .14, off, -.5); const gm = new T.BufferGeometry(); gm.setAttribute('position', new T.Float32BufferAttribute(R_, 3)); gm.computeVertexNormals(); const mm = new T.Mesh(gm, mMargelle); mMargelle.side = T.DoubleSide; mm.receiveShadow = true; G.add(mm); q.jeter.push(gm);
-      } else { const [t, tm] = peindre(q, D); q.jeter.push(t, tm); m = lam('sol', { map: t }, VSOL, { tete: 'uniform sampler2D tM;uniform vec2 uE;varying vec2 vMt;varying vec3 vLc;\n' + BRUIT, couleur: SOL, emis: 'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*uE.x;' }, { tM: { value: tm }, uE: { value: new T.Vector2(q.mats.length ? .85 : 0, ech) } }); }
+      } else { const im = await peindre(q, D); if (!im || q.g !== G) { if (im) im.forEach(x => x.dispose()); return; } /* rendu ou reposé pendant l'attente */ const [t, tm] = im; q.jeter.push(t, tm); m = lam('sol', { map: t }, VSOL, { tete: 'uniform sampler2D tM;uniform vec2 uE;varying vec2 vMt;varying vec3 vLc;\n' + BRUIT, couleur: SOL, emis: 'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*uE.x;' }, { tM: { value: tm }, uE: { value: new T.Vector2(q.mats.length ? .85 : 0, ech) } }); }
       m.polygonOffset = true; m.polygonOffsetFactor = -1 - q.rang; m.polygonOffsetUnits = -4 - 6 * q.rang; q.jeter.push(m); const s = new T.Mesh(g, m); s.receiveShadow = true; s.castShadow = !!mo; G.add(s);
       if (o.sol) L.passages(q, o.sol, o.bute);
       // bord : une tranche, ou un talus quand le relief de l'hôte est plus bas
@@ -259,7 +275,7 @@
     A.toutLoin = v => { if (loin) loin.visible = v; };
     return A;
   }
-  R.KwFX_SPORTS = { version: '1.1', joli, NOMS, TRACES, lire, creer, dedans, bord };
+  R.KwFX_SPORTS = { version: '1.1', joli, NOMS, TRACES, lire, creer, dedans, bord, coloris };
   if (R.KwFX_IAKWFX_SAVOIRS && R.KwFX_IAKWFX_SAVOIRS.inscrire) try { R.KwFX_IAKWFX_SAVOIRS.inscrire({ id: 'sports', nom: 'Équipements sportifs relevés', regles: ['Un tracé de terrain se cale sur les lignes vues sur la photo aérienne ; sans ligne visible, on n\'en dessine pas.', 'Mâts, paniers, cages et clôtures viennent des points laser.'] }); } catch (e) { }
   if (typeof module !== 'undefined') module.exports = R.KwFX_SPORTS;
 })(typeof window !== 'undefined' ? window : globalThis);

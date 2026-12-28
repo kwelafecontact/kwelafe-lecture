@@ -1,6 +1,7 @@
 // Signalisation de Saint-Denis : panneaux et feux RELEVÉS sur des photos de rue Panoramax en Licence Ouverte 2.0 (25 décembre 2026,
 // outils/papang-aujourdhui/signalisation_reelle.py et feux_reels.py), jamais placés par règle. Ce qu'aucune photo ne montre n'est pas posé.
 // Plots réfléchissants sur la ligne blanche. Longueurs en km.
+import{Lignes}from'./cases.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
@@ -9,7 +10,7 @@ export function etatFeu(F,t){const s=(t+F.off)%CYCLE,axe=s<CYCLE/2?0:1;if(F.ph!=
 
 const PANNEAUX=['stop','cedez','interdit','pieton','giratoire','v30','v50','v70','v90','zone30','nonstat','nonarret','parking'];
 export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0,releve=null}){
-  const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],giratoire:[],v30:[],v50:[],v70:[],v90:[],zone30:[],nonstat:[],nonarret:[],parking:[],lignes:[],bandes:[]}));
+  const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],giratoire:[],v30:[],v50:[],v70:[],v90:[],zone30:[],nonstat:[],nonarret:[],parking:[],lignes:[],bandes:new Lignes(['x','z','y','a','lg','la','pe','k'])}));
   const dalle=(x,z)=>{const i=clamp(Math.floor((x-X0)/LX),0,DX-1),j=clamp(Math.floor((z-Z0)/LZ),0,DZ-1);return par[j*DX+i]};
   const COMPTE={carrefours:0,feux:0,stop:0,cedez:0,interdit:0,pieton:0,giratoire:0,v30:0,v50:0,v70:0,v90:0,zone30:0,nonstat:0,nonarret:0,parking:0};
   // ---------- les relevés : chaque panneau est à la place que montrent les photos
@@ -142,7 +143,7 @@ float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i)
     inst(G,poteau,gris,[].concat(...PANNEAUX.map(c=>D[c])),debout);
     inst(G,mat,gris,D.feux,debout);inst(G,boitier,noir,D.feux,debout);
     if(D.feux.length){const o=inst(G,feu,mFeu,D.feux.flatMap(F=>[0,1,2].map(i=>({F,i}))),({F,i})=>{M4.compose(v3.set(F.x,sol(F.x,F.z)+.0033+[.00029,0,-.00029][i],F.z),Q.setFromAxisAngle(AY,F.a),s3)});for(let i=0;i<D.feux.length*3;i++)o.setColorAt(i,kc.setRGB(...ETEINT[i%3]));G.userData.feux={o,L:D.feux,vu:''}}
-    inst(G,bande,blanc,D.bandes,b=>M4.compose(v3.set(b.x,(b.y!=null?b.y:sol(b.x,b.z))+.00019,b.z),Q.setFromEuler(EU.set(b.pe||0,b.a,0,'YXZ')),new T.Vector3(b.la||.0005,1,b.lg)));
+    inst(G,bande,blanc,[...D.bandes],b=>M4.compose(v3.set(b.x,(b.y!=null?b.y:sol(b.x,b.z))+.00019,b.z),Q.setFromEuler(EU.set(b.pe||0,b.a,0,'YXZ')),new T.Vector3(b.la||.0005,1,b.lg)));
     // les flèches de sélection et les marques BUS et vélo, à plat sur la chaussée, dans le sens de la marche
     if(D.symboles)for(const f in SYM){const L=D.symboles.filter(q=>q.forme===f);inst(G,SYM[f].geo,SYM[f].m,L,q=>M4.compose(v3.set(q.x,q.y+.00019,q.z),Q.setFromAxisAngle(AY,q.a),s3))}
     inst(G,plot,mPlot,PL,p=>M4.compose(v3.set(p[0],p[3]+.000022,p[1]),Q.setFromAxisAngle(AY,p[2]),s3));
@@ -151,7 +152,7 @@ float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i)
   function oter(G){vivants.delete(G);G.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isPoints)o.geometry.dispose()})}
   function maj(){const t=U.uT.value;for(const G of vivants){const f=G.userData.feux;if(!f)continue;const E=f.L.map(F=>etatFeu(F,t)),cle=E.join();if(cle===f.vu)continue;f.vu=cle;E.forEach((e,j)=>{const allume=e==='rouge'?0:e==='orange'?1:2;for(let i=0;i<3;i++)f.o.setColorAt(j*3+i,kc.setRGB(...(i===allume?COUL[e]:ETEINT[i])))});f.o.instanceColor.needsUpdate=true}}
   // les mâts arrêtent les véhicules et le marcheur
-  const mats=k=>{const D=par[k];return[].concat(D.feux,...PANNEAUX.map(c=>D[c]))};
+  const MATS=[],mats=k=>MATS[k]||(MATS[k]=[].concat(par[k].feux,...PANNEAUX.map(c=>par[k][c])));
   function bute(x,z){for(const p of mats(clamp(Math.floor((z-Z0)/LZ),0,DZ-1)*DX+clamp(Math.floor((x-X0)/LX),0,DX-1)))if(Math.hypot(p.x-x,p.z-z)<.00028)return true;return false}
   return{creer,oter,maj,mats,bute,plots,compte:COMPTE,feux:FEUX,par,marquage:MQ};
 }
