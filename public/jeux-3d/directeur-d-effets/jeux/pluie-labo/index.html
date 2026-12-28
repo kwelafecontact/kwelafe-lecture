@@ -46,6 +46,12 @@
     <p class="intro">Une kour sous la pluie de l'île. Chaque goutte a sa taille, sa vitesse et sa forme, calculées.</p>
     <div class="grille" id="pluies"></div>
     <p class="kr" id="dit"></p>
+    <h2>Ce qui tombe dans l'eau</h2>
+    <div class="grille"><button type="button" class="large" data-vue="lavoir">Le bassin du lavoir</button></div>
+    <div class="grille" id="objs"></div>
+    <div class="reg"><label for="chuteObj">Hauteur</label><input id="chuteObj" type="range" min="5" max="200" step="5" value="80"><output id="vChute">80 cm</output></div>
+    <div class="grille"><button type="button" id="bPousse" aria-pressed="false">Pousser l'eau</button><button type="button" id="bCadence" aria-pressed="false">Pousser en cadence</button><button type="button" id="bRas">Remplir à ras bord</button><button type="button" id="bVideL">Tout enlever</button><button type="button" data-lent="1">Vraie vitesse</button><button type="button" data-lent="0.1">10 fois plus lent</button></div>
+    <p class="kr">Un enfant ne reste jamais seul près d'un bassin, même peu profond.</p>
     <h2>Les flaques et les seaux</h2>
     <div class="grille"><button type="button" data-vue="flaque">La flaque</button><button type="button" data-vue="seau">Le seau</button><button type="button" data-vue="fut">Le fût sous le toit</button><button type="button" data-vue="bandez">La bandèz</button></div>
     <div class="grille"><button type="button" data-vite="1" aria-pressed="true">Vraie vitesse</button><button type="button" data-vite="60" aria-pressed="false">60 fois plus vite</button><button type="button" id="bPasser">Passer 30 minutes</button><button type="button" id="bVider">Tout vider</button><button type="button" id="bRigole" class="large" aria-pressed="false">Creuser une rigole</button></div>
@@ -91,6 +97,7 @@
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-meteo.js"></script>
 <script src="../commun/reserve/catalogue.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-corps.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-pluie.js"></script>
 <script type="module" src="labo.js"></script>
 </body>

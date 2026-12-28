@@ -35,6 +35,33 @@ const K = KwFX_PLUIE.bassin({ THREE, parent, pluie: P, flaques: F, terre: matier
 K.poser(V, objet, { x, z, y }); K.toit(a, b, egouttoir); K.vite = 60;                                      // à chaque image : K.maj(dt); K.preparer(renderer, scene, camera)
 ```
 
+```js
+const C = KwFX_PLUIE.cuve({ l: 1.54, p: 1, fond: 0.4, bord: 0.08, sol: (x, z) => fond });   // calcul pur ; nx et nz : puissances de deux
+const b = C.lacher({ nom, masse, volume, demi: [x, y, z], rugueux: 0.4 }, x, z, hauteur, vitesse); C.pousser({ x, z, angle, large: 0.4, sous: 0.15 }); C.avancer(dt); C.niveau(); C.compte.deborde;
+const V = KwFX_PLUIE.remous({ THREE, parent, pluie: P, cuve: C, place: [x, y, z], qualite }); V.lier(b, objet3D); V.immerger(matiere);   // à chaque image : V.maj(dt), puis V.preparer(renderer, scene, camera)
+```
+
+## Lot 5 : ce qui tombe dans l'eau, et l'eau qu'on pousse
+- Section « Ce qui tombe dans l'eau » : un bassin de lavoir, six objets du Labo moteur avec leur vrai poids (galet, coco sec, mangue, pierre ponce, bois de tamarin, bois de fer), lâchés de 5 centimètres à 2 mètres, d'un bouton ou en touchant l'eau.
+- L'objet ouvre un trou, une couronne se lève, l'air se referme derrière lui, une colonne remonte, des gouttes retombent, des bulles montent. Il coule ou il flotte, roule sur la pierre à laver, cogne ses voisins, et l'eau monte de la place qu'il prend.
+- « Pousser l'eau » : une planche suit le doigt ; l'eau monte devant, baisse derrière et résiste (la force est écrite). « Pousser en cadence » suit le rythme propre du bassin (1,7 seconde) : rempli à ras bord, il déborde.
+- On voit au travers de l'eau (le rayon se brise), le jardin s'y reflète, les vagues rassemblent la lumière au fond. En qualité légère, ni l'un ni l'autre : une eau simplement transparente.
+- Bassin, pierre à laver et planche : `outils/pluie-blender/lavoir.py` (`.blend` gardé, `modeles/lavoir.glb`).
+
+| Chose | Preuve |
+|---|---|
+| Vitesse de chaque vague, rebond sur les bords, ballottement | Théorie linéaire de l'eau de profondeur finie, résolue exactement ; eau conservée (tests) |
+| Flotter ou couler, hauteur qui dépasse, montée de l'eau | Archimède, avec les poids de `KwFX_CORPS`, dont coco, mangue et bois de fer sont des **repères** |
+| Temps de fermeture de la poche d'air | Duclaux et coll. (2007), lu dans un article qui le cite |
+| Un objet lisse ne fait de poche qu'à 7 ou 8 m/s | Duez et coll. (2007), *Nature Physics* |
+| Forme de la loi pour la colonne d'eau | Li et Li (2024), arXiv 2412.16508 ; la constante est un **repère** |
+| Montée des bulles | Clift, Grace et Weber (1978), cités de tête |
+| Hauteur de la couronne, effet d'une surface rugueuse, nombre de gouttes et de bulles, mousse, amortissement | **Repères** |
+| Lavoir de Casabona : 1932, 250 m, 120 bassins | Notice PA97400081 du ministère de la Culture |
+| Taille d'un bassin (1,62 sur 1 m) et profondeur | **Estimées** |
+
+Le bassin est posé dans la kour imaginée, il n'y est pas à sa vraie place. Le calcul ne sait pas faire un rouleau : une vague trop raide est rabattue et devient de la mousse. L'eau passée par-dessus bord est comptée mais ne mouille pas la terre. Les objets n'éclaboussent pas la caméra.
+
 ## Lot 4 : l'eau qui remplit
 - Section « Les flaques et les seaux » : la flaque, le seau, le fût sous le bord du toit, la bandèz ; vraie vitesse, 60 fois plus vite (écrit à l'écran), « Passer 30 minutes », « Tout vider », « Creuser une rigole » avec le doigt.
 - La kour a de vrais creux. L'eau y descend case par case, la terre en boit, le reste monte jusqu'au passage le plus bas puis s'en va vers l'herbe. Une rigole creusée jusqu'à l'herbe vide la flaque (de 52 à 10 litres dans le test).
@@ -107,7 +134,7 @@ Aucune mesure publiée de tailles de gouttes **au sol** à La Réunion n'a été
 
 ## Fichiers et contrôles
 - Page seule : `node outils/artefact-partie.cjs pluie <dossier>` ; dans l'artefact du Directeur, l'onglet y mène.
-- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc|flaque|seau|fut|bandez`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
+- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc|flaque|seau|fut|bandez|lavoir`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
 - Tests : `tests/kwfx-pluie.test.cjs`, `tests/pluie-labo-browser.cjs`, `tests/directeur-pluie-browser.py`.
 
 ## Limites
