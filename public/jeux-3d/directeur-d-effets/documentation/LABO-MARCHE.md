@@ -43,5 +43,15 @@ Fruits et légumes : `KwFX_RESERVE`. Personnes : `KwFX_PERSONNAGES` 1.8 (gestes 
 - Adresse : `?graine=`, `?etals=`, `?clients=`, `?mois=`, `?heure=`, `?pluie=1`, `?vue=ensemble|allee|client|vendeur`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
 - Tests : `tests/kwfx-marche.test.cjs`, `tests/marche-labo-browser.cjs` (quatre formats), `tests/directeur-marche-browser.py`.
 
+## Version 1.1 (28 décembre 2026) : les objets haute qualité, de près
+
+- `V.affiner({ base: '../marche-labo/objets/', qualite: 2 })` charge le détail (0 : rien, 1 : tablette, 2 : ordinateur) ; `V.voir(camera)` juste avant le dessin choisit qui est assez près. Sans ces deux appels, le marché reste en formes légères. `?objets=0` dans le labo pour comparer.
+- Huit objets : parasol, étal, balance, caisse ajourée, tente en vacoa, ardoise, bassine, botte de brède. Les tables à nappe et les cartons gardent leur forme d'avant.
+- La forme de loin est calée sur la taille et la couleur de celle de près (table `FINS`) : caisse de 24 cm au lieu de 30, plateau à 82,7 cm. Changer un modèle, c'est aussi relire cette table.
+- La toile, la caisse et la bassine gardent la couleur choisie, l'ardoise le vrai prix, la balance le vrai poids des deux côtés.
+- Nouveau produit : la brède chinois, 1 € à 1,50 € la botte (1,23 € au relevé de la DAAF du 9 janvier 2026). Une même graine ne donne donc plus tout à fait le même étal de légumes qu'en 1.0.
+- Corrigé dans Blender : une fente entre le toit et le volant du parasol.
+- Mesuré : de 250 000 à 1,1 million de triangles de plus en qualité 2 selon l'endroit regardé. Fluidité non mesurée sur une vraie carte graphique ni sur iPad.
+
 ## Limites
 Mesuré dans Chromium (rendu logiciel) seulement : fluidité non mesurée sur un vrai appareil, sons mesurés et pas écoutés, non testé sur iPhone ni iPad. Pas d'enfants ni de familles qui marchent ensemble. Les gestes de vente sont à comparer à de vraies vidéos. Non Stable.
