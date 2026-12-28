@@ -77,10 +77,13 @@ export async function chargerRoutes() {
     const qualite = petit ? 0 : 1, zc = new T.PerspectiveCamera(), champ = new T.Frustum(), PV = new T.Matrix4(), Y = new T.Vector3(0, 1, 0), qz = new T.Quaternion(), v = new T.Vector3();
     // le ciel que la route renvoie : un dégradé, sans lui l'enrobé reste noir
     const reflet = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 64); d.addColorStop(0, '#7fa9e8'); d.addColorStop(.48, '#e4edf7'); d.addColorStop(.52, '#9a9891'); d.addColorStop(1, '#55544f'); g.fillStyle = d; g.fillRect(0, 0, 32, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; return t; })();
-    let commun = null; const textures = () => commun || (commun = (async () => {
+    const partages = new Set([reflet]); let commun = null; const textures = () => commun || (commun = (async () => {
       const [planche, rameaux, mob, pal] = await Promise.all([tex(B + 'matieres.jpg'), tex(B + 'modeles/rameaux.webp'), modele('mobilier'), modele('palmiers')]);
       const couper = i => { const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(planche.image, 0, i * 1024, 1024, 1024, 0, 0, 1024, 1024); return new T.CanvasTexture(c); };
       const [enrobe, enrobeN, pavage, pavageN, dalle, dalleN] = [0, 1, 2, 3, 4, 5].map(couper); planche.dispose();
+      // communs à deux quartiers : ils restent quand on en rend un
+      rameaux.source.garde = true; for (const M of [mob, pal]) M.traverse(o => { if (o.geometry) for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) if (a) a.garde = true; });
+      partages.add(rameaux); for (const t of [enrobe, enrobeN, pavage, pavageN, dalle, dalleN]) partages.add(t);
       return { rameaux, mob, pal, enrobe, enrobeN, pavage, pavageN, dalle, dalleN };
     })());
     async function construire(l) {
@@ -127,13 +130,18 @@ export async function chargerRoutes() {
     // la recherche du bord de la Route du Littoral à 1,8 km coûte 2,5 ms : refaite tous les 15 m de chemin seulement
     const litProche = (l, p) => { if (!l.vuEn || l.vuEn.distanceToSquared(p) > .000225) { (l.vuEn = l.vuEn || new T.Vector3()).copy(p); l.vuLit = l.proche(p); } return l.vuLit; };
     const proche = (l, p) => l.lit ? litProche(l, p) : Math.hypot(p.x - l.o[0], p.z - l.o[1]) < l.portee && p.y - l.y0 < l.portee * .7;
+    // comme les secteurs d'un monde ouvert : un quartier relevé quitté est rendu en entier, il sera refait au retour
+    function rendre(l) {
+      l.V.liberer(); l.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture && !partages.has(m[k])) m[k].dispose(); m.dispose(); } if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
+      l.V = l.scene = l.sun = l.hemi = l.demande = null; l.pret = l.vu = false;
+    }
     return {
-      L,
-      async preparer(p) { await Promise.all(L.filter(l => !l.demande && (l.ville || proche(l, p))).map(l => (l.demande = construire(l).catch(e => console.warn('route ' + l.id, e))))); },
+      L, rendre,
+      async preparer(p) { await Promise.all(L.filter(l => !l.demande && proche(l, p)).map(l => (l.demande = construire(l).catch(e => console.warn('route ' + l.id, e))))); },
       maj(t, nuit) {
         for (const l of L) {
           if (!l.demande && proche(l, cam.position)) l.demande = construire(l).catch(e => console.warn('route ' + l.id, e));
-          if (!l.pret) continue; l.vu = proche(l, cam.position); if (!l.vu) continue;
+          if (!l.pret) continue; l.vu = proche(l, cam.position); if (!l.vu) { if (l.ville && l.V.liberer && Math.hypot(cam.position.x - l.o[0], cam.position.z - l.o[1]) > l.portee + .6) rendre(l); continue; }
           l.sun.color.copy(soleil.color); l.sun.intensity = soleil.intensity; v.copy(soleil.position).sub(soleil.target.position).applyAxisAngle(Y, l.th).multiplyScalar(100); l.sun.position.copy(v);
           l.hemi.color.copy(ciel.color); l.hemi.groundColor.copy(ciel.groundColor); l.hemi.intensity = ciel.intensity; if (l.lit) { l.scene.fog = sc.fog ? (l.scene.fog || sc.fog.clone()) : null; if (l.scene.fog) { l.scene.fog.color.copy(sc.fog.color); if (sc.fog.isFog) { l.scene.fog.near = sc.fog.near * 1000 / S; l.scene.fog.far = sc.fog.far * 1000 / S; } else l.scene.fog.density = sc.fog.density * S / 1000; } continue; } if (l.ville) l.scene.environmentIntensity = nuit === 1 ? .08 : .7;
           if (l.ville) l.V.regler({ nuit: nuit === 1 ? 1 : 0, mouille: 0, eau: 0, pluie: 0, loin: 1 });

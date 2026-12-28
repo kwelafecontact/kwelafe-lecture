@@ -40,6 +40,7 @@ export function creerEquipage({ THREE, scene, gltf, matiere, SORTE, sol, seul = 
       if (p.ph === 'porte') { m = 1; S = tete.clone(); } else if (p.ph === 'donne') { m = 1 - lisse(1.3, 2.2, p.w); if (p.w < .8) S = tete.clone(); o.pen += .16 * lisse(.5, 1.1, p.w) * (1 - lisse(1.5, 2.4, p.w)); mainsT.forEach(v => { v.x += .42 * lisse(.7, 1.3, p.w); }); }
       else if (p.ph === 'revient') m = 0; else { const w = p.w, b = lisse(0, .8, w) * (1 - lisse(1.0, 2.2, w)), l = lisse(1.0, 2.35, w); o.pen += .85 * b; H.y -= .12 * b; H.x -= .10 * b; S = w > .7 ? V3(mix(.66, .01, lisse(1.4, 2.35, w)), mix(.52, H.y + haut, l), 0) : null; const y = S ? S.y + .08 : .60, x = S ? S.x : .60; m = lisse(.1, .7, w); mainsT[0].set(x + .02, y, -.25); mainsT[1].set(x + .02, y, .25); }
       o.mains = repos.map((v, q) => v.lerp(mainsT[q], m)); if (p.ph === 'porte') { const l = lisse(.6, 1.6, Math.min(9, p.w + 9)) * lisse(.5, 1.0, p.v); o.mains[0].lerp(V3(.05 - .14 * Math.sin(2 * Math.PI * f), .745, -.245), l * (j % 3 ? 1 : 0)); }
+      if (p.salue) o.mains[1].lerp(V3(.12, H.y + .90, .27 + .15 * Math.sin((p.ts || 0) * 8)), p.salue);   /* le bras levé, pour dire bonjour */
       homme(i, HM, o); return S;
   }
   if (seul) { const SAC = inst('sac', seul.sacs, natte); return { homme, porteur, SAC, HM, os: I, V3, M4, G, inst, maj() { for (const x of [...Object.values(I), SAC]) x.instanceMatrix.needsUpdate = true; } }; }
