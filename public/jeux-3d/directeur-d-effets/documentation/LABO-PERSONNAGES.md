@@ -150,3 +150,6 @@ await p.changer(p.fiche, false);   // la même personne, détaillée
 - Limites : dosages des démarches choisis par nous ; de loin, pas de paupières, de dents ni de lèvres mobiles, l'ombre des plis ne suit pas la pose ; environ 0,2 ms de calcul par personne et par image et 80 à 100 ms pour en créer une sur le poste de contrôle ; fluidité non mesurée sur iPhone ni iPad. Papang pas branché.
 
 Premier jeu servi par les personnes légères : Papang (28 décembre 2026), par `KwFX_PASSANTS` et `jeux/papang-aujourdhui/passants.js`.
+
+## Danser : version 1.9 (28 décembre 2026)
+`P.danser(f)` : `f(dt)` rend la pose du corps entier (mains, dos, bassin, `pivot`, `genoux`, `pieds`), `null` arrête en douceur. Premier usage : la ronde de maloya (`documentation/LABO-MALOYA.md`). KwFX Générateur 1.2 : la jupe s'ouvre en tournant et suit la main qui la tient ; sans danse, rien ne change.

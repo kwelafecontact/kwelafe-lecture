@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "ardoise-prix",
+ "nom": "Ardoise de prix à cadre bleu",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "marché de Saint-Paul",
+ "matieres": "ardoise, plastique",
+ "description": "Cadre bleu et écriture à la craie relevés sur la photo.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Le_March%C3%A9_Saint_Paul_samedi_matin_(3777502552).jpg",
+   "vue": "trois-quarts",
+   "provenance": "Marché de Saint-Paul, 1er août 2009. Photo mwanasimba, CC BY-SA 2.0 : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Cadre bleu et écriture à la craie relevés sur la photo. Pique : repère. Prix des brèdes donné en exemple ; letchi à 3,50 € le kilo, prix courant repris du module KwFX_MARCHE (relevé DAAF du 9 janvier 2026).",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 24.4,
+  "hauteur": 25.1,
+  "profondeur": 5.7
+ }
+}
