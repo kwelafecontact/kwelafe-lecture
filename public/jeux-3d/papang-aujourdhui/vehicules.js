@@ -2,6 +2,7 @@
 // Les modules KwFX_VEHICULES, KwFX_CONDUITE et KwFX_OCCUPANTS travaillent en mètres ; la ville est en kilomètres. Tout ce fichier compte en mètres
 // depuis le milieu de la ville ; km() et m() font le passage. Paramètre d'essai : ?vehicules=0 rend les deux anciens modèles.
 // Celui qui laisse son véhicule descend de lui-même et s'en va ; personne n'est tiré dehors, frappé ni blessé.
+import{cases,colonnes}from'./cases.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {paquet} from './ville.js';
@@ -28,14 +29,14 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function lumiere(n){nuit=n;const U=ile.K.uniforms,u=mCiel.uniforms,L=U.kLum.value,A=U.kAmb.value,y=Math.max(0,U.kSol.value.y);u.z.value.copy(U.kZen.value);u.h.value.copy(U.kHor.value);if(n>.8){u.z.value.multiplyScalar(.35);u.h.value.multiplyScalar(.35)}u.l.value.copy(L).multiplyScalar(n>.8?.1:1);u.d.value.copy(U.kSol.value);u.s.value.setRGB((L.r*y*.5+A.r)*.17,(L.g*y*.5+A.g)*.165,(L.b*y*.5+A.b)*.155);const r=pm.fromScene(sCiel,0,.1,30);if(env)env.dispose();env=r;sc.environment=r.texture;sc.environmentIntensity=.62;P.regler({nuit:n,poussiere:.12,phares:'auto'});uF.l.value=1-.86*n;if(L_)L_.lumiere(n)}
 
   // ---------- le sol : le même que celui qu'on voit. Le relief, plus l'épaisseur dessinée des chaussées et des trottoirs, plus les ponts
-  const RI=new Map(),PAS=16,cle=(i,j)=>(i+4096)*8192+j+4096;
-  {const tout=N.RU.flat();for(const r of tout){if(r.t>=8)continue;const w=r.w*500,m=w+2.4,tro=r.pos===0&&(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035;for(let k=1;k<r.X.length;k++){const x=mx(r.X[k-1]),z=mz(r.Z[k-1]),dx=mx(r.X[k])-x,dz=mz(r.Z[k])-z,l2=dx*dx+dz*dz;if(l2<1e-6)continue;const a={x,z,dx,dz,l2,y0:r.Y[k-1]*1000,y1:r.Y[k]*1000,w,g:r.t>=5?2:1,tro,pont:r.pos>0,r};
-    for(let i=Math.floor((Math.min(x,x+dx)-m)/PAS);i<=Math.floor((Math.max(x,x+dx)+m)/PAS);i++)for(let j=Math.floor((Math.min(z,z+dz)-m)/PAS);j<=Math.floor((Math.max(z,z+dz)+m)/PAS);j++){const c=cle(i,j);let q=RI.get(c);if(!q)RI.set(c,q=[]);q.push(a)}}}}
+  let RI=cases(),RS=colonnes(11,32768);const PAS=16,cle=(i,j)=>(i+4096)*8192+j+4096;
+  {const tout=N.RU.flat();for(const r of tout){if(r.t>=8)continue;const w=r.w*500,m=w+2.4,tro=r.pos===0&&(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035;for(let k=1;k<r.X.length;k++){const x=mx(r.X[k-1]),z=mz(r.Z[k-1]),dx=mx(r.X[k])-x,dz=mz(r.Z[k])-z,l2=dx*dx+dz*dz;if(l2<1e-6)continue;const a=RS.ajouter(x,z,dx,dz,l2,r.Y[k-1]*1000,r.Y[k]*1000,w,r.t>=5?2:1,tro?1:0,r.pos>0?1:0);
+    for(let i=Math.floor((Math.min(x,x+dx)-m)/PAS);i<=Math.floor((Math.max(x,x+dx)+m)/PAS);i++)for(let j=Math.floor((Math.min(z,z+dz)-m)/PAS);j<=Math.floor((Math.max(z,z+dz)+m)/PAS);j++){RI.ajouter(cle(i,j),a)}}}RI=RI.finir();RS=RS.finir()}
   const SF={y:0,mou:0,rue:false,bord:99};
-  function surface(x,z,ref){const s=sol(kx(x),kz(z))*1000,q=RI.get(cle(Math.floor(x/PAS),Math.floor(z/PAS)));let li=0,mou=.3,pont=-1e9;SF.rue=false;SF.bord=99;if(q)for(const a of q){const t=clamp(((x-a.x)*a.dx+(z-a.z)*a.dz)/a.l2,0,1),d=Math.hypot(a.x+a.dx*t-x,a.z+a.dz*t-z),e=d-a.w;
-      if(a.pont){const tb=((x-a.x)*a.dx+(z-a.z)*a.dz)/a.l2,lg=Math.sqrt(a.l2);if(e<.5&&tb*lg>-.3&&(tb-1)*lg<.3){const y=Math.max(a.y0+(a.y1-a.y0)*t,s+.04)+.12;if((ref==null||y<ref+1.6)&&y>pont)pont=y}continue}
-      if(a.g===2){if(e<0){li=Math.max(li,.11);if(!SF.rue)mou=1}continue}
-      if(e<SF.bord)SF.bord=e;let h=0;if(e<0){h=.16;SF.rue=true;mou=0}else if(a.tro){h=e<.35?.16-.06*e/.35:e<1.6?.10:e<2.3?.10*(1-(e-1.6)/.7):0;if(e<1.7&&!SF.rue)mou=0}else if(e<.9)h=.16*(1-e/.9);if(h>li)li=h}
+  function surface(x,z,ref){const s=sol(kx(x),kz(z))*1000,q=RI.chercher(cle(Math.floor(x/PAS),Math.floor(z/PAS)));let li=0,mou=.3,pont=-1e9;SF.rue=false;SF.bord=99;if(q>=0)for(let u=RI.D[q],fin=RI.D[q+1];u<fin;u++){const a=RI.L[u]*11,ax=RS[a],az=RS[a+1],dx=RS[a+2],dz=RS[a+3],l2=RS[a+4],y0=RS[a+5],y1=RS[a+6],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z),e=d-RS[a+7];
+      if(RS[a+10]){const tb=((x-ax)*dx+(z-az)*dz)/l2,lg=Math.sqrt(l2);if(e<.5&&tb*lg>-.3&&(tb-1)*lg<.3){const y=Math.max(y0+(y1-y0)*t,s+.04)+.12;if((ref==null||y<ref+1.6)&&y>pont)pont=y}continue}
+      if(RS[a+8]===2){if(e<0){li=Math.max(li,.11);if(!SF.rue)mou=1}continue}
+      if(e<SF.bord)SF.bord=e;let h=0;if(e<0){h=.16;SF.rue=true;mou=0}else if(RS[a+9]){h=e<.35?.16-.06*e/.35:e<1.6?.10:e<2.3?.10*(1-(e-1.6)/.7):0;if(e<1.7&&!SF.rue)mou=0}else if(e<.9)h=.16*(1-e/.9);if(h>li)li=h}
     {const h=ville.trottoir&&ville.trottoir(kx(x),kz(z));if(h!=null){li=0;mou=0;SF.rue=h<=.161}} // rue de Paris : le sol du marcheur porte déjà la chaussée et le trottoir en relief
     SF.y=s+li;if(pont>-1e8&&pont>SF.y-.6){SF.y=Math.max(SF.y,pont);SF.rue=true;mou=0}SF.mou=mou;return SF}
   let refY=null;const e0=.55;

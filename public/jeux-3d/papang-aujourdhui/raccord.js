@@ -2,6 +2,7 @@
 // 1) Sous l'emprise du relevé (et 50 cm autour) l'ancien décor au sol n'est plus dessiné : il ne peut plus recouvrir un marquage.
 // 2) Une bordure de jonction part des sommets mêmes du relevé et rejoint le sol du jeu : aucun jour possible entre les deux.
 import * as T from 'three';
+import { cases } from './cases.js';
 const N = 2048, D = 430, PAS = 2 * D / N, PORTE = 2, MARGE = .5;
 
 function triangles(Z, DON) {
@@ -23,10 +24,11 @@ export function preparer(l) {
       if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue; const y = u * a[1] + v * b[1] + (1 - u - v) * c[1], k = j * N + i; if (!(H[k] >= y)) H[k] = y; }
   }
   // la surface vraiment dessinée, lue triangle par triangle (Z.hauteur répond aussi au-delà des bouts, là où rien n'est dessiné)
-  const G = new Map();
-  for (const t of tr) for (let i = Math.floor(Math.min(t[0][0], t[1][0], t[2][0]) / 2), i1 = Math.floor(Math.max(t[0][0], t[1][0], t[2][0]) / 2); i <= i1; i++) for (let j = Math.floor(Math.min(t[0][2], t[1][2], t[2][2]) / 2), j1 = Math.floor(Math.max(t[0][2], t[1][2], t[2][2]) / 2); j <= j1; j++) { const k = i * 4096 + j; let q = G.get(k); if (!q) G.set(k, q = []); q.push(t); }
-  const hauteur = (x, z) => { const q = G.get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)); let y = null; if (q) for (const [a, b, c] of q) { const e = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(e) < 1e-9) continue;
-      const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / e, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / e; if (u < -1e-6 || v < -1e-6 || u + v > 1.000001) continue; const h = u * a[1] + v * b[1] + (1 - u - v) * c[1]; if (y == null || h > y) y = h; } return y; };
+  const G_ = cases(), TR = new Float64Array(tr.length * 9); tr.forEach((t, n) => { for (let k = 0; k < 9; k++) TR[n * 9 + k] = t[k / 3 | 0][k % 3]; });
+  for (let n = 0; n < tr.length; n++) for (let t = tr[n], i = Math.floor(Math.min(t[0][0], t[1][0], t[2][0]) / 2), i1 = Math.floor(Math.max(t[0][0], t[1][0], t[2][0]) / 2); i <= i1; i++) for (let j = Math.floor(Math.min(t[0][2], t[1][2], t[2][2]) / 2), j1 = Math.floor(Math.max(t[0][2], t[1][2], t[2][2]) / 2); j <= j1; j++) G_.ajouter(i * 4096 + j, n);
+  const G = G_.finir();
+  const hauteur = (x, z) => { const q = G.chercher(Math.floor(x / 2) * 4096 + Math.floor(z / 2)); let y = null; if (q >= 0) for (let m = G.D[q], fin = G.D[q + 1]; m < fin; m++) { const o = G.L[m] * 9, a0 = TR[o], a1 = TR[o + 1], a2 = TR[o + 2], b0 = TR[o + 3], b1 = TR[o + 4], b2 = TR[o + 5], c0 = TR[o + 6], c1 = TR[o + 7], c2 = TR[o + 8], e = (b2 - c2) * (a0 - c0) + (c0 - b0) * (a2 - c2); if (Math.abs(e) < 1e-9) continue;
+      const u = ((b2 - c2) * (x - c0) + (c0 - b0) * (z - c2)) / e, v = ((c2 - a2) * (x - c0) + (a0 - c0) * (z - c2)) / e; if (u < -1e-6 || v < -1e-6 || u + v > 1.000001) continue; const h = u * a1 + v * b1 + (1 - u - v) * c1; if (y == null || h > y) y = h; } return y; };
   // le bord : les arêtes d'un seul triangle qui ont du relevé d'un côté et rien de l'autre
   const cle = p => Math.round(p[0] * 100) + ',' + Math.round(p[2] * 100), E = new Map();
   for (const t of tr) for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3], A = cle(a), B = cle(b); if (A === B) continue; const c = A < B ? A + ';' + B : B + ';' + A; const q = E.get(c); if (q) q.n++; else E.set(c, { n: 1, a, b }); }

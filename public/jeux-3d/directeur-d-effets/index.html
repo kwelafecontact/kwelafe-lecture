@@ -1875,6 +1875,30 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   </script>
 </section>
 
+<section class="band" id="eoliennes">
+  <h2>Les éoliennes de l’île</h2>
+  <p class="sous">Les treize éoliennes en service en 2026, posées à leur vraie place d’après l’IGN : neuf à La Perrière (Sainte-Suzanne), quatre à Piton Sainte-Rose. Moyeu à 80 m, pales de 49 m. Elles démarrent, règlent leurs pales, suivent le vent et s’arrêtent pendant un cyclone. Modelées dans Blender d’après des photos libres. L’intérieur de la nacelle est supposé. Module <code>KwFX_EOLIENNES</code>, branché dans Papang. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-eo="parc">Le parc</button>
+    <button class="b" type="button" data-eo="pied">Au pied</button>
+    <button class="b" type="button" data-eo="rotor">Devant les pales</button>
+    <button class="b" type="button" data-eo="toit">Sur le toit</button>
+    <button class="b" type="button" data-eo="dedans">Dedans</button>
+    <button class="b" type="button" data-eo="cyclone">Cyclone</button>
+    <button class="b" type="button" data-eo="alize">Alizé</button>
+  </div>
+  <iframe id="eoliennesCadre" data-src="jeux/eoliennes-labo/index.html" title="Labo des éoliennes" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/eoliennes-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-EOLIENNES.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('eoliennesCadre');
+    document.querySelectorAll('#eoliennes [data-eo]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-eo'); try { var L = fr.contentWindow && fr.contentWindow.KwEoliennesLabo; if (L) L.vue(k === 'cyclone' ? { vent: 130 } : k === 'alize' ? { vent: 29 } : { mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="gare">
   <h2>La gare et le port, d’hier à aujourd’hui</h2>
   <p class="sous">Sept pages, une par lieu et par époque. La gare de 2026 va dans Papang ; les lieux d’autrefois sont gardés pour « L’île lontan » et n’entrent jamais dans Papang. Les photos anciennes sont regardées et mesurées, jamais copiées, et chaque page dit ce qui est supposé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -1900,7 +1924,7 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
 </section>
 <section class="band" id="vehicules">
   <h2>Véhicules péi</h2>
-  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec quarante-six véhicules dessinés par Kwélafé : citadine, berline, SUV, 4 × 4, sportives, motos, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers, et ceux de l’île : le car courant d’air, la charrette à bœufs, le pick-up bâché, le Ti train et l’autorail, le tracteur de cannes et la barque de pêche. Les portières s’ouvrent, il y a du monde dedans, et tu peux les prendre et les conduire sur la route d’essai, sur les rails et sur l’eau (<code>KwFX_CONDUITE</code> et <code>KwFX_OCCUPANTS</code>). On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_VEHICULES</code> remplit les cartes avec cinquante-sept véhicules dessinés par Kwélafé : citadine, berline, SUV, 4 × 4, sportives, motos, taxi, fourgons, camion bar, camions, cachalot, car, police, ambulance, pompiers, les services de l’île (gendarmerie, SAMU, secours en montagne, agents des routes, dépanneuse, benne à ordures, camion de la commune) avec le drapeau de La Réunion sur l’aile avant droite, et ceux de l’île : le car courant d’air, la charrette à bœufs, le pick-up bâché, le Ti train et l’autorail, le tracteur de cannes et la barque de pêche. Les portières s’ouvrent, il y a du monde dedans, et tu peux les prendre et les conduire sur la route d’essai, sur les rails et sur l’eau (<code>KwFX_CONDUITE</code> et <code>KwFX_OCCUPANTS</code>). On part de la taille de vrais véhicules, puis on refait la forme avec le nombre d’or. Ni marque, ni logo, ni blason officiel. Personne n’a comparé ces formes avec les dessins déposés par les constructeurs : à regarder avant de vendre un jeu. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
     <button class="b" type="button" data-vh="v:citadine">La citadine</button>
     <button class="b" type="button" data-vh="v:pickup">Le pick-up</button>
@@ -1920,6 +1944,11 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
     <button class="b" type="button" data-vh="v:police">La police</button>
     <button class="b" type="button" data-vh="v:ambulance">L’ambulance</button>
     <button class="b" type="button" data-vh="v:fpt">Les pompiers</button>
+    <button class="b" type="button" data-vh="v:gendarmerie">La gendarmerie</button>
+    <button class="b" type="button" data-vh="v:samu">Le SAMU</button>
+    <button class="b" type="button" data-vh="v:depanneuse">La dépanneuse</button>
+    <button class="b" type="button" data-vh="v:eboueurs">Les éboueurs</button>
+    <button class="b" type="button" data-vh="v:commune">La commune</button>
     <button class="b" type="button" data-vh="m:conduire">Conduire</button>
     <button class="b" type="button" data-vh="m:parc">Tout le parc</button>
     <button class="b" type="button" data-vh="m:piste">Piste d’essai</button>
@@ -2606,6 +2635,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     <button class="b" type="button" data-pl="flaque">Les flaques</button>
     <button class="b" type="button" data-pl="seau">Le seau se remplit</button>
     <button class="b" type="button" data-pl="fut">Le fût sous le toit</button>
+    <button class="b" type="button" data-pl="renverse">Renverser un seau</button>
     <button class="b" type="button" data-pl="galet">Un galet dans le bassin</button>
     <button class="b" type="button" data-pl="coco">Un coco qui flotte</button>
     <button class="b" type="button" data-pl="pousse">L’eau qu’on pousse</button>
@@ -2616,7 +2646,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   (function () {
     var fr = document.getElementById('pluieCadre');
     document.querySelectorAll('#pluie [data-pl]').forEach(function (b) {
-      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k.slice(0, 2) === 's-') { L.scene(k.slice(2)); return; } if (k === 'son') { L.ecouter(!(L.oreille() && L.oreille().etat().actif)); return; } L.finir(); if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') { L.lent(1); L.matiere(k); } else if (k === 'vitre' || k === 'pente') { L.lent(1); L.paroi(k === 'pente' ? 'tole' : k); } else if (k === 'sec') { L.lent(1); L.secPuisPluie(); } else if (k === 'flaque' || k === 'seau' || k === 'fut') { L.lent(1); L.vue(k); L.passer(30); L.vite(60); } else if (k === 'galet' || k === 'coco') { L.lent(1); L.lacher(k); } else if (k === 'pousse') { L.lent(1); L.cadence(true); } else { L.lent(1); if (/choc|paroi|lavoir/.test(L.etat().vue)) L.vue('kour'); if (L.avec) L.avec(true); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k.slice(0, 2) === 's-') { L.scene(k.slice(2)); return; } if (k === 'son') { L.ecouter(!(L.oreille() && L.oreille().etat().actif)); return; } L.finir(); if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') { L.lent(1); L.matiere(k); } else if (k === 'vitre' || k === 'pente') { L.lent(1); L.paroi(k === 'pente' ? 'tole' : k); } else if (k === 'sec') { L.lent(1); L.secPuisPluie(); } else if (k === 'flaque' || k === 'seau' || k === 'fut') { L.lent(1); L.vue(k); L.passer(30); L.vite(60); } else if (k === 'renverse') { L.lent(1); L.vue('seau'); L.renverser(); } else if (k === 'galet' || k === 'coco') { L.lent(1); L.lacher(k); } else if (k === 'pousse') { L.lent(1); L.cadence(true); } else { L.lent(1); if (/choc|paroi|lavoir/.test(L.etat().vue)) L.vue('kour'); if (L.avec) L.avec(true); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>
@@ -13916,7 +13946,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

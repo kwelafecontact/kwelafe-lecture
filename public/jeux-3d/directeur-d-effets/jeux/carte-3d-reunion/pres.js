@@ -68,6 +68,7 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
             c=mix(c,l(m1)*.22*vec3(.95,.9,.62),.75*grain*smoothstep(.45,.75,w.a))*mix(1.,detail*(1.-bosse),grain);}
           float a=1.-smoothstep(.72,1.,max(abs(vQ.x-.5),abs(vQ.y-.5))*2.);if(trou>0.)a*=smoothstep(trou-25.,trou,vD); // le sol moyen s'efface sous le sol proche, sinon il passe par-dessus le marcheur
           gl_FragColor=vec4(c*lum,a);}`});
+    g.attributes.position.garde=true; // ce sol est remodelé à chaque pas : la mémoire de Papang (memoire.js) ne doit pas effacer ses points
     const me=new T.Mesh(g,m);me.renderOrder=haut;me.frustumCulled=false;G.add(me);
     let cx0=1e9,cz0=1e9;
     return{taille,poser(x,z,force){const t=taille/1000,sn=pas*4/1000,X=Math.round(x/sn)*sn,Z=Math.round(z/sn)*sn;if(!force&&X===cx0&&Z===cz0)return;cx0=X;cz0=Z;

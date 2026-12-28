@@ -8,7 +8,7 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 body>canvas{position:fixed;inset:0;display:block;touch-action:none}#voile{position:fixed;inset:0;background:#1d1710;opacity:0;pointer-events:none;z-index:2}.lieu{display:none!important}
 #haut{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:stretch;pointer-events:none}#haut>*{pointer-events:auto}
 #bMenu{width:48px;flex:0 0 48px;padding:0;font-size:21px}
-#mission{flex:1;min-width:0;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:5px 12px;pointer-events:none}#mission b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mission span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.25;color:var(--jaune)}
+#mission{flex:0 1 auto;min-width:min(250px,42vw);margin-right:auto;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:5px 12px;pointer-events:none}#mission b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mission span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.25;color:var(--jaune)}
 .puce{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:0 10px;font-weight:800;pointer-events:none!important}.puce img{width:22px;height:22px;object-fit:contain}.puce small{font-weight:600;font-size:12px}
 #dit{position:fixed;z-index:5;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));padding:8px 15px;border-radius:15px;background:var(--verre);border:1px solid var(--trait);text-align:center;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}#dit.vu{opacity:1}
 #niveau{position:fixed;z-index:5;left:max(16px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid var(--trait);background:radial-gradient(circle,rgba(120,200,120,.55) 0 24%,rgba(255,207,46,.28) 25% 48%,rgba(190,60,40,.30) 49%);pointer-events:none}#niveau i{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--jaune) 60%,#b98a10)}
@@ -58,6 +58,9 @@ body>canvas{position:fixed;inset:0;display:block;touch-action:none}#voile{positi
 <script src="kwelafe-fx-progression.js"></script>
 <script src="kwelafe-fx-drapeau.js"></script>
 <script src="kwelafe-fx-coeur.js" data-kw-socle></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-allege.js"></script>
+<script src="./voisins/commun/reserve/catalogue.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
 <script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
