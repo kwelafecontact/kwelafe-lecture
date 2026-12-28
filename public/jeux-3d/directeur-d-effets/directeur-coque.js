@@ -235,9 +235,10 @@
     var eco = $('kw62-eco'), R = null; try { R = window.KwDirecteurReglages.reglages(); } catch (e) { }
     if (eco && parGeste && R && !!R.eco !== P.eco) { eco.checked = P.eco; eco.dispatchEvent(new Event('change', { bubbles: true })); }
     var s = sectionOuverte(); if (!s) return;
+    if (parGeste) s.querySelectorAll('iframe[src]').forEach(function (f) { try { var c = f.contentWindow.KwFX_CHAINE; if (c && c.ordinateur) c.ordinateur(profil === 'pc'); } catch (e) { } });   /* l'image plus fine que l'écran est réservée à l'ordinateur */
     if (etat.onglet === 'tsl') profilTsl(s, P.tsl, 0);   /* la qualité du labo des matériaux suit le profil, dès que le labo est prêt */
     if (etat.onglet === 'nettete' && parGeste) { var n = s.querySelector('[data-nt="' + (profil === 'pc' ? 'recent' : profil) + '"]'); if (n) n.click(); }
-    if (parGeste) dire('Profil « ' + P.nom + ' » : ' + (P.eco ? 'mode économie de la page, qualité légère.' : profil === 'recent' || profil === 'pc' ? 'qualité riche.' : 'qualité normale.'));
+    if (parGeste) dire('Profil « ' + P.nom + ' » : ' + (P.eco ? 'mode économie de la page, qualité légère.' : profil === 'pc' ? 'image plus fine que l\'écran, la plus belle.' : profil === 'recent' ? 'qualité riche.' : 'qualité normale.'));
   }
 
   var tslT = 0;

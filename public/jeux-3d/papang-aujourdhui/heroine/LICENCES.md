@@ -7,3 +7,6 @@
 - Personnages imaginaires : Kwélafé Production, Blender + MPFB et « system assets » de MakeHuman (CC0). Bertel, chapeaux, savates, bâton, panier, letchis et textures fabriqués par le script.
 - Mouvements : ACCAD (Ohio State University), Female1, CC BY 3.0, les mêmes que l'héroïne.
 - Bertel : forme et tressage d'après une photo regardée, non copiée (« Voyages etc... », Wikimedia Commons, CC BY 2.0). Les tenues sont des repères à faire valider.
+
+# Versions légères (28 décembre 2026)
+- `*-leger.png` : tirées des cinq modèles ci-dessus par `outils/personnages-blender/`, mêmes sources, mêmes licences, même crédit ACCAD.

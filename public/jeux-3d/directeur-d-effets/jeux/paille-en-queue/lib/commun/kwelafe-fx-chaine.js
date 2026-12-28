@@ -41,6 +41,10 @@
  * ciel du plateau portent déjà la couleur de l'heure.
  *
  * WebGLRenderer seulement. Avec WebGPURenderer, prendre KwFX_TSL : creer() rend null. ?chaine=0 coupe tout (la scène garde son rendu),
+ * v1.4, « ordinateur » : dans le Directeur d'effets, quand l'appareil choisi est « Ordinateur », le profil haut est dessiné plus fin que l'écran
+ *   (1,6 point par point, contours lissés) avec une carte d'ombres de 4096. R.ordinateur dit s'il est en service (pour semer plus d'herbe). La cadence
+ *   est mesurée : si l'image ralentit, la finesse redescend seule. Un jeu n'est jamais concerné sans ?ordi=1 ou l'option ordinateur: true ; ?ordi=0 coupe.
+ *
  * ?chaine=bas|moyen|haut|cine force un profil. Ne pas empiler avec KwFX Perf (résolution dynamique), fx.rendu3d ni fx.superRes3d. À ne pas confondre avec l'extension v5.2 « Rendu » (fx.rendu2d, fx.rendu3d : kwelafe-fx-rendu.js).
  *
  * Honnêteté : ce module réunit et accorde les techniques du cœur. La v1.1 y ajoute les reflets d'écran et l'occlusion fine de KwFX
@@ -52,7 +56,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_CHAINE) return;
-  var VERSION = '1.3', derniere = null;
+  var VERSION = '1.4', derniere = null;
 
   var PROFILS = {
     bas:   { plateau: 'bas', carte: 1024, cinema: false, niveau: 0, fxaa: false, image: {} },
@@ -83,6 +87,37 @@
   function ecran() { var n = global.navigator || {}; return { largeur: global.innerWidth || 0, hauteur: global.innerHeight || 0, ratio: global.devicePixelRatio || 1, coeurs: (/iPad|iPhone|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1)) ? 8 : n.hardwareConcurrency || 4   /* Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : voir KwFX_NETTETE */ }; }
   function nomProfil(p) { var q = param('chaine'); if (q && PROFILS[q]) return q; if (p && PROFILS[p]) return p; return choisir(ecran()); }
 
+  /* ---------- l'image d'ordinateur (v1.4) ---------- */
+  var FINESSES = [1.6, 1.25, 0], CARTE_ORDI = 4096, vifs = [];
+  function ordinateurVoulu(o) {
+    var q = param('ordi'); if (q === '0') return false; if (q === '1') return true;
+    if (o && o.ordinateur != null) return !!o.ordinateur;
+    try { return global.parent !== global && global.parent.document.documentElement.dataset.kwProfil === 'pc'; } catch (e) { return false; }   /* cadre d'une autre origine : on ne demande rien */
+  }
+  /* calcul pur : on donne la durée de chaque image, il rend le cran de finesse (0 le plus fin). Une pause ou un chargement n'est pas une image lente. */
+  function jugeFinesse(lent) {
+    var n = 0, som = 0, cran = 0; lent = lent || 21;
+    return function (ms) {
+      if (!(ms > 0) || ms > 250 || cran >= FINESSES.length - 1) return cran;
+      if (++n <= 60) return cran; som += ms; if (n < 180) return cran;
+      if (som / 120 > lent) cran++; n = 0; som = 0; return cran;
+    };
+  }
+  function finesseOrdinateur(renderer, actif) {
+    var poserVrai = renderer.setPixelRatio, voulue = renderer.getPixelRatio(), cran = 0, der = 0, juge = jugeFinesse();
+    function poser() { var v = actif ? Math.max(voulue, FINESSES[cran]) : voulue; if (Math.abs(v - renderer.getPixelRatio()) > 1e-3) poserVrai.call(renderer, v); }
+    function prevenir() { if (global.dispatchEvent && global.Event) global.dispatchEvent(new global.Event('resize')); }
+    renderer.setPixelRatio = function (v) { if (v === undefined) return; voulue = v; poser(); };
+    poser();
+    var F = {
+      image: function () { if (!actif) return; var t = global.performance ? global.performance.now() : 0, c = der ? juge(t - der) : cran; der = t; if (c !== cran) { cran = c; poser(); prevenir(); } },
+      actif: function (b) { if (!!b === actif) return; actif = !!b; cran = 0; der = 0; juge = jugeFinesse(); poser(); prevenir(); },
+      etat: function () { return { actif: actif, cran: cran, finesse: renderer.getPixelRatio() }; },
+      liberer: function () { delete renderer.setPixelRatio; if (renderer.setPixelRatio !== poserVrai) renderer.setPixelRatio = poserVrai; renderer.setPixelRatio(voulue); vifs = vifs.filter(function (x) { return x !== F; }); }
+    };
+    vifs.push(F); return F;
+  }
+
   function creer(o) {
     o = o || {}; derniere = null;
     var THREE = o.THREE, renderer = o.renderer, scene = o.scene, camera = o.camera;
@@ -94,11 +129,12 @@
     if (!PL) return non('KwFX_PLATEAU manque : charger kwelafe-fx-plateau.js avant');
 
     var nom = nomProfil(o.profil), prof = PROFILS[nom], heure = o.heure == null ? 15.5 : +o.heure, image = Object.assign({}, prof.image, o.image || {});
+    var ordi = nom === 'haut' && ordinateurVoulu(o), fin = null;
     var P = null, C = null, en_pause = false, expoBase = o.exposition == null ? 0.22 : +o.exposition, expoVue = expoBase;
 
     function monter() {
       prof = PROFILS[nom]; image = Object.assign({}, prof.image, o.image || {});
-      var po = { THREE: THREE, scene: scene, renderer: renderer, Sky: o.Sky, heure: heure, profil: prof.plateau || undefined, carte: o.carte || prof.carte,
+      var po = { THREE: THREE, scene: scene, renderer: renderer, Sky: o.Sky, heure: heure, profil: prof.plateau || undefined, carte: ordi && nom === 'haut' ? Math.max(o.carte || 0, CARTE_ORDI) : o.carte || prof.carte,
         sol: o.sol, rayon: o.rayon, ombres: o.ombres, brume: o.brume, nuages: o.nuages, exposition: o.exposition, lumieres: o.lumieres, textures: o.textures,
         soleilForce: o.soleilForce, vouteForce: o.vouteForce, environnement: o.environnement, environnementForce: o.environnementForce,
         SunLight: o.SunLight, cascades: nom !== 'bas' ? o.cascades : false, biaisNormal: o.biaisNormal };
@@ -131,10 +167,14 @@
     var AL = o.ALLEGE || global.KwFX_ALLEGE, allege = AL && o.allege !== false ? AL.brancher({ THREE: THREE, renderer: renderer, scene: scene }) : null, omb = AL && o.allege !== false && o.ombres !== false ? AL.ombres(renderer) : null;
     if (!monter()) return non((PL.etat && PL.etat().raison) || 'le plateau n\'a pas pu être posé');
 
+    if (nom === 'haut' && renderer.setPixelRatio && renderer.getPixelRatio) fin = finesseOrdinateur(renderer, ordi);
+
     var R = {
       version: VERSION,
+      get ordinateur() { return ordi; }, get finesse() { return fin && fin.etat(); },
       get plateau() { return P; }, get cinema() { return C; }, get soleil() { return P && P.soleil; }, get profil() { return nom; },
       rendre: function () {
+        if (fin) fin.image();
         if (omb) omb.avant();
         try { if (C && !en_pause) C.rendre(); else renderer.render(scene, camera); } finally { if (omb) omb.apres(); }
       },
@@ -143,7 +183,7 @@
       cadrer: function (c, r) { if (omb) omb.refaire(); if (P) P.cadrer(c, r); return R; },
       regler: function (r) {
         r = r || {}; if (omb) omb.refaire();
-        if (r.profil && PROFILS[r.profil] && r.profil !== nom) { var s = P && P.etat(); nom = r.profil; demonter(); if (s && s.nuages != null && o.nuages == null) o.nuages = s.nuages; monter(); }
+        if (r.profil && PROFILS[r.profil] && r.profil !== nom) { var s = P && P.etat(); nom = r.profil; if (fin) fin.actif(ordi && nom === 'haut'); demonter(); if (s && s.nuages != null && o.nuages == null) o.nuages = s.nuages; monter(); }
         var pr = {}; ['heure', 'nuages'].forEach(function (k) { if (r[k] != null) pr[k] = r[k]; }); if ('soleil' in r) { pr.soleil = r.soleil; o.soleil = r.soleil; }
         if (r.heure != null) heure = +r.heure;
         if (r.exposition != null) { expoBase = +r.exposition; o.exposition = expoBase; }
@@ -172,7 +212,7 @@
         if (C) { var c = C.etat(); e.image = { actif: c.actif, niveau: c.niveau, plafond: c.plafond, taa: !!c.taa, fxaa: c.fxaa, adaptatif: c.adaptatif, erreur: c.erreur, taille: c.taille }; }
         return e;
       },
-      liberer: function () { if (allege) allege.liberer(); demonter(); }
+      liberer: function () { if (fin) fin.liberer(); if (allege) allege.liberer(); demonter(); }
     };
     return R;
   }
@@ -225,7 +265,7 @@
     ]
   };
 
-  var API = { version: VERSION, voulu: voulu, creer: creer, choisir: choisir, adaptation: adaptation, profils: function () { return copie(PROFILS); }, ordre: function () { return ORDRE.slice(); },
+  var API = { version: VERSION, jugeFinesse: jugeFinesse, ordinateurEtat: function () { return vifs.map(function (f) { return f.etat(); }); }, FINESSES: FINESSES, ordinateur: function (b) { vifs.forEach(function (f) { f.actif(b); }); return vifs.map(function (f) { return f.etat(); }); }, voulu: voulu, creer: creer, choisir: choisir, adaptation: adaptation, profils: function () { return copie(PROFILS); }, ordre: function () { return ORDRE.slice(); },
     etat: function () { return { version: VERSION, voulu: voulu(), raison: derniere }; }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_CHAINE = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
