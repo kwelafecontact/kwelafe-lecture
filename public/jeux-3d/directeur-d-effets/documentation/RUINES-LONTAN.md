@@ -3,7 +3,7 @@
 Demande de KWélafé : trouver tous les bâtiments en ruine de l'île, leurs plans et leur aspect dans les archives, les reconstruire et les mettre dans Petit train lontan.
 
 ## Le recensement
-- 44 sites du patrimoine, à partir des fiches des Monuments historiques (POP, base Mérimée) de La Réunion : 12 remontés, 14 cheminées debout modélisées seules, 18 encore à étudier (liste `RESTE` de `ruines.js`). L'église de Champ-Borne, la salle Jeanne-d'Arc et la chapelle Saint-Thomas-des-Indiens viennent du tri de l'IGN plus bas. Un site absent des fiches n'y est pas : la liste n'est donc pas « tout ».
+- 44 sites du patrimoine, à partir des fiches des Monuments historiques (POP, base Mérimée) de La Réunion : 13 remontés, 16 cheminées debout modélisées seules, 15 encore à étudier (liste `RESTE` de `ruines.js`). L'église de Champ-Borne, la salle Jeanne-d'Arc et la chapelle Saint-Thomas-des-Indiens viennent du tri de l'IGN plus bas. Un site absent des fiches n'y est pas : la liste n'est donc pas « tout ».
 - À côté, la BD TOPO de l'IGN porte 560 bâtiments « En ruine » le 27 décembre 2026. Beaucoup sont des serres, hangars ou maisons sans nom : ils ne sont pas repris.
 
 ## Les sources, site par site
@@ -20,6 +20,7 @@ Demande de KWélafé : trouver tous les bâtiments en ruine de l'île, leurs pla
 | Champ-Borne (église) | LiDAR HD, BD ORTHO, BD TOPO (25,9 × 11,2 m et sacristie) | LiDAR HD, mur par mur, tous les mètres ; pignon du chevet 13 m | façade d'avant 1962 : photo ancienne ; murs, sept fenêtres, contreforts, chœur : six photos récentes (toutes Commons) ; trois contreforts visibles sur la photo IGN de 1950 |
 | Salle Jeanne-d'Arc | nuage de points LiDAR HD (27,8 × 9,1 m, façade 10,8 m) | nuage de points : façade 13,7 m au-dessus du sol du fond, épaules 8,9 et 7,7 m, murs 4,95 m, pignon arrière 9,7 m | cinq photos Commons (deux avec le toit de tôle, trois de 2024) ; notice PA97400111 |
 | Chapelle Saint-Thomas-des-Indiens | nuage de points LiDAR HD (nef 19,2 × 10,4 m, chevet en demi-cercle, sacristie ronde de 5 m) | nuage de points, au-dessus du sol extérieur : murs 6,65 m, pointe du pignon 11,45 m, sacristie 4,85 m, tribune de 6,1 à 4,1 m | quatre photos Commons (2009 et plus récentes) ; notice PA97400024 ; Fondation du patrimoine |
+| Usine de Villèle | nuage de points LiDAR HD (murs debout, 240 morceaux de murets, terrain) ; testament de Madame Desbassayns, 1845 (25,99 × 8,45 m) | nuage de points : gouttières 12,6 et 12,7 m au-dessus du même repère ; cheminée 22,6 m aujourd'hui, environ 32 m vers 1900 d'après la photo (estimation) | photo du premier quart du XXe siècle (Archives nationales, 696AP/1), plan et coupe de Wetzell de 1832 (Archives départementales), page de fouille de l'Inrap ; regardés, jamais copiés |
 
 Précision : environ 1 m sur la photo de 1950-1965, 0,5 m sur le LiDAR. Les dimensions publiées du lazaret (« quarante mètres ») ne tiennent pas devant le relevé de 2012 et la photo : 31 m.
 Deux textes disent les dortoirs à étage ; l'escalier extérieur du relevé va dans ce sens ; la gravure n'en montre qu'une file. L'étage est retenu.
@@ -36,7 +37,7 @@ Dans les années du jeu (1882 à 1963) plusieurs de ces usines tournaient : la r
 Non Stable. Essayé dans Chromium (rendu logiciel) seulement, jamais sur un vrai iPhone ou iPad.
 
 ## Reste
-18 sites à étudier ; plans d'usines à demander aux Archives ; place de la cheminée de Beaufonds ; intérieurs et machines ; bout est de Quartier-Français ; halle nord de Vue Belle.
+15 sites à étudier ; plans d'usines à demander aux Archives ; place de la cheminée de Beaufonds ; intérieurs et machines ; bout est de Quartier-Français ; halle nord de Vue Belle.
 
 ## Tri des 560 bâtiments « En ruine » de la BD TOPO (28 décembre 2026)
 21 serres ; 297 font moins de 100 m². Vingt candidats regardés à l'œil sur la photo IGN de 1950-1965 et sur la BD ORTHO, choisis parmi les édifices religieux, les grandes surfaces et le voisinage des monuments. Les autres ne sont triés que par nature, taille et distance à un monument : une petite ruine ancienne peut avoir échappé au tri.
@@ -46,6 +47,9 @@ Non Stable. Essayé dans Chromium (rendu logiciel) seulement, jamais sur un vrai
 - Cours à murs de Ravine-Creuse (491 m²), à 86 m de la cheminée : déjà là en 1950-1965.
 - Longère de la Grande-Chaloupe (269 m², près des anciennes installations du chemin de fer) : couverte en 1950-1965, murs seuls aujourd'hui.
 - Écartés, absents de la photo de 1950-1965 : Pierrefonds sud, La Trinité 310 m², Bois-Rouge, immeuble du Port. Savanna : l'IGN dit « en ruine », la photo récente montre un bâtiment à toit neuf.
+- **Remontée le 28 décembre 2026 : l'usine de Villèle** (Saint-Paul, site classé en 2019). La place de l'appareil de la vieille photo est retrouvée par le calcul (`villele_photo.py`) : les coins de toits tombent à quelques points des murs relevés au laser. L'Inrap dit fermeture en 1918 et abandon en 1920, le musée dit 1920 : le jeu écrit « vers 1920 ». Supposés : hauteur de la cheminée neuve, toits et ouvertures de la nef de derrière, de la purgerie et du hangar des chaudières, faces non vues, intérieur, couleurs.
+- **Deux cheminées ajoutées le même jour**, mesurées au nuage de points et vues chacune sur une photo Commons : Grand-Fond (17,9 m, ronde, sommet perdu, trois cercles de métal) et Ravine-Creuse (28,4 m, carrée). L'ancienne usine de Ravine-Creuse avait encore des toits sur la photo IGN de 1950 : prochaine candidate.
+- Laissées de côté, aucune photo pour confirmer la mesure : Monjol (environ 14,5 m), Ravine-des-Cabris (environ 10,7 m). Colosse : photo vue, mais un arbre pousse au sommet et fausse la hauteur.
 - Non tranché : murs de la Plaine des Palmistes (818 m²), invisibles sur la photo ancienne.
 
 ## Plans trouvés dans les répertoires en ligne des Archives départementales (28 décembre 2026)
