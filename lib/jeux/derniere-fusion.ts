@@ -1,6 +1,7 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:bichik-rush-v2": { date: "2026-12-28T21:36:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2026-12-28T20:20:00+01:00", pr: null },
   "3d:ile-lontan": { date: "2026-12-28T19:30:00+01:00", pr: null },
   "3d:chemin-du-sucre": { date: "2026-12-28T19:30:00+01:00", pr: null },
@@ -117,7 +118,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:kar-pei": { date: "2026-12-03T02:35:12+01:00", pr: 441 },
   "ramasse-les-letchis": { date: "2026-12-03T02:30:24+01:00", pr: null },
   "3d:tang-i-kour": { date: "2026-12-03T02:24:19+01:00", pr: null },
-  "3d:bichik-rush-v2": { date: "2026-12-03T02:23:32+01:00", pr: null },
   "3d:match3-pei": { date: "2026-12-03T01:29:59+01:00", pr: null },
   "3d:plas-pei": { date: "2026-12-02T04:19:34+01:00", pr: 386 },
   "3d:letchi-express": { date: "2026-12-02T03:59:56+01:00", pr: 384 },

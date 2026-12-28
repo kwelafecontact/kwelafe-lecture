@@ -17,11 +17,11 @@ const exe = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(f => fs.existsS
   const t0 = Date.now(); let fin = 0, parPhase = {};
   while (Date.now() - t0 < SEC * 1000) {
     await p.waitForTimeout(60);
-    const st = await p.evaluate(() => ({ etat: jeu.etat, phase: jeu.phase, h: innerHeight, w: innerWidth, vh: jeu.viewH, vw: jeu.viewW, bancs: jeu.bancs.filter(b => !b.fini).map(b => ({ x: b.x, y: b.y })) })).catch(() => null); if (!st) continue;
+    const st = await p.evaluate(() => ({ etat: jeu.etat, phase: jeu.phase, h: innerHeight, w: innerWidth, vh: jeu.viewH, vw: jeu.viewW, bancs: jeu.bancs.filter(b => !b.fini).map(b => jeu.toScreen(jeu.camera.position.clone().set(b.x, b.y, 0))) })).catch(() => null); if (!st) continue;
     parPhase[st.phase] = (parPhase[st.phase] || 0) + 1;
     if (st.etat === 'fin') { fin++; if (await tapSel('#rejouer')) await p.waitForTimeout(700); continue }
     if (st.etat !== 'jeu') { await tapSel(MODE === 'zen' ? '#jouerZen' : '#jouer'); continue }
-    for (const bc of st.bancs.slice(0, 2)) { const sy = st.h * (0.5 - bc.y / st.vh), sx = st.w * (0.5 + bc.x / st.vw); if (sy < 40 || sy > st.h - 40) continue; await swipe(sx - 70, sy - 8, sx + 70, sy + 8); await swipe(sx + 70, sy + 8, sx - 70, sy - 8); }
+    for (const bc of st.bancs.slice(0, 2)) { const sy = bc.y, sx = bc.x; if (sy < 40 || sy > st.h - 40) continue; await swipe(sx - 70, sy - 8, sx + 70, sy + 8); await swipe(sx + 70, sy + 8, sx - 70, sy - 8); }
     if (st.phase === 'accalmie') await tapSel('#rond');
   }
   const r = await p.evaluate(() => {

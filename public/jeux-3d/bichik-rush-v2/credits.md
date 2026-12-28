@@ -31,3 +31,19 @@ Vigilance : jeu de balayage au doigt, mécanique générique ; pêche à la vouv
 | Maître de jeu iakwfx, KwFX Plaisir (écho de toucher, célébrations), KwFX Perf (échelle d'image adaptative) | Modules communs Kwélafé | Propriété Kwélafé |
 | Rond de respiration (mode tranquille), pétales, 150 niveaux avec Grande pêche tous les 10 niveaux, mots créoles de la rivière | Code du jeu + KwFX | Propriété Kwélafé |
 | 14 nouvelles pages du carnet | Reformulation de sources publiques : DEAL Réunion (dépliant bichiques, communiqués), Direction de la mer Sud océan Indien (arrêté), OFB, IRD (BichiCAM), Fishipedia | Informations factuelles |
+
+## L'embouchure en 3D (28/12/2026)
+
+| Ressource | Origine | Licence |
+|---|---|---|
+| `modeles/embouchure.glb`, `lit.bin` | Blender 5.3, `outils/bisik-blender/embouchure_jeu.py` (dépôt kwelafe-game-studio, `.blend` gardé). Neufs : lit et berges, bouteille, canette, sac, savate, branche. Repris du Directeur : vouve, cabots, chevrette (labo Vouve et bichique), galets, songes, fougère, alevin (labo Eau vive), arbres et herbes (décor embouchure), vacoa et cocotier (réserve) | Propriété Kwélafé |
+| `modeles/butor.glb`, `modeles/paille-en-queue.glb` | Bestiaire de La Réunion (Kwélafé), niveau « moyen » | Propriété Kwélafé |
+| `modeles/kaz-1..3.glb` | Labo Kaz créole (paillote, bois, lambrequins), allégées | Propriété Kwélafé |
+| `modeles/horizons.bin` | Vrai relief de La Réunion vu des huit embouchures, tiré de la carte 3D (Terrain Tiles, Mapzen, sur AWS). Hauteur accentuée 1,55 fois à l'écran | Réutilisation commerciale permise avec mention des sources (voir `documentation/SOURCES-ET-LICENCES.md`) |
+| Eau, ciel, pluie, matières | `scene-embouchure.js`, écrit pour le jeu | Propriété Kwélafé |
+| Soleil | KwFX Ombres (heure et date de La Réunion) | Propriété Kwélafé |
+| ambiance-riviere, butor-cri, butor-bec, plouf, aile, paille-cri, vagues | Sonothèque du Directeur (Bestiaire, Volkan la pété), ElevenLabs | Usage commercial autorisé par l'abonnement |
+| Carnet des bêtes, quatre pages de plus | Fiches du Bestiaire et du labo Vouve et bichique : DEAL Réunion, SEOR, RNN Étang de Saint-Paul, arrêté n° 2021-2687, thèse de C. Thomas (2017) | Informations factuelles |
+
+Retirés : fonds peints, rochers, vouve et déchets en image, héron en formes simples, onomatopées, confettis et pétales.
+Le lit de la rivière est une forme type : ce n'est le relevé d'aucune des huit embouchures. Les bichiques sont dessinés bien plus grands que nature.
