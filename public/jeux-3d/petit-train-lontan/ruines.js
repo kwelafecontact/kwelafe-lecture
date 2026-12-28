@@ -38,6 +38,9 @@ var L = [
  { id: 'saintthomas', n: 'Chapelle Saint-Thomas-des-Indiens', v: 'Saint-Denis', g: 5, p: 10, lon: 55.457093, lat: -20.883154, l: 1.1,
    h: 'Bâtie par les jésuites vers 1862 pour les engagés venus d’Inde : on y priait et on y enseignait en tamoul. Son toit, trop abîmé, est retiré en 2005. Des étais tiennent les murs, une restauration est prévue.',
    vrai: 'Nef, chevet rond, sacristie ronde, pignon de 11,4 m, tribune en gradins et étais mesurés dans le nuage de points laser ; porte, fenêtre à fronton, pilastres ocre, portail et fenêtres du côté de la rue d’après quatre photos.', sup: 'Le toit de tôle, les châssis des fenêtres, les couleurs neuves, les deux dernières fenêtres et le côté jardin, fait comme le côté rue.' },
+ { id: 'ravinecreuse', disparu: 1, n: 'Sucrerie de Ravine-Creuse', v: 'Saint-André', g: 2, p: 14, lon: 55.665, lat: -20.968167, l: 1.5,
+   h: 'Une grande sucrerie du Crédit Foncier Colonial. Le petit train y apportait la canne, comme les charrettes à bœufs. Elle ferme vers 1970 ; la cheminée de pierre reste debout au milieu des ateliers.',
+   vrai: 'Façade, fenêtres, toits ronds, annexes et cheminées d’après trois cartes postales des années 1910, calées par le calcul ; plan d’après la photo aérienne des années 1950 ; cheminée d’aujourd’hui, 28,4 m, au laser.', sup: 'Le pignon nord, le côté ouest, le sud de la seconde halle et l’intérieur, que les cartes ne montrent pas ; la place exacte des petits réservoirs. La cheminée de métal a laissé sa place à celle de pierre qu’on voit aujourd’hui.' },
  { id: 'quartierfrancais', n: 'Usine de Quartier-Français', v: 'Sainte-Suzanne', g: 3, p: 14, lon: 55.639639, lat: -20.931889, l: 1.6,
    h: 'De cette grande sucrerie, il reste une cheminée ronde inscrite aux Monuments historiques en 2002 et une charpente rouillée mangée par les lianes.',
    vrai: 'Cheminée de 30,7 m au laser ; toits de 1950 sur la photo aérienne, avec les jours sombres de la grande halle.', sup: 'Hauteurs des nefs, portes et fenêtres. Le bout est de l’usine sort de l’image et n’est pas refait.' },
@@ -49,7 +52,7 @@ var L = [
 var C = [
  ['portail', 'Le Portail', 'Saint-Leu', 55.302972, -21.215028, 27.3], ['gol', 'Gol-les-Hauts', 'Saint-Louis', 55.422063, -21.252597, 14.7], ['grandsbois', 'Grands-Bois', 'Saint-Pierre', 55.526611, -21.360028, 33.1],
  ['mahavel', 'Mahavel', 'Saint-Pierre', 55.464, -21.281167, 28.4], ['rivieresaintetienne', 'Rivière Saint-Étienne', 'Saint-Pierre', 55.450833, -21.2905, 19.5], ['lavallee', 'La Vallée', 'Saint-Pierre', 55.455611, -21.305444, 23.3],
- ['monrepos', 'Mon Repos', 'Saint-Pierre', 55.460389, -21.308222, 13.9], ['eperon', 'L’Éperon', 'Saint-Paul', 55.255389, -21.046, 21.3], ['grandfond', 'Grand-Fond', 'Saint-Paul', 55.221361, -21.038833, 17.9], ['ravinecreuse', 'Ravine-Creuse', 'Saint-André', 55.665, -20.968167, 28.4], ['pitonsaintpaul', 'Le Piton', 'Saint-Paul', 55.300694, -20.967556, 19.2],
+ ['monrepos', 'Mon Repos', 'Saint-Pierre', 55.460389, -21.308222, 13.9], ['eperon', 'L’Éperon', 'Saint-Paul', 55.255389, -21.046, 21.3], ['grandfond', 'Grand-Fond', 'Saint-Paul', 55.221361, -21.038833, 17.9], ['pitonsaintpaul', 'Le Piton', 'Saint-Paul', 55.300694, -20.967556, 19.2],
  ['ravineglissante', 'Ravine-Glissante', 'Sainte-Rose', 55.804972, -21.138611, 26.4], ['tampon', 'Établissement du Tampon', 'Le Tampon', 55.535028, -21.29325, 14.1], ['morange', 'Morange', 'Saint-Benoît', 55.733861, -21.099778, 16.7],
  ['pitonsaintjoseph', 'Le Piton', 'Saint-Joseph', 55.619456, -21.382565, 16.6], ['langevin', 'Langevin', 'Saint-Joseph', 55.64669, -21.377203, 24.8]
 ].map(function (c) { return { id: c[0], n: 'Cheminée ' + c[1], v: c[2], lon: c[3], lat: c[4], ht: c[5], l: .55, ch: 1 }; });
