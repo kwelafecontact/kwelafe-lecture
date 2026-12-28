@@ -1,8 +1,8 @@
 # Labo « Pluie » (28 décembre 2026)
 
-Page `jeux/pluie-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PLUIE` 0.4 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-pluie.js`), option `pluie` du Cœur, onglet « Pluie » du Directeur d'effets. Aucun moteur modifié, aucun jeu branché, Letchi Express non touché.
+Page `jeux/pluie-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PLUIE` 1.0 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-pluie.js`), option `pluie` du Cœur, onglet « Pluie » du Directeur d'effets. Aucun moteur modifié, aucun jeu branché, Letchi Express non touché.
 
-**Lots 1 à 4 sur 6 faits : la chute et les types de pluie, le choc et les éclaboussures, l'eau qui glisse et les matières mouillées, les flaques et les récipients qui se remplissent.** Suite : 5 objets qui traversent l'eau ou y tombent, eau poussée ; 6 scènes et sons.
+**Les six lots sont faits** : la chute et les types de pluie, le choc et les éclaboussures, l'eau qui glisse et les matières mouillées, les flaques et les récipients, ce qui tombe dans l'eau et l'eau poussée, les scènes et le son.
 
 ## S'en servir
 ```js
@@ -40,6 +40,28 @@ const C = KwFX_PLUIE.cuve({ l: 1.54, p: 1, fond: 0.4, bord: 0.08, sol: (x, z) =>
 const b = C.lacher({ nom, masse, volume, demi: [x, y, z], rugueux: 0.4 }, x, z, hauteur, vitesse); C.pousser({ x, z, angle, large: 0.4, sous: 0.15 }); C.avancer(dt); C.niveau(); C.compte.deborde;
 const V = KwFX_PLUIE.remous({ THREE, parent, pluie: P, cuve: C, place: [x, y, z], qualite }); V.lier(b, objet3D); V.immerger(matiere);   // à chaque image : V.maj(dt), puis V.preparer(renderer, scene, camera)
 ```
+
+## Lot 6 : les scènes et le son
+```js
+const O = KwFX_PLUIE.oreille({ fichier: 'sons/pluie.mp3', table: KwPluieSons });   // rien ne se charge avant demarrer()
+bouton.onclick = () => O.demarrer();                                                // toujours depuis un toucher
+const S = KwFX_PLUIE.ecoute({ R: 45, genre: 'orage', oeil: [0, 1.7, 4], droite: [1, 0], lieux: [{ matiere: 'tole', centre: [0, 3, 0], rayon: 4 }] });
+S.filet = { gain: 0.6, note: KwFX_PLUIE.colonne(videAuDessusDeLEau, rayon) };       // le fût chante
+O.maj(S);                                                                           // à chaque image ; plus d'image depuis une seconde : silence
+O.jouer('ploc', { hz: KwFX_PLUIE.ploc(4.6), gain: 0.5 });                           // une goutte de 4,6 mm dans l'eau
+```
+- Quatre scènes (`jeux/pluie-labo/scenes.js`) : une averse d'été, la nuit sous la tôle, le voyage d'une goutte, le lavoir sous la pluie ; 22 plans, une légende par plan. Toucher l'image l'arrête.
+- Aucun son créé. Quatorze bruitages de la sonothèque, coupés et mis au même niveau dans un seul fichier par `python3 -I outils/pluie-sons/ranger.py` ; le vent et le tonnerre restent à `KwFX_METEO.ambiance`, dont la pluie est coupée. Ce sont des bruitages, pas des enregistrements faits dans l'île.
+- Corrigé : couper le son puis le remettre rendait le labo muet, et le son continuait quand le labo quittait l'écran.
+
+| Ce qu'on entend | Preuve |
+| --- | --- |
+| Force d'une pluie : somme des chocs, chaque goutte comptant pour le carré de son élan | Calcul à partir des tailles et des vitesses ; écart resserré pour rester audible (**repère**) |
+| Voix de la tôle, des feuilles, de la terre, de l'eau l'une par rapport à l'autre | **Repères** |
+| Le « ploc » vient d'une bulle d'air | Phillips, Agarwal et Jordan, 2018, *Scientific Reports* 8, 9515 |
+| Bulle toujours entre 0,8 et 1,1 mm, jamais entre 1,1 et 2,2 mm, de 2 à 10 kHz pour les grosses gouttes | Medwin et coll., 1992 ; courbe entre 2,2 et 4,6 mm : **repère** |
+| Note du fût : quart d'onde de l'air au-dessus de l'eau | Acoustique d'un tuyau fermé en bas, calcul |
+| Son au ralenti, moins grave qu'il ne devrait l'être | Choix, dit à l'écran |
 
 ## Lot 5 : ce qui tombe dans l'eau, et l'eau qu'on pousse
 - Section « Ce qui tombe dans l'eau » : un bassin de lavoir, six objets du Labo moteur avec leur vrai poids (galet, coco sec, mangue, pierre ponce, bois de tamarin, bois de fer), lâchés de 5 centimètres à 2 mètres, d'un bouton ou en touchant l'eau.
@@ -135,10 +157,11 @@ Aucune mesure publiée de tailles de gouttes **au sol** à La Réunion n'a été
 ## Fichiers et contrôles
 - Page seule : `node outils/artefact-partie.cjs pluie <dossier>` ; dans l'artefact du Directeur, l'onglet y mène.
 - Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc|flaque|seau|fut|bandez|lavoir`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
+- Depuis le Directeur ou un test : `KwPluieLabo.scene('averse')`, `.finir()`, `.ecouter(true)`, `.oreille().etat()`.
 - Tests : `tests/kwfx-pluie.test.cjs`, `tests/pluie-labo-browser.cjs`, `tests/directeur-pluie-browser.py`.
 
 ## Limites
-Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons non écoutés, réalisme jugé à l'œil. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Le reflet des flaques est celui d'un miroir plat (absent en qualité légère). Vider un seau ne verse pas son eau dans la kour. Les plantes de la kour ne se mouillent pas, sauf la feuille du banc d'essai. La trace d'une goutte ne creuse pas la terre. Coût mesuré en calcul logiciel, qualité légère : la kour environ 20 % plus lourde qu'au lot 2, la tôle ou la vitre de près environ deux fois la kour.
+Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons mesurés à la sortie mais pas écoutés, réalisme jugé à l'œil. Sur un appareil qui met plus d'une seconde par image, le son se coupe. L'eau qui déborde du bassin est comptée mais ne mouille pas la terre. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Le reflet des flaques est celui d'un miroir plat (absent en qualité légère). Vider un seau ne verse pas son eau dans la kour. Les plantes de la kour ne se mouillent pas, sauf la feuille du banc d'essai. La trace d'une goutte ne creuse pas la terre. Coût mesuré en calcul logiciel, qualité légère : la kour environ 20 % plus lourde qu'au lot 2, la tôle ou la vitre de près environ deux fois la kour.
 
 # Netteté des labos sur iPad et iPhone (`KwFX_NETTETE`, 27 décembre 2026)
 Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : 26 labos et les ateliers de l'établi prenaient ces appareils pour de vieux appareils et dessinaient une image floue. `KwFX_NETTETE.coeurs()` reconnaît un appareil Apple, `finesse([...])` part de la belle image, `veiller(renderer, { taille })` mesure la cadence et baisse d'un cran seulement si l'appareil ne suit pas. `KwFX_CHAINE`, `KwFX_VITRE`, `KwFX_METEO` et `KwFX_OMBRES` ont la même correction. Pas changés, parce que tous les jeux s'en servent : `kwelafe-fx.js`, gouverneur, compétences de performance, Unreal, flore3d, insectes3d. Tests : `tests/kwfx-nettete.test.cjs`, `tests/labos-nettete-browser.cjs` (iPad simulé). Cadence réelle non mesurée sur appareil.
