@@ -1,0 +1,31 @@
+{
+ "etat": "ebauche",
+ "id": "boules-petanque",
+ "nom": "Boules de pétanque",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "toute l'île",
+ "matieres": "acier, bois, plastique",
+ "description": "Tailles du règlement.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [],
+ "releve": "Tailles du règlement. Aucune photo prise à La Réunion n'a été trouvée : stries et couleurs sont des repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 59.4,
+  "hauteur": 7.4,
+  "profondeur": 113.6
+ }
+}

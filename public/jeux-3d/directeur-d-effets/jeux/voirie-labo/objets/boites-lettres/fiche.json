@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "boites-lettres",
+ "nom": "Boîtes aux lettres de résidence",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "tôle, basalte, mortier",
+ "description": "Trois rangées, auvent de tôle et muret de basalte lus sur la photo ; taille des cases d'après la norme ; nombre de colonnes et hauteur du muret : repères.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=10eea91d-a244-49cd-b6d8-402edfe91891",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 10eea91d-a244-49cd-b6d8-402edfe91891, cinor sig, 6 août 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Trois rangées, auvent de tôle et muret de basalte lus sur la photo ; taille des cases d'après la norme ; nombre de colonnes et hauteur du muret : repères. Aucun nom sur les étiquettes.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 294.8,
+  "hauteur": 198.6,
+  "profondeur": 56.1
+ }
+}

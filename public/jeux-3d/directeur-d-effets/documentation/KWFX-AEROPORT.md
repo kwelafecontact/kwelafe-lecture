@@ -39,6 +39,23 @@ La base militaire voisine est floutée par l'IGN : elle reste une prairie, ne ri
 
 Agents simples à remplacer par les gens du labo Personnages ; pluie et piste mouillée ; vent d'ouest (atterrissages en 30 et 32) ; intérieur de l'aérogare ; voitures du parking ; branchement dans Papang.
 
+## À bord, côté hublot (28 décembre 2026, soir)
+
+Demande de KWélafé : une vue de l'intérieur, par un hublot qui donne sur la Route du Littoral, dans le sens de l'atterrissage. Bouton « À bord » (`?mode=cabine`, `KwAeroportLabo.monter()`) : on part à 13,6 km de la piste 14, on longe à droite le viaduc, la falaise et Saint-Denis, on se pose et on roule jusqu'au poste, en trois minutes environ. L'ancien « Hublot » s'appelle « Aile ». On tourne la tête, on grossit, on change l'heure.
+
+- `a-bord.js`, chargé avec la page ; ses données (environ 25 Mo) ne partent que quand on monte.
+- Cabine : `outils/aeroport-blender/cabine.py` (`.blend` gardé) et `lumiere_cabine.py`. Un module de 1,60 m répété, deux cartes de lumière cuites (jour par les hublots, lampes), débruitées par Open Image Denoise. `python3 cabine.py 48` refait tout (vingt minutes) ; `0` garde la lumière déjà cuite.
+- Paysage : `approche.py` (IGN, BD ORTHO, RGE ALTI, BD TOPO, Licence Ouverte 2.0), 20 624 bâtiments ; la Route du Littoral est celle de son labo, lue sur place, jamais copiée.
+
+| Quoi | État |
+|---|---|
+| Pente de 3°, place de la route, relief, photo, bâtiments | publié ou mesuré |
+| Forme du hublot, du store et de l'appuie-tête | regardés sur deux photos libres (`references-cabine.json`), jamais copiées |
+| Couleurs, sièges, écran, cotes de la cabine | **supposés** |
+| Couleur des murs de la ville, voitures, quelles fenêtres sont allumées | **supposés** ; à La Montagne, une lumière se pose là où la photo montre un toit clair |
+
+Règles : `orienter()` tourne chaque pièce vers la cabine avant de cuire, sinon la lumière sort noire ; deux dessins par image (le monde à partir de 2,6 m, puis la cabine), pour garder la précision au loin ; dans un reflet calculé, une distance ne doit jamais être négative (points de couleur autour du hublot) ; quand les postes sont pris, un avion en escale laisse le sien pendant qu'on est à 13 km. Pas fait : passagers, train et volets vus du siège, vibrations réglées à l'oreille.
+
 ## Tests
 
 `tests/kwfx-aeroport.test.cjs`, `tests/aeroport-browser.py`. Artefact de la partie seule : `node outils/artefact-partie.cjs aeroport <dossier>`.

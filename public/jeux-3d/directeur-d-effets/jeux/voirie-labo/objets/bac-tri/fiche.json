@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "bac-tri",
+ "nom": "Bac de tri à deux roues",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "polyéthylène, acier, caoutchouc",
+ "description": "Taille publiée du bac de 240 L.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=852f003d-db53-4ddf-aa3f-ffd5f5da6e3f",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 852f003d-db53-4ddf-aa3f-ffd5f5da6e3f, cinor sig, 16 avril 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=fcd74746-f366-4b6d-b2c6-4f83be5475cf",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax fcd74746-f366-4b6d-b2c6-4f83be5475cf, gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Taille publiée du bac de 240 L. Couleurs et étiquette lues sur les photos ; numéro et code-barres inventés. Pour un bac marron ou gris clair, teinter les matières pe-gris et pe-jaune.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 59.2,
+  "hauteur": 106.1,
+  "profondeur": 77.5
+ }
+}
