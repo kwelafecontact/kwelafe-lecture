@@ -2606,6 +2606,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     <button class="b" type="button" data-pl="flaque">Les flaques</button>
     <button class="b" type="button" data-pl="seau">Le seau se remplit</button>
     <button class="b" type="button" data-pl="fut">Le fût sous le toit</button>
+    <button class="b" type="button" data-pl="renverse">Renverser un seau</button>
     <button class="b" type="button" data-pl="galet">Un galet dans le bassin</button>
     <button class="b" type="button" data-pl="coco">Un coco qui flotte</button>
     <button class="b" type="button" data-pl="pousse">L’eau qu’on pousse</button>
@@ -2616,7 +2617,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   (function () {
     var fr = document.getElementById('pluieCadre');
     document.querySelectorAll('#pluie [data-pl]').forEach(function (b) {
-      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k.slice(0, 2) === 's-') { L.scene(k.slice(2)); return; } if (k === 'son') { L.ecouter(!(L.oreille() && L.oreille().etat().actif)); return; } L.finir(); if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') { L.lent(1); L.matiere(k); } else if (k === 'vitre' || k === 'pente') { L.lent(1); L.paroi(k === 'pente' ? 'tole' : k); } else if (k === 'sec') { L.lent(1); L.secPuisPluie(); } else if (k === 'flaque' || k === 'seau' || k === 'fut') { L.lent(1); L.vue(k); L.passer(30); L.vite(60); } else if (k === 'galet' || k === 'coco') { L.lent(1); L.lacher(k); } else if (k === 'pousse') { L.lent(1); L.cadence(true); } else { L.lent(1); if (/choc|paroi|lavoir/.test(L.etat().vue)) L.vue('kour'); if (L.avec) L.avec(true); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k.slice(0, 2) === 's-') { L.scene(k.slice(2)); return; } if (k === 'son') { L.ecouter(!(L.oreille() && L.oreille().etat().actif)); return; } L.finir(); if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') { L.lent(1); L.matiere(k); } else if (k === 'vitre' || k === 'pente') { L.lent(1); L.paroi(k === 'pente' ? 'tole' : k); } else if (k === 'sec') { L.lent(1); L.secPuisPluie(); } else if (k === 'flaque' || k === 'seau' || k === 'fut') { L.lent(1); L.vue(k); L.passer(30); L.vite(60); } else if (k === 'renverse') { L.lent(1); L.vue('seau'); L.renverser(); } else if (k === 'galet' || k === 'coco') { L.lent(1); L.lacher(k); } else if (k === 'pousse') { L.lent(1); L.cadence(true); } else { L.lent(1); if (/choc|paroi|lavoir/.test(L.etat().vue)) L.vue('kour'); if (L.avec) L.avec(true); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>
