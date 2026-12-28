@@ -2587,6 +2587,11 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   <h2>Pluie : chaque goutte a sa taille, sa vitesse et sa forme</h2>
   <p class="sous">La météo commande, la pluie obéit : on choisit un temps et les gouttes suivent, de la bruine des Hauts au cyclone. Le toit et les arbres abritent, puis ils gouttent. Chaque goutte éclabousse selon ce qu’elle touche : tôle, feuille, terre, basalte, bois ou eau. L’eau s’accroche, glisse et laisse sa trace, les matières qui boivent foncent, et le dessous du toit reste sec. Les flaques viendront ensuite. Tailles des gouttes relevées ailleurs qu’à La Réunion. Module <code>KwFX_PLUIE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-pl="s-averse">Scène : une averse d’été</button>
+    <button class="b" type="button" data-pl="s-nuit">Scène : la nuit, sous la tôle</button>
+    <button class="b" type="button" data-pl="s-goutte">Scène : le voyage d’une goutte</button>
+    <button class="b" type="button" data-pl="s-lavoir">Scène : le lavoir sous la pluie</button>
+    <button class="b" type="button" data-pl="son">Le son</button>
     <button class="b" type="button" data-pl="bruine">Bruine des Hauts</button>
     <button class="b" type="button" data-pl="averse">Averse</button>
     <button class="b" type="button" data-pl="orage">Orage d’été</button>
@@ -2611,7 +2616,7 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   (function () {
     var fr = document.getElementById('pluieCadre');
     document.querySelectorAll('#pluie [data-pl]').forEach(function (b) {
-      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') { L.lent(1); L.matiere(k); } else if (k === 'vitre' || k === 'pente') { L.lent(1); L.paroi(k === 'pente' ? 'tole' : k); } else if (k === 'sec') { L.lent(1); L.secPuisPluie(); } else if (k === 'flaque' || k === 'seau' || k === 'fut') { L.lent(1); L.vue(k); L.passer(30); L.vite(60); } else if (k === 'galet' || k === 'coco') { L.lent(1); L.lacher(k); } else if (k === 'pousse') { L.lent(1); L.cadence(true); } else { L.lent(1); if (/choc|paroi|lavoir/.test(L.etat().vue)) L.vue('kour'); if (L.avec) L.avec(true); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPluieLabo, k = b.dataset.pl; if (!L || !L.pret()) return; if (k.slice(0, 2) === 's-') { L.scene(k.slice(2)); return; } if (k === 'son') { L.ecouter(!(L.oreille() && L.oreille().etat().actif)); return; } L.finir(); if (k === 'lent') { L.vue('varangue'); L.lent(0.005); } else if (k === 'arc') { L.lent(1); L.vue('arc'); } else if (k === 'tole' || k === 'eau') { L.lent(1); L.matiere(k); } else if (k === 'vitre' || k === 'pente') { L.lent(1); L.paroi(k === 'pente' ? 'tole' : k); } else if (k === 'sec') { L.lent(1); L.secPuisPluie(); } else if (k === 'flaque' || k === 'seau' || k === 'fut') { L.lent(1); L.vue(k); L.passer(30); L.vite(60); } else if (k === 'galet' || k === 'coco') { L.lent(1); L.lacher(k); } else if (k === 'pousse') { L.lent(1); L.cadence(true); } else { L.lent(1); if (/choc|paroi|lavoir/.test(L.etat().vue)) L.vue('kour'); if (L.avec) L.avec(true); L.choisir(k); } } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>
