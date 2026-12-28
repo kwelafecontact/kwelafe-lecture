@@ -83,7 +83,7 @@ kwN0 = normal;
 #endif
 `;
   const FIN = `
-{ vec3 wn = inverseTransformDirection(normal, viewMatrix); float o = kwAO * mix(1., kwAOs, kwV);
+{ vec3 wn = inverseTransformDirection(normal, viewMatrix); float o = clamp(kwAO * mix(1., kwAOs, kwV), .0001, 1.); /* au bord d'un triangle, l'interpolation peut passer sous zéro : sa puissance donnait des points noirs aux lèvres et aux yeux */
 #if KW_GENRE == 1
   vec3 t = pow(vec3(o), vec3(.86, 1.02, 1.10));
 #if NUM_DIR_LIGHTS > 0

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>KwFX Personnages : les gens des jeux</title>
-<meta name="claude:search" content="Labo 3D des personnages de La Réunion : porteur de Mafate, marchande, gramoun, héroïne, jeune d'aujourd'hui. Mouvements, gestes, réactions, caractère, squelette. Nouveau personnage au hasard, habillé péi : chemisette, jupe à volant, corsage, savates, chapeau de paille, bertel.">
+<meta name="claude:search" content="Labo 3D des personnages de La Réunion : porteur de Mafate, marchande, gramoun, héroïne, jeune d'aujourd'hui. Mouvements, gestes, réactions, caractère, squelette. Nouveau personnage au hasard, habillé péi : chemisette, jupe à volant, corsage, savates, chapeau de paille, bertel. Métiers : pompier, gendarme, policier, SAMU, ambulancier, secouriste en montagne, dépanneur, agent communal, éboueur, agent des routes.">
 <style>
   :root { color-scheme: dark; --fond: #0c1512; --carte: #13211c; --trait: #2b4439; --texte: #f1f7f3; --doux: #adc4b8; --feu: #e2a33a; --braise: #ffd48a; }
   * { box-sizing: border-box; }
@@ -36,6 +36,7 @@
   #nom { font-weight: 700; color: var(--braise); margin: 0 0 10px; }
   #fiche { margin: -4px 0 10px; color: var(--doux); font-size: 14px; } #lNumero { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--doux); } #numero { width: 82px; min-height: 48px; font: inherit; font-size: 16px; color: var(--texte); background: #0b1612; border: 1px solid var(--trait); border-radius: 11px; padding: 6px 8px; } button:disabled { opacity: .5; }
   #onglets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 12px; } #onglets button { padding: 6px 2px; font-size: 14px; }
+  #metiers button { min-height: 52px; font-size: 14px; } #metiers button::before { content: ''; display: block; height: 5px; border-radius: 3px; margin: 0 8px 6px; background: linear-gradient(90deg, var(--a) 62%, var(--b) 62%); }
   .reg { display: grid; grid-template-columns: 128px minmax(0, 1fr) 58px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
   .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
   input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
@@ -59,6 +60,9 @@
     <p class="intro">Choisis quelqu'un, fais-le vivre, puis règle son caractère.</p>
     <div id="qui"></div><p id="nom"></p><p id="fiche" hidden></p>
     <div class="grille" id="tirage"><button type="button" class="fort large" id="bNouveau">Nouveau personnage</button><button type="button" id="bTenue" disabled>Changer sa tenue</button><button type="button" id="bFoule" aria-pressed="false">Des gens au hasard</button><label id="lNumero">Son numéro<input type="number" id="numero" min="1" max="999999" inputmode="numeric" placeholder="42"></label><button type="button" id="bNumero">Retrouver</button></div>
+    <h2>Secours et services</h2>
+    <div class="grille" id="metiers"></div>
+    <div class="grille"><button type="button" id="bEquipe" aria-pressed="false">Toute l'équipe</button><button type="button" id="bRemplacer" disabled>Quelqu'un d'autre</button></div>
     <div class="grille"><button type="button" id="bMonde" aria-pressed="false">Beaucoup de monde</button><button type="button" id="bLeger" aria-pressed="false">Version légère</button></div>
     <div id="tete"><p id="pense"></p><div id="besoins"></div><p id="sait"></p></div>
     <div class="grille"><button type="button" class="fort" id="bVivre" aria-pressed="false">Laisser vivre</button><button type="button" class="fort" id="bTous" aria-pressed="false">Tous ensemble</button><button type="button" class="large" id="bAvant" aria-pressed="false">Voir le mouvement d'origine</button></div>
@@ -80,6 +84,7 @@
       <li><b>Longueur du pas</b> : mesurée sur chaque modèle, pour que le pied ne glisse pas.</li>
       <li><b>Leur tête</b> : ils voient devant eux, se souviennent, ont quatre envies et choisissent la plus forte. Ce sont des règles écrites, pas une intelligence qui comprend ce qu'on lui dit.</li>
       <li><b>Les gens au hasard</b> : corps et visages mélangés par le calcul (données libres de MakeHuman). Leurs vêtements sont cousus dans Blender d'après des photos libres prises à La Réunion, regardées et jamais copiées. Le tirage est inventé : il ne décrit pas la population. Aucune personne réelle n'est représentée.</li>
+      <li><b>Secours et services</b> : tenues cousues dans Blender. Coupes et couleurs sont des repères à comparer aux tenues portées sur l'île. Seuls des mots sont écrits dessus : aucun insigne officiel, aucune arme. Le métier ne dépend ni du sexe, ni du visage, ni du teint.</li>
       <li><b>La peau</b> : textures libres de MakeHuman, faites d'après photos. Le teint de chacun est un choix.</li>
       <li><b>Le rendu plus vrai</b> : l'idée du DLSS 5 (peau, cheveux, tissus, ombres de contact), refaite par KwFX avec des calculs. Ce n'est pas le DLSS de NVIDIA, qui demande une carte graphique RTX, et ce n'est pas une IA.</li>
       <li><b>Le saut en courant</b> : calculé, avec une vraie chute.</li>

@@ -3,10 +3,10 @@
 import { MOTEURS, cleDe, sonsDe, creerMoteurCouches } from './moteur.js';
 const FAMILLE = { coupe: 'v8', supercar: 'v10', limousine: 'v8', raid: 'diesel', autorail: 'diesel', kano: 'horsbord' };
 /* la boucle du moteur, ou null quand rien ne tourne (bœufs, porteurs, pédales, câble, vapeur, remorques) */
-export function moteur(v) { if (!v || v.attelage || v.pedale || v.cable || v.vapeur || v.sansMoteur) return null; if (v.air) return 'helico'; if (v.bateau) return 'horsbord'; if (v.moto) return 'moto'; return FAMILLE[v.base] || (v.famille === 'camions' || v.famille === 'champs' || /fourgon|pickup|fpt|ccf|car/.test(v.base) ? 'diesel' : 'petite'); }
+export function moteur(v) { if (!v || v.attelage || v.pedale || v.cable || v.vapeur || v.sansMoteur) return null; if (v.air) return 'helico'; if (v.bateau) return 'horsbord'; if (v.moto) return 'moto'; return FAMILLE[v.base] || (v.famille === 'camions' || v.famille === 'champs' || /fourgon|pickup|fpt|ccf|car|depanneuse|benne|camion/.test(v.base) ? 'diesel' : 'petite'); }
 /* l'avertisseur : [son, volume, vitesse, nom sur le bouton] */
-export function avertisseur(v) { if (!v) return null; if (v.pedale) return ['cloche', .5, 1, 'Sonnette']; if (v.attelage === 'boeuf') return ['meugle', .8, 1, 'Faire meugler']; if (v.attelage || v.air || v.cable || v.bateau || v.sansMoteur) return null; if (v.vapeur) return ['sifflet', .6, 1, 'Sifflet']; return ['klaxon', .5, v.famille === 'camions' || /fpt|ccf/.test(v.base) ? .72 : v.moto ? 1.3 : 1, 'Klaxon']; }
-export function sirene(id, v) { if (!v || !v.gyro) return null; return /^police/.test(id) ? 'police' : /^(ambulance|medecin)$/.test(id) ? 'ambulance' : 'pompiers'; }
+export function avertisseur(v) { if (!v) return null; if (v.pedale) return ['cloche', .5, 1, 'Sonnette']; if (v.attelage === 'boeuf') return ['meugle', .8, 1, 'Faire meugler']; if (v.attelage || v.air || v.cable || v.bateau || v.sansMoteur) return null; if (v.vapeur) return ['sifflet', .6, 1, 'Sifflet']; return ['klaxon', .5, v.famille === 'camions' || /fpt|ccf|depanneuse|benne-|camion/.test(v.base) ? .72 : v.moto ? 1.3 : 1, 'Klaxon']; }
+export function sirene(id, v) { if (!v || !v.gyro || v.ambre) return null; return /^(police|gendarmerie|montagne)/.test(id) ? 'police' : /^(ambulance|medecin|samu)$/.test(id) ? 'ambulance' : 'pompiers'; }
 export const VOLUME_SIRENE = { police: .42, ambulance: .36, pompiers: .5 };
 
 export function creerSonsAtelier() {

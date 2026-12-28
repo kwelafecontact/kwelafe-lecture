@@ -106,6 +106,16 @@ Accord de KWélafé après la comparaison avec quatre personnages de référence
 - Refaire : décoder les modèles, `plis.py <modèles> <travail> <nom> <haut|bas> <droit|plie>` pour chaque vêtement (2 à 10 minutes chacun), puis `plis_image.py` et `plis_blend.py`.
 - Limites : relief de l'image, pas du contour ; deux poses seulement, donc pas de pli propre au dos courbé ni au bras levé très haut ; souplesse de chaque étoffe réglée à l'œil ; les modèles légers n'ont pas ces plis ; coût non mesuré sur appareil.
 
+## Secours et services : KwFX Générateur 1.1 (28 décembre 2026)
+Demande de KWélafé : ajouter les forces de secours et les agents ; leurs véhicules se feront ensuite dans le labo Véhicules.
+- `KwFX_GENERATEUR.tirer(42, { metier: 'pompier' })`, liste dans `metiers()` : pompier, pompier_secours, ambulancier, samu, secouriste_montagne, gendarme, policier, policier_municipal, depanneur, agent_communal, eboueur, agent_routes. Ils vivent, marchent et réagissent comme les autres.
+- Dix-sept pièces cousues dans Blender (`metiers.py`, `fabriquer_metiers.py`, `metiers.blend`) : veste de feu, blouson, polo, pantalon à bandes, treillis, cotte à bretelles, trois gilets, ceinture, ceinturon, gants, chaussures montantes, casque de feu, casque léger, képi, casquette. Rangées à part (`metiers.json`, `metiers.png`), lues seulement au premier métier.
+- Les bandes sont taillées dans le vêtement lui-même, puis posées 2 mm au-dessus. Les mots sont dessinés par le jeu.
+- Labo : section « Secours et services », « Toute l'équipe », « Quelqu'un d'autre » ; `?metier=gendarme&graine=12`.
+- Règles : métier indépendant du sexe, du visage et du teint (un test le contrôle) ; aucun insigne officiel ; aucune arme.
+- Corrigé au passage dans KwFX Vivant : des points noirs aux lèvres et aux yeux, vus de loin.
+- Limites : seuls les pompiers ont été comparés à des photos libres, prises dans le Haut-Rhin ; toutes les autres tenues sont des repères. 45 000 à 80 000 triangles par personne : pas de version légère, donc pas encore de foule. Pas de matériel en main (lance, brancard). Usage commercial des mots « Police » et « Gendarmerie » à faire vérifier. Non testé sur iPhone/iPad, aucun jeu branché.
+
 ## Version 1.6 : à chacun sa démarche (28 décembre 2026)
 Avant, les cinq jouaient la même capture ; chez quatre d'entre eux elle tournait même 1,25 fois trop lentement.
 
