@@ -1,0 +1,27 @@
+{
+ "etat": "essai",
+ "id": "dechet-savate",
+ "nom": "Savate de plage perdue",
+ "nomCreole": "",
+ "matieres": "caoutchouc",
+ "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte. Modelée dans Blender pour Bisik rush.",
+ "usages": [
+  "jeux"
+ ],
+ "references": [],
+ "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "niveaux": {
+  "detail": {
+   "fichier": "jeu.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 10.6,
+  "hauteur": 5.5,
+  "profondeur": 27.1
+ }
+}

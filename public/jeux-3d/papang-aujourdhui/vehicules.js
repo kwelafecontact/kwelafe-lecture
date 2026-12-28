@@ -12,11 +12,13 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,angle=d=>Math.atan2(Math.sin(d),Math.cos(d)),
 export const COUPE=/[?&]vehicules=0/.test(location.search);
 // les modèles : des .glb rangés dans des PNG sans perte (outils/papang-aujourdhui/ranger_vehicules.cjs)
 class Modele{load(u,ok,_,non){paquet(u.replace(/\.glb$/,'.png')).then(d=>{const b=defiltrer(new Uint8Array(d.buffer,d.byteOffset,d.byteLength).slice());new GLTFLoader().parse(b.buffer,'',ok,non)}).catch(non)}}
-export function chargerModeles(base){const K=window.KwFX_VEHICULES,O=window.KwFX_OCCUPANTS;if(COUPE||!K||!O)return Promise.resolve(null);const q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([K.charger({...q,ids:K.ORDRE.filter(i=>!TARD(K,i)&&!K.VEHICULES[i].atelier)}),O.charger(q)])}
+export function chargerModeles(base){const K=window.KwFX_VEHICULES,O=window.KwFX_OCCUPANTS;if(COUPE||!K||!O)return Promise.resolve(null);const q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([K.charger({...q,ids:K.ORDRE.filter(i=>!APRES(K,i)&&!K.VEHICULES[i].atelier)}),O.charger(q)])}
 // le train et la barque sont lourds : ils arrivent pendant qu'on joue déjà
-const TARD=(K,i)=>!!(K.VEHICULES[i].rail||K.VEHICULES[i].bateau);
+const SERVICE=(K,i)=>{const v=K.VEHICULES[i];return !v.atelier&&(v.famille==='services'||v.base==='mafat'||v.base==='dimitile')},TARD=(K,i)=>!!(K.VEHICULES[i].rail||K.VEHICULES[i].bateau),APRES=(K,i)=>TARD(K,i)||SERVICE(K,i);
+// les véhicules des services (28 déc. 2026) se lisent quand on en choisit un (3 Mo de moins au départ) ; avec la circulation d'essai ?trafic=1, sauf sur téléphone, ils arrivent en dernier et roulent aussi
+let mServ=null;export function chargerServices(base='donnees/'){const K=window.KwFX_VEHICULES;return mServ||(mServ=K.charger({THREE:T,GLTFLoader:Modele,base:base+'vehicules/',ids:K.ORDRE.filter(i=>SERVICE(K,i))}).catch(e=>{mServ=null;throw e}))}
 export function chargerLontan(base){const K=window.KwFX_VEHICULES,q={THREE:T,GLTFLoader:Modele,base:base+'vehicules/'};return Promise.all([fetch(base+'voie.json').then(r=>r.json()),new Promise((ok,non)=>new Modele().load(base+'vehicules/halte.glb',ok,0,non)),K.charger({...q,ids:K.ORDRE.filter(i=>TARD(K,i))})])}
-const GROS=new Set(['kar','porteur','benne','semi','cachalot','fpt','ccf']),FAMILLE={coupe:'v8',supercar:'v10',limousine:'v8',raid:'diesel',autorail:'diesel',kano:'horsbord'};
+const GROS=new Set(['kar','porteur','benne','semi','cachalot','fpt','ccf','depanneuse','eboueurs']),FAMILLE={coupe:'v8',supercar:'v10',limousine:'v8',raid:'diesel',autorail:'diesel',kano:'horsbord'};
 
 export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,petit,tablette,charges,HM,E,ent,touches,dansBat,info,sonOui,taille,meteo:leTemps=null}){
   const K=window.KwFX_VEHICULES,Cd=window.KwFX_CONDUITE,Oc=window.KwFX_OCCUPANTS,V=K.VEHICULES,N=ville.interne,{X0,Z0,LX,LZ,DX,DZ,BO,CI}=N;
@@ -85,9 +87,9 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function quitterPlace(v){if(!v.place)return;const[k,q]=v.place,c=k*4096+q;pris.add(c);GAR.delete(c);v.place=null;BO.oublier(k,q);if(!LIB.includes(v))LIB.push(v)}
 
   // ---------- la circulation : circulation.js décide où va chacun, ici on lui donne son véhicule
-  const LIB=[],BUS=['kar','porteur','kar','benne','kar','porteur','fpt','kar'];let nA=0;
-  function donner(c){if(c.veh)oter(c.veh);let x;const n=nA++;if(c.bus){const id=BUS[(c.i+n)%BUS.length];x={id,forme:K.tirage(id,n),couleur:V[id].couleur||['zoizo','lagon','kurkuma'][n%3]}}else for(let t=0;t<9;t++){x=K.tirer('ville',1,{graine:(n*5+t*13+c.i)%4093})[0];if(!GROS.has(x.id))break;x=null}if(!x)x={id:'citadine',forme:{},couleur:'zoizo'};
-    const v=P.ajouter(x.id,{forme:x.forme,couleur:x.couleur});v.visible=false;v.aut=c;c.veh=v;const b=boite(v);c.lg=b.L*.001;c.la=Math.max(.0004,b.l*.001);c.g=n;c.vp=0;c.ap=0}
+  const LIB=[],BUS=['kar','porteur','kar','benne','kar','porteur','fpt','kar'],SERV=['commune','police-municipale','routes','gendarmerie','commune','police-break','routes','samu','commune','montagne'];let nA=0,nS=0,nS2=0,services=false; // services : leurs modèles sont là (repère : un petit véhicule sur treize)
+  function donner(c){if(c.veh)oter(c.veh);let x;const n=nA++;if(c.bus){const id=services&&c.i%3===0?['eboueurs','depanneuse'][nS2++%2]:BUS[(c.i+n)%BUS.length];x={id,forme:K.tirage(id,n),couleur:V[id].couleur||['zoizo','lagon','kurkuma'][n%3]}}else if(services&&c.i%13===5){const id=SERV[nS++%SERV.length];x={id,forme:K.tirage(id,n),couleur:V[id].couleur}}else for(let t=0;t<9;t++){x=K.tirer('ville',1,{graine:(n*5+t*13+c.i)%4093})[0];if(!GROS.has(x.id))break;x=null}if(!x)x={id:'citadine',forme:{},couleur:'zoizo'};
+    const v=P.ajouter(x.id,{forme:x.forme,couleur:x.couleur,gyro:x.id==='eboueurs'||x.id==='routes'?1:0});v.visible=false;v.aut=c;c.veh=v;const b=boite(v);c.lg=b.L*.001;c.la=Math.max(.0004,b.l*.001);c.g=n;c.vp=0;c.ap=0}
   function vider(v){if(v.gens&&v.gens.length)v.gens.slice().forEach(p=>O.retirer(p))}
   function cacher(c){if(c.veh){c.veh.visible=false;vider(c.veh)}}
   const cw=[0,0,0];
@@ -133,8 +135,10 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function devant(x,z,cap,L,l){const A={x:x+Math.sin(cap)*(L+9),z:z+Math.cos(cap)*(L+9),cap,l,L:8.5};for(const b of fixes(A.x,A.z,9,[]))if(b.r!=null?Cd.rond(A,b):Cd.boites(A,b))return false;return true}
   function libre(x,z,cap,L,l){const A={x,z,cap,l,L};for(const v of P.liste){if(v===J.v||!v.visible||Math.abs(v.x-x)>30||Math.abs(v.z-z)>30)continue;const b=corps(v);if(Cd.boites(A,b))return false;const t=remorque(v);if(t&&Cd.boites(A,t))return false}for(const b of fixes(x,z,L+1,[]))if(b.r!=null?Cd.rond(A,b):Cd.boites(A,b))return false;for(let k=-1;k<=1;k++){const u=x+Math.sin(cap)*L*k,w=z+Math.cos(cap)*L*k;if(dansBat(kx(u),kz(w))||BO.gare(kx(u),kz(w)))return false}return true}
   // choisir un véhicule dans la liste : on est déjà au volant, dans la rue la plus proche
+  function servir(){return chargerServices().then(()=>{if(services)return;services=true;/* ceux que personne ne voit changent de véhicule ; un gros sur trois, un petit sur treize */for(const c of CI.AUT)if((c.bus?c.i%3===0:c.i%13===5)&&!(c.r&&Math.hypot(c.x-E.x,c.z-E.z)<.25)&&c.veh!==J.vise)CI.liberer(c)})}
   function direct(id){if(J.etat==='va'||J.etat==='sort'||J.etat==='attend')return false;const ge=genre(id);
     if(ge!=='sol'){if(!L_){info('Le Ti train et les barques arrivent, encore un instant.');return false}if(J.v){const av=J.v;laisser(av);O.retirer(J.p);J.p=null;if(av.offert){LIB.splice(LIB.indexOf(av),1);oter(av)}J.v=J.c=null}moi();const gt=ge==='rail'&&GA();if(gt&&id==='autorail'){info('L\'autorail roule sur la voie du bord de mer : reviens d\'abord à la gare d\'aujourd\'hui.');return false}if(gt)gt.remettre();const v=gt?gt.vs[0]:ge==='rail'?L_.rame(id==='autorail'?id:'locomotive'):L_.barqueLibre(mx(E.x),mz(E.z));if(ge==='mer'){(v.gens||[]).slice().forEach(p=>O.retirer(p));[v.x,v.z,v.cap]=v.chez}if(ge==='rail'&&!gt&&!J.ditV){J.ditV=1;info('Voie imaginée pour le jeu, au bord de mer. Le vrai Ti train a roulé jusqu\'en 1976.')}O.asseoir(v,K.habitacle(v.id).places.findIndex(p=>p[4]),J.p);HM.mesh.visible=false;auVolant(v);suivreE();camK.couper();return true}
+    if(SERVICE(K,id)&&!services){info('Ce véhicule arrive, encore un instant.');J.attendu=id;servir().then(()=>{if(J.attendu===id){J.attendu=null;direct(id)}}).catch(()=>info('Ce véhicule n\'a pas pu arriver.'));return false}J.attendu=null;
     const R=releve&&releve.piste(E.x,E.z,E.cap),c_=K.cotes(id);if(R&&R.id==='peterboth'&&(GROS.has(id)||V[id].remorque||c_.hauteur>3||c_.largeur>2.3)){info('Ce véhicule est trop grand pour le tunnel : hauteur limitée à 3 m.');return false}
     const q=R?{x:mx(R.x),z:mz(R.z),cap:R.cap}:placeRue(mx(E.x),mz(E.z),id,E.cap);if(!q){info('Pas de rue assez large ici pour ce véhicule : avance un peu et réessaie.');return false}
     if(J.v){const av=J.v;laisser(av);O.retirer(J.p);J.p=null;if(av.offert){LIB.splice(LIB.indexOf(av),1);oter(av)}J.v=J.c=null}moi();const v=P.ajouter(id,{couleur:V[id].couleur,forme:K.tirage(id,J.fait.monte+3)}),b=boite(v);v.offert=true;if(!V[id].couleur)v.peindre(['lagon','letchi','large','foret'][J.fait.monte%4]);v.cap=q.cap;v.x=q.x-Math.sin(q.cap)*b.dz;v.z=q.z-Math.cos(q.cap)*b.dz;poserSol(v);LIB.push(v);O.asseoir(v,K.habitacle(id).places.findIndex(p=>p[4]),J.p);HM.mesh.visible=false;auVolant(v);suivreE();camK.couper();return true}
@@ -209,8 +213,9 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   const ui={etat(){},voir(){}};
   // le Ti train et les barques, dès que leurs modèles sont là
   function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(!beauTrain(t)&&J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});return L_}
+  if(!petit&&CI.AUT.length)setTimeout(()=>servir().catch(e=>console.warn('services',e)),6000);
   N.CI.equiper({donner,cacher,poser,arrets});BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);
-  return{Modele,abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
+  return{Modele,servir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
     genre:id=>V[id].genre,sorte:genre,aide(){J.aide=J.aide>.8?.7:J.aide>.3?0:.95;if(J.c)J.c.aide=J.aide;return J.aide},
     etat:()=>({etat:J.etat,vehicule:J.v&&J.v.id,kmh:J.c?Math.round(J.c.etat.kmh*10)/10:0,gares:GAR.size,roulent:CI.AUT.filter(c=>c.r).length,libres:LIB.length,...P.etat(),gens:O.etat(),fait:{...J.fait}})};
 }

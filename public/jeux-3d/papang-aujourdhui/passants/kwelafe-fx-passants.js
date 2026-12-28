@@ -1,13 +1,14 @@
-/* KwFX Passants 1.0 (28 décembre 2026) : des gens qui marchent sur les trottoirs d'une vraie ville.
+/* KwFX Passants 1.1 (28 décembre 2026) : des gens qui marchent sur les trottoirs d'une vraie ville.
  * Calcul pur (mètres, secondes), sans three.js : le jeu donne ses rues et dit où l'on peut poser le pied ; le module trace un chemin de chaque côté de la rue,
  * relie les chemins au coin des rues et aux vrais passages piétons, et dit à chaque personne où aller. Le corps reste celui de KwFX Personnages (ou un autre).
  *   const R = KwFX_PASSANTS.reseau({ libre: (x, z, rayon) => bool, trottoir: (x, z) => bool, chaussee: (x, z) => bool, passages: [[x, z, cap, demi, longueur]] });
  *   R.ajouter({ id, X, Z, demi });  R.relier();
  *   const M = R.marcheur({ id, graine, chemin, s });  const v = M.penser(dt, { x, z, vitesse }, autres);   // v : { x, z, part, regarde, geste }
+ * Version 1.1 : R.halte(n, h) trouve où un petit groupe peut s'arrêter sans barrer le trottoir ; KwFX_PASSANTS.cercle(n) dit comment on se place ; KwFX_PASSANTS.causerie({ n, graine }) dit qui parle, qui écoute et qui regarde qui (sans voix ni paroles).
  * On ne traverse la rue que l'on suit que sur un passage piéton ; au coin d'une rue de côté on continue tout droit, comme dans la vie. Aucun moteur modifié. */
 (function (racine, fab) { const api = fab(); if (typeof module === 'object' && module.exports) module.exports = api; else racine.KwFX_PASSANTS = api; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = '1.0', borne = (v, a, b) => v < a ? a : v > b ? b : v, PAS = 2, RAYON = 0.27, COTE = 0.34;
+  const VERSION = '1.1', borne = (v, a, b) => v < a ? a : v > b ? b : v, PAS = 2, RAYON = 0.27, COTE = 0.34;
   /** une suite de nombres au hasard qui redonne toujours la même chose pour la même graine */
   function des(g) { let s = (g * 2654435761 >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 
@@ -53,6 +54,14 @@
         if (!passable(v[0], A, true) || !passable(A, B, true) || !passable(B, v[1], true)) continue; p.fait = true; v[0].c.traverses.push({ s: v[0].s, c: v[1].c, a: v[1].s, par: [A, B] }); v[1].c.traverses.push({ s: v[1].s, c: v[0].c, a: v[0].s, par: [B, A] });
       }
     }
+    /** où n personnes (2 ou 3) peuvent s'arrêter pour causer : toutes sur le trottoir, et 62 cm libres le long du chemin pour les autres ; null si la rue est trop étroite. ok(x, z) : autre condition du jeu */
+    function halte(n, h, o_) {
+      o_ = o_ || {}; const c = o_.chemin || chemins[Math.floor(h() * chemins.length)]; if (!c || c.L < 6) return null; const s = o_.s != null ? o_.s : 2 + h() * (c.L - 4), p = point(c, s, {}), cap = Math.atan2(p.dx, p.dz);
+      for (const e of [1.05, 1.3, 1.6, 0.9, 2, 2.5, 3.1]) for (const k of h() < 0.5 ? [1, -1] : [-1, 1]) { const x = p.x - p.dz * k * e, z = p.z + p.dx * k * e; for (const t of n === 2 ? [0, 0.3, -0.3] : [0, Math.PI / 2, 0.5]) { const L = cercle(n, cap + t).map(q => ({ x: x + q.x, z: z + q.z, cap: q.cap })); if (L.every(q => bon(q.x, q.z, 0.3) && ecart(c, s, q.x, q.z) > 0.62 && (!o_.ok || o_.ok(q.x, q.z)))) return { x, z, places: L, chemin: c, s }; } }
+      return null;
+    }
+    /** distance d'un point au chemin, autour de l'abscisse s */
+    function ecart(c, s, x, z) { let m = 1e9; const q = {}; for (let u = Math.max(0, s - 4); u <= Math.min(c.L, s + 4); u += 0.25) { point(c, u, q); m = Math.min(m, Math.hypot(q.x - x, q.z - z)); } return m; }
     const GR = new Map(); let range = 0; function pres(x, z) { for (; range < chemins.length; range++) { const c = chemins[range], v = new Set(); for (let i = 0; i < c.X.length; i++) v.add(cle(c.X[i], c.Z[i])); for (const k of v) { if (!GR.has(k)) GR.set(k, []); GR.get(k).push(c); } } const L = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of GR.get(cle(x + i * 16, z + j * 16)) || []) L.add(c); return L; }
     function point(c, s, o_) { let a = 0, b = c.S.length - 1; s = borne(s, 0, c.L); while (b - a > 1) { const m = (a + b) >> 1; if (c.S[m] <= s) a = m; else b = m; } const l = c.S[b] - c.S[a] || 1, f = (s - c.S[a]) / l; o_ = o_ || {}; o_.x = c.X[a] + (c.X[b] - c.X[a]) * f; o_.z = c.Z[a] + (c.Z[b] - c.Z[a]) * f; o_.dx = (c.X[b] - c.X[a]) / l; o_.dz = (c.Z[b] - c.Z[a]) / l; o_.mur = c.mur[a] && c.mur[b]; o_.bord = c.bord[a] && c.bord[b]; return o_; }
 
@@ -86,12 +95,41 @@
       };
       M.pause = () => pause; return M;
     }
-    return { ajouter: r => { if (vus.has(r.id)) return; vus.add(r.id); for (const _ of tracer(r)); }, tracer: function* (r) { if (vus.has(r.id)) return; vus.add(r.id); yield* tracer(r); }, a: id => vus.has(id), relier, pres, point, marcheur, chemins };
+    return { ajouter: r => { if (vus.has(r.id)) return; vus.add(r.id); for (const _ of tracer(r)); }, tracer: function* (r) { if (vus.has(r.id)) return; vus.add(r.id); yield* tracer(r); }, a: id => vus.has(id), relier, pres, point, marcheur, halte, ecart, chemins };
   }
-  const API = { VERSION, reseau, des };
+  /** deux personnes se font face à 1,05 m, trois se mettent en rond : [{ x, z, cap }] autour de (0, 0). Distances : repères (distance sociale proche de Hall, 1966 : 1,2 m ; ici un peu moins, de centre à centre) */
+  function cercle(n, cap) { const r = n < 3 ? 0.525 : 0.64, L = []; for (let i = 0; i < n; i++) { const a = (cap || 0) + i * 2 * Math.PI / n; L.push({ x: Math.sin(a) * r, z: Math.cos(a) * r, cap: Math.atan2(-Math.sin(a), -Math.cos(a)) }); } return L; }
+  /** une conversation muette : chacun son tour, avec des silences. V.maj(dt) rend [{ regarde: rang ou -1 (personne), geste }] ; un geste n'est donné qu'une fois. Durées : repères */
+  function causerie(o) {
+    const n = o.n, h = des((o.graine || 1) * 104729 + 7), V = { qui: Math.floor(h() * n), tours: 0, t: 0 }, L = Array.from({ length: n }, () => ({ regarde: -1, geste: null, ailleurs: 0 })); let reste = 1 + h() * 3, geste = 0.4, silence = false, avant = (V.qui + 1) % n;
+    V.maj = dt => {
+      V.t += dt; reste -= dt; geste -= dt; for (const l of L) { l.geste = null; l.ailleurs -= dt; }
+      if (reste <= 0) { if (!silence && h() < 0.28) { silence = true; reste = 2 + h() * 5; } else { silence = false; avant = V.qui; if (n > 1) { let q = Math.floor(h() * (n - 1)); if (q >= V.qui) q++; V.qui = q; } V.tours++; reste = 3.2 + h() * 6.5; geste = 0.3 + h() * 0.5; if (n > 1 && h() < 0.4) L[avant].geste = 'oui'; } }
+      if (n > 1 && !silence && geste <= 0) { L[V.qui].geste = h() < 0.86 ? 'parler' : 'montrer'; geste = 3.1 + h() * 2.4; if (h() < 0.35) { const e = (V.qui + 1 + Math.floor(h() * (n - 1))) % n; L[e].geste = h() < 0.85 ? 'oui' : 'non'; } }
+      for (let i = 0; i < n; i++) { const l = L[i]; /* on quitte l'autre des yeux de temps en temps, plus souvent quand on parle ou qu'on se tait */ if (l.ailleurs < -6 && h() < dt * (silence || i === V.qui ? 0.35 : 0.12)) l.ailleurs = 0.8 + h() * 1.8; l.regarde = n < 2 || l.ailleurs > 0 || silence && i % 2 ? -1 : i === V.qui ? avant === i ? (i + 1) % n : avant : V.qui; }
+      V.silence = silence; return L;
+    };
+    return V;
+  }
+  /** un petit groupe de corps de KwFX Personnages, debout en rond ou assis sur un banc : corps[i] va à places[i] { x, y, z, cap, siege } (siege : hauteur de l'assise au-dessus des pieds), puis G.maj(dt, joueur) les fait causer. Le corps lui-même avance par son propre maj. */
+  function groupe(o) {
+    const C = o.corps, n = C.length, V = causerie({ n, graine: o.graine }), P_ = o.places, yeux = i => C[i].position.y + (P_[i].siege ? P_[i].siege + 0.68 : 1.52) * (C[i].caractere ? C[i].caractere().taille / 1.7 : 1), pts = C.map(c => c.position.clone()); let salue = 0;
+    C.forEach((c, i) => { const q = P_[i]; c.arreter(); c.regarder(null); c.position.set(q.x, q.y || 0, q.z); c.cap = q.cap; c.vitesse = 0; if (q.siege) c.asseoir(q.siege); });
+    const G = { V, corps: C, places: P_, assis: P_.some(q => q.siege), t: 0,
+      maj(dt, joueur) { G.t += dt; salue -= dt; const L = V.maj(dt); for (let i = 0; i < n; i++) { const c = C[i], l = L[i], q = P_[i], p = pts[i]; let v = l.regarde;
+        if (joueur) { const dx = joueur.x - q.x, dz = joueur.z - q.z, d = Math.hypot(dx, dz), devant = (dx * Math.sin(q.cap) + dz * Math.cos(q.cap)) / (d || 1); if (d < 3 && devant > 0.1 && (G.t * 0.21 + i * 0.37) % 1 < 0.45) { v = -2; if (salue < 0 && d < 2.6) { salue = 35 + 10 * i; if (!c.occupe()) c.geste('saluer'); } } }
+        if (v === -2) c.regarder(p.set(joueur.x, joueur.y != null ? joueur.y + 1.55 : yeux(i), joueur.z)); else if (v >= 0) c.regarder(p.set(P_[v].x, yeux(v), P_[v].z)); else { /* au loin devant soi, un peu de côté */ const a = q.cap + 0.55 * Math.sin(G.t * 0.17 + i * 2.4); c.regarder(p.set(q.x + Math.sin(a) * 9, yeux(i) - 0.5, q.z + Math.cos(a) * 9)); }
+        c.oeil = p; /* pendant un geste aussi, il regarde celui à qui il parle, pas la caméra */
+        if (l.geste && !c.occupe()) c.geste(l.geste); } },
+      quitter() { C.forEach(c => { c.regarder(null); c.oeil = null; c.lever(); }); } };
+    return G;
+  }
+  /** les places d'un banc { x, z, u: [sens], l, p, h } : tous les 68 cm, les pieds devant ; on regarde vers (-uz, ux) */
+  function placesBanc(b, n) { const ec = 0.68, m = Math.max(1, Math.floor((b.l - 0.5) / ec) + 1), k = Math.min(n || m, m), L = [], d = b.p / 2 + 0.19; for (let i = 0; i < k; i++) { const s = (i - (k - 1) / 2) * ec, cap = Math.atan2(-b.u[1], b.u[0]); L.push({ x: b.x + b.u[0] * s - b.u[1] * d, z: b.z + b.u[1] * s + b.u[0] * d, cap, siege: b.h }); } return L; }
+  const API = { VERSION, reseau, cercle, causerie, groupe, placesBanc, des };
   const SAVOIR = { sujet: 'passants d\'une ville : trottoirs, coins de rue, passages piétons, croisements', version: VERSION, date: '2026-12-28', moduleNom: 'kwelafe-fx-passants.js',
     resume: 'Des gens légers (KwFX Personnages, leger: true) marchent sur les vrais trottoirs : un chemin de chaque côté de la rue, tracé là où le pied se pose et où aucun mur, poteau ni arbre ne gêne, relié aux coins et aux passages relevés. KwFX_PASSANTS.reseau puis R.marcheur.', quand: ['ville à peupler', 'rue vide', 'piétons', 'marché et trottoirs'],
-    regles: ['Un passant ne traverse la rue qu\'il suit que sur un passage piéton relevé ; au coin d\'une rue de côté il continue tout droit.', 'Le trottoir se vérifie mètre par mètre (murs, poteaux, arbres) avant d\'y faire marcher quelqu\'un ; sans place, pas de chemin.', 'Deux personnes face à face prennent chacune leur droite ; sans la place de passer, une seule fait demi-tour.', 'Les gens apparaissent et disparaissent loin du joueur ou hors de sa vue, jamais sous ses yeux.', 'Dire que ces gens sont imaginés : ni leur nombre ni leur visage ne sont relevés.', 'Un passant s\'écarte d\'un véhicule et l\'arrête s\'il ne peut plus reculer : personne n\'est renversé.'] };
+    regles: ['Un groupe ne s\'arrête que là où il reste 62 cm de libre le long du chemin ; on ne s\'assoit que sur un banc qui existe déjà dans la ville, jamais ajouté pour l\'occasion.', 'Une conversation est muette : regards, tours de parole et gestes calculés, ni voix ni phrases.', 'Un passant ne traverse la rue qu\'il suit que sur un passage piéton relevé ; au coin d\'une rue de côté il continue tout droit.', 'Le trottoir se vérifie mètre par mètre (murs, poteaux, arbres) avant d\'y faire marcher quelqu\'un ; sans place, pas de chemin.', 'Deux personnes face à face prennent chacune leur droite ; sans la place de passer, une seule fait demi-tour.', 'Les gens apparaissent et disparaissent loin du joueur ou hors de sa vue, jamais sous ses yeux.', 'Dire que ces gens sont imaginés : ni leur nombre ni leur visage ne sont relevés.', 'Un passant s\'écarte d\'un véhicule et l\'arrête s\'il ne peut plus reculer : personne n\'est renversé.'] };
   { const g = typeof window !== 'undefined' ? window : globalThis; if (g.KwFX_SAVOIRS) { try { g.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } } }
   API.SAVOIR = SAVOIR; return API;
 });

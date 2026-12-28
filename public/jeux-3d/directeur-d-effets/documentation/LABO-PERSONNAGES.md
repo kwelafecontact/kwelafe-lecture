@@ -153,3 +153,11 @@ Premier jeu servi par les personnes légères : Papang (28 décembre 2026), par 
 
 ## Danser : version 1.9 (28 décembre 2026)
 `P.danser(f)` : `f(dt)` rend la pose du corps entier (mains, dos, bassin, `pivot`, `genoux`, `pieds`), `null` arrête en douceur. Premier usage : la ronde de maloya (`documentation/LABO-MALOYA.md`). KwFX Générateur 1.2 : la jupe s'ouvre en tournant et suit la main qui la tient ; sans danse, rien ne change.
+
+## Discuter en groupe et sur un banc (28 décembre 2026)
+Bouton « Discuter en groupe et sur un banc » : trois personnes debout en rond, deux assises, tirées au hasard. Le calcul est dans `KwFX_PASSANTS` 1.1 (`causerie`, `groupe`, `cercle`, `placesBanc`), donc réutilisable partout :
+```js
+const G = KwFX_PASSANTS.groupe({ corps: [p1, p2], places: KwFX_PASSANTS.placesBanc({ x, z, u: [1, 0], l: 2.2, p: 0.46, h: 0.47 }, 2), graine: 7 });
+G.maj(dt, joueur); // puis p1.maj(dt), p2.maj(dt)
+```
+Limites : ni voix ni bouche qui bouge ; assise, une jupe longue se croise encore aux genoux.
