@@ -179,6 +179,10 @@ window.KW_CREDITS = [
   "lien": "https://elevenlabs.io/sound-effects-terms"
  },
  {
+  "texte": "Sons : bruitages fabriqués avec ElevenLabs.",
+  "lien": "https://elevenlabs.io/sound-effects-terms"
+ },
+ {
   "texte": "Sons : bruitages fabriqués avec ElevenLabs, pas des enregistrements faits sur les îles.",
   "lien": "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform"
  },
@@ -237,5 +241,9 @@ window.KW_CREDITS = [
  {
   "texte": "Gare de Saint-Denis, entrepôts, pont de la Jamaïque et rails : d'après des photos Panoramax, CINOR SIG et gds, 2026, Licence Ouverte 2.0.",
   "lien": "https://panoramax.fr/"
+ },
+ {
+  "texte": "Bassin de lavoir : d'après le lavoir de Casabona, Saint-Pierre, photo de Thierry Caro, CC BY-SA 3.0.",
+  "lien": "https://commons.wikimedia.org/wiki/File:Lavoir-de-Casabona.JPG"
  }
 ];
