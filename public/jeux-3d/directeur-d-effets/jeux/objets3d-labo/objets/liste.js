@@ -1,6 +1,23 @@
 /* Fabriqué par outils/objets3d/liste.cjs : ne pas modifier à la main. */
 (function () { var L = [
  {
+  "etat": "ebauche",
+  "id": "roche-a-laver",
+  "nom": "Roche à laver",
+  "nomCreole": "ros a lavé",
+  "epoque": "lontan, encore dans des cours aujourd'hui",
+  "origine": "cours de La Réunion",
+  "matieres": "moellons de basalte, mortier de chaux, pierre plate de basalte ; brosse en coton maïs et savon",
+  "description": "On y brossait le linge dehors, avant les machines. La laveuse se tenait derrière le bord le plus haut : la pente et le creux emmenaient l'eau devant elle.",
+  "usages": ["kaz lontan","kour","jeux","livres"],
+  "references": [{"lien":"https://www.zinfos974.com/la-roche-a-laver-le-lave-linge-lontan/","vue":"face","provenance":"Zinfos974, 8 août 2021. Photo regardée, ni copiée ni publiée"},{"lien":"https://karolinecherie.com/2021/08/04/la-roche-a-laver-le-lave-linge-a-lancienne/","vue":"trois-quarts","provenance":"Passions Réunion (Karoline Chérie), 4 août 2021. Photos regardées, ni copiées ni publiées"}],
+  "releve": "Publié : pierre plate de 1 m sur 60 cm, incurvée, sur un bâti de pierres au mortier de chaux. Estimé d'après photos : 80 cm de haut derrière, 74 devant, 9 cm d'épaisseur, 1,6 cm de creux, tailles de la brosse et du savon. Aucune photo libre de droits trouvée.",
+  "niveaux": {"detail":{"fichier":"detail.glb","triangles":58874,"octets":2743836,"matieres":["R-COTON","R-MOELLON","R-DALLE","R-SAVON"],"textures":8},"jeu":{"fichier":"jeu.glb","triangles":5486,"octets":446988,"matieres":["R-COTON","R-MOELLON","R-DALLE","R-SAVON"],"textures":8}},
+  "cree": "2026-12-28",
+  "dimensions": {"largeur":101,"hauteur":80,"profondeur":60.5},
+  "avertissements": []
+ },
+ {
   "etat": "controle",
   "id": "bandege",
   "nom": "Cuvette",

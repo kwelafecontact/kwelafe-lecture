@@ -153,6 +153,14 @@ Aucune des deux photos (seau, fût) n'est prise à La Réunion. Il n'y a pas de 
 - Traits : longueur parcourue pendant un soixante-dixième de seconde ; au ralenti ils redeviennent des gouttes où le paysage est à l'envers.
 - Au loin des rideaux, dont l'opacité vient du nombre de gouttes ; arc-en-ciel à 42 degrés du point opposé au soleil, second arc à 51.
 
+## La roche à laver (28 décembre 2026)
+Demande de KWélafé. Dans la kour, près de la flaque : un massif de moellons au mortier de chaux, une grande pierre plate, une brosse en coton maïs séché et un savon. Vue « La roche à laver » (`?vue=roche`), bouton dans le Directeur.
+- **Publié** (Zinfos974 et Passions Réunion, août 2021) : pierre plate de 1 m sur 60 cm, incurvée pour que l'eau s'écoule, sur un bâti de pierres au mortier de chaux ; la laveuse derrière l'arête la plus haute ; brosse en coton maïs. Anaelle (L3 FLE, La Réunion) : savon et coton maïs.
+- **Estimé d'après photos** : 80 cm de haut derrière, 74 devant (6 degrés), 9 cm d'épaisseur, 1,6 cm de creux, moellons, brosse, savon. **Aucune photo libre de droits trouvée** : elles ont été regardées, jamais copiées ; toutes les matières sont calculées.
+- L'eau reçue (0,6 m²) suit le creux, goutte du milieu du bord bas et va dans la terre, comptée comme celle du toit. Elle n'y arrive qu'après avoir mouillé la pierre (0,5 mm retenu : repère).
+- Modèle : `outils/pluie-blender/roche.py` (`.blend` gardé), rangé dans `jeux/objets3d-labo/objets/roche-a-laver/` (détail et version pour les jeux). Dans un jeu : `KwFX_OBJETS.charger(THREE, GLTFLoader, 'roche-a-laver', { niveau: 'jeu' })`. Pas de patine calculée, absente du labo des objets de Villèle (elle ne vient pas du musée).
+- Le géranium de la kour est déplacé d'un mètre cinquante, dans ce labo seulement.
+
 ## D'où vient chaque chose
 | Chose | Preuve |
 |---|---|
@@ -167,7 +175,7 @@ Aucune mesure publiée de tailles de gouttes **au sol** à La Réunion n'a été
 
 ## Fichiers et contrôles
 - Page seule : `node outils/artefact-partie.cjs pluie <dossier>` ; dans l'artefact du Directeur, l'onglet y mène.
-- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc|flaque|seau|fut|bandez|lavoir`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
+- Adresse : `?type=bruine|fine|alize|averse|orage|cyclone|fin`, `?vue=kour|varangue|toit|arbre|arc|course|sol|choc|flaque|seau|fut|bandez|lavoir|roche`, `?mat=tole|feuille|terre|pierre|bois|eau`, `?paroi=tole|vitre|feuille|bois|pierre|terre`, `?heure=`, `?lent=`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
 - Depuis le Directeur ou un test : `KwPluieLabo.scene('averse')`, `.finir()`, `.ecouter(true)`, `.oreille().etat()`.
 - Tests : `tests/kwfx-pluie.test.cjs`, `tests/pluie-labo-browser.cjs`, `tests/directeur-pluie-browser.py`.
 
