@@ -41,6 +41,13 @@ const b = C.lacher({ nom, masse, volume, demi: [x, y, z], rugueux: 0.4 }, x, z, 
 const V = KwFX_PLUIE.remous({ THREE, parent, pluie: P, cuve: C, place: [x, y, z], qualite }); V.lier(b, objet3D); V.immerger(matiere);   // à chaque image : V.maj(dt), puis V.preparer(renderer, scene, camera)
 ```
 
+## L'eau qui déborde et l'eau renversée (28 décembre 2026)
+- Le bassin dit de quel côté il déborde (`debordement().cotes`). L'eau descend en voile sur la pierre, file sur la dalle, puis va dans la terre : elle y fait des flaques, la terre en boit et fonce, même au soleil. La terre battue va maintenant jusqu'au lavoir (contour imaginé, comme le reste de la kour).
+- « Renverser le seau » (ou la bandèz, selon la vue) : il bascule sur le bord de son pied. Ce qu'il peut encore tenir est calculé d'après sa forme et son angle ; le reste passe le bord (formule du déversoir), tombe et court sur la terre avec son élan. Puis il se relève, vide. S'il était vide, l'écran dit qu'on l'a rempli au lavoir.
+- Le fût ne se renverse pas : plein, il pèse plus de 200 kg.
+- « Tout vider » remet la kour à sec d'un coup, sans verser.
+- Durée de la bascule (1,5 s), taille des gouttes qui sautent et couleur de la terre mouillée : repères.
+
 ## Lot 6 : les scènes et le son
 ```js
 const O = KwFX_PLUIE.oreille({ fichier: 'sons/pluie.mp3', table: KwPluieSons });   // rien ne se charge avant demarrer()
@@ -161,7 +168,7 @@ Aucune mesure publiée de tailles de gouttes **au sol** à La Réunion n'a été
 - Tests : `tests/kwfx-pluie.test.cjs`, `tests/pluie-labo-browser.cjs`, `tests/directeur-pluie-browser.py`.
 
 ## Limites
-Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons mesurés à la sortie mais pas écoutés, réalisme jugé à l'œil. Sur un appareil qui met plus d'une seconde par image, le son se coupe. L'eau qui déborde du bassin est comptée mais ne mouille pas la terre. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Le reflet des flaques est celui d'un miroir plat (absent en qualité légère). Vider un seau ne verse pas son eau dans la kour. Les plantes de la kour ne se mouillent pas, sauf la feuille du banc d'essai. La trace d'une goutte ne creuse pas la terre. Coût mesuré en calcul logiciel, qualité légère : la kour environ 20 % plus lourde qu'au lot 2, la tôle ou la vitre de près environ deux fois la kour.
+Mesuré dans Chromium (rendu logiciel) seulement, aucun chiffre de fluidité, non testé sur iPhone ni iPad, sons mesurés à la sortie mais pas écoutés, réalisme jugé à l'œil. Sur un appareil qui met plus d'une seconde par image, le son se coupe. La vue de tout près dessine la scène deux fois (transparence de l'eau) : à surveiller sur un vieil appareil. Une couronne reste une nappe régulière, elle ne se déchire pas vraiment. Le reflet des flaques est celui d'un miroir plat (absent en qualité légère). Sous l'eau versée, la terre ne se creuse pas ; l'herbe ne fonce pas. Les plantes de la kour ne se mouillent pas, sauf la feuille du banc d'essai. La trace d'une goutte ne creuse pas la terre. Coût mesuré en calcul logiciel, qualité légère : la kour environ 20 % plus lourde qu'au lot 2, la tôle ou la vitre de près environ deux fois la kour.
 
 # Netteté des labos sur iPad et iPhone (`KwFX_NETTETE`, 27 décembre 2026)
 Safari n'annonce que 2 ou 4 cœurs sur iPad et iPhone : 26 labos et les ateliers de l'établi prenaient ces appareils pour de vieux appareils et dessinaient une image floue. `KwFX_NETTETE.coeurs()` reconnaît un appareil Apple, `finesse([...])` part de la belle image, `veiller(renderer, { taille })` mesure la cadence et baisse d'un cran seulement si l'appareil ne suit pas. `KwFX_CHAINE`, `KwFX_VITRE`, `KwFX_METEO` et `KwFX_OMBRES` ont la même correction. Pas changés, parce que tous les jeux s'en servent : `kwelafe-fx.js`, gouverneur, compétences de performance, Unreal, flore3d, insectes3d. Tests : `tests/kwfx-nettete.test.cjs`, `tests/labos-nettete-browser.cjs` (iPad simulé). Cadence réelle non mesurée sur appareil.
