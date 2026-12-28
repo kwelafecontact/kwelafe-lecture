@@ -35,7 +35,7 @@ Le bouton « Copier le code » du labo donne le code du marché composé. Le cal
 | Marchandage | | Choix du labo : aucune habitude relevée |
 | Personnes, prénoms, phrases | | Inventés |
 
-Fruits et légumes : `KwFX_RESERVE`. Personnes : `KwFX_PERSONNAGES` 1.8 (gestes `prendre`, `tendre`, `trancher` ajoutés, calculés et non capturés) et `KwFX_GENERATEUR`. Mouvements : ACCAD (CC BY 3.0) et 100STYLE (CC BY 4.0), à créditer. Sons repris du marché de Mamoudzou (`jeux/carte-3d-mayotte/sons/`), fabriqués, aucun son nouveau.
+Fruits et légumes : `KwFX_RESERVE`. Personnes : `KwFX_PERSONNAGES` 1.8 (gestes `prendre`, `tendre`, `trancher` ajoutés, calculés et non capturés) et `KwFX_GENERATEUR`. Mouvements : ACCAD (CC BY 3.0) et 100STYLE (CC BY 4.0), à créditer. Sons repris du marché de Mamoudzou (`jeux/carte-3d-mayotte/sons/`, copie identique dans `sons/`), fabriqués, aucun son nouveau.
 
 ## Fichiers
 - Blender : `outils/marche-blender/marche.py`, `marche.blend`, puis `alleger.cjs` (il garde les UV : ne pas passer par `prune`, les prix disparaîtraient des ardoises).
