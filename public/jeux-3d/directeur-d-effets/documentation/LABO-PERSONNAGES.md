@@ -97,3 +97,11 @@ Demande de KWélafé : « une version d'effet DLSS pour les personnages ». Le v
 - Creux, finesse de la chair et sens des cheveux relevés point par point : `node outils/personnages/relever-formes.cjs` puis `python3 outils/personnages/creux.py` (écrit `jeux/commun/peau/<qui>-creux.webp` et `creux.json`), **à refaire si un modèle change**. Les bras qui bougent ont en plus une ombre calculée par os.
 - `P.vrai = 0..1` ; `P.rendu.coupure` coupe l'image en deux ; `?vivant=0` coupe. Dans le labo : curseur « Force » et « Comparer avant et après ».
 - Limites : forces de lumière réglées à l'œil ; coût non mesuré sur appareil ; la chair fine s'éclaire même si un arbre cache le soleil ; mèches en cartes de la jeune toujours déchiquetées ; WebGLRenderer seulement ; Papang pas branché.
+
+## Version 1.5 : les plis des vêtements (28 décembre 2026)
+Accord de KWélafé après la comparaison avec quatre personnages de référence, dont rien n'est repris.
+- **Plis** : chaque vêtement des cinq personnages est simulé comme une étoffe dans Blender, bras ballants puis coudes, hanches et genoux pliés. Le module passe d'une image à l'autre là où le corps plie. Curseur « Plis des vêtements » et « Comparer avant et après » dans le labo ; `P.plis`, `P.coupePlis`, `?plis=0`.
+- **Héroïne** : la doublure du t-shirt perçait en éclats sombres quand le bras se levait. 1 250 triangles cachés retirés (`doublure.py`, `retirer-doublure.cjs`).
+- **Gramoun** : la manche s'arrêtait net et laissait voir le vide. Elle finit par un revers (`revers.py`, `revers.blend`, `ajouter-revers.cjs`).
+- Refaire : décoder les modèles, `plis.py <modèles> <travail> <nom> <haut|bas> <droit|plie>` pour chaque vêtement (2 à 10 minutes chacun), puis `plis_image.py` et `plis_blend.py`.
+- Limites : relief de l'image, pas du contour ; deux poses seulement, donc pas de pli propre au dos courbé ni au bras levé très haut ; souplesse de chaque étoffe réglée à l'œil ; ni les modèles légers ni les personnes tirées au hasard n'ont ces plis ; coût non mesuré sur appareil.
