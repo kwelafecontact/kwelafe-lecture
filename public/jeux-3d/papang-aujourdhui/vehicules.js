@@ -108,7 +108,8 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
     if(J.p)J.p.suivre=(Tp,e,p)=>HM.miroir?HM.miroir(Tp,e,p,kx,kz):false;if(J.p)J.p.moi=true;return J.p}
   const meteo=()=>leTemps&&leTemps(),mouille=()=>meteo()?meteo().mouille():0,air=()=>meteo()?meteo().air:null;
   const monde={sol:solPneu,heurts:()=>J.autour,get vent(){return air()},get mouille(){return mouille()}};J.autour=[];
-  function autour(){const b=corps(J.v),v=J.c.etat.v,r=b.L+4+v*.12+(V[J.v.id].remorque?12:0),L=fixes(b.x,b.z,r,[]);for(const v2 of P.liste){if(v2===J.v||!v2.visible)continue;if(Math.abs(v2.x-b.x)>r+14||Math.abs(v2.z-b.z)>r+14)continue;const q=corps(v2);if(Math.hypot(q.x-b.x,q.z-b.z)<r+q.L){q.haut=v2.y+q.H;L.push(q)}const t=remorque(v2);if(t&&Math.hypot(t.x-b.x,t.z-b.z)<r+t.L)L.push(t)}J.autour=L}
+  let PIET=null; // les passants (passants.js) : un véhicule conduit s'arrête devant eux
+  function autour(){const b=corps(J.v),v=J.c.etat.v,r=b.L+4+v*.12+(V[J.v.id].remorque?12:0),L=fixes(b.x,b.z,r,[]);for(const v2 of P.liste){if(v2===J.v||!v2.visible)continue;if(Math.abs(v2.x-b.x)>r+14||Math.abs(v2.z-b.z)>r+14)continue;const q=corps(v2);if(Math.hypot(q.x-b.x,q.z-b.z)<r+q.L){q.haut=v2.y+q.H;L.push(q)}const t=remorque(v2);if(t&&Math.hypot(t.x-b.x,t.z-b.z)<r+t.L)L.push(t)}if(PIET)PIET(b.x,b.z,r,L);J.autour=L}
   // deux trains existent : celui du bord de mer (lontan.js) et celui de la gare reconstruite (gare.js) ; chacun se conduit sur SA voie
   const GA=()=>N.gareTrain&&N.gareTrain.la()?N.gareTrain:null,rame=v=>{const g=N.gareTrain;return g&&g.vs.includes(v)?g:{T:L_.R.T,vs:L_.R.vs,libre:L_.libre,remettre:()=>L_.rame(L_.R.nom)}};
   // tous ceux où l'on peut monter, à moins de 2,4 m de leur carrosserie ; à distance égale, celui que l'on regarde
@@ -209,7 +210,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   // le Ti train et les barques, dès que leurs modèles sont là
   function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(!beauTrain(t)&&J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});return L_}
   N.CI.equiper({donner,cacher,poser,arrets});BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);
-  return{Modele,abri,mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
+  return{Modele,abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
     genre:id=>V[id].genre,sorte:genre,aide(){J.aide=J.aide>.8?.7:J.aide>.3?0:.95;if(J.c)J.c.aide=J.aide;return J.aide},
     etat:()=>({etat:J.etat,vehicule:J.v&&J.v.id,kmh:J.c?Math.round(J.c.etat.kmh*10)/10:0,gares:GAR.size,roulent:CI.AUT.filter(c=>c.r).length,libres:LIB.length,...P.etat(),gens:O.etat(),fait:{...J.fait}})};
 }
