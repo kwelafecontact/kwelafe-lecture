@@ -1,5 +1,5 @@
 /* « L'île lontan », première partie : le chemin du sucre. Les règles, en calcul pur, sans image (tests/ile-lontan.test.cjs).
-   Quatre gestes : ranger les sacs dans le wagon, conduire le petit train, guider la charrette, remplir la chaloupe. Un sac perdu à une étape manque à la suivante.
+   Cinq gestes : ranger les sacs dans le wagon, conduire le petit train, guider la charrette, remplir la chaloupe, hisser les sacs à bord du navire. Un sac perdu à une étape manque à la suivante.
    VRAI : sac de 75 kg (Maillard, 1862), trains de marchandises à 25 km/h (1889), voie de la gare à la marine, 170 m jusqu'au quai. RÉGLAGES DE JEU : tout le reste (freins, roulis, houle, cailloux, nombre de sacs, allure des bœufs). */
 (function (hote) {
   'use strict';
@@ -61,9 +61,30 @@
   /* le bon moment : la chaloupe est haute, elle vient au-devant du sac */
   const haute = b => b.y > .02 * b.houle;
   function poserChaloupe(b, i, j) { if (i < 0 || i > 3 || j < 0 || j > 3 || b.H[i][j] >= B.nh) return null; const bon = haute(b); b.H[i][j]++; b.sacs++; b.vg += (j - 1.5) * (bon ? .03 : .115); if (bon) b.beaux++; return { bon, h: b.H[i][j] - 1 }; }
+  /* ---- 5. le palan : le croc suit le doigt, la charge se balance dessous. x de l'axe du navire vers la chaloupe, y la hauteur du croc sur l'eau ---- */
+  const P = { x0: -1.4, x1: 5.7, y1: 4.75, ch: 4.72, prise: 1.62, l: 1.2, g: 9.8, c: .62, vx: 1.5, vy: 1.25, sac: 1.46, max: 5, seuil: .46, lisse: 3.44, bord0: 2.0, bord1: 3.35, cale: .62, surbau: 2.86, pont: 2.44, fond: .42, dh: .255 };
+  const palan = (v, n) => ({ x: 3.9, y: 4.2, cx: 3.9, cy: 4.2, vx: 0, vy: 0, th: 0, vth: 0, t: 0, houle: v.houle, reste: n, n: 0, bord: 0, perdus: 0, beaux: 0, prise: 0, tenu: 0, repos: 0, fini: false, touche: 0 });
+  const fondCale = p => P.fond + P.dh * Math.floor(p.bord / 9) + P.sac, charge = p => p.x + P.l * Math.sin(p.th);
+  /* le croc ne descend pas plus bas que ce qu'il y a dessous */
+  const sousCroc = (p, x) => { const a = Math.abs(x); if (!p.n) return x > P.bord1 - .25 ? P.prise : a < 2.05 ? 2.05 : 2.75; return x > P.bord1 ? P.prise : a > P.bord0 ? P.lisse : a < P.cale ? fondCale(p) : a < 1.35 ? P.surbau : P.pont; };
+  function pasPalan(p, dt) {
+    if (p.fini) return null; let ev = null; p.t += dt; p.tenu = Math.max(0, p.tenu - dt); p.touche = Math.max(0, p.touche - dt);
+    if (p.prise > 0) { p.prise -= dt; p.vx = p.vy = 0; p.cx = p.x; if (p.prise <= 0) { p.n = Math.min(P.max, p.reste); p.reste -= p.n; p.vth = p.th = 0; return { k: 'croche', n: p.n }; } return null; }
+    const suit = Math.min(1, dt * 4), wx = borne((p.cx - p.x) * 2.4, -P.vx, P.vx), wy = borne((p.cy - p.y) * 3, -P.vy, P.vy), v0 = p.vx; p.vx += (wx - p.vx) * suit; p.vy += (wy - p.vy) * Math.min(1, dt * 6);
+    /* le pavois et le surbau arrêtent la charge ; heurtés fort, ils font tomber un sac */
+    let x = borne(p.x + p.vx * dt, P.x0, P.x1); const c0 = charge(p), c1 = c0 + x - p.x, haut = sousCroc(p, c1); if (p.n && haut > p.y + .06 && haut > sousCroc(p, c0) + .05) { const f = Math.abs(p.vx); x = p.x; p.vx *= -.35; if (f > .55 && !p.tenu && c1 > 1.8) { p.tenu = 1.6; p.n--; p.perdus++; ev = { k: 'choc', c: c0, f }; } else if (!p.touche) { p.touche = 2; ev = { k: 'touche', c: c0 }; } }
+    const ax = (p.vx - v0) / Math.max(1e-3, dt); p.x = x; const m = p.n ? 1 : .45; p.vth += (-P.g / P.l * Math.sin(p.th) - P.c * p.vth - borne(ax, -6, 6) * Math.cos(p.th) / P.l * m + (p.n ? .75 : .3) * p.houle * Math.sin(p.t * 1.35 + .4)) * dt; p.th = borne(p.th + p.vth * dt, -.9, .9);
+    if (p.n && p.y < P.lisse - .06) { const c = charge(p), q = c > P.bord1 - .6 && c < P.bord1 ? P.bord1 : c > P.bord0 && c <= P.bord1 - .6 ? P.bord0 : 0; if (q) { p.x += q - c; if ((q - c) * p.vth < 0) p.vth *= -.3; } }   /* balancée contre le bord, elle rebondit */
+    p.y = borne(p.y + p.vy * dt, 1, P.y1); const bas = sousCroc(p, charge(p)); if (p.y < bas) { if (p.y < bas - .35) p.y = Math.min(bas, p.y + dt * 2.2); else p.y = bas; if (p.vy < 0) p.vy = 0; }
+    /* trop de balancement : un sac se dégage ; au-dessus du pont il n'est pas perdu */
+    if (p.n && Math.abs(p.th) > P.seuil && !p.tenu) { p.tenu = 2.2; p.n--; const c = charge(p), sec = c < 2.2; if (sec) p.bord++; else p.perdus++; ev = { k: 'glisse', c, sec }; }
+    if (!p.n && p.reste > 0 && Math.abs(p.x - P.ch) < .75 && p.y < P.prise + .10) { p.prise = 1.1; return { k: 'prend' }; }
+    if (p.n && Math.abs(charge(p)) < P.cale && p.y <= fondCale(p) + .05) { const n = p.n, beau = Math.abs(p.th) < .16; p.n = 0; p.bord += n; if (beau) p.beaux++; p.cy = Math.max(p.cy, p.y); ev = { k: 'pose', n, beau }; }
+    if (!p.n && p.reste <= 0) { p.repos += dt; if (p.repos > .9) { p.fini = true; return { k: 'plein' }; } } return ev;
+  }
   /* ---- les étoiles : ce qui compte, c'est le sucre arrivé sec à bord ---- */
   const etoiles = (bord, total) => { const p = total ? bord / total : 0; return p >= .95 ? 3 : p >= .75 ? 2 : 1; };
   const note = t => t.ecart <= t.marge ? 2 : t.ecart <= 8 ? 1 : 0;
-  hote.KwLontan = { KG, VOYAGES, W, wagon, compte, equilibre, poser, libres, T, train, pasTrain, C, charrette, pasCharrette, B, chaloupe, vague, moment, pasChaloupe, haute, poserChaloupe, etoiles, note, borne, h };
+  hote.KwLontan = { KG, VOYAGES, W, wagon, compte, equilibre, poser, libres, T, train, pasTrain, C, charrette, pasCharrette, B, chaloupe, vague, moment, pasChaloupe, haute, poserChaloupe, P, palan, pasPalan, sousCroc, fondCale, charge, etoiles, note, borne, h };
   if (typeof module !== 'undefined') module.exports = hote.KwLontan;
 })(typeof window !== 'undefined' ? window : globalThis);
