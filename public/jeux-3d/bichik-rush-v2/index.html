@@ -12,22 +12,15 @@
   @font-face { font-family:"Bangers"; src:url("../koup-koup/lib/bangers.woff2") format("woff2"); font-display:swap; }
   :root { --or:#ffd24a; }
   html, body { margin:0; height:100%; overflow:hidden; background:#0d2410; font-family:"Baloo 2", system-ui, sans-serif; color:#fff; -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; }
-  html, body { background:#0b6a78; }
-  /* l'eau est dessinée par KwFX (canvas z 0) ; le décor détouré (rivière transparente) passe au-dessus */
-  #fond { position:fixed; inset:0; z-index:1; pointer-events:none; background:url("./decor-portrait.webp?v=2") center bottom / cover no-repeat; }
-  @media (min-aspect-ratio: 1/1) { #fond { background-image:url("./decor-paysage.webp?v=2"); } }
-  #fond::after { content:""; position:fixed; inset:0; background:radial-gradient(ellipse at 50% 30%, rgba(10,30,10,0) 40%, rgba(2,10,4,.42) 100%); }
+  html, body { background:linear-gradient(#7fb4c9, #2b7f86 60%, #0b5560); }
   #gl { position:fixed; inset:0; width:100%; height:100%; z-index:2; }
-  /* reflet des éclairs : entre l'eau de KwFX et le décor, donc visible seulement dans la rivière */
-  #reflets { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
   #arc { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity 2.5s; mix-blend-mode:screen;
-    background:radial-gradient(circle at 50% 118%, transparent 52%, rgba(255,60,60,.55) 54%, rgba(255,170,40,.55) 56.5%, rgba(255,240,80,.5) 59%, rgba(80,220,90,.45) 61.5%, rgba(60,140,255,.45) 64%, rgba(150,80,255,.4) 66.5%, transparent 69%); }
+    background:radial-gradient(circle at 50% 92%, transparent 58%, rgba(150,80,255,.26) 60%, rgba(60,140,255,.30) 62%, rgba(80,220,90,.30) 64%, rgba(255,240,80,.32) 66%, rgba(255,170,40,.32) 68%, rgba(255,60,60,.30) 70%, transparent 73%); }
   #arc.on { opacity:.75; }
   #aspi { position:fixed; inset:0; width:100%; height:100%; z-index:11; pointer-events:none; }
   .goni.avale img { animation:goniavale .32s ease-out; }
   @keyframes goniavale { 0% { transform:scale(1,1); } 35% { transform:scale(1.16,.88); } 70% { transform:scale(.94,1.08); } 100% { transform:scale(1,1); } }
   .goni.aspire img { filter:drop-shadow(0 0 8px rgba(190,240,255,.9)) drop-shadow(0 0 20px rgba(120,210,255,.6)) drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
-  #pluie { position:fixed; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
   .hud, .niveau, .bandeau, .ecran, .bonus, .goni, .badge, .lien, #charge { z-index:12; }
   .pop, .grosniv { z-index:14; }
   #fin .voile { max-height:88vh; overflow:auto; pointer-events:auto; }
@@ -90,7 +83,6 @@
   #btnSon { right:max(26px, env(safe-area-inset-right)); width:48px; padding:0; }
   #charge { position:fixed; left:0; right:0; bottom:calc(100px + env(safe-area-inset-bottom)); text-align:center; font-weight:600; opacity:.85; }
 
-  #trace { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
   .bandeau { position:fixed; left:50%; top:max(176px, calc(env(safe-area-inset-top) + 160px)); transform:translateX(-50%); font-family:"Bangers", sans-serif; letter-spacing:.06em; font-size:clamp(22px, 5vw, 32px);
     padding:6px 20px; border-radius:14px; background:rgba(0,30,60,.55); color:#9ff0ff; text-shadow:0 2px 0 #003a5a; pointer-events:none; opacity:0; transition:opacity .3s; white-space:normal; width:max-content; max-width:92vw; text-align:center; }
   .bandeau.on { opacity:1; }
@@ -163,6 +155,7 @@
     #menu .petits .modes { margin-top:0; }
     #menu .defi { margin-top:10px; padding:6px 14px; }
   }
+  @media (min-aspect-ratio: 1/1) and (max-height:800px) { .lien { left:auto; right:max(24px, env(safe-area-inset-right)); transform:none; } #menu { padding-bottom:40px; } }
   @media (min-aspect-ratio: 1/1) and (max-height:560px) {
     .lien { left:auto; right:max(14px, env(safe-area-inset-right)); transform:none; bottom:calc(10px + env(safe-area-inset-bottom)); padding:6px 14px; font-size:13px; }
     #menu { padding-bottom:64px; }
@@ -212,13 +205,24 @@
 </style>
 <link rel="stylesheet" href="../commun/kw-interface.css">
 <link rel="stylesheet" href="../commun/kw-rendu.css">
+<style>
+  /* refonte 3D : le décor reste lisible derrière l'interface */
+  #menu { background:linear-gradient(rgba(4,28,40,0), rgba(4,28,40,.26)); }
+  #menu .carteobj, #menu .defi, .lune { background:rgba(4,30,42,.66); }
+  #voile3d { position:fixed; inset:0; z-index:3; pointer-events:none; background:linear-gradient(#7fb4c9, #2b7f86 60%, #0b5560); transition:opacity .9s; } #voile3d.pret { opacity:0; }
+  .aide { position:fixed; z-index:12; pointer-events:none; transform:translate(-50%,-50%); font-size:34px; opacity:0; } .aide.on { animation:aide 1.6s ease-in-out 3; }
+  @keyframes aide { 0% { opacity:0; margin-top:26px; } 25% { opacity:1; } 80% { opacity:1; margin-top:-34px; } 100% { opacity:0; margin-top:-40px; } }
+  .bete { text-align:left; display:flex; gap:10px; align-items:center; font-size:14px; padding:8px 10px; margin:6px 0; border-radius:12px; background:rgba(26,90,138,.12); } .bete b { color:#1a5a8a; } .bete.cache { opacity:.45; }
+  .bete i { flex:0 0 40px; height:40px; border-radius:50%; background:#1a5a8a; color:#fff; font:800 17px/40px "Baloo 2", sans-serif; text-align:center; font-style:normal; }
+  @media (min-aspect-ratio:1/1) and (max-height:560px) { .bandeau { bottom:auto; top:14px; font-size:16px; max-width:50vw; padding:5px 14px; } #nouveauRecord { font-size:16px; } }
+  .hud > div:first-child { padding:4px 12px 6px 10px; margin:-4px 0 0 -10px; border-radius:16px; background:rgba(4,28,40,.42); }
+  @media (max-aspect-ratio:3/4) { .goni { bottom:calc(max(168px, 25vh) + env(safe-area-inset-bottom)); } .objhud { top:max(158px, calc(env(safe-area-inset-top) + 146px)); } }
+  @media (min-aspect-ratio:1/1) { #fin .voile { max-width:min(92vw, 900px); } }
+  @media (min-aspect-ratio:1/1) and (min-height:561px) and (max-height:900px) { #fin .voile { display:flex; align-items:center; gap:28px; padding:18px 28px; } #fin .fgauche, #fin .fdroite { display:flex; flex-direction:column; align-items:center; flex:1 1 0; min-width:0; } #fin .gros { font-size:92px; } #fin .etoiles { font-size:52px; } #fin .sous { margin-top:8px; font-size:17px; } #fin .modes { margin-top:12px; } #fin .savoir { margin:8px 0 0; padding:9px 14px; } }
+</style>
 </head>
 <body>
-<div id="fond"></div>
 <canvas id="gl"></canvas>
-<svg id="trace" xmlns="http://www.w3.org/2000/svg"></svg>
-<svg id="reflets" xmlns="http://www.w3.org/2000/svg"><defs><filter id="lueurEclair" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
-
 <div class="hud" id="hud">
   <div><div class="score" id="score">0</div><div class="meilleur" id="meilleurHud">Record : 0</div><div class="galets" id="galetsHud"></div><div class="serieHud" id="serieHud"></div></div>
   <div class="vies" id="vies"></div>
@@ -229,7 +233,6 @@
 <div class="bandeau" id="bandeau">Grosse remontée ! Points doublés</div>
 
 <div id="arc"></div>
-<canvas id="pluie"></canvas>
 <canvas id="aspi"></canvas>
 <div class="ecran" id="menu">
   <div class="titre">Bisik rush</div>
@@ -244,7 +247,7 @@
   <div class="modes petit"><button class="btn btn2 zone-interactive" id="ouvrirSon" data-picto="reglages">Réglages</button><button class="btn btn2 zone-interactive" id="ouvrirCredits">Crédits</button></div>
   </div>
   <div class="defi" id="defiMenu"></div>
-  <div class="consigne">Glisse le doigt pour attraper les gros bichiques. Touche une vouve pleine pour la vider. Laisse passer les fines dorées.</div>
+  <div class="consigne">Glisse la vouve pour attraper les gros bichiques. Laisse passer les fines dorées. Une vouve pleine ? Touche-la.</div>
 </div>
 
 <div class="ecran cache" id="fin"><div class="voile">
@@ -270,13 +273,15 @@
 <div class="bonus" id="bonus"><button class="bbtn zone-interactive" id="bGrande" aria-label="Grande vouve">🧺</button><button class="bbtn zone-interactive" id="bLent" aria-label="Courant lent">⏳<i id="nLent">0</i></button><button class="bbtn zone-interactive" id="bOnde" aria-label="Vouvée géante">🌊<i id="nOnde">0</i></button></div>
 <div class="panneau" id="pause"><h2>Pause</h2><p>La rivière attend.</p><div class="modes"><button class="btn zone-interactive" id="reprendre">Reprendre</button><button class="btn btn2 zone-interactive" id="finirPartie">Terminer</button></div></div>
 <div class="panneau" id="atelier"><h2>L'atelier</h2><div id="stock"></div><div id="amelios"></div><div class="modes"><button class="btn zone-interactive" id="fermerAtelier">Fermer</button></div></div>
-<div class="panneau" id="panSon"><h2>Réglages</h2><p>Image nette (super-résolution KwFX)<br><button class="btn zone-interactive" id="bImage" style="margin-top:6px;font-size:16px;padding:9px 20px">Auto</button></p><div id="premReg"></div><p>Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets et rivière<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
-<div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Eau, orage et lumières : moteur KwFX (Kwélafé).<br>Moteur 3D : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Images (fonds, rochers, vouve, goni, déchets) : créées pour Kwélafé.<br>Sons et musiques : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Faits du carnet : DEAL, Direction de la mer, OFB.<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail : credits.md.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
+<div class="panneau" id="panSon"><h2>Réglages</h2><p>Finesse de l'image<br><button class="btn zone-interactive" id="bImage" style="margin-top:6px;font-size:16px;padding:9px 20px">Auto</button></p><div id="premReg"></div><p>Musique<br><input type="range" id="rMus" min="0" max="100" style="width:100%"></p><p>Effets et rivière<br><input type="range" id="rFx" min="0" max="100" style="width:100%"></p><div class="modes"><button class="btn zone-interactive" id="fermerSon">Fermer</button></div></div>
+<div class="panneau" id="panCredits"><h2>Crédits</h2><p style="font-size:14px;line-height:1.45">Jeu et code : Kwélafé Production.<br>Eau, orage et lumières : moteur KwFX (Kwélafé).<br>Moteur 3D : Three.js (MIT).<br>Police : Bangers (SIL OFL).<br>Décor, vouve, animaux et plantes : modelés dans Blender pour Kwélafé.<br>Horizon : vrai relief de l'île, hauteur accentuée. Relief : Terrain Tiles (Mapzen). Données SRTM et GMTED2010 : U.S. Geological Survey. ETOPO1 : U.S. National Oceanic and Atmospheric Administration.<br>Goni : image créée pour Kwélafé.<br>Sons et musiques : générés avec ElevenLabs pour Kwélafé (usage commercial autorisé par l'abonnement).<br>Faits du carnet : DEAL, Direction de la mer, OFB, SEOR.<br>Aucun personnage, logo ou son d'un autre jeu.<br>Détail : credits.md.</p><div class="modes"><button class="btn zone-interactive" id="fermerCredits">Fermer</button></div></div>
 <div class="panneau" id="carte"><h2>Les embouchures de l'île</h2><p id="carteInfo" style="font-size:14px;margin:0 0 8px"></p><div id="rivieres"></div><div class="modes"><button class="btn zone-interactive" id="fermerCarte">Fermer</button></div></div>
 <div class="panneau" id="repos"><h2>Un ti repos ?</h2><p>Ou la bien pêché ! Cela fait vingt minutes que tu es au bord de l'eau. La rivière sera encore là tout à l'heure.</p><div class="modes"><button class="btn zone-interactive" id="reposOk">D'accord</button><button class="btn btn2 zone-interactive" id="reposNon">Encore une pêche</button></div></div>
 <div class="panneau" id="carnet"><h2>Carnet du bichique</h2><div id="faits"></div><div class="modes"><button class="btn zone-interactive" id="fermerCarnet">Fermer</button></div></div>
 <div class="goni zone-interactive" id="goni" role="button" aria-label="Vider le goni"><img src="goni.webp?v=1" alt=""><div class="jauge"><div class="rempli" id="gonifill"></div></div><span id="gonitxt">0/120</span><div class="gl" id="gonilbl">Goni</div></div>
 
+<div id="voile3d"></div>
+<div class="aide" id="aide">👆</div>
 <div id="charge">On installe la vouve…</div>
 <button class="coin zone-interactive" id="retour" aria-label="Retour aux jeux">‹ Jeux</button>
 <button class="coin zone-interactive" id="btnSon" aria-label="Couper ou remettre le son" aria-pressed="false"></button>
@@ -288,13 +293,12 @@
 <script src="../commun/kwelafe-fx-iakwfx-maitre.js?v=1"></script>
 <script src="../commun/kwelafe-fx-plaisir.js"></script>
 <script src="../commun/kwelafe-fx-perf.js"></script>
+<script src="../commun/kwelafe-fx-ombres.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { creerEmbouchure } from './scene-embouchure.js';
 import { creerLetchiPrecieux, environnementBijoutier, briserLetchi, cadencePrecieux } from '../commun/letchi-precieux.js';
 import { brancherLetchis } from '../commun/letchis-jeu.js';
 const $ = id => document.getElementById(id);
@@ -303,147 +307,63 @@ const PARAMS = new URLSearchParams(location.search), TEST = PARAMS.has('test');
 const PETIT = Math.min(innerWidth, innerHeight) < 500 || /iPhone/.test(navigator.userAgent);
 
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, preserveDrawingBuffer: TEST });
-renderer.setPixelRatio(KwPremium.dpr(Math.min(devicePixelRatio, PETIT ? 1.75 : 2)));
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
-const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camera.position.set(0, 0, 14);
-// image nette : la super-résolution KwFX (principe du DLSS) reconstruit l'image en gardant le canvas transparent sur la rivière
-const composer = new EffectComposer(renderer); const passeRendu = new RenderPass(scene, camera); composer.addPass(passeRendu); composer.addPass(new OutputPass());
-let sr = null, modeImage = 'auto'; try { modeImage = localStorage.getItem('bk2_image') || 'auto'; } catch (e) {} if (PARAMS.get('sr')) modeImage = PARAMS.get('sr');
-const soleil = new THREE.DirectionalLight(0xffd8b0, 2.2); soleil.position.set(3, 6, 8); scene.add(soleil);
-scene.add(new THREE.HemisphereLight(0xdff4ff, 0x203a3a, 0.9));
-// ---------------------------------------------------------------- KwFX : la rivière (eau, courant, galets, caustiques, ondes, crue), l'orage, les lumières
-// Le décor détouré (rivière transparente) est posé au-dessus du canvas d'eau de KwFX.
-const fx = window.KwFX ? KwFX.init({ theme: 'lagon', public: 'enfant', manga: 1, mode: 'probleme', support: 'web', jeu: 'bichik-rush',
-  complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: KwPremium.dpr(PETIT ? 1.5 : 2), reduireAnimations: !KwPremium.animations() }) : null;
-if (fx && fx.calque) fx.calque.style.zIndex = '11'; // la pluie et les effets KwFX restent sous l'interface du jeu
-const decorSrc = () => innerWidth > innerHeight ? './decor-paysage.webp?v=2' : './decor-portrait.webp?v=2';
-const riv = fx && fx.riviere ? fx.riviere({ decor: decorSrc(), z: 0, courant: 0.3, test: TEST }) : null;
-if (riv) riv.ambiance('matin');
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
+const DPR = KwPremium.dpr(Math.min(devicePixelRatio, 2)); let finesse = 1, modeImage = 'auto'; try { modeImage = localStorage.getItem('bk2_image') || 'auto'; } catch (e) {}
+renderer.setPixelRatio(DPR);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, 0.4, 1700); camera.up.set(0, 0, 1);
+// l'embouchure : décor Blender, vrai horizon, eau qui laisse voir le fond (scene-embouchure.js). Le niveau de détail suit l'appareil, ?detail=0, 1 ou 2 le force.
+const DETAIL = PARAMS.has('detail') ? +PARAMS.get('detail') : PETIT ? 0 : /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 || (navigator.hardwareConcurrency || 4) < 6 ? 1 : 2;
+let S3; try { S3 = await creerEmbouchure({ renderer, scene, camera, qualite: DETAIL }); } catch (e) { $('charge').textContent = 'La rivière n\'a pas pu se charger. Vérifie ta connexion, puis rouvre le jeu.'; throw e; }
+// ---------------------------------------------------------------- KwFX : effets, retours et lumières de l'interface
+const fx = window.KwFX ? KwFX.init({ theme: 'lagon', public: 'enfant', manga: 0, mode: 'probleme', support: 'web', jeu: 'bichik-rush',
+  complement: true, secousses: false, bonusRares: false, collection: false, sons: false, messages: false, echelleMessages: 0.7, dprMax: KwPremium.dpr(PETIT ? 1.5 : 2), reduireAnimations: false }) : null;
+if (fx && fx.calque) fx.calque.style.zIndex = '11'; // les effets KwFX restent sous l'interface du jeu
+// la rivière du jeu : mêmes gestes qu'avant (onde, sillage, crue, courant), dessinés par la scène 3D
+const riv = { onde(px, py, f = 0.5, r = 1.8) { const w = versMonde(px, py); S3.onde(w.x, w.y, f, 0.12 + r * 0.09); }, crue(f, ms) { clearTimeout(riv.t); S3.temps({ courant: 1 + f * 0.8, niveau: f * 0.10, trouble: f * 0.85 }); riv.t = setTimeout(() => { if (!orage) S3.temps({ courant: 1, niveau: 0, trouble: 0 }); }, ms); }, courant(c) { if (riv.c === c) return; riv.c = c; S3.temps({ courant: c / 0.33 }); } };
 // KwFX : le maître de jeu d'iakwfx veille sur la vraie partie, KwFX Plaisir répond à chaque geste, KwFX Perf garde la fluidité
 try { if (fx && fx.iakwfx && window.KwFX.iakwfx.maitre) fx.iakwfx({ jeu: 'bichik-rush' }).maitre({ auto: true, journal: false }); } catch (e) { /* jamais bloquant */ }
-const PL = window.KwFX_PLAISIR || null, FXP = { joue: (n, o) => fx && fx.joue && fx.joue(n, o), evenement: (t, o) => fx && fx.evenement && fx.evenement(t, o) };
+const SANS = /confetti|^pluie$|^feu$|petales/, PL = window.KwFX_PLAISIR || null, FXP = { joue: (n, o) => fx && !SANS.test(n) && fx.joue && fx.joue(n, o), evenement: (t, o) => { if (t === 'coupe' || t === 'bonne' || t === 'trouve') FXP.joue('gouttesBrillantes', { x: o.x, y: o.y, intensite: t === 'bonne' ? 0.8 : 0.35 }); } }; // une réponse sobre : de l'eau, rien d'autre
 const pointEcran = v => { try { return v && v.isVector3 ? toScreen(v) : (v || { x: innerWidth / 2, y: innerHeight / 2 }); } catch (e) { return { x: innerWidth / 2, y: innerHeight / 2 }; } };
 const evt = (t, v) => { try { FXP.evenement(t, pointEcran(v)); } catch (e) {} };
-const fete = (m, v) => { try { const e = pointEcran(v); if (PL && PL.MOMENTS[m]) PL.celebrer(FXP, m, e.x, e.y); else FXP.joue('etoiles', { x: e.x, y: e.y }); } catch (e) {} };
+const fete = (m, v) => { const e = pointEcran(v); FXP.joue('anneau', { x: e.x, y: e.y, intensite: 0.7 }); FXP.joue('gouttesBrillantes', { x: e.x, y: e.y, intensite: 0.9 }); };
 if (PL) try { PL.echoToucher(FXP, { effet: 'gouttesBrillantes', intensite: 0.3, actif: () => etat === 'jeu' }); } catch (e) {}
-// Perf : l'échelle d'image baisse toute seule si l'appareil peine, et remonte quand tout va bien (?perf=0 coupe, ?perf=0.8 la fixe)
-const PQ = (() => { try { if (!window.KwFX_PERF || /[?&]perf=0(&|$)/.test(location.search)) return null; const m = location.search.match(/[?&]perf=([0-9.]+)/);
-  return KwFX_PERF.resolution({ min: 0.65, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined, appliquer: e => { try { if (sr && sr.regler) sr.regler({ ratioMax: (PETIT ? 1.75 : 2) * e }); } catch (x) {} } }); } catch (e) { return null; } })();
-// lit de la rivière : on lit l'alpha du décor pour savoir où est l'eau (largeur de la rivière à chaque hauteur)
-const lit = { img: null, a: null, w: 0, h: 0, src: '' };
-function chargerLit() {
-  const src = decorSrc(); if (lit.src === src) return; lit.src = src; $('fond').style.backgroundImage = `url("${src}")`; if (riv) riv.decor(src);
-  const im = new Image(); im.onload = () => { const w = 240, h = Math.round(240 * im.naturalHeight / im.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
-    const d = x.getImageData(0, 0, w, h).data; lit.a = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) lit.a[k] = d[k * 4 + 3]; lit.w = w; lit.h = h; lit.img = im; litPret(); }; im.src = src;
-}
-// largeur d'eau sur la ligne d'écran y (pixels) : la plus longue suite de pixels transparents, avec le même cadrage que « cover ; center bottom »
-function rivePx(y) {
-  if (!lit.a) return [W * 0.2, W * 0.8];
-  const s = Math.max(W / lit.w, H / lit.h), ox = (W - lit.w * s) / 2, oy = H - lit.h * s, iy = Math.max(0, Math.min(lit.h - 1, Math.round((y - oy) / s)));
-  let best = [0, 0], deb = -1;
-  for (let ix = 0; ix <= lit.w; ix++) { const eau = ix < lit.w && lit.a[iy * lit.w + ix] < 110; if (eau && deb < 0) deb = ix; if (!eau && deb >= 0) { if (ix - deb > best[1] - best[0]) best = [deb, ix]; deb = -1; } }
-  if (best[1] - best[0] < 4) return [W * 0.2, W * 0.8];
-  return [Math.max(0, ox + best[0] * s), Math.min(W, ox + best[1] * s)];
-}
-const rives = []; // rives[i] = [gauche, droite] en unités du monde, pour 40 hauteurs du bas vers le haut
-function litPret() {
-  rives.length = 0;
-  for (let i = 0; i <= 40; i++) { const yM = -viewH / 2 + viewH * i / 40, yE = (1 - (yM / viewH + 0.5)) * H, [a, b] = rivePx(yE); rives.push([(a / W - 0.5) * viewW, (b / W - 0.5) * viewW]); }
-  echelleRiviere(); if (etat === 'jeu') { construireBarrage(); } if (typeof construireKaz === 'function') construireKaz();
-}
-const rive = y => { if (!rives.length) return [-viewW * 0.38, viewW * 0.38]; const k = Math.max(0, Math.min(40, Math.round((y / viewH + 0.5) * 40))); return rives[k]; };
-// échelle des éléments : la rivière du mode portrait est plus étroite, poissons, galets et vouves rétrécissent avec elle
+// Perf : la finesse de l'image baisse toute seule si l'appareil peine, et remonte quand tout va bien (?perf=0 coupe, ?perf=0.8 la fixe)
+let finesseP = 1; function reglerFinesse() { const m = modeImage === 'qualite' ? 1 : modeImage === 'performance' ? 0.7 : finesseP, f = Math.round(m * 20) / 20; if (f === finesse) return; finesse = f; renderer.setPixelRatio(DPR * f); renderer.setSize(W, H, false); S3.taille(); }
+const PQ = (() => { try { if (!window.KwFX_PERF || TEST || /[?&]perf=0(&|$)/.test(location.search)) return null; const m = location.search.match(/[?&]perf=([0-9.]+)/);
+  return KwFX_PERF.resolution({ min: 0.55, max: 1, cibleMs: 16.7, fixe: m && +m[1] > 0 && +m[1] < 1 ? +m[1] : undefined, appliquer: e => { finesseP = e; reglerFinesse(); } }); } catch (e) { return null; } })();
+const rive = y => S3.rive(y);      // bords de l'eau [gauche, droite] à la hauteur y
 let ECH = 1;
-function echelleRiviere() { const [a, b] = rive(viewH * (W < H ? 0.12 : 0.2)); ECH = Math.max(0.55, Math.min(1, (b - a) / 6.2)); }
-const versEcran = (x, y) => ({ x: (x / viewW + 0.5) * W, y: (0.5 - y / viewH) * H });
-const ondeMonde = (x, y, f = 0.5, r) => { if (!riv) return; const e = versEcran(x, y); riv.onde(e.x, e.y, f, r); };
-let W = 0, H = 0, viewH = 10, viewW = 10;
+const versEcran = (x, y) => toScreen(new THREE.Vector3(x, y, 0));
+const ondeMonde = (x, y, f = 0.5, r) => { S3.onde(x, y, f, 0.10 + (r || 1.6) * 0.10); };
+let W = 0, H = 0; const viewH = 10.2, viewW = 9.6; // la zone de pêche, fixe : la caméra s'adapte à l'écran
 const toScreen = v => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; };
-const trace = $('trace'), NSV = 'http://www.w3.org/2000/svg', segsT = [], segsT2 = [];
-for (let i = 0; i < 40; i++) { for (const [arr, dash] of [[segsT, false], [segsT2, true]]) { const l = document.createElementNS(NSV, 'line'); l.setAttribute('stroke-linecap', 'round'); l.style.display = 'none'; if (dash) { l.setAttribute('stroke-dasharray', '6 6'); l.setAttribute('stroke-width', '2'); } trace.appendChild(l); arr.push(l); } }
-function resize() {
-  W = innerWidth; H = innerHeight; if (sr) sr.taille(W, H); else { renderer.setSize(W, H, false); composer.setSize(W, H); }
-  trace.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  camera.aspect = W / H; camera.updateProjectionMatrix();
-  viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z; viewW = viewH * camera.aspect;
-  if (lit.a) litPret();
-}
+function resize() { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); S3.cadrer(W, H); S3.taille(); }
 
-// ---------------------------------------------------------------- poissons : instances (gros bichiques gris translucides, bichiques fines dorées)
-// Les alevins vus du dessus : corps presque transparent (on devine l'arête et l'intestin), deux yeux noirs bien visibles,
-// queue qui ondule plus vite quand ils filent, ombre portée sur le lit de galets de KwFX. Les fines dorées scintillent.
-function geoAlevin() {
-  const pos = [], uv = [], idx = [], N = 14, L = 0.44;
-  const largeur = t => t < 0.14 ? 0.046 * (0.6 + 0.4 * Math.sqrt(t / 0.14)) : t <= 1 ? 0.046 * (1 - (t - 0.14) / 0.86 * 0.8) : 0.009 + (t - 1) / 0.28 * 0.055;
-  const rangs = []; for (let i = 0; i <= N; i++) rangs.push(i / N); rangs.push(1.12, 1.28);
-  rangs.forEach((t, r) => { const y = L / 2 - Math.min(t, 1.28) * L * 0.92, w = largeur(t); pos.push(-w, y, 0, w, y, 0); uv.push(0, t, 1, t); if (r) { const a = (r - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
-}
-const MAXG = 900, MAXF = 60;
-const ALEVIN_VS = `attribute float aPhase; attribute float aVit; uniform float uT; uniform vec2 uSoleil; varying vec2 vUv; varying float vPh, vEclat;
-  void main() { vUv = uv; vPh = aPhase; vec3 p = position; float t = uv.y;
-    float amp = 0.03 * pow(clamp(t, 0.0, 1.3), 1.5) * (0.45 + aVit);
-    p.x += sin(uT * (9.0 + aVit * 16.0) + aPhase - t * 5.5) * amp;
-    vec2 dir = normalize((instanceMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xy + 1e-4);
-    vEclat = pow(max(0.0, dot(dir, uSoleil)), 10.0) * (0.5 + 0.5 * sin(uT * 3.0 + aPhase * 2.0));
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0); }`;
-const ALEVIN_FS = `uniform float uT, uOr, uOmbre, uLumiere; uniform vec3 uCorps; varying vec2 vUv; varying float vPh, vEclat;
-  void main() { float cote = abs(vUv.x - 0.5) * 2.0, t = vUv.y, nageoire = step(1.0, t);
-    if (uOmbre > 0.5) { float a = (1.0 - smoothstep(0.2, 1.0, cote)) * mix(1.0, 0.35, nageoire) * 0.32; gl_FragColor = vec4(0.0, 0.05, 0.07, a); return; }
-    float bord = smoothstep(0.5, 1.0, cote), arete = (1.0 - smoothstep(0.0, 0.16, cote)) * smoothstep(0.14, 0.3, t) * (1.0 - nageoire);
-    vec3 c = uCorps; float a = 0.3 + bord * 0.34 + arete * 0.3;
-    c = mix(c, vec3(0.22, 0.2, 0.16), arete * 0.8);
-    float ventre = (1.0 - smoothstep(0.0, 0.55, cote)) * smoothstep(0.16, 0.24, t) * (1.0 - smoothstep(0.36, 0.48, t));
-    c += vec3(0.55, 0.6, 0.55) * ventre * 0.45; a += ventre * 0.2;
-    float oeil = 1.0 - smoothstep(0.13, 0.2, length(vec2(abs(vUv.x - 0.5) * 2.0 - 0.52, (t - 0.075) * 3.0)));
-    c = mix(c, uOr > 0.5 ? c * vec3(1.0, 0.75, 0.25) + vec3(0.35, 0.2, 0.0) : c, 1.0);
-    c = mix(c, vec3(0.01), oeil); a = max(a, oeil * 0.96);
-    a = mix(a, max(a, 0.72), uOr);
-    c += uOr * pow(max(0.0, sin(uT * 5.0 + vPh * 3.0 + t * 9.0)), 14.0) * vec3(1.0, 0.92, 0.6);
-    float flanc = smoothstep(0.35, 0.95, cote) * (1.0 - nageoire) * smoothstep(0.1, 0.3, t);
-    c += vec3(0.95, 1.0, 0.92) * vEclat * flanc * 0.9 * uLumiere; a = max(a, vEclat * flanc * 0.85 * uLumiere);
-    a *= mix(1.0, 0.45, nageoire);
-    gl_FragColor = vec4(c, a);
-    #include <colorspace_fragment>
-  }`;
-const uTemps = { value: 0 }, uSoleil = { value: new THREE.Vector2(0.6, 0.8) }, uLumiere = { value: 1 };
-function meshAlevins(max, or, ombre) {
-  const g = geoAlevin(), ph = new THREE.InstancedBufferAttribute(new Float32Array(max), 1), vit = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
-  ph.setUsage(THREE.DynamicDrawUsage); vit.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPhase', ph); g.setAttribute('aVit', vit);
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: uTemps, uSoleil, uLumiere, uOr: { value: or ? 1 : 0 }, uOmbre: { value: 0 }, uCorps: { value: new THREE.Color(or ? 0xffc040 : 0xb8c8bc) } }, vertexShader: ALEVIN_VS, fragmentShader: ALEVIN_FS });
-  const m = new THREE.InstancedMesh(g, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0;
-  const om = new THREE.InstancedMesh(g, mat.clone(), max); om.material.uniforms.uT = uTemps; om.material.uniforms.uSoleil = uSoleil; om.material.uniforms.uLumiere = uLumiere; om.material.uniforms.uOmbre.value = 1; om.instanceMatrix.setUsage(THREE.DynamicDrawUsage); om.frustumCulled = false; om.count = 0; om.renderOrder = -2;
-  scene.add(om, m); return { m, om, ph: ph.array, vit: vit.array, a: [ph, vit] };
-}
-const ALG = meshAlevins(MAXG, false), ALF = meshAlevins(MAXF, true);
+// ---------------------------------------------------------------- poissons : l'alevin du labo Eau vive, en instances ; les fines dorées portent une lueur
+const MAXG = 900, MAXF = 60, uTemps = { value: 0 }, uSoleil = { value: new THREE.Vector2() }, uLumiere = { value: 1 };
+const ALG = S3.alevins(MAXG, false), ALF = S3.alevins(MAXF, true);
+const texLueur = (() => { const N = 64, d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { const r = Math.hypot(i % N - 31.5, Math.floor(i / N) - 31.5) / 32, a = Math.max(0, 1 - r); d[i * 4] = 255; d[i * 4 + 1] = 205; d[i * 4 + 2] = 90; d[i * 4 + 3] = 255 * a * a; } const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+const lueurs = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: texLueur, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false }), MAXF); lueurs.renderOrder = 7; lueurs.frustumCulled = false; lueurs.count = 0; scene.add(lueurs);
 // le doigt dans l'eau : les alevins s'en écartent ; un héron ou un éclair les fait s'éparpiller
 const doigt = { actif: false, x: 0, y: 0 };
 function effrayer(x, y, force = 1) { for (const bc of bancs) { const d = Math.hypot(bc.x - x, bc.y - y); if (d < 4) { bc.peur = Math.max(bc.peur || 0, force * (1 - d / 4) + 0.2); bc.peurX = x; bc.peurY = y; } } }
 
-// déchets : bouteille plastique, sac, canette
-const DECH = [[0, 404, 222, 1.0], [412, 336, 329, 0.85], [756, 314, 330, 0.7], [1078, 328, 194, 0.9], [1414, 451, 202, 0.95], [1873, 374, 288, 0.75]], DECH_W = 2255, DECH_H = 330;
-let texDech = null, geoDech = null, matDech = null;
-function dechet() {
-  if (!texDech) { texDech = new THREE.TextureLoader().load('./dechets.webp?v=1'); texDech.colorSpace = THREE.SRGBColorSpace; texDech.anisotropy = 4;
-    geoDech = DECH.map(([x, w, h]) => { const g = new THREE.PlaneGeometry(1, h / w); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / DECH_W, 1 - h / DECH_H + uv.getY(i) * h / DECH_H); return g; });
-    matDech = new THREE.MeshBasicMaterial({ map: texDech, transparent: true, depthWrite: false, toneMapped: false }); }
-  const k = Math.floor(Math.random() * DECH.length), m = new THREE.Mesh(geoDech[k], matDech); const w = 0.95 * DECH[k][3]; m.scale.set(w, w, 1); m.rotation.z = rnd(0, 6.28); return m;
-}
+// déchets en 3D : bouteille, canette, sac, savate. Ils viennent de l'amont, comme en vrai, et descendent vers la mer.
+const DECH = [['dechet-bouteille', 1.65], ['dechet-canette', 1.6], ['dechet-sac', 1.5], ['dechet-savate', 1.55]];
+function dechet() { const [n, s] = DECH[Math.floor(Math.random() * DECH.length)], g = new THREE.Group(), o = S3.objet(n); if (n !== 'dechet-sac') o.rotation.x = 1.35; if (n === 'dechet-savate') o.rotation.x = 0.1; o.scale.setScalar(s); g.add(o); g.rotation.z = rnd(0, 6.28); return g; }
 
 // ---------------------------------------------------------------- particules (éclaboussures)
 const MAXP = 1200, pPos = new Float32Array(MAXP * 3), pAlp = new Float32Array(MAXP), pTai = new Float32Array(MAXP), pCol = new Float32Array(MAXP * 3);
-const PP = Array.from({ length: MAXP }, () => ({ vie: 0, max: 1, vx: 0, vy: 0, t0: 1 }));
+const PP = Array.from({ length: MAXP }, () => ({ vie: 0, max: 1, vx: 0, vy: 0, vz: 0, t0: 1 }));
 const geoP = new THREE.BufferGeometry(); geoP.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); geoP.setAttribute('alpha', new THREE.BufferAttribute(pAlp, 1)); geoP.setAttribute('taille', new THREE.BufferAttribute(pTai, 1)); geoP.setAttribute('couleur', new THREE.BufferAttribute(pCol, 3));
-const matP = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { echelle: { value: 1 } },
+const matP = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.NormalBlending, uniforms: { echelle: { value: 1 } },
   vertexShader: `attribute float alpha; attribute float taille; attribute vec3 couleur; varying float vA; varying vec3 vC; uniform float echelle; void main() { vA = alpha; vC = couleur; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = taille * echelle / -mv.z; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `varying float vA; varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC, vA * exp(-r * r * 12.0)); }` });
-const ptsP = new THREE.Points(geoP, matP); ptsP.frustumCulled = false; scene.add(ptsP);
+  fragmentShader: `varying float vA; varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC, vA * smoothstep(0.5, 0.18, r)); }` });
+const ptsP = new THREE.Points(geoP, matP); ptsP.frustumCulled = false; ptsP.renderOrder = 12; scene.add(ptsP);
 let pI = 0;
-function eclabousse(p, n, c = [0.8, 0.95, 1], v = 2.4) { for (let i = 0; i < n; i++) { const q = PP[pI], k = pI; pI = (pI + 1) % MAXP; q.vie = q.max = rnd(0.35, 0.7); q.vx = rnd(-v, v); q.vy = rnd(-v * .4, v); q.t0 = rnd(30, 60); pPos[k * 3] = p.x; pPos[k * 3 + 1] = p.y; pPos[k * 3 + 2] = p.z + 0.5; pCol[k * 3] = c[0]; pCol[k * 3 + 1] = c[1]; pCol[k * 3 + 2] = c[2]; } }
-function majParticules(dt) { for (let i = 0; i < MAXP; i++) { const q = PP[i]; if (q.vie <= 0) { pAlp[i] = 0; continue; } q.vie -= dt; q.vy -= 5 * dt; pPos[i * 3] += q.vx * dt; pPos[i * 3 + 1] += q.vy * dt; pAlp[i] = q.vie / q.max * 0.8; pTai[i] = q.t0; } for (const n of ['position', 'alpha', 'taille', 'couleur']) geoP.attributes[n].needsUpdate = true; }
+function eclabousse(p, n, c = [0.86, 0.95, 1], v = 2.4) { for (let i = 0; i < n; i++) { const q = PP[pI], k = pI, a = Math.random() * 6.283, w = Math.sqrt(Math.random()) * v * 0.55; pI = (pI + 1) % MAXP; q.vie = q.max = rnd(0.4, 0.85); q.vx = Math.cos(a) * w; q.vy = Math.sin(a) * w; q.vz = rnd(0.5, 1.25) * v; q.t0 = rnd(16, 38); pPos[k * 3] = p.x + Math.cos(a) * 0.12; pPos[k * 3 + 1] = p.y + Math.sin(a) * 0.12; pPos[k * 3 + 2] = Math.max(0.03, p.z || 0); pCol[k * 3] = c[0]; pCol[k * 3 + 1] = c[1]; pCol[k * 3 + 2] = c[2]; } }
+function majParticules(dt) { for (let i = 0; i < MAXP; i++) { const q = PP[i]; if (q.vie <= 0) { pAlp[i] = 0; continue; } q.vie -= dt; q.vz -= 9 * dt; pPos[i * 3] += q.vx * dt; pPos[i * 3 + 1] += q.vy * dt; pPos[i * 3 + 2] += q.vz * dt; if (pPos[i * 3 + 2] < 0 && q.vz < 0) { q.vie = 0; if (i % 5 === 0) S3.onde(pPos[i * 3], pPos[i * 3 + 1], 0.12, 0.14); } pAlp[i] = Math.min(1, q.vie / q.max * 1.4) * 0.85; pTai[i] = q.t0; } for (const n of ['position', 'alpha', 'taille', 'couleur']) geoP.attributes[n].needsUpdate = true; }
 
 // ---------------------------------------------------------------- faits vérifiés (carnet de 16 pages)
 // Sources : DEAL Réunion (dépliant « La pêche des bichiques »), OFB, Hoareau et al. 2007 (Marine Ecology Progress Series),
@@ -490,10 +410,24 @@ const FAITS = [
   "Une caméra nommée BichiCAM observe les bichiques sans les toucher et sans les capturer, pour mieux les compter.",
   "Un canal libre est toujours gardé ouvert pour que les bichiques puissent remonter. Il ne faut pas y pêcher.",
   "La réglementation vaut pour toutes les rivières de l'île, sans exception : les bichiques n'ont pas de frontière.",
+  "Le canal libre va jusqu'à la mer et reçoit au moins autant d'eau que chaque canal de pêche. C'est la règle.",
+  "Dans la vouve, il y a parfois une chevrette ou un autre petit poisson : on le remet à l'eau aussitôt.",
+  "Le mot vouve vient du malgache « vovo ».",
+  "À son retour de mer, un bichique mesure environ 27 millimètres et pèse moins de 0,2 gramme.",
 ];
 
 // mots créoles de la rivière (graphie de l'Académie), montrés entre deux vagues : [mot, sens]
 const MOTS = [['dolo', "l'eau"], ['bichik', 'le bichique'], ['ravin', 'la ravine'], ['rivyèr', 'la rivière'], ['lalinn', 'la lune'], ['lapli', 'la pluie'], ['zoizo', "l'oiseau"], ['pwason', 'le poisson'], ['goni', 'le sac de pêche'], ['kaz', 'la maison'], ['solèy', 'le soleil'], ['nyaz', 'le nuage'], ['galé', 'le galet']];
+
+// les bêtes de la rivière, rencontrées en jouant (textes et sources du Bestiaire de La Réunion : DEAL, SEOR, RNN Étang de Saint-Paul, faune de La Réunion)
+const BETES = {
+  'chevrette': ['Ch', 'La chevrette', "Une crevette d'eau douce. Ses larves partent à la mer, puis reviennent à pied. Elle est classée vulnérable.", 'DEAL, Liste rouge 2010'],
+  'cabot-male': ['C♂', 'Le cabot bouche ronde, mâle', "C'est un bichique devenu grand : flancs bleu vert, queue orange. Il garde les œufs collés sous une pierre.", 'DEAL ; N. Teichert, 2012'],
+  'cabot-femelle': ['C♀', 'Le cabot bouche ronde, femelle', 'Brune, barrée de sombre. Elle râpe les algues des galets avec sa lèvre.', 'DEAL ; N. Teichert, 2012'],
+  'butor': ['Bu', 'Le butor, ou héron strié', "Il niche à l'étang de Saint-Paul et vit sur les étangs et les embouchures. Immobile, il harponne d'un coup de bec.", 'RNN Étang de Saint-Paul, SEOR'],
+  'paille': ['Pq', 'Le paille-en-queue', 'Ses deux brins blancs mesurent de 33 à 45 cm. Si tu en trouves un au sol, appelle la SEOR.', 'SEOR']
+};
+function rencontrer(k) { save.betes = save.betes || {}; const neuf = !save.betes[k]; save.betes[k] = (save.betes[k] || 0) + 1; sauver(); return neuf; }
 
 // ---------------------------------------------------------------- sauvegarde, boutique, défi du jour
 const CLE = 'bk2_save';
@@ -592,7 +526,7 @@ function riviereActive() { return RIVIERES[Math.min(save.prog.riviere || 0, RIVI
 function majCarte() {
   const tot = totalEtoiles(); $('carteInfo').textContent = `Tu as ${tot} ★. Chaque embouchure se débloque avec tes étoiles de pêche.`;
   $('rivieres').innerHTML = RIVIERES.map((r, i) => { const ouv = tot >= r.et, ch = riviereActive() === r; return `<div class="riv${ouv ? '' : ' ferme'}${ch ? ' choisie' : ''}"><div style="font-size:24px">${ouv ? '🏞️' : '🔒'}</div><div class="tx"><b>${r.nom}</b><br>${r.commune}${ouv ? '' : ` · ${r.et} ★`}</div>${ouv ? `<button class="zone-interactive" data-r="${i}">${ch ? 'Ici' : 'Pêcher ici'}</button>` : ''}</div>`; }).join('');
-  $('rivieres').querySelectorAll('button').forEach(b => b.onclick = () => { save.prog.riviere = +b.dataset.r; sauver(); son.galet(); majCarte(); majMenu(); ciel.dernier = -1; });
+  $('rivieres').querySelectorAll('button').forEach(b => b.onclick = () => { save.prog.riviere = +b.dataset.r; sauver(); son.galet(); S3.embouchure(+b.dataset.r); majCarte(); majMenu(); });
 }
 async function defisDuSite() {
   try { const r = await fetch('/api/letchis', { credentials: 'same-origin' }); if (!r.ok) return; const j = await r.json(); if (!j.actif || !j.missions) return;
@@ -613,19 +547,8 @@ const xh = v => '#' + v.map(x => Math.round(Math.max(0, Math.min(1, x)) * 255).t
 function interCiel(table, k) { let i = 0; while (i < table.length - 2 && k > table[i + 1][0]) i++; const a = table[i], b = table[i + 1], f = Math.max(0, Math.min(1, (k - a[0]) / (b[0] - a[0]))); return [1, 2, 3].map(j => { const A = hx(a[j]), B = hx(b[j]); return A.map((x, q) => x + (B[q] - x) * f); }).concat([a[4] + (b[4] - a[4]) * f]); }
 function majCiel(dt) {
   ciel.t += dt; const k = etat === 'jeu' ? Math.min(1, temps / dureeMatinee()) : 0.12;
-  // le soleil se lève : la lumière qui accroche le flanc des alevins tourne avec lui
-  const ang = (SOIR ? 160 - 40 * k : 25 + 55 * k) * Math.PI / 180; uSoleil.value.set(Math.cos(ang), Math.sin(ang)); uLumiere.value = orage ? 0.25 : SOIR ? 0.55 : 1;
-  if (riv && !orage && (ciel.dernier < 0 || Math.abs(k - ciel.dernier) > 0.02)) {
-    ciel.dernier = k; const [peu, prof, cie, nuit] = interCiel(SOIR ? SOIRS : AUBE, k), t = riviereActive().peu;
-    riv.palette({ peu: xh(peu.map((x, q) => x + t[q])), profond: xh(prof.map((x, q) => x + t[q] * 0.6)), ciel: xh(cie) }); riv.brume(SOIR ? 0.06 : 0.1 * (1 - k)); riv.courant(ralenti > 0 ? 0.12 : riviereActive().courant); ciel.nuit = nuit;
-    assurerLumieres(); if (ml && nuitOrage < 0) try { ml.regler({ nuit, duree: 1500 }); } catch (e) {}
-    if (ml && SOIR && !ciel.lucioles) { try { ml.lucioles(PETIT ? 24 : 45); ciel.lucioles = true; } catch (e) {} }
-  }
-  // ombres des nuages qui glissent sur la rivière (plus sombres et plus nombreuses quand l'orage approche)
-  if (ml && ml.zone) {
-    if (!ciel.nuages.length) for (let i = 0; i < 3; i++) { try { ciel.nuages.push({ z: ml.zone({ x: -400, y: 0, l: 380, h: 260, mode: 'assombrir', force: 0.16, bord: 0.6 }), x: rnd(-W, W), y: rnd(0, H), v: rnd(10, 22), l: rnd(260, 480) }); } catch (e) { break; } }
-    for (const n of ciel.nuages) { n.x += n.v * dt * (orage ? 2.4 : 1); if (n.x > W + n.l) { n.x = -n.l * 1.5; n.y = rnd(-80, H); } try { n.z.regler({ x: n.x, y: n.y, l: n.l, h: n.l * 0.65, force: orage ? 0.34 : SOIR ? 0.1 : 0.16 }); } catch (e) {} }
-  }
+  // le vrai soleil de La Réunion à cette heure et à cette date : il monte pendant la matinée (ou descend, le soir)
+  S3.heure(SOIR ? 16.2 + 1.8 * k : 6.9 + 3.0 * k); if (!orage) S3.temps({ vent: 0.32 + 0.12 * Math.sin(ciel.t * 0.21) });
 }
 
 // ---------------------------------------------------------------- moments waouh : remontée géante à l'aube, paille-en-queue qui frôle l'eau (l'arc-en-ciel vient après l'orage)
@@ -636,56 +559,28 @@ function waouhRemontee() {
   if (Math.random() > chance) return;
   save.prog.waouh.remontee = (save.prog.waouh.remontee || 0) + 1; sauver();
   remontee = 8; bandeau('OTÉ ! Une remontée géante à l\'aube : points doublés', 3); son.remontee(); compter('waouh');
-  if (fx) fx.onomatopee('OTÉ !', { x: W / 2, y: H * 0.55 }, 1);
   for (let i = 0; i < 7; i++) setTimeout(() => etat === 'jeu' && nouveauBanc('gros', true), 150 + i * 420);
   if (ml) try { const l = ml.lumiere(W / 2, H * 0.9, { couleur: '#ffd27a', rayon: Math.max(W, H) * 0.7, force: 0.8 }); setTimeout(() => { try { l.eteindre(); } catch (e) {} }, 6000); } catch (e) {}
 }
-const matPaille = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), matPailleNoir = new THREE.MeshBasicMaterial({ color: 0x15181c }), matPailleBec = new THREE.MeshBasicMaterial({ color: 0xffb21e }), matOmbreOiseau = new THREE.MeshBasicMaterial({ color: 0x00141c, transparent: true, opacity: 0.22, depthWrite: false });
-function modelePailleEnQueue() {
-  const g = new THREE.Group(), ailes = [];
-  const corps = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), matPaille); corps.scale.set(0.8, 1.9, 0.7); g.add(corps);
-  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), matPaille); tete.position.set(0, 0.42, 0.02); g.add(tete);
-  const bec = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.18, 8), matPailleBec); bec.position.set(0, 0.6, 0.02); g.add(bec);
-  const masque = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.02), matPailleNoir); masque.position.set(0, 0.45, 0.13); g.add(masque);
-  for (const sgn of [-1, 1]) { const a = new THREE.Group(); const aile = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 8), matPaille); aile.scale.set(1.6, 0.42, 0.08); aile.position.x = sgn * 0.75; a.add(aile);
-    const barre = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 6), matPailleNoir); barre.scale.set(1.2, 0.18, 0.06); barre.position.set(sgn * 0.62, 0.1, 0.03); barre.rotation.z = sgn * 0.25; a.add(barre); a.position.y = 0.05; g.add(a); ailes.push(a); }
-  for (const sgn of [-1, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 1.5), matPaille); q.position.set(sgn * 0.03, -1.05, 0); q.rotation.z = sgn * 0.04; g.add(q); }
-  const ombre = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), matOmbreOiseau); ombre.scale.set(1.8, 0.7, 1); scene.add(ombre); g.userData = { ailes, ombre };
-  return g;
-}
 let paille = null;
+const matOmbreOiseau = new THREE.MeshBasicMaterial({ color: 0x00141c, transparent: true, opacity: 0.22, depthWrite: false });
 function majPailleEnQueue(dt) {
   if (!paille) { if (etat === 'jeu' && waouh.pailleT > 0 && !waouh.paille && !orage && temps / dureeMatinee() > waouh.pailleT) lancerPailleEnQueue(); return; }
-  const p = paille; p.t += dt / 4.6; const o = p.obj, u = o.userData;
-  if (p.t >= 1) { scene.remove(o); scene.remove(u.ombre); paille = null; return; }
-  const x = p.x0 + (p.x1 - p.x0) * p.t, y = p.y0 + Math.sin(p.t * Math.PI) * p.creux, z = 0.5 + 4.2 * Math.pow(Math.abs(p.t - 0.5) * 2, 1.6);
-  const dx = p.x1 - p.x0; o.position.set(x, y, z); o.rotation.z = Math.atan2(-dx, Math.cos(p.t * Math.PI) * p.creux * Math.PI * 0.2 + 0.0001) ; o.rotation.z = dx > 0 ? -Math.PI / 2 : Math.PI / 2;
-  const bat = Math.sin(performance.now() / (z < 1.2 ? 60 : 120)) * (z < 1.2 ? 0.25 : 0.6); u.ailes[0].rotation.y = bat; u.ailes[1].rotation.y = -bat;
-  u.ombre.position.set(x + z * 0.25, y - z * 0.35, 0.06); u.ombre.material.opacity = 0.28 / (1 + z * 0.35);
-  if (z < 0.9) { p.onde -= dt; if (p.onde <= 0) { p.onde = 0.07; ondeMonde(x, y - 0.2, 0.35, 1.6); if (!p.frole) { p.frole = true; sfx('vouve', 0.35, 1.5); if (fx) fx.joue('gouttesBrillantes', toScreen(o.position)); } } }
+  const p = paille; if (!p.obj) return; p.t += dt / 6.2; p.o.maj(dt); const o = p.obj; if (p.t >= 1) { scene.remove(o); scene.remove(p.ombre); paille = null; return; }
+  const x = p.x0 + (p.x1 - p.x0) * p.t, z = 0.42 + 4.4 * Math.pow(Math.abs(p.t - 0.5) * 2, 1.7), y = p.y0 + Math.sin(p.t * Math.PI) * p.creux; const dz = z - o.position.z;
+  o.position.set(x, y, z); o.rotation.set(0, 0, p.x1 > p.x0 ? Math.PI / 2 : -Math.PI / 2); o.children[0].rotation.x = Math.PI / 2 + Math.max(-0.5, Math.min(0.5, -dz / Math.max(dt, 0.004) * 0.05)); p.o.jouer(z < 1.4 ? 'plane' : 'battement');
+  p.ombre.position.set(x, y, 0.05); p.ombre.material.opacity = 0.30 / (1 + z * 0.5);
+  if (z < 0.7) { p.onde -= dt; if (p.onde <= 0) { p.onde = 0.05; S3.onde(x, y, 0.35, 0.16); if (!p.frole) { p.frole = true; sfx('plouf', 0.8, 0.8); } eclabousse(new THREE.Vector3(x, y, 0), 2, undefined, 1.4); } }
 }
-function lancerPailleEnQueue() {
-  waouh.paille = true; const g = modelePailleEnQueue(), sens = Math.random() < 0.5 ? 1 : -1; g.scale.setScalar(0.85 * Math.max(0.7, ECH)); scene.add(g);
-  paille = { obj: g, t: 0, x0: -sens * (viewW / 2 + 2), x1: sens * (viewW / 2 + 2), y0: rnd(-viewH * 0.25, viewH * 0.05), creux: rnd(-0.6, 0.6), onde: 0, frole: false };
-  save.prog.waouh.paille = (save.prog.waouh.paille || 0) + 1; sauver(); sfx('oiseau', 0.7, 1); compter('waouh');
-  setTimeout(() => { if (etat === 'jeu') { bandeau('Un paille-en-queue frôle la rivière ! +1 🪨', 2.6); gagnerGalets(1); } }, 1800);
+async function lancerPailleEnQueue() {
+  waouh.paille = true; const sens = Math.random() < 0.5 ? 1 : -1; paille = { t: 0, x0: -sens * 11, x1: sens * 11, y0: rnd(-1.6, 0.8), creux: rnd(-0.6, 0.6), onde: 0, frole: false };
+  try { const o = await S3.oiseau('paille-en-queue'); if (!paille) return; o.objet.scale.setScalar(2.7); o.jouer('battement'); paille.o = o; paille.ombre = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), matOmbreOiseau); paille.ombre.renderOrder = 8; scene.add(paille.ombre); o.objet.position.set(paille.x0, paille.y0, 4); scene.add(o.objet); paille.obj = o.objet; } catch (e) { paille = null; return; }
+  save.prog.waouh.paille = (save.prog.waouh.paille || 0) + 1; const neuf = rencontrer('paille'); sfx('paille-cri', 0.7, 1); compter('waouh');
+  setTimeout(() => { if (etat === 'jeu') { bandeau(neuf ? 'Un paille-en-queue ! Il entre dans ton carnet · +1 🪨' : 'Un paille-en-queue frôle la rivière ! +1 🪨', 2.6); gagnerGalets(1); } }, 2300);
 }
 
 // ---------------------------------------------------------------- mon coin de rivière : la ti kaz de pêcheur grandit sur la berge
-const kazGroupe = new THREE.Group(); scene.add(kazGroupe);
-const texTole = (() => { const N = 64, d = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = (y * N + x) * 4, o = 0.82 + 0.18 * Math.sin(x / N * Math.PI * 12), r = (0.72 + 0.1 * Math.sin(y * 0.7 + x * 0.05)) * o; d[k] = 200 * r; d[k + 1] = 62 * r; d[k + 2] = 44 * r; d[k + 3] = 255; } const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-function construireKaz() {
-  while (kazGroupe.children.length) kazGroupe.remove(kazGroupe.children[0]);
-  const n = save.amelio.kaz || 0; if (!n || !rives.length) return;
-  const y = viewH * 0.34, [a] = rive(y), x = Math.max(-viewW / 2 + 0.9, a - 1.1); if (a - (-viewW / 2) < 1.4) return;
-  const s = 0.55 + 0.18 * n;
-  const ombre = new THREE.Mesh(new THREE.PlaneGeometry(1.3 * s, 1 * s), matOmbre); ombre.position.set(x + 0.12 * s, y - 0.12 * s, 0.3); kazGroupe.add(ombre);
-  const toit = new THREE.Mesh(new THREE.PlaneGeometry(1.2 * s, 0.9 * s), new THREE.MeshBasicMaterial({ map: texTole, toneMapped: false })); toit.position.set(x, y, 0.32); kazGroupe.add(toit);
-  const faitage = new THREE.Mesh(new THREE.PlaneGeometry(1.2 * s, 0.05 * s), new THREE.MeshBasicMaterial({ color: 0x7a2a1a })); faitage.position.set(x, y, 0.33); kazGroupe.add(faitage);
-  if (n >= 2) { const varangue = new THREE.Mesh(new THREE.PlaneGeometry(1.2 * s, 0.28 * s), new THREE.MeshBasicMaterial({ color: 0xd8c39a, toneMapped: false })); varangue.position.set(x, y - 0.58 * s, 0.31); kazGroupe.add(varangue);
-    for (const dx of [-0.45, 0.45]) { const pot = new THREE.Mesh(new THREE.CircleGeometry(0.1 * s, 10), new THREE.MeshBasicMaterial({ color: 0x3f8a3a })); pot.position.set(x + dx * s, y - 0.62 * s, 0.33); kazGroupe.add(pot); } }
-  if (n >= 3) for (let i = 0; i < 3; i++) { const v = new THREE.Mesh(geoCarre, matVouve); v.scale.set(0.22 * s, 0.45 * s, 1); v.rotation.z = 1.2 + i * 0.15; v.position.set(x + 0.75 * s, y + (0.25 - i * 0.25) * s, 0.33); kazGroupe.add(v); }
-}
+const construireKaz = () => { S3.maison(Math.min(3, save.amelio.kaz || 0)); };
 
 // ---------------------------------------------------------------- sons (échantillons ElevenLabs, aucune synthèse, aucune voix)
 let actx = null, maitre = null, musG = null, fxG = null, sonCoupe = false;
@@ -694,7 +589,7 @@ try { sonCoupe = localStorage.getItem('bk2_son') === 'non'; } catch (e) {}
 try { const sv = JSON.parse(localStorage.getItem('bk2_s') || 'null'); if (sv) S = Object.assign(S, sv); } catch (e) {}
 const sauveS = () => { try { localStorage.setItem('bk2_s', JSON.stringify(S)); } catch (e) {} };
 const SFX = {}; let sfxDemandes = false;
-const NOMS_SFX = ['musique-calme', 'musique-intense', 'vouve', 'prise', 'prise-grosse', 'fine', 'dechet-dans', 'dechet-ramasse', 'heron-cri', 'heron-fuit', 'galet', 'canal-ok', 'canal-rate', 'niveau', 'remontee', 'bonus', 'rate', 'vouve-plein', 'diamant', 'aspire', 'absorbe', 'tink', 'tonnerre', 'pluie', 'vent'];
+const NOMS_SFX = ['musique-calme', 'musique-intense', 'vouve', 'prise', 'prise-grosse', 'fine', 'dechet-dans', 'dechet-ramasse', 'heron-cri', 'heron-fuit', 'galet', 'canal-ok', 'canal-rate', 'niveau', 'remontee', 'bonus', 'rate', 'vouve-plein', 'diamant', 'aspire', 'absorbe', 'tink', 'tonnerre', 'pluie', 'vent', 'ambiance-riviere', 'vagues', 'butor-cri', 'butor-bec', 'plouf', 'aile', 'paille-cri'];
 let musCur = null, musVoulue = 'musique-calme', musNom = null;
 function musique(n) {
   musVoulue = n; if (!actx || !SFX[n] || musNom === n) return;
@@ -706,9 +601,9 @@ function musique(n) {
 function vitesseMusique() { if (musCur && musNom === 'musique-intense') musCur.s.playbackRate.setTargetAtTime(1 + Math.min(0.25, (niveau - 1) * 0.025), actx.currentTime, 0.5); }
 function chargerSfx() {
   if (sfxDemandes || !actx) return; sfxDemandes = true;
-  for (const n of NOMS_SFX) fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { SFX[n] = d; if (n === musVoulue) musique(n); }).catch(() => {});
+  for (const n of NOMS_SFX) fetch('./sons/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { SFX[n] = d; if (n === musVoulue) musique(n); if (n === 'ambiance-riviere') boucleSon(n, 0.42, 3); if (n === 'vagues') boucleSon(n, 0.16, 3); }).catch(() => {});
   fetch('../commun/kwfx-sons/oiseau.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { SFX.oiseau = d; }).catch(() => {});
-  fetch('./sons/riviere.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.35; s.connect(g).connect(fxG); s.start(); }).catch(() => {});
+  fetch('./sons/riviere.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(d => { const s = actx.createBufferSource(); s.buffer = d; s.loop = true; const g = actx.createGain(); g.gain.value = 0.24; s.connect(g).connect(fxG); s.start(); }).catch(() => {});
 }
 function sfx(n, vol = 0.8, vit = 1) { const buf = SFX[n]; if (!actx || !buf) return false; const s = actx.createBufferSource(); s.buffer = buf; s.playbackRate.value = vit * rnd(0.96, 1.04); const g = actx.createGain(); g.gain.value = vol; s.connect(g).connect(fxG); s.start(); return true; }
 function audio() {
@@ -723,8 +618,8 @@ const son = {
   oups: () => sfx('fine', 0.9) || (ton(440, 260, 0.35, 0.07, 'triangle'), ton(330, 200, 0.4, 0.06, 'triangle', 0.12)),
   dechetDans: () => sfx('dechet-dans', 0.9) || ton(300, 160, 0.3, 0.07, 'triangle'),
   dechetPris: () => sfx('dechet-ramasse', 0.9) || (bruit(0.12, 1200, 2, 0.3), ton(700, 1100, 0.12, 0.05, 'triangle')),
-  heronCri: () => sfx('heron-cri', 0.9) || ton(280, 140, 0.4, 0.08, 'sawtooth'),
-  heronFuit: () => sfx('heron-fuit', 0.8) || bruit(0.5, 1800, 1, 0.3),
+  heronCri: () => sfx('butor-cri', 0.9) || sfx('heron-cri', 0.9) || ton(280, 140, 0.4, 0.08, 'sawtooth'),
+  heronFuit: () => sfx('aile', 0.9) || sfx('heron-fuit', 0.8) || bruit(0.5, 1800, 1, 0.3),
   galet: () => sfx('galet', 0.9) || bruit(0.08, 700, 3, 0.4),
   canalOk: () => sfx('canal-ok', 0.9) || (ton(660, 990, 0.14, 0.07, 'triangle'), ton(990, 1320, 0.16, 0.06, 'triangle', 0.08)),
   canalRate: () => sfx('canal-rate', 0.9) || ton(260, 130, 0.3, 0.07, 'sine'),
@@ -759,7 +654,7 @@ function majSerie() {
   e.innerHTML = `Série ${serie}${cibleS}<b>×${m}</b><div class="jser"><i style="width:${(reste * 100).toFixed(0)}%"></i></div>`; e.classList.add('on');
   if (avant > 0 && serie % 6 === 0) { e.classList.remove('pal'); void e.offsetWidth; e.classList.add('pal'); }
 }
-function majGalets() { $('galetsHud').textContent = `🪨 ${galetsPartie} galet${galetsPartie > 1 ? 's' : ''}`; }
+function majGalets() { $('galetsHud').textContent = `🪨 ${galetsPartie} · ⛰️ ${passes} remonté${passes > 1 ? 's' : ''}`; }
 function majVies() {
   if (calme()) { $('vies').innerHTML = `<div class="temps">${KG(peches)} kg</div>`; return; }
   $('vies').innerHTML = Array.from({ length: viesMax }, (_, i) => `<span class="${i >= vies ? 'perdue' : ''}">🐟</span>`).join('');
@@ -775,10 +670,10 @@ function nouveauBanc(type, geant = false) {
   const fine = type === 'fine';
   const n = fine ? Math.floor(rnd(2, 5)) : Math.floor(rnd(14, 26) * (geant || remontee > 0 ? 1.6 : 1) * (0.75 + 0.25 * ECH));
   const [a, b] = rive(-viewH / 2 + 0.5), m = 0.8 * ECH, x = b - a > 2 * m ? rnd(a + m, b - m) : (a + b) / 2;
-  const poissons = Array.from({ length: n }, () => ({ dx: rnd(-0.7, 0.7) * ECH, dy: rnd(-0.9, 0.9) * ECH, vx: 0, vy: 0, ang: 0, elan: rnd(0, 1.2), taille: rnd(0.82, 1.15), ph: rnd(0, 6), vivant: true }));
+  const poissons = Array.from({ length: n }, () => ({ dx: rnd(-1.0, 1.0) * ECH, dy: rnd(-1.4, 1.4) * ECH, vx: 0, vy: 0, ang: 0, elan: rnd(0, 1.2), taille: rnd(0.82, 1.15), ph: rnd(0, 6), vivant: true }));
   bancs.push({ type, x, y: (etat === 'jeu' && temps < 1.5 && niveau === 1 && !bancs.length ? -viewH / 2 + 0.9 : -viewH / 2 - 1.2), v: (fine ? rnd(1.6, 2.2) : rnd(1.2, 1.8)) * (1 + niveau * 0.05), derive: rnd(-0.3, 0.3), poissons, total: n, t: 0, fini: false });
 }
-function nouveauDechet() { const m = dechet(); m.scale.multiplyScalar(Math.max(0.7, ECH)); const [a, b] = rive(-viewH / 2 + 0.5); m.position.set(rnd(a + 0.5, b - 0.5), -viewH / 2 - 1, 0.6); scene.add(m); dechets.push({ obj: m, v: rnd(1.0, 1.6) * (1 + niveau * 0.04), vr: rnd(-1, 1), vivant: true }); }
+function nouveauDechet() { const m = dechet(), y = 9.2, [a, b] = rive(y); m.position.set(rnd(a + 0.5, b - 0.5), y, 0.02); scene.add(m); dechets.push({ obj: m, v: rnd(0.8, 1.25) * (1 + niveau * 0.04), vr: rnd(-0.7, 0.7), ph: rnd(0, 6), vivant: true }); }
 function vague() {
   const n = Math.round((calme() ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * Math.min(1 + niveau * 0.35, 3))) * (Math.random() < LUNE.mult - 1 ? 2 : 1) * (orage ? 0.7 : 1)) || 1;
   for (let i = 0; i < n; i++) setTimeout(() => etat === 'jeu' && nouveauBanc('gros'), i * rnd(200, 500));
@@ -788,31 +683,19 @@ function vague() {
 }
 
 // ---------------------------------------------------------------- héron strié : il fond sur un banc ; il faut le toucher pour le chasser
-const matHeronCorps = new THREE.MeshStandardMaterial({ color: 0x5f7488, roughness: 0.7 }), matHeronBlanc = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.8 }), matHeronNoir = new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.6 }), matBec = new THREE.MeshStandardMaterial({ color: 0xf0b020, roughness: 0.4 });
-function modeleHeron() {
-  const g = new THREE.Group(), ailes = [];
-  const corps = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), matHeronCorps); corps.scale.set(0.8, 1.7, 0.7); g.add(corps);
-  const cou = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.55, 8), matHeronBlanc); cou.position.set(0, 0.7, 0.05); g.add(cou);
-  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), matHeronNoir); tete.position.set(0, 1.02, 0.08); g.add(tete);
-  const bec = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.5, 8), matBec); bec.position.set(0, 1.4, 0.08); g.add(bec);
-  const oeil = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe040 })); oeil.position.set(0.1, 1.04, 0.2); g.add(oeil); const oeil2 = oeil.clone(); oeil2.position.x = -0.1; g.add(oeil2);
-  for (const s of [-1, 1]) { const a = new THREE.Group(); const aile = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), matHeronCorps); aile.scale.set(1.5, 0.55, 0.12); aile.position.x = s * 0.7; a.add(aile); const bout = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 6), matHeronNoir); bout.scale.set(1, 0.7, 0.1); bout.position.set(s * 1.5, -0.1, 0); a.add(bout); a.position.set(s * 0.15, 0.1, 0.05); g.add(a); ailes.push(a); }
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 5), matBec); p.position.set(s * 0.1, -0.95, -0.05); g.add(p); }
-  g.userData.ailes = ailes; return g;
-}
 function lancerHeron() {
-  const cibles = bancs.filter(b => b.type === 'gros' && b.y < viewH / 2 - 2 && b.poissons.some(p => p.vivant));
+  const cibles = bancs.filter(b => b.type === 'gros' && b.y < 0.2 && b.poissons.some(p => p.vivant));
   if (!cibles.length) { prochainHeron = 2; return; }
-  const cible = cibles[Math.floor(Math.random() * cibles.length)], m = modeleHeron(), cote = Math.random() < 0.5 ? -1 : 1;
-  m.scale.setScalar(0.6 * Math.max(0.75, ECH)); m.position.set(cote * (viewW / 2 + 1.5), viewH / 2 + 1.5, 0.9); scene.add(m);
-  herons.push({ obj: m, cible, etat: 'vol', t: 0, mange: 0, prochainMange: 0 });
+  const cible = cibles[Math.floor(Math.random() * cibles.length)], m = new THREE.Group(), cote = Math.random() < 0.5 ? -1 : 1;
+  m.position.set(cote * 8.5, 8, 3.4); scene.add(m); const h = { obj: m, cible, etat: 'vol', t: 0, mange: 0, prochainMange: 0, o: null }; herons.push(h);
+  S3.oiseau('butor').then(o => { o.objet.scale.setScalar(3.3); m.add(o.objet); h.o = o; o.jouer('battement'); }).catch(() => {});
+  if (rencontrer('butor')) setTimeout(() => etat === 'jeu' && bandeau('Un butor ! Nouvelle page du carnet. Touche-le : il s\'envole', 3), 900);
   son.heronCri();
 }
 function chasserHeron(h) {
   if (h.etat === 'fuite') return; h.etat = 'fuite'; h.t = 0; son.heronCri(); setTimeout(son.heronFuit, 150);
-  score += 5; majScore(); gagnerGalets(1); compter('herons'); popup('Héron chassé ! +1 🪨', h.obj.position, 'chaine');
+  score += 5; majScore(); gagnerGalets(1); compter('herons'); popup('Le butor s\'envole ! +1 🪨', h.obj.position, 'chaine');
   eclabousse(h.obj.position, 14, [1, 1, 1]); ondeMonde(h.obj.position.x, h.obj.position.y, 1, 3);
-  if (fx) fx.onomatopee('FIOUu !!!', toScreen(h.obj.position), 0.75);
   evt('bonne', h.obj.position); FXP.joue('etoiles', { ...pointEcran(h.obj.position), intensite: 0.8 });
 }
 
@@ -855,15 +738,14 @@ function demarrer(m) {
   precieux.forEach(q => q.lp.liberer()); precieux.length = 0; lt.cacherGains(); $('fin').classList.remove('avec-gains'); vouves.forEach(v => v.charge = 0); prochaineCrue = 16; crueAlerte = 0; construireBarrage(); viderAspi(); majGoni(); $('goni').classList.add('on'); setTimeout(() => etat === 'jeu' && bandeau('Ta pêche : ' + texteObjectif(objectif), 3.2), 600);
   record = calme() ? 0 : save.record; etoilesC = 0; musique(calme() ? 'musique-calme' : 'musique-intense'); vitesseMusique();
   bancs.length = 0; dechets.forEach(d => scene.remove(d.obj)); dechets.length = 0; herons.forEach(h => scene.remove(h.obj)); herons.length = 0; $('bandeau').classList.remove('on'); $('pause').classList.remove('on');
-  majScore(); majVies(); majNiveau(); majGalets(); majBonus();
+  majScore(); majVies(); majNiveau(); majGalets(); majBonus(); lacher(); retirerBete(); retirerBranche(); prochaineBranche = rnd(16, 26);
   evt('debut');
   $('menu').classList.add('cache'); $('fin').classList.add('cache'); $('hud').classList.add('on'); $('niveau').classList.add('on'); $('objHud').classList.add('on'); $('carte').classList.remove('on'); $('bonus').classList.add('on'); $('btnPause').classList.add('on'); $('lien').classList.add('discret');
 }
 const nouveauFin = () => !calme() && score > 0 && score > record;
 function finPartie(raison) {
-  KwPremium.vibrer(raison === 'tempete' ? 28 : [20, 60, 20]);
-  if (etat !== 'jeu') return; $('objHud').classList.remove('on');
-  $('souffle').classList.remove('on'); etat = 'fin'; evt(raison === 'matinee' || nouveauFin() ? 'victoire' : 'bonne'); finirOrage(); arreterBoucles(); musique('musique-calme'); pause = false; $('goni').classList.remove('on'); majObstacles();
+    if (etat !== 'jeu') return; $('objHud').classList.remove('on'); $('aide').classList.remove('on'); lacher();
+  $('souffle').classList.remove('on'); etat = 'fin'; evt('bonne'); finirOrage(); arreterBoucles(); musique('musique-calme'); pause = false; $('goni').classList.remove('on'); majObstacles();
   if (lt.actif()) { $('fin').classList.add('avec-gains'); lt.envoyerPartie({ score, coupes: gestes, precieux: precieuxPartie, multi: 0 }); } $('pause').classList.remove('on'); $('niveau').classList.remove('on'); $('bonus').classList.remove('on'); $('btnPause').classList.remove('on'); $('bandeau').classList.remove('on');
   viderAspi(); if (goniVal > 0) { score += Math.round(goniVal * 0.5); goni = 0; goniVal = 0; majScore(); }
   const nouveau = !calme() && score > record && score > 0;
@@ -875,9 +757,10 @@ function finPartie(raison) {
   $('savoirTitre').textContent = neuf ? `Nouveau dans ton carnet (${save.faits.length}/${FAITS.length})` : 'Le saviez-vous ?'; $('savoirTexte').textContent = FAITS[idx];
   $('scoreFin').textContent = score; $('recordFin').textContent = calme() ? `★ ${etoilesC} étoile${etoilesC > 1 ? 's' : ''} · aucun record, juste le plaisir` : 'Record : ' + record;
   $('nouveauRecord').textContent = nouveau ? 'Nouveau record !' : '';
-  $('serieFin').textContent = (stats.serie || 0) >= 6 ? 'Meilleure série : ' + stats.serie + ' bichiques de suite' : ''; $('bichiquesFin').textContent = KG(peches) + ' kg de bichiques · ' + passes + ' partis vers les montagnes' + ` · +${galetsPartie} 🪨 (réserve : ${save.galets})`;
+  $('serieFin').textContent = (stats.serie || 0) >= 6 ? 'Meilleure série : ' + stats.serie + ' bichiques de suite' : ''; $('bichiquesFin').textContent = KG(peches) + ' kg de bichiques · ' + passes + ' remontés vers les montagnes' + ` · +${galetsPartie} 🪨 (réserve : ${save.galets})`;
   $('titreFin').textContent = raison === 'matinee' ? 'Le soleil est haut : la matinée est finie' : 'La vouve est remontée';
   bilanProgression();
+  { const part = passes / Math.max(1, passes + peches); if (passes >= 10 && part >= 0.25 && peches > 0) { save.galets += 2; sauver(); $('nouveauRecord').textContent = ($('nouveauRecord').textContent ? $('nouveauRecord').textContent + ' ' : '') + 'Rivière vivante : ' + (part > 0.45 ? 'la plupart des bichiques sont remontés' : 'un bichique sur ' + Math.round(1 / part) + ' est remonté') + ' · +2 🪨'; } }
   pauseEnfant();
   setTimeout(() => { if (etat !== 'fin') return; $('fin').classList.remove('cache'); $('hud').classList.remove('on'); }, 900);
 }
@@ -889,24 +772,75 @@ const versMonde = (x, y) => { const v = new THREE.Vector3(x / W * 2 - 1, -(y / H
 function tapper(px, py) {
   const marge = 62 + save.amelio.epuisette * 14;
   for (let k = 0; k < precieux.length; k++) { const s = toScreen(precieux[k].lp.objet.position); if (Math.hypot(s.x - px, s.y - py) < marge + 10) { briserPrecieux(k); return true; } }
+  for (const h of herons) { if (h.etat === 'fuite') continue; const s = toScreen(h.obj.position.clone().add(new THREE.Vector3(0, 0, 0))); if (Math.hypot(s.x - px, s.y - py) < marge) { chasserHeron(h); return true; } }
   if (tapBarrage(px, py, marge)) return true;
-  for (const h of herons) { if (h.etat === 'fuite') continue; const s = toScreen(h.obj.position.clone().add(new THREE.Vector3(0, 0.5, 0))); if (Math.hypot(s.x - px, s.y - py) < marge + 24) { chasserHeron(h); return true; } }
   for (const d of dechets) { if (!d.vivant) continue; const s = toScreen(d.obj.position); if (Math.hypot(s.x - px, s.y - py) < marge) {
     d.vivant = false; scene.remove(d.obj); son.dechetPris(); score += 3; majScore(); nbDechets++; compter('dechets'); if (nbDechets % 2 === 0) { gagnerGalets(1); popup('Rivière propre ! +1 🪨', d.obj.position, 'chaine'); } else popup('Déchet sorti ! +3', d.obj.position, 'pts', '#bff4ff'); eclabousse(d.obj.position, 10); ondeMonde(d.obj.position.x, d.obj.position.y, 0.8, 2.5); return true; } }
   return false;
 }
-addEventListener('pointerdown', e => { if (e.target.closest('.zone-interactive')) return; audio(); if (riv && !pause) riv.onde(e.clientX, e.clientY, 0.45, 1.8); if (etat === 'jeu' && !pause && tapper(e.clientX, e.clientY)) return; appui = true; dernier = pointeur(e); trait.length = 0; trait.push(dernier); });
-addEventListener('pointermove', e => { if (!appui) return; const p = pointeur(e); { const w = versMonde(e.clientX, e.clientY); doigt.actif = true; doigt.x = w.x; doigt.y = w.y; } trait.push(p); if (trait.length > 18) trait.shift(); balayer(dernier, p); dernier = p; });
-addEventListener('pointerup', () => { appui = false; doigt.actif = false; }); addEventListener('pointercancel', () => { appui = false; doigt.actif = false; });
+// le doigt sur le butor le fait partir, même si un galet à reposer est juste à côté
+function toucherButor(px, py) { for (const h of herons) { if (h.etat === 'fuite') continue; const s = toScreen(h.obj.position); if (Math.hypot(s.x - px, s.y - 12 - py) < 44) { chasserHeron(h); return true; } } return false; }
+addEventListener('pointerdown', e => { if (e.target.closest('.zone-interactive')) return; audio(); if (!pause) riv.onde(e.clientX, e.clientY, 0.45, 1.8); if (etat === 'jeu' && !pause && toucherButor(e.clientX, e.clientY)) return; if (etat === 'jeu' && !pause && saisir(e.clientX, e.clientY)) return; if (etat === 'jeu' && !pause && tapper(e.clientX, e.clientY)) return; appui = true; dernier = pointeur(e); trait.length = 0; trait.push(dernier); });
+addEventListener('pointermove', e => { if (tenu) { tirer(e.clientX, e.clientY); return; } if (!appui) return; const p = pointeur(e); { const w = versMonde(e.clientX, e.clientY); doigt.actif = true; doigt.x = w.x; doigt.y = w.y; } trait.push(p); if (trait.length > 18) trait.shift(); balayer(dernier, p); dernier = p; });
+addEventListener('pointerup', () => { appui = false; doigt.actif = false; lacher(); }); addEventListener('pointercancel', () => { appui = false; doigt.actif = false; lacher(); });
+// ---------------------------------------------------------------- trois gestes au glisser : remettre une bête à l'eau, reposer un galet, dégager le canal libre
+let tenu = null, bete = null, branche = null, prochaineBranche = 20;
+const NOMS_BETES = { 'chevrette': 'Une chevrette', 'cabot-male': 'Un cabot mâle', 'cabot-femelle': 'Un cabot femelle' };
+function aide(x, y) { const s = toScreen(new THREE.Vector3(x, y, 0.2)), e = $('aide'); e.style.left = s.x + 'px'; e.style.top = s.y + 'px'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+// en relevant une vouve, on trouve parfois une autre bête : la règle est de la remettre à l'eau aussitôt
+function tenterBete(v, force) {
+  if (bete || etat !== 'jeu') return; const vues = save.betes || {}, neuves = Object.keys(NOMS_BETES).filter(k => !vues[k]); if (!force && Math.random() > (neuves.length === 3 ? 1 : neuves.length ? 0.6 : 0.3)) return;
+  const k = neuves.length ? neuves[0] : Object.keys(NOMS_BETES)[Math.floor(Math.random() * 3)], g = new THREE.Group(), o = S3.objet(k, { eau: false }); o.rotation.z = Math.PI; o.scale.setScalar(k === 'chevrette' ? 2.0 : 1.7); g.add(o); const [a, b] = rive(0); g.position.set(Math.max(a + 0.7, Math.min(b - 0.7, v.x + rnd(-0.3, 0.3))), yBarrage - 1.0, 0.5); scene.add(g);
+  bete = { k, obj: g, t: 0, vz: 1.8, x: g.position.x, y: yBarrage - 1.5, etat: 'attend' }; bandeau(NOMS_BETES[k] + ' dans la vouve ! Fais glisser vers les montagnes', 3); if (!vues[k]) setTimeout(() => bete && aide(bete.obj.position.x, bete.obj.position.y), 700);
+}
+function retirerBete() { if (bete) { scene.remove(bete.obj); bete = null; } }
+function relacher() { const b = bete; b.etat = 'part'; b.t = 0; const neuf = rencontrer(b.k); score += 15; majScore(); gagnerGalets(1); compter('relaches'); popup(neuf ? 'Nouvelle page du carnet ! +1 🪨' : 'Mèrsi ! +1 🪨', b.obj.position.clone(), 'chaine'); eclabousse(b.obj.position, 18); ondeMonde(b.obj.position.x, b.obj.position.y, 1, 3); sfx('plouf', 1, 0.7); son.canalOk(); KwPremium.vibrer(12); bandeau(BETES[b.k][1] + ' : ' + BETES[b.k][2].split('. ')[0] + '.', 3.4); }
+function majBete(dt) {
+  if (!bete) return; const b = bete, o = b.obj.position; b.t += dt; const T = uTemps.value;
+  if (b.etat === 'part') { o.y += dt * (1.6 + b.t * 1.5); o.z = -0.12; b.obj.rotation.set(0, 0, 0.16 * Math.sin(T * 14)); if (Math.random() < dt * 14) S3.onde(o.x, o.y, 0.18, 0.18); if (b.t > 3) retirerBete(); return; }
+  if (tenu && tenu.type === 'bete') { b.obj.rotation.set(0.25 * Math.sin(T * 16), 0, 0.3 * Math.sin(T * 13)); return; }
+  if (o.z > 0.02 || b.vz > 0) { b.vz -= 9 * dt; o.z = Math.max(0.02, o.z + b.vz * dt); if (o.z <= 0.02) { b.vz = 0; eclabousse(o, 10, undefined, 1.6); ondeMonde(o.x, o.y, 0.8, 2.4); sfx('plouf', 0.7); } }
+  o.x += (b.x + 0.35 * Math.sin(b.t * 1.3) - o.x) * Math.min(1, dt * 3); o.y += (b.y + 0.18 * Math.sin(b.t * 2.1) - o.y) * Math.min(1, dt * 3); b.obj.rotation.z = 0.5 * Math.sin(b.t * 1.7) + 0.12 * Math.sin(T * 11); if (Math.random() < dt * 6) S3.onde(o.x, o.y, 0.22, 0.2);
+  if (b.t > 14) { b.etat = 'part'; b.t = 0; }   // sans pression : elle trouve son chemin toute seule
+}
+// une branche descend et se coince dans le canal libre : les bichiques ne passent plus tant qu'on ne l'a pas tirée de là
+function nouvelleBranche(cote = Math.random() < 0.5 ? -1 : 1) { if (branche || etat !== 'jeu') return; const o = S3.objet('branche'), g = new THREE.Group(), [a, b] = rive(8); o.position.y = 0.95; o.scale.setScalar(1.3); g.add(o); g.position.set((a + b) / 2 + cote * 1.4, 9, 0.04); scene.add(g); branche = { obj: g, cote, coince: false, t: 0 }; }
+function retirerBranche() { if (branche) { scene.remove(branche.obj); branche = null; } }
+const placeBranche = c => { const [a, b] = rive(yBarrage); return c < 0 ? a + 0.52 : b - 0.52; };
+function majBranche(dt) {
+  if (!branche) { if (etat === 'jeu' && !pause && (save.prog.niv >= 2 || calme())) { prochaineBranche -= dt; if (prochaineBranche <= 0) { prochaineBranche = rnd(30, 46); nouvelleBranche(); } } return; }
+  const b = branche, o = b.obj.position; b.t += dt; if (b.fini) { b.fini -= dt; o.y -= dt * 1.4; o.z -= dt * 0.1; b.obj.rotation.z += dt * 0.6; if (b.fini <= 0) retirerBranche(); return; } if (tenu && tenu.type === 'branche') return;
+  const x = placeBranche(b.cote), y = yBarrage + 0.15; if (!b.coince) { o.y -= dt * 1.35; o.x += (x - o.x) * Math.min(1, dt * 0.9); o.z = 0.04 + 0.03 * Math.sin(b.t * 2.4); b.obj.rotation.z = 0.5 * Math.sin(b.t * 0.7); if (o.y <= y) { b.coince = true; son.canalRate(); ondeMonde(o.x, o.y, 0.9, 3); bandeau('Une branche bouche le canal libre ! Glisse-la sur la berge', 3); if (!save.vuBranche) { save.vuBranche = 1; sauver(); aide(o.x, o.y); } } }
+  else { o.x += (x - o.x) * Math.min(1, dt * 5); o.y += (y - o.y) * Math.min(1, dt * 5); b.obj.rotation.z += (b.cote * 0.75 + 0.05 * Math.sin(b.t * 5) - b.obj.rotation.z) * Math.min(1, dt * 3); if (Math.random() < dt * 4) S3.onde(o.x, o.y - 0.4, 0.25, 0.25); }
+}
+function saisir(px, py) {
+  const pres = (p, r) => { const s = toScreen(p); return Math.hypot(s.x - px, s.y - py) < r; }, r = 46 + save.amelio.epuisette * 6;
+  if (bete && bete.etat === 'attend' && pres(bete.obj.position, r + 8)) tenu = { type: 'bete' };
+  else if (branche && !branche.fini && pres(branche.obj.position, r + 6)) tenu = { type: 'branche', x0: branche.obj.position.x };
+  else { const s = slots.find(q => !q.ok && pres(q.pierre.position, r)); if (s) tenu = { type: 'galet', s }; }
+  if (!tenu) return false; sfx('vouve', 0.3, 1.3); tirer(px, py); return true;
+}
+function tirer(px, py) {
+  const w = versMonde(px, py), o = tenu.type === 'bete' ? bete && bete.obj : tenu.type === 'branche' ? branche && branche.obj : tenu.s.pierre; if (!o) { tenu = null; return; }
+  const x = Math.max(-5.2, Math.min(5.2, w.x)), y = Math.max(-5, Math.min(6.5, w.y)), sol = Math.max(0, S3.sol(x, y)); o.position.set(x, y, sol + (tenu.type === 'galet' ? 0.22 : 0.16)); if (Math.random() < 0.5) S3.onde(x, y, 0.22, 0.2);
+  if (tenu.type === 'galet' && Math.hypot(x - tenu.s.x, y - yBarrage) < 0.42) lacher();
+  else if (tenu.type === 'bete' && y > yBarrage + 1.3) lacher();
+}
+function lacher() {
+  if (!tenu) return; const t = tenu; tenu = null;
+  if (t.type === 'galet') { const s = t.s, o = s.pierre.position; if (s.ok) return; let but = slots.filter(q => !q.ok).sort((a, b) => Math.hypot(a.x - o.x, yBarrage - o.y) - Math.hypot(b.x - o.x, yBarrage - o.y))[0]; if (but && Math.hypot(but.x - o.x, yBarrage - o.y) < 0.75) { if (but !== s) { [but.pierre, s.pierre] = [s.pierre, but.pierre]; s.px = s.pierre.position.x; s.py = s.pierre.position.y; } remettre(but); son.galet(); compter('reposes'); score += 2; majScore(); eclabousse(new THREE.Vector3(but.x, yBarrage, 0), 12, undefined, 1.8); ondeMonde(but.x, yBarrage, 0.8, 2.4); KwPremium.vibrer(8); majObstacles(); } else { s.px = Math.max(barrageG, Math.min(barrageD, o.x)); s.py = Math.max(-4, Math.min(yBarrage - 0.9, o.y)); } }
+  else if (t.type === 'bete' && bete) { const o = bete.obj.position; if (o.y > yBarrage + 0.55 || (o.y > yBarrage - 0.4 && (o.x < barrageG - 0.3 || o.x > barrageD + 0.3))) { o.y = Math.max(o.y, yBarrage + 1.1); relacher(); } else { bete.x = o.x; bete.y = Math.min(o.y, yBarrage - 1.1); bete.vz = 0.01; } }
+  else if (t.type === 'branche' && branche) { const o = branche.obj.position, [a, b] = rive(o.y), berge = o.x < a + 0.15 || o.x > b - 0.15, loin = Math.hypot(o.x - placeBranche(branche.cote), o.y - yBarrage) > 1.1; if (berge || loin) { branche.coince = false; score += 5; majScore(); gagnerGalets(1); compter('canaux'); popup('Kanal lib ! +1 🪨', o.clone(), 'chaine'); son.canalOk(); ondeMonde(o.x, o.y, 0.8, 3); if (berge) { o.z = Math.max(0.05, S3.sol(o.x, o.y) + 0.08); const ob = branche.obj; branche = null; setTimeout(() => scene.remove(ob), 9000); } else branche.fini = 3; } }
+}
 let sonVouve = 0;
-const rayonVouve = () => (0.5 + 0.07 * save.amelio.vouve) * (grandeVouve > 0 ? 2 : 1) * (0.7 + 0.3 * ECH);
+const rayonVouve = () => (0.58 + 0.07 * save.amelio.vouve) * (grandeVouve > 0 ? 2 : 1) * (0.7 + 0.3 * ECH);
 function balayer(a, b) {
   if (etat !== 'jeu' || pause) return;
   if (Math.hypot(b.x - a.x, b.y - a.y) < 3) return;
   const A = versMonde(a.x, a.y), B = versMonde(b.x, b.y), R = rayonVouve();
   const dist = (px, py) => { const dx = B.x - A.x, dy = B.y - A.y, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - A.x) * dx + (py - A.y) * dy) / L)); return Math.hypot(A.x + t * dx - px, A.y + t * dy - py); };
   if (performance.now() - sonVouve > 250) { son.vouve(); sonVouve = performance.now(); }
-  if (riv) riv.sillage(a.x, a.y, b.x, b.y, grandeVouve > 0 ? 0.42 : 0.28);
+  { const n = Math.min(5, 1 + Math.floor(Math.hypot(B.x - A.x, B.y - A.y) / 0.25)); for (let i = 1; i <= n; i++) S3.onde(A.x + (B.x - A.x) * i / n, A.y + (B.y - A.y) * i / n, 0.32, R * 0.55); }
   let pris = 0, erreur = false;
   for (const bc of bancs) {
     if (bc.fini) continue;
@@ -939,22 +873,17 @@ function balayer(a, b) {
     evt(pris >= 12 ? 'bonne' : 'coupe', B); if (serie > 0 && serie % 6 === 0) { const e6 = pointEcran(B); FXP.joue(serie % 12 === 0 ? 'anneau' : 'etoiles', { x: e6.x, y: e6.y - 30, intensite: 0.8 }); } if (remontee > 0 && Math.random() < 0.25) { const er = pointEcran(B); FXP.joue('poussiereOr', { x: er.x, y: er.y, intensite: 0.6 }); }
     popup('+' + pts + (mserie > 1 ? '  ×' + mserie : ''), B, 'pts', mserie > 1 ? '#ffe27a' : '#bff4ff');
     if (pris >= 12) { setTimeout(() => popup('Belle vouvée !', B.clone().add(new THREE.Vector3(0, -0.8, 0)), 'chaine'), 80); ondeMonde(B.x, B.y, 1, 3);
-      figeT = 0.09; ralentiT = 0.55; compter('belles'); if (fx) { const e = toScreen(B); fx.onomatopee('POKk !', e, 0.85); fx.joue('gouttesBrillantes', { x: e.x, y: e.y, intensite: 1 }); } }
+      ralentiT = 0.22; S3.secouer(0.35); compter('belles'); if (fx) { const e = toScreen(B); fx.joue('gouttesBrillantes', { x: e.x, y: e.y, intensite: 1 }); } }
   }
 }
-function dessinerTrait() {
-  const now = performance.now(); while (trait.length && now - trait[0].t > 220) trait.shift();
-  const n = Math.min(trait.length, 41);
-  for (let i = 0; i < 40; i++) { if (trait.length < 2 || i + 1 >= n) { segsT[i].style.display = segsT2[i].style.display = 'none'; continue; } }
-  if (trait.length < 2) return;
-  const ech = rayonVouve() / 0.5, dep = trait.length - n;
-  for (let i = 1; i < n; i++) {
-    const A = trait[dep + i - 1], B = trait[dep + i], k = (dep + i) / trait.length, l = segsT[i - 1], l2 = segsT2[i - 1];
-    l.style.display = l2.style.display = '';
-    l.setAttribute('x1', A.x); l.setAttribute('y1', A.y); l.setAttribute('x2', B.x); l.setAttribute('y2', B.y); l2.setAttribute('x1', A.x); l2.setAttribute('y1', A.y); l2.setAttribute('x2', B.x); l2.setAttribute('y2', B.y);
-    l.setAttribute('stroke', grandeVouve > 0 ? `rgba(150,230,255,${k * 0.8})` : `rgba(230,205,150,${k * 0.75})`); l.setAttribute('stroke-width', (10 + k * 26) * Math.min(2, ech));
-    l2.setAttribute('stroke', `rgba(120,80,30,${k * 0.5})`);
-  }
+// la vouve du joueur : elle suit le doigt, la bouche dans le sens du geste, et laisse un sillage
+const outil = S3.vouve(1); outil.visible = false; scene.add(outil); let outilA = 0, outilZ = 0.5;
+function dessinerTrait(dt = 0.016) {
+  const now = performance.now(); while (trait.length && now - trait[0].t > 220) trait.shift(); const vu = etat === 'jeu' && !pause && appui && !tenu && dernier;
+  if (!vu) { outil.visible = false; outilZ = 0.6; return; }
+  const w = versMonde(dernier.x, dernier.y); if (!outil.visible) { outil.visible = true; outil.position.copy(w); outilZ = 0.6; }
+  if (trait.length > 1) { const a = versMonde(trait[0].x, trait[0].y), dx = w.x - a.x, dy = w.y - a.y; if (Math.hypot(dx, dy) > 0.12) { let c = Math.atan2(dy, dx) + Math.PI / 2 - outilA; c = Math.atan2(Math.sin(c), Math.cos(c)); outilA += c * Math.min(1, dt * 14); } }
+  outilZ += (0.10 - outilZ) * Math.min(1, dt * 12); const s = 0.86 * rayonVouve() / 0.5; outil.scale.setScalar(s); outil.position.set(w.x, w.y, outilZ); outil.rotation.set(0, 0, outilA);
 }
 
 // ---------------------------------------------------------------- barrage de galets abaissé, trois vouves, canaux des bords ouverts, goni
@@ -966,87 +895,66 @@ const KG = n => (n / 40).toFixed(1).replace('.', ',');
 const capVouve = () => 24 + 10 * save.amelio.vouve + (grandeVouve > 0 ? 30 : 0);
 let goniVal = 0, passes = 0, passesPalier = 0;
 const barrageGroupe = new THREE.Group(); scene.add(barrageGroupe);
-const chargerTex = src => { const t = new THREE.TextureLoader().load(src, tx => { tx.needsUpdate = true; if (t.onPret) t.onPret(tx); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-const ROCHERS = [[0, 335, 313, 1], [345, 392, 229, 1.05], [747, 351, 319, 1], [1108, 314, 283, 1], [1432, 177, 208, 0.72], [1619, 482, 334, 1.12]], SHEET_W = 2111, SHEET_H = 334;
-const texRoche = chargerTex('./rochers.webp?v=1');
-const geoRoche = ROCHERS.map(([x, w, h]) => { const g = new THREE.PlaneGeometry(1, h / w); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / SHEET_W, 1 - h / SHEET_H + uv.getY(i) * h / SHEET_H); return g; });
-const matRoche = new THREE.MeshBasicMaterial({ map: texRoche, transparent: true, depthWrite: false, toneMapped: false });
-const blob = (stops) => {
-  const st = stops.map(([o, c]) => { const m = c.match(/[\d.]+/g).map(Number); return [o, m[0], m[1], m[2], m[3]]; }), N = 128, d = new Uint8Array(N * N * 4);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const t = Math.max(0, Math.min(1, (Math.hypot(x + 0.5 - 64, y + 0.5 - 64) - 4) / 58)); let i = 0; while (i < st.length - 2 && t > st[i + 1][0]) i++;
-    const a = st[i], b = st[i + 1], f = b[0] === a[0] ? 0 : Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), k = (y * N + x) * 4;
-    d[k] = a[1] + (b[1] - a[1]) * f; d[k + 1] = a[2] + (b[2] - a[2]) * f; d[k + 2] = a[3] + (b[3] - a[3]) * f; d[k + 3] = 255 * (a[4] + (b[4] - a[4]) * f);
-  }
-  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; return t;
-};
-const texOmbre = blob([[0, 'rgba(0,25,40,.55)'], [0.6, 'rgba(0,25,40,.28)'], [1, 'rgba(0,25,40,0)']]);
-const matOmbre = new THREE.MeshBasicMaterial({ map: texOmbre, transparent: true, depthWrite: false, toneMapped: false });
-const plan = (g, mat, x, y, w, h, z) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.scale.set(w, h, 1); return m; };
-const geoCarre = new THREE.PlaneGeometry(1, 1);
-const texVouve = chargerTex('./vouve.webp?v=1'); let ratioVouve = 252 / 512; texVouve.onPret = tx => { ratioVouve = tx.image.width / tx.image.height; vouves.forEach(v => v.sprite.scale.set(v.h * ratioVouve, v.h, 1)); };
-const matVouve = new THREE.MeshBasicMaterial({ map: texVouve, transparent: true, depthWrite: false, toneMapped: false });
-const vouves = [], slots = [], matAnneau = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
-let yBarrage = 0, barrageG = -2, barrageD = 2, largeVouve = 0.6; const marquesCanal = [], matRouge = new THREE.MeshBasicMaterial({ color: 0xd0261c, transparent: true, opacity: 0.9 });
+const matAnneau = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, toneMapped: false });
+const vouves = [], slots = [];
+let yBarrage = 0, barrageG = -2, barrageD = 2, largeVouve = 0.6; const marquesCanal = [];
 const badges = [0, 1, 2].map(() => { const b = document.createElement('div'); b.className = 'badge'; document.body.appendChild(b); return b; });
 function construireBarrage() {
   for (const s of slots) barrageGroupe.remove(s.pierre, s.anneau); slots.length = 0;
   for (const v of vouves) barrageGroupe.remove(v.obj);
   const anciens = vouves.map(v => v.charge); vouves.length = 0;
-  yBarrage = viewH * (W < H ? 0.12 : 0.2); const [a, b] = rive(yBarrage), canal = Math.max(0.55, (b - a) * 0.1);
-  barrageG = a + canal; barrageD = b - canal; const esp = (barrageD - barrageG) / (NB_SLOTS - 1), decal = Math.floor(Math.random() * 6);
+  yBarrage = 2; const [a, b] = rive(yBarrage), canal = 0.92;
+  barrageG = a + canal; barrageD = b - canal; const esp = (barrageD - barrageG) / (NB_SLOTS - 1);
   largeVouve = esp * 1.1;
   for (let i = 0; i < NB_SLOTS; i++) {
     const x = barrageG + i * esp;
     if (POS_VOUVES.includes(i)) {
-      const g = new THREE.Group(), h = Math.min(1.7, esp * 2.6) ; g.position.set(x, yBarrage + h * 0.38, 0.45);
-      g.add(plan(geoCarre, matOmbre, h * 0.07, -h * 0.07, h * 0.9, h * 1.3, -0.05));
-      const sp = plan(geoCarre, matVouve, 0, 0, h * ratioVouve, h, 0); g.add(sp);
-      barrageGroupe.add(g); vouves.push({ x, obj: g, sprite: sp, h, charge: anciens[vouves.length] || 0, secoue: 0 });
+      const h = 1.7 * (1 + 0.06 * (save.amelio.vouve || 0)), g = S3.vouve(h * 0.86); g.position.set(x, yBarrage + 0.62, 0.05);
+      barrageGroupe.add(g); vouves.push({ x, y: yBarrage + 0.62, obj: g, h, charge: anciens[vouves.length] || 0, secoue: 0, leve: 0 });
       continue;
     }
-    const k = (i + decal) % 6, w = Math.min(1.2, esp * 1.3) * ROCHERS[k][3] * rnd(0.92, 1.08);
-    const pierre = new THREE.Group(); pierre.position.set(x, yBarrage, 0.4);
-    const ombre = plan(geoCarre, matOmbre, w * 0.08, -w * 0.07, w * 1.35, w * 1.2, 0.01);
-    const roche = new THREE.Mesh(geoRoche[k], matRoche); roche.scale.set(w, w, 1); roche.rotation.z = rnd(-0.35, 0.35); roche.position.z = 0.05;
-    pierre.add(ombre, roche);
-    const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.36 * w / 0.9, 0.03, 6, 22), matAnneau); anneau.position.set(x, yBarrage, 0.5); anneau.visible = false;
-    barrageGroupe.add(pierre, anneau); slots.push({ x, w, pierre, anneau, ok: true });
+    const w = esp * 1.18, pierre = S3.tas(w, i * 7 + 3, 9); pierre.position.set(x, yBarrage, -0.02);
+    const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.028, 6, 26), matAnneau); anneau.position.set(x, yBarrage, 0.09); anneau.visible = false; anneau.renderOrder = 9;
+    barrageGroupe.add(pierre, anneau); slots.push({ x, w, pierre, anneau, ok: true, px: x, py: yBarrage });
   }
   // canal libre : galets marqués d'une tache rouge, comme le font les pêcheurs
   marquesCanal.forEach(m => barrageGroupe.remove(m)); marquesCanal.length = 0;
-  for (const x of [barrageG - esp * 0.85, barrageD + esp * 0.85]) { const g = new THREE.Group(), w = esp * 0.7; const r = new THREE.Mesh(geoRoche[4], matRoche); r.scale.set(w, w, 1); g.add(r); const t = new THREE.Mesh(new THREE.CircleGeometry(w * 0.14, 14), matRouge); t.position.set(w * 0.05, w * 0.05, 0.02); g.add(t); g.position.set(x, yBarrage - esp * 0.3, 0.42); barrageGroupe.add(g); marquesCanal.push(g); }
+  for (const [x, k] of [[a - 0.12, 0.4], [b + 0.12, -0.5]]) { const g = S3.objet('galet-marque', { eau: false }); g.scale.setScalar(1.35); g.rotation.z = k; g.position.set(x, yBarrage - 0.35, S3.sol(x, yBarrage - 0.35) + 0.22); barrageGroupe.add(g); marquesCanal.push(g); }
+  S3.ombres();
   majObstacles();
 }
 // l'eau de KwFX contourne les galets et les vouves : écume autour, ombre sur le lit, sillage en aval
 function majObstacles() {
-  if (!riv) return; const l = [];
-  if (etat === 'jeu') { for (const s of slots) if (s.ok) { const e = versEcran(s.x, yBarrage); l.push({ x: e.x, y: e.y, r: s.w / viewW * W * 0.34 }); } for (const v of vouves) { const e = versEcran(v.x, yBarrage + 0.1); l.push({ x: e.x, y: e.y, r: largeVouve / viewW * W * 0.3 }); } }
-  riv.obstacles(l);
+  const l = []; if (etat === 'jeu') { for (const s of slots) if (s.ok) l.push({ x: s.x, y: yBarrage, r: s.w * 0.46 }); for (const v of vouves) l.push({ x: v.x, y: yBarrage + 0.1, r: largeVouve * 0.34 }); }
+  const cle = l.map(o => o.x.toFixed(1)).join(); if (cle !== majObstacles.cle) { majObstacles.cle = cle; S3.obstacles(l); S3.ombres(); }
 }
 function animerBarrage(dt) {
   const t = performance.now() / 1000;
-  vouves.forEach((v, i) => { const pleine = etat === 'jeu' && !pause && v.charge >= capVouve(); v.secoue = Math.max(0, v.secoue - dt * 3);
-    const s = pleine ? 1 : v.secoue; v.obj.position.x = v.x + Math.sin(t * 70 + i) * 0.05 * s; v.obj.rotation.z = Math.sin(t * 55 + i) * 0.06 * s; });
+  vouves.forEach((v, i) => { const pleine = etat === 'jeu' && !pause && v.charge >= capVouve(); v.secoue = Math.max(0, v.secoue - dt * 3); v.leve = Math.max(0, v.leve - dt / 0.95);
+    const s = pleine ? 1 : v.secoue, l = v.leve > 0 ? Math.sin(Math.min(1, (1 - v.leve) * 1.35) * Math.PI) : 0;
+    v.obj.position.set(v.x + Math.sin(t * 34 + i) * 0.022 * s, v.y, 0.05 + l * 1.05 + (pleine ? 0.04 * Math.sin(t * 6 + i) : 0)); v.obj.rotation.set(-l * 0.62, 0, Math.sin(t * 27 + i) * 0.035 * s);
+    if (l > 0.15 && Math.random() < 0.6) eclabousse(new THREE.Vector3(v.x + rnd(-0.2, 0.2), v.y + rnd(-0.6, 0.5), v.obj.position.z), 1, undefined, 0.3);
+    if (pleine && Math.random() < dt * 5) S3.onde(v.x + rnd(-0.2, 0.2), v.y - 0.7, 0.3, 0.18); });
+  for (const s of slots) if (!(tenu && tenu.s === s)) { const o = s.pierre.position, k = Math.min(1, dt * 7); if (Math.abs(o.x - s.px) + Math.abs(o.y - s.py) > 0.004) { o.x += (s.px - o.x) * k; o.y += (s.py - o.y) * k; } o.z += ((s.ok ? -0.02 : -0.13) - o.z) * k; if (!s.ok) s.anneau.scale.setScalar(1 + 0.08 * Math.sin(t * 4)); }
 }
 function casser(n, raison) {
   const ok = slots.filter(s => s.ok); let c = 0;
-  while (c < n && ok.length) { const s = ok.splice(Math.floor(Math.random() * ok.length), 1)[0]; s.ok = false; s.pierre.visible = false; s.anneau.visible = true; eclabousse(new THREE.Vector3(s.x, yBarrage, 0.4), 16, [0.8, 0.95, 1], 3.2); ondeMonde(s.x, yBarrage, 0.9, 3); c++; }
-  if (c) { son.cass(); popup(raison || 'Le barrage cède ! Touche les ronds', new THREE.Vector3(0, yBarrage - 1.4, 0), 'aie'); majObstacles(); }
+  while (c < n && ok.length) { const s = ok.splice(Math.floor(Math.random() * ok.length), 1)[0]; s.ok = false; s.py = yBarrage - rnd(1.1, 2.3); s.px = Math.max(barrageG, Math.min(barrageD, s.x + rnd(-0.5, 0.5))); s.anneau.visible = true; eclabousse(new THREE.Vector3(s.x, yBarrage, 0.4), 16, [0.8, 0.95, 1], 3.2); ondeMonde(s.x, yBarrage, 0.9, 3); c++; }
+  if (c) { son.cass(); popup(raison || 'Le barrage cède !', new THREE.Vector3(0, yBarrage - 1.4, 0), 'aie'); majObstacles(); bandeau('Glisse les galets à leur place', 2.2); }
 }
-function restaurer(n) { let c = 0; for (const s of slots) { if (c >= n) break; if (!s.ok) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; c++; } } majObstacles(); }
+const remettre = s => { s.ok = true; s.px = s.x; s.py = yBarrage; s.anneau.visible = false; };
+function restaurer(n) { let c = 0; for (const s of slots) { if (c >= n) break; if (!s.ok) { remettre(s); c++; } } majObstacles(); }
 function majGoni() { if (!aspis.length) goniAff = goni; const m = GONI_MAX(), plein = goniAff >= m && goni >= m; $('gonifill').style.width = Math.min(100, goniAff / m * 100) + '%'; $('gonitxt').textContent = KG(Math.round(goniAff)) + ' / 3 kg'; $('goni').classList.toggle('plein', plein); $('gonilbl').textContent = plein ? 'Le bazardier !' : 'Goni'; }
 function recolter(v) {
   if (v.charge <= 0) return false;
   if (goni >= GONI_MAX()) { bandeau('Tu as tes 3 kg : touche le goni, le bazardier passe le prendre', 2); return true; }
   const plein = v.charge >= capVouve();
   const n = Math.min(v.charge, GONI_MAX() - goni), pts = n * (remontee > 0 ? 2 : 1); v.charge -= n; goniVal += pts; peches += n; goni += n; gestes++; compter('bichiques', n); compter('goni', n);
-  v.secoue = 1; eclabousse(v.obj.position, Math.min(30, 6 + n)); ondeMonde(v.x, yBarrage + 0.3, 0.7, 2.4); compter('relevees'); aspirer(v, n, plein);
+  v.secoue = 1; v.leve = 1; sfx('vouve-plein', 0.35, 0.8); if (n >= 8) tenterBete(v); eclabousse(v.obj.position, Math.min(30, 6 + n)); ondeMonde(v.x, yBarrage + 0.3, 0.7, 2.4); compter('relevees'); aspirer(v, n, plein);
   if (fx) { const e = toScreen(v.obj.position); fx.joue('gouttesBrillantes', { x: e.x, y: e.y, intensite: plein ? 1 : 0.6 }); if (plein) fx.joue('bullesRiviere', { x: e.x, y: e.y + 30 }); }
   if (plein) compter('pleines');
   evt(plein ? 'bonne' : 'trouve', v.obj.position); if (plein) fete('livraison', v.obj.position);
   popup('+' + n + ' dans le goni', v.obj.position.clone().add(new THREE.Vector3(0, -1.2 * ECH, 0)), 'chaine');
-  if (plein && fx) { const e = toScreen(v.obj.position); fx.onomatopee('POKk !', e, 0.7); }
   if (goni >= GONI_MAX()) { bandeau('3 kg : c\'est la limite du jour. Touche le goni, le bazardier passe le prendre', 3.2); son.niveau(); compter('goni3kg'); }
   majGoni(); return true;
 }
@@ -1127,7 +1035,7 @@ function vendre() {
 }
 function tapBarrage(px, py, marge) {
   for (const v of vouves) { const sv = toScreen(v.obj.position); if (Math.hypot(sv.x - px, sv.y - py) < marge + 20 * ECH && recolter(v)) return true; }
-  for (const s of slots) if (!s.ok) { const q = toScreen(new THREE.Vector3(s.x, yBarrage, 0.4)); if (Math.hypot(q.x - px, q.y - py) < marge + 8) { s.ok = true; s.pierre.visible = true; s.anneau.visible = false; son.galet(); compter('reposes'); eclabousse(s.pierre.position, 8); ondeMonde(s.x, yBarrage, 0.6, 2); majObstacles(); return true; } }
+  for (const s of slots) if (!s.ok) { const q = toScreen(new THREE.Vector3(s.x, yBarrage, 0.4)); if (Math.hypot(q.x - px, q.y - py) < marge + 8) { remettre(s); son.galet(); compter('reposes'); eclabousse(s.pierre.position, 8); ondeMonde(s.x, yBarrage, 0.6, 2); majObstacles(); return true; } }
   return false;
 }
 // un poisson arrive au barrage : vouve la plus proche, galet qui le guide, canal ouvert ou brèche
@@ -1145,12 +1053,12 @@ function auBarrage(bc, p, px, tb) {
     if (p.hesite === undefined) p.hesite = Math.random() < 0.35 ? rnd(0.25, 0.8) : 0;
     if (p.hesite > 0) { p.hesite -= tb; p.dy = yBarrage - 0.62 * ECH - bc.y + Math.sin(p.ph + temps * 9) * 0.05; p.vy = Math.min(p.vy, 0); p.vx += (Math.random() - 0.5) * 0.6; return false; }
     p.passe = true; if (v.charge < capVouve()) { v.charge++; son.entree(); p.vivant = false; return true; } return false; }
-  if (px < barrageG - 0.15 || px > barrageD + 0.15) { p.passe = true; passer(); return false; }
+  if (px < barrageG - 0.3 || px > barrageD + 0.3) { if (branche && branche.coince && branche.cote === (px < 0 ? -1 : 1)) { p.dy = yBarrage - 0.62 * ECH - bc.y; p.vy = Math.min(p.vy, 0); p.dx -= Math.sign(px) * 1.6 * tb; return false; } p.passe = true; passer(); return false; }
   if (slots.some(s => s.ok && Math.abs(s.x - px) < largeVouve * 0.55)) { p.dy = yBarrage - 0.55 * ECH - bc.y; p.vy = Math.min(p.vy, 0); p.dx += Math.sign(v.x - px) * 3.4 * ECH * tb; return false; }
   p.passe = true; passer(); return false;
 }
 // les bichiques qui passent par les canaux continuent vers les montagnes : la rivière reste vivante
-function passer() { if (etat !== 'jeu') return; passes++; compter('passes'); if (passes % 5 === 0) evt('trouve', { x: innerWidth * (0.3 + Math.random() * 0.4), y: innerHeight * 0.12 }); if (passes - passesPalier >= 40) { passesPalier = passes; gagnerGalets(1); bandeau('Les bichiques remontent vers les montagnes : la rivière reste vivante ! +1 🪨', 2.4); } }
+function passer() { if (etat !== 'jeu') return; passes++; compter('passes'); if (passes % 3 === 0) majGalets();  if (passes - passesPalier >= 40) { passesPalier = passes; gagnerGalets(1); bandeau('Les bichiques remontent vers les montagnes : la rivière reste vivante ! +1 🪨', 2.4); } }
 
 // ---------------------------------------------------------------- l'orage (KwFX) : le ciel se couvre, pluie sur la rivière, éclairs, crue, le barrage cède, puis le soleil et l'arc-en-ciel
 let orage = null, ml = null, orageFait = false, boucles = {};
@@ -1160,56 +1068,23 @@ function boucleSon(n, vol, fondu = 1.2) {
   h.g.gain.cancelScheduledValues(actx.currentTime); h.g.gain.setTargetAtTime(vol, actx.currentTime, fondu / 3);
   return h;
 }
-function arreterBoucles() { for (const n in boucles) { const h = boucles[n]; try { h.g.gain.setTargetAtTime(0, actx.currentTime, 0.3); setTimeout(() => { try { h.s.stop(); } catch (e) {} }, 1500); } catch (e) {} delete boucles[n]; } }
+function arreterBoucles() { for (const n in boucles) { if (n === 'ambiance-riviere' || n === 'vagues') continue; const h = boucles[n]; try { h.g.gain.setTargetAtTime(0, actx.currentTime, 0.3); setTimeout(() => { try { h.s.stop(); } catch (e) {} }, 1500); } catch (e) {} delete boucles[n]; } }
 let nuitOrage = -1;
 function lumieres(nuit, duree = 2000) { nuitOrage = nuit > 0 ? nuit : -1; assurerLumieres(); if (ml) try { ml.regler({ nuit: Math.max(nuit, ciel.nuit), duree }); } catch (e) {} }
-function assurerLumieres() { if (ml || !fx || !fx.megaLumieres) return; try { ml = fx.megaLumieres({ nuit: 0, z: 3, rebond: 0.3 }); } catch (e) { ml = null; } }
-// vue du dessus, on ne voit pas l'éclair dans le ciel : on voit le ciel s'allumer et l'éclair se refléter dans l'eau
-function refletEclair(x, y) {
-  const sv = $('reflets'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const pts = [], n = 9, x0 = x + rnd(-W * 0.15, W * 0.15); let cx = x0;
-  for (let i = 0; i <= n; i++) { const k = i / n; cx = x0 + (x - x0) * k + (i && i < n ? rnd(-36, 36) : 0); pts.push([cx, -20 + (y + 20) * k]); }
-  const tracer = (l, op, larg) => { const pl = document.createElementNS(NSV, 'polyline'); pl.setAttribute('points', l.map(p => p.join(',')).join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', `rgba(235,245,255,${op})`); pl.setAttribute('stroke-width', larg); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('filter', 'url(#lueurEclair)'); sv.appendChild(pl); return pl; };
-  const els = [tracer(pts, 0.95, 4)];
-  const k0 = 2 + Math.floor(Math.random() * 4), br = [pts[k0]]; for (let i = 1; i < 4; i++) br.push([br[i - 1][0] + rnd(10, 40) * (Math.random() < .5 ? -1 : 1), br[i - 1][1] + rnd(20, 50)]); els.push(tracer(br, 0.7, 2.2));
-  els.forEach(el => el.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => el.remove());
-}
+function assurerLumieres() {}   // la scène 3D porte la lumière
 function eclairSurRiviere(fort) {
   const ym = fort ? yBarrage : rnd(-viewH * 0.32, viewH * 0.35), [a, b] = rive(ym), xm = fort ? 0 : rnd(a + 0.4, b - 0.4), e = versEcran(xm, ym);
-  if (fx) { fx.flash('#E8F0FF', fort ? 0.55 : 0.35); setTimeout(() => fx.flash('#FFFFFF', fort ? 0.35 : 0.2), 120); }
-  refletEclair(e.x, e.y); setTimeout(() => refletEclair(e.x + rnd(-20, 20), e.y), 130);
+  S3.eclair(fort ? 1.3 : 0.8); setTimeout(() => S3.eclair(fort ? 1 : 0.5), 150);
   if (ml) try { const l = ml.lumiere(e.x, e.y, { couleur: '#cfe0ff', rayon: fort ? 520 : 380, force: 1 }); setTimeout(() => { try { l.eteindre(); } catch (e3) {} }, 300); } catch (e2) {}
   ondeMonde(xm, ym, fort ? 1.6 : 1, fort ? 5 : 3.5); effrayer(xm, ym, fort ? 1.6 : 0.9);
-  if (fort) { KwPremium.vibrer(12); eclabousse(new THREE.Vector3(xm, ym, 0.5), 50, [0.85, 0.92, 1], 4.5); if (fx) fx.joue('etincelles', { x: e.x, y: e.y }); }
+  if (fort) { KwPremium.vibrer(12); S3.secouer(1); eclabousse(new THREE.Vector3(xm, ym, 0.5), 50, [0.85, 0.92, 1], 4.5); if (fx) fx.joue('etincelles', { x: e.x, y: e.y }); }
   setTimeout(() => sfx('tonnerre', fort ? 1 : 0.75, rnd(0.9, 1.05)), fort ? 60 : rnd(250, 900));
-}
-// pluie vue du dessus : les gouttes tombent vers nous (traits qui s'allongent depuis le centre), puis font un rond dans l'eau de KwFX
-const pluie = { cv: null, x: null, gouttes: [], force: 0, cible: 0 };
-function majPluie(dt) {
-  pluie.force += (pluie.cible - pluie.force) * Math.min(1, dt * 0.8);
-  if (!pluie.cv) { pluie.cv = $('pluie'); pluie.x = pluie.cv.getContext('2d'); }
-  const cv = pluie.cv, x = pluie.x, dpr = Math.min(devicePixelRatio, 1.5);
-  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  if (pluie.force < 0.01 && !pluie.gouttes.length) return;
-  const n = Math.round(dt * 260 * pluie.force * (PETIT ? 0.6 : 1));
-  for (let i = 0; i < n; i++) pluie.gouttes.push({ x: rnd(-40, W + 40), y: rnd(-40, H + 40), t: 0, d: rnd(0.28, 0.5) });
-  const cx = W / 2, cy = H / 2; x.lineCap = 'round';
-  for (let i = pluie.gouttes.length - 1; i >= 0; i--) {
-    const g = pluie.gouttes[i]; g.t += dt; const k = g.t / g.d;
-    if (k >= 1) { if (riv && Math.random() < 0.7) riv.onde(g.x, g.y, rnd(0.12, 0.28), 1.1); pluie.gouttes.splice(i, 1); continue; }
-    // perspective : la goutte part loin (près du centre), arrive à sa place en grossissant
-    const z = 0.55 + 0.45 * k, px = cx + (g.x - cx) * z, py = cy + (g.y - cy) * z, qx = cx + (g.x - cx) * (z - 0.06), qy = cy + (g.y - cy) * (z - 0.06);
-    x.strokeStyle = `rgba(220,235,255,${0.12 + 0.35 * k})`; x.lineWidth = 0.6 + 1.6 * k;
-    x.beginPath(); x.moveTo(qx, qy); x.lineTo(px, py); x.stroke();
-  }
 }
 function lancerOrage() {
   const doux = calme();
   orage = { t: 0, etape: 0, doux, prochainEclair: 4 };
   bandeau(doux ? 'Une averse arrive sur la rivière…' : 'Le ciel se couvre… un orage arrive !', 2.6);
-  if (riv) { riv.palette({ peu: doux ? '#4f8f88' : '#3f6f6c', profond: doux ? '#1a5560' : '#103a46', ciel: '#9aa9ba' }); riv.brume(doux ? 0.12 : 0.22); } lumieres(doux ? 0.22 : 0.38, 3500);
-  pluie.cible = doux ? 0.45 : 0.6;
+  S3.temps(doux ? { orage: 0.62, pluie: 0.45, vent: 0.7, trouble: 0.12 } : { orage: 0.85, pluie: 0.55, vent: 1 });
   boucleSon('pluie', doux ? 0.25 : 0.4, 3); boucleSon('vent', doux ? 0.1 : 0.2, 3);
   musique(null);
 }
@@ -1218,7 +1093,7 @@ function majOrage(dt) {
   if (o.etape === 0 && o.t > 3.5) {
     o.etape = 1;
     if (o.doux) { if (riv) riv.crue(0.35, 6000); }
-    else { pluie.cible = 1.2; if (riv) { riv.crue(1, 9000); riv.palette({ peu: '#35605e', profond: '#0c2e3a', ciel: '#7d8c9e' }); riv.brume(0.3); } if (fx) { const fe = () => { if (orage && orage.etape < 3 && etat === 'jeu') { fx.joue('feuillesCrue', { x: rnd(W * 0.25, W * 0.75), y: H * 0.05 }); setTimeout(fe, rnd(700, 1500)); } }; fe(); } lumieres(0.5, 2000); boucleSon('pluie', 0.7, 2); boucleSon('vent', 0.35, 2); bandeau('Crue ! L\'eau monte et devient trouble', 2.2); }
+    else { S3.temps({ orage: 1, pluie: 1, vent: 1.7, trouble: 0.95, niveau: 0.12, courant: 1.9 }); boucleSon('pluie', 0.7, 2); boucleSon('vent', 0.35, 2); bandeau('Crue ! L\'eau monte et devient trouble', 2.2); }
   }
   if (!o.doux && o.etape >= 1 && o.etape < 3) { o.prochainEclair -= dt; if (o.prochainEclair <= 0) { o.prochainEclair = rnd(1.6, 3.4); eclairSurRiviere(false); } }
   if (o.etape === 1 && o.t > 7.5) {
@@ -1227,17 +1102,16 @@ function majOrage(dt) {
   }
   if (o.etape === 2 && o.t > 12.5) {
     o.etape = 3;
-    pluie.cible = 0;
-    if (riv) { riv.brume(0); ciel.dernier = -1; } lumieres(0, 3000);
+    S3.temps({ orage: 0, pluie: 0, vent: 0.35, trouble: 0, niveau: 0, courant: 1 });
     boucleSon('pluie', 0, 2.5); boucleSon('vent', 0, 2.5);
     $('arc').classList.add('on'); setTimeout(() => $('arc').classList.remove('on'), 7000);
     musique(calme() ? 'musique-calme' : 'musique-intense');
-    bandeau(o.doux ? 'L\'averse est passée : un arc-en-ciel !' : 'Le soleil revient : touche les ronds pour remettre les galets', 3);
+    bandeau(o.doux ? 'L\'averse est passée : un arc-en-ciel !' : 'Le soleil revient : glisse les galets à leur place', 3);
     compter('orages'); if (!o.doux) { gagnerGalets(2); popup('Tempête passée ! +2 🪨', new THREE.Vector3(0, 0, 0), 'chaine'); }
   }
   if (o.etape === 3 && o.t > 15.5) { orage = null; nuitOrage = -1; }
 }
-function finirOrage() { pluie.cible = 0; nuitOrage = -1; $('arc').classList.remove('on'); if (!orage) return; orage = null; boucleSon('pluie', 0, 1); boucleSon('vent', 0, 1); }
+function finirOrage() { S3.temps({ orage: 0, pluie: 0, vent: 0.35, trouble: 0, niveau: 0, courant: 1 }); nuitOrage = -1; $('arc').classList.remove('on'); if (!orage) return; orage = null; boucleSon('pluie', 0, 1); boucleSon('vent', 0, 1); }
 
 // ---------------------------------------------------------------- letchi précieux : il tombe d'un letchier de la berge et descend le courant ; un toucher le brise
 const envBijoutier = environnementBijoutier(THREE, renderer);
@@ -1249,8 +1123,8 @@ function tenterLetchi() {
 function lancerLetchi() {
   if (!cadencePrecieux.demander()) return;
   const lp = creerLetchiPrecieux(THREE, { qualite: PETIT ? 1 : 2, envMap: envBijoutier, tourne: 1.1, tailleEclats: 0.8 });
-  const y0 = viewH / 2 + 0.8, [a, b] = rive(viewH * 0.4), x = rnd(a + 0.6, b - 0.6);
-  lp.objet.scale.setScalar(0.5 * Math.max(0.75, ECH)); lp.objet.position.set(x, y0, 1.2); scene.add(lp.objet);
+  const y0 = 8.5, [a, b] = rive(8.5), x = rnd(a + 0.6, b - 0.6);
+  lp.objet.scale.setScalar(0.5 * Math.max(0.75, ECH)); lp.objet.position.set(x, y0, 0.34); scene.add(lp.objet);
   precieux.push({ lp, t: 0, x0: x, v: rnd(0.9, 1.2) }); letchiVu = true;
   ondeMonde(x, viewH * 0.45, 0.8, 2.5); sfx('galet', 0.5, 1.4);
 }
@@ -1265,16 +1139,15 @@ function briserPrecieux(k) {
 }
 
 // ---------------------------------------------------------------- boucle
-const horloge = new THREE.Clock(); let ambiance = 0, obsT = 0;
+const horloge = { t: performance.now(), getDelta() { const n = performance.now(), d = (n - this.t) / 1000; this.t = n; return d; } }; let ambiance = 0, obsT = 0;
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(1, 1, 1), p4 = new THREE.Vector3(), axeZ = new THREE.Vector3(0, 0, 1), e4 = new THREE.Vector3();
-let figeT = 0, ralentiT = 0, petalesT = 6;
-function boucle() {
-  const dt0 = Math.min(horloge.getDelta(), 0.05); let dt = pause ? 0 : dt0;
+let figeT = 0, ralentiT = 0;
+let mesure = null;
+function boucle(auto) {
+  const commande = auto === 'essai', dt0 = commande ? 1 / 30 : Math.min(horloge.getDelta(), 0.05); if (mesure && !commande) mesure.push(performance.now()); let dt = pause ? 0 : dt0;
   if (PQ) PQ.image(dt0 * 1000);
-  if (etat === 'jeu' && calme() && !pause && fx) { petalesT -= dt; if (petalesT <= 0) { petalesT = rnd(8, 14); try { fx.joue('petales', { x: rnd(0.15, 0.85) * W, y: H * 0.12, intensite: 0.5 }); } catch (e) {} } }
   if (!pause && figeT > 0) { figeT -= dt0; dt = 0; } else if (!pause && ralentiT > 0) { ralentiT -= dt0; dt *= 0.35; }
-  if (!sr && fx && fx.superRes3d) { try { sr = fx.superRes3d({ THREE, renderer, composer, camera, scene, renderPass: passeRendu, pleineDef: [ptsP], mode: modeImage, alpha: true, ratioMax: PETIT ? 1.75 : 2 }); sr.taille(W, H); majImage(); } catch (e) { sr = null; } }
-  matP.uniforms.echelle.value = H * (sr ? sr.ratio() : renderer.getPixelRatio()) / viewH * 0.03;
+  matP.uniforms.echelle.value = H * renderer.getPixelRatio() / 620;
   const joue = etat === 'jeu';
   if (joue) {
     temps += dt; phaseT += dt; tempsJeuSession += dt;
@@ -1292,7 +1165,7 @@ function boucle() {
   } else if (etat === 'menu') { ambiance -= dt; if (ambiance <= 0) { ambiance = 1.6; if (bancs.length < 4) nouveauBanc(Math.random() < .25 ? 'fine' : 'gros'); } }
   if (remontee > 0) remontee -= dt;
   animerBarrage(dt);
-  if (riv && !orage) riv.courant(ralenti > 0 ? 0.12 : riviereActive().courant);
+  if (!orage) riv.courant(ralenti > 0 ? 0.12 : riviereActive().courant);
   const tb = ralenti > 0 ? dt * 0.4 : dt;
   uTemps.value += tb; let ig = 0, iff = 0, ondesAlevins = 0;
   for (let i = bancs.length - 1; i >= 0; i--) {
@@ -1306,7 +1179,7 @@ function boucle() {
     }
     // le banc trace un léger sillage dans l'eau de KwFX
     bc.sil = (bc.sil || 0) - tb; if (bc.sil <= 0 && riv && bc.y > -viewH / 2) { bc.sil = 0.22; ondeMonde(bc.x, bc.y + 0.5 * ECH, bc.type === 'fine' ? 0.05 : 0.09, 1.6); }
-    let enCanal = 0, vivants = 0; const np = bc.poissons.length, R2 = (0.2 * ECH) ** 2, Rd = 1.15 * ECH;
+    let enCanal = 0, vivants = 0; const np = bc.poissons.length, R2 = (0.42 * ECH) ** 2, Rd = 0.95 * ECH;
     if (bc.peur > 0) bc.peur -= tb;
     for (let ip = 0; ip < np; ip++) {
       const p = bc.poissons[ip];
@@ -1317,10 +1190,10 @@ function boucle() {
       }
       if (p.passe) enCanal++; vivants++;
       // comportement de banc : rester groupés, ne pas se toucher, filer par à-coups (les bichiques nagent par bonds, ventouse au repos)
-      let ax = -p.dx * 0.9, ay = -p.dy * 0.55;
-      for (let k = 1; k <= 4; k++) { const q = bc.poissons[(ip + k * 7) % np]; if (q === p || !q.vivant) continue; const ex = p.dx - q.dx, ey = p.dy - q.dy, d2 = ex * ex + ey * ey + 1e-4; if (d2 < R2) { ax += ex / d2 * 0.012; ay += ey / d2 * 0.012; } }
+      let ax = -p.dx * 0.62, ay = -p.dy * 0.34;
+      for (let k = 1; k <= 9; k++) { const q = bc.poissons[(ip + k) % np]; if (q === p || !q.vivant) continue; const ex = p.dx - q.dx, ey = p.dy - q.dy, d2 = ex * ex + ey * ey + 1e-4; if (d2 < R2) { ax += ex / d2 * 0.05; ay += ey / d2 * 0.03; } }
       p.elan -= tb; if (p.elan <= 0) { p.elan = rnd(0.35, 1.5) * (bc.type === 'fine' ? 0.7 : 1); p.vy += rnd(0.7, 1.5) * ECH; p.vx += rnd(-0.4, 0.4) * ECH; if (riv && ondesAlevins < 4 && Math.random() < 0.18) { ondesAlevins++; ondeMonde(bc.x + p.dx, bc.y + p.dy, 0.05, 1.1); } }
-      if (doigt.actif && joue) { const wx = bc.x + p.dx - doigt.x, wy = bc.y + p.dy - doigt.y, d = Math.hypot(wx, wy) + 1e-3; if (d < Rd) { const f = (1 - d / Rd) * (calme() ? 3 : 6) * ECH; ax += wx / d * f; ay += wy / d * f; } }
+      if (doigt.actif && joue) { const wx = bc.x + p.dx - doigt.x, wy = bc.y + p.dy - doigt.y, d = Math.hypot(wx, wy) + 1e-3; if (d < Rd) { const f = (1 - d / Rd) * (calme() ? 1.1 : 2) * ECH; ax += wx / d * f; ay += wy / d * f; } }
       if (bc.peur > 0) { const wx = bc.x + p.dx - bc.peurX, wy = bc.y + p.dy - bc.peurY, d = Math.hypot(wx, wy) + 0.05, f = Math.min(bc.peur, 1.2) * 9 * ECH / (0.5 + d); ax += wx / d * f; ay += wy / d * f; }
       if (bc.type === 'gros' && joue && !p.passe && vouves.length && bc.y + p.dy > yBarrage - 4.5 * ECH) { const vz = vouveVisee(bc, bc.x + p.dx); ax += Math.max(-3, Math.min(3, (vz.x - (bc.x + p.dx)) * 1.6)) * ECH; }
       p.vx += ax * tb; p.vy += ay * tb; const fr = Math.exp(-2.4 * tb); p.vx *= fr; p.vy *= fr;
@@ -1331,47 +1204,47 @@ function boucle() {
       const wvx = p.vx + Math.cos(bc.t * 0.8) * bc.derive * 0.8, wvy = bc.v * (ralenti > 0 ? 0.4 : 1) + p.vy;
       let cible = Math.atan2(-wvx, wvy) - p.ang; cible = Math.atan2(Math.sin(cible), Math.cos(cible)); p.ang += cible * Math.min(1, tb * 7);
       const vit = Math.min(1.5, Math.hypot(wvx, wvy) / 3);
-      p4.set(bc.x + p.dx, bc.y + p.dy, 0.3); q4.setFromAxisAngle(axeZ, p.ang); s4.setScalar(ECH * p.taille);
+      p4.set(bc.x + p.dx, bc.y + p.dy, bc.type === 'fine' ? -0.10 : -0.13 + 0.03 * Math.sin(p.ph * 7)); q4.setFromAxisAngle(axeZ, p.ang); s4.setScalar(ECH * p.taille);
       const A = bc.type === 'fine' ? ALF : ALG, k = bc.type === 'fine' ? iff : ig;
       if (k < (bc.type === 'fine' ? MAXF : MAXG)) {
         m4.compose(p4, q4, s4); A.m.setMatrixAt(k, m4); A.ph[k] = p.ph; A.vit[k] = vit;
-        e4.set(p4.x + 0.07, p4.y - 0.11, 0.05); m4.compose(e4, q4, s4); A.om.setMatrixAt(k, m4);
+        if (A === ALF) { e4.set(p4.x, p4.y, 0.06); m4.compose(e4, q4, s4.setScalar(ECH * (0.92 + 0.1 * Math.sin(uTemps.value * 4 + p.ph)))); lueurs.setMatrixAt(k, m4); }
         if (bc.type === 'fine') iff++; else ig++;
       }
     }
     if (vivants && enCanal >= vivants * 0.5) bc.parCanal = true;
   }
-  for (const [A, n] of [[ALG, ig], [ALF, iff]]) { A.m.count = A.om.count = n; A.m.instanceMatrix.needsUpdate = A.om.instanceMatrix.needsUpdate = true; A.a[0].needsUpdate = A.a[1].needsUpdate = true; }
-  for (let i = dechets.length - 1; i >= 0; i--) { const d = dechets[i]; if (!d.vivant) { dechets.splice(i, 1); continue; } d.obj.position.y += d.v * tb; d.obj.rotation.z += d.vr * tb; if (d.obj.position.y > viewH / 2 + 1.5) { d.vivant = false; scene.remove(d.obj); } }
+  for (const [A, n] of [[ALG, ig], [ALF, iff]]) { A.m.count = n; A.m.instanceMatrix.needsUpdate = true; A.a[0].needsUpdate = A.a[1].needsUpdate = true; }
+  lueurs.count = iff; lueurs.instanceMatrix.needsUpdate = true;
+  for (let i = dechets.length - 1; i >= 0; i--) { const d = dechets[i], o = d.obj.position; if (!d.vivant) { dechets.splice(i, 1); continue; } o.y -= d.v * tb * (orage ? 1.5 : 1); { const [a, b] = rive(o.y); o.x += (Math.max(a + 0.45, Math.min(b - 0.45, o.x)) - o.x) * Math.min(1, tb * 3); } o.z = 0.02 + 0.03 * Math.sin(uTemps.value * 2.3 + d.ph) + (Math.abs(o.y - yBarrage) < 0.5 && joue ? 0.3 * (1 - Math.abs(o.y - yBarrage) / 0.5) : 0); d.obj.rotation.x = 0.12 * Math.sin(uTemps.value * 1.9 + d.ph); d.obj.rotation.z += d.vr * tb; d.on = (d.on || 0) - tb; if (d.on <= 0) { d.on = 0.3; S3.onde(o.x, o.y, 0.14, 0.2); } if (o.y < -7) { d.vivant = false; scene.remove(d.obj); if (joue) { stats.partis = (stats.partis || 0) + 1; if (stats.partis === 1) bandeau('Ce déchet file à la mer. Touche le prochain avant !', 2.4); } } }
+  majBete(dt); majBranche(dt);
   // letchis précieux : ils descendent le courant en tournant
-  for (let i = precieux.length - 1; i >= 0; i--) { const q = precieux[i]; q.t += tb; const o = q.lp.objet.position; o.y -= q.v * tb; o.x = q.x0 + Math.sin(q.t * 1.3) * 0.35; q.lp.maj(dt); if (o.y < -viewH / 2 - 1) { q.lp.liberer(); precieux.splice(i, 1); } }
+  for (let i = precieux.length - 1; i >= 0; i--) { const q = precieux[i]; q.t += tb; const o = q.lp.objet.position; o.y -= q.v * tb; o.x = q.x0 + Math.sin(q.t * 1.3) * 0.35; q.lp.maj(dt); S3.onde(o.x, o.y, 0.10, 0.18); if (o.y < -viewH / 2 - 1.6) { q.lp.liberer(); precieux.splice(i, 1); } }
   for (let i = brisures.length - 1; i >= 0; i--) if (!brisures[i].maj(dt)) brisures.splice(i, 1);
   if (joue && !pause) { tenterLetchi.t = (tenterLetchi.t || 0) - dt; if (tenterLetchi.t <= 0) { tenterLetchi.t = 1; tenterLetchi(); } }
   // hérons
   for (let i = herons.length - 1; i >= 0; i--) {
-    const h = herons[i], o = h.obj, u = o.userData; h.t += dt; const bat = Math.sin(performance.now() / 70) * 0.5; u.ailes[0].rotation.y = bat; u.ailes[1].rotation.y = -bat;
-    if (h.etat === 'vol') {
+    const h = herons[i], o = h.obj; h.t += dt; if (h.o) h.o.maj(dt); const geste = (g, v) => h.o && h.o.jouer(g, 0.18, v), cap = (dx, dy) => { let c = Math.atan2(dx, -dy) - o.rotation.z; c = Math.atan2(Math.sin(c), Math.cos(c)); o.rotation.z += c * Math.min(1, dt * 5); };
+    if (h.etat === 'vol') { // il arrive de l'amont, cou replié, et se pose dans l'eau près du banc
       const c = h.cible; if (!bancs.includes(c) || !c.poissons.some(p => p.vivant)) { h.etat = 'fuite'; h.t = 0; continue; }
-      const tx = c.x, ty = c.y + 0.4, dx = tx - o.position.x, dy = ty - o.position.y, L = Math.hypot(dx, dy) || 1, v = 6;
-      o.position.x += dx / L * Math.min(L, v * dt); o.position.y += dy / L * Math.min(L, v * dt); o.rotation.z = Math.atan2(-dx, dy);
-      if (L < 0.5) { h.etat = 'peche'; h.t = 0; h.prochainMange = 0.5; ondeMonde(o.position.x, o.position.y, 0.9, 3); effrayer(o.position.x, o.position.y, 1.2); }
+      const tx = c.x + 0.45, ty = Math.min(c.y + 0.7, yBarrage - 1.15), dx = tx - o.position.x, dy = ty - o.position.y, L = Math.hypot(dx, dy) || 1, v = 5.2;
+      o.position.x += dx / L * Math.min(L, v * dt); o.position.y += dy / L * Math.min(L, v * dt); o.position.z += (Math.max(0.27, Math.min(3.2, (L - 0.2) * 0.75)) - o.position.z) * Math.min(1, dt * 4); cap(dx, dy); geste(L < 1.6 ? 'freinage' : 'battement');
+      if (L < 0.4) { h.etat = 'peche'; h.t = 0; h.prochainMange = 0.6; o.position.z = 0.27; ondeMonde(o.position.x, o.position.y, 0.9, 3); eclabousse(new THREE.Vector3(o.position.x, o.position.y, 0), 10, undefined, 1.6); effrayer(o.position.x, o.position.y, 1.2); geste('affut'); }
     } else if (h.etat === 'peche') {
-      const c = h.cible; o.position.x = c.x; o.position.y = c.y + 0.4; o.rotation.z = 0; h.prochainMange -= dt;
-      if (h.prochainMange <= 0) { h.prochainMange = 0.45; const vivants = c.poissons.filter(p => p.vivant); if (vivants.length) { const p = vivants[Math.floor(Math.random() * vivants.length)]; p.vivant = false; h.mange++; eclabousse(new THREE.Vector3(c.x + p.dx, c.y + p.dy, 0.3), 6, [1, 1, 1]); ondeMonde(c.x + p.dx, c.y + p.dy, 0.5, 1.6); } }
+      const c = h.cible; o.position.x += (c.x + 0.45 - o.position.x) * Math.min(1, dt * 1.6); o.position.y += (Math.min(c.y + 0.7, yBarrage - 1.15) - o.position.y) * Math.min(1, dt * 1.6); cap(c.x - o.position.x, c.y - o.position.y); h.prochainMange -= dt;
+      if (h.prochainMange <= 0) { h.prochainMange = 0.62; geste('harpon', 1.6); sfx('butor-bec', 0.35); setTimeout(() => h.etat === 'peche' && h.o && h.o.jouer('affut', 0.15), 380); const vivants = c.poissons.filter(p => p.vivant); if (vivants.length) { const p = vivants[Math.floor(Math.random() * vivants.length)]; p.vivant = false; h.mange++; eclabousse(new THREE.Vector3(c.x + p.dx, c.y + p.dy, 0), 6, [1, 1, 1], 1.4); ondeMonde(c.x + p.dx, c.y + p.dy, 0.5, 1.6); } }
       if (h.t > 3.4 || !c.poissons.some(p => p.vivant)) { h.etat = 'fuite'; h.t = 0; }
-    } else {
-      o.position.y += 9 * dt; o.position.x += (o.position.x >= 0 ? 1 : -1) * 4 * dt; o.rotation.z = Math.atan2(-(o.position.x >= 0 ? 1 : -1) * 4, 9);
-      if (o.position.y > viewH / 2 + 2.5) { scene.remove(o); herons.splice(i, 1); }
-    }
+    } else { const sx = o.position.x >= 0 ? 1 : -1; o.position.x += sx * 4.2 * dt; o.position.y += 4.6 * dt; o.position.z += (0.6 + h.t * 2.2) * dt * 1.4; cap(sx * 4.2, 4.6); geste('battement', 1.25); if (h.t > 2.6) { scene.remove(o); herons.splice(i, 1); } }
   }
-  barrageGroupe.visible = etat === 'jeu'; barrageGroupe.position.x = crueAlerte > 0 && !pause ? Math.sin(performance.now() / 35) * 0.06 : 0;
+  barrageGroupe.visible = etat === 'jeu'; barrageGroupe.position.x = crueAlerte > 0 && !pause ? Math.sin(performance.now() / 45) * 0.03 : 0;
   obsT -= dt0; if (obsT <= 0) { obsT = 0.5; majObstacles(); }
-  vouves.forEach((v, k) => { const bd = badges[k]; if (etat === 'jeu') { const sv = toScreen(v.obj.position.clone().add(new THREE.Vector3(0, v.h * 0.62, 0))); bd.style.display = 'block'; bd.style.left = sv.x + 'px'; bd.style.top = sv.y + 'px'; const c = capVouve(); bd.textContent = v.charge >= c ? 'Pleine !' : v.charge + '/' + c; bd.classList.toggle('plein', v.charge >= c); } else bd.style.display = 'none'; });
+  vouves.forEach((v, k) => { const bd = badges[k]; if (etat === 'jeu') { const sv = toScreen(new THREE.Vector3(v.x, v.y + 0.95, 0.45)); bd.style.display = 'block'; bd.style.left = sv.x + 'px'; bd.style.top = sv.y + 'px'; const c = capVouve(); bd.textContent = v.charge >= c ? 'Pleine !' : v.charge + '/' + c; bd.classList.toggle('plein', v.charge >= c); } else bd.style.display = 'none'; });
   if (etat !== 'jeu') badges.forEach(b => b.style.display = 'none');
-  majSerie(); majParticules(dt); majPluie(dt); majCiel(dt0); majPailleEnQueue(dt);
-  if (sr) composer.render(); else renderer.render(scene, camera);
-  majAspi(dt0); dessinerTrait();
-  requestAnimationFrame(boucle);
+  majSerie(); majParticules(dt); majCiel(dt0); majPailleEnQueue(dt); dessinerTrait(dt0);
+  S3.vers(etat === 'jeu' ? 1 : etat === 'fin' ? 0.45 : 0); S3.maj(pause ? dt0 * 0.25 : ralentiT > 0 ? dt0 * 0.5 : dt0);
+  if (!commande || boucle.voir) renderer.render(scene, camera);
+  majAspi(dt0);
+  if (!commande && !boucle.arret) requestAnimationFrame(boucle);
 }
 
 // ---------------------------------------------------------------- boutons, boutique, carnet
@@ -1397,20 +1270,20 @@ $('jouerZen').onclick = () => demarrer('zen');
 $('rejouer').onclick = () => demarrer(mode);
 $('menuFin').onclick = () => { musique('musique-calme'); etat = 'menu'; $('lien').classList.remove('discret'); $('fin').classList.add('cache'); $('menu').classList.remove('cache'); majMenu(); };
 function majAtelier() { $('stock').innerHTML = `<b>Réserve : ${save.galets} galet${save.galets > 1 ? 's' : ''} 🪨</b>`; $('amelios').innerHTML = AMELIOS.map(a => { const n = save.amelio[a.id] || 0, max = a.prix.length, prix = a.prix[n]; return `<div class="amelio"><div class="ic">${a.ic}</div><div class="tx"><b>${a.nom}</b> · niveau ${n}/${max}<br>${a.txt}</div>${n < max ? `<button class="zone-interactive" data-a="${a.id}" ${save.galets < prix ? 'disabled' : ''}>${prix} 🪨</button>` : '<span>✔</span>'}</div>`; }).join(''); $('amelios').querySelectorAll('button').forEach(b => b.onclick = () => { const a = AMELIOS.find(x => x.id === b.dataset.a), n = save.amelio[a.id] || 0; if (save.galets >= a.prix[n]) { save.galets -= a.prix[n]; save.amelio[a.id] = (save.amelio[a.id] || 0) + 1; sauver(); son.niveau(); majAtelier(); construireKaz(); } }); }
-function majCarnet() { $('faits').innerHTML = `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🐟 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
+function majCarnet() { const vu = save.betes || {}, cles = Object.keys(BETES); $('faits').innerHTML = `<p><b>${cles.filter(k => vu[k]).length}/${cles.length}</b> bêtes de la rivière rencontrées</p>` + cles.map(k => vu[k] ? `<div class="bete"><i>${BETES[k][0]}</i><span><b>${BETES[k][1]}</b><br>${BETES[k][2]} <small>(${BETES[k][3]})</small></span></div>` : '<div class="bete cache"><i>?</i><span>Une bête à rencontrer</span></div>').join('') + `<p><b>${save.faits.length}/${FAITS.length}</b> pages découvertes. Une nouvelle page à chaque partie !</p>` + FAITS.map((f, i) => save.faits.includes(i) ? `<div class="fait">🐟 ${f}</div>` : `<div class="fait cache">🔒 Page à découvrir</div>`).join(''); }
 function majMenu() { const o = objectifDuNiveau(save.prog.niv), r = riviereActive(), e = save.prog.etoiles[save.prog.niv] || 0; $('objMenu').innerHTML = `Niveau ${Math.min(save.prog.niv, NIVEAUX_MAX)} / ${NIVEAUX_MAX} · ${r.nom}<br>Ta pêche : <b>${texteObjectif(o)}</b>${niveauAOrage(save.prog.niv) ? '<br>⛈️ Un orage est annoncé ce matin' : ''}`; $('saisonMenu').textContent = SAISON.txt; defisDuSite(); $('luneMenu').textContent = `${LUNE.emoji} Lune : ${LUNE.nom.toLowerCase()} · ${LUNE.txt}`; const d = defiDuJour(); $('defiMenu').textContent = (d.fait ? '✅ ' : '🎯 ') + 'Défi du jour : ' + d.txt(d.cible) + (d.fait ? ' (réussi)' : ' · +5 🪨'); }
 $('ouvrirAtelier').onclick = () => { majAtelier(); $('atelier').classList.add('on'); }; $('fermerAtelier').onclick = () => $('atelier').classList.remove('on');
 $('ouvrirCarnet').onclick = () => { majCarnet(); $('carnet').classList.add('on'); };
 $('ouvrirCarte').onclick = () => { majCarte(); $('carte').classList.add('on'); }; $('fermerCarte').onclick = () => $('carte').classList.remove('on');
 $('reposOk').onclick = () => { $('repos').classList.remove('on'); $('fin').classList.add('cache'); etat = 'menu'; $('menu').classList.remove('cache'); majMenu(); }; $('reposNon').onclick = () => $('repos').classList.remove('on');
-const MODES_IMAGE = [['auto', 'Auto'], ['qualite', 'Qualité'], ['performance', 'Fluidité'], ['coupe', 'Coupée']];
-function majImage() { if (!sr) return; const m = MODES_IMAGE.find(x => x[0] === sr.etat().mode) || MODES_IMAGE[0]; $('bImage').textContent = m[1]; }
-$('bImage').onclick = () => { if (!sr) return; const i = MODES_IMAGE.findIndex(x => x[0] === sr.etat().mode); const m = MODES_IMAGE[(i + 1) % MODES_IMAGE.length]; sr.regler({ mode: m[0] }); try { localStorage.setItem('bk2_image', m[0]); } catch (e) {} majImage(); }; $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
+const MODES_IMAGE = [['auto', 'Auto'], ['qualite', 'Qualité'], ['performance', 'Fluidité']];
+function majImage() { $('bImage').textContent = (MODES_IMAGE.find(x => x[0] === modeImage) || MODES_IMAGE[0])[1]; }
+$('bImage').onclick = () => { const i = MODES_IMAGE.findIndex(x => x[0] === modeImage); modeImage = MODES_IMAGE[(i + 1) % MODES_IMAGE.length][0]; try { localStorage.setItem('bk2_image', modeImage); } catch (e) {} reglerFinesse(); majImage(); }; majImage(); $('fermerCarnet').onclick = () => $('carnet').classList.remove('on');
 majMenu();
 $('retour').onclick = () => { try { if (window.top !== window && window.top.location.origin === location.origin) { window.top.location.href = '/jeux'; return; } } catch (e) {} location.href = '/jeux'; };
 document.querySelectorAll('.zone-interactive').forEach(element => { element.addEventListener('touchend', function (event) { event.preventDefault(); event.stopPropagation(); if (event.currentTarget.click) event.currentTarget.click(); }, { passive: false }); });
-addEventListener('resize', () => { resize(); chargerLit(); }); resize(); chargerLit(); majVies(); majScore();
-const img = new Image(); img.src = decorSrc(); img.onload = img.onerror = () => { $('charge').textContent = ''; window.PRET = true; };
+addEventListener('resize', resize); S3.embouchure(RIVIERES.indexOf(riviereActive())); resize(); construireKaz(); majVies(); majScore();
+requestAnimationFrame(() => requestAnimationFrame(() => { $('charge').textContent = ''; $('voile3d').classList.add('pret'); window.PRET = true; }));
 requestAnimationFrame(boucle);
 // letchis précieux : onglet en haut, éclats aspirés vers l'onglet, gains à la fin (module commun)
 const lt = brancherLetchis({ jeu: 'bichik-rush-v2', THREE, camera, taille: () => ({ W, H }),
@@ -1419,7 +1292,7 @@ const lt = brancherLetchis({ jeu: 'bichik-rush-v2', THREE, camera, taille: () =>
   etoiles: (x, y) => { if (fx) fx.joue('etoiles', { x, y }); },
   son: n => sfx(n, n === 'absorbe' ? 1 : 0.85, 1) });
 window.kwelafeLiberer = () => { renderer.dispose(); renderer.forceContextLoss(); if (actx) try { actx.close(); } catch (e) {} };
-if (TEST) window.jeu = { get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, get etat() { return etat; }, finPartie, demarrer, grosNiveau, bancs, dechets, herons, nouveauBanc, nouveauDechet, lancerHeron, tapper, finDeNiveau, vendre, activerGrande, get capVouve() { return capVouve(); }, get objectif() { return objectif; }, get stats() { return stats; }, lancerPailleEnQueue, waouhRemontee, bilanProgression, majCarte, get sr() { return sr; }, ciel, tst(o) { if (o.v !== undefined) vouves.forEach(v => v.charge = o.v); if (o.c !== undefined) charge = o.c; }, vouves, riv, fx, LUNE, lancerOrage, get orage() { return orage; }, lancerLetchi, precieux, briserPrecieux, get passes() { return passes; }, get ECH() { return ECH; }, rive, get yBarrage() { return yBarrage; }, get goniVal() { return goniVal; }, get phase() { return phase; }, save, get niveau() { return niveau; }, toScreen, get etat() { return etat; }, demarrer, finPartie, balayer, majPause, get viewH() { return viewH; }, get viewW() { return viewW; }, versMonde, get score() { return score; }, slots, casser, recolter, get goni() { return goni; } };
+if (TEST) window.jeu = { figer() { boucle.arret = true; }, avancer(s) { boucle.voir = false; for (let i = 0; i < s * 30; i++) boucle('essai'); boucle.voir = true; boucle('essai'); }, get temps() { return temps; }, get passes() { return passes; },  get calme() { return calme(); }, get etoilesC() { return etoilesC; }, S, get vies() { return vies; }, get etat() { return etat; }, finPartie, demarrer, grosNiveau, bancs, dechets, herons, nouveauBanc, nouveauDechet, lancerHeron, tapper, finDeNiveau, vendre, activerGrande, get capVouve() { return capVouve(); }, get objectif() { return objectif; }, get stats() { return stats; }, lancerPailleEnQueue, waouhRemontee, bilanProgression, majCarte, S3, tenterBete, get bete() { return bete; }, nouvelleBranche, get branche() { return branche; }, renderer, camera, scene, lancerFines() { nouveauBanc('fine'); }, ciel, tst(o) { if (o.v !== undefined) vouves.forEach(v => v.charge = o.v); if (o.c !== undefined) charge = o.c; }, vouves, riv, fx, LUNE, lancerOrage, get orage() { return orage; }, lancerLetchi, precieux, briserPrecieux, get passes() { return passes; }, get ECH() { return ECH; }, rive, get yBarrage() { return yBarrage; }, get goniVal() { return goniVal; }, get phase() { return phase; }, save, get niveau() { return niveau; }, toScreen, get etat() { return etat; }, demarrer, finPartie, balayer, majPause, get viewH() { return viewH; }, get viewW() { return viewW; }, versMonde, get score() { return score; }, slots, casser, recolter, get goni() { return goni; } };
 </script>
 <script src="../commun/kwelafe-fx-drapeau.js?v=1"></script>
 </body>
