@@ -1875,6 +1875,30 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   </script>
 </section>
 
+<section class="band" id="eoliennes">
+  <h2>Les éoliennes de l’île</h2>
+  <p class="sous">Les treize éoliennes en service en 2026, posées à leur vraie place d’après l’IGN : neuf à La Perrière (Sainte-Suzanne), quatre à Piton Sainte-Rose. Moyeu à 80 m, pales de 49 m. Elles démarrent, règlent leurs pales, suivent le vent et s’arrêtent pendant un cyclone. Modelées dans Blender d’après des photos libres. L’intérieur de la nacelle est supposé. Module <code>KwFX_EOLIENNES</code>, branché dans Papang. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-eo="parc">Le parc</button>
+    <button class="b" type="button" data-eo="pied">Au pied</button>
+    <button class="b" type="button" data-eo="rotor">Devant les pales</button>
+    <button class="b" type="button" data-eo="toit">Sur le toit</button>
+    <button class="b" type="button" data-eo="dedans">Dedans</button>
+    <button class="b" type="button" data-eo="cyclone">Cyclone</button>
+    <button class="b" type="button" data-eo="alize">Alizé</button>
+  </div>
+  <iframe id="eoliennesCadre" data-src="jeux/eoliennes-labo/index.html" title="Labo des éoliennes" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#12181d"></iframe>
+  <p class="sous"><a href="jeux/eoliennes-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-EOLIENNES.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('eoliennesCadre');
+    document.querySelectorAll('#eoliennes [data-eo]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-eo'); try { var L = fr.contentWindow && fr.contentWindow.KwEoliennesLabo; if (L) L.vue(k === 'cyclone' ? { vent: 130 } : k === 'alize' ? { vent: 29 } : { mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="gare">
   <h2>La gare et le port, d’hier à aujourd’hui</h2>
   <p class="sous">Sept pages, une par lieu et par époque. La gare de 2026 va dans Papang ; les lieux d’autrefois sont gardés pour « L’île lontan » et n’entrent jamais dans Papang. Les photos anciennes sont regardées et mesurées, jamais copiées, et chaque page dit ce qui est supposé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -13917,7 +13941,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Éoliennes péi</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e8;font:16px/1.4 system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#tete{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));right:16px;text-shadow:0 1px 5px #000c;pointer-events:none}
+#tete b{font-size:19px;display:block}#tete span{font-size:15px;display:block}#mes{font-variant-numeric:tabular-nums}
+#bas{position:fixed;left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+button,label.v{min-height:46px;box-sizing:border-box;padding:10px 14px;border:0;border-radius:13px;background:#10283cd9;color:#fff;font:600 15px/1.6 system-ui,sans-serif}
+button[aria-pressed=true]{background:#1f7a4d}
+label.v{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums}label.v input{width:min(34vw,190px);touch-action:pan-x;accent-color:#7fd6a6}label.v b{min-width:86px}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#10283c;z-index:3;text-align:center;padding:24px}
+#info{position:fixed;inset:0;background:#0b1c2bf0;z-index:4;overflow:auto;padding:26px 22px;touch-action:pan-y}#info[hidden]{display:none}#info div{max-width:640px;margin:auto}#info h2{font-size:20px;margin:18px 0 6px}#info p{margin:0 0 10px}
+#noms{position:fixed;inset:0;pointer-events:none;overflow:hidden}#noms i{position:absolute;left:0;top:0;font:600 14px/1.25 system-ui,sans-serif;background:#10283ce0;border-radius:9px;padding:4px 9px;white-space:nowrap}
+body.nu #tete,body.nu #bas,body.nu #noms{display:none}
+@media (max-width:560px){button,label.v{padding:8px 11px;font-size:14px}#bas{gap:7px}}
+</style></head><body>
+<div id="att">Chargement des éoliennes…</div>
+<div id="noms"></div>
+<div id="tete"><b>Éoliennes péi</b><span id="lieu"></span><span id="mes"></span></div>
+<div id="bas">
+  <button data-mode="parc" aria-pressed="true">Le parc</button>
+  <button data-mode="pied" aria-pressed="false">Au pied</button>
+  <button data-mode="rotor" aria-pressed="false">Devant les pales</button>
+  <button data-mode="toit" aria-pressed="false">Sur le toit</button>
+  <button data-mode="dedans" aria-pressed="false">Dedans</button>
+  <button id="bParc">Sainte-Rose</button>
+  <label class="v"><b id="vTxt">29 km/h</b><input id="vent" type="range" min="0" max="140" value="29" aria-label="Vitesse du vent"></label>
+  <button id="bAz">Vent : alizé</button><button id="heure">Matin</button><button id="bSon">Son</button><button id="bInfo">Les mesures</button>
+</div>
+<div id="info" hidden><div>
+<button id="fInfo">Fermer</button>
+<h2>Les treize éoliennes de l'île</h2><p>Neuf à La Perrière, à Sainte-Suzanne, et quatre à Piton Sainte-Rose, en service en 2026. Elles ont remplacé 60 petites éoliennes à deux pales qu'on couchait au sol avant les cyclones.</p>
+<h2>Ce qui est mesuré</h2><p>La place de chaque machine, le relief et la hauteur des arbres viennent de l'IGN. Le mât, la nacelle et le refroidisseur du toit ont été regardés et mesurés sur des photos de rue libres de 2026 et sur la photo aérienne.</p>
+<h2>Ce qui est publié</h2><p>Moyeu à 80 m, rotor de 100 m, pales de 49 m, 2 200 kW. La machine démarre avec un vent de 11 km/h et s'arrête au-dessus de 79 km/h. Pendant un cyclone, les pales se mettent de profil, « en drapeau », et le rotor reste face au vent.</p>
+<h2>Ce qui est calculé</h2><p>La puissance et la vitesse de rotation selon le vent. Ce n'est pas la production réelle du parc.</p>
+<h2>Ce qui est supposé</h2><p>La forme des pièces à l'intérieur de la nacelle, d'après la description du constructeur, la place de la porte au pied du mât et le rythme des feux. L'arbre rapide tourne environ 113 fois plus vite que les pales : ici il est ralenti pour qu'on le voie. L'espèce de chaque arbre est imaginée.</p>
+<h2>Sources</h2><p>IGN : BD TOPO, LiDAR HD, BD ORTHO (Licence Ouverte 2.0). Panoramax : photos de la CINOR et du Groupe GDS (Licence Ouverte 2.0). Études publiques du parc de La Perrière (préfecture de La Réunion). Sols : ambientCG (CC0). <a style="color:#9fd4ff" href="https://kwelafeproduction.com">kwelafeproduction.com</a></p>
+</div></div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="kwelafe-fx-eoliennes.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>
