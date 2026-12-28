@@ -5,7 +5,8 @@ La RN1 entière entre Saint-Denis et La Possession, dans les deux sens : labo `j
 
 ## Refaire
 
-`cd outils/kwfx-littoral && python3 telecharger.py && python3 construire.py && python3 loin.py && python3 modeles.py`
+`cd outils/kwfx-littoral && python3 telecharger.py && python3 construire.py && python3 elargir.py && python3 ranger_planches.py && python3 loin.py && python3 falaise/pose.py && python3 falaise/carte.py && python3 falaise/matieres.py && python3 signalisation.py && python3 modeles.py`
+(`pose.py` lit `pano.json`, la liste des photos Panoramax du couloir : `falaise/liste.py`)
 puis `node outils/papang-aujourdhui/ranger_littoral.cjs`. Les nuages laser (2,7 Go de dalles, hors dépôt) vont dans `LITTORAL_DONNEES`.
 
 ## Ce qui est relevé
@@ -20,17 +21,21 @@ puis `node outils/papang-aujourdhui/ranger_littoral.cjs`. Les nuages laser (2,7 
 | Viaduc : 5 414 m calculés (5 409 m publiés), caisson, piles | AFGC (cotes publiées) ; positions des piles calculées (portées de 120 m) | cotes publiées, positions calculées |
 | Viaduc de la Grande Chaloupe : 239 m, portées 50,5-69-69-50,5 | AFGC | publié |
 | Emplacement des cascades (26 chutes) | cours d'eau de la BD TOPO qui descendent la falaise | emplacement relevé, débit imaginé |
-| Marquages, glissières, murets, portiques, accropodes | photos Panoramax 360° de 2026 (Licence Ouverte), observées et jamais copiées | repères |
-| Couleur du rocher | observée sur les mêmes photos | repère |
+| Couleur de la falaise, de La Grande Chaloupe à Saint-Denis (28 déc. 2026) | 134 photos 360° Panoramax (GDS, janvier et mars 2026, Licence Ouverte), calées sur la crête du relief laser, `outils/kwfx-littoral/falaise/` | relevé, 0,3 m par point ; calage médian d'environ 1° |
+| Falaise de La Possession à La Grande Chaloupe | la même matière, prêtée depuis l'est | niveau C : le relief est vrai, la couleur ne l'est pas |
+| 56 dalles d'anses en retrait | IGN LiDAR HD (MNT, MNH), BD ORTHO, `elargir.py` | relevé |
+| Barrières, piste cyclable, 43 supports de signalisation, mâts | `signalisation.py` : niveau A lu sur les photos libres (± 5 m, portiques ± 15 m), niveau B constaté sur des photos regardées seulement (± 50 m) | relevé |
+| Marquage | IISR : T'4 en rive de bande d'arrêt, T1 en axe, T2 côté mer de La Grande Chaloupe à La Possession ; BUS et vélo : places lues sur quelques photos, espacement prolongé | réglementaire |
 
 ## Limites
 
+- Les bancs, piliers et fentes ajoutés à la paroi (± 2 m) donnent du volume au relief à 2 m : niveau C.
+- Panneaux illisibles : laissés gris ou sans texte (panneaux à messages, un « risque rafale » sans distance).
+- Dans Papang, la falaise au-dessus de l'entrée de Saint-Denis appartient au sol de la ville : elle n'a pas la carte de la falaise.
+- Fluidité sur iPad et iPhone non mesurée ; environ 2 à 5 millions de triangles au pied de la falaise en qualité haute.
 - L'ancienne route au pied de la falaise (fermée) n'est pas dans la BD TOPO : on la voit par la photo aérienne posée sur le relief, sans
   marquages nets ni glissières. On n'y conduit pas comme sur la RN1.
 - Entre la Grande Chaloupe et La Possession, aucune photo de rue en Licence Ouverte trouvée : laser et vue aérienne seulement.
-- Filets de falaise, mâts, panneaux et pistes cyclables ne sont pas reproduits ; les portiques sont placés par repère.
-- Le marquage est le même partout (rives pleines, tirets 1,5 m / 13 m, « BUS ») : il n'est pas relevé ligne par ligne.
-- Non testé sur iPhone ni iPad ; fluidité non mesurée (environ 2 millions de triangles au pied de la falaise).
 
 ## Tests
 

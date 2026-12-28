@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "caisse-ajouree",
+ "nom": "Caisse ajourée de récolte",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "marché de Saint-Paul",
+ "matieres": "plastique moulé",
+ "description": "Caisses beiges ajourées empilées, relevées sur les photos.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Saint-Paul_Marche_0.jpg",
+   "vue": "trois-quarts",
+   "provenance": "Marché de Saint-Paul, novembre 2004. Photo Bouba, CC BY-SA 2.5 : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:StPaul-marcher.jpg",
+   "vue": "trois-quarts",
+   "provenance": "Marché de Saint-Paul. Photo Nerijp (Wikivoyage), domaine public : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Caisses beiges ajourées empilées, relevées sur les photos. 60 x 40 cm : repère.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 60.0,
+  "hauteur": 23.8,
+  "profondeur": 40.0
+ }
+}

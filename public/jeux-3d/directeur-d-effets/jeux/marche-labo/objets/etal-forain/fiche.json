@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "etal-forain",
+ "nom": "Étal à tréteaux",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "marché de Saint-Paul",
+ "matieres": "bois, acier peint",
+ "description": "Plateau à rebord et tréteaux relevés sur les photos.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Le_March%C3%A9_Saint_Paul_samedi_matin_(3777502552).jpg",
+   "vue": "trois-quarts",
+   "provenance": "Marché de Saint-Paul, 1er août 2009. Photo mwanasimba, CC BY-SA 2.0 : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:StPaul-marcher.jpg",
+   "vue": "trois-quarts",
+   "provenance": "Marché de Saint-Paul. Photo Nerijp (Wikivoyage), domaine public : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Plateau à rebord et tréteaux relevés sur les photos. 2,50 x 1,20 m : étal autorisé par la commune de Saint-Paul (projet d'autorisation, 2023). Hauteur, visserie et équerres : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 255.2,
+  "hauteur": 90.1,
+  "profondeur": 125.2
+ }
+}

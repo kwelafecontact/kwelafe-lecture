@@ -1,5 +1,6 @@
 // Les passants de Saint-Denis (28 déc. 2026) : des personnes légères de KwFX Personnages, tirées au hasard, marchent sur les trottoirs dessinés.
 // Elles sont imaginées : ni leur nombre, ni leur visage, ni leur chemin ne sont relevés. Les trottoirs, les passages piétons, les murs, les poteaux et les arbres sont ceux du jeu.
+// Version 2 : de petits groupes s'arrêtent pour causer là où le trottoir est assez large, et des gens s'assoient sur les bancs déjà modelés dans la ville (donnees/bancs.json, relevés par outils/papang-aujourdhui/bancs.py) ; aucun banc n'est ajouté.
 // ?passants=0 les retire, ?passants=30 en demande trente. Copies des modules et de la garde-robe : outils/papang-aujourdhui/ranger_passants.cjs.
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -7,8 +8,8 @@ import './passants/kwelafe-fx-generateur.js';
 import './passants/kwelafe-fx-personnages.js';
 import './passants/kwelafe-fx-passants.js';
 const R1=75,R2=118; // au-delà de R1 on peut apparaître même devant le joueur ; au-delà de R2 on s'en va
-export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tablette,combien,passages}){
-  const K=globalThis.KwFX_PERSONNAGES,W=globalThis.KwFX_PASSANTS,{mx,mz,kx,kz}=PARC,N=ville.interne,TRO=N.TRO,NB=combien||(petit?6:tablette?10:18);
+export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tablette,combien,passages,bancs=[]}){
+  const K=globalThis.KwFX_PERSONNAGES,W=globalThis.KwFX_PASSANTS,{mx,mz,kx,kz}=PARC,N=ville.interne,TRO=N.TRO,NB=combien||(petit?6:tablette?10:18),NS=combien?Math.ceil(combien/2):petit?3:tablette?5:9;
   const G=new T.Group();G.name='passants';G.position.set(kx(0),0,kz(0));G.scale.setScalar(.001);sc.add(G);
   const sol=(x,z)=>PARC.surface(x,z,null).y,tas=[];
   // où l'on peut mettre le pied : ni mur, ni poteau, ni arbre, ni véhicule, ni gare, ni voiture dessinée au bord
@@ -23,28 +24,40 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
   let file=[],trace=null,fx=1e9,fz=1e9,aRelier=0;
   function tracer(x,z,ms){const t=performance.now();if(Math.hypot(x-fx,z-fz)>25){fx=x;fz=z;file=RUES.filter(r=>!R.a(r.id)&&loin(r,x,z)<R2).sort((a,b)=>loin(b,x,z)-loin(a,x,z))}
     while(performance.now()-t<ms){if(!trace){const r=file.pop();if(!r){if(aRelier){R.relier(x,z,R2+40);aRelier=0}break}trace=R.tracer(r)}if(trace.next().done){trace=null;if(++aRelier>=12){R.relier(x,z,R2+40);aRelier=0}}}}
-  const base='passants/',api=K.installer({THREE:T,GLTFLoader,MeshoptDecoder,scene:G,base:'heroine/',garderobe:base,mouvements:base,sol}),L=[],h=W.des(20261228),st={ms:0,trace:0,crees:0,creation:0};
+  const base='passants/',api=K.installer({THREE:T,GLTFLoader,MeshoptDecoder,scene:G,base:'heroine/',garderobe:base,mouvements:base,sol}),L=[],S=[],SC=[],h=W.des(20261228),st={ms:0,trace:0,crees:0,creation:0};
   let moi=null,actif=false,depuis=0,nuit=0,pluie=0,cap=0,fin=false,stock=null;
+  const TOUS=[],tous=()=>{if(TOUS.length!==L.length+S.length){TOUS.length=0;TOUS.push(...L,...S)}return TOUS};
   // le corps refuse d'avancer dans un mur ou dans quelqu'un ; s'il y est déjà, il peut toujours en sortir
-  const passe=(p,x,z)=>{const q=p.P.position,ici=libre(q.x,q.z,.17);if(ici&&!libre(x,z,.17))return false;if(p.M&&p.M.etat==='marche'&&!p.fuit&&chaussee(x,z)&&!caniveau(x,z)&&(!chaussee(q.x,q.z)||caniveau(q.x,q.z)))return false;for(const o of L)if(o!==p&&o.M){const a=o.P.position,d=Math.hypot(a.x-x,a.z-z);if(d<.5&&d<Math.hypot(a.x-q.x,a.z-q.z)-1e-6)return false}if(moi){const d=Math.hypot(moi.x-x,moi.z-z);if(d<.55&&d<Math.hypot(moi.x-q.x,moi.z-q.z)-1e-6)return false}return true};
-  async function creer(i){const F=K_G().tirer(1+(i*377+41)%9973),p={i,P:null,M:null,F},t=performance.now();p.P=api.creer({fiche:F,leger:true,position:[0,-50,0],libre:(x,z)=>passe(p,x,z)});p.P.corps.visible=false;await p.P.pret;p.P.charge(i%3!==1);await ren.compileAsync(p.P.corps,cam,sc).catch(()=>{});st.creation=Math.max(st.creation,performance.now()-t);st.crees++;return p}
+  const passe=(p,x,z)=>{const q=p.P.position,ici=libre(q.x,q.z,.17);if(ici&&!libre(x,z,.17))return false;if(p.M&&p.M.etat==='marche'&&!p.fuit&&chaussee(x,z)&&!caniveau(x,z)&&(!chaussee(q.x,q.z)||caniveau(q.x,q.z)))return false;for(const o of tous())if(o!==p&&(o.M||o.S)){const a=o.P.position,d=Math.hypot(a.x-x,a.z-z);if(d<.5&&d<Math.hypot(a.x-q.x,a.z-q.z)-1e-6)return false}if(moi){const d=Math.hypot(moi.x-x,moi.z-z);if(d<.55&&d<Math.hypot(moi.x-q.x,moi.z-q.z)-1e-6)return false}return true};
+  async function creer(i,pose){let F=K_G().tirer(1+(i*377+41)%9973);if(pose&&i%3)for(let k=1;/jupe/.test(F.tenue.bas);k++)F=K_G().tirer(1+(i*377+41+k*1009)%9973); // deux sur trois en pantalon ou en short : ceux-là peuvent s'asseoir
+    const p={i,P:null,M:null,S:null,y:null,F,assoir:!/jupe/.test(F.tenue.bas)},t=performance.now();p.P=api.creer({fiche:F,leger:true,position:[0,-50,0],sol:(x,z)=>p.y!=null?p.y:sol(x,z),libre:(x,z)=>passe(p,x,z)});p.P.corps.visible=false;await p.P.pret;p.P.charge(!pose&&i%3!==1);await ren.compileAsync(p.P.corps,cam,sc).catch(()=>{});st.creation=Math.max(st.creation,performance.now()-t);st.crees++;return p}
   const K_G=()=>globalThis.KwFX_GENERATEUR;
   function placer(p,ici,debut){for(let e=0;e<14;e++){const c=R.chemins[Math.floor(h()*R.chemins.length)];if(!c||c.n>Math.max(1,c.L/14)||c.L<25&&!c.liens[0].length&&!c.liens[1].length)continue;const s=h()*c.L,q=R.point(c,s,{}),dx=q.x-ici.x,dz=q.z-ici.z,d=Math.hypot(dx,dz);if(d>R2-8||d<(debut?7:22))continue;
-      if(!debut&&d<R1&&(dx*Math.sin(cap)+dz*Math.cos(cap))/d>.25)continue;if(L.some(o=>o.M&&Math.hypot(o.P.position.x-q.x,o.P.position.z-q.z)<2.5)||!libre(q.x,q.z,.25))continue;
+      if(!debut&&d<R1&&(dx*Math.sin(cap)+dz*Math.cos(cap))/d>.25)continue;if(tous().some(o=>(o.M||o.S)&&Math.hypot(o.P.position.x-q.x,o.P.position.z-q.z)<2.5)||!libre(q.x,q.z,.25))continue;
       p.M=R.marcheur({id:p.i+1,graine:p.i*31+Math.floor(h()*1e6),chemin:c,s});p.P.position.set(q.x,sol(q.x,q.z),q.z);p.P.cap=Math.atan2(q.dx,q.dz)+(p.M.sens<0?Math.PI:0);p.P.vitesse=0;p.P.rythme=1;p.P.regarder(null);p.P.corps.visible=true;p.P.maj(0);return true}return false}
   const ranger=p=>{if(p.M)p.M.quitter();p.M=null;p.P.corps.visible=false;p.P.arreter()};
+  // ---- les groupes et les bancs : chacun arrive hors de la vue du joueur, déjà installé, et s'en va quand on est loin
+  const BANCS=bancs.map(([lieu,x,z,ux,uz,l,p,h,y])=>({lieu,x,z,u:[ux,uz],l,p,h,y,gare:/^Gare/.test(lieu),pris:0})),cache_=(x,z,ici,debut)=>{const dx=x-ici.x,dz=z-ici.z,d=Math.hypot(dx,dz);return d<R2-10&&d>(debut?6:20)&&(debut||d>R1||(dx*Math.sin(cap)+dz*Math.cos(cap))/d<.2)};
+  function installer(ps,places,o){const G_=W.groupe({corps:ps.map(p=>p.P),places,graine:1+Math.floor(h()*1e6)}),s={...o,G:G_,ps,x:places.reduce((a,q)=>a+q.x,0)/places.length,z:places.reduce((a,q)=>a+q.z,0)/places.length};
+    ps.forEach((p,i)=>{p.S=s;p.y=places[i].siege?places[i].y:null;p.P.rythme=1;p.P.temps='beau';for(let k=0;k<17;k++)p.P.maj(.1);p.P.corps.visible=true});SC.push(s);return s}
+  function defaire(s){s.G.quitter();for(const p of s.ps){p.P.corps.visible=false;p.P.rythme=1;for(let k=0;k<13;k++)p.P.maj(.1);p.S=null;p.y=null}if(s.banc)s.banc.pris--;SC.splice(SC.indexOf(s),1)}
+  let tS=0;function scenes(dt,ici,debut){tS-=dt;for(const s of SC.slice()){const d=Math.hypot(s.x-ici.x,s.z-ici.z);if(d>R2||pluie>.3&&!s.gare&&cache_(s.x,s.z,ici,false))defaire(s)}if(tS>0)return;tS=.35;
+    const quota=Math.max(2,Math.round(NS*(nuit>2?.3:nuit>1?.75:1))),la=S.filter(p=>p.S).length,lb=S.filter(p=>!p.S),dispo=Math.min(quota-la,lb.length);if(dispo<1)return;const as=lb.filter(p=>p.assoir);
+    if(as.length)for(const b of BANCS){if(b.pris||pluie>.3&&!b.gare||!cache_(b.x,b.z,ici,debut))continue;if(b.refus>performance.now())continue;if(h()<.25){b.refus=performance.now()+40000;continue}const m=W.placesBanc(b).length,n=Math.min(as.length,dispo,1+Math.floor(h()*Math.min(3,m)),4),pl=W.placesBanc(b),k=Math.floor(h()*(pl.length-n+1)),P=pl.slice(k,k+n).map(q=>({...q,y:b.y}));b.pris++;installer(as.slice(0,n),P,{banc:b,gare:b.gare});return}
+    if(dispo>1&&R.chemins.length>3&&pluie<=.3&&SC.filter(s=>!s.banc).length<Math.ceil(NS/3))for(let e=0;e<8;e++){const n=dispo>2&&h()<.45?3:2,q=R.halte(n,h);if(!q||!cache_(q.x,q.z,ici,debut)||SC.some(s=>Math.hypot(s.x-q.x,s.z-q.z)<14)||tous().some(p=>(p.M||p.S)&&q.places.some(a=>Math.hypot(p.P.position.x-a.x,p.P.position.z-a.z)<1.2)))continue;if(q.places.some(a=>Math.abs(sol(a.x,a.z)-sol(q.x,q.z))>.12))continue;installer(lb.slice(0,n),q.places.map(a=>({...a,y:sol(a.x,a.z)})),{});return}}
   const voulus=()=>combien||Math.max(2,Math.round(NB*(nuit>2?.35:nuit>1?.8:1)*(pluie>.3?.5:1)));
   // la garde-robe et les personnes arrivent une par une pendant qu'on joue déjà ; le cache garde les gens, on ne les refabrique pas
-  async function peupler(){for(let i=0;i<NB&&!fin;i++){try{L.push(await creer(i))}catch(e){console.warn('passants',e);return}if(!stock)await new Promise(r=>setTimeout(r,petit?350:180))}}
-  const autres=[],eng={id:-2,x:0,z:0,vx:0,vz:0,engin:true},joueur={id:-1,x:0,z:0,vx:0,vz:0,joueur:true},Fr=new T.Frustum(),M4=new T.Matrix4(),Sp=new T.Sphere();
-  function maj(dt,o){const ici=ville.dans(E.x,E.z)&&o.montrer;if(!ici){if(actif){actif=false;G.visible=false;for(const p of L)if(p.M)ranger(p)}return}
-    const t0=performance.now(),x=mx(E.x),z=mz(E.z);if(!actif){actif=true;depuis=0;G.visible=true}depuis+=dt;nuit=o.nuit;pluie=o.pluie||0;cap=o.cap;tracer(x,z,depuis<4?4:1.2);st.trace=performance.now()-t0;
+  async function peupler(){for(let i=0;i<NB&&!fin;i++){try{L.push(await creer(i))}catch(e){console.warn('passants',e);return}if(!stock)await new Promise(r=>setTimeout(r,petit?350:180))}for(let i=0;i<NS&&!fin;i++){try{S.push(await creer(500+i,true))}catch(e){console.warn('passants',e);return}if(!stock)await new Promise(r=>setTimeout(r,petit?350:180))}}
+  let vx_=1e9,vz_=1e9;const autres=[],eng={id:-2,x:0,z:0,vx:0,vz:0,engin:true},joueur={id:-1,x:0,z:0,vx:0,vz:0,joueur:true},Fr=new T.Frustum(),M4=new T.Matrix4(),Sp=new T.Sphere();
+  function maj(dt,o){const ici=ville.dans(E.x,E.z)&&o.montrer;if(!ici){if(actif){actif=false;G.visible=false;for(const p of L)if(p.M)ranger(p);for(const s of SC.slice())defaire(s)}return}
+    const t0=performance.now(),x=mx(E.x),z=mz(E.z);if(!actif||Math.hypot(x-vx_,z-vz_)>60){actif=true;depuis=0;G.visible=true;tS=0}vx_=x;vz_=z; // on vient d'arriver (« Y aller », cabine) : les gens sont déjà là
+    depuis+=dt;nuit=o.nuit;pluie=o.pluie||0;cap=o.cap;tracer(x,z,depuis<4?4:1.2);st.trace=performance.now()-t0;
     moi=o.pied?joueur:null;if(moi){moi.vx=(x-moi.x)/Math.max(dt,.001);moi.vz=(z-moi.z)/Math.max(dt,.001);if(Math.hypot(moi.vx,moi.vz)>9)moi.vx=moi.vz=0;moi.x=x;moi.z=z}
     const V=o.engin;if(V){eng.x=V.x;eng.z=V.z;eng.vx=Math.sin(V.cap)*V.v;eng.vz=Math.cos(V.cap)*V.v}
-    let n=0;const nb=voulus();M4.multiplyMatrices(o.cam.projectionMatrix,o.cam.matrixWorldInverse);Fr.setFromProjectionMatrix(M4);
+    scenes(dt,{x,z},depuis<3);let n=0;const nb=voulus();M4.multiplyMatrices(o.cam.projectionMatrix,o.cam.matrixWorldInverse);Fr.setFromProjectionMatrix(M4);
     for(const p of L){const P=p.P;if(!p.M){if(n<nb&&R.chemins.length>3)placer(p,{x,z},depuis<3);if(p.M)n++;continue}n++;const q=P.position,d=Math.hypot(q.x-x,q.z-z);Sp.center.set(kx(q.x),q.y*.001+.0009,kz(q.z));Sp.radius=.0014;const vu=Fr.intersectsSphere(Sp);
       if(d>R2||(p.M.perdu||n>nb)&&(d>R1||!vu&&d>9)){ranger(p);continue}
-      autres.length=0;for(const a of L)if(a!==p&&a.M){const b=a.P.position;if(Math.abs(b.x-q.x)<5&&Math.abs(b.z-q.z)<5)autres.push({id:a.i+1,x:b.x,z:b.z,vx:Math.sin(a.P.cap)*a.P.vitesse,vz:Math.cos(a.P.cap)*a.P.vitesse})}
+      autres.length=0;for(const a of tous())if(a!==p&&(a.M||a.S)){const b=a.P.position;if(Math.abs(b.x-q.x)<5&&Math.abs(b.z-q.z)<5)autres.push({id:a.i+1,x:b.x,z:b.z,vx:Math.sin(a.P.cap)*a.P.vitesse,vz:Math.cos(a.P.cap)*a.P.vitesse})}
       if(moi)autres.push(moi);if(V)autres.push(eng);
       const v=p.M.penser(dt,q,autres);p.fuit=v.part>1.5;if(p.M.perdu)P.diriger(0,0);else if(v.part<.25)P.diriger(0,0);else P.diriger(v.x*Math.min(1,v.part),v.z*Math.min(1,v.part),v.part>1.5);
       if(v.regarde){(p.ou||(p.ou=new T.Vector3())).set(v.regarde.x,sol(v.regarde.x,v.regarde.z)+1.55,v.regarde.z);P.regarder(p.ou);p.r=1}else if(p.r){p.r=0;P.regarder(null)}
@@ -52,11 +65,12 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
       const m=pluie>.3?'pluie':'beau';if(P.temps!==m)P.temps=m;
       P.rythme=Math.max(1,Math.min(!vu&&d>6?5:d>50?3:d>22?2:1,Math.floor(.1/Math.max(dt,.008))));const om=d<34;if(p.om!==om){p.om=om;P.corps.traverse(m=>{if(m.isMesh)m.castShadow=om})}
       P.maj(dt)}
-    st.ms=performance.now()-t0;st.n=n}
+    for(const s of SC){const d=Math.hypot(s.x-x,s.z-z);if(d<48)s.G.maj(dt,moi?{x:moi.x,z:moi.z,y:sol(moi.x,moi.z)}:null);for(const p of s.ps){const P=p.P,q=P.position;Sp.center.set(kx(q.x),q.y*.001+.0009,kz(q.z));Sp.radius=.0014;const vu=Fr.intersectsSphere(Sp);P.rythme=Math.max(1,Math.min(!vu&&d>6?6:d>50?5:d>22?3:d>9?2:1,Math.floor(.12/Math.max(dt,.008))));const om=d<34;if(p.om!==om){p.om=om;P.corps.traverse(m=>{if(m.isMesh)m.castShadow=om})}P.maj(dt)}}
+    st.ms=performance.now()-t0;st.poses=SC.reduce((a,s)=>a+s.ps.length,0);st.n=n}
   // une personne arrête le marcheur, sauf s'il s'en éloigne
-  const bute=(X,Z)=>{if(!actif)return false;const x=mx(X),z=mz(Z);for(const p of L)if(p.M){const q=p.P.position,d=Math.hypot(q.x-x,q.z-z);if(d<.5&&d<Math.hypot(q.x-mx(E.x),q.z-mz(E.z))-1e-6)return true}return false};
+  const bute=(X,Z)=>{if(!actif)return false;const x=mx(X),z=mz(Z);for(const p of tous())if(p.M||p.S){const q=p.P.position,d=Math.hypot(q.x-x,q.z-z);if(d<.5&&d<Math.hypot(q.x-mx(E.x),q.z-mz(E.z))-1e-6)return true}return false};
   // ce qu'un véhicule conduit trouve devant lui : il s'arrête, personne n'est renversé
-  const gens=(x,z,r,D)=>{if(actif)for(const p of L)if(p.M){const q=p.P.position;if(Math.hypot(q.x-x,q.z-z)<r)D.push({x:q.x,z:q.z,r:.34,haut:q.y+1.7})}return D};
+  const gens=(x,z,r,D)=>{if(actif)for(const p of tous())if(p.M||p.S){const q=p.P.position;if(Math.hypot(q.x-x,q.z-z)<r)D.push({x:q.x,z:q.z,r:.34,haut:q.y+1.7})}return D};
   peupler();
-  return{maj,bute,gens,L,R,G,st,RUES,libre,trottoir,chaussee,tout:async()=>{stock=true;actif=actif||false;while(L.length<NB&&!fin)await new Promise(r=>setTimeout(r,60))},etat:()=>({n:L.filter(p=>p.M).length,crees:L.length,chemins:R.chemins.length,...st})}
+  return{maj,bute,gens,L,S,SC,BANCS,R,G,st,RUES,libre,trottoir,chaussee,tout:async()=>{stock=true;actif=actif||false;while(L.length+S.length<NB+NS&&!fin)await new Promise(r=>setTimeout(r,60))},etat:()=>({n:L.filter(p=>p.M).length,crees:L.length+S.length,assis:SC.filter(s=>s.banc).reduce((a,s)=>a+s.ps.length,0),groupes:SC.filter(s=>!s.banc).length,chemins:R.chemins.length,...st})}
 }
