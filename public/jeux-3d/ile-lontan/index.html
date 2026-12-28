@@ -1,0 +1,76 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,"><title>L'île lontan : le chemin du sucre · Kwélafé</title>
+<style>
+:root{--jaune:#ffcf2e;--nuit:#241b10;--verre:rgba(43,33,20,.86);--trait:rgba(255,226,170,.28);--texte:#fff8ea;--doux:#e6d6b6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--texte);font:15px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);border:1px solid var(--trait);border-radius:15px;min-height:46px;padding:9px 14px}button:active{transform:scale(.97)}button:disabled{opacity:.42}
+body>canvas{position:fixed;inset:0;display:block;touch-action:none}#voile{position:fixed;inset:0;background:#1d1710;opacity:0;pointer-events:none;z-index:2}.lieu{display:none!important}
+#haut{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:stretch;pointer-events:none}#haut>*{pointer-events:auto}
+#bMenu{width:48px;flex:0 0 48px;padding:0;font-size:21px}
+#mission{flex:1;min-width:0;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:5px 12px;pointer-events:none}#mission b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mission span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.25;color:var(--jaune)}
+.puce{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:0 10px;font-weight:800;pointer-events:none!important}.puce img{width:22px;height:22px;object-fit:contain}.puce small{font-weight:600;font-size:12px}
+#dit{position:fixed;z-index:5;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));padding:8px 15px;border-radius:15px;background:var(--verre);border:1px solid var(--trait);text-align:center;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}#dit.vu{opacity:1}
+#niveau{position:fixed;z-index:5;left:max(16px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid var(--trait);background:radial-gradient(circle,rgba(120,200,120,.55) 0 24%,rgba(255,207,46,.28) 25% 48%,rgba(190,60,40,.30) 49%);pointer-events:none}#niveau i{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--jaune) 60%,#b98a10)}
+#suite{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:8px}#suite .big{width:auto;margin:0;font-size:17px;padding:9px 20px}#retour{font-weight:700}
+#levier{position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:84px;height:min(270px,46vh);border-radius:26px;background:linear-gradient(rgba(255,207,46,.42),var(--verre) 42% 58%,rgba(200,60,40,.50));border:1px solid var(--trait);touch-action:none}#levier span{position:absolute;left:0;right:0;text-align:center;font-size:13px;font-weight:800;pointer-events:none}#levier .h{top:8px}#levier .b{bottom:8px}#levier i{position:absolute;left:10px;right:10px;top:50%;height:44px;margin-top:-22px;border-radius:14px;background:linear-gradient(#fff4cf,var(--jaune) 55%,#c89312);box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#sifflet{position:fixed;z-index:6;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;padding:0;font-weight:800;touch-action:none}#sifflet.vif{background:var(--jaune);color:#2a2300;animation:pulse .7s infinite alternate}
+#compteur{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:6px 14px;text-align:center;pointer-events:none;font-weight:800;white-space:nowrap}#compteur b{font-size:22px}#compteur.trop{background:#8c2a1c}#compteur small{display:block;font-weight:600;font-size:13px;color:var(--doux)}
+#manette{position:fixed;left:0;top:0;width:128px;height:128px;border-radius:50%;border:2px solid rgba(255,240,205,.6);background:radial-gradient(circle,rgba(43,33,20,.2) 40%,rgba(43,33,20,.5));pointer-events:none;z-index:6}#manette i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4cf,var(--jaune) 65%,#c89312);box-shadow:0 3px 12px rgba(0,0,0,.45)}
+#prec{position:fixed;z-index:7;left:max(14px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 132px);width:60px;height:60px;border-radius:50%;padding:0;animation:pulse .8s infinite alternate}#prec img{width:38px;height:38px;object-fit:contain}
+@keyframes pulse{to{box-shadow:0 0 0 3px var(--jaune),0 0 26px 8px rgba(255,207,46,.7)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+#screen{position:fixed;inset:0;z-index:20;display:flex;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(30,22,12,.34)}#screen.plein{background:#2b2114}
+.card{margin:auto;width:min(620px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;text-align:center;background:linear-gradient(160deg,rgba(74,56,32,.95),rgba(38,28,16,.97));border:1px solid var(--trait);border-radius:24px;padding:16px 18px}
+.card h1{margin:4px 0;font-size:clamp(28px,7vw,44px);line-height:1.05}.card h2{margin:2px 0 6px;font-size:clamp(20px,4.6vw,26px)}.card p{margin:6px 0 10px}.small{font-size:13px;color:var(--doux)}
+.big,.alt{display:block;width:100%;margin:8px 0 0;font-weight:800;min-height:52px}.big{background:var(--jaune);color:#2a2300;font-size:19px;border-color:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.onglets{display:flex;gap:6px;margin:8px 0}.onglets button{flex:1;font-weight:800;padding:6px;line-height:1.15}.onglets [aria-selected=true]{background:var(--jaune);color:#2a2300}
+.voyages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.voyages button{padding:6px 2px;line-height:1.15;font-weight:800}.voyages b{display:block;color:var(--jaune);font-size:13px;letter-spacing:1px}.voyages h3{grid-column:1/-1;margin:6px 0 0;font-size:15px;text-align:left}
+.pages{text-align:left}.pages p{margin:8px 0}.stars{font-size:38px;color:var(--jaune);letter-spacing:6px;line-height:1.2}a{color:var(--jaune);display:inline-block;padding:10px}.bon{background:#2f7a3d!important;opacity:1!important}#expl:empty{display:none}
+#mission i{font-style:normal}#mission{position:relative;overflow:hidden;padding-bottom:9px}#progres{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.14)}#progres u{display:block;height:100%;width:0;background:var(--jaune);border-radius:0 3px 3px 0}#tV{opacity:.75;font-weight:600}
+@media (max-aspect-ratio:1/1){#tV{display:none}#niveau{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 62px)}#levier{bottom:max(24px,env(safe-area-inset-bottom))}}
+@media (max-height:460px){.card{padding:10px 14px}.card h1{font-size:26px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}.reps{display:flex;gap:8px}.reps>button{flex:1;font-size:14px;line-height:1.2;padding:6px}#mission b{font-size:13px}#niveau{width:80px;height:80px}#sifflet{width:80px;height:80px}#levier{height:190px;width:76px}.stars{font-size:28px}}
+</style></head><body>
+<div id="voile"></div>
+<div hidden><div id="att"></div><div id="fiche"><b id="t"></b><button id="suivi"></button><button id="son"></button><button id="plus"></button><div id="d"><p id="r"></p><p id="s"></p></div></div><div id="bas"></div></div>
+<header id="haut" hidden><button type="button" id="bMenu" aria-label="Menu">☰</button><div id="mission"><b><i id="tT"></i><i id="tV"></i></b><span id="tS" aria-live="polite"></span><div id="progres" role="progressbar" aria-label="Avancée du voyage" aria-valuemin="0" aria-valuemax="100"><u></u></div></div><div class="puce" aria-label="Sacs"><span id="nSacs">0</span><small>sacs</small></div><div class="puce" aria-label="Letchis"><img src="img/letchi-precieux.webp" alt=""><span id="nLetchis">0</span></div></header>
+<div id="dit" aria-live="polite"></div>
+<div id="niveau" hidden aria-hidden="true"><i></i></div>
+<div id="suite" hidden><button type="button" id="retour">Reprendre un sac</button><button type="button" id="ok" class="big">En route</button></div>
+<div id="levier" hidden role="slider" aria-label="Vapeur et frein"><span class="h">Vapeur</span><span class="b">Frein</span><i></i></div>
+<button type="button" id="sifflet" hidden>Siffler</button>
+<div id="compteur" hidden><b></b><small></small></div>
+<div id="manette" hidden aria-hidden="true"><i></i></div>
+<button type="button" id="prec" hidden aria-label="Letchi précieux"><img src="img/letchi-precieux.webp" alt=""></button>
+<div id="screen" class="plein"><div class="card"><h2>L'île lontan</h2><p>On prépare la ville de 1882…</p></div></div>
+<div id="fx"></div>
+<script type="importmap">{"imports":{"three":"./voisins/commun/three.module.js","three/addons/":"./voisins/commun/addons/"}}</script>
+<script src="./voisins/commun/letchis-pont-studio.js" data-jeu="ile-lontan"></script>
+<script src="kwelafe-fx-sonotheque.js"></script>
+<script src="kwelafe-fx.js"></script>
+<script src="kwelafe-fx-iakwfx.js"></script>
+<script src="kwelafe-fx-iakwfx-maitre.js"></script>
+<script src="kwelafe-fx-competences.js"></script>
+<script src="kwelafe-fx-plaisir.js"></script>
+<script src="kwelafe-fx-perf.js"></script>
+<script src="kwelafe-fx-textures.js"></script>
+<script src="kwelafe-fx-boucles.js"></script>
+<script src="kwelafe-fx-progression.js"></script>
+<script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-coeur.js" data-kw-socle></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
+<script src="./voisins/vehicules-labo/cotes.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-conduite.js"></script>
+<script src="./voisins/gare-labo/porteurs-marine.js"></script>
+<script src="./voisins/gare-labo/chaloupes.js"></script>
+<script src="./voisins/gare-labo/trajet-sucre.js"></script>
+<script src="regles.js"></script>
+<script src="robot.js"></script>
+<script type="module" src="jeu.js"></script>
+<script type="module" src="./voisins/gare-labo/chemin.js"></script>
+</body></html>
