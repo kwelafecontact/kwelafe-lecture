@@ -8,7 +8,7 @@ export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=nul
   const ID=Object.keys(J.plantes),PL=ID.map(i=>({id:i,...J.plantes[i]})),NE=PL.length,[LW,LH]=J.loin;
   const PIED=PL.map(p=>p.id==='manguier'?.41:0);   // le manguier cuit commence 39 cm au-dessus de son pied : on le redescend
   const image=(u,k)=>IMAGES.get(u)||IMAGES.set(u,lire_(u,k)).get(u),lire_=async(u,k)=>{const b=await(await fetch(u)).blob();let im;try{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'};im=await createImageBitmap(b,k<1?{...o,resizeWidth:Math.round(LW*k),resizeHeight:Math.round(LH*k),resizeQuality:'medium'}:o)}catch(e){im=await createImageBitmap(b)}const t=new T.Texture(im);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=Math.min(4,aniso);t.needsUpdate=true;return t};
-  const [tF,tL]=await Promise.all([image(base+'flore-feuilles.webp',1),image(base+'flore-loin.webp',petit?.75:1)]);
+  const [tF,tL]=await Promise.all([image(base+'flore-feuilles.webp',1),image(base+'flore-loin.webp',petit||tablette?.6:1)]);
   const uR={value:petit?.028:.034},VENT='float vk=uT*1.25+kb.x*620.+kb.z*480.;float vr=sin(vk)+.45*sin(vk*2.3+1.7);';
   // ---------- de près : les vraies feuilles
   const FE={tete:'varying vec4 vC;varying float vDj;uniform float uR;\n',couleur:`
