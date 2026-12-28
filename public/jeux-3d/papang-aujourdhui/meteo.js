@@ -3,7 +3,7 @@
 export const TEMPS=[ // nom sur le bouton, route mouillée, vent km/h, pluie 0..1, ciel couvert 0..1
   ['Beau',0,0,0,0,0],['Pluie',.75,25,.5,.45,.2],['Averse',1,45,1,.7,.35],['Grand vent',0,90,0,.35,.7],['Cyclone',1,130,1,1,1]]; // en dernier : la houle 0..1
 export function creerMeteo({T,sc,cam,E,sonOui,abri,bord=()=>0,changer,info,bouton}){
-  const air={v:0,cap:1.2};let i=0,t=0,pluie=null,ac=null,bus=null;const voix={};
+  const air={v:0,cap:-1.963};/* vers où il souffle : l'alizé vient de l'est-sud-est, comme pour les éoliennes */let i=0,t=0,pluie=null,ac=null,bus=null;const voix={};
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,mod=(a,l)=>((a%l)+l)%l;
   function audio(){if(ac){if(ac.state==='suspended')ac.resume();return}if(!sonOui())return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);
     // les quatre boucles de « Véhicules péi » et leur durée utile (le fichier a 0,15 s de marge au début)
