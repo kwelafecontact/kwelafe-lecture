@@ -48,6 +48,10 @@ const V = KwFX_PLUIE.remous({ THREE, parent, pluie: P, cuve: C, place: [x, y, z]
 - « Tout vider » remet la kour à sec d'un coup, sans verser.
 - Durée de la bascule (1,5 s), taille des gouttes qui sautent et couleur de la terre mouillée : repères.
 
+
+## Les gouttes s'arrêtent à la surface (version 1.2, 28 décembre 2026)
+Signalé par KWélafé : des gouttes traversaient l'eau et touchaient le fond. Trois causes : le bassin du lavoir manquait dans la carte d'abri, cette carte gardait l'ancien niveau d'un récipient qui se remplit, et la goutte n'était effacée que 6 cm trop bas. Maintenant `P.eaux(cle, [{ x, z, r, y }])` donne la hauteur exacte de chaque eau à chaque image ; le trait de pluie est coupé à la surface, le choc, les gouttelettes et les ronds s'y font. Contrôle : `KwPluieLabo.sousEau()` met l'œil sous l'eau et compte ce qui se voit tomber (bassin 26 634 points avant, 0 après ; seau 45 253 avant, 0 après). Limites : huit eaux au plus à la fois ; pour une flaque, la hauteur vient de la carte d'abri, refaite quand la flaque a grandi.
+
 ## Lot 6 : les scènes et le son
 ```js
 const O = KwFX_PLUIE.oreille({ fichier: 'sons/pluie.mp3', table: KwPluieSons });   // rien ne se charge avant demarrer()
