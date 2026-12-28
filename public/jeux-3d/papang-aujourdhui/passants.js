@@ -5,6 +5,7 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import './passants/kwelafe-fx-generateur.js';
+import './passants/kwelafe-fx-visages.js';
 import './passants/kwelafe-fx-personnages.js';
 import './passants/kwelafe-fx-passants.js';
 const R1=75,R2=118; // au-delà de R1 on peut apparaître même devant le joueur ; au-delà de R2 on s'en va
@@ -24,7 +25,7 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
   let file=[],trace=null,fx=1e9,fz=1e9,aRelier=0;
   function tracer(x,z,ms){const t=performance.now();if(Math.hypot(x-fx,z-fz)>25){fx=x;fz=z;file=RUES.filter(r=>!R.a(r.id)&&loin(r,x,z)<R2).sort((a,b)=>loin(b,x,z)-loin(a,x,z))}
     while(performance.now()-t<ms){if(!trace){const r=file.pop();if(!r){if(aRelier){R.relier(x,z,R2+40);aRelier=0}break}trace=R.tracer(r)}if(trace.next().done){trace=null;if(++aRelier>=12){R.relier(x,z,R2+40);aRelier=0}}}}
-  const base='passants/',api=K.installer({THREE:T,GLTFLoader,MeshoptDecoder,scene:G,base:'heroine/',garderobe:base,mouvements:base,sol}),L=[],S=[],SC=[],h=W.des(20261228),st={ms:0,trace:0,crees:0,creation:0};
+  const base='passants/',api=K.installer({THREE:T,GLTFLoader,MeshoptDecoder,scene:G,base:'heroine/',garderobe:base,mouvements:base,visage:base,sol}),L=[],S=[],SC=[],h=W.des(20261228),st={ms:0,trace:0,crees:0,creation:0};
   let moi=null,actif=false,depuis=0,nuit=0,pluie=0,cap=0,fin=false,stock=null;
   const TOUS=[],tous=()=>{if(TOUS.length!==L.length+S.length){TOUS.length=0;TOUS.push(...L,...S)}return TOUS};
   // le corps refuse d'avancer dans un mur ou dans quelqu'un ; s'il y est déjà, il peut toujours en sortir
