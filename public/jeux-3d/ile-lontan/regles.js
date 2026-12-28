@@ -1,0 +1,69 @@
+/* « L'île lontan », première partie : le chemin du sucre. Les règles, en calcul pur, sans image (tests/ile-lontan.test.cjs).
+   Quatre gestes : ranger les sacs dans le wagon, conduire le petit train, guider la charrette, remplir la chaloupe. Un sac perdu à une étape manque à la suivante.
+   VRAI : sac de 75 kg (Maillard, 1862), trains de marchandises à 25 km/h (1889), voie de la gare à la marine, 170 m jusqu'au quai. RÉGLAGES DE JEU : tout le reste (freins, roulis, houle, cailloux, nombre de sacs, allure des bœufs). */
+(function (hote) {
+  'use strict';
+  const KG = 75, OR = .6180339887, borne = (x, a, b) => Math.max(a, Math.min(b, x)), h = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  /* ---- les vingt voyages : cinq années, quatre voyages par année ---- */
+  const VOYAGES = []; for (let n = 1; n <= 20; n++) {
+    const k = (n - 1) / 19, r = q => h(n * 7 + q);
+    const v = { n, an: 1882 + Math.floor((n - 1) / 4), sacs: Math.round(6 + 6 * k + (n % 4 === 0 ? 1 : 0)), deja: [], voie: Math.round(230 + 170 * k), passages: n < 2 ? 0 : n < 9 ? 1 : 2, marge: 3 - 1.2 * k, depart: Math.round(78 - 52 * k), cailloux: [], flaques: [], porteurs: n < 5 ? 0 : n < 13 ? 1 : 2, houle: .25 + .75 * k };
+    /* des sacs déjà là, d'un seul côté : il faut rééquilibrer */
+    if (n > 3) { const c = r(1) > .5 ? 0 : 4, m = 1 + (n > 8 ? 1 : 0) + (n > 14 ? 1 : 0); for (let i = 0; i < m; i++) v.deja.push([c, i % 3]); }
+    const nc = 2 + Math.round(6 * k), lon = 168 - v.depart; for (let i = 0; i < nc; i++) { const s = v.depart + 10 + (lon - 22) * (i + .5) / nc; (n > 2 && i % 3 === 2 ? v.flaques : v.cailloux).push([s, ((i * OR + r(2)) % 1 - .5) * 3.4]); }
+    VOYAGES.push(v);
+  }
+  /* ---- 1. le wagon : cinq rangs de trois sacs, trois hauteurs ; x vers l'avant du train ---- */
+  const W = { nx: 5, nz: 3, nh: 3, dx: .93, dz: .56, dh: .255 };
+  const wagon = deja => { const H = Array.from({ length: W.nx }, () => [0, 0, 0]); for (const [i, j] of deja || []) H[i][j]++; return H; };
+  const compte = H => H.reduce((a, c) => a + c.reduce((x, y) => x + y, 0), 0);
+  function equilibre(H) { let n = 0, x = 0, z = 0; H.forEach((c, i) => c.forEach((v, j) => { n += v; x += v * (i - 2) / 2; z += v * (j - 1); })); return n ? { x: x / n, z: z / n, e: Math.hypot(x / n, z / n * .8) } : { x: 0, z: 0, e: 0 }; }
+  const poser = (H, i, j) => i >= 0 && i < W.nx && j >= 0 && j < W.nz && H[i][j] < W.nh ? (H[i][j]++, true) : false;
+  /* un sac du dessus est calé si le rang devant lui est aussi haut, ou s'il touche le bout du wagon */
+  function libres(H) { const L = []; for (let i = 0; i < W.nx - 1; i++) for (let j = 0; j < W.nz; j++) if (H[i][j] > 1 && H[i + 1][j] < H[i][j]) L.push([i, j]); return L; }
+  /* ---- 2. le train ---- */
+  const T = { vmax: 25 / 3.6, vap: .55, fr: .95, roul: .035, brusque: .78 };
+  const train = (v, e) => ({ s: 0, v: 0, lon: v.voie, commande: 0, a: 0, choc: 0, perdus: 0, siffle: 0, vite: 0, fini: false, repos: 0, passages: Array.from({ length: v.passages }, (_, i) => ({ s: v.voie * (.38 + .27 * i), libre: false, vu: false })), e });
+  function pasTrain(t, dt, H) {   /* commande de -1 (frein) à 1 (vapeur) */
+    if (t.fini) return null; let ev = null; const c = borne(t.commande, -1, 1), vise = t.urgence > 0 ? -1.15 : c > 0 ? T.vap * c * (1 - .85 * Math.pow(t.v / (T.vmax * 1.25), 3)) : T.fr * c; t.urgence = Math.max(0, (t.urgence || 0) - dt);
+    t.a += (vise - (t.v > .05 ? T.roul : 0) - t.a) * Math.min(1, dt * 3.2); t.siffle = Math.max(0, t.siffle - dt); const v0 = t.v; t.v = Math.max(0, t.v + t.a * dt); if (t.v < .06 && c <= 0) t.v = t.a = 0; t.s += (v0 + t.v) / 2 * dt;
+    if (t.v > T.vmax * 1.06) t.vite += dt;
+    /* on siffle avant le passage : les gens s'écartent ; sinon le mécanicien freine fort, personne n'est jamais touché */
+    for (const p of t.passages) { const d = p.s - t.s; if (!p.libre && d < 95 && d > 0 && t.siffle > 0) { p.libre = true; ev = ev || { k: 'ecarte' }; } if (!p.libre && d < 26 && d > 0 && t.v > .5) { p.libre = true; p.rate = true; t.urgence = 2.6; ev = { k: 'urgence' }; } }
+    /* un freinage brusque fait glisser les sacs mal calés */
+    if (t.a < -T.brusque && t.v > .3) { t.choc += dt; if (t.choc > .55) { t.choc = 0; const L = H ? libres(H) : []; if (L.length) { const [i, j] = L[0]; H[i][j]--; t.perdus++; ev = { k: 'glisse', i, j }; } } } else t.choc = Math.max(0, t.choc - dt);
+    const reste = t.lon - t.s; if (t.v < .02 && t.s > 5 && Math.abs(reste) < 30) { t.repos += dt; if (t.repos > .7) { t.fini = true; t.ecart = Math.abs(reste); ev = { k: 'arret' }; } } else t.repos = 0; if (reste < -29) { t.fini = true; t.ecart = 30; ev = { k: 'arret' }; }
+    return ev;
+  }
+  /* ---- 3. la charrette : s le long du chemin, o de côté, r le roulis ---- */
+  const C = { vmax: 1.9, large: 2.3, roue: .885, seuil: .125, k: 26, c: 2.6 };
+  const charrette = (v, n) => ({ s: v.depart, o: 0, vo: 0, v: 0, sacs: n, perdus: 0, r: 0, vr: 0, tenu: 0, cap: 0, allure: 0, dit: 0, attend: 0, fini: false, vus: new Set(), P: Array.from({ length: v.porteurs }, (_, i) => ({ s: v.depart + (166 - v.depart) * (.36 + .33 * i), t: null })), cailloux: v.cailloux, flaques: v.flaques });
+  function pasCharrette(c, dt, pente) {   /* cap de -1 (gauche) à 1, allure de -1 (retenir) à 1 (presser) */
+    if (c.fini) return null; let ev = null; c.tenu = Math.max(0, c.tenu - dt); let vise = borne(.95 + .95 * c.allure, .12, C.vmax); vise *= 1 + borne((pente || 0) * 3, -.25, .35); let mou = false; for (const [s, o] of c.flaques) if (Math.abs(c.s - .9 - s) < 1.1 && Math.abs(c.o - o) < 1.5) mou = true; if (mou) vise = Math.min(vise, .62);
+    /* un porteur traverse : les bœufs s'arrêtent d'eux-mêmes, on attend qu'il passe */
+    for (const p of c.P) { const d = p.s - c.s; if (p.t === null && d < 15) p.t = 0; if (p.t !== null && p.t < 9) { p.t += dt; if (d > 1.5 && d < 5.4 && p.t > 1 && p.t < 6.6) { vise = 0; if (!p.dit) { p.dit = true; ev = { k: 'attend' }; } } } }
+    c.v += (vise - c.v) * Math.min(1, dt * (vise < c.v ? 2.2 : 1.1)); c.vo += (c.cap * .95 * Math.min(1, c.v / .8) - c.vo) * Math.min(1, dt * 3); const o0 = c.o; c.o = borne(c.o + c.vo * dt, -C.large, C.large); if (Math.abs(c.o) >= C.large) c.vo = 0; const s0 = c.s; c.s += c.v * dt;
+    c.cailloux.forEach(([s, o], i) => { const S = s + 1.66; if (s0 < S && c.s >= S) for (const q of [-1, 1]) { const d = Math.abs(o - (c.o + q * C.roue)); if (d < .42) { const f = (1 - d / .84) * (.30 + .55 * c.v); c.vr += q * f * 1.15; ev = { k: 'cahot', f, i }; } } });
+    c.vr += (-C.k * c.r - C.c * c.vr - (c.o - o0) / dt * 0) * dt; c.r += c.vr * dt;
+    if (Math.abs(c.r) > C.seuil && !c.tenu && c.sacs > 0) { c.sacs--; c.perdus++; c.tenu = 1.1; ev = { k: 'tombe', cote: Math.sign(c.r) }; }
+    if (c.s >= 168) { c.fini = true; ev = { k: 'quai' }; } return ev;
+  }
+  /* ---- 4. la chaloupe : quatre rangs de quatre, trois hauteurs ; x vers l'avant, z à tribord ---- */
+  const B = { nx: 4, nz: 4, nh: 3, dx: .83, dz: .475, x0: -2.85, y0: -.38, dh: .255, seuil: .20, k: 5.2, c: 1.5 };
+  const chaloupe = v => ({ H: Array.from({ length: 4 }, () => [0, 0, 0, 0]), houle: v.houle, t: 0, g: 0, vg: 0, tg: 0, y: 0, vy: 0, sacs: 0, mouilles: 0, eau: 0, tenu: 0, beaux: 0 });
+  const vague = (b, t) => .20 * b.houle * (Math.sin(t * 1.25) + .45 * Math.sin(t * .77 + 1.3)), roulis = (b, t) => .055 * b.houle * Math.sin(t * 1.02 + .6);
+  function moment(b) { let z = 0, x = 0, n = 0; b.H.forEach((c, i) => c.forEach((v, j) => { n += v; z += v * (j - 1.5); x += v * (i - 1.5); })); return { n, z, x }; }
+  function pasChaloupe(b, dt) {
+    b.t += dt; const y = vague(b, b.t); b.vy = (y - b.y) / Math.max(1e-3, dt); b.y = y; const m = moment(b), but = m.z * .028 + roulis(b, b.t); b.vg += (B.k * (but - b.g) - B.c * b.vg) * dt; b.g += b.vg * dt; b.tg += (m.x * .010 - b.tg) * Math.min(1, dt * 2); b.tenu = Math.max(0, b.tenu - dt);
+    if (Math.abs(b.g) > B.seuil && !b.tenu) { b.tenu = 2.4; const j = b.g > 0 ? 3 : 0; for (let i = 0; i < 4; i++) for (const q of [j, j + (j ? -1 : 1)]) if (b.H[i][q]) { b.H[i][q]--; b.sacs--; b.mouilles++; b.vg -= Math.sign(b.g) * .12; return { k: 'mouille', i, j: q }; } }
+    return null;
+  }
+  /* le bon moment : la chaloupe est haute, elle vient au-devant du sac */
+  const haute = b => b.y > .02 * b.houle;
+  function poserChaloupe(b, i, j) { if (i < 0 || i > 3 || j < 0 || j > 3 || b.H[i][j] >= B.nh) return null; const bon = haute(b); b.H[i][j]++; b.sacs++; b.vg += (j - 1.5) * (bon ? .03 : .115); if (bon) b.beaux++; return { bon, h: b.H[i][j] - 1 }; }
+  /* ---- les étoiles : ce qui compte, c'est le sucre arrivé sec à bord ---- */
+  const etoiles = (bord, total) => { const p = total ? bord / total : 0; return p >= .95 ? 3 : p >= .75 ? 2 : 1; };
+  const note = t => t.ecart <= t.marge ? 2 : t.ecart <= 8 ? 1 : 0;
+  hote.KwLontan = { KG, VOYAGES, W, wagon, compte, equilibre, poser, libres, T, train, pasTrain, C, charrette, pasCharrette, B, chaloupe, vague, moment, pasChaloupe, haute, poserChaloupe, etoiles, note, borne, h };
+  if (typeof module !== 'undefined') module.exports = hote.KwLontan;
+})(typeof window !== 'undefined' ? window : globalThis);
