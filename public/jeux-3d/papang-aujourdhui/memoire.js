@@ -1,0 +1,48 @@
+// Mémoire de Papang, tenue comme un jeu à monde ouvert de console (27 déc. 2026) : une seule copie de chaque chose.
+// Une fois une forme ou une grande image passée sur la carte graphique, sa copie dans la page ne sert plus : on la rend.
+// iPadOS coupe une page web autour de 1,4 Go ; avant, Papang y gardait tout en double, d'où l'écran bleu figé.
+// À appeler avant toute création d'objet. Une forme qu'on relit ou qu'on retouche ensuite porte `garde = true`.
+// ?memoire=0 : rien n'est rendu (pour comparer). ?memoire=essai : toute lecture d'une copie rendue est notée dans window.__relu.
+export function tenirMemoire(T) {
+  const Q = new URLSearchParams(location.search).get('memoire'), M = { rendu: 0, formes: 0, images: 0 }; if (Q === '0') return M;
+  const essai = Q === 'essai', relu = essai ? (window.__relu = []) : null, noter = q => { if (relu.length < 200) relu.push(q + ' ' + new Error().stack.split('\n').slice(3, 7).join(' < ')); };
+  const vide = (o, k, v, q) => { if (!essai) { o[k] = v; return; } let w = v; Object.defineProperty(o, k, { configurable: true, enumerable: true, get() { noter(q); return w; }, set(n) { w = n; Object.defineProperty(o, k, { configurable: true, enumerable: true, writable: true, value: n }); } }); };
+  const rendreForme = function () {
+    const a = this.array; if (!a || this.garde || this.usage !== T.StaticDrawUsage || this.isInstancedBufferAttribute || a.byteLength < 6000) return;
+    if (this.itemSize >= 3 && !this.isInterleavedBufferAttribute) { // l'encombrement reste connu : il sert à ne pas dessiner ce qui est hors de l'écran
+      const b = new T.Box3(), v = new T.Vector3(), n = this.count; for (let i = 0; i < n; i++) b.expandByPoint(v.fromBufferAttribute(this, i));
+      const c = b.getCenter(new T.Vector3()); let r = 0; for (let i = 0; i < n; i++) r = Math.max(r, c.distanceToSquared(v.fromBufferAttribute(this, i))); this.boite = b; this.rond = new T.Sphere(c, Math.sqrt(r));
+    }
+    M.rendu += a.byteLength; M.formes++; vide(this, 'array', new a.constructor(0), 'forme');
+  };
+  T.BufferAttribute.prototype.onUploadCallback = rendreForme;
+  const G = T.BufferGeometry.prototype, bs = G.computeBoundingSphere, bb = G.computeBoundingBox;
+  G.computeBoundingSphere = function () { const p = this.attributes.position; if (p && p.rond) { this.boundingSphere = (this.boundingSphere || new T.Sphere()).copy(p.rond); return; } return bs.call(this); };
+  G.computeBoundingBox = function () { const p = this.attributes.position; if (p && p.boite) { this.boundingBox = (this.boundingBox || new T.Box3()).copy(p.boite); return; } return bb.call(this); };
+  // un personnage ou un animal articulé se remesure à chaque pose : on garde ses points
+  const lier = T.SkinnedMesh.prototype.bind; T.SkinnedMesh.prototype.bind = function (...a) { const g = this.geometry; if (g) for (const k of ['position', 'skinIndex', 'skinWeight']) if (g.attributes[k]) g.attributes[k].garde = true; return lier.apply(this, a); };
+  const rendreImage = t => {
+    const s = t.source, d = s && s.data; if (!d || t.garde || s.garde || Array.isArray(d) || !(d.width * d.height * (d.depth || 1) >= 500000)) return; const o = { width: d.width, height: d.height, depth: d.depth };
+    if (typeof ImageBitmap !== 'undefined' && d instanceof ImageBitmap) d.close(); else if (!(d instanceof HTMLImageElement) && !(t.isDataTexture || t.isDataArrayTexture)) return; else if (d.data) o.data = null;
+    M.rendu += d.width * d.height * (d.depth || 1) * 4; M.images++; vide(s, 'data', o, 'image ' + (t.name || o.width + 'x' + o.height));
+  };
+  Object.defineProperty(T.Texture.prototype, 'onUpdate', { configurable: true, get() { return this._apres || rendreImage; }, set(f) { this._apres = f; } });
+  return M;
+}
+// Une grande image vue de loin peut partir plus petite sur la carte graphique d'une tablette (l'image d'origine reste intacte)
+export async function reduire(t, f) {
+  const i = t.image; try { const b = await createImageBitmap(i, { resizeWidth: Math.round(i.width * f), resizeHeight: Math.round(i.height * f), resizeQuality: 'high', imageOrientation: t.flipY ? 'flipY' : 'none' }); t.image = b; t.needsUpdate = true; } catch (e) { /* on garde la grande */ } return t;
+}
+// La carte graphique a été coupée par l'appareil : on le dit, et on repart en version légère au lieu de laisser un écran figé.
+export function surveillerCoupure(canvas, arreter) {
+  // iOS reprend aussi la carte graphique quand le jeu passe derrière une autre application : ce n'est pas un manque de mémoire, on repart alors à l'identique
+  let retour = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) retour = performance.now(); });
+  const lire = () => { try { return +sessionStorage.getItem('kw_papang_fond') || 0; } catch (x) { return Date.now(); } };
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); if (window.__coupe) return; window.__coupe = true; const fond = (document.hidden || performance.now() - retour < 4000) && Date.now() - lire() > 12e4; try { if (fond) sessionStorage.setItem('kw_papang_fond', Date.now()); else localStorage.setItem('kw_papang_coupe', Date.now()); } catch (x) { /* rien à retenir */ } try { arreter(); } catch (x) { /* déjà arrêté */ }
+    const leger = window.__leger, d = document.createElement('div'); d.className = 'voile'; d.style.zIndex = 99; d.id = 'coupure';
+    d.innerHTML = '<div class="carton"><h1>Petite pause</h1><p>' + (fond ? 'Ton appareil a mis le jeu de côté pendant ton absence. On le relance, tu pourras reprendre où tu étais.' : leger ? 'Cet appareil manque de mémoire, même en version légère. Ferme les autres applications, puis relance.' : 'Ta tablette manquait de mémoire pour toute la ville. Le jeu repart en version légère.') + '</p><button>Relancer</button></div>';
+    const go = () => { const q = new URLSearchParams(location.search); if (fond) { location.reload(); return; } q.set('leger', '1'); location.search = '?' + q; };
+    d.querySelector('button').onclick = go; document.body.append(d); if (fond) { const f = () => { if (!document.hidden) setTimeout(go, 1500); }; document.addEventListener('visibilitychange', f); f(); } else if (!leger) setTimeout(go, 3500);
+  });
+}

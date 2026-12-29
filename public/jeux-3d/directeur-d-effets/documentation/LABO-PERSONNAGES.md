@@ -1,6 +1,6 @@
 # Labo « Personnages » (27 décembre 2026)
 
-Page `jeux/personnages-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PERSONNAGES` 1.4 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-personnages.js`), option `personnages` du Cœur, onglet « Personnages » du Directeur d'effets, famille « Créer en 3D ». Aucun jeu branché : Papang garde pour l'instant son propre `heroine.js`.
+Page `jeux/personnages-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PERSONNAGES` 1.10 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-personnages.js`), option `personnages` du Cœur, onglet « Personnages » du Directeur d'effets, famille « Créer en 3D ». Aucun jeu branché : Papang garde pour l'instant son propre `heroine.js`.
 
 Les modèles restent dans `jeux/papang-aujourdhui/heroine/` (un seul exemplaire) : un modèle refait dans Blender s'améliore partout.
 
@@ -35,7 +35,7 @@ await p.changer('jeune', false);   // repasser au modèle détaillé
 - Refaire après tout changement d'un modèle détaillé : `KW_NPM=<dossier npm> node outils/personnages-blender/faire.cjs [nom]` (Blender `legers.py`, `.blend` gardés). Les mouvements sont recopiés du modèle détaillé, clé pour clé.
 - Dans le labo : « Version légère » et « Beaucoup de monde » (15 à 33 personnes selon l'appareil).
 - Les gens tirés au hasard ont leur version légère depuis la version 1.7 ; le « rendu plus vrai » ne s'applique qu'aux modèles détaillés.
-- Limites : pas de clignement ni de sourcils, cheveux bouclés de l'héroïne en une masse, visage moins fin de tout près : garder le modèle détaillé pour qui on regarde. Tailles et teintes de la foule calculées, pas relevées. Fluidité non mesurée sur iPhone ni iPad.
+- Limites : les versions légères des cinq n'ont ni clignement ni expression (celles des gens au hasard, si, depuis la version 1.10) ; cheveux bouclés de l'héroïne en une masse, visage moins fin de tout près : garder le modèle détaillé pour qui on regarde. Tailles et teintes de la foule calculées, pas relevées. Fluidité non mesurée sur iPhone ni iPad.
 
 ## Deux couches
 1. **Mouvements capturés** (dans les modèles) : debout, marche, course, recul, saut, accroupi, allongé, ramper. ACCAD, Ohio State University, Female1, CC BY 3.0, crédit obligatoire. Marche, course et recul sont propres à chacun depuis la version 1.6 ; le reste est commun aux cinq.
@@ -54,7 +54,7 @@ await p.changer('jeune', false);   // repasser au modèle détaillé
 
 ## Limites et suite
 - Gestes et réactions **calculés, pas capturés** : à comparer à de vraies vidéos. Taille et caractère de chacun supposés.
-- Pas encore : bouche et expressions (à faire dans Blender), robe, cheveux et bretelles qui flottent, s'asseoir, porter ou donner un objet, danser. Aucun pas de maloya n'a été inventé : il faut une vraie référence.
+- Pas encore : robe, cheveux et bretelles qui flottent, s'asseoir, porter ou donner un objet, danser. Aucun pas de maloya n'a été inventé : il faut une vraie référence.
 - Quand la marchande court, sa robe s'ouvre sur la jambe.
 - Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad. Calcul : environ 0,15 ms par personne et par image sur le poste de contrôle.
 - Page seule : `node outils/artefact-partie.cjs personnages <dossier>`. Tests : `tests/kwfx-personnages.test.cjs`, `tests/personnages-labo-browser.cjs`, `tests/directeur-personnages-browser.py`.
@@ -88,7 +88,7 @@ But final donné par KWélafé : des personnages au hasard, avec des vêtements 
 - Refaire : `node outils/personnages/relever-formes.cjs`, puis `python3 outils/personnages/garde-robe/fabriquer.py` et `matieres.py` (`.blend` gardé). Une nouvelle pièce s'écrit dans `vetements.py`, se range dans `PLACE` (`fabriquer.py`) et dans `tirer`.
 - Labo : « Nouveau personnage », « Changer sa tenue », « Des gens au hasard », « Son numéro » ; `?graine=42`.
 - Règles : une tenue ne dépend jamais du visage ni du teint (un test le contrôle), aucune origine n'est nommée, adultes seulement.
-- Limites : proportions du tirage en repères ; visages sans expression ; pas de saris ni de tenues de fête religieuse, pas d'enfants ; en courant, une jupe longue se tend entre les jambes ; environ 13 pièces dessinées par personne détaillée (une seule en version légère, 1.7) ; aucun jeu branché ; mesuré dans Chromium seulement, non testé sur iPhone/iPad.
+- Limites : proportions du tirage en repères ; pas de saris ni de tenues de fête religieuse, pas d'enfants ; en courant, une jupe longue se tend entre les jambes ; environ 13 pièces dessinées par personne détaillée (une seule en version légère, 1.7) ; aucun jeu branché ; mesuré dans Chromium seulement, non testé sur iPhone/iPad.
 Tests : `tests/kwfx-generateur.test.cjs`, `tests/personnages-labo-browser.cjs`.
 
 ## Le rendu plus vrai : KwFX Vivant 1.0 (27 décembre 2026)
@@ -150,3 +150,31 @@ await p.changer(p.fiche, false);   // la même personne, détaillée
 - Limites : dosages des démarches choisis par nous ; de loin, pas de paupières, de dents ni de lèvres mobiles, l'ombre des plis ne suit pas la pose ; environ 0,2 ms de calcul par personne et par image et 80 à 100 ms pour en créer une sur le poste de contrôle ; fluidité non mesurée sur iPhone ni iPad. Papang pas branché.
 
 Premier jeu servi par les personnes légères : Papang (28 décembre 2026), par `KwFX_PASSANTS` et `jeux/papang-aujourdhui/passants.js`.
+
+## Danser : version 1.9 (28 décembre 2026)
+`P.danser(f)` : `f(dt)` rend la pose du corps entier (mains, dos, bassin, `pivot`, `genoux`, `pieds`), `null` arrête en douceur. Premier usage : la ronde de maloya (`documentation/LABO-MALOYA.md`). KwFX Générateur 1.2 : la jupe s'ouvre en tournant et suit la main qui la tient ; sans danse, rien ne change.
+
+## Discuter en groupe et sur un banc (28 décembre 2026)
+Bouton « Discuter en groupe et sur un banc » : trois personnes debout en rond, deux assises, tirées au hasard. Le calcul est dans `KwFX_PASSANTS` 1.1 (`causerie`, `groupe`, `cercle`, `placesBanc`), donc réutilisable partout :
+```js
+const G = KwFX_PASSANTS.groupe({ corps: [p1, p2], places: KwFX_PASSANTS.placesBanc({ x, z, u: [1, 0], l: 2.2, p: 0.46, h: 0.47 }, 2), graine: 7 });
+G.maj(dt, joueur); // puis p1.maj(dt), p2.maj(dt)
+```
+Limites : pas de voix (les lèvres bougent depuis la version 1.10) ; assise, une jupe longue se croise encore aux genoux.
+
+## Expressions et paroles : version 1.10 (28 décembre 2026)
+Demande de KWélafé : donner des expressions aux visages (sourire, surprise, paroles), puis en faire profiter les rues de Papang. Module `KwFX_VISAGES` 1.0 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-visages.js`, option `visages` du Cœur), à charger **avant** `kwelafe-fx-personnages.js` ; sans lui, tout marche comme avant. `?visage=0` coupe.
+
+```js
+p.exprimer('sourire', { force: 0.8, duree: 3 });   // sans durée, elle reste ; null pour revenir au calme
+p.parler('Bonzour ! Koman i lé ?');                // rend la durée ; p.parler(3) : trois secondes sans texte ; null pour se taire
+p.humeur = 'content';                              // le fond du visage
+```
+- **Dix-sept muscles**, moyenne des trois tables d'expressions de MakeHuman (CC0) : une mimique ne dépend jamais du teint ni des traits. Table `jeux/commun/visage/` (125 Ko), faite par `outils/personnages/visages.py`. Elle est lue par la carte graphique : une seule pour toute la foule, chaque personne n'a que dix-sept nombres.
+- **Qui en profite** : les cinq personnages détaillés (leurs points sont retrouvés par leur place dans l'image de la peau), les gens au hasard, détaillés et légers, barbe, moustache, dents, cils et sourcils compris. Pas les versions légères des cinq.
+- **Onze expressions** : petit sourire, sourire, rire, surprise, inquiétude, tristesse, agacement, « ça sent mauvais », réflexion, soleil dans les yeux, effort. Les gestes et les réactions en montrent une tout seuls (saluer : sourire ; sursaut : surprise ; « ça suffit » : agacement), le temps et la fatigue aussi.
+- **Paroles** : les formes de la bouche se lisent dans les lettres, en français et en créole, de façon simplifiée. Un m, un b ou un p ferme les lèvres. Une question lève les sourcils. **Aucune voix.**
+- **Branché** : discussions en groupe (`KwFX_PASSANTS`), marché (`KwFX_MARCHE`), PNJ, et les passants de Papang.
+- **Réglé à l'œil** : force de chaque expression, durée des sons, place des dents quand la bouche s'ouvre, ombre au fond de la bouche. À comparer à de vraies vidéos.
+- **Limites** : pas de langue ; la version légère n'a pas de dents ; l'ombre portée ne suit pas la mimique ; fluidité non mesurée sur iPhone ni iPad.
+- **Tests** : `tests/kwfx-visages.test.cjs`, `tests/personnages-labo-browser.cjs`, `tests/papang-groupes-browser.py`.

@@ -1903,6 +1903,7 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   <h2>L’aéroport Roland-Garros</h2>
   <p class="sous">L’aéroport de La Réunion d’après le plan officiel de l’aviation civile et le laser de l’IGN : pistes de 3 200 m et 2 670 m, aérogare, aérogare des arrivées, tour, passerelles. Cinq avions et vingt engins faits dans Blender : ils se posent, roulent, on s’occupe d’eux au poste, puis ils décollent.</p>
   <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-ae="cabine">À bord, côté hublot</button>
     <button class="b" type="button" data-ae="parking">Le parking</button>
     <button class="b" type="button" data-ae="pied">Au pied de l’avion</button>
     <button class="b" type="button" data-ae="piste">Au bord de la piste</button>
@@ -1916,7 +1917,7 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   (function () {
     var fr = document.getElementById('aeroportCadre');
     document.querySelectorAll('#aeroport [data-ae]').forEach(function (b) {
-      b.addEventListener('click', function () { var k = b.getAttribute('data-ae'); try { var w = fr.contentWindow, L = w && w.KwAeroportLabo; if (!L) return; if (k === 'atterrir') w.document.getElementById('bAtt').click(); else if (k === 'decoller') w.document.getElementById('bDec').click(); else L.vue({ mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
+      b.addEventListener('click', function () { var k = b.getAttribute('data-ae'); try { var w = fr.contentWindow, L = w && w.KwAeroportLabo; if (!L) return; if (k === 'atterrir') w.document.getElementById('bAtt').click(); else if (k === 'cabine') L.monter(); else if (k === 'decoller') w.document.getElementById('bDec').click(); else L.vue({ mode: k }); } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>
@@ -2737,6 +2738,49 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     var fr = document.getElementById('marcheCadre');
     document.querySelectorAll('#marche [data-ma]').forEach(function (b) {
       b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwMarcheLabo; if (L && L.pret()) { if (b.dataset.ma === 'nouveau') L.nouveau(); else L.vue(b.dataset.ma); } } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="maloya">
+  <h2>Maloya : une ronde, ses danseurs et ses musiciens</h2>
+  <p class="sous">Sept pas reconstruits d’après des films publics de l’INA et des textes : pieds nus à plat, genoux pliés, bassin qui mène, jupe tenue, danseurs qui se frôlent sans se toucher. Le pied qui porte reste planté au sol, la jupe s’ouvre par le calcul selon la vitesse du tour, et danseurs, musiciens et sons lisent la même battue ternaire. Ce n’est ni une capture, ni la chorégraphie d’une troupe, ni une cérémonie. Les pas et les rythmes sont à faire valider par des danseurs et des musiciens de l’île. Module <code>KwFX_MALOYA</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-mal="ensemble">Toute la ronde</button>
+    <button class="b" type="button" data-mal="danseuse">Une danseuse</button>
+    <button class="b" type="button" data-mal="danseur">Un danseur</button>
+    <button class="b" type="button" data-mal="musiciens">Les musiciens</button>
+    <button class="b" type="button" data-mal="rouler">Le roulèr</button>
+  </div>
+  <iframe id="maloyaCadre" data-src="jeux/maloya-labo/index.html" title="Labo de la ronde de maloya" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/maloya-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-MALOYA.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('maloyaCadre');
+    document.querySelectorAll('#maloya [data-mal]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwMaloyaLabo; if (L && L.pret()) L.vue(b.dataset.mal); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+<section class="band" id="sega">
+  <h2>Bal la poussière : le séga dans la salle verte</h2>
+  <p class="sous">Sept figures de séga en couple. Les noms roulé, piqué, tèr à tèr, dos à dos et chaloupé sont dans les textes ; leur dessin est reconstruit et reste à faire valider par des danseurs de l’île. Le couple est calculé d’un seul tenant, donc les mains ne se lâchent pas et le pied qui porte reste planté. La poussière part de chaque appui selon la force du pied et la sécheresse de la terre. L’air est écrit pour ce labo, sans voix. Module <code>KwFX_SEGA</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-bal="ensemble">Tout le bal</button>
+    <button class="b" type="button" data-bal="couple">Un couple</button>
+    <button class="b" type="button" data-bal="pieds">Les pieds</button>
+    <button class="b" type="button" data-bal="musiciens">Les musiciens</button>
+    <button class="b" type="button" data-bal="salle">La salle verte</button>
+  </div>
+  <iframe id="segaCadre" data-src="jeux/bal-la-poussiere-labo/index.html" title="Labo du bal la poussière" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/bal-la-poussiere-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-BAL-LA-POUSSIERE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('segaCadre');
+    document.querySelectorAll('#sega [data-bal]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwBalLabo; if (L && L.pret()) L.vue(b.dataset.bal); } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>
@@ -13992,7 +14036,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'segaCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

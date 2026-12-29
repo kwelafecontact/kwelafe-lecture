@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "chaise-plastique",
+ "nom": "Chaise en plastique",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "devant un camion-bar",
+ "matieres": "plastique",
+ "description": "Dossier rond à barreaux lu sur la photo.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Un_camion-bar.JPG",
+   "vue": "trois-quarts",
+   "provenance": "Un camion-bar.JPG, Audreyrich04, 2012, CC BY-SA 3.0 : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Dossier rond à barreaux lu sur la photo. Tailles : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-28",
+ "dimensions": {
+  "largeur": 61.1,
+  "hauteur": 86.7,
+  "profondeur": 66.4
+ }
+}

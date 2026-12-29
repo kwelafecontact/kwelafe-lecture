@@ -35,7 +35,7 @@
   #qui { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; } #qui button { padding: 3px; min-height: 58px; } #qui i { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; background: url(../papang-aujourdhui/heroine/portraits.jpg) 0 0 / 500% 100%; }
   #nom { font-weight: 700; color: var(--braise); margin: 0 0 10px; }
   #fiche { margin: -4px 0 10px; color: var(--doux); font-size: 14px; } #lNumero { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--doux); } #numero { width: 82px; min-height: 48px; font: inherit; font-size: 16px; color: var(--texte); background: #0b1612; border: 1px solid var(--trait); border-radius: 11px; padding: 6px 8px; } button:disabled { opacity: .5; }
-  #onglets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 12px; } #onglets button { padding: 6px 2px; font-size: 14px; }
+  #onglets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 14px 0 12px; } #onglets button { grid-column: span 2; } #onglets button:nth-child(n+4) { grid-column: span 3; } #phrase { grid-column: 1 / 3; width: 100%; box-sizing: border-box; min-height: 48px; font: inherit; font-size: 16px; color: var(--texte); background: #0b1612; border: 1px solid var(--trait); border-radius: 11px; padding: 6px 10px; } #lPhrase { font-size: 14px; color: var(--doux); display: block; margin: 0 0 6px; } p.note { font-size: 14px; color: var(--doux); margin: 0 0 12px; } #onglets button { padding: 6px 2px; font-size: 14px; }
   #metiers button { min-height: 52px; font-size: 14px; } #metiers button::before { content: ''; display: block; height: 5px; border-radius: 3px; margin: 0 8px 6px; background: linear-gradient(90deg, var(--a) 62%, var(--b) 62%); }
   .reg { display: grid; grid-template-columns: 128px minmax(0, 1fr) 58px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
   .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -63,12 +63,16 @@
     <h2>Secours et services</h2>
     <div class="grille" id="metiers"></div>
     <div class="grille"><button type="button" id="bEquipe" aria-pressed="false">Toute l'équipe</button><button type="button" id="bRemplacer" disabled>Quelqu'un d'autre</button></div>
-    <div class="grille"><button type="button" id="bMonde" aria-pressed="false">Beaucoup de monde</button><button type="button" id="bLeger" aria-pressed="false">Version légère</button></div>
+    <div class="grille"><button type="button" id="bMonde" aria-pressed="false">Beaucoup de monde</button><button type="button" id="bLeger" aria-pressed="false">Version légère</button><button type="button" class="large" id="bCauser" aria-pressed="false">Discuter en groupe et sur un banc</button></div>
     <div id="tete"><p id="pense"></p><div id="besoins"></div><p id="sait"></p></div>
     <div class="grille"><button type="button" class="fort" id="bVivre" aria-pressed="false">Laisser vivre</button><button type="button" class="fort" id="bTous" aria-pressed="false">Tous ensemble</button><button type="button" class="large" id="bAvant" aria-pressed="false">Voir le mouvement d'origine</button></div>
-    <div id="onglets" role="tablist"><button type="button" role="tab" data-onglet="bouger">Bouger</button><button type="button" role="tab" data-onglet="gestes">Gestes</button><button type="button" role="tab" data-onglet="reagir">Réagir</button><button type="button" role="tab" data-onglet="caractere">Caractère</button></div>
+    <div id="onglets" role="tablist"><button type="button" role="tab" data-onglet="bouger">Bouger</button><button type="button" role="tab" data-onglet="gestes">Gestes</button><button type="button" role="tab" data-onglet="visage">Visage</button><button type="button" role="tab" data-onglet="reagir">Réagir</button><button type="button" role="tab" data-onglet="caractere">Caractère</button></div>
     <section data-page="bouger"><div class="grille"><button type="button" data-essai="1.35">Marcher sur place</button><button type="button" data-essai="4.3">Courir sur place</button><button type="button" id="bSaut">Sauter</button><button type="button" id="bRecule" aria-pressed="false">Reculer</button><button type="button" data-posture="accroupi">S'accroupir</button><button type="button" data-posture="couche">S'allonger</button><button type="button" data-ordre="traverser marches">Monter les marches</button><button type="button" data-ordre="traverser tronc">Sauter le tronc</button><button type="button" data-ordre="asseoir banc-1">S'asseoir au banc</button><button type="button" data-ordre="voir kiosque">Aller au kiosque</button><button type="button" id="bPente">Monter la butte</button><button type="button" id="bStop">S'arrêter</button></div></section>
     <section data-page="gestes" hidden><div class="grille" id="gestes"></div></section>
+    <section data-page="visage" hidden><div class="grille" id="mines"></div>
+      <div class="reg"><label for="rMine">Force</label><input type="range" id="rMine" min="0.2" max="1" step="0.05" value="1"><output id="oMine">100 %</output></div>
+      <label id="lPhrase" for="phrase">Faire dire</label><div class="grille"><input type="text" id="phrase" maxlength="160" value="Bonzour ! Koman i lé ?" autocomplete="off"><button type="button" class="fort" id="bDire">Dire la phrase</button><button type="button" id="bAutre">Une autre phrase</button></div>
+      <p class="note">Pas de voix : seules les lèvres et le visage bougent.</p></section>
     <section data-page="reagir" hidden><div class="grille" id="reactions"></div><h2>Le temps qu'il fait</h2><div class="grille" id="temps"></div></section>
     <section data-page="caractere" hidden><div id="reglages"></div><div class="grille"><button type="button" id="bOrigine">Revenir au départ</button><button type="button" id="bCopier">Copier pour un jeu</button></div></section>
     <h2>Rendu plus vrai</h2>
@@ -90,10 +94,11 @@
       <li><b>Le saut en courant</b> : calculé, avec une vraie chute.</li>
       <li><b>Gestes, réactions, regard, paupières</b> : calculés par KwFX. À comparer à de vraies vidéos.</li>
       <li><b>Taille et caractère de chacun</b> : supposés, à régler ici.</li>
-      <li><b>Version légère</b> : tirée du modèle détaillé, pour montrer beaucoup de monde. De tout près, elle a moins de détails et ne cligne pas des yeux.</li>
+      <li><b>Version légère</b> : tirée du modèle détaillé, pour montrer beaucoup de monde. De tout près, elle a moins de détails et pas de dents. Les gens au hasard y sourient et y parlent ; les cinq du labo, pas encore.</li>
       <li><b>Beaucoup de monde</b> : deux personnes sur trois sont tirées au hasard, les autres sont les cinq du labo, tailles et couleurs changées par le calcul.</li>
       <li><b>Le jardin autour</b> : imaginé, avec des plantes de l'île.</li>
-      <li><b>Pas encore là</b> : bouche et expressions du visage, robe et bretelles qui flottent.</li></ul></details>
+      <li><b>Expressions et paroles</b> : dix-sept muscles du visage tirés des données libres de MakeHuman (CC0), animés par le calcul. Les formes de la bouche se lisent dans les lettres de la phrase, de façon simplifiée. Aucune voix.</li>
+      <li><b>Pas encore là</b> : langue dans la bouche, robe et bretelles qui flottent.</li></ul></details>
     <details><summary>Le mettre dans un jeu</summary><pre id="code"></pre></details>
     <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
   </div>
@@ -108,9 +113,11 @@
 <script src="../commun/reserve/catalogue.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-vivant.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-visages.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-personnages.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-pnj.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-generateur.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-passants.js"></script>
 <script type="module" src="labo.js"></script>
 </body>
 </html>

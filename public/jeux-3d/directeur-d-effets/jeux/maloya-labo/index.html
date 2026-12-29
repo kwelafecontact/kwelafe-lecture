@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Maloya : une ronde de maloya</title>
+<meta name="claude:search" content="Labo du maloya de La Réunion en 3D : une ronde dans une lakour, le soir autour du feu ou en plein jour. Danseuses à la jupe qui tourne, danseurs, roulèr, kayamb, pikèr, sati et bobre. On choisit le pas, la vitesse, le nombre de danseurs, on ralentit, on montre les appuis des pieds.">
+<style>
+  :root { color-scheme: dark; --fond: #0c1512; --carte: #13211c; --trait: #2b4439; --texte: #f1f7f3; --doux: #adc4b8; --feu: #e2a33a; --braise: #ffd48a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 370px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #10141c; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(8, 18, 14, .8); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 20px 0 8px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .large { grid-column: 1 / 3; }
+  button, select { font: inherit; color: var(--texte); background: #1d3129; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+  select { width: 100%; font-size: 16px; }
+  button[aria-pressed="true"], button[aria-selected="true"] { background: #5b3f10; border-color: var(--feu); } button:disabled { opacity: .5; }
+  button.fort { font-weight: 700; min-height: 56px; border-width: 2px; }
+  #onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 14px; }
+  .reg { display: grid; grid-template-columns: 104px minmax(0, 1fr) 72px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  .boite { margin: 0 0 12px; padding: 11px 12px; border-radius: 11px; background: #0b1612; border: 1px solid var(--trait); font-size: 14px; color: var(--doux); }
+  .boite b { color: var(--texte); } #pense { margin: 4px 0 8px; color: var(--braise); min-height: 21px; } .boite ul { list-style: none; margin: 8px 0 0; padding: 0; } .boite li { padding: 3px 0; } .boite li.fait { color: #8fd8a8; } .boite li.vain { opacity: .6; text-decoration: line-through; }
+  details { border-top: 1px solid var(--trait); margin-top: 10px; font-size: 14px; color: var(--doux); } summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } details ul { margin: 0 0 10px; padding-left: 18px; } details li { margin-bottom: 6px; }
+  pre { margin: 8px 0; padding: 10px; border-radius: 11px; background: #0a120f; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); } [hidden] { display: none !important; } .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 56vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 3; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  @media (max-width: 900px) and (orientation: landscape) { #app { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: none; height: 100%; } #scene { position: relative; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="aide">La ronde se prépare…</div></div>
+  <div id="panneau">
+    <h1>La ronde de maloya</h1>
+    <p class="intro">Regarde danser, choisis un pas, ralentis pour voir les pieds.</p>
+    <div class="grille"><button type="button" class="fort large" id="bSon" aria-pressed="false">Écouter la musique</button></div>
+    <h2>Le pas</h2>
+    <div class="grille" id="pas"></div>
+    <div class="boite"><b id="nom"></b><p id="dit" style="margin:4px 0 0"></p></div>
+    <div class="reg"><label for="rTempo">Vitesse</label><input type="range" id="rTempo" min="60" max="140" step="2" value="100"><output id="oTempo"></output></div>
+    <div class="grille"><button type="button" id="bLent" aria-pressed="false">Au ralenti</button><button type="button" id="bPieds" aria-pressed="false">Voir les appuis</button></div>
+    <h2>Regarder</h2>
+    <div class="grille"><button type="button" data-vue="ensemble">Toute la ronde</button><button type="button" data-vue="danseuse">Une danseuse</button><button type="button" data-vue="danseur">Un danseur</button><button type="button" data-vue="musiciens">Les musiciens</button><button type="button" data-vue="rouler">Le roulèr</button><button type="button" data-vue="pieds">Les pieds</button></div>
+    <h2>La ronde</h2>
+    <div class="reg"><label for="rDanseurs">Danseurs</label><input type="range" id="rDanseurs" min="1" max="8" step="1" value="4"><output id="oDanseurs"></output></div>
+    <div class="reg"><label for="rAutour">Autour</label><input type="range" id="rAutour" min="0" max="16" step="1" value="8"><output id="oAutour"></output></div>
+    <div class="grille"><button type="button" id="bNouveau">D’autres gens</button><button type="button" id="bJour" aria-pressed="false">En plein jour</button></div>
+    <h2>Les instruments</h2>
+    <p class="intro">Touche un instrument pour l’entendre seul ou le faire taire.</p>
+    <div class="grille" id="instruments"></div>
+    <div class="boite" id="ditInstrument"></div>
+    <details><summary>Ce qui est vrai, ce qui est reconstruit</summary><ul>
+      <li><b>Regardé sur des films</b> : les pieds nus à plat, les genoux pliés, le tour de jupe en une seconde environ, la main à la tête, les bras levés, le roulèr couché et son joueur assis dessus.</li>
+      <li><b>Reconstruit</b> : les mouvements sont calculés d’après ces images. Ce n’est pas une capture de danseurs, ni la chorégraphie d’une troupe.</li>
+      <li><b>À valider</b> : les noms des pas, sauf « pat’ atèr », et le rythme exact de chaque instrument. Un danseur et un musicien de l’île doivent les relire.</li>
+      <li><b>La jupe</b> : elle s’ouvre par le calcul, selon la vitesse du tour, comme une vraie étoffe.</li>
+      <li><b>Le lieu</b> : une lakour imaginée. Ce n’est pas une cérémonie : le servis kabaré n’est pas montré ici.</li>
+      <li><b>Les gens</b> : tirés au hasard, personne de réel.</li>
+      <li><b>Le son</b> : des bruitages fabriqués, sans voix. Le pikèr et le sati sont des sons de baguette et de bois modifiés.</li>
+      <li><b>La marche et le corps</b> : ACCAD, Ohio State University (CC BY 3.0) et 100STYLE, Mason, Starke, Komura (CC BY 4.0) ; corps MakeHuman (CC0).</li></ul></details>
+    <details><summary>Films et textes regardés</summary><ul id="credits"></ul></details>
+    <details><summary>Le mettre dans un jeu</summary><pre id="code"></pre><button type="button" id="bCopier" style="width:100%">Copier</button></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vivant.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-visages.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-personnages.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-generateur.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-maloya.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

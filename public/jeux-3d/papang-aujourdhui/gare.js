@@ -26,7 +26,7 @@ export async function chargerGare() {
   const J = await (await fetch(B + 'ligne.json')).json(); /* devant la gare, la voie passe au bord du trottoir, 66 cm plus à la mer que sur la photo des années 1950 (lue à 1 ou 2 m près) : l'ancienne terrasse y est aujourd'hui */ J.voie.forEach(p => { p[2] -= .66 * (1 - lisse(60, 120, Math.abs(p[0]))) * (1 - lisse(20, 60, Math.abs(p[2] + 14.79))); }); const EST = new URLSearchParams(location.search).get('est') === '0' ? null : J.est, V = EST ? [...EST.voie].reverse().map(p => [p[0], 0, p[1]]).concat(J.voie) : J.voie, CO = new Map(); // le couloir de la voie, rangé par cases de 8 m
   for (let i = 1; i < V.length; i++) { const a = V[i - 1], b = V[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 2); for (let k = 0; k < n; k++) { const f = k / n, x = a[0] + (b[0] - a[0]) * f, z = a[2] + (b[2] - a[2]) * f, c = Math.floor(x / 8) + '_' + Math.floor(z / 8); if (!CO.has(c)) CO.set(c, []); CO.get(c).push([x, z]); } }
   const pres = (x, z, r) => { const i = Math.floor(x / 8), j = Math.floor(z / 8); let m = 1e9; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of CO.get((i + a) + '_' + (j + b)) || []) m = Math.min(m, Math.hypot(q[0] - x, q[1] - z)); return m < r ? m : null; };
-  let E = null; const g = { J, km, loc, abord: false, voie: false, pret: false };
+  let E = null; const g = { J, km, loc, MAT, abord: false, voie: false, pret: false };
   g.suivre = e => { E = e; };
   // ---- ce que la ville laisse à sa place
   const c0 = km(0, -4); g.zones = [[c0[0], c0[1], .062]]; g.x = c0[0]; g.z = c0[1]; const cj = km(...JAM), cr = km(RAILS[0], RAILS[1]); g.lieux = { jamaique: cj, rails: cr };
@@ -135,7 +135,7 @@ export async function chargerGare() {
   // descendre : on se retrouve au bord de la voie, devant la gare, entre la terrasse et la jardinière
   g.descendre = () => g.fondu(() => { tj.descendre(); g.abord = false; g.aLaGare(); fini(poseQuai()); });
   const poseQuai = () => { const [X, Z] = km(8.35, -12.9), [a, b] = km(8, -18); return { x: X, z: Z, y: (Y0 + .02) / 1000, cap: Math.atan2(a - X, b - Z) }; };
-  g.poseQuai = poseQuai; g.arrivee = () => { const [x, z] = km(-9, 27), [a, b] = km(0, 0); return { x, z, cap: Math.atan2(a - x, b - z) }; };
+  g.poseQuai = poseQuai; g.arrivee = () => { const [x, z] = km(-6, 17.5), [a, b] = km(-1, 0); return { x, z, cap: Math.atan2(a - x, b - z) }; };
   // ---- les sons du labo Véhicules, déjà dans le jeu
   let ac = null; const TP = {}, ouvrirSon = () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (ac.state === 'suspended') ac.resume(); if (ST) ST.ouvrir(); }, tampon = n => TP[n] || (TP[n] = fetch('sons/vehicules/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => null));
   async function coup(n, vol, vit, coupe) { if (!ac || !sonOui()) return; const b = await tampon(n); if (!b) return; const q = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(); q.buffer = b; q.playbackRate.value = vit || 1; v.gain.value = vol; f.type = 'lowpass'; f.frequency.value = coupe || 18000; q.connect(f); f.connect(v); v.connect(ac.destination); q.start(); }
@@ -144,7 +144,7 @@ export async function chargerGare() {
   const siffler = (n, vol) => trainCoup(n, vol * Math.min(1, 60 / Math.max(60, loin())), 1, Math.max(1800, 9000 * Math.exp(-loin() / 500)));
   // entendu de dehors : la distance à la locomotive et à la voiture la plus proche, et de quel côté
   function dehors(dt, tn, vs, kx, kz) { if (!ST) return; const u = 1000, c = cam.position, q = cam.quaternion, X = v => (kx(v.x) - c.x) * u, Z = v => (kz(v.z) - c.z) * u; let m = 1e9; for (const v of vs) m = Math.min(m, Math.hypot(X(v), Z(v))); const x = X(vs[0]), z = Z(vs[0]), l = Math.hypot(x, z) || 1; if (l > 1200) return; DV.set(1, 0, 0).applyQuaternion(q); ST.maj(dt, { tn, dist: l, voiture: m, cote: (DV.x * x + DV.z * z) / l }); }
-  g.silence = () => trainBoucle(null);
+  g.silence = () => trainBoucle(null); g.sonner = (n, vol) => { ouvrirSon(); trainCoup(n, vol); };
   let dire = () => {}; g.surDire = f => { dire = f; };
   let posAv = 0, tP = 0; const loin = () => Math.hypot(E.x - g.x, E.z - g.z) * 1000; const loinVoie = () => { const [x, z] = loc(E.x, E.z); let m = 1e12; for (let i = 0; i < V.length; i += 4) { const a = V[i][0] - x, b = V[i][2] - z, d = a * a + b * b; if (d < m) m = d; } return Math.sqrt(m); };
 

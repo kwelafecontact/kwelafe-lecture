@@ -14,7 +14,7 @@ export function eclairer(T,ren,BVI,dehors,plan){
   const H=[F0,F1].map(F=>{const c=new T.OrthographicCamera(-(X1-X0)/2,(X1-X0)/2,(Z1-Z0)/2,-(Z1-Z0)/2,0,PROF);c.up.set(0,0,-1);c.position.set((X0+X1)/2,F+HAUT,(Z0+Z1)/2);c.lookAt((X0+X1)/2,0,(Z0+Z1)/2);
     const t=cible(petit?384:512,petit?448:600);rendre(t,c);return t});
   // ---------- le soleil
-  const taille=petit?1536:2048,MAP=cible(taille,taille,true),cs=new T.OrthographicCamera(-1,1,1,-1,.5,60);
+  const taille=petit||matchMedia('(pointer:coarse)').matches?1024:2048,MAP=cible(taille,taille,true),cs=new T.OrthographicCamera(-1,1,1,-1,.5,60);
   const lampes=[0,1].map(n=>(plan.lampes||[]).filter(l=>(l[2]>F1-.05?1:0)===n).map(l=>new T.Vector3(l[0],l[2],-l[1])));
   const tableau=n=>Array.from({length:LAMPES},(_,i)=>lampes[n][i]||new T.Vector3(0,-99,0));
   const U={uSun:{value:MAP.depthTexture},uMs:{value:new T.Matrix4()},uL:{value:new T.Vector3(0,1,0)},uCs:{value:new T.Color(0,0,0)},uNu:{value:0},uNb:{value:new T.Vector2()},

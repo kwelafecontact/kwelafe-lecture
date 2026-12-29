@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>L'intérieur de la gare</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#a9c8dd;color:#16241c;font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#fiche{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(340px,calc(100vw - 24px));max-height:36vh;overflow:auto;background:#f5f3ebf2;border-radius:14px;padding:12px 16px;box-sizing:border-box}
+#fiche b{display:block;font-size:19px;line-height:1.25}#fiche span{display:block;font-size:14px;margin-top:4px}
+#bas{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap}
+button,a{min-height:46px;box-sizing:border-box;padding:11px 14px;border:0;border-radius:12px;background:#17352a;color:#fff;font:600 15px/1.5 system-ui,sans-serif;text-decoration:none}
+</style></head><body>
+<div id="fiche"><b id="t">Chargement…</b><span id="s"></span></div>
+<div id="bas"><button type="button" data-v="hall">Le hall</button><button type="button" data-v="bagages">Les bagages</button><button type="button" data-v="chef">Le chef de gare</button><button type="button" data-v="attente">Les salles d'attente</button><button type="button" id="nuit">Nuit</button><a href="aujourdhui.html">Dehors</a></div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script type="module">
+/* Labo : visiter l'intérieur avant sa pose dans Papang. Glisser à gauche pour marcher, à droite pour regarder, toucher un objet. ?pause=1 pour les essais. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { creerInterieur } from './interieur.js';
+const $ = i => document.getElementById(i), P = new URLSearchParams(location.search), R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); document.body.prepend(R.domElement);
+const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 1, .05, 400), lire = (f, g) => fetch('modeles/' + f).then(r => { if (!r.ok) throw new Error(f + ' : ' + r.status); return r[g](); }); S.background = new THREE.Color(0xa9c8dd); const sol = new THREE.Mesh(new THREE.CircleGeometry(200, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9a9484 })); sol.position.y = -.05; S.add(sol);
+const taille = () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 80 : 64; cam.updateProjectionMatrix(); }; addEventListener('resize', taille); taille();
+const I = creerInterieur({ THREE, GLTFLoader, parent: S, ligne: await lire('../ville/ligne.json', 'json'), lire: async () => ({ glb: await lire('interieur.glb', 'arrayBuffer'), jour: await lire('interieur-jour.jpg', 'blob'), nuit: await lire('interieur-nuit.jpg', 'blob'), plan: await lire('interieur-plan.json', 'json') }) });
+const V = { hall: [2.4, -2.2, 3.75], bagages: [-8.7, -6.2, -1.5], chef: [-16.6, -6.6, -1.9], attente: [8.6, -6.6, 1.9] }; let n = false; const dire = (a, b) => { $('t').textContent = a; $('s').textContent = b || ''; };
+const aller = k => { [I.J.a, I.J.b, I.J.cap] = V[k]; I.J.pitch = -.02; dire(I.piece(), 'Les pièces sont citées par le ministère de la Culture. Leur place, leurs meubles et leurs couleurs sont imaginés.'); };
+const jour = v => { n = v; I.eclairer(v, new THREE.Color(1, 1, 1)); S.background.set(v ? 0x0c1622 : 0xa9c8dd); sol.material.color.set(v ? 0x15181c : 0x9a9484); $('nuit').textContent = v ? 'Jour' : 'Nuit'; };
+const D = new Map(); let ix = 0, iy = 0; const c = R.domElement; c.onpointerdown = e => { c.setPointerCapture(e.pointerId); D.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, g: e.pointerType !== 'mouse' && e.clientX < innerWidth * .45, t: performance.now() }); }; c.onpointermove = e => { const d = D.get(e.pointerId); if (!d) return; if (d.g) { ix = Math.max(-1, Math.min(1, (e.clientX - d.x0) / 60)); iy = Math.max(-1, Math.min(1, (e.clientY - d.y0) / 60)); } else I.regarder(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; };
+c.onpointerup = c.onpointercancel = e => { const d = D.get(e.pointerId); D.delete(e.pointerId); if (!d) return; if (d.g) ix = iy = 0; if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8 && performance.now() - d.t < 500) { const i = I.toucher(cam, e.clientX / innerWidth, e.clientY / innerHeight); if (i) dire(...I.FICHES[i]); } };
+const K = new Set(); addEventListener('keydown', e => K.add(e.key)); addEventListener('keyup', e => K.delete(e.key));
+I.charger().then(() => { I.G.visible = true; aller(V[P.get('vue')] ? P.get('vue') : 'hall'); if (P.get('nuit')) jour(true); document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => aller(b.dataset.v)); $('nuit').onclick = () => jour(!n); let av = performance.now(); const im = () => { const t = performance.now(), dt = Math.min(.05, (t - av) / 1000); av = t; const a = I.J.a, b = I.J.b; if (I.avancer(dt, ix + (K.has('ArrowRight') - K.has('ArrowLeft')), -iy + (K.has('ArrowUp') - K.has('ArrowDown')))) { I.J.a = a; I.J.b = b; } I.heure(); I.camera(cam); R.render(S, cam); }; window.KwInterieur = { I, cam, R, S, aller, jour, dessiner: im, pret: true }; P.get('pause') ? im() : R.setAnimationLoop(im); }).catch(e => dire('Le chargement a échoué', String(e.message || e)));
+</script></body></html>
