@@ -3,7 +3,7 @@
 import * as T from 'three';
 import{tout}from'./tranches.js';
 const IMAGES=new Map(),clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
-export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=null,sc,base,semis=base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
+export async function creerFlore({cannes=null,gabarit=null,vrai=null,cache=null,chaussee=null,sc,base,semis=base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso}){
   let [J,G,DA,DJ]=await Promise.all([fetch(base+'flore.json').then(r=>r.json()),paquet(base+'flore.png'),paquet(semis+'arbres.png'),paquet(semis+'jardins.png')]);
   const ID=Object.keys(J.plantes),PL=ID.map(i=>({id:i,...J.plantes[i]})),NE=PL.length,[LW,LH]=J.loin;
   const PIED=PL.map(p=>p.id==='manguier'?.41:0);   // le manguier cuit commence 39 cm au-dessus de son pied : on le redescend
@@ -55,6 +55,14 @@ export async function creerFlore({gabarit=null,vrai=null,cache=null,chaussee=nul
     const parK=new Map();for(const v of vrai.plus){const k=Math.floor((v[1]-Z0)/LZ)*DX+Math.floor((v[0]-X0)/LX);parK.set(k,[...(parK.get(k)||[]),v])}
     const lu=AR.reduce((a,t)=>a+t[1],0)+vrai.plus.length,B=new Uint8Array(lu*10),D2=new DataView(B.buffer),o8=new Uint8Array(DA.buffer,DA.byteOffset,DA.byteLength);let m=0;
     AR.forEach((t,k)=>{const d=m;B.set(o8.subarray(t[0],t[0]+t[1]*10),m*10);m+=t[1];for(const[x,z,h,r,id]of parK.get(k)||[]){const p=m++*10;D2.setUint16(p,((x-X0)/LX-k%DX)*65535,true);D2.setUint16(p+2,((z-Z0)/LZ-(k/DX|0))*65535,true);B.set([h*6,r*20,80,92,70,ID.indexOf(id)],p+4)}AR[k]=[d*10,m-d]});DA=D2}
+  // les champs de canne (cannes={l,h,p,pas}, une case de 4 m, 0 = pas de canne, sinon 1 + sens des rangs en degrés ; parcelles déclarées, RPG de l'IGN) : les touffes sont posées en rangs, au chargement
+  if(cannes){const {l,h,p:cp}=cannes,eC=ID.indexOf('canne-a-sucre'),rg=petit||tablette?3.6:2.8,su=petit||tablette?2.9:2.1,LXm=LX*DX*1000,LZm=LZ*DZ*1000,cx=LXm/l,cz=LZm/h,val=(x,z)=>{const i=x/cx|0,j=z/cz|0;return i<0||j<0||i>=l||j>=h?0:cp[(j*l+i)*4]};
+    const par=Array.from({length:DX*DZ},()=>[]),sens=new Map();for(let q=0;q<l*h;q++){const v=cp[q*4];if(v){const b=sens.get(v)||sens.set(v,[1e9,1e9,-1e9,-1e9]).get(v),i=q%l,j=q/l|0;b[0]=Math.min(b[0],i);b[1]=Math.min(b[1],j);b[2]=Math.max(b[2],i);b[3]=Math.max(b[3],j)}}
+    for(let q=0;q<l*h;q++){const v=cp[q*4];if(!v)continue;const a=(v-1)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),x0=(q%l)*cx,z0=(q/l|0)*cz; // les points d'un réseau tourné qui tombent dans la case
+      let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;for(const[x,z]of[[x0,z0],[x0+cx,z0],[x0,z0+cz],[x0+cx,z0+cz]]){const u=x*c+z*s,w=-x*s+z*c;u0=Math.min(u0,u);u1=Math.max(u1,u);w0=Math.min(w0,w);w1=Math.max(w1,w)}
+      for(let m=Math.ceil(w0/rg);m*rg<w1;m++)for(let n=Math.ceil(u0/su);n*su<u1;n++){const jx=(hash(m,n)-.5)*.5,x=(n*su+jx)*c-m*rg*s,z=(n*su+jx)*s+m*rg*c;if(x<x0||x>=x0+cx||z<z0||z>=z0+cz)continue;const i=Math.min(DX-1,x/(LX*1000)|0),j=Math.min(DZ-1,z/(LZ*1000)|0);par[j*DX+i].push((x/(LX*1000)-i)*65535,(z/(LZ*1000)-j)*65535,80+hash(n,m+7)*175)}}
+    const o8=new Uint8Array(DJ.buffer,DJ.byteOffset,DJ.byteLength),nt=JA.reduce((a,t)=>a+t[1],0)+par.reduce((a,t)=>a+t.length/3,0),B=new Uint8Array(nt*6),V=new DataView(B.buffer);let m=0;
+    JA.forEach((t,k)=>{const d=m,L=par[k];B.set(o8.subarray(t[0],t[0]+t[1]*6),m*6);m+=t[1];for(let q=0;q<L.length;q+=3){const p=m++*6;V.setUint16(p,L[q],true);V.setUint16(p+2,L[q+1],true);B[p+4]=eC;B[p+5]=L[q+2]}JA[k]=[d*6,m-d];par[k]=null});DJ=V}
   function arbre(k,q){const p=AR[k][0]+q*10,i=k%DX,j=k/DX|0;o.x=X0+(i+DA.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DA.getUint16(p+2,true)/65535)*LZ;const e=o.e=DA.getUint8(p+9),P=PL[e];let h=DA.getUint8(p+4)/6;if(gabarit&&h>3){const m=gabarit(o.x,o.z,sol(o.x,o.z));if(m!==null)h=Math.min(h,Math.max(1.5,m))}const r=DA.getUint8(p+5)/20,lu=(DA.getUint8(p+6)+DA.getUint8(p+7)+DA.getUint8(p+8))/3;o.ky=h/P.h;o.kx=PALM.has(e)?Math.min(o.ky,1.45):clamp(r*1.25/P.r,o.ky*.72,o.ky*1.3);o.t=clamp(lu/88,.82,1.22);return o}
   function plante(k,q){const p=JA[k][0]+q*6,i=k%DX,j=k/DX|0,t=DJ.getUint8(p+5)/255;o.x=X0+(i+DJ.getUint16(p,true)/65535)*LX;o.z=Z0+(j+DJ.getUint16(p+2,true)/65535)*LZ;const e=o.e=DJ.getUint8(p+4),[a,b]=TJ[ID[e]]||[.75,.5];o.ky=o.kx=a+b*t;o.t=.88+.24*hash(q,k);return o}
   const teinte=(a,g)=>{const j=hash(a.x*913,a.z*417);g[0]=a.t*(.90+.22*j);g[1]=a.t*(.97+.06*j);g[2]=a.t*(1.04-.16*j);return g},rot=a=>hash(a.x*991,a.z*577)*6.2832;

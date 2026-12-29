@@ -2,7 +2,7 @@
 
 Demande de KWélafé : un labo du Directeur d'effets avec tous les animaux de la basse-cour réunionnaise, au plus près du réel, avec de vrais mouvements et aucune donnée au hasard : la création obéit au calcul.
 
-C'est un labo, pas un jeu : ni score, ni récompense, ni minuteur, ni voix. Aucun combat de coqs, dans aucun jeu non plus.
+C'est un labo, pas un jeu : ni score, ni récompense, ni minuteur, ni voix. La kour ne montre pas de batailles de coqs : elles ont leur labo à part, demandé par KWélafé le 28 décembre 2026 (`documentation/LABO-BATAILLES-COQ.md`).
 
 ## Les bêtes
 
@@ -146,3 +146,7 @@ Cinq bêtes de plus, modelées pour Fèrm Péi puis ajoutées au labo : 28 bête
 - Mesuré : pied posé qui glisse de 0 mm, patte à 8,6 mm au plus du but (vache), ordre des pieds juste.
 - Trois cris (meuglement, bêlement, aboiement) faits avec ElevenLabs, mesurés et pas écoutés.
 - Limites : la vache et le bœuf ne boivent pas dans le labo ; « Toute la kour » garde ses 27 bêtes d'avant ; coût non mesuré, non testé sur iPhone ni iPad.
+
+## Version 1.4 : des gestes venus d'ailleurs (29 décembre 2026)
+
+`KwFX_BASSE_COUR.gestes({ nom: { debut, tick, fin } })` laisse un autre module apporter ses gestes sans toucher à ceux de la kour. Un vol peut porter ses propres pattes (`vol.pattes`), son inclinaison (`vol.tang`) et ne pas s'écarter des autres (`vol.libre`). Sans ces options, rien ne change.
