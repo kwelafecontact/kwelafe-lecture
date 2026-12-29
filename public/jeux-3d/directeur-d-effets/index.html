@@ -2829,6 +2829,28 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="piqueNique">
+  <h2>Pique-nique du dimanche : le feu, la natte et la marmite</h2>
+  <p class="sous">La journée d’un groupe, du kiosque gardé au petit matin jusqu’au feu noyé. Chacun suit son agenda ; le repas commence quand le cari est cuit selon le calcul du bois et de la marmite. Le kiosque, la table et la place à feu ont la forme de ceux vus sur des photos libres. Le lieu, les gens, les heures et les quantités sont imaginés, et il n’y a que des adultes. Module <code>KwFX_PIQUE_NIQUE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-pn="ensemble">Tout le monde</button>
+    <button class="b" type="button" data-pn="feu">Le feu</button>
+    <button class="b" type="button" data-pn="marmite">Dans la marmite</button>
+    <button class="b" type="button" data-pn="repas">Le repas</button>
+    <button class="b" type="button" data-pn="dominos">Les dominos</button>
+    <button class="b" type="button" data-pn="sieste">La sieste</button>
+  </div>
+  <iframe id="piqueNiqueCadre" data-src="jeux/pique-nique-labo/index.html" title="Labo du pique-nique du dimanche" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#a9c4cf"></iframe>
+  <p class="sous"><a href="jeux/pique-nique-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-PIQUE-NIQUE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('piqueNiqueCadre');
+    document.querySelectorAll('#piqueNique [data-pn]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPiqueNiqueLabo; if (L && L.pret()) L.vue(b.dataset.pn); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
 <section class="band" id="batailles">
   <h2>Batailles coq : le rond, ses coqs et ses gens</h2>
   <p class="sous">Un rond de coqs de La Réunion d’après des textes et une photo de presse : sable noir, stade couvert, gradins en bois, jockey à un mètre derrière son coq, pause dès qu’un coq touche le bord. Trois coqs de bataille faits dans Blender ; la marche, les sauts et les coups de bec sont calculés. Le labo ne montre ni sang, ni blessure, ni argent, et personne ne meurt. Le lieu est inventé, et une vraie bataille dure bien plus longtemps. Autorisé seulement là où la tradition est ininterrompue (article 521-1 du code pénal). À faire relire par des éleveurs et des patrons de rond. Module <code>KwFX_BATAILLES_COQ</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14101,7 +14123,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'moringueCadre', 'salleVerteCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
