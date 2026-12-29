@@ -5515,21 +5515,24 @@
    "page": "https://commons.wikimedia.org/wiki/File:Black_mackerel_tabby_DSH_(no_background).jpg",
    "auteur": "Bhaskaranaidu, détourage YukiKoKo",
    "licence": "CC BY-SA 3.0, regardée seulement",
-   "lieu": "", "note": "prise hors de La Réunion, regardée pour les proportions de l'espèce"
+   "lieu": "",
+   "note": "prise hors de La Réunion, regardée pour les proportions de l'espèce"
   },
   {
    "vue": "Chat de face, tête et oreilles",
    "page": "https://commons.wikimedia.org/wiki/File:Domestic_Cat_Face_Shot.jpg",
    "auteur": "Augustus Binu",
    "licence": "CC BY-SA 3.0, regardée seulement",
-   "lieu": "", "note": "prise hors de La Réunion, regardée pour les proportions de l'espèce"
+   "lieu": "",
+   "note": "prise hors de La Réunion, regardée pour les proportions de l'espèce"
   },
   {
    "vue": "Chat tigré debout, trois quarts",
    "page": "https://commons.wikimedia.org/wiki/File:Kanaani_cat_Haifa_full_body_profile_Brooklyn_2025.jpg",
    "auteur": "KanaaniStudies",
    "licence": "CC BY-SA 4.0, regardée seulement",
-   "lieu": "", "note": "prise hors de La Réunion, regardée pour les proportions de l'espèce"
+   "lieu": "",
+   "note": "prise hors de La Réunion, regardée pour les proportions de l'espèce"
   }
  ],
  "requin-bouledogue": [
@@ -7194,6 +7197,212 @@
    "auteur": "no rights reserved",
    "licence": "cc0",
    "page": "https://www.inaturalist.org/observations/7533380"
+  }
+ ],
+ "thon-jaune": [
+  {
+   "vue": "Thon jaune, image 1",
+   "page": "https://commons.wikimedia.org/wiki/File:Banc_de_thons_albacores_(Thunnus_albacares)_(Ifremer_00568-68027_-_25187).jpg",
+   "auteur": "Marc Taquet",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thon jaune, image 2",
+   "page": "https://commons.wikimedia.org/wiki/File:Banc_de_thons_albacores_(Thunnus_albacares)_(Ifremer_00568-68027_-_25191).jpg",
+   "auteur": "Marc Taquet",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thon jaune, image 3",
+   "page": "https://commons.wikimedia.org/wiki/File:Banc_de_thons_albacores_(Thunnus_albacares)_(Ifremer_00568-68027_-_25199).jpg",
+   "auteur": "Marc Taquet",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thon jaune, image 4",
+   "page": "https://commons.wikimedia.org/wiki/File:Banc_de_thons_albacores_(Thunnus_albacares)_(Ifremer_00568-68027_-_25201).jpg",
+   "auteur": "Marc Taquet",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thon jaune, image 5",
+   "page": "https://commons.wikimedia.org/wiki/File:Marquage_d%27un_thon_albacore_(Thunnus_albacares)_(Ifremer_00540-65191).jpg",
+   "auteur": "Marc Taquet",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thon jaune, image 6",
+   "page": "https://commons.wikimedia.org/wiki/File:Thunnus_albacares_247699300.jpg",
+   "auteur": "steve b",
+   "licence": "CC0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thon jaune, image 7",
+   "page": "https://commons.wikimedia.org/wiki/File:Yellowfin_tuna_nurp.jpg",
+   "auteur": "OAR/National Undersea Research Program (NURP)",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  }
+ ],
+ "thazard-batard": [
+  {
+   "vue": "Thazard bâtard, image 1",
+   "page": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_(USNM-445301).jpg",
+   "auteur": "The U.S. Food and Drug Administration",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thazard bâtard, image 2",
+   "page": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_(USNM-443100).jpg",
+   "auteur": "The U.S. Food and Drug Administration",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thazard bâtard, image 3",
+   "page": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_(USNM-405884).jpg",
+   "auteur": "The U.S. Food and Drug Administration",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thazard bâtard, image 4",
+   "page": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_(Cuvier,_1832).jpg",
+   "auteur": "Bommerer",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thazard bâtard, image 5",
+   "page": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_Canary.jpg",
+   "auteur": "michael_bommerer",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thazard bâtard, image 6",
+   "page": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_Pakistan.jpg",
+   "auteur": "Muhammad Moazzam Khan",
+   "licence": "CC BY 3.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Thazard bâtard, image 7",
+   "page": "https://commons.wikimedia.org/wiki/File:Thazard_batard_(Acanthocybium_solandri)_(Ifremer_00763-87509).jpg",
+   "auteur": "Hugues Evano (IFREMER, Délégation océan Indien (DOI), Département Ressources Bio",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  }
+ ],
+ "bonite": [
+  {
+   "vue": "Bonite, image 1",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis_(USNM-443178).jpg",
+   "auteur": "The U.S. Food and Drug Administration",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Bonite, image 2",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis.jpg",
+   "auteur": "H. L. Todd",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Bonite, image 3",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis_192965870.jpg",
+   "auteur": "steve b",
+   "licence": "CC0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Bonite, image 4",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis_Cyprus.jpg",
+   "auteur": "Jo Langeneck",
+   "licence": "CC BY-SA 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Bonite, image 5",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis_Dominican_Republic.jpg",
+   "auteur": "cotterh",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Bonite, image 6",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis_Kagoshima.jpg",
+   "auteur": "タウナギ",
+   "licence": "CC0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Bonite, image 7",
+   "page": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis_Thailand.jpg",
+   "auteur": "Sahat Ratmuangkhwang",
+   "licence": "CC BY 3.0, regardée, jamais copiée",
+   "lieu": ""
+  }
+ ],
+ "dorade-coryphene": [
+  {
+   "vue": "Dorade coryphène, image 1",
+   "page": "https://commons.wikimedia.org/wiki/File:Mahi_mahi_costa_rica.jpg",
+   "auteur": "Auteur inconnu",
+   "licence": "CC BY-SA 3.0, regardée, jamais copiée",
+   "lieu": ""
+  }
+ ],
+ "marlin-bleu": [
+  {
+   "vue": "Marlin bleu, image 1",
+   "page": "https://commons.wikimedia.org/wiki/File:Blue_marlin.jpg",
+   "auteur": "Paul Brennan",
+   "licence": "CC0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Marlin bleu, image 2",
+   "page": "https://commons.wikimedia.org/wiki/File:Makaira_nigricans_255527405.jpg",
+   "auteur": "Brian Oakes Haiti Hunter",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Marlin bleu, image 3",
+   "page": "https://commons.wikimedia.org/wiki/File:Marlin_bleu_(Makaira_nigricans)_(Ifremer_00761-87302).jpg",
+   "auteur": "Hugues Evano (IFREMER, Délégation océan Indien (DOI), Département Ressources Bio",
+   "licence": "CC BY 4.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Marlin bleu, image 4",
+   "page": "https://commons.wikimedia.org/wiki/File:Atlantic_blue_marlin.jpg",
+   "auteur": "NOAA",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Marlin bleu, image 5",
+   "page": "https://commons.wikimedia.org/wiki/File:Striped_Blue_Marlin.jpg",
+   "auteur": "Kate Crandell",
+   "licence": "CC BY 2.0, regardée, jamais copiée",
+   "lieu": ""
+  },
+  {
+   "vue": "Marlin bleu, image 6",
+   "page": "https://commons.wikimedia.org/wiki/File:Stamp_of_Seychelles_-_Zil_Eloigne_Sesel_-_1980_-_Colnect_494218_-_Blue_Marlin_Makaira_nigricans.jpeg",
+   "auteur": "Post of Seychelles - Zil Eloigne Sesel",
+   "licence": "domaine public, regardée, jamais copiée",
+   "lieu": ""
   }
  ]
 }

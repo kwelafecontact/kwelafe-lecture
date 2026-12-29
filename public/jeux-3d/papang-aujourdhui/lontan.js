@@ -1,6 +1,7 @@
 // Le Ti train et les barques dans Papang, l'île d'aujourd'hui (24 décembre 2026). Tout compte en mètres depuis le milieu de la ville, comme vehicules.js.
 // La voie du bord de mer est imaginée : la vraie ligne a fermé en 1976. Le tracé évite les bâtiments, les rues, les chemins, les murs et les arbres relevés (outils/papang-aujourdhui/voie.py).
 import * as T from 'three';
+import {flotter as flotterCoque} from './port-bateaux.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,angle=d=>Math.atan2(Math.sin(d),Math.cos(d));
 // la houle du temps choisi (0..1) : les barques dansent davantage
 export const MER={houle:0};
@@ -39,9 +40,10 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
   function libre(){const t=R.T,D=t.vf*t.vf/1.55+Math.abs(t.vf)*.8+t.fiche.nez+4,L=W.longueur,w=(x,z,r)=>{const a=voieA(x,z);if(!a||a.d>1.7+r)return false;const d=(((a.s-t.s)*t.sens*(t.etat.arriere?-1:1))%L+L)%L;return d<D+r};for(const p of O.liste)if(!p.vehicule&&p!==J.p&&w(p.x,p.z,.4))return false;for(const v of P.liste)if(!v.rail&&!v.eau&&w(v.x,v.z,1.6))return false;return true}
 
   // ---------- les barques : trois, au mouillage devant le Barachois
-  const eauY=(x,z)=>MER.hauteur?MER.hauteur(kx(x),kz(z),x,z):(1+3*MER.houle)*(.045*Math.sin(x*.42+J.t*1.25)+.03*Math.sin(z*.61-J.t*.9)),fond=(x,z)=>{const h=sol(kx(x),kz(z))*1000;return h>.12?h:-2.6},eau={y:eauY,fond};
-  const heurts=(x,z,r,moi)=>B.filter(v=>v!==J.v&&Math.hypot(v.x-x,v.z-z)<r+5).map(corps),monde={eau,sol:(x,z,o)=>{o.y=Math.max(fond(x,z),eauY(x,z));o.nx=o.nz=0;o.ny=1;o.mou=0;o.mu=1;o.freine=0;return o},heurts};
-  function flotter(v){const s=Math.sin(v.cap),c=Math.cos(v.cap),a=eauY(v.x+s*1.9,v.z+c*1.9),b=eauY(v.x-s*1.9,v.z-c*1.9),g=eauY(v.x+c*.5,v.z-s*.5),d=eauY(v.x-c*.5,v.z+s*.5);v.y=(a+b)/2-K.brut('kano').tirant*.95;v.pente=Math.atan2(a-b,3.8);v.devers=Math.atan2(g-d,1)*.6;v.sol=v.y-9}
+  let port=null; // les bateaux du port de Sainte-Marie, quand on en est près (port-bateaux.js)
+  const eauY=(x,z)=>MER.hauteur?MER.hauteur(kx(x),kz(z),x,z):(1+3*MER.houle)*(.045*Math.sin(x*.42+J.t*1.25)+.03*Math.sin(z*.61-J.t*.9)),fond=(x,z)=>{const h=sol(kx(x),kz(z))*1000;if(h>.12)return h;const p=port?port.ponton(kx(x),kz(z)):0;return p>.12?p+.6:-2.6},eau={y:eauY,fond};
+  const heurts=(x,z,r,moi)=>(port?B.concat(port.B):B).filter(v=>v!==J.v&&Math.hypot(v.x-x,v.z-z)<r+5).map(corps),monde={eau,sol:(x,z,o)=>{o.y=Math.max(fond(x,z),eauY(x,z));o.nx=o.nz=0;o.ny=1;o.mou=0;o.mu=1;o.freine=0;return o},heurts};
+  function flotter(v){if(v.id!=='kano')return flotterCoque(v,K.brut(V[v.id].base),eauY);const s=Math.sin(v.cap),c=Math.cos(v.cap),a=eauY(v.x+s*1.9,v.z+c*1.9),b=eauY(v.x-s*1.9,v.z-c*1.9),g=eauY(v.x+c*.5,v.z-s*.5),d=eauY(v.x-c*.5,v.z+s*.5);v.y=(a+b)/2-K.brut('kano').tirant*.95;v.pente=Math.atan2(a-b,3.8);v.devers=Math.atan2(g-d,1)*.6;v.sol=v.y-9}
   const B=[];for(const[X,Z,cap,c]of[[-8.1670,-28.0255,-2.3,'lagon'],[-8.1450,-28.0680,-1.9,'letchi'],[-8.1890,-28.0140,-2.7,'kurkuma']]){let x=mx(X),z=mz(Z);for(let k=0;k<60&&fond(x,z)>-1;k++){x-=Math.sin(.9)*1.5;z-=Math.cos(.9)*1.5}const v=P.ajouter('kano',{x,z,cap,couleur:c});v.eau=true;v.chez=[x,z,cap];flotter(v);B.push(v)}
   // l'eau contre la coque : le reflet sombre du bateau et un liseré d'écume, pour qu'il soit posé dans la mer et non dessus
   const uO={t:{value:0},j:{value:1}},mO=new T.ShaderMaterial({uniforms:uO,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,vertexShader:'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -55,7 +57,7 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
   function pecheur(oui){const v=B[0];if(v===J.v||oui===!!(v.gens&&v.gens.length))return;if(oui)O.remplir(v,1,4);else(v.gens||[]).slice().forEach(p=>O.retirer(p))}
   function barqueLibre(x,z){let m=null,b=1e9;for(const v of B){const d=Math.hypot(v.x-x,v.z-z);if(d<b){b=d;m=v}}return m}
   // un coin de terre où mettre le pied, au plus près de la barque
-  function terre(v){for(let r=1.5;r<=16;r+=.75)for(let a=0;a<6.28;a+=.35){const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r,h=sol(kx(x),kz(z))*1000;if(h>.45&&h<9&&!dansBat(kx(x),kz(z))&&!ville.bute(kx(x),kz(z)))return[x,z]}return null}
+  function terre(v){for(let r=1.5;r<=16;r+=.75)for(let a=0;a<6.28;a+=.35){const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r,h=sol(kx(x),kz(z))*1000;if(h>.45&&h<9&&!dansBat(kx(x),kz(z))&&!ville.bute(kx(x),kz(z)))return[x,z];if(port){const p=port.ponton(kx(x),kz(z));/* juste avant bute : port.js garde le dernier niveau demandé */if(p>.3&&!ville.bute(kx(x),kz(z)))return[x,z,p]}}return null}
 
   // ---------- à chaque image ; cx, cz : l'œil, en mètres
   let bouffee=null;function maj(dt,cx,cz,hautKm,jeu){const dT=Math.hypot(cx-R.T.poses[0].x,cz-R.T.poses[0].z),dB=Math.hypot(cx-B[0].x,cz-B[0].z);G.visible=hautKm<.9;rails.groupe.visible=hautKm<.6&&!absent;if(!absent)voyageurs(jeu&&dT<160);pecheur(jeu&&dB<140);
@@ -65,5 +67,5 @@ export function creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,sur
     if(J.c&&J.c.bateau&&J.etat==='volant')sil.suivre(J.v,J.c,dt)}
   function absente(v){if(absent===v)return;absent=v;HM_.forEach(m=>{m.visible=!v});vap.points.visible=!v;lumiere(nuit_);if(v){voyageurs(false);R.vs.forEach((q,i)=>{q.x=9e4+i*20;q.z=9e4;q.y=-900});R.T.vf=0}else{const k=R.nom;R.T.s=R.s0;R.T.pas(.005);R.T.poserTrain(R.vs);R.plein=false}}
   rame('locomotive');
-  return{absente,G,W,HA,lumiere,R,B,rame,libre,bute,eau,monde,terre,barqueLibre,flotter,maj,vider:()=>sil.vider(),surBouffee(f){bouffee=f},voieA,enH};
+  return{brancherPort(q){port=q;monde.vent=q.vent},eauY,absente,G,W,HA,lumiere,R,B,rame,libre,bute,eau,monde,terre,barqueLibre,flotter,maj,vider:()=>sil.vider(),surBouffee(f){bouffee=f},voieA,enH};
 }
