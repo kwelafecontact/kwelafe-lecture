@@ -4,7 +4,7 @@
 const NI=17,NJ=16,N=1024;
 const hasard=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)};
 const doux=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
-// Options pour un autre jeu (Papang) : exclu(x,z) là où le jeu a déjà mieux, trous (rectangles [x0,z0,x1,z1], 6 au plus) où le sol s'efface,
+// Options pour un autre jeu (Papang) : exclu(x,z) là où le jeu a déjà mieux, trous (rectangles [x0,z0,x1,z1], 12 au plus) où le sol s'efface,
 // routes (et leurs largeurs) à laisser libres, herbe: true pour semer aussi l'herbe.
 export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',exclu=()=>false,trous=[],routes=null,largeurs=[],herbe=false,photos=null}){
   const rangs=(await(await fetch(base+'index.json')).json()).carres,liste=new Set(Object.keys(rangs)),SX=WK/NI,SZ=HK/NJ;
@@ -45,7 +45,7 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
   // photos : (nom) -> canevas de 256 points d'un sol photographié (KwFX Sols, labo « Voirie péi ») ; sans lui, les matières dessinées de KwFX Textures
   const PHOTO={herbe:'gazon','terre-rouge':'terre-rouge',gratons:'gratons',litiere:'litiere',beton:'beton'};
   for(const n of NOMS){const cv=(photos&&photos(PHOTO[n]))||matieres.versCanvas(matieres.generer(n,{taille:256}));const g=cv.getContext('2d');const d=g.getImageData(0,0,256,256).data;let r=0,v=0,b=0;for(let k=0;k<d.length;k+=4){r+=d[k];v+=d[k+1];b+=d[k+2]}moy.push((r*.3+v*.59+b*.11)/65536/255);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;tex.push(t)}
-  const lum={value:1},ici={value:new T.Vector2()},rects={value:Array.from({length:6},(_,i)=>new T.Vector4(...(trous[i]||[1e9,1e9,1e9,1e9])))};
+  const lum={value:1},ici={value:new T.Vector2()},rects={value:Array.from({length:12},(_,i)=>new T.Vector4(...(trous[i]||[1e9,1e9,1e9,1e9])))};
   //           herbe, terre, roche, litière (le reste : béton)
   const POIDS={0:[0,1,0,0],1:[1,0,0,0],2:[.6,0,0,.4],3:[.25,0,0,.75],4:[0,.55,0,.45],5:[.3,.7,0,0],6:[0,0,0,0],7:[0,0,0,0],8:[0,1,0,0],9:[0,0,1,0],10:[0,.4,0,.6]};
   function nappe(taille,pas,res,grain,haut){const n=Math.round(taille/pas)+1,g=new T.PlaneGeometry(taille/1000,taille/1000,n-1,n-1);g.rotateX(-Math.PI/2);
@@ -54,10 +54,10 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
     const m=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
       uniforms:{ici,rects,trou:{value:grain?0:105},tO:{value:tO},tP:{value:tP},tH:{value:tex[0]},tT:{value:tex[1]},tR:{value:tex[2]},tL:{value:tex[3]},tB:{value:tex[4]},moy:{value:moy},lum,demi:{value:taille/2000},grain:{value:grain},o:{value:new T.Vector2()}},
       vertexShader:'uniform vec2 o,ici;uniform float demi;varying vec2 vQ,vM,vW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);vQ=position.xz/(2.*demi)+.5;vM=(w.xz-o)*1000.;vW=w.xz;vD=distance(w.xz,ici)*1000.;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:`uniform sampler2D tO,tP,tH,tT,tR,tL,tB;uniform float moy[5],lum,grain,trou;uniform vec4 rects[6];varying vec2 vQ,vM,vW;varying float vD;
+      fragmentShader:`uniform sampler2D tO,tP,tH,tT,tR,tL,tB;uniform float moy[5],lum,grain,trou;uniform vec4 rects[12];varying vec2 vQ,vM,vW;varying float vD;
         float l(vec3 c){return dot(c,vec3(.3,.59,.11));}
         vec3 mat5(vec4 w,float reste,vec2 q){return texture2D(tH,q).rgb/moy[0]*w.r+texture2D(tT,q).rgb/moy[1]*w.g+texture2D(tR,q).rgb/moy[2]*w.b+texture2D(tL,q).rgb/moy[3]*w.a+texture2D(tB,q).rgb/moy[4]*reste;}
-        void main(){for(int i=0;i<6;i++){vec4 r=rects[i];if(vW.x>r.x&&vW.y>r.y&&vW.x<r.z&&vW.y<r.w)discard;}vec2 q=vec2(vQ.x,1.-vQ.y);vec3 c=texture2D(tO,q).rgb;vec4 w=texture2D(tP,vQ);float reste=max(0.,1.-w.r-w.g-w.b-w.a);
+        void main(){for(int i=0;i<12;i++){vec4 r=rects[i];if(vW.x>r.x&&vW.y>r.y&&vW.x<r.z&&vW.y<r.w)discard;}vec2 q=vec2(vQ.x,1.-vQ.y);vec3 c=texture2D(tO,q).rgb;vec4 w=texture2D(tP,vQ);float reste=max(0.,1.-w.r-w.g-w.b-w.a);
           // les ombres de la photo aérienne sont bleues et bouchées : on les relève
           float ombre=1.-smoothstep(.12,.45,l(c));c.b=mix(c.b,min(c.b,c.g*.85),ombre);c=mix(c,pow(c,vec3(.62))*.95,ombre);
           if(grain>0.){vec3 m1=mat5(w,reste,vM/2.3),m2=mat5(w,reste,vM.yx/11.7+.37),m3=mat5(w,reste,vM/.62);float d=length(vQ-.5)*2.;
