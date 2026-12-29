@@ -28,6 +28,21 @@ export async function chargerLittoral(S) {
     const r = Z.routes[p.q], off = (x - r.x[p.i]) * -r.tz[p.i] + (z - r.z[p.i]) * r.tx[p.i], b = Z.bords(r, p.i); if (off < b[0] - .4 || off > b[1] + .4) return null;
     const y = S * Z.chaussee(p.q, p.i, off)[1] / 1000; return haut != null && haut < y - .006 ? null : y;
   };
+  /* la falaise de l'entrée de Saint-Denis (28 déc. 2026) : la ville y garde ses rues et ses maisons, la paroi vient du relevé, bien plus fin que le sol de la ville (6 m).
+     entree.json (outils/kwfx-littoral/entree.py) dit où ; ?entree=0 rend l'ancienne falaise */
+  const EN = new URLSearchParams(location.search).get('entree') === '0' ? null : await (await fetch(B + 'entree.json')).json().catch(() => null), G = EN && EN.d.map(t => Uint8Array.from(t, c => +c));
+  // mètres à l'intérieur du domaine (0 dehors, 18 au plus)
+  l.dedans = (x, z) => { if (!G) return 0; const u = (x - EN.x) / EN.pas, v = (z - EN.z) / EN.pas, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= EN.l - 1 || j >= EN.h - 1) return 0; const a = u - i, b = v - j, d = (G[j][i] * (1 - a) + G[j][i + 1] * a) * (1 - b) + (G[j + 1][i] * (1 - a) + G[j + 1][i + 1] * a) * b; return d < .5 ? 0 : d * 2; };
+  const dansCadre = (C, k) => k[0] > C.X0 && k[0] < C.X1 && k[2] > C.Z0 && k[2] < C.Z1, versCadre = (C, k) => Math.hypot(Math.max(C.X0 - k[0], 0, k[0] - C.X1), Math.max(C.Z0 - k[2], 0, k[2] - C.Z1)) * 1000 / S;
+  // ce que le relevé dessine : tout hors de la ville, la paroi seule dans la ville
+  l.domaine = C => (x, z) => { const d = l.dedans(x, z), k = km(x, 0, z); return dansCadre(C, k) ? d : Math.max(d, versCadre(C, k) + 3); };
+  // au bord de ce domaine, la hauteur du relevé rejoint celle de la ville sur 12 m : ni marche ni jour (une fois, avant de fabriquer le relief)
+  l.raccorder = (C, solNu) => { if (!G || l.raccordee) return; l.raccordee = true; const f = l.domaine(C), N = Math.round(J.tuile / J.pas) + 1; J.dalles.forEach((d, n) => {
+    let touche = false; for (const [a, b] of [[0, 0], [200, 0], [0, 200], [200, 200], [100, 100]]) { const k = km(d.x + a, 0, d.z + b); if (dansCadre(C, k) || versCadre(C, k) < 20) touche = true; } if (!touche) return;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = d.x + i * J.pas, z = d.z + j * J.pas, m = f(x, z); if (m >= 12) continue; const k = km(x, 0, z), o_ = n * N * N + j * N + i, h = solNu(k[0], k[2]) * 1000 / S; if (h < .5) continue; const t = m / 12, w = t * t * (3 - 2 * t); Z.relief[o_] = Math.round((h + (m ? .14 : -.3) + (Z.relief[o_] / 20 - h) * w) * 20); } }); };
+  // à pied sur la paroi : le relevé, dès qu'il est dessiné
+  l.paroi = (X, Zz) => { if (!G || !l.pret) return null; const [x, z] = loc(X, Zz); if (!l.dedans(x, z)) return null; const t = Z.terrain(x, z); return t == null ? null : S * t / 1000; };
+  l.actif = { value: 0 };
   l.sol = (X, Zz, haut) => { const y = l.chaussee(X, Zz, haut); if (y != null) return y; const [x, z] = loc(X, Zz), t = Z.terrain(x, z); return t == null || t < -1 ? null : S * t / 1000; };
   // conduire : la voie de droite du sens qui va vers où l'on regarde
   l.piste = (X, Zz, cap) => {
@@ -55,15 +70,22 @@ export async function chargerLittoral(S) {
   l.masque = dansVille => {
     const P = []; Z.routes.forEach((r, q) => { for (let i = 0; i < r.n; i++) { const k = km(r.x[i], 0, r.z[i]); if (dansVille(k[0], k[2])) P.push([q, i]); } });
     if (!P.length) return null;
-    const xs = P.map(([q, i]) => Z.routes[q].x[i]), zs = P.map(([q, i]) => Z.routes[q].z[i]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const F = []; if (G) for (let j = 0; j < EN.h; j++) for (let i = 0; i < EN.l; i++) if (G[j][i]) { const x = EN.x + i * EN.pas, z = EN.z + j * EN.pas, k = km(x, 0, z); if (dansVille(k[0], k[2])) F.push([x, z]); }
+    const xs = P.map(([q, i]) => Z.routes[q].x[i]).concat(F.map(p => p[0])), zs = P.map(([q, i]) => Z.routes[q].z[i]).concat(F.map(p => p[1])), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
     const D = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 40, N = 2048, pas = 2 * D / N, data = new Uint16Array(N * N * 2), dehors = T.DataUtils.toHalfFloat(2), bas = T.DataUtils.toHalfFloat(-1000), dedans = T.DataUtils.toHalfFloat(-2);
     for (let k = 0; k < N * N; k++) { data[k * 2] = dehors; data[k * 2 + 1] = bas; }
     for (const [q, i] of P) { const r = Z.routes[q], b = Z.bords(r, i), h = T.DataUtils.toHalfFloat(r.y[i]);
       for (let a = -1.4; a <= 1.4; a += pas * .5) for (let o_ = b[0] - .4; o_ <= b[1] + .4; o_ += pas * .5) {
         const x = r.x[i] + r.tx[i] * a - r.tz[i] * o_ - cx, z = r.z[i] + r.tz[i] * a + r.tx[i] * o_ - cz, u = Math.floor((x + D) / pas), v = Math.floor((z + D) / pas);
         if (u >= 0 && u < N && v >= 0 && v < N) { const k = v * N + u; data[k * 2] = dedans; data[k * 2 + 1] = h; } } }
+    // entre les deux sens, là où le relevé pose son terre-plein de béton, le sol caillouteux de la ville s'efface aussi
+    const mettre = (x, z, h) => { const u = Math.floor((x - cx + D) / pas), v = Math.floor((z - cz + D) / pas); if (u < 0 || v < 0 || u >= N || v >= N) return; const k = v * N + u; if (data[k * 2] !== dedans) { data[k * 2] = dedans; data[k * 2 + 1] = h; } };
+    for (const [q, i] of P) { if (q) continue; const v = Z.terrePlein(i); if (!v) continue; const [a, b] = v, h = T.DataUtils.toHalfFloat(Math.min(a[1], b[1])), n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / pas * 2) + 1, r = Z.routes[0]; for (let e = -1.4; e <= 1.4; e += pas * .5) for (let t = 0; t <= n; t++) mettre(a[0] + (b[0] - a[0]) * t / n + r.tx[i] * e, a[2] + (b[2] - a[2]) * t / n + r.tz[i] * e, h); }
+    // la paroi : à toute hauteur (1000), seulement quand le relevé est dessiné (l.actif)
+    const paroi = T.DataUtils.toHalfFloat(1000), cadre = EN && [EN.x, EN.z, EN.x + EN.l * EN.pas, EN.z + EN.h * EN.pas].map((v, k) => Math.max(0, Math.min(N, Math.round((v - (k % 2 ? cz : cx) + D) / pas))));
+    if (F.length) for (let v = cadre[1]; v < cadre[3]; v++) for (let u = cadre[0]; u < cadre[2]; u++) { const x = cx - D + (u + .5) * pas, z = cz - D + (v + .5) * pas; if (l.dedans(x, z) > 4.4) { const k = v * N + u; data[k * 2] = dedans; data[k * 2 + 1] = paroi; } }
     const tex = new T.DataTexture(data, N, N, T.RGFormat, T.HalfFloatType); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true; tex.onUpdate = () => { tex.source.data = { data: null, width: N, height: N }; };
-    const k = km(cx, 0, cz); return { o: [k[0], k[2]], c, s, y0: 0, raccord: { tex, D } };
+    const k = km(cx, 0, cz); return { o: [k[0], k[2]], c, s, y0: 0, raccord: { tex, D, actif: l.actif } };
   };
   // les boîtes où la carte de l'île ne garde ni ses rubans de route ni ses ponts
   l.trous = J.dalles.map(d => { const k = km(d.x + 100, 0, d.z + 100); return [k[0], k[2], .105]; });

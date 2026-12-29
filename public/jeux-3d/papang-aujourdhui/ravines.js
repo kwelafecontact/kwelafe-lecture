@@ -5,15 +5,16 @@
 import { donnees } from './lib/octets.js';
 import * as T from 'three';
 const LARG = [2.6, 8, 20];  // largeur de l'eau en mètres selon la classe de la BD Topage (0 à 5 m, 5 à 15 m, 15 à 50 m) : milieu de classe, repère
-export async function chargerRavines(cad) {
+export async function chargerRavines(cad, base = 'donnees/') {
   if (new URLSearchParams(location.search).get('ravines') === '0') return null;
-  const b = await donnees('donnees/ravines.png'), v = new DataView(b.buffer, b.byteOffset, b.byteLength); let p = 0;
+  const b = await donnees(base + 'ravines.png'), v = new DataView(b.buffer, b.byteOffset, b.byteLength); let p = 0;
   const nn = v.getUint32(p, true); p += 4; const noms = JSON.parse(new TextDecoder().decode(b.subarray(p, p + nn))); p += nn;
   const n = v.getUint32(p, true); p += 4; const X = cad.X0 - .05, Z = cad.Z0 - .05, R = [];
   for (let k = 0; k < n; k++) { const f = v.getUint8(p), ni = v.getUint16(p + 1, true), m = v.getUint16(p + 3, true); p += 5; const P = new Float32Array(m * 2);
     for (let i = 0; i < m; i++) { P[i * 2] = X + v.getUint16(p, true) / 4000; P[i * 2 + 1] = Z + v.getUint16(p + 2, true) / 4000; p += 4; }
     R.push({ perm: !!(f & 1), classe: f >> 1 & 3, canal: !!(f & 8), nom: noms[ni], P }); }
   const l = { R, noms };
+  if (base !== 'donnees/') l.eaux = await fetch(base + 'eaux.json').then(r => r.json()).then(j => j.eaux).catch(() => null);
   // un lieu par cours d'eau permanent et nommé : le milieu de son plus long tronçon dans la ville
   const par = new Map(); for (const r of R) if (r.perm && r.nom) { const L = r.P.length / 2; const q = par.get(r.nom); if (!q || L > q.L) par.set(r.nom, { L, r }); }
   l.lieux = [...par].map(([nom, { r }]) => { const i = (r.P.length / 4 | 0) * 2; return { nom: nom.replace(/^./, c => c.toUpperCase()), x: r.P[i], z: r.P[i + 1] }; })
@@ -49,6 +50,14 @@ export async function chargerRavines(cad) {
          float ecume=smoothstep(.62,.9,f)*clamp(vPente*9.,0.,1.)+ (1.-bord)*.35*smoothstep(.4,.8,f);
          diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.6*f),vec3(.86,.9,.88),clamp(ecume,0.,.85));diffuseColor.a*=bord*vFin;}`); };
     const mesh = new T.Mesh(g, M); mesh.name = 'ravines'; mesh.renderOrder = 2; mesh.frustumCulled = false; scene.add(mesh);
+    if (l.eaux) for (const e of l.eaux) { // l'eau calme d'un étang (Saint-Paul) : un plan à la hauteur relevée, plusieurs fois découpé pour que la brume le suive
+      const S = new T.Shape(e.c.map(q => new T.Vector2(q[0], -q[1]))), ge = new T.ShapeGeometry(S); ge.rotateX(-Math.PI / 2); ge.translate(0, e.y / 1000 + .00012, 0);
+      const me = new T.MeshLambertMaterial({ color: 0x33504a, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      me.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vEw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEw=position;');
+        s.fragmentShader = 'uniform float uT;varying vec3 vEw;\nfloat eN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);\n#define eH(q) fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453)\nreturn mix(mix(eH(i),eH(i+vec2(1,0)),f.x),mix(eH(i+vec2(0,1)),eH(i+1.),f.x),f.y);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          {vec3 v=normalize(cameraPosition-vEw);vec2 q=vEw.xz*1000.;float pr=1.-smoothstep(.05,.5,distance(cameraPosition,vEw)),o=(eN(q*.9+vec2(uT*.25,uT*.13))+eN(q*2.3-vec2(uT*.3,-uT*.2)))*.5-.5;
+           float f=.03+.97*pow(1.-clamp(v.y+o*.12*pr,0.,1.),4.);diffuseColor.rgb=mix(diffuseColor.rgb*(.9+.25*o*pr),vec3(.62,.72,.80),f*.75);diffuseColor.a=mix(.82,.97,f);}`); };
+      const m2 = new T.Mesh(ge, me); m2.name = 'etang'; m2.renderOrder = 2; scene.add(m2); }
     l.mesh = mesh; l.maj = dt => { U.uT.value += dt; }; l.sommets = nv;
     return mesh;
   };
