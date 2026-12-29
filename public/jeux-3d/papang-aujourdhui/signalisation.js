@@ -1,12 +1,13 @@
 // Signalisation de Saint-Denis : panneaux et feux RELEVÉS sur des photos de rue Panoramax en Licence Ouverte 2.0 (25 décembre 2026,
-// outils/papang-aujourdhui/signalisation_reelle.py et feux_reels.py), jamais placés par règle. Ce qu'aucune photo ne montre n'est pas posé.
+// outils/papang-aujourdhui/signalisation_reelle.py et feux_reels.py), jamais placés par règle ; l'est de la ville et
+// Sainte-Marie le 29 décembre 2026 (PAPANG_MOITIE=est). Ce qu'aucune photo ne montre n'est pas posé.
 // Plots réfléchissants sur la ligne blanche. Longueurs en km.
 import{Lignes}from'./cases.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 export const CYCLE=40; // secondes : 17 de vert, 3 d'orange, pour chacun des deux axes à son tour
-export function etatFeu(F,t){const s=(t+F.off)%CYCLE,axe=s<CYCLE/2?0:1;if(F.ph!==axe)return 'rouge';return s%(CYCLE/2)<CYCLE/2-3?'vert':'orange'}
+export function etatFeu(F,t){if(F.eteint)return 'eteint';const s=(t+F.off)%CYCLE,axe=s<CYCLE/2?0:1;if(F.ph!==axe)return 'rouge';return s%(CYCLE/2)<CYCLE/2-3?'vert':'orange'}
 
 const PANNEAUX=['stop','cedez','interdit','pieton','giratoire','v30','v50','v70','v90','zone30','nonstat','nonarret','parking'];
 export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0,releve=null}){
@@ -35,7 +36,7 @@ export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache
     if((q.t==='stop'||q.t==='cedez')&&!(cache&&cache(q.x,q.z))){if(m&&m.recul<=.015)(m.r[q.t]||(m.r[q.t]=[]))[m.b]=m.recul;else SANS.push({x:q.x,z:q.z,dx,dz,t:q.t,m})}
     if(!p)continue;POTEAU.set(cleP(q),p);
     const o={...p,a:Math.atan2(nx,nz),dx,dz,w:m?m.w:.006};
-    if(q.t==='feu'){const F={...o,lu:q.rue,sx:m?m.sx:p.x-dz*-.004,sz:m?m.sz:p.z+dx*-.004,recul:m?m.recul:.004,dx:m?m.dx:dx,dz:m?m.dz:dz,m};FEUX.push(F);POINTS.push(F)}
+    if(q.t==='feu'){const F={...o,eteint:q.eteint,lu:q.rue,sx:m?m.sx:p.x-dz*-.004,sz:m?m.sz:p.z+dx*-.004,recul:m?m.recul:.004,dx:m?m.dx:dx,dz:m?m.dz:dz,m};FEUX.push(F);POINTS.push(F)}
     else{if(!par[0][q.t])continue;if(NB.get(cleP(q))>1&&q.rue)o.av=.00017;dalle(p.x,p.z)[q.t].push(o);COMPTE[q.t]++;const lim={v30:30,v50:50,v70:70,v90:90,zone30:30}[q.t];if(lim&&m)(m.r.lim||(m.r.lim=[]))[m.b]=lim;
       }}
   // les feux d'un même carrefour (moins de 40 m) partagent leur cycle : un axe est vert pendant que l'autre est rouge
@@ -150,7 +151,7 @@ float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i)
     if(PL.length){const ox=PL[0][0],oz=PL[0][1],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(PL.flatMap(p=>[p[0]-ox,p[3]+.00007,p[1]-oz]),3));g.computeBoundingSphere();const o=new T.Points(g,mEclat);o.position.set(ox,0,oz);o.renderOrder=3;G.add(o)}
     G.userData.plots=PL.length;vivants.add(G);return G}
   function oter(G){vivants.delete(G);G.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isPoints)o.geometry.dispose()})}
-  function maj(){const t=U.uT.value;for(const G of vivants){const f=G.userData.feux;if(!f)continue;const E=f.L.map(F=>etatFeu(F,t)),cle=E.join();if(cle===f.vu)continue;f.vu=cle;E.forEach((e,j)=>{const allume=e==='rouge'?0:e==='orange'?1:2;for(let i=0;i<3;i++)f.o.setColorAt(j*3+i,kc.setRGB(...(i===allume?COUL[e]:ETEINT[i])))});f.o.instanceColor.needsUpdate=true}}
+  function maj(){const t=U.uT.value;for(const G of vivants){const f=G.userData.feux;if(!f)continue;const E=f.L.map(F=>etatFeu(F,t)),cle=E.join();if(cle===f.vu)continue;f.vu=cle;E.forEach((e,j)=>{const allume=e==='rouge'?0:e==='orange'?1:e==='vert'?2:-1;for(let i=0;i<3;i++)f.o.setColorAt(j*3+i,kc.setRGB(...(i===allume?COUL[e]:ETEINT[i])))});f.o.instanceColor.needsUpdate=true}}
   // les mâts arrêtent les véhicules et le marcheur
   const MATS=[],mats=k=>MATS[k]||(MATS[k]=[].concat(par[k].feux,...PANNEAUX.map(c=>par[k][c])));
   function bute(x,z){for(const p of mats(clamp(Math.floor((z-Z0)/LZ),0,DZ-1)*DX+clamp(Math.floor((x-X0)/LX),0,DX-1)))if(Math.hypot(p.x-x,p.z-z)<.00028)return true;return false}

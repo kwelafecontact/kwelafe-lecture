@@ -67,7 +67,7 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
       const b=c.d>0?1:0,no=r.no[b],re=b?r.L-c.s:c.s;for(let k=c.tient.length-1;k>=0;k--){const[n,px,pz]=[c.tient[k],c.tient[k].x,c.tient[k].z];if(n!==no&&Math.hypot(c.x-px,c.z-pz)>c.lg+REGLES.carrefour){if(n.qui===c)n.qui=null;c.tient.splice(k,1)}}
       if(no.L.length>2&&no.qui!==c){if(no.x===undefined){const e=b?r.X.length-1:0;no.x=r.X[e];no.z=r.Z[e]}const ligne=re-REGLES.carrefour-c.lg;if(ligne<Math.max(.004,c.v*c.v/(2*REGLES.frein)+.004)){if(!no.qui||!no.qui.r){no.qui=c;c.tient.push(no)}else if(ligne>-.004)suivre(Math.max(0,ligne)+.0006,c.v,.0006)}}
       // feu : on s'arrête à la ligne au rouge ; à l'orange seulement si on peut encore freiner sans à-coup
-      const F=r.feu&&r.feu[b];c.auFeu=false;if(F){const e=etatFeu(F,temps()),ligne=re-F.recul-c.lg-.0004;if(e!=='vert'&&ligne>-.0015&&ligne<vue+.02&&(e==='rouge'||ligne>c.v*c.v/(2*REGLES.frein))){suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auFeu=ligne<.03}}
+      const F=r.feu&&r.feu[b];c.auFeu=false;if(F){const e=etatFeu(F,temps()),ligne=re-F.recul-c.lg-.0004;if(e!=='vert'&&e!=='eteint'&&ligne>-.0015&&ligne<vue+.02&&(e==='rouge'||ligne>c.v*c.v/(2*REGLES.frein))){suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auFeu=ligne<.03}}
       // stop : arrêt complet à la ligne, puis on repart
       c.auStop=false;const RS=r.stop&&r.stop[b];if(RS&&TR()){const ligne=re-RS-c.lg-.0004;if(ligne>-.0015&&ligne<vue+.02){const M=c.memStop||(c.memStop={});const id=r.X[0]+','+r.Z[0]+','+b;
           if(M.fait!==id){if(ligne<.0015&&!TR().stop(M,id,c.v*1000,dt)){}else{suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auStop=ligne<.02}}}}
