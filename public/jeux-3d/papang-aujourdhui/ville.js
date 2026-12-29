@@ -16,7 +16,7 @@ import {creerMaison,meubler} from './maison.js';
 import {eclairer} from './lumiere.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {creerTrottoirs,GLSL_BORD,MATIERE} from './trottoirs.js';
-import {creerArrets} from './arrets.js';import {creerOuvrages} from './ponts.js';import {creerEauRoute} from './eau-route.js';
+import {creerArrets} from './arrets.js';import {creerMobilierRue} from './mobilier-rue.js';import {creerOuvrages} from './ponts.js';import {creerEauRoute} from './eau-route.js';
 const RUES26=typeof location==='undefined'||!/[?&]rues26=0/.test(location.search); // ?rues26=0 : les rues d'avant le contrôle du 26 déc. 2026, pour comparer
 const CM5=5e-5, clamp=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 import {octets,paquet} from './lib/octets.js';export {octets,paquet}; // données rangées dans un PNG sans perte
@@ -29,6 +29,9 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
   const NU=autre&&!autre.plein, // une ville sans les relevés fins (sols, panneaux, relief fin, couleurs)
     NO_=autre&&!autre.ouvrages; // ni ponts, trottoirs, lampadaires et rues des Hauts relevés (Saint-Denis et Saint-André les ont)
   const K=ile.K, V=await (await fetch(base+'ville.json')).json(), C=V.cadre, {X0,Z0,X1,Z1,NI,NJ}=C;
+  // une autre ville que Saint-Denis (29 déc. 2026, Saint-Louis) : `base` donne ses données, `commun` ce que toutes les villes partagent (plantes, pièces de façade, grains).
+  // Les monuments, bassins et rues relevés à la main de Saint-Denis sont placés par leurs coordonnées : ils ne répondent pas ailleurs, ou sont coupés par SD.
+  const SD=!autre,PL=SD||!!(autre.complet||autre.ouvrages),PP=PL||!!autre.plein; // PL : la ville a tous ses relevés (sols, relief fin, rues des Hauts, panneaux, lampadaires, bords) ; Saint-Pierre ne les a pas encore
   progres(.35,'Relief de la ville');
   const VX=NI*16+1,VZ=NJ*16+1,FH=new Float32Array(VX*VZ),MER=new Uint8Array(VX*VZ);
   {const r=await octets(base+'relief.png');for(let i=0;i<r.n;i++){FH[i]=(r.p[i*4]*256+r.p[i*4+1])*2e-5;MER[i]=r.p[i*4+2]}}
@@ -55,7 +58,7 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
     // sous la terrasse, le relief redescend au niveau de la rue la plus proche : rien ne dépasse du mur
     const nv=[],N0=FH.slice(),brut=(x,z)=>{const i=clamp(Math.round((x-X0)/PX),0,VX-1),j=clamp(Math.round((z-Z0)/PZ),0,VZ-1);return N0[j*VX+i]};
     const ci=Math.round((mx-X0)/PX),cj=Math.round((mz-Z0)/PZ);
-    for(let j=cj-9;j<=cj+9;j++)for(let i=ci-9;i<=ci+9;i++){const [u,v]=loc(X0+i*PX,Z0+j*PZ);if(u<XN-4.5||u>XS+.4||v<YO+.2||v>YE+5)continue;const dehors=u<XN||v>YE+1.3;
+    if(SD)for(let j=cj-9;j<=cj+9;j++)for(let i=ci-9;i<=ci+9;i++){const [u,v]=loc(X0+i*PX,Z0+j*PZ);if(u<XN-4.5||u>XS+.4||v<YO+.2||v>YE+5)continue;const dehors=u<XN||v>YE+1.3;
       const d=[[u-XN,XN-7.5,v],[XS-u,XS+5,v],[v-YO,u,YO-4],[YE-v,u,YE+7]].sort((a,b)=>a[0]-b[0])[0],p=monde(d[1],d[2]);nv.push([j*VX+i,dehors?Math.min(N0[j*VX+i],brut(...p)+.00012):Math.min(y-.0006,brut(...p)-.0001)])}
     for(const [k,h] of nv)FH[k]=h;
     return{y,haut,loc,mx,mz}})();
@@ -138,9 +141,9 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
   // la nature du sol est devinée d'après la couleur de la photo (niveau C). ?sols=0 rend l'ancien sol.
   const SOLP=window.KwFX_SOLS?await KwFX_SOLS.charger({THREE:T,base:'sols/',unite:1000,anisotropie:aniso,pres:120,loin:650}):null;
   /* carte des sols relevée (26 déc. 2026) : végétation lue dans l'infrarouge de la BD ORTHO IRC, lits de ravine de la BD Topage ; ?solscarte=0 rend la couleur seule */
-  if((!autre||autre.plein)&&SOLP&&SOLP.carte&&new URLSearchParams(location.search).get('solscarte')!=='0')try{const [cj,co]=await Promise.all([fetch(base+'sols-carte.json').then(r=>r.json()),octets(base+'sols-carte.png')]);SOLP.carte({donnees:new Uint8Array(co.p.buffer),l:co.l,h:co.h,x0:cj.x0,z0:cj.z0,x1:cj.x1,z1:cj.z1})}catch(e){console.warn('carte des sols',e)}
+  if(PP&&SOLP&&SOLP.carte&&new URLSearchParams(location.search).get('solscarte')!=='0')try{const [cj,co]=await Promise.all([fetch(base+'sols-carte.json').then(r=>r.json()),octets(base+'sols-carte.png')]);SOLP.carte({donnees:new Uint8Array(co.p.buffer),l:co.l,h:co.h,x0:cj.x0,z0:cj.z0,x1:cj.x1,z1:cj.z1})}catch(e){console.warn('carte des sols',e)}
   // bord de mer relevé par l'IGN (BD TOPO, zone d'estran) : sable noir et galets de plage (outils/voirie-blender/littoral.py)
-  if(SOLP)await SOLP.littoral(autre&&autre.plein?base:'sols/');
+  if(SOLP)await SOLP.littoral(SD||!PP?'sols/':autre.plein?base:base+'sols/');
   if(SOLP)sc.onBeforeRender=((av)=>function(r,s,c){SOLP.maj(c);if(av)av.apply(this,arguments)})(sc.onBeforeRender&&sc.onBeforeRender!==T.Object3D.prototype.onBeforeRender?sc.onBeforeRender:null);
   const SOLF={tete:'varying float vA;uniform sampler2D uBr;uniform float uFin,kSansMer;\n'+(SOLP?'#define KW_SOLS\n'+SOLP.glsl:''),couleur:`
     float dS=distance(cameraPosition,vPw);vec3 kk=diffuseColor.rgb;
@@ -160,7 +163,7 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
   /* relief fin (compétence IA de la Voirie, outils/kwfx-voirie/ia/delumer.py, 26 déc. 2026) : la photo des pentes est délumée (ombres du vol retirées) ;
      la normale du relief à 1,6 m (LiDAR HD de l'IGN) éclaire chaque ravine et chaque crête avec le soleil du jeu, et la part de ciel visible assombrit doucement
      les fonds de ravine, que l'ombre du jeu (230 m autour du joueur) ne couvre pas. ?relieffin=0 rend l'ancien sol. */
-  const RELF=!NU&&new URLSearchParams(location.search).get('relieffin')!=='0'?await fetch(base+'sol-delume.json').then(r=>r.ok?r.json():null).catch(()=>null):null;
+  const RELF=PP&&new URLSearchParams(location.search).get('relieffin')!=='0'?await fetch(base+'sol-delume.json').then(r=>r.ok?r.json():null).catch(()=>null):null;
   const aRelief=c=>RELF&&RELF.dalles[c]&&RELF.dalles[c].relief||null;
   /* une image par bloc de 4 × 2 dalles ; partagée par les dalles proches, rendue quand plus aucune ne s'en sert */
   const ATL={},prendreRel=b=>{let a=ATL[b];if(!a){const t=new T.Texture();t.colorSpace=T.NoColorSpace;t.anisotropy=aniso;t.flipY=false;a=ATL[b]={t,n:0};
@@ -355,7 +358,7 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
     if(m.ign)BAT.forEach((L,k)=>{const px=X0+(k%DX)*LX,pz=Z0+Math.floor(k/DX)*LZ;if(Math.hypot(px+LX/2-m.x,pz+LZ/2-m.z)>LX+LZ)return;L.forEach(b=>{if(b.cache)return;const a=(px+(b.bb[0]+b.bb[2])/2000-m.x)*1000,d=(pz+(b.bb[1]+b.bb[3])/2000-m.z)*1000,u=a*c-d*s,v=-(a*s+d*c);if(m.ptz?m.ptz.some(P=>dansPoly(P,u,v)):m.zone?u>m.zone[0]&&v>m.zone[1]&&u<m.zone[2]&&v<m.zone[3]:Math.abs(u)<m.l/2&&Math.abs(v)<m.p/2){b.cache=true;const w=m.vide;if(w&&u>w[0]&&u<w[2]&&v>w[1]&&v<w[3])b.a=[new Float32Array(0)]}})}); // le contour IGN reste l'obstacle, le modèle Blender le remplace à l'image
     if(!m.pol)BAT[j*DX+i].push({cache:true,h:m.h,y:m.y*1000,re:0,a:[q],bb:[x0,z0,x1,z1]});
     else for(const [h,xa,ya,xb,yb] of m.pol){const e=[];const cx=(xa+xb)/2,cy=-(ya+yb)/2,i2=Math.floor((m.x+(cx*c+cy*s)/1000-X0)/LX),j2=Math.floor((m.z+(-cx*s+cy*c)/1000-Z0)/LZ),oa=ox-(i2-i)*LX*1000,ob=oz-(j2-j)*LZ*1000;for(const [u,v] of [[xa,-ya],[xb,-ya],[xb,-yb],[xa,-yb]])e.push(oa+u*c+v*s,ob-u*s+v*c);const X=[e[0],e[2],e[4],e[6]],Z=[e[1],e[3],e[5],e[7]];BAT[j2*DX+i2].push({cache:true,h,y:m.y*1000,re:0,a:[Float32Array.from(e)],bb:[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]})}}
-  if(!autre){const q=BAT[31]&&BAT[31][1500];if(q&&Math.abs(q.h-10.8)<.3&&q.us===6)q.cache=true} // mosquée Noor-e-Islam : modelée dans Blender avec son minaret, le contour IGN reste l'obstacle
+  if(SD){const q=BAT[31]&&BAT[31][1500];if(q&&Math.abs(q.h-10.8)<.3&&q.us===6)q.cache=true} // mosquée Noor-e-Islam : modelée dans Blender avec son minaret, le contour IGN reste l'obstacle
   // sur la terrasse, le petit local de l'IGN est déjà dans le modèle Blender
   BAT.forEach((L,k)=>L.forEach(b=>{if(b.cache)return;const [u,v]=TERR.loc(X0+(k%DX)*LX+(b.bb[0]+b.bb[2])/2000,Z0+Math.floor(k/DX)*LZ+(b.bb[1]+b.bb[3])/2000);if(u>-20.5&&u<18.5&&v>-34&&v<30)b.cache=true}));
   // grille de collision (30 m)
@@ -370,10 +373,11 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
     const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(!B.absent&&dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return m}
   // ---------- construction d'une dalle de bâtiments
   // ---------- ce qu'on sait d'un bâtiment : style, étages, couleur (mesurée sur photo quand sa façade a été vue)
+  const CENTRE=autre&&autre.centre||[-7.93,-27.05,.72];
   function decrire(b,k,ib){
     const aire=Math.abs(b.S),se=Math.floor(hash(ib+k*7.3,b.bb[0])*255),r1=hash(ib*1.3+5,k),H=b.h,f0=H<4.2?1:Math.max(1,Math.round(H/3.15)),fl=b.fl&&H/b.fl<4.4&&H/b.fl>2.3?b.fl:f0;
     let st=b.us===4||(b.us===7)?3:b.us===6||b.us===5?4:b.us===1?(aire>1500&&H<13?3:2):fl>=3||aire>420?1:0;if(b.us===8)st=9;
-    const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=autre?Math.hypot(wx+b.bb[0]*.001-autre.centre[0],wz+b.bb[1]*.001-autre.centre[1])<autre.centre[2]:Math.hypot(wx+b.bb[0]*.001+7.93,wz+b.bb[1]*.001+27.05)<.72;if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
+    const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=Math.hypot(wx+b.bb[0]*.001-CENTRE[0],wz+b.bb[1]*.001-CENTRE[1])<CENTRE[2];if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
     let mc=MURS[Math.floor(r1*MURS.length)];if(st===1)mc=MURS[[0,0,8,1,8,4,2,3][Math.floor(r1*8)]];if(st===3)mc=[[222,224,224],[205,212,216],[236,232,222],[190,200,206]][Math.floor(r1*4)];if(st===9)mc=[226,226,220];if(b.leg&&aire<60)mc=[186,190,190];
     if(b.ign&&st<4&&!(b.leg&&aire<60)){const g=b.ign[0];if(g===1)mc=[[96,96,100],[110,108,106],[86,88,94]][Math.floor(r1*3)];else if(g===2&&st!==3)mc=mc.map(q=>Math.round(q*.55+168*.45))} // pierre : basalte ; béton brut : plus gris
     const vu=COUL[k+'_'+ib];if(vu&&st<4){const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
@@ -524,7 +528,7 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
     for(const L of RU)for(const r of L)if(r.pos>0)for(const e of[0,r.X.length-1])proteger(r.X[e],r.Z[e],.03);
     for(const L of RU)for(const r of L)if(r.pos>0&&r.t<8){const E=echant(r,.008);for(let q=0;q<E.X.length;q++)proteger(E.X[q],E.Z[q],r.w/2+.012)} // sous un pont : le passage garde sa hauteur
     for(const R of RAMPES)for(let i=0;i<R.P.length;i+=16)proteger(R.P[i],R.P[i+1],.02);
-    if(!autre)try{const vo=await (await fetch(base+'voie.json')).json();for(let i=0;i<vo.p.length;i+=3)proteger(vo.X0+vo.p[i][0]/1000,vo.Z0+vo.p[i][1]/1000,.04)}catch(e){}
+    if(SD||autre.complet)try{const vo=await (await fetch(base+'voie.json')).json();for(let i=0;i<vo.p.length;i+=3)proteger(vo.X0+vo.p[i][0]/1000,vo.Z0+vo.p[i][1]/1000,.04)}catch(e){}
     const protege=(x,z)=>{for(const k of pg.get(pc(x,z))||[]){const [px,pz,r]=prot[k];if(Math.hypot(x-px,z-pz)<r)return true}return cache(x,z)||solFM(x,z)>0||solJE(x,z)>0||!!routes&&routes.surVille(x,z)!=null};
     const MP=new Uint8Array(VX*VZ),MZ=new Uint8Array(VX*VZ),nx_=k=>X0+(k%VX)*PX,nz_=k=>Z0+Math.floor(k/VX)*PZ,mp=k=>{if(!MP[k])MP[k]=protege(nx_(k),nz_(k))?2:1;return MP[k]===2},mz=k=>{if(!MZ[k])MZ[k]=dansZone(nx_(k),nz_(k))?2:1;return MZ[k]===2}; // un point du relief : protégé, dans une zone (mémorisé : servi au lissage et aux rues des Hauts)
     return{protege,dansZone,mp,mz,noeud:k=>mp(k)||mz(k)}})():null;
@@ -551,7 +555,7 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
      Sous une maison, le relief ne descend pas à plus de 1,10 m sous son pied ; à côté, son soubassement descend avec le déblai ; rien ne bouge près d'un pont, d'un monument ou d'une zone relevée ; une rue qui rejoint une rue non relevée y revient sur 15 m. ?hauts=0 : sans. */
   const RH={rues:0,stations:0,abaisses:0,remblais:0,max:0,reste:0,hist:[0,0,0,0,0],P:[],TAL:.003,MUR:.0006};
   const RHON=!/[?&]hauts=0/.test(location.search);RH.actif=RHON; // ?hauts=0 : les relevés sont lus (pour comparer) mais la ville reste comme avant
-  if(RUES26&&!NO_){let J=null,B=null;try{J=await (await fetch(base+'rues-hauts.json')).json();B=await octets(base+'rues-hauts.png')}catch(e){}const t0=performance.now();
+  if(RUES26&&PL){let J=null,B=null;try{J=await (await fetch(base+'rues-hauts.json')).json();B=await octets(base+'rues-hauts.png')}catch(e){}const t0=performance.now();
     if(J&&B){const pas=J.pas,TAL=RH.TAL,PT=1.5,{protege,dansZone}=PRT;
       for(const e of J.rues){const r=RU[e.k]&&RU[e.k][e.i];if(!r||r.pos!==0||Math.abs(r.X[0]-e.x)>2e-5||Math.abs(r.Z[0]-e.z)>2e-5)continue;
         let n=e.n;const S=r.S,Lr=S[S.length-1],X=new Float64Array(n),Z=new Float64Array(n),H=new Float64Array(n),D=new Float64Array(n),W=new Float64Array(n),NX=new Float64Array(n),NZ=new Float64Array(n);let h=e.h0,j=1;
@@ -796,7 +800,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const FAC=autre?{murs:[],devant:()=>false,bute:()=>false,maj(){}}:await creerFacades({sc,air,sol,donnees:paquet(base+'facades3d.png')});for(const w of FAC.murs){const b=BAT[w.d]&&BAT[w.d][w.k];if(b){b.nu=true;if(w.h)b.h=w.h}}
   const libre=(x,z,m)=>FAC.devant(x,z)||chaussee(x,z,m);
   // ---------- 30 % de la ville autour du Petit Marché habillés en volume (kit.js)
-  const COUL=NU?{}:await fetch(base+'couleurs.json').then(r=>r.json()).catch(()=>({}));
+  const COUL=!PP?{}:await fetch(base+'couleurs.json').then(r=>r.json()).catch(()=>({}));
   BAT.forEach((L,k)=>L.forEach((b,ib)=>{if(b.nu||b.cache||b.us===8||b.us===5||b.us===6)return;const x=X0+(k%DX)*LX+b.bb[0]*.001,z=Z0+(k/DX|0)*LZ+b.bb[1]*.001;b.kit=true}));
   const KIT=await creerKit({sc,air,U,donnees:paquet(commun+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
   progres(.76,'La flore du labo des plantes');
@@ -823,7 +827,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const FL=await creerFlore({cannes:V.cannes?await octets(base+'cannes.png').catch(()=>null):null,gabarit:tele&&tele.gabarit,vrai:autre?null:jardinTim,cache:(x,z)=>devantKal(x,z)||devantTim(x,z)||rueNu(x,z)||vide(x,z),chaussee:libre,sc,base:commun,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
   const kalidas=(x,z)=>{const c=Math.cos(-1.2796),s=Math.sin(-1.2796),a=(x+7.76065)*1000,d=(z+26.9977)*1000,u=a*c-d*s,v=-(a*s+d*c);return u>-16.5&&u<17&&v>-9.6&&v<24}; // la maison Kalidas a son propre mur : pas de second mur du cadastre devant
-  const BO=await creerBords({vues:NU?{}:await fetch(base+'bords.json').then(r=>r.json()).catch(()=>({})),cache:(x,z)=>kalidas(x,z)||murTim(x,z)||murBad(x,z)||rueMur(x,z)||vide(x,z),chaussee:libre,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
+  const BO=await creerBords({vues:!PP?{}:await fetch(base+'bords.json').then(r=>r.json()).catch(()=>({})),cache:(x,z)=>kalidas(x,z)||murTim(x,z)||murBad(x,z)||rueMur(x,z)||vide(x,z),chaussee:libre,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MOD['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);
@@ -832,7 +836,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const LUM=new Map(); // têtes de lampe par dalle
   const mTe=new T.MeshBasicMaterial({color:0xffe2ae,transparent:true,opacity:0}),gTe=new T.BoxGeometry(.0003,.0001,.0008),gGl=new T.CylinderGeometry(.00013,.00008,.00034,8);
   // rue de Paris : les vrais lampadaires, à leur place relevée sur les photos de 2026 (donnees/lampadaires.json) ; la règle n'en pose plus dans cette rue
-  let LV={lampes:[],axe:[]};if(!NO_)try{LV=await (await fetch(base+'lampadaires.json')).json()}catch(e){console.warn('lampadaires',e)}
+  let LV={lampes:[],axe:[]};if(PL)try{LV=await (await fetch(base+'lampadaires.json')).json()}catch(e){console.warn('lampadaires',e)}
   const presAxe=(x,z)=>{for(let i=0;i<LV.axe.length-1;i++){const[a,b]=LV.axe[i],[c,d]=LV.axe[i+1],u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));const e=Math.hypot(x-a-u*t,z-b-v*t);if(e<.011)return[a+u*t,b+v*t,e]}return null};
   LV.lampes=LV.lampes.map(([x,z,r])=>{const v=TRO&&TRO.lampe(x,z);if(v)return[...v,r];const p=presAxe(x,z);if(!p)return[x,z,r];const nx=(x-p[0])/p[2],nz=(z-p[1])/p[2];let d=p[2];while(d<.0095&&chaussee(p[0]+nx*d,p[1]+nz*d,-.0002))d+=.0002;while(d>.003&&toitEn(p[0]+nx*d,p[1]+nz*d)>0)d-=.0002;return[p[0]+nx*d,p[1]+nz*d,r]});
   const vraisLamp=k=>LV.lampes.filter(([x,z])=>Math.floor((z-Z0)/LZ)*DX+Math.floor((x-X0)/LX)===k);
@@ -846,7 +850,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   // ---------- circulation (circulation.js) : distances de sécurité, carrefours, véhicules garés évités
   // ---------- panneaux, feux et plots, placés par règle (signalisation.js)
   // la signalisation relevée sur des photos libres ; sans le fichier, aucun panneau (rien n'est inventé)
-  let releve=null;if(!NU)try{releve=await (await fetch(base+'signalisation.json')).json()}catch(e){console.warn('signalisation',e)}
+  let releve=null;if(PP)try{releve=await (await fetch(base+'signalisation.json')).json()}catch(e){console.warn('signalisation',e)}
   if(releve)try{releve.passages=(await (await fetch(base+'passages.json')).json()).passages}catch(e){console.warn('passages',e)}
   if(releve)try{releve.lignes=(await (await fetch(base+'lignes.json')).json()).traits}catch(e){console.warn('lignes',e)}
   if(releve)try{releve.places=(await (await fetch(base+'stationnement.json')).json()).places}catch(e){console.warn('stationnement',e)} // places relevées sur la photo (stationnement_reel.py)
@@ -856,10 +860,12 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const SIG=creerSignalisation({bordures:TRO,sc,air,U,sol,RU,chaussee,cache:vide,toitEn,DX,DZ,LX,LZ,X0,Z0,releve});
   // arrêts de bus à leur place (GTFS Citalis, arrets.js) ; dans une zone de Voirie péi, ce sont les arrêts relevés qui restent
   const ARB=autre&&!autre.arrets?null:await creerArrets({sc,sol,chaussee,toitEn,cache:(x,z)=>cache(x,z)||vide(x,z),base}).catch(e=>{console.warn('arrets',e);return null});
+  // bacs, corbeilles, bancs et bornes à leur place relevée sur des photos libres (mobilier-rue.js, 29 déc. 2026)
+  const MRU=autre?null:await creerMobilierRue({sc,sol:(x,z)=>solMarche(x,z),libre:(x,z)=>!chaussee(x,z,-.15)&&!(toitEn(x,z)>0)&&!(FAC.bute(x,z)),petit,tablette,base}).catch(e=>{console.warn('mobilier de rue',e);return null});
   const OUV=NO_?null:await creerOuvrages({sc,sol,RU,base,air,MOD}).catch(e=>{console.warn('ponts',e);return null}); // ponts et passerelles relevés (ponts.js, 27 déc. 2026)
   const EAU0=creerEauRoute({sc,sol,RU,U,chaussee}),MOUIL=new URLSearchParams(location.search).get('mouille')!=='0';
   const EAU={...(EAU0||{}),pluie(f){if(EAU0)EAU0.pluie(f);U.uMou.value=MOUIL?f:0}}; // flaques (eau-route.js) et chaussée mouillée // l'eau sur la chaussée par forte pluie (eau-route.js)
-  const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare,temps:()=>U.uT.value,...(autre?{places:autre.places||{}}:{})}),AUT=CI.AUT;
+  const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare,temps:()=>U.uT.value,places:SD?undefined:autre.places||V.circulation||{}}),AUT=CI.AUT;
   // ---------- dalles : ce qui existe autour du joueur
   const aDalle=new Set(V.dalles),DAL=[];const RB=petit?2.0:tablette?2.7:3.4,RA=petit?1.0:tablette?1.5:pc?2.6:2.0,RJ=petit?.18:tablette?.3:pc?.6:.4,RC=petit?.22:tablette?.35:pc?.75:.5,RG=petit?.3:pc?.8:.55,RD=petit?.2:pc?.6:.38,RR=.80,RL=petit?.4:pc?.9:.62,RT=petit?1.3:2.0;
   for(let j=0;j<DZ;j++)for(let i=0;i<DX;i++){const k=j*DX+i,mer=(()=>{for(let b=0;b<=128;b+=4)for(let a=0;a<=128;a+=4)if(MER[(j*128+b)*VX+i*128+a]>0)return false;return true})(),bord=(()=>{for(let b=0;b<=128;b+=2)for(let a=0;a<=128;a+=2)if(MER[(j*128+b)*VX+i*128+a]<255)return true;return false})();DAL.push({k,i,j,mer:mer||ABS.has(i+'_'+j),bord,x:X0+i*LX,z:Z0+j*LZ,pas:0,sol:null})}
@@ -924,7 +930,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   // dessine dans un seul point de l'écran : tout part à la carte graphique avec les vrais shaders, sans en compiler d'autres pour une image à part
   function coin(ren,f){ren.setScissorTest(true);ren.setScissor(0,0,1,1);try{f()}finally{ren.setScissorTest(false)}}
   /* la commune où l'on est (ADMIN EXPRESS de l'IGN, Licence Ouverte) */const commune=(x,z)=>{for(const n in V.communes||{}){const P=V.communes[n];let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])d=!d;if(d)return n}return'Saint-Denis'};
-  return{commune,envoyer,passerelle:(x,z,y)=>OUV?OUV.solPasserelle(x,z,y):0,ouvrages:OUV,trottoir:TRO?TRO.haut:null,preparer,prechauffer,interne:{TRO,TROM,mesurer:a=>{MES=a},KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,RH,solNu,solDecor:sol,cache,toitVu,RACC,PLAT,PROF,MARQ,bordsRue,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG,ARB},eau:EAU,V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||!(gare&&gare.efface(x,z))&&(FAC.bute(x,z)||SIG.bute(x,z)||!!ARB&&ARB.bute(x,z)||BO.bute(x,z))||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z)||!!gare&&gare.bute(x,z),monument:n=>{const i=MONU.findIndex(m=>m.n===n);return i<0?null:MONUM[i]},maison:BV,interieur:BVI,rue,dalles,rafraichir,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
+  return{commune,envoyer,passerelle:(x,z,y)=>OUV?OUV.solPasserelle(x,z,y):0,ouvrages:OUV,trottoir:TRO?TRO.haut:null,preparer,prechauffer,interne:{TRO,TROM,mesurer:a=>{MES=a},KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,RH,solNu,solDecor:sol,cache,toitVu,RACC,PLAT,PROF,MARQ,bordsRue,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG,ARB,MRU},eau:EAU,V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||!(gare&&gare.efface(x,z))&&(FAC.bute(x,z)||SIG.bute(x,z)||!!ARB&&ARB.bute(x,z)||!!MRU&&MRU.bute(x,z)||BO.bute(x,z))||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z)||!!gare&&gare.bute(x,z),monument:n=>{const i=MONU.findIndex(m=>m.n===n);return i<0?null:MONUM[i]},maison:BV,interieur:BVI,rue,dalles,rafraichir,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{if(MRU)MRU.proches(x,z);for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
     FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,carteIm,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1&&!ABS.has(Math.floor((x-X0)/LX)+'_'+Math.floor((z-Z0)/LZ)),
     eclairer(ren,dir,couleur,nu){if(!BVP)return null;if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     soir(v){U.uSoir.value=v},
