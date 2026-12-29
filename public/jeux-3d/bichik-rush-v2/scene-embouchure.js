@@ -92,13 +92,13 @@ export async function creerEmbouchure({ renderer, scene, camera, base = './model
   const BRUME = `{ float dB=length(vMonde-cameraPosition); gl_FragColor.rgb=mix(gl_FragColor.rgb,uBrume*uLum,1.0-exp(-max(dB-18.0,0.0)*(.0052+uNuage*.007))); gl_FragColor.rgb+=uEclair*vec3(.05,.06,.08); }\n#include <tonemapping_fragment>`;
   const NOYE = `float nz=uNiv-vMonde.z; float humide=smoothstep(-.10,.02,nz); diffuseColor.rgb*=mix(1.0,.46,humide);`;
   const FILETS = `if(nz>0.0){ vec2 q=vMonde.xy*.42; float c1=texture2D(uTuile,q+vec2(uT*.035,-uT*.05)).a, c2=texture2D(uTuile,q*1.13+vec2(-uT*.03,-uT*.042)).a; outgoingLight*=1.0+(min(c1,c2)*3.4-.35)*smoothstep(0.0,.22,nz)*(1.0-uNuage)*(1.0-uTrouble); }`;
-  function habiller(m, { couleur, vent = 0, eau = true, filets = false, roche = false, rug } = {}) {
-    const n = m.clone(); if (rug !== undefined) n.roughness = rug; if (couleur) n.color.set(couleur);
+  function habiller(m, { couleur, vent = 0, eau = true, filets = false, roche = false, rug, flotte = false } = {}) {
+    const n = m.clone(); if (flotte && n.name.startsWith('film')) { n.transparent = false; n.opacity = 1; n.depthWrite = true; } /* le sac : un film presque opaque, dessiné avant l'eau */ if (rug !== undefined) n.roughness = rug; if (couleur) n.color.set(couleur);
     n.onBeforeCompile = s => { Object.assign(s.uniforms, U);
       voirMonde(s, vent ? `{ float hV=max(transformed.z,0.0)*${vent.toFixed(3)}; float ph=mM.x*.55+mM.y*.35; float w=sin(uT*1.7+ph)*.6+sin(uT*3.9+ph*2.3)*.28+.55; mM.xy+=vec2(.8,.45)*w*uVent*hV; }` : '');
-      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (roche ? `{ vec3 pR=vMonde*1.0; float a=texture2D(uTuile,pR.xy*.55+pR.z*.31).b, b=texture2D(uTuile,pR.yz*2.1+pR.x*.7).b, c=texture2D(uTuile,pR.xz*6.3+pR.y).b; diffuseColor.rgb=mix(vec3(.115,.117,.120),vec3(.330,.312,.285),smoothstep(.28,.74,a*.55+b*.45)); diffuseColor.rgb*=.72+.6*c; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.15,.055),smoothstep(.62,.78,b)*smoothstep(.15,.6,vMonde.z)*.6); }` : '') + (eau ? NOYE : 'float nz=-1.0; float humide=0.0;'))
+      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (roche ? `{ vec3 pR=vMonde*1.0; float a=texture2D(uTuile,pR.xy*.55+pR.z*.31).b, b=texture2D(uTuile,pR.yz*2.1+pR.x*.7).b, c=texture2D(uTuile,pR.xz*6.3+pR.y).b; diffuseColor.rgb=mix(vec3(.115,.117,.120),vec3(.330,.312,.285),smoothstep(.28,.74,a*.55+b*.45)); diffuseColor.rgb*=.72+.6*c; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.15,.055),smoothstep(.62,.78,b)*smoothstep(.15,.6,vMonde.z)*.6); }` : '') + (eau ? (flotte ? NOYE.replace('.46', '.80') + (n.transparent ? ' diffuseColor.a*=mix(1.0,.30,smoothstep(0.0,.05,nz));' : '') : NOYE) : 'float nz=-1.0; float humide=0.0;'))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.34,humide*step(nz,.03));').replace('#include <opaque_fragment>', (filets ? FILETS : '') + '\n#include <opaque_fragment>').replace('#include <tonemapping_fragment>', BRUME); };
-    n.customProgramCacheKey = () => ['bisik', vent, eau, filets, roche].join('|'); return n;
+    n.customProgramCacheKey = () => ['bisik', vent, eau, filets, roche, flotte, n.transparent].join('|'); return n;
   }
 
   /* ---------- le sol : galets, puis herbe quand on monte ---------- */
@@ -209,7 +209,7 @@ export async function creerEmbouchure({ renderer, scene, camera, base = './model
     vP.z = Math.max(vP.z, 1.1); camera.up.set(0, 0, 1); camera.position.copy(vP); camera.fov = mel(V.f, J.f, k); camera.lookAt(vC); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }
 
   /* ---------- les objets du jeu ---------- */
-  const partages = {}; function objet(n, o = {}) { const g = new THREE.Group(), c = n + JSON.stringify(o); (partages[c] || (partages[c] = M[n].map(q => ({ g: q.g, m: habiller(q.m, o) })))).forEach(q => { const m = new THREE.Mesh(q.g, q.m); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }
+  const partages = {}; function objet(n, o = {}) { const g = new THREE.Group(), c = n + JSON.stringify(o); (partages[c] || (partages[c] = M[n].map(q => ({ g: q.g, m: habiller(q.m, o) })))).forEach(q => { const m = new THREE.Mesh(q.g, q.m); m.castShadow = m.receiveShadow = true; if (q.m.transparent) m.renderOrder = 6; /* après l'eau, sinon la surface l'efface */ g.add(m); }); return g; }
   function vouve(s = 1) { const g = new THREE.Group(), i = objet('vouve', { filets: true }); i.rotation.z = Math.PI / 2; i.scale.setScalar(s); g.add(i); return g; } // la bouche vers la mer (-y), la queue vers l'amont
   function tas(w, graine, n = 9) { const r = alea(graine), g = new THREE.Group(); for (let i = 0; i < n; i++) { const s = w * (.26 + .16 * r()) * (i < 4 ? 1.1 : .8), a = i * 2.39996, d = w * .40 * Math.sqrt(i / n), q = objet('galet' + Math.floor(r() * 2), { roche: true, filets: true }); q.scale.set(s, s, s * (1.05 + .3 * r())); q.position.set(Math.cos(a) * d * .9, Math.sin(a) * d * 1.25, (i < 5 ? -.16 : .10) * w + (r() - .4) * .08 * w); q.rotation.set((r() - .5) * .6, (r() - .5) * .6, r() * 6.28); g.add(q); } return g; }
   /* les bancs : le vrai alevin du labo, la queue bat ; la tête est vers +y */
