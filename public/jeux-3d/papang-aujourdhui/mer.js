@@ -20,7 +20,7 @@ export function creerMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],c
   if(fondVille){const v=fondVille,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength),fl=v.getUint32(0,true),fh=v.getUint32(4,true),fp=v.getFloat32(8,true),fx=v.getFloat32(12,true),fz=v.getFloat32(16,true),n=fl*fh;
     for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i,a=Math.round((ox+i*pas-fx)/fp),e=Math.round((oz+j*pas-fz)/fp);if(z[c]>0||a<0||e<0||a>=fl||e>=fh)continue;const p=b[20+e*fl+a];if(p){z[c]=-p/4;nature[c]=b[20+n+e*fl+a]}}}
   const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
-  const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur,periode,direction:M.direction,vent,ventDir:291})}; // houle du nord-nord-ouest ; vent : celui de la météo
+  const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur,periode,direction:M.direction,vent,ventDir:M.vent||291})}; // houle et vent : ceux de la ville (villes.js) ; force : celle de la météo
   const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
   if(!V)return{maj(){},temps(){},hauteur:null};
   if(V.terre)V.terre.visible=false;
