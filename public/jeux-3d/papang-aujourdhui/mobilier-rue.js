@@ -16,11 +16,12 @@ export async function creerMobilierRue({ sc, sol, libre, petit = false, tablette
   let D; try { D = await (await fetch(base + 'mobilier-rue.json')).json(); } catch (e) { console.warn('mobilier de rue', e); return null; }
   const R = petit ? .09 : tablette ? .14 : .22, MOD = {}, IMG = new Map(), CASES = new Map(), O = [], G = new T.Group(); sc.add(G);
   for (const [t, X, Z, r, cuve, couv] of D.objets) {
-    const m = D.modeles[t]; if (!m) continue; let x = X, z = Z, ok = libre(x, z);
-    // l'erreur du relevé peut mettre un objet au bord de la chaussée ou dans un mur : on cherche la place libre la plus proche, 1,60 m au plus
-    for (let d = .0002; !ok && d <= .0016; d += .0002) for (let a = 0; a < 6.28 && !ok; a += .3927) if (libre(X + Math.cos(a) * d, Z + Math.sin(a) * d)) { x = X + Math.cos(a) * d; z = Z + Math.sin(a) * d; ok = true; }
+    const m = D.modeles[t]; if (!m) continue; const seul = (x, z) => { const i = Math.round(x / .02), j = Math.round(z / .02); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of CASES.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(x - o.x, z - o.z) < (o.l + m.l / 2000) * .75) return false; return true; }; // deux objets ne se traversent pas
+    const place = (x, z) => libre(x, z) && seul(x, z); let x = X, z = Z, ok = place(x, z);
+    // l'erreur du relevé (3 m environ) peut mettre un objet au bord de la chaussée ou dans un mur : on cherche la place libre la plus proche, 3 m au plus
+    for (let d = .0002; !ok && d <= .003; d += .0002) for (let a = 0; a < 6.28 && !ok; a += .3927) if (place(X + Math.cos(a) * d, Z + Math.sin(a) * d)) { x = X + Math.cos(a) * d; z = Z + Math.sin(a) * d; ok = true; }
     if (!ok) continue;
-    const o = { t, x, z, r: r * Math.PI / 180, y: null, l: m.l / 2000, p: m.p / 2000, c: cuve ? [new T.Color(TEINTES[cuve]), new T.Color(TEINTES[couv])] : null }; O.push(o); const k = Math.round(x / .02) + ',' + Math.round(z / .02); (CASES.get(k) || CASES.set(k, []).get(k)).push(o);
+    const o = { t, x, z, r: r * Math.PI / 180, y: null, l: m.l / 2000, p: m.p / 2000, h: m.h, c: cuve ? [new T.Color(TEINTES[cuve]), new T.Color(TEINTES[couv])] : null }; O.push(o); const k = Math.round(x / .02) + ',' + Math.round(z / .02); (CASES.get(k) || CASES.set(k, []).get(k)).push(o);
   }
   async function modele(t) {
     const d = defiltrer(await donnees('rue-pei/' + t + '.png')), scene = (await new GLTFLoader().parseAsync(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), '')).scene, L = []; scene.updateWorldMatrix(true, true);
