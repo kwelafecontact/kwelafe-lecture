@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Batailles coq : le rond de coqs</title>
+<meta name="claude:search" content="Labo des batailles coq de La Réunion en 3D : un rond au sable noir, ses gradins en bois, deux coqs de bataille, leurs jockeys et l'arbitre. On regarde moment par moment : face à face, tours, sauts, corps à corps, pause, fin sans lutte à mort. On choisit les coqs, leur façon de se battre, on ralentit.">
+<style>
+  :root { color-scheme: dark; --fond: #14100e; --carte: #1f1814; --trait: #46372d; --texte: #f8f2ec; --doux: #d0bfb1; --feu: #d9573a; --braise: #ffbf9a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 370px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #0f0d0c; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(18, 12, 9, .82); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 20px 0 8px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .large { grid-column: 1 / 3; }
+  button, select { font: inherit; color: var(--texte); background: #30251f; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+  select { width: 100%; font-size: 16px; }
+  button[aria-pressed="true"], button[aria-selected="true"] { background: #6a2617; border-color: var(--feu); } button:disabled { opacity: .5; }
+  button.fort { font-weight: 700; min-height: 56px; border-width: 2px; }
+  #onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 14px; }
+  .reg { display: grid; grid-template-columns: 104px minmax(0, 1fr) 72px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  .boite { margin: 0 0 12px; padding: 11px 12px; border-radius: 11px; background: #17110e; border: 1px solid var(--trait); font-size: 14px; color: var(--doux); }
+  .boite b { color: var(--texte); } #pense { margin: 4px 0 8px; color: var(--braise); min-height: 21px; } .boite ul { list-style: none; margin: 8px 0 0; padding: 0; } .boite li { padding: 3px 0; } .boite li.fait { color: #8fd8a8; } .boite li.vain { opacity: .6; text-decoration: line-through; }
+  details { border-top: 1px solid var(--trait); margin-top: 10px; font-size: 14px; color: var(--doux); } summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } details ul { margin: 0 0 10px; padding-left: 18px; } details li { margin-bottom: 6px; }
+  pre { margin: 8px 0; padding: 10px; border-radius: 11px; background: #120d0b; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); } [hidden] { display: none !important; } .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 56vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 3; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  @media (max-width: 900px) and (orientation: landscape) { #app { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: none; height: 100%; } #scene { position: relative; } }
+  .coq { display: grid; grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="aide">Le rond se prépare…</div></div>
+  <div id="panneau">
+    <h1>Batailles coq</h1>
+    <p class="intro">Un rond de coqs, moment par moment. Sans sang ni blessure, et sans argent.</p>
+    <div class="grille"><button type="button" class="fort large" id="bSon" aria-pressed="false">Écouter le rond</button></div>
+    <h2>Le moment</h2>
+    <div class="boite"><b id="nom"></b><p id="dit" style="margin:4px 0 0"></p></div>
+    <div class="grille" id="moments"></div>
+    <div class="grille"><button type="button" id="bLent" aria-pressed="false">Au ralenti</button><button type="button" id="bArret" aria-pressed="false">Arrêter l’image</button></div>
+    <h2>Regarder</h2>
+    <div class="grille"><button type="button" data-vue="rond">Tout le rond</button><button type="button" data-vue="coqs">Les deux coqs</button><button type="button" data-vue="sable">Au ras du sable</button><button type="button" data-vue="gradins">Depuis les gradins</button><button type="button" data-vue="jockey">Un jockey</button><button type="button" data-vue="entree">L’entrée et les cages</button></div>
+    <h2>Les coqs</h2>
+    <div class="coq"><label for="sRobe0">À gauche</label><select id="sRobe0"></select><select id="sStyle0" aria-label="Façon de se battre du coq de gauche"></select></div>
+    <div class="coq"><label for="sRobe1">À droite</label><select id="sRobe1"></select><select id="sStyle1" aria-label="Façon de se battre du coq de droite"></select></div>
+    <div class="boite" id="ditCoqs"></div>
+    <h2>Les gradins</h2>
+    <div class="reg"><label for="rAutour">Du monde</label><input type="range" id="rAutour" min="0" max="36" step="1" value="14"><output id="oAutour"></output></div>
+    <div class="grille"><button type="button" class="large" id="bNouveau">Une autre bataille</button></div>
+    <details><summary>Ce qui est vrai, ce qui est reconstruit</summary><ul>
+      <li><b>Lu ou vu dans les sources</b> : le sable noir, le stade couvert, les gradins en bois, l’arène carrée du Tampon, la pesée, le jockey à un mètre derrière son coq, la pause quand un coq touche le bord, l’éponge.</li>
+      <li><b>Calculé</b> : la marche, les sauts et les coups de bec. Ce ne sont pas de vrais coqs filmés.</li>
+      <li><b>Resserré</b> : une vraie bataille peut durer plus d’une heure, celle-ci dure deux minutes environ.</li>
+      <li><b>Laissé de côté</b> : le sang, les blessures et les paris existent dans les vrais ronds. Ce labo ne les montre pas.</li>
+      <li><b>À valider</b> : la taille du rond, les coqs, les hauteurs de saut, les gestes des jockeys. Des éleveurs et des patrons de rond doivent les relire.</li>
+      <li><b>Le lieu et les gens</b> : inventés, personne de réel.</li>
+      <li><b>Le son</b> : des bruitages fabriqués, sans voix.</li>
+      <li><b>Le corps et la marche des gens</b> : ACCAD, Ohio State University (CC BY 3.0) et 100STYLE, Mason, Starke, Komura (CC BY 4.0) ; corps MakeHuman (CC0).</li></ul></details>
+    <details><summary>Ce que dit la loi</summary><ul>
+      <li>En France, faire se battre des coqs est puni, sauf là où une tradition ininterrompue peut être établie. C’est le cas à La Réunion (article 521-1 du code pénal).</li>
+      <li>Créer un nouveau rond de coqs est interdit.</li>
+      <li>La pratique est discutée : des éleveurs y voient une tradition et un lieu de rencontre, des défenseurs des animaux en demandent la fin.</li></ul></details>
+    <details><summary>Textes lus</summary><ul id="credits"></ul></details>
+    <details><summary>S’en resservir</summary><pre id="code"></pre><button type="button" id="bCopier" style="width:100%">Copier</button></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vivant.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-personnages.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-generateur.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js"></script>
+<script src="anatomie.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-batailles-coq.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>
