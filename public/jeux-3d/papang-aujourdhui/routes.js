@@ -112,6 +112,8 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
       if (!V) return;
       if (l.ville) scene.environment = reflet;
       if (l.ville) { l.boite = new T.Box3().setFromObject(scene).expandByScalar(40); if (l.boite.max.x - l.boite.min.x > 4000) l.boite = null; }
+      // la mer plate du relevé (9 km, 60 cm au-dessus de zéro) perçait les creux de la vraie mer du jeu : elle reste sous le relevé, plus basse
+      if (!l.ville && !l.lit) scene.traverse(o => { const g = o.geometry && o.geometry.parameters; if (g && g.radius === 9000) { o.scale.set(.24, 1, .24); o.position.y -= 2.2; } });
       l.V = V; l.scene = scene; l.sun = sun; l.hemi = hemi; l.pret = true; if (l.lit) creuserLit(l); else if (!l.ville) creuser(l);
     }
     // loin de la ville, la carte de l'île (un point tous les 100 m) est abaissée sous le relevé, qui est au mètre
