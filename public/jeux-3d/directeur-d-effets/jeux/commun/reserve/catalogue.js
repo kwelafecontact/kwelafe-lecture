@@ -239,7 +239,7 @@
     "bestiaire-reunion/modeles/merle-pei.glb": "bb2ab98272cb8608",
     "bestiaire-reunion/modeles/merle-maurice.glb": "c50feec1bda95071",
     "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
-    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "7afc2cede06570b0",
+    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "7a1efae411a6f840",
     "basse-cour-labo/modeles/kanar-male.glb": "732e743502adf8ff",
     "basse-cour-labo/modeles/cabri-chevre.glb": "0e9c3098f4c1db45",
     "basse-cour-labo/modeles/vache-holstein.glb": "b5e491220445e723",

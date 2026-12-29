@@ -150,3 +150,12 @@ Cinq bêtes de plus, modelées pour Fèrm Péi puis ajoutées au labo : 28 bête
 ## Version 1.4 : des gestes venus d'ailleurs (29 décembre 2026)
 
 `KwFX_BASSE_COUR.gestes({ nom: { debut, tick, fin } })` laisse un autre module apporter ses gestes sans toucher à ceux de la kour. Un vol peut porter ses propres pattes (`vol.pattes`), son inclinaison (`vol.tang`) et ne pas s'écarter des autres (`vol.libre`). Sans ces options, rien ne change.
+
+## Version 1.5 : pelage, laine et duvet (29 décembre 2026)
+
+Demande de KWélafé. Le module `KwFX_FINESSE` 1.1 (à charger avant `kwelafe-fx-basse-cour.js`) habille les 28 bêtes de près : laine de la brebis, fourrure du lapin, poil ras de la vache, du bœuf, du cabri et du chien, duvet des volailles, relief, œil humide, respiration, barbillons, crête et oreilles qui suivent. La peau de la tête du dindon et de la pintade, les cornes et les sabots restent nus, le cochon rose n'a qu'un relief. `?finesse=0` coupe, `1` allège, `2` complet. Sans le module, rien ne change.
+
+- Longueurs de poil (table `KOUR` du module) : repères à faire relire par un éleveur.
+- Le module lit la pose et la rend : `avant()` puis la bête calcule, puis `maj(dt)`. La marche, les contacts et les gestes ne changent pas.
+- Déjà en échec avant ce lot et toujours : la cuisse du caneton va trop loin en marchant (`tests/basse-cour-ailes-browser.cjs`, -31° à 47°).
+- Mesuré dans Chromium (rendu logiciel) seulement, coût non mesuré sur PC ni tablette, non testé sur iPhone/iPad.
