@@ -29,7 +29,11 @@ function RetourJeu({ chemin }: { chemin: string }) {
         setPropre(Array.from(d.querySelectorAll("button,a,[role=button]")).some((e) => {
           if (e.classList.contains("retour-jeu")) return false;
           const r = e.getBoundingClientRect();
-          return r.width > 0 && r.left < 160 && r.top < 120 && re.test((e.textContent || "").trim() || e.getAttribute("aria-label") || "");
+          if (!(r.width > 0 && r.left < 160 && r.top < 120 && re.test((e.textContent || "").trim() || e.getAttribute("aria-label") || ""))) return false;
+          // Un bouton recouvert par le menu d'ouverture du jeu ne compte pas : on ne peut pas le toucher.
+          if (d === document) return true;
+          const dessus = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!dessus && e.contains(dessus);
         }));
       } catch { /* cadre pas prêt */ }
     }, 1000);
