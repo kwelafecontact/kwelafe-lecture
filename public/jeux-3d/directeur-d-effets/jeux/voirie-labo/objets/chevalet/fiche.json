@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "chevalet",
+ "nom": "Chevalet de trottoir",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "aluminium, acier",
+ "description": "Un panneau à deux faces monté sur ressorts, avec son pied en H.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=212ff18d-6d88-44b7-a4dc-b76aea8c55e5",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 212ff18d-6d88-44b7-a4dc-b76aea8c55e5, anatolgonet@ingetec.fr, 20 mai 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Affiche dessinée par nous, celle de la photo n'est pas reprise.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 66.8,
+  "hauteur": 131.2,
+  "profondeur": 62.4
+ }
+}

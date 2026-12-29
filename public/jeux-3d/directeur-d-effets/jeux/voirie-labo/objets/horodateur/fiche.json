@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "horodateur",
+ "nom": "Horodateur",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier peint",
+ "description": "La borne de stationnement noire à dessus incliné.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=0001c3c4-cd20-462a-ae7b-e8b82ad3ba05",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 0001c3c4-cd20-462a-ae7b-e8b82ad3ba05, gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Façade lue de loin : écran, touches et fentes en partie supposés, sans marque.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 31.5,
+  "hauteur": 170.8,
+  "profondeur": 28.9
+ }
+}

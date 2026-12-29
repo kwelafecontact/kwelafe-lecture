@@ -38,6 +38,11 @@
     raid: { t: '4', h: .77, av: .54, mu: .89, f: 1.3, am: .40, anti: 0.28, scx: 1.2, reg: [750, 1800, 3600, 4600], n: 6, v1: 34, vm: 168, chg: .28, bra: .60, deb: .30, tout: 1 },
     mafat: { t: '4', h: .52, av: .54, mu: 1.04, f: 1.45, am: .5, anti: 0.5, scx: .62, reg: [750, 2400, 5400, 6300], n: 8, v1: 48, vm: 250, chg: .16, bra: .60 },
     dimitile: { t: '4', h: .66, av: .55, mu: .97, f: 1.4, am: .5, anti: 0.5, scx: .80, reg: [750, 2200, 4400, 5400], n: 8, v1: 44, vm: 220, chg: .20, bra: .60 },
+    /* le rallye : débattements longs, gommes tendres qui mordent aussi la terre, boîte courte */
+    bardzour: { t: '4', h: .46, av: .55, mu: 1.10, f: 1.9, am: .52, anti: .50, scx: .80, app: .22, reg: [1100, 4100, 6300, 7300], n: 6, v1: 56, vm: 212, chg: .06, bra: .66, deb: .24, sp: 1, tout: 1 },
+    dolomie: { t: 'ar', h: .44, av: .50, mu: 1.12, f: 1.9, am: .52, anti: .52, scx: .76, app: .18, reg: [1000, 4800, 7000, 7900], n: 6, v1: 62, vm: 236, chg: .07, bra: .68, deb: .22, sp: 1, tout: 1 },
+    kapnwar: { t: '4', h: .66, av: .50, mu: 1.00, f: 1.45, am: .50, anti: .34, scx: 1.10, reg: [900, 2900, 5000, 5900], n: 6, v1: 46, vm: 190, chg: .08, bra: .64, deb: .36, sp: 1, tout: 1 },
+    benar: { t: '4', h: .68, av: .53, mu: .98, f: 1.4, am: .5, anti: .48, scx: .92, reg: [700, 2100, 4500, 5500], n: 8, v1: 44, vm: 215, chg: .18, bra: .62, deb: .24, tout: 1 },
     depanneuse: { t: 'ar', h: 1.25, av: .40, mu: .77, f: 1.7, am: .5, anti: 0.92, scx: 4.6, reg: [600, 1200, 1900, 2400], n: 8, v1: 11, vm: 96, chg: .45, bra: .70, pl: 1, deb: .22 },
     'benne-ordures': { t: 'ar', h: 1.45, av: .30, mu: .75, f: 1.8, am: .5, anti: 1.01, scx: 5.6, reg: [600, 1100, 1800, 2300], n: 8, v1: 9, vm: 88, chg: .50, bra: .72, pl: 1, deb: .24 },
     'camion-commune': { t: 'ar', h: 1.02, av: .42, mu: .80, f: 1.6, am: .5, anti: 0.8, scx: 3.4, reg: [700, 1500, 2800, 3500], n: 6, v1: 16, vm: 110, chg: .38, bra: .68, pl: 1, deb: .22 },

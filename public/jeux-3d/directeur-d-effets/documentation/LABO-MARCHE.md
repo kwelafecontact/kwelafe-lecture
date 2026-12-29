@@ -83,3 +83,6 @@ Demande de KWélafé : plus de stands, toujours détaillés. Le marché passe de
 
 ## Limites
 Mesuré dans Chromium (rendu logiciel) seulement : fluidité non mesurée sur un vrai appareil, sons mesurés et pas écoutés, non testé sur iPhone ni iPad. Pas d'enfants ni de familles qui marchent ensemble. Les gestes de vente restent à comparer à de vraies vidéos de l'île. Non Stable.
+
+## Mobilier de rue (29 décembre 2026)
+Ardoise, corbeilles et tables pliantes viennent du labo « Rue péi » : `documentation/RUE-HAUTE-QUALITE.md`.

@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "barriere-chantier",
+ "nom": "Barrière de chantier",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier peint, grillage soudé, plastique",
+ "description": "Un cadre de tube bleu qui rouille, un grillage un peu gondolé, deux plots orange et un ruban rouge et blanc.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=2da7c26a-0576-471f-94f3-6829f206f080",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 2da7c26a-0576-471f-94f3-6829f206f080, cinor sig, 27 août 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Brides supposées.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 365.0,
+  "hauteur": 202.1,
+  "profondeur": 62.0
+ }
+}

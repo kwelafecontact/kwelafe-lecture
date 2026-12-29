@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rue péi, les objets en haute qualité</title>
-<meta name="claude:search" content="Objets 3D d'une rue de La Réunion d'aujourd'hui : camion-bar avec sa vitrine de samoussas, table de dominos, chaise en plastique, bacs de tri à couvercle jaune, borne à verre, boîtes aux lettres sur un mur de basalte, banc, corbeille, poteaux électriques, boules de pétanque. On tourne autour, on s'approche et on compare avec la version précédente. Atelier, pas un jeu. Autres noms : mobilier urbain, Saint-Denis, food truck.">
+<meta name="claude:search" content="Objets 3D d'une rue de La Réunion d'aujourd'hui : camion-bar avec sa vitrine de samoussas, table de dominos, chaise en plastique, bacs de tri à couvercle jaune, borne à verre, boîtes aux lettres sur un mur de basalte, banc, corbeille, poteaux électriques, boules de pétanque, table et chaises de terrasse, bacs à plantes, barrières, potelets, balises, horodateur, arceau à vélos, barrière de chantier. On tourne autour, on s'approche et on compare avec la version précédente. Atelier, pas un jeu. Autres noms : mobilier urbain, Saint-Denis, food truck.">
 <style>
 :root{--nuit:#14323a;--letchi:#b3202a;--sable:#f3ead9;--encre:#1c2426}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;background:#bfd3d8;color:var(--encre);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",sans-serif;overflow:hidden}
@@ -25,6 +25,7 @@ import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLT
 /* Atelier, pas un jeu. Objets : outils/rue-blender/rue.py ; ancienne version : jeux/monuments-labo/modeles/rues/objets.glb ; parasol : jeux/marche-labo/. L'ordre des objets dans le coin de rue est imaginé. */
 const $ = id => document.getElementById(id), ANCIEN = '../monuments-labo/modeles/rues/objets.glb', PARASOL = '../marche-labo/objets/parasol-forain/detail.glb', Q = new URLSearchParams(location.search);
 const L = [['coin', 'Coin de rue', null, 'Tous les objets réunis. Leur place est imaginée : ce n\'est pas une vraie rue.'],
+ ['terrasse', 'Terrasse et chantier', null, 'Les vingt-quatre objets du 29 décembre, réunis. Leur place est imaginée.'],
  ['camion-bar', 'Camion-bar', null, 'D\'après deux photos d\'un camion-bar de l\'île. Le véhicule est dessiné par nous, sans aucune marque. Dans la vitrine : samoussas, bouchons, bonbons piment et pains.'],
  ['table-dominos', 'Table de dominos', null, 'Une vraie partie : les nombres se suivent et les 28 dominos y sont, posés ou en main.'],
  ['chaise-plastique', 'Chaise', null, 'La chaise blanche à barreaux qu\'on voit devant les camions-bars.'],
@@ -37,11 +38,42 @@ const L = [['coin', 'Coin de rue', null, 'Tous les objets réunis. Leur place es
  ['corbeille-lames', 'Corbeille à lames', null, 'Celle du front de mer de Saint-Denis : des lames d\'acier évasées, un cercle rond et son sac.'],
  ['banc-beton', 'Banc en béton', null, 'Le banc du Barachois : une assise épaisse sur deux pieds pleins.'],
  ['banc-fils', 'Banc vert à fils', null, 'Le banc des promenades : des fils d\'acier entre deux rives rondes, sur deux pieds de fonte.'],
+ ['poteau-incendie', 'Poteau d\'incendie', null, 'Trois prises et un carré de manoeuvre en haut, pour les pompiers. D\'après un poteau de Saint-Denis.'],
+ ['coffret-compteurs', 'Coffret de compteurs', null, 'Les compteurs en haut, les branchements en bas. Au pied d\'une façade, rue Jean Chatel.'],
+ ['separateur-voie', 'Séparateur de piste cyclable', null, 'Le bloc de béton qui protège la piste cyclable de la rue de Nice, et ses deux dalles.'],
+ ['corbeille-fils', 'Corbeille à sac transparent', null, 'Une cage de fils d\'acier et son sac transparent, rue Jean Chatel. Ce qu\'elle contient est imaginé.'],
+ ['bac-fleuri', 'Bac à fleurs', null, 'Cadre d\'acier rouge, planches grises et liane à fleurs roses, rue Jean Chatel.'],
  ['poteau-beton', 'Poteau en béton', null, 'Creusé d\'une gorge, avec sa gaine blanche, ses colliers et le câble torsadé en haut.'],
  ['poteau-bois', 'Poteau en bois', 'objet-poteau', 'Un peu penché, avec son boîtier et ses fils de téléphone roulés.'],
- ['boules-petanque', 'Pétanque', null, 'Six boules de 74 mm, le but de 30 mm et le cercle de 50 cm : les tailles du règlement.']];
+ ['boules-petanque', 'Pétanque', null, 'Six boules de 74 mm, le but de 30 mm et le cercle de 50 cm : les tailles du règlement.'],
+ ['barriere-chantier', 'Barrière de chantier', null, 'Cadre bleu qui rouille, grillage gondolé, plots orange et ruban. Elle se répète tous les 3,50 m.'],
+ ['cone-chantier', 'Cône de chantier', null, 'Orange, deux bandes blanches, semelle noire. Vu au centre-ville.'],
+ ['table-pliante', 'Table pliante', null, 'Le guéridon de terrasse : plateau de tôle à bord roulé, pieds croisés.'],
+ ['chaise-pliante', 'Chaise pliante', null, 'Sept lattes pour l\'assise, deux pour le dossier. En ville on la voit en bleu et en jaune.'],
+ ['bac-corten', 'Bac d\'acier rouillé', null, 'Les flammèches sont vraiment découpées dans la tôle. Leur dessin est à nous.'],
+ ['chevalet', 'Chevalet de trottoir', null, 'Monté sur deux ressorts pour plier au vent. L\'affiche est à nous.'],
+ ['balise-verte', 'Balise verte', null, 'Souple, elle se relève quand une voiture la touche.'],
+ ['balise-rouge', 'Balise rouge', null, 'Plus mince que la verte. Son pied est caché sur la photo : il est supposé.'],
+ ['butoir-beton', 'Plot de béton', null, 'Des plots comme celui-ci séparent les voies près de la gare des bus. L\'anneau est supposé.'],
+ ['garde-corps', 'Garde-corps', null, 'Au bord d\'un quai de bus, avec sa main courante de bois. Quatre mètres.'],
+ ['potelet-boule', 'Potelet à boule', null, 'Le vert à boule, laque usée sur le dessus.'],
+ ['potelet-gris', 'Potelet à tête blanche', null, 'Le gris des rues commerçantes. Sa tête blanche se voit la nuit.'],
+ ['barriere-disque', 'Barrière à disque', null, 'Un seul tube cintré, une croix, un disque plein.'],
+ ['barriere-boules', 'Barrière à boules', null, 'Deux poteaux à boule et une croix fine, au bord d\'un trottoir.'],
+ ['arceau-velo', 'Arceau à vélos', null, 'Pour attacher son vélo. Le dessin de la plaque est à nous, les pieds sont supposés.'],
+ ['bac-acier', 'Bac d\'acier gris', null, 'Tôle grise à rebord, haute touffe à feuilles étroites.'],
+ ['coffrets-eau', 'Coffrets d\'eau', null, 'Trois compteurs d\'eau contre un mur, un peu de travers comme en vrai.'],
+ ['panneau-affiche', 'Panneau d\'affichage', null, 'Cornières percées, une affiche de chaque côté. L\'affiche est à nous.'],
+ ['dalle-podotactile', 'Bande d\'éveil', null, 'Ses plots se sentent sous le pied : elle prévient les personnes aveugles avant la rue.'],
+ ['corbeille-chapeau', 'Corbeille à chapeau', null, 'Cuve gris vert et chapeau bombé contre la pluie.'],
+ ['plaque-rue', 'Plaque de rue', null, 'Bleue à filet blanc, un peu bombée. Le nom de la rue est inventé.'],
+ ['horodateur', 'Horodateur', null, 'La borne de stationnement. Le détail de sa façade est en partie supposé.'],
+ ['incendie-carene', 'Poteau d\'incendie caréné', null, 'L\'autre modèle de la ville : les prises sont cachées sous la coque.'],
+ ['totem-histoire', 'Totem d\'histoire', null, 'Il raconte un bâtiment ancien. L\'image et le texte sont à nous.']];
 /* id, x, z, tour (degrés) : le coin de rue, en mètres */
-const COIN = [['camion-bar', 0, -1.2, 0], ['table-dominos', -3.3, 2.4, 4], ['chaise-plastique', -3.33, 1.67, 3], ['chaise-plastique', -3.25, 3.15, 186], ['chaise-plastique', -4.33, 2.47, 96], ['chaise-plastique', -2.25, 2.33, -82], ['chaise-plastique', -6.1, 3.0, 130], ['parasol', -5.3, 2.1, 12], ['grand-bac', 4.75, -2.2, -6], ['bac-tri', 3.65, -2.3, 5], ['borne-verre', -4.9, -1.9, 12], ['banc-public', 4.2, 1.9, -24], ['corbeille', 5.5, 1.3, -24], ['boites-lettres', 7.4, -2.2, -14], ['poteau-beton', -3.4, -3.3, 0], ['poteau-bois', 9.9, -3.8, 0], ['boules-petanque', .2, 4.3, 20]];
+const COIN = [['camion-bar', 0, -1.2, 0], ['table-dominos', -3.3, 2.4, 4], ['chaise-plastique', -3.33, 1.67, 3], ['chaise-plastique', -3.25, 3.15, 186], ['chaise-plastique', -4.33, 2.47, 96], ['chaise-plastique', -2.25, 2.33, -82], ['chaise-plastique', -6.1, 3.0, 130], ['parasol', -5.3, 2.1, 12], ['grand-bac', 4.75, -2.2, -6], ['bac-tri', 3.65, -2.3, 5], ['borne-verre', -4.9, -1.9, 12], ['banc-public', 4.2, 1.9, -24], ['corbeille', 5.5, 1.3, -24], ['boites-lettres', 7.4, -2.2, -14], ['poteau-beton', -3.4, -3.3, 0], ['poteau-bois', 9.9, -3.8, 0], ['boules-petanque', .2, 4.3, 20], ['bac-fleuri', 7.7, 1.6, 8], ['poteau-incendie', 6.3, -.5, 10], ['corbeille-fils', 2.75, 1.5, -150], ['coffret-compteurs', -6.7, -2.3, 8], ['separateur-voie', -1.4, 6, 0], ['separateur-voie', 1.35, 6, 0], ['separateur-voie', 4.1, 6, 0]];
+const T1 = 'table-pliante', C1 = 'chaise-pliante', B1 = 'potelet-gris';   /* seconde scène : id, x, z, tour, hauteur */
+const TERRASSE = [[T1, -3.2, .9, 20], [C1, -3.25, 1.65, 176], [C1, -3.1, .15, -8], [C1, -2.45, .95, -92], [T1, -1.1, 1.7, 70], [C1, -1.85, 1.75, 95], [C1, -.35, 1.6, -84], [C1, -1.1, 2.45, 170], ['bac-corten', -4.75, .3, 8], ['bac-acier', .55, .2, -6], ['chevalet', -.55, 3.4, 14], ['cone-chantier', 3.55, 2.5, 12], ['cone-chantier', 5.0, 2.9, 40], ['barriere-chantier', 4.35, -.5, 0], ['barriere-chantier', 7.85, -.5, 0], ['coffrets-eau', -2.6, -2.42, 0], ['plaque-rue', -3.9, -2.62, 0, 2.05], ['panneau-affiche', 1.9, -2.2, -8], ['totem-histoire', -5.6, -1.6, 24], ['horodateur', -.35, -.95, 14], ['incendie-carene', -.55, -2.1, 14], ['corbeille-chapeau', -4.9, 1.9, 20], ['arceau-velo', 1.75, 1.1, 62], ['arceau-velo', 2.45, 1.1, 62], ['barriere-disque', -6.4, 3.4, 0], ['barriere-boules', -4.6, 3.4, 0], ['garde-corps', 7.3, 1.35, 0], ['dalle-podotactile', -2.9, 3.5, 0], [B1, -1.9, 4.1, 0], ['potelet-boule', .9, 4.1, 0], [B1, 2.3, 4.1, 0], ['potelet-boule', -3.7, 4.1, 0], ['balise-verte', 3.6, 4.6, 0], ['balise-rouge', 5.2, 4.6, 0], ['butoir-beton', 7.2, 4.3, 0]];
 const lire = u => new Promise((ok, ko) => new GLTFLoader().load(u, ok, undefined, e => fetch(u + '.json').then(r => { if (!r.ok) throw e; return r.json(); }).then(j => { const b = atob(j.glb), t = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) t[i] = b.charCodeAt(i); new GLTFLoader().parse(t.buffer, '', ok, ko); }).catch(ko)));
 const cache = {}, charge = u => cache[u] = cache[u] || lire(u).then(g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; for (const t of [m.material.map, m.material.normalMap]) if (t) t.anisotropy = 8; m.material.shadowSide = T.DoubleSide; } }); return g.scene; });
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .82; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
@@ -50,21 +82,22 @@ const sol = new T.Mesh(new T.CircleGeometry(80, 64), new T.MeshStandardMaterial(
 const so = new T.DirectionalLight('#fff0d8', 3.4); so.castShadow = true; so.shadow.mapSize.set(4096, 4096); so.shadow.bias = -.0003; sc.add(so, so.target);
 const cam = new T.PerspectiveCamera(32, 1, .02, 160), ct = new OrbitControls(cam, r.domElement); ct.enableDamping = true; ct.maxPolarAngle = 1.62; ct.autoRotateSpeed = .7; ct.enablePan = true;
 let ob = null, choisi = 'coin', vieux = false, tour = 0, images = 0, pret = false;
-async function garni() {
-  const G = new T.Group(); await Promise.all(COIN.map(async ([id, x, z, t]) => { const s = (await charge(id === 'parasol' ? PARASOL : 'objets/' + id + '/detail.glb')).clone(); s.position.set(x, 0, z); s.rotation.y = t * Math.PI / 180; G.add(s); }));
+async function garni(liste) {
+  const G = new T.Group(); await Promise.all(liste.map(async ([id, x, z, t, y]) => { const s = (await charge(id === 'parasol' ? PARASOL : 'objets/' + id + '/detail.glb')).clone(); s.position.set(x, y || 0, z); s.rotation.y = t * Math.PI / 180; G.add(s); }));
+  if (liste !== COIN) { const m = new T.Mesh(new T.BoxGeometry(3.6, 2.5, .16), new T.MeshStandardMaterial({ color: '#e6e1d6', roughness: .95 })); m.position.set(-2.9, 1.25, -2.71); m.castShadow = m.receiveShadow = true; G.add(m); return G; }
   /* le câble tendu entre les deux poteaux, des bouts de pince à l'autre, avec sa flèche */
   const a = new T.Vector3(-3.4 + .78, 9.74, -3.3), b = new T.Vector3(9.9 - .575, 7.84, -3.8), P = []; for (let i = 0; i <= 40; i++) { const t = i / 40, p = a.clone().lerp(b, t); p.y -= 4 * .32 * t * (1 - t); P.push(p); } const f = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 80, .017, 8), new T.MeshStandardMaterial({ color: '#18191a', roughness: .6 })); f.castShadow = true; G.add(f); return G;
 }
-let G0 = null;
+const G0 = {}, scene = id => id === 'coin' || id === 'terrasse';
 async function montrer(id, cadre = true) {
   const f = L.find(x => x[0] === id) || L[0], n = ++tour; choisi = f[0]; pret = false; if (!f[2]) vieux = false; [...$('choix').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === choisi)); $('avant').hidden = !f[2]; $('avant').setAttribute('aria-pressed', vieux); $('avant').textContent = vieux ? 'Revenir à la nouvelle' : 'Voir l\'ancienne version'; $('note').textContent = f[3]; $('etat').textContent = 'Chargement…';
   try {
-    let o; if (f[0] === 'coin') o = await (G0 = G0 || garni()); else if (vieux) { o = (await charge(ANCIEN)).getObjectByName(f[2]).clone(); o.position.set(0, 0, 0); } else o = (await charge('objets/' + f[0] + '/detail.glb')).clone();
-    if (n !== tour) return; if (ob) sc.remove(ob); const g = new T.Group(); g.add(o); ob = g; sc.add(g); const b = new T.Box3().setFromObject(g), c = b.getCenter(new T.Vector3()), t = b.getSize(new T.Vector3()); if (f[0] === 'coin') { c.set(1.1, 1.5, .4); t.set(14.6, 4.6, 6); } else if (b.min.y < 0) { c.y -= b.min.y / 2; t.y += b.min.y; }
+    let o; if (scene(f[0])) o = await (G0[f[0]] = G0[f[0]] || garni(f[0] === 'coin' ? COIN : TERRASSE)); else if (vieux) { o = (await charge(ANCIEN)).getObjectByName(f[2]).clone(); o.position.set(0, 0, 0); } else o = (await charge('objets/' + f[0] + '/detail.glb')).clone();
+    if (n !== tour) return; if (ob) sc.remove(ob); const g = new T.Group(); g.add(o); ob = g; sc.add(g); const b = new T.Box3().setFromObject(g), c = b.getCenter(new T.Vector3()), t = b.getSize(new T.Vector3()); if (scene(f[0])) { c.set(1.1, f[0] === 'coin' ? 1.5 : .8, .4); t.set(14.6, f[0] === 'coin' ? 4.6 : 4, 6); } else if (b.min.y < 0) { c.y -= b.min.y / 2; t.y += b.min.y; }
     let tri = 0; g.traverse(m => { if (m.isMesh) { const q = m.geometry; tri += (q.index ? q.index.count : q.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); } }); $('etat').textContent = Math.round(tri).toLocaleString('fr-FR') + ' triangles' + (vieux ? ', ancienne version' : '');
-    const h = Math.tan(cam.fov / 2 * Math.PI / 180), d = Math.max(t.y * .62 / h, Math.max(t.x, t.z) * .58 / h / Math.min(cam.aspect, 1.6)) + Math.max(t.x, t.z) * (f[0] === 'coin' ? .12 : f[0].startsWith('poteau') ? .3 : .95), ra = Math.max(t.x, t.y, t.z); so.position.set(c.x - ra * 1.1, c.y + ra * 2, c.z + ra * 1.5); so.target.position.copy(c); const s = so.shadow.camera; s.left = s.bottom = -ra * 1.05; s.right = s.top = ra * 1.05; s.near = ra * .3; s.far = ra * 5; s.updateProjectionMatrix(); so.shadow.normalBias = ra * .004; so.shadow.needsUpdate = true;
-    sc.fog.near = Math.max(26, d * 1.4); sc.fog.far = Math.max(70, d * 4); cam.near = d * .02; cam.updateProjectionMatrix(); if (cadre) { const e = f[0] === 'coin' ? .22 : f[0].startsWith('poteau') ? .02 : f[0] === 'camion-bar' ? .16 : f[0] === 'borne-verre' || f[0] === 'boites-lettres' ? .14 : .4, a = .42; ct.target.copy(c); cam.position.set(c.x + Math.sin(a) * Math.cos(e) * d, c.y + Math.sin(e) * d, c.z + Math.cos(a) * Math.cos(e) * d); ct.minDistance = Math.max(ra * .12, d * .03); ct.maxDistance = d * 2.2; ct.update(); } pret = true;
-  } catch (e) { console.error(e); $('etat').textContent = 'Cet objet ne s\'est pas chargé. Touche-le de nouveau pour réessayer.'; if (f[0] === 'coin') G0 = null; }
+    const h = Math.tan(cam.fov / 2 * Math.PI / 180), d = Math.max(t.y * .62 / h, Math.max(t.x, t.z) * .58 / h / Math.min(cam.aspect, 1.6)) + Math.max(t.x, t.z) * (scene(f[0]) ? .12 : f[0] === 'barriere-chantier' || f[0] === 'garde-corps' || f[0].startsWith('poteau') || f[0] === 'separateur-voie' ? .3 : .95), ra = Math.max(t.x, t.y, t.z); so.position.set(c.x - ra * 1.1, c.y + ra * 2, c.z + ra * 1.5); so.target.position.copy(c); const s = so.shadow.camera; s.left = s.bottom = -ra * 1.05; s.right = s.top = ra * 1.05; s.near = ra * .3; s.far = ra * 5; s.updateProjectionMatrix(); so.shadow.normalBias = ra * .004; so.shadow.needsUpdate = true;
+    sc.fog.near = Math.max(26, d * 1.4); sc.fog.far = Math.max(70, d * 4); cam.near = d * .02; cam.updateProjectionMatrix(); if (cadre) { const e = f[0] === 'coin' ? .22 : f[0] === 'terrasse' ? .3 : f[0] === 'plaque-rue' || f[0] === 'totem-histoire' || f[0] === 'panneau-affiche' ? .1 : f[0] === 'dalle-podotactile' ? .6 : f[0].startsWith('poteau') ? .02 : f[0] === 'camion-bar' ? .16 : f[0] === 'borne-verre' || f[0] === 'boites-lettres' ? .14 : .4, a = .42; ct.target.copy(c); cam.position.set(c.x + Math.sin(a) * Math.cos(e) * d, c.y + Math.sin(e) * d, c.z + Math.cos(a) * Math.cos(e) * d); ct.minDistance = Math.max(ra * .12, d * .03); ct.maxDistance = d * 2.2; ct.update(); } pret = true;
+  } catch (e) { console.error(e); $('etat').textContent = 'Cet objet ne s\'est pas chargé. Touche-le de nouveau pour réessayer.'; if (scene(f[0])) G0[f[0]] = null; }
 }
 $('choix').innerHTML = L.map(f => '<button data-id="' + f[0] + '" aria-pressed="false">' + f[1] + '</button>').join(''); $('choix').onclick = e => { const b = e.target.closest('button'); if (b) { vieux = false; montrer(b.dataset.id); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } };
 $('avant').onclick = () => { vieux = !vieux; montrer(choisi, false); }; $('tourner').onclick = () => { ct.autoRotate = !ct.autoRotate; $('tourner').setAttribute('aria-pressed', ct.autoRotate); };
