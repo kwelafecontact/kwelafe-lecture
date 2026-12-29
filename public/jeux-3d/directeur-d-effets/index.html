@@ -2663,6 +2663,33 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="merPeche">
+  <h2>La pêche péi : au large, depuis la barque</h2>
+  <p class="sous">On glisse sur l’eau pour viser, la ligne part, le plomb descend et un vrai poisson du labo vient voir l’appât. On ferre à la touche, on mouline sans casser le fil, on prend à l’épuisette, puis on relâche. La scène est au large de la barrière, car la pêche en bateau est interdite dans les lagons de La Réunion. Même eau que l’onglet « Surface et fond » ; règles dans <code>peche-regles.js</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-pec="barque">Vue : la barque</button>
+    <button class="b" type="button" data-pec="ligne">Vue : sous l’eau</button>
+    <button class="b" type="button" data-pec="calme">Mer calme</button>
+    <button class="b" type="button" data-pec="houle">Mer formée</button>
+  </div>
+  <iframe id="merPecheCadre" data-src="jeux/peche-labo/index.html" title="Labo de la mer : la pêche péi" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#021019"></iframe>
+  <p class="sous"><a href="jeux/peche-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/PECHE-PEI.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('merPecheCadre');
+    document.querySelectorAll('#merPeche [data-pec]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        try {
+          var w = fr.contentWindow, L = w && w.KwPechePei, k = b.dataset.pec, h; if (!L || !L.pret) return;
+          if (k === 'barque' || k === 'ligne') { L.montrer(k); return; }
+          h = fr.contentDocument.getElementById('houle'); h.value = k === 'calme' ? .15 : 1.3; h.oninput({ target: h });
+        } catch (e) { /* le labo n'est pas encore là */ }
+      });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="pluie">
   <h2>Pluie : chaque goutte a sa taille, sa vitesse et sa forme</h2>
   <p class="sous">La météo commande, la pluie obéit : on choisit un temps et les gouttes suivent, de la bruine des Hauts au cyclone. Le toit et les arbres abritent, puis ils gouttent. Chaque goutte éclabousse selon ce qu’elle touche : tôle, feuille, terre, basalte, bois ou eau. L’eau s’accroche, glisse et laisse sa trace, les matières qui boivent foncent, et le dessous du toit reste sec. Les flaques viendront ensuite. Tailles des gouttes relevées ailleurs qu’à La Réunion. Module <code>KwFX_PLUIE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14193,7 +14220,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'merFondCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

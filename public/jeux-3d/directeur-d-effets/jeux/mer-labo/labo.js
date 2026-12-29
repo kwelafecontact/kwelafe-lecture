@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), ICI = new URL('./', import.meta.url).href;      // le labo de pêche ouvre ce script depuis son propre dossier
 const qual = q.has('qualite') ? +q.get('qualite') : ((window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4) > 4 ? 2 : 1);
 const FOND = -6, TUILE = 12, M = window.KwFX_FONDMARIN;
 let graine = 7; const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
@@ -118,8 +118,8 @@ for (let k = 0; k < 16; k++) {
 
 /* ---------- le son : rien ne se charge ni ne joue avant le bouton ; sous l'eau, tout est étouffé ---------- */
 const SON = (() => {
-  let C = null, filtre, sortie, gMer, gSous, actif = false; const B = {}, compte = {};
-  async function lire(n) { try { const a = await (await fetch('sons/' + n + '.mp3')).arrayBuffer(); B[n] = await C.decodeAudioData(a); } catch (e) { console.warn('son absent : ' + n); } }
+  let C = null, filtre, sortie, gMer, gSous, actif = false; const B = {}, compte = {}, noms = ['mer', 'sous', 'plongeon', 'poisson', 'sable'], tours = {};
+  async function lire(n) { try { const a = await (await fetch(ICI + 'sons/' + n + '.mp3')).arrayBuffer(); B[n] = await C.decodeAudioData(a); } catch (e) { console.warn('son absent : ' + n); } }
   function boucle(n) {          // une ambiance sans couture ; le volume suit la profondeur
     const g = C.createGain(); g.gain.value = 0; g.connect(sortie); if (!B[n]) return g;
     const s = C.createBufferSource(); s.buffer = B[n]; s.loop = true; s.loopStart = .05; s.loopEnd = B[n].duration - .05; s.connect(g); s.start(0, .05); return g;
@@ -131,7 +131,7 @@ const SON = (() => {
       sortie = C.createGain(); sortie.gain.value = .85; sortie.connect(C.destination);
       filtre = C.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 18000; filtre.connect(sortie);      // les bruits, étouffés sous l'eau
       C.resume();                                      // dans le geste, pour l'iPad
-      await Promise.all(['mer', 'sous', 'plongeon', 'poisson', 'sable'].map(lire));
+      await Promise.all(noms.map(lire));
       gMer = boucle('mer'); gSous = boucle('sous');
     }
     await C.resume();
@@ -140,6 +140,12 @@ const SON = (() => {
   function jouer(n, force, hauteur) {
     compte[n] = (compte[n] || 0) + 1; if (!actif || !B[n] || C.state !== 'running') return;
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = B[n]; s.playbackRate.value = hauteur || 1; g.gain.value = Math.min(1, force); s.connect(g); g.connect(filtre); s.start();
+  }
+  /* un bruit qui dure (le moulinet) : on l'ouvre et on le ferme en douceur */
+  function durer(n, force, vitesse) {
+    if (!actif || !B[n] || !C) return; let d = tours[n];
+    if (!d) { if (!force) return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = B[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(filtre); s.start(); d = tours[n] = { s, g }; }
+    d.g.gain.setTargetAtTime(force, C.currentTime, .05); d.s.playbackRate.setTargetAtTime(vitesse || 1, C.currentTime, .08);
   }
   let sous = 0;
   /* appelé à chaque image dessinée : la profondeur de l'œil, la houle, la pause */
@@ -150,7 +156,7 @@ const SON = (() => {
     filtre.frequency.setTargetAtTime(18000 * Math.pow(1100 / 18000, sous), t, .08);
     if (gMer) { gMer.gain.setTargetAtTime((.45 + .3 * houle) * (1 - sous), t, .15); gSous.gain.setTargetAtTime(.8 * sous, t, .15); }
   }
-  return { allumer, eteindre, jouer, suivre, etat: () => ({ actif, contexte: C && C.state, sons: Object.keys(B), coupe: filtre ? Math.round(filtre.frequency.value) : 0, sous: +sous.toFixed(2), mer: gMer ? +gMer.gain.value.toFixed(2) : 0, fond: gSous ? +gSous.gain.value.toFixed(2) : 0, joues: compte }) };
+  return { allumer, eteindre, jouer, durer, noms, suivre, etat: () => ({ actif, contexte: C && C.state, sons: Object.keys(B), coupe: filtre ? Math.round(filtre.frequency.value) : 0, sous: +sous.toFixed(2), mer: gMer ? +gMer.gain.value.toFixed(2) : 0, fond: gSous ? +gSous.gain.value.toFixed(2) : 0, joues: compte }) };
 })();
 
 /* ---------- grains en suspension, éclaboussures, bulles, neige marine ---------- */
@@ -222,8 +228,8 @@ function majPoissons(dt) {
   for (const b of bancs) {
     for (const f of b.f) {
       f.t -= dt; f.peur = Math.max(0, f.peur - dt);
-      b.penser(f, dt);
-      for (const d of menace) { const dx = f.p.x - d.p.x, dy = f.p.y - d.p.y, dz = f.p.z - d.p.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < d.r * d.r) { const k = (1 - Math.sqrt(d2) / d.r) * d.f * dt / (Math.sqrt(d2) + .05); f.v.x += dx * k; f.v.y += dy * k * .5; f.v.z += dz * k; f.peur = 1; } }
+      if (f.tenu) f.tenu(f, dt); else b.penser(f, dt);          // au bout d'une ligne (peche3d.js), le poisson suit l'hameçon
+      if (!f.tenu) for (const d of menace) { const dx = f.p.x - d.p.x, dy = f.p.y - d.p.y, dz = f.p.z - d.p.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < d.r * d.r) { const k = (1 - Math.sqrt(d2) / d.r) * d.f * dt / (Math.sqrt(d2) + .05); f.v.x += dx * k; f.v.y += dy * k * .5; f.v.z += dz * k; f.peur = 1; } }
       const solY = FOND + S.hauteur(f.p.x, f.p.z);
       f.p.addScaledVector(f.v, dt);
       if (f.p.y < solY + f.l * .14) { f.p.y = solY + f.l * .14; f.v.y = Math.max(0, f.v.y); }
@@ -232,7 +238,7 @@ function majPoissons(dt) {
       /* le sable réagit : tout ce qui passe vite au ras du fond le soulève */
       f.frais -= dt;
       if (haut < .12 + f.l * .7 && vit > .35 && f.frais <= 0 && Math.abs(f.p.x) < 11.5 && Math.abs(f.p.z) < 11.5) { S.soulever(f.p.x, f.p.z, Math.min(1, (vit - .3) * f.l * 2.2 + .05), f.v.x, f.v.z); f.frais = .16; }
-      const cap = Math.atan2(f.v.x, f.v.z), tang = f.pique != null ? f.pique : -Math.asin(Math.max(-.7, Math.min(.7, f.v.y / (vit + .01))));
+      const cap = f.vers != null ? f.vers : Math.atan2(f.v.x, f.v.z), tang = f.pique != null ? f.pique : -Math.asin(Math.max(-.7, Math.min(.7, f.v.y / (vit + .01))));
       let dc = f.cap == null ? 0 : cap - f.cap; dc = Math.atan2(Math.sin(dc), Math.cos(dc)); f.cap = f.cap == null ? cap : f.cap + dc * (1 - Math.exp(-8 * dt));
       f.ph += dt * (3 + 9 * vit / f.l * .35);
       ee.set(tang, f.cap, 0, 'YXZ'); qq.setFromEuler(ee); ss.setScalar(f.vu ? f.l / b.L : 0); mm.compose(f.p, qq, ss); b.m.setMatrixAt(f.i, mm);
@@ -484,6 +490,7 @@ const cam = { c: new THREE.Vector3(0, -3.1, 0), but: new THREE.Vector3(0, -3.1, 
 function vue(n) { const v = VUES[n]; if (!v) return; cam.vue = n; cam.but.set(...v.c); cam.c.copy(cam.but); cam.d = v.d; cam.a = v.a; cam.b = v.b; cam.fov = v.fov; cam.zoom = 1; document.querySelectorAll('#vues button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === n)); }
 function placer(dt) {
   if (cam.vue === 'oiseau' && oiseau) cam.but.copy(oiseau.p);
+  if (VUES[cam.vue].suivre) VUES[cam.vue].suivre(cam);
   cam.c.lerp(cam.but, 1 - Math.exp(-(dt > 0 ? 7 * dt : 100)));
   const d = cam.d * cam.zoom; camera.position.set(cam.c.x + Math.sin(cam.a) * Math.cos(cam.b) * d, cam.c.y + Math.sin(cam.b) * d, cam.c.z + Math.cos(cam.a) * Math.cos(cam.b) * d);
   const solY = FOND + S.hauteur(camera.position.x, camera.position.z) + .25; if (camera.position.y < solY) camera.position.y = solY;
@@ -492,24 +499,27 @@ function placer(dt) {
   const asp = camera.aspect; camera.fov = asp < 1 ? Math.min(85, cam.fov * (1 + (1 - asp) * .45)) : cam.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 }
 const doigts = new Map(); let bouge = 0, ecart = 0;
-toile.addEventListener('pointerdown', e => { toile.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = 0; });
-toile.addEventListener('pointermove', e => {
+const GESTE = { bas: null, bouge: null, haut: null };      // une autre page (la pêche) peut prendre le doigt : rendre true
+toile.addEventListener('pointerdown', e => { if (!doigts.size && GESTE.bas && GESTE.bas(e)) { toile.setPointerCapture(e.pointerId); return; } toile.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge = 0; });
+toile.addEventListener('pointermove', e => { if (GESTE.bouge && GESTE.bouge(e)) return;
   const p = doigts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]); bouge += Math.abs(dx) + Math.abs(dy);
   if (doigts.size === 2) { const [a, b] = [...doigts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) cam.zoom = Math.max(.4, Math.min(2.2, cam.zoom * ecart / d)); ecart = d; return; }
   cam.a -= dx * .006; if (cam.vue !== 'fleur') cam.b = Math.max(-.6, Math.min(1.2, cam.b + dy * .004)); else cam.b = Math.max(-.05, Math.min(.06, cam.b + dy * .0004)); if (enPause) rendre(0);
 });
-const lacher = e => {
+const lacher = e => { if (GESTE.haut && GESTE.haut(e)) return;
   if (doigts.size === 1 && bouge < 8) { const r = toile.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); const h = ray.intersectObject(sol)[0]; if (h) { SON.jouer('sable', .4, 1.4); S.soulever(h.point.x, h.point.z, 1, 0, 0); menace.push({ p: h.point.clone(), r: 2, f: 9, vie: .3 }); dit.textContent = 'Le sable se soulève, dérive, puis retombe : rien ne disparaît.'; } }
   doigts.delete(e.pointerId); ecart = 0;
 };
-toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', e => { doigts.delete(e.pointerId); ecart = 0; });
+toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', e => { if (GESTE.haut && GESTE.haut(e, true)) return; doigts.delete(e.pointerId); ecart = 0; });
 toile.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(.4, Math.min(2.2, cam.zoom * Math.exp(e.deltaY * .001))); }, { passive: false });
 
 /* ---------- boucle ---------- */
+const PLUS = { avancer: [], dessiner: [] };      // ce qu'une autre page ajoute à la scène
 let verser = 0, tSol = 0, enPause = q.has('pause');
 function avancer(dt) {
   T += dt; U.uT.value = T;
   for (let i = menace.length - 1; i >= 0; i--) { if (menace[i].vie != null) { menace[i].vie -= dt; if (menace[i].vie > 0) continue; } menace.splice(i, 1); }
+  for (const g of PLUS.avancer) g(dt);
   majOiseau(dt); majPoissons(dt); majVolants(dt);
   if (verser > 0) { verser -= dt; S.verser(.6, 4.2, .4, .5 * dt * .14, Math.round(900 * dt)); }
   S.maj(dt, courant); majEau(dt); majNeige(dt);
@@ -526,7 +536,7 @@ function taille() {
   UC.tCol.value = rtS.texture; UC.tProf.value = rtS.depthTexture; UC.tRais.value = rtR.texture;
 }
 function rendre(dt) {
-  taille(); placer(dt); poserGrains();
+  taille(); placer(dt); poserGrains(); for (const g of PLUS.dessiner) g(dt);
   const px = rtS.height / (2 * Math.tan(camera.fov * Math.PI / 360)); for (const p of [grains, nuage, eau, neige]) p.m.uniforms.uPx.value = px;
   soleil.color.copy(U.uSoleilCol.value); soleil.target.position.set(0, FOND, 0); soleil.position.copy(U.uSoleilEau.value).multiplyScalar(14).add(soleil.target.position);
   ambiance.intensity = .65 + .6 * Math.min(1, U.uSoleil.value.y * 1.4);
@@ -540,18 +550,19 @@ function rendre(dt) {
   SON.suivre(camera.position.y, houleForte, enPause && !q.has('pause'));
 }
 document.querySelectorAll('#vues button').forEach(b => b.onclick = () => { vue(b.dataset.vue); if (enPause) rendre(0); });
-document.getElementById('bChasse').onclick = () => { chasser(); if (cam.vue === 'fond') vue('sous'); };
-document.getElementById('bSable').onclick = () => { verser = 3; SON.jouer('sable', .8); dit.textContent = 'Le sable versé descend, fait un tas, et le tas s’éboule quand il devient trop raide.'; if (cam.vue === 'ciel' || cam.vue === 'oiseau') vue('fond'); };
-document.getElementById('bPause').onclick = e => { enPause = !enPause; e.target.setAttribute('aria-pressed', enPause); SON.suivre(camera.position.y, houleForte, enPause); };
-document.getElementById('bSon').onclick = e => { const oui = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', oui); e.target.textContent = oui ? 'Couper le son' : 'Écouter'; if (oui) SON.allumer(); else SON.eteindre(); };
+const commande = id => document.getElementById(id) || {};      // la page de pêche n'a pas toutes les commandes
+commande('bChasse').onclick = () => { chasser(); if (cam.vue === 'fond') vue('sous'); };
+commande('bSable').onclick = () => { verser = 3; SON.jouer('sable', .8); dit.textContent = 'Le sable versé descend, fait un tas, et le tas s’éboule quand il devient trop raide.'; if (cam.vue === 'ciel' || cam.vue === 'oiseau') vue('fond'); };
+commande('bPause').onclick = e => { enPause = !enPause; e.target.setAttribute('aria-pressed', enPause); SON.suivre(camera.position.y, houleForte, enPause); };
+commande('bSon').onclick = e => { const oui = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', oui); e.target.textContent = oui ? 'Couper le son' : 'Écouter'; if (oui) SON.allumer(); else SON.eteindre(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) SON.suivre(camera.position.y, houleForte, true); });
-document.getElementById('heure').oninput = e => { reglerHeure(+e.target.value); const h = +e.target.value; document.getElementById('oHeure').textContent = Math.floor(h) + ' h' + (h % 1 > .05 ? ' ' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''); if (enPause) rendre(0); };
-document.getElementById('houle').oninput = e => { reglerVagues(+e.target.value); if (enPause) rendre(0); };
-document.getElementById('courant').oninput = e => { courant = +e.target.value; };
+commande('heure').oninput = e => { reglerHeure(+e.target.value); const h = +e.target.value; document.getElementById('oHeure').textContent = Math.floor(h) + ' h' + (h % 1 > .05 ? ' ' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''); if (enPause) rendre(0); };
+commande('houle').oninput = e => { reglerVagues(+e.target.value); if (enPause) rendre(0); };
+commande('courant').oninput = e => { courant = +e.target.value; };
 
 async function demarrer() {
   vue(q.get('vue') || 'sous');
-  const [large, capucins, volant, pq] = await Promise.all(['../lagon-labo/modeles/poissons-large.glb', '../lagon-labo/modeles/poissons-capucins.glb', 'modeles/volant.glb', '../bestiaire-reunion/modeles/paille-en-queue-adulte.glb'].map(charger));
+  const [large, capucins, volant, pq] = await Promise.all(['../lagon-labo/modeles/poissons-large.glb', '../lagon-labo/modeles/poissons-capucins.glb', ICI + 'modeles/volant.glb', '../bestiaire-reunion/modeles/paille-en-queue-adulte.glb'].map(charger));
   banc(large, 'atherinomorus-lacunosus', qual ? 150 : 80, .17, { penser: penserPretre });
   banc(capucins, 'mulloidichthys-flavolineatus', 6, .3, { penser: penserCapucin });
   banc(capucins, 'parupeneus-barberinus', 3, .34, { penser: penserCapucin });
@@ -567,4 +578,7 @@ async function demarrer() {
 }
 window.KwMerLabo = { ombre: () => { const b = new Uint8Array(1024*1024*4); renderer.readRenderTargetPixels(rtOmbre, 0, 0, 1024, 1024, b); let n = 0, x = 0, y = 0; for (let i = 0; i < 1048576; i++) if (b[i*4+3] > 100) { n++; x += i % 1024; y += i / 1024 | 0; } return { n, x: n ? x/n|0 : 0, y: n ? y/n|0 : 0 }; }, son: SON, pret: false, vue, chasser, avancer: (s, pas) => { const h = pas || 1 / 30; for (let t = 0; t < s; t += h) avancer(h); }, dessiner: () => rendre(0), verser: () => { verser = 3; }, heure: reglerHeure, houle: reglerVagues,
   etat: () => ({ oiseau: oiseau && oiseau.etat, y: oiseau && +oiseau.p.y.toFixed(2), enEau: S.enEau(), volume: S.volume() + S.enEau() }), S, bancs, volants, get o() { return oiseau; }, cam };
-demarrer().catch(e => { console.error(e); dit.textContent = 'Le labo n’a pas pu démarrer : ' + e.message; });
+export const pret = demarrer().catch(e => { console.error(e); dit.textContent = 'Le labo n’a pas pu démarrer : ' + e.message; });
+export { THREE, GLTFLoader, scene, camera, cam, vue, VUES, FOND, qual, S, SON, PLUS, GESTE, bancs, banc, charger, baigner, eclabousser, goutte, menace, volants, renderer, toile, dit, entre, hasard, penserCarangue };
+export const hauteurMer = (x, z) => vagues.hauteur(x, z, T);
+export const temps = () => T;

@@ -306,3 +306,6 @@ Longueur, roue et pare-brise suivent les mêmes règles que le reste du parc (em
 - Papang : feux, pluie, fumée et clignotants suivent le temps et le lieu. Les quatre véhicules neufs restent au labo (`atelier: 1`) : l'artefact de Papang est presque plein.
 
 Repères réglés à l'œil : intensités des lampes, épaisseur des fumées, moment d'allumage, taille des gouttes. L'eau est un dessin sur la peinture, pas un calcul goutte par goutte comme `KwFX_PLUIE`. Mécanique, masse et puissance des quatre véhicules : repères. Formes jamais comparées aux dessins déposés, à faire avant une vente. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## Profils de conduite et caméra dynamique (29 décembre 2026)
+`sensations()` dans `jeux/vehicules-labo/conduire.js` filtre les commandes avant `c.pas(dt)` et déplace un peu la cible de la caméra de poursuite. Mesuré au clavier sur la compacte à 53 km/h (Chromium) : volant après 0,12 s de 0,60 en Balade, 0,73 en Route, 0,90 en Rallye, 1 en Origine ; arrêt en 2,3 à 2,4 s dans les quatre profils ; marche arrière gardée. « Origine » rend la conduite d'avant, sauf la caméra dynamique, qui est alors coupée. Les profils ne sont pas gardés d'une visite à l'autre et ne sont pas dans Papang. Non testé sur iPhone/iPad.

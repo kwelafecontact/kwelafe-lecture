@@ -27,3 +27,6 @@ Page `jeux/mer-labo/` (outil, pas un jeu : ni score, ni récompense, ni voix). E
 - Son après un toucher (bouton « Écouter ») : ambiance de surface et ambiance sous l'eau en boucle (fondu selon la profondeur), plongeon, poisson, sable. Bruitages fabriqués avec ElevenLabs pour ce labo (25 déc. 2026), volume ajusté, mesurés et pas écoutés.
 - Test : `tests/mer-labo-son-browser.py`.
 - Mesuré dans Chromium (rendu logiciel) seulement ; fluidité non mesurée ; non testé sur iPhone ni iPad.
+
+## La pêche (29 décembre 2026)
+`labo.js` sert aussi au labo « La pêche péi » (`jeux/peche-labo/`, `documentation/PECHE-PEI.md`) : après un changement de `labo.js`, rejouer `tests/peche-pei-browser.cjs --vite`.
