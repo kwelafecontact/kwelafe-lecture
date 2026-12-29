@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 
 export type JeuV3 = { id: string; titre: string; accroche: string; carte: string | null; grande: string | null };
 export type RayonV3 = { id: string; titre: string; accroche: string; ton: "nuit" | "jaune"; jeux: JeuV3[] };
-export type ChantierV3 = { id: string; titre: string; fusion: string | null };
+export type ChantierV3 = { id: string; titre: string; fusion: string | null; image: string | null };
 
 const Ico = ({ d }: { d: string }) => <svg className="sv3-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
@@ -153,7 +153,14 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
             <p style={{ margin: "6px 0 0", fontWeight: 600 }}>Visible de l&apos;éditeur seulement, le plus récent d&apos;abord.</p>
             <ol>
               {chantier.map((j) => (
-                <li key={j.id}><Link href={`/studio/jeu/${j.id}`}><span>{j.titre}</span>{j.fusion && <small>{j.fusion}</small>}</Link></li>
+                <li key={j.id}>
+                  <Link href={`/studio/jeu/${j.id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <span className="cadre">{j.image && <img src={j.image} alt="" loading="lazy" decoding="async" />}</span>
+                    <b>{j.titre}</b>
+                    {j.fusion && <small>{`${j.fusion.slice(8, 10)}/${j.fusion.slice(5, 7)} à ${j.fusion.slice(11, 13)} h ${j.fusion.slice(14, 16)}`}</small>}
+                  </Link>
+                </li>
               ))}
             </ol>
           </div>

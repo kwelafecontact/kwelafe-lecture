@@ -37,7 +37,7 @@ export default async function AccueilStudio() {
     .filter((j): j is JeuStudio => !!j && j.verrouille)
     .map((j) => j.titre);
   const total = new Set(rayons.flatMap((r) => r.jeux.map((j) => j.id))).size;
-  const chantier = admin ? jeuxEnCours().map((j) => ({ id: j.id, titre: j.titre, fusion: j.fusion })) : [];
+  const chantier = admin ? jeuxEnCours().map((j) => ({ id: j.id, titre: j.titre, fusion: j.fusion, image: afficheV3(j.id, "c") || j.image })) : [];
 
   return (
     <>

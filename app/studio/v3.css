@@ -140,10 +140,13 @@
 
 .sv3-editeur { background: var(--jaune); padding: 36px var(--g) 10px; }
 .sv3-editeur h2 { font-size: clamp(26px, 4vw, 36px); }
-.sv3-editeur ol { list-style: none; margin: 16px 0 0; padding: 0; background: #fff; border-radius: 26px; overflow: hidden; }
-.sv3-editeur li a { display: flex; justify-content: space-between; gap: 14px; padding: 14px 20px; font-weight: 700; min-height: 48px; align-items: center; }
-.sv3-editeur li + li { border-top: 1px solid #e3e7ef; }
-.sv3-editeur li small { font-size: 14px; font-weight: 400; white-space: nowrap; }
+.sv3-editeur ol { list-style: none; margin: 22px 0 0; padding: 0 0 30px; display: grid; gap: 22px 16px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); }
+.sv3-editeur li a { display: block; transition: transform 0.22s var(--t); }
+.sv3-editeur li a:active { transform: scale(0.96); }
+.sv3-editeur .cadre { display: block; aspect-ratio: 4 / 3; border-radius: 20px; overflow: hidden; background: var(--nuit); }
+.sv3-editeur .cadre img { width: 100%; height: 100%; object-fit: cover; }
+.sv3-editeur li b { display: block; margin-top: 10px; font: 800 17px/1.15 Gabarito, sans-serif; }
+.sv3-editeur li small { font-size: 14px; }
 
 /* La barre du bas */
 .sv3-nav { position: fixed; z-index: 10; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; padding: 7px; border-radius: 99px; background: var(--nuit); box-shadow: 0 10px 28px rgba(8, 14, 32, 0.4); }

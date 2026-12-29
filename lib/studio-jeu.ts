@@ -3,6 +3,7 @@ import { JEUX_3D, JEUX_3D_LISTE } from "@/lib/jeux/jeux3d";
 import { jeuPublie } from "@/lib/jeux/publies";
 import { DERNIERE_FUSION } from "@/lib/jeux/derniere-fusion";
 import { ficheStudio, imageStudio, aCaptures } from "@/lib/studio-fiches";
+import { visuelChantier } from "@/lib/studio-v3";
 import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
 
 export type JeuStudio = { id: string; titre: string; accroche: string; lien: string; image: string | null; fond: string; troisD: boolean; verrouille: boolean };
@@ -15,7 +16,7 @@ export function jeuStudio(id: string, admin = false): JeuStudio | null {
   const troisD = f ? !!f.troisD : id.startsWith("3d:") || (!CATALOGUE.some((x) => x.id === nom) && JEUX_3D.some((x) => x.id === nom));
   const j = troisD ? JEUX_3D.find((x) => x.id === nom) : CATALOGUE.find((x) => x.id === nom);
   if (!j) return null;
-  const image = aCaptures(nom) ? imageStudio(nom, f!.vedette) : (j as { image?: string }).image || null;
+  const image = aCaptures(nom) ? imageStudio(nom, f!.vedette) : (j as { image?: string }).image || visuelChantier(nom);
   return { id: nom, titre: j.titre, accroche: j.accroche, lien: troisD ? `/jeux/3d/${nom}` : `/jeux/${nom}`, image, fond: j.fond, troisD, verrouille: !admin && !jeuPublie(nom, troisD) };
 }
 
