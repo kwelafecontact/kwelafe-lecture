@@ -22,10 +22,10 @@ async function modele(n) {
 }
 const dedans = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 
-export async function chargerRoutes() {
+export async function chargerRoutes(avecVille = true) { // avecVille : les deux relevés du centre de Saint-Denis
   if (new URLSearchParams(location.search).get('routes') === '0' || !window.KwFX_VOIRIE) return null;
   const K = window.KwFX_VOIRIE, L = [];
-  for (const l of LIEUX) {
+  for (const l of LIEUX.filter(l => avecVille || !l.ville)) {
     const D = await json(B + 'zone/' + l.id + '.json');
     const Z = l.id === 'troisbassins' ? K.lireViaduc(D) : l.id === 'peterboth' ? K.lireTunnel(D) : K.lire(D), c = Math.cos(l.th), s = Math.sin(l.th), y0 = (D.base || 0) / 1000;
     const a = { ...l, D, Z, y0, c, s, loc: (X, Z_) => { const u = (X - l.o[0]) * 1000 / S, v = (Z_ - l.o[1]) * 1000 / S; return [u * c + v * s, -u * s + v * c]; }, km: (x, y, z) => [l.o[0] + S * (x * c - z * s) / 1000, y0 + S * y / 1000, l.o[1] + S * (x * s + z * c) / 1000] };

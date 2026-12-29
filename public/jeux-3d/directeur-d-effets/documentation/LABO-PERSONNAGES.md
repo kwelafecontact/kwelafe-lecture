@@ -178,3 +178,6 @@ p.humeur = 'content';                              // le fond du visage
 - **Réglé à l'œil** : force de chaque expression, durée des sons, place des dents quand la bouche s'ouvre, ombre au fond de la bouche. À comparer à de vraies vidéos.
 - **Limites** : pas de langue ; la version légère n'a pas de dents ; l'ombre portée ne suit pas la mimique ; fluidité non mesurée sur iPhone ni iPad.
 - **Tests** : `tests/kwfx-visages.test.cjs`, `tests/personnages-labo-browser.cjs`, `tests/papang-groupes-browser.py`.
+
+## Coups de pied et corps à l'envers : version 1.11 (29 décembre 2026)
+Dans une pose de `P.danser`, un pied peut porter sa rotation (`pieds.l.q`, quaternion dans le repère du corps) et la direction du genou (`pieds.l.vers`) ; une main peut mêler plusieurs places (`[[main, poids], ...]`) ; `renverse` (0 à 1) dit que le corps se renverse. Premier usage : le ron de moringue (`documentation/LABO-MORINGUE.md`). Sans ces options, rien ne change.

@@ -1,0 +1,41 @@
+// Les villes détaillées de Papang. Une seule est ouverte à la fois : un iPad ne tient pas deux villes entières en mémoire.
+// On passe de l'une à l'autre par l'écran titre, la liste des lieux ou en vol ; le jeu se recharge au bon endroit.
+// Une nouvelle ville : ses données dans donnees/villes/<id>/ (outils/papang-aujourdhui, PAPANG_SECTEUR=<id>), puis une entrée ici.
+const VILLES={
+  'saint-denis':{id:'saint-denis',nom:'Saint-Denis',base:'donnees/',cadre:[-10.2675,-29.3408,5.1084,-16.4127],
+    vol:[-7.95,-27.75,.12,.05]},
+  'saint-paul':{id:'saint-paul',nom:'Saint-Paul',base:'donnees/villes/saint-paul/',cadre:[-28.8805,-19.1397,-22.4064,-9.4436],
+    fond:0,plein:1,marches:1, // fond:0 : pas de lagon relevé, la profondeur de la baie est supposée ; tous les relevés de Saint-Denis existent ici aussi : matières et relief fin du sol, ravines et étang, panneaux, passages, places, bords de parcelle, couleurs
+    vol:[-27.031,-13.460,.105,.05],pied:[-26.515798, -13.049992, -2.4626],centre:[-26.4212, -12.91, 0.6],
+    mer:{origine:[-27500,-13500],coin:[-37000,-21500],taille:[601,521],direction:318}, // la houle entre dans la baie par le nord-ouest (repère)
+    texte:'Survole Saint-Paul, sa baie, son étang et ses vraies rues. Pose-toi quand tu veux pour marcher en ville et sur le débarcadère, ou prends le volant.',
+    garage:'Il t’attend dans la rue la plus proche.',depart:'Le front de mer',
+    lieux:[["Débarcadère de Saint-Paul", 1, -26.570182, -13.118195, 0.05], ["Centre culturel Lespas-Cimendef", 1, -25.895429, -12.938455, 0.034], ["Cimetière marin", 1, -27.49549, -12.271464, 0.03]],
+    quartiers:/./,
+    faits:{"Débarcadère de Saint-Paul": "Un ponton de 121 mètres sur la baie de Saint-Paul, avec ses six voiles blanches. Longueur et place relevées sur la photo aérienne de l’IGN. Marche jusqu’au bout ! En vrai, la mairie le ferme quand la houle est forte. Les pieux et le détail des garde-corps sont supposés.", "Centre culturel Lespas-Cimendef": "Un grand cube de 34 mètres de côté et 30 mètres de haut, habillé de lames claires. La façade vers la rue vient de photos libres de 2026, les autres sont supposées.", "Cimetière marin": "Ouvert en 1788 face à l’océan, c’est un monument historique. Le poète Leconte de Lisle y repose depuis 1977. On y montre aussi la tombe du pirate La Buse, mais il est mort en 1730, bien avant ce cimetière. Les tombes hautes sont placées au laser, les autres d’après la photo aérienne ; aucun nom n’est écrit.", "Église de la Conversion de Saint-Paul": "Une église en croix, bâtie en pierre de basalte. Mesurée au laser, façades d’après des photos libres de 2026 ; une partie des côtés, cachée par les arbres, est supposée.", "Mairie de Saint-Paul": "Le bâtiment est à sa vraie place et à sa vraie taille. Aucune photo libre ne montre bien sa façade : elle est devinée."}},
+  'saint-pierre':{id:'saint-pierre',nom:'Saint-Pierre',base:'donnees/villes/saint-pierre/',cadre:[-8.8513,19.8467,-1.5679,26.3108],
+    // départs [x, z, hauteur (km), cap] : en vol au-dessus du lagon, à pied devant l'hôtel de ville
+    vol:[-4.93,24.98,.13,Math.PI],pied:[-4.9168,24.0935,1.412],centre:[-4.86,24.02,1.15],
+    port:1, // bateaux et pontons (port.json, outils/papang-aujourdhui/bateaux_port.py)
+    // la mer : repère et carte du fond supposé (mètres), houle du sud-ouest
+    mer:{origine:[-5000,25000],coin:[-11000,19500],taille:[401,401],direction:205},
+    texte:'Survole Saint-Pierre, son port, son lagon et ses vraies rues. Pose-toi quand tu veux pour marcher en ville, ou prends le volant.',
+    garage:'Il t’attend dans la rue la plus proche.',
+    // noms posés sur les monuments modelés ; les autres noms viennent de l'IGN
+    lieux:[['Hôtel de ville de Saint-Pierre',1,-4.8995,24.0983,.018],['Fontaine de l’hôtel de ville',1,-4.92487,24.05659,.0075],['Église Saint-Pierre et Saint-Paul',1,-4.65972,23.68158,.026],['Vieux magasin de pierre',1,-4.77459,24.13727,.018],['Église Notre-Dame du Bon Père',1,-4.50699,24.16953,.025],['Port de Saint-Pierre',1,-4.98,24.47,.03],['Mosquée Atyaboul Massadjid',1,-5.1794,23.8742,.05],['Maison à lucarnes',1,-4.85669,24.02694,.0135],['Maison aux bandeaux rouges',1,-4.86173,24.05116,.0105],['Boutique d’angle au balcon',1,-4.97518,24.24838,.0105],['Entrepôt de pierre rouge',1,-4.97887,24.30958,.0095]],
+    sauf:/^(Mairie de Saint-Pierre|Église de la Ligne Paradis Annexe)$/,
+    quartiers:/^(Bassin Plat|Casabona|l'Asile|Terre Sainte|Terre Rouge|la Balance|le Petit Paris|la Ravine Blanche|Basse Terre|Basse Terre les Hauts|Mon Repos|la Ligne Paradis|Joli Fond|la Vallée|Mon Caprice|Bassin Bœuf|la Ravine des Cafres les Bas|les Casernes|Frédeline|Trou de Sas|Pierrefonds|Grands Bois)$/i,
+    faits:{'Port de Saint-Pierre':'Près de trois cents bateaux, placés un par un d’après la photo aérienne de l’IGN : place, longueur et sens sont relevés. Leurs formes sont dessinées par Kwélafé ; voilier ou bateau à moteur, c’est en partie une estimation.','Mosquée Atyaboul Massadjid':'Coupoles et toits mesurés au laser de l’IGN, minaret lu sur des photos de rue libres : une quarantaine de mètres. Les murs cachés de la rue restent nus, et la salle de prière n’est pas montrée.','Hôtel de ville de Saint-Pierre':'Un ancien magasin de l’époque coloniale, long de plus de cinquante mètres, face à son jardin. Façade d’après des photos libres de la Ville ; le milieu du fronton et l’arrière sont en partie supposés.','Fontaine de l’hôtel de ville':'Fontaine de fonte de 1861 : quatre enfants soufflent dans des conques, une femme verse l’eau de son vase. Bassin mesuré sur la photo aérienne de l’IGN.','Église Saint-Pierre et Saint-Paul':'Un portique à quatre colonnes entre deux tours blanches. Hauteurs mesurées au laser de l’IGN ; l’arrière est imaginé.','Vieux magasin de pierre':'Près du port, un ancien magasin aux murs de moellons peints en ocre. L’arrière est imaginé.','Église Notre-Dame du Bon Père':'À Terre Sainte, sa façade blanche monte par degrés jusqu’à la cloche. L’arrière est imaginé.','Maison à lucarnes':'Deux étages, persiennes bleu-gris et chaînes de basalte. Façade d’après des photos de rue libres.','Maison aux bandeaux rouges':'Bandeaux, volets et coins rouge brique. Façade d’après des photos de rue libres.','Boutique d’angle au balcon':'Un étage bleu derrière un balcon blanc. Façade d’après des photos de rue libres.','Entrepôt de pierre rouge':'Un long mur de moellons peints en rouge orangé. Façade d’après des photos de rue libres.'}}};
+const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+export const AUTRES=id=>Object.values(VILLES).filter(v=>v.id!==id);
+export const dansVille=(v,x,z)=>x>v.cadre[0]&&z>v.cadre[1]&&x<v.cadre[2]&&z<v.cadre[3];
+// dans un artefact, trop petit pour deux villes, chaque ville a sa page (outils/papang-aujourdhui/artefact.cjs) : KW_VILLE et KW_AILLEURS sont écrits en tête de la page
+export const lienVers=v=>(window.KW_AILLEURS||{})[v.id]||null;
+// la ville à ouvrir : celle de l'adresse (?ville=), sinon la dernière choisie, sinon Saint-Denis
+export function choisirVille(Q){return VILLES[window.KW_VILLE]||VILLES[Q.get('ville')]||VILLES[lire('papAuj_ville')]||VILLES['saint-denis']}
+export async function preparerVille(v){if(v.id==='saint-denis')return null;const monuments=await(await fetch(v.base+'monuments.json')).json();const port=v.port?await fetch(v.base+'port.json').then(r=>r.json()).catch(()=>null):null;const places=await fetch(v.base+'circulation.json').then(r=>r.ok?r.json():null).catch(()=>null);return{monuments,places,centre:v.centre,port,plein:v.plein,marches:v.marches,arrets:v.arrets}}
+// recharge le jeu dans une autre ville ; ou : {x,y,z,cap,h} où l'on arrive, sinon le départ en vol de la ville
+export function partirVers(v,ou){const[x,z,y,cap]=v.vol;ecrire('papAuj_ou',{...(ou||{x,z,y,cap,h:false}),v:v.id,t:Date.now()});ecrire('papAuj_ville',v.id);ecrire('papAuj_arrive',{v:v.id,t:Date.now()});
+  const q=new URLSearchParams(location.search);if(q.has('ville')||lire('papAuj_ville')!==v.id){q.set('ville',v.id);location.search='?'+q}else location.reload()}
+// vrai une seule fois, juste après un changement de ville
+export function arrive(v){const a=lire('papAuj_arrive');if(a)ecrire('papAuj_arrive',null);return!!a&&a.v===v.id&&Date.now()-a.t<6e5}
