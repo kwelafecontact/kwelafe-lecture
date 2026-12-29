@@ -20,3 +20,11 @@ export const CATEGORIES_STUDIO: CategorieStudio[] = [
 
 /** Tous les jeux de Studio, sans doublon, dans l'ordre des catégories. */
 export const JEUX_STUDIO: string[] = [...new Set(CATEGORIES_STUDIO.flatMap((c) => c.jeux))];
+
+/** Les jeux qui ont leur propre page (pas de fiche) : on y entre directement. Images : public/studio/v3/<id>-c.webp. */
+export type PageJeu = { id: string; titre: string; accroche: string; rayon: string; lien: string; image: string };
+export const PAGES_JEUX_STUDIO: PageJeu[] = [
+  { id: "quiz", titre: "Quiz péi", accroche: "Dix questions tirées des livres Kwélafé.", rayon: "quiz-famille", lien: "/jeux/quiz", image: "/studio/v3/quiz-c.webp" },
+  { id: "devine-vite", titre: "Dévine vite !", accroche: "Une minute pour faire deviner un maximum de mots à son équipe.", rayon: "quiz-famille", lien: "/jeux/devine-vite", image: "/studio/v3/devine-vite-c.webp" },
+  { id: "mots-fleches", titre: "Mo fléshé", accroche: "Les définitions en français, les réponses en créole.", rayon: "quiz-famille", lien: "/jeux/mots-fleches", image: "/studio/v3/mots-fleches-c.webp" },
+];

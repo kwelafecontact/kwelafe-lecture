@@ -7,7 +7,7 @@ import AfficheV3 from "./AfficheV3";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-export type JeuV3 = { id: string; titre: string; accroche: string; carte: string | null; grande: string | null };
+export type JeuV3 = { id: string; titre: string; accroche: string; carte: string | null; grande: string | null; lien?: string };
 export type RayonV3 = { id: string; titre: string; accroche: string; ton: "nuit" | "jaune"; jeux: JeuV3[] };
 export type ChantierV3 = { id: string; titre: string; fusion: string | null; image: string | null };
 
@@ -38,7 +38,7 @@ function Rayon({ r }: { r: RayonV3 }) {
         </div>
       </div>
       <div className="sv3-etag" ref={etag} onScroll={regarde}>
-        {r.jeux.map((j, k) => <AfficheV3 key={j.id} id={j.id} titre={j.titre} carte={j.carte} gros={k === 0 || r.jeux.length < 3} />)}
+        {r.jeux.map((j, k) => <AfficheV3 key={j.id} id={j.id} titre={j.titre} carte={j.carte} lien={j.lien} gros={k === 0 || r.jeux.length < 3} />)}
       </div>
     </section>
   );
@@ -87,8 +87,8 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
   useEffect(() => { bouge(); addEventListener("resize", bouge); return () => removeEventListener("resize", bouge); }, []);
 
   const hasard = () => {
-    const ids = rayons.flatMap((r) => r.jeux.map((j) => j.id));
-    router.push(`/studio/jeu/${ids[Math.floor(Math.random() * ids.length)]}`);
+    const liens = rayons.flatMap((r) => r.jeux.map((j) => j.lien || `/studio/jeu/${j.id}`));
+    router.push(liens[Math.floor(Math.random() * liens.length)]);
   };
 
   return (
