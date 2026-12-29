@@ -1,5 +1,5 @@
 /* Coque du Directeur d'effets Kwélafé (refonte du 20 déc. 2026) · Kwélafé Production · kwelafeproduction.com
- * Accueil en 8 familles, barre toujours visible, recherche, favoris, récemment ouvert, et un seul labo chargé à la fois.
+ * Accueil en 9 familles, barre toujours visible, recherche, favoris, récemment ouvert, et un seul labo chargé à la fois.
  * La coque ne modifie aucun moteur ni aucun labo : elle montre ou cache les sections de la page et donne leur adresse aux cadres
  * seulement quand on les ouvre. API : window.KwDirecteur (ouvrir, accueil, famille, etat, labos, familles, chercher).
  * Adresses : #accueil, #f-<famille>, #<labo>, #<labo>-<onglet> ; les anciennes ancres (#tsl, #orage…) ouvrent le bon labo.
@@ -7,14 +7,15 @@
 (function () {
   'use strict';
   var D = document, $ = function (id) { return D.getElementById(id); };
-  var C = { bleu: '#0B4BB3', jaune: '#F0A30A', rouge: '#D61F2B', vert: '#0A8F47', nuit: '#1C2B48', lagon: '#0E8C9C', terre: '#9A5A2B', tuile: '#A8432A' };
+  var C = { bleu: '#0B4BB3', jaune: '#F0A30A', rouge: '#D61F2B', vert: '#0A8F47', nuit: '#1C2B48', lagon: '#0E8C9C', terre: '#9A5A2B', prune: '#8A2F6B', tuile: '#A8432A' };
 
-  /* ---- les 8 familles ---- */
+  /* ---- les 9 familles ---- */
   var FAMILLES = [
     { id: 'effets', nom: 'Effets', phrase: 'Essaie un effet, règle-le et copie son code pour ton jeu.', c: C.rouge, labos: ['galerie', 'essai', 'vitre', 'lave', 'sonotheque', 'ambiance'] },
-    { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'pluie', 'lagon', 'eau', 'houle', 'merFond', 'fontaine'] },
+    { id: 'meteo', nom: 'Météo et eau', phrase: 'Une seule météo pour toute l’île : pluie, orage, cyclone, lagon et rivière.', c: C.bleu, labos: ['meteo', 'pluie', 'lagon', 'eau', 'houle', 'fontaine'] },
     { id: 'matieres', nom: 'Matières et lumière', phrase: 'Basalte, tôle, eau, lave : les matières de La Réunion et leurs ombres.', c: C.terre, labos: ['matieres', 'ombres', 'pierre', 'kolam'] },
-    { id: 'creer3d', nom: 'Créer en 3D', phrase: 'Les animaux de l’île qui vivent tout seuls, l’île en relief, les plantes, fruits, kaz et objets modelés pour tes jeux.', c: C.vert, labos: ['creer3d', 'personnages', 'marche', 'maloya', 'sega', 'piqueNique', 'moringue', 'batailles', 'salleVerte', 'plage', 'objets', 'animauxPei', 'basseCour', 'vehicules', 'ile'] },
+    { id: 'creer3d', nom: 'Créer en 3D', phrase: 'Les animaux de l’île qui vivent tout seuls, l’île en relief, les plantes, fruits, kaz et objets modelés pour tes jeux.', c: C.vert, labos: ['creer3d', 'personnages', 'objets', 'animauxPei', 'basseCour', 'vehicules', 'ile'] },
+    { id: 'scenes', nom: 'Scènes de vie', phrase: 'La ronde de maloya, le bal, le marché, la plage : des gens qui vivent ensemble, à reprendre dans tes jeux.', c: C.prune, labos: ['marche', 'maloya', 'sega', 'piqueNique', 'moringue', 'batailles', 'salleVerte', 'plage'] },
     { id: 'villes', nom: 'Villes et bâtiments', phrase: 'Les vraies rues, monuments, stades et routes de l’île, relevés pour bâtir les villes de tes jeux.', c: C.tuile, labos: ['voirie', 'monuments', 'boutiks', 'rueParis', 'sports', 'telepherique', 'littoral', 'eoliennes', 'aeroport', 'gare'] },
     { id: 'jeu', nom: 'Construire un jeu', phrase: 'Compose une scène, retouche un jeu, choisis ses mécaniques.', c: C.jaune, labos: ['construire', 'mekanik', 'conseillers', 'analyse', 'camera', 'interface'] },
     { id: 'ateliers', nom: 'Ateliers péi', phrase: 'Cuisiner, conduire un feu de bois, planter et faire vivre une illustration.', c: C.lagon, labos: ['fabrication', 'potager', 'illustration'] },
@@ -31,8 +32,7 @@
     meteo: { nom: 'Météo', phrase: 'Le temps calculé sur le vrai relief de La Réunion, nuages et pluie en 3D. Paysage et orage suivent la même météo.', onglets: [['meteo', 'Toute l’île'], ['paysage', 'Paysage vivant'], ['orage', 'Orage sur l’eau']], option: 'meteo', mots: 'pluie averse cyclone alerte orage eclairs vent brume paysage vivant alize relief nuages arc-en-ciel stations' },
     lagon: { nom: 'Le lagon de La Réunion', phrase: 'De la plage à la barrière, sous l’eau : les 166 poissons recensés dans les lagons de l’île, les coraux, l’herbier, les oursins et tout ce qui vit au fond. Chaque poisson nage à sa façon. Touche-le pour savoir son nom, suis-le, reviens la nuit avec une lampe.', onglets: [['lagon', 'Lagon']], option: 'lagon', mots: 'lagon poisson poissons corail recif barriere herbier platier sable chirurgien papillon perroquet capucin baliste demoiselle labre merou murene pterois poisson pierre ballon oursin holothurie etoile benitier zourite nage plongee masque ermitage saline saint leu reserve marine clown anemone tortue tombant' },
     eau: { nom: 'Rivière, lagon et étangs', phrase: 'Un bassin de rivière, sa cascade et un coin de lagon, vus de dessus, de dessous et à fleur d’eau. Les bichiques remontent et grimpent, l’eau brunit en crue. Puis un étang de la côte : le cordon de galets s’ouvre, l’eau douce rencontre la mer.', onglets: [['eauVive', 'Rivière et lagon'], ['etang', 'Étangs et embouchures']], option: 'eau-vive', mots: 'etang embouchure cordon galets breche maree sel saumatre saint-paul gol lagon riviere refraction poissons alevins caustiques bichique cascade crue courant corail demoiselle capucin nain sous l eau fleur d eau galets bassin' },
-    houle: { nom: 'Mer et houle', phrase: 'La houle arrive du large, gonfle sur les petits fonds et déferle sur la barrière de corail. Lagon calme, houle australe, alizé sur la falaise, houle cyclonique, soleil couchant sur la mer.', onglets: [['houle', 'Mer']], option: 'houle', mots: 'mer houle vague ocean lagon recif barriere corail australe alize cyclone deferlement ecume moutons large surf rivage plage falaise' },
-    merFond: { nom: 'La mer, surface et fond', phrase: 'Sous la surface et au ras de l’eau : rayons de soleil, fond de sable qui se soulève au passage des poissons et se redépose, poissons volants, et le paille-en-queue qui plonge pour pêcher.', onglets: [['merFond', 'Surface et fond']], mots: 'mer sous marin eau surface fond sable depot rayon lumiere soleil caustique poisson volant paille en queue plongee capucin houle' },
+    houle: { nom: 'La mer', phrase: 'La mer en deux vues : la houle qui arrive du large et déferle sur la barrière de corail, puis l’eau vue de dessous, avec ses rayons, son sable qui se soulève, les poissons volants et le paille-en-queue qui plonge pour pêcher.', onglets: [['houle', 'Houle et rivage'], ['merFond', 'Surface et fond', 'fondmarin']], option: 'houle', mots: 'mer houle vague ocean lagon recif barriere corail australe alize cyclone deferlement ecume moutons large surf rivage plage falaise sous marin eau surface fond sable depot rayon lumiere soleil caustique poisson volant paille en queue plongee capucin' },
     pluie: { nom: 'Pluie', phrase: 'La pluie de l’île goutte par goutte : bruine des Hauts, alizé, averse, orage, cyclone, fin de pluie et arc-en-ciel. Chaque goutte a sa taille et sa vitesse, le toit abrite, les feuilles gouttent. Les flaques se forment dans les vrais creux, le seau et le fût se remplissent, un galet coule dans le bassin du lavoir, un coco flotte, une planche pousse l’eau. Quatre scènes complètes, avec le son de la tôle, des feuilles et du fût qui se remplit. Ralentis le temps deux cents fois pour voir les gouttes.', onglets: [['pluie', 'Pluie']], option: 'pluie', mots: 'pluie son scene goutte averse bruine orage cyclone alize arc en ciel toit varangue abri mouille ralenti vitesse taille vent rideau physique flaque seau fut recipient debordement bassin lavoir plouf galet coco flotte coule vague pousser archimede rigole boue' },
     fontaine: { nom: 'Fontaines', phrase: 'L’eau des fontaines de La Réunion : le jet qui monte et se casse en gouttes, la vasque qui déborde, le bassin qui fait des ronds, la pierre qui se mouille et sèche. Saint-Pierre, la Cathédrale de Saint-Denis et la fontaine Wallace. Touche l’eau, règle le débit et le vent, regarde la physique.', onglets: [['fontaine', 'Fontaines']], option: 'fontaine', mots: 'fontaine jet eau bassin vasque nappe cascade goutte eclaboussure pierre mouillee mousse calcaire place jardin wallace saint pierre cathedrale robinet arc en ciel physique debit' },
     personnages: { nom: 'Personnages', phrase: 'Les gens des jeux : l’héroïne, le porteur de Mafate, la marchande, le gramoun et la jeune d’aujourd’hui. Ils marchent, saluent, ramassent, sursautent, se protègent de la pluie et te suivent des yeux. Touche-les, conduis-les, règle leur caractère, regarde leurs os.', onglets: [['personnages', 'Les personnages']], option: 'personnages', mots: 'personnage gens heros heroine porteur mafate marchande gramoun jeune bertel panier marcher courir sauter geste saluer reaction regard yeux paupiere squelette os animation caractere pluie vent froid' },
@@ -94,7 +94,9 @@
     favoris = []; var anc = lire('kwfx.studio.workspace.v1', null);
     if (anc && Array.isArray(anc.favorites)) anc.favorites.forEach(function (s) { var l = SECTION[s] || RETIRES[s]; if (LABOS[l] && favoris.indexOf(l) < 0) favoris.push(l); });
   }
-  favoris = favoris.filter(function (l) { return LABOS[l]; }); recents = (Array.isArray(recents) ? recents : []).filter(function (l) { return LABOS[l]; });
+  /* un labo réuni à un autre (« La mer, surface et fond », 29 déc. 2026) garde son étoile : elle passe au labo qui l'a repris */
+  function reprendre(t) { return (Array.isArray(t) ? t : []).map(function (l) { return LABOS[l] ? l : SECTION[l] || RETIRES[l]; }).filter(function (l, i, a) { return LABOS[l] && a.indexOf(l) === i; }); }
+  favoris = reprendre(favoris); recents = reprendre(recents);
   /* un ordinateur puissant ne doit pas démarrer sur le réglage d'un téléphone ; dès qu'on choisit un appareil, c'est ce choix qui est gardé */
   function ordinateur() { var n = navigator, tactile = /Android|iPad|iPhone|iPod|Mobile/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1); return !tactile && (n.hardwareConcurrency || 0) >= 8; }
   if (['pc', 'recent', 'moyen', 'ancien'].indexOf(profil) < 0) profil = ordinateur() ? 'pc' : 'moyen';
@@ -118,6 +120,7 @@
   var etat = { vue: 'accueil', labo: null, onglet: null, famille: null };
   var sections = {}; D.querySelectorAll('section.band').forEach(function (s) { if (s.id) sections[s.id] = s; });
 
+  D.documentElement.style.setProperty('--kw-nf', (FAMILLES.length * 100) + '%');   /* la planche des familles : une image par famille */
   function el(t, cls, txt) { var e = D.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function vignette(i, type, n) { var d = el('i', 'kw-img'); d.style.backgroundImage = 'url(' + (type === 'labo' ? 'directeur-vignettes-labos.jpg' : 'directeur-vignettes-familles.jpg') + ')'; d.style.backgroundPosition = '0 ' + (n > 1 ? (i * 100 / (n - 1)) : 0) + '%'; return d; }
   function tuileFamille(f, i) {
@@ -137,7 +140,7 @@
   function majEtoile(b, l) { var on = favoris.indexOf(l) >= 0; b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', (on ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + LABOS[l].nom); }
   function basculeFavori(l) { var i = favoris.indexOf(l); if (i >= 0) favoris.splice(i, 1); else favoris.unshift(l); garder('kw_dir_favoris', favoris); dessinerPerso(); }
 
-  /* ---- barre de navigation : accueil + 8 familles, toujours visible ---- */
+  /* ---- barre de navigation : accueil + 9 familles, toujours visible ---- */
   function dessinerNav() {
     nav.textContent = '';
     var h = el('a', 'kw-ong kw-maison', 'Accueil'); h.href = '#accueil'; h.dataset.nav = 'accueil'; nav.appendChild(h);
@@ -229,7 +232,8 @@
     var pres = Array.prototype.filter.call(s.querySelectorAll('pre'), function (p) { var t = p.textContent; return t.length > 12 && /KwFX|fx\.|window\.|<script|const |var |\(\)/.test(t) && !/^(Appuie|Remplis|Choisis|Le |La |Aucun)/.test(t.trim()); });
     var choisi = pres.filter(function (p) { return /code/i.test(p.id) && p.offsetParent !== null; })[0] || pres.filter(function (p) { return p.offsetParent !== null; }).pop() || pres.pop();
     if (choisi) return choisi.textContent.trim();
-    if (L.option) return '<script src="kwelafe-fx-coeur.js" data-kw-socle data-kw-options="' + L.option + '"></script>';
+    var opt = (L.onglets.filter(function (o) { return o[0] === etat.onglet; })[0] || [])[2] || L.option;   /* un onglet peut avoir son propre module */
+    if (opt) return '<script src="kwelafe-fx-coeur.js" data-kw-socle data-kw-options="' + opt + '"></script>';
     return '<script src="kwelafe-fx-coeur.js" data-kw-socle></script>\n<script src="kwelafe-fx.js"></script>\n<script>const fx = KwFX.init({ support: \'web\' });</script>';
   }
   function copier() {

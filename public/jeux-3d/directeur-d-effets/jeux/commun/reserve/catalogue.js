@@ -128,7 +128,7 @@
     "canard-barbarie": {"nom":"Kanar (canard de Barbarie)","genre":"animal","labo":"Basse-cour","fichier":"canard-barbarie.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","remuer"],"tri":11832,"long":0.7,"vitesses":{"marche":0.22,"trotte":0.42}},
     "chevre": {"nom":"Cabri péi (chèvre)","genre":"animal","labo":"Basse-cour","fichier":"chevre.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":19986,"long":0.95,"vitesses":{"marche":0.414,"trotte":1.014}},
     "vache": {"nom":"Vache Prim'Holstein","genre":"animal","labo":"Basse-cour","fichier":"vache.glb","niveaux":["moyen","loin"],"gestes":["marche","allonge","debout","brouter"],"tri":10040,"long":2.4,"vitesses":{"marche":0.6,"allonge":1.021}},
-    "tangue": {"nom":"Tangue","genre":"animal","labo":"Bestiaire","fichier":"tangue.glb","niveaux":["loin"],"gestes":["marche","repos","fouiller"],"tri":3052,"long":0.3},
+    "tangue": {"nom":"Tangue","genre":"animal","labo":"Bestiaire","fichier":"tangue.glb","niveaux":["loin"],"gestes":["marche","repos","fouiller"],"tri":3092,"long":0.3},
     "papillon-pature": {"nom":"Papillon la pature","genre":"animal","labo":"Bestiaire","fichier":"papillon-pature.glb","niveaux":["papillon-pature-m-loin"],"gestes":[],"tri":992,"battement":7,"papillon":1},
     "eurema": {"nom":"Petit papillon jaune (Eurema)","genre":"animal","labo":"Bestiaire","fichier":"eurema.glb","niveaux":["eurema-loin"],"gestes":[],"tri":960,"battement":11,"papillon":1},
     "monarque-africain": {"nom":"Monarque africain","genre":"animal","labo":"Bestiaire","fichier":"monarque-africain.glb","niveaux":["monarque-africain-loin"],"gestes":[],"tri":972,"battement":8,"papillon":1},
@@ -243,7 +243,7 @@
     "basse-cour-labo/modeles/kanar-male.glb": "732e743502adf8ff",
     "basse-cour-labo/modeles/cabri-chevre.glb": "0e9c3098f4c1db45",
     "basse-cour-labo/modeles/vache-holstein.glb": "b5e491220445e723",
-    "bestiaire-reunion/modeles/tangue-male.glb": "7024eae18b1098b5",
+    "bestiaire-reunion/modeles/tangue-male.glb": "9840680c446eca34",
     "bestiaire-labo/modeles/papillons.glb": "c4f3c702600005a6"
   }
 };
