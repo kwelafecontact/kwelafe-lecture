@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boutiks sinwa</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#20301f;color:#1d211b;font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#fiche{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(320px,calc(100vw - 24px));background:#f6f2e6f2;border-radius:12px;padding:12px 14px;box-sizing:border-box}
+#fiche h1{margin:0;font-size:19px;line-height:1.25}#lieu{font-size:14px}#dit{margin:6px 0 0;font-size:15px}
+#etat{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:7px;font-weight:700;font-size:14px;background:#2f6b3a;color:#fff}#etat.nuit{background:#7a2a22}
+#plus{font-size:14px;max-height:42vh;overflow:auto;touch-action:pan-y}#plus p{margin:8px 0 0}#plus ul{margin:6px 0 0;padding-left:18px}
+button{min-height:46px;padding:8px 14px;border:0;border-radius:10px;background:#5a2a1f;color:#fff;font:600 15px/1.2 system-ui,sans-serif}
+button[aria-pressed=true]{background:#f0c65a;color:#1d211b}
+#bPlus{margin-top:10px;min-height:44px}
+#bas{position:fixed;left:0;right:0;bottom:0;padding:0 calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:grid;gap:10px}
+.rang{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.rang::-webkit-scrollbar{display:none}.rang button{flex:none}
+#temps{display:flex;gap:10px;align-items:center;background:#f6f2e6f2;border-radius:12px;padding:0 14px;max-width:560px}
+#heure{flex:1;min-width:0;height:46px;accent-color:#5a2a1f;margin:0}#hh{font-weight:700;font-variant-numeric:tabular-nums;width:4.2em;text-align:right}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#5a2a1f;color:#fff;z-index:3;text-align:center;padding:24px}[hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:520px){#fiche{width:260px;padding:8px 12px}#dit{display:none}#plus{max-height:34vh}#bas{left:290px;padding-left:0}}
+</style></head><body>
+<div id="att">Les boutiks arrivent…</div>
+<div id="fiche"><h1 id="nom"></h1><span id="lieu"></span><br><span id="etat" role="status"></span><p id="dit"></p><div id="plus" hidden></div><button id="bPlus" type="button" aria-expanded="false">Vrai et supposé</button></div>
+<div id="bas">
+  <div class="rang" id="vues"></div>
+  <div id="temps"><label for="heure">Heure</label><input id="heure" type="range" min="0" max="23.95" step="0.05" value="9.5"><span id="hh"></span></div>
+  <div class="rang" id="liste"></div>
+</div>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="boutiks.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>
