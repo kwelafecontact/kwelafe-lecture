@@ -351,7 +351,7 @@ function effrayer(x, y, force = 1) { for (const bc of bancs) { const d = Math.hy
 
 // déchets en 3D : bouteille, canette, sac, savate. Ils viennent de l'amont, comme en vrai, et descendent vers la mer.
 const DECH = [['dechet-bouteille', 1.65], ['dechet-canette', 1.6], ['dechet-sac', 1.5], ['dechet-savate', 1.55]];
-function dechet() { const [n, s] = DECH[Math.floor(Math.random() * DECH.length)], g = new THREE.Group(), o = S3.objet(n); if (n !== 'dechet-sac') o.rotation.x = 1.35; if (n === 'dechet-savate') o.rotation.x = 0.1; o.scale.setScalar(s); g.add(o); g.rotation.z = rnd(0, 6.28); return g; }
+function dechet() { const [n, s] = DECH[Math.floor(Math.random() * DECH.length)], g = new THREE.Group(), o = S3.objet(n, { flotte: true }); if (n !== 'dechet-sac') o.rotation.x = 1.35; if (n === 'dechet-savate') o.rotation.x = 0.1; o.scale.setScalar(s); g.add(o); g.rotation.z = rnd(0, 6.28); return g; }
 
 // ---------------------------------------------------------------- particules (éclaboussures)
 const MAXP = 1200, pPos = new Float32Array(MAXP * 3), pAlp = new Float32Array(MAXP), pTai = new Float32Array(MAXP), pCol = new Float32Array(MAXP * 3);
@@ -804,7 +804,7 @@ function majBete(dt) {
   if (b.t > 14) { b.etat = 'part'; b.t = 0; }   // sans pression : elle trouve son chemin toute seule
 }
 // une branche descend et se coince dans le canal libre : les bichiques ne passent plus tant qu'on ne l'a pas tirée de là
-function nouvelleBranche(cote = Math.random() < 0.5 ? -1 : 1) { if (branche || etat !== 'jeu') return; const o = S3.objet('branche'), g = new THREE.Group(), [a, b] = rive(8); o.position.y = 0.95; o.scale.setScalar(1.3); g.add(o); g.position.set((a + b) / 2 + cote * 1.4, 9, 0.04); scene.add(g); branche = { obj: g, cote, coince: false, t: 0 }; }
+function nouvelleBranche(cote = Math.random() < 0.5 ? -1 : 1) { if (branche || etat !== 'jeu') return; const o = S3.objet('branche', { flotte: true }), g = new THREE.Group(), [a, b] = rive(8); o.position.y = 0.95; o.scale.setScalar(1.3); g.add(o); g.position.set((a + b) / 2 + cote * 1.4, 9, 0.04); scene.add(g); branche = { obj: g, cote, coince: false, t: 0 }; }
 function retirerBranche() { if (branche) { scene.remove(branche.obj); branche = null; } }
 const placeBranche = c => { const [a, b] = rive(yBarrage); return c < 0 ? a + 0.52 : b - 0.52; };
 function majBranche(dt) {
