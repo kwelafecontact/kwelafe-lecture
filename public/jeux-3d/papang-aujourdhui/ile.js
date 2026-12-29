@@ -111,6 +111,8 @@ const uneChute=(f,i,relief=hMesh)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(
  const la=Math.min(.026,.010+c.chute*.055),V=PAYS.voile(T,{chemin:c.chemin,large:la,brins:3+Math.round(la*90),graine:i*1.7,petit:true,roche:.62,berge:1.45,sol:(a,b)=>Math.max(0,relief(a,b))+.0012});g.add(V.roche,V.eau);
  const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist,f,i,x,z})};M.falls.forEach((f,i)=>uneChute(f,i));
 return{K,
+ /* une autre ville que Saint-Denis (cites.js) : le relief de l'île passe sous la sienne quand elle arrive */
+ abaisser(c,mer){for(let j=1;j<c.NJ;j++)for(let i=1;i<c.NI;i++){const k=(c.J0+j)*NX+c.I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true},
   // une commune bâtie sur le relief fin : ses cascades reprennent leur place sur ce relief
   chutes(la,relief){const R=wfs.filter(w=>la(w.x,w.z));for(const w of R){sc.remove(w.g);w.g.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose()});wfs.splice(wfs.indexOf(w),1);uneChute(w.f,w.i,relief)}return R.length},T,WK,HK,hMesh,geo,pos,NX,NY,dans,routes:ROADS,largeurs:RC,chaussee(v){DY.value=v?-.00085:0;PIED.value=v?1:0},
  creuser(mer){const{I0,J0,NI,NJ}=secteur;for(let j=1;j<NJ;j++)for(let i=1;i<NI;i++){if(ABS.size&&(absente(i-1>>3,j-1>>3)||absente(i>>3,j-1>>3)||absente(i-1>>3,j>>3)||absente(i>>3,j>>3)))continue;const k=(J0+j)*NX+I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true;

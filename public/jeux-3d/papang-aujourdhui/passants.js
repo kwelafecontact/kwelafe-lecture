@@ -10,7 +10,8 @@ import './passants/kwelafe-fx-personnages.js';
 import './passants/kwelafe-fx-passants.js';
 const R1=75,R2=118; // au-delà de R1 on peut apparaître même devant le joueur ; au-delà de R2 on s'en va
 export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tablette,combien,passages,bancs=[]}){
-  const K=globalThis.KwFX_PERSONNAGES,W=globalThis.KwFX_PASSANTS,{mx,mz,kx,kz}=PARC,N=ville.interne,TRO=N.TRO,NB=combien||(petit?6:tablette?10:18),NS=combien?Math.ceil(combien/2):petit?3:tablette?5:9;
+  const K=globalThis.KwFX_PERSONNAGES,W=globalThis.KwFX_PASSANTS,{mx,mz,kx,kz}=PARC,N0=ville.interne,NB=combien||(petit?6:tablette?10:18),NS=combien?Math.ceil(combien/2):petit?3:tablette?5:9;
+  let N=N0,TRO=N.TRO; // la ville où l'on est (changer, plus bas)
   const G=new T.Group();G.name='passants';G.position.set(kx(0),0,kz(0));G.scale.setScalar(.001);sc.add(G);
   const sol=(x,z)=>PARC.surface(x,z,null).y,tas=[];
   // où l'on peut mettre le pied : ni mur, ni poteau, ni arbre, ni véhicule, ni gare, ni voiture dessinée au bord
@@ -18,9 +19,9 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
   const trottoir=(x,z)=>{const X=kx(x),Z=kz(z);if(TRO&&TRO.haut(X,Z)!=null)return TRO.surTrottoir(X,Z);const s=PARC.surface(x,z,null);return!s.rue&&s.bord>.2&&s.bord<1.55};
   const chaussee=(x,z)=>PARC.surface(x,z,null).rue;
   const caniveau=(x,z)=>{const s=PARC.surface(x,z,null);if(!s.rue)return false;const X=kx(x),Z=kz(z);if(TRO&&TRO.haut(X,Z)!=null){for(let a=0;a<6.3;a+=1.05)if(TRO.surTrottoir(kx(x+Math.sin(a)*.75),kz(z+Math.cos(a)*.75)))return true;return false}return s.bord>-.75}; // au plus 75 cm sur la chaussée
-  const R=W.reseau({libre,trottoir,chaussee,caniveau,passages:passages.map(p=>[mx(p[0]),mz(p[1]),p[2],p[3],p[4]])});
+  const bati=P=>W.reseau({libre,trottoir,chaussee,caniveau,passages:P.map(p=>[mx(p[0]),mz(p[1]),p[2],p[3],p[4]])});let R=bati(passages);
   // les rues qui ont un trottoir dessiné (même règle que ville.js)
-  const RUES=[];N.RU.forEach((L,k)=>L.forEach((r,i)=>{if(r.pos!==0||!(r.t===0||r.t===4)||!(r.f&4)||r.im>5||r.w<.0035)return;const X=r.X.map(mx),Z=r.Z.map(mz);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<X.length;q++){a=Math.min(a,X[q]);b=Math.max(b,X[q]);c=Math.min(c,Z[q]);d=Math.max(d,Z[q])}RUES.push({id:k*4096+i,X,Z,demi:r.w*500,b:[a,b,c,d]})}));
+  const rues=N=>{const RUES=[];N.RU.forEach((L,k)=>L.forEach((r,i)=>{if(r.pos!==0||!(r.t===0||r.t===4)||!(r.f&4)||r.im>5||r.w<.0035)return;const X=r.X.map(mx),Z=r.Z.map(mz);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<X.length;q++){a=Math.min(a,X[q]);b=Math.max(b,X[q]);c=Math.min(c,Z[q]);d=Math.max(d,Z[q])}RUES.push({id:k*4096+i,X,Z,demi:r.w*500,b:[a,b,c,d]})}));return RUES};let RUES=rues(N);
   const loin=(r,x,z)=>Math.hypot(Math.max(r.b[0]-x,0,x-r.b[1]),Math.max(r.b[2]-z,0,z-r.b[3]));
   let file=[],trace=null,fx=1e9,fz=1e9,aRelier=0;
   function tracer(x,z,ms){const t=performance.now();if(Math.hypot(x-fx,z-fz)>25){fx=x;fz=z;file=RUES.filter(r=>!R.a(r.id)&&loin(r,x,z)<R2).sort((a,b)=>loin(b,x,z)-loin(a,x,z))}
@@ -79,6 +80,10 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
   const gens=(x,z,r,D)=>{if(actif)for(const p of tous())if(p.M||p.S){const q=p.P.position;if(Math.hypot(q.x-x,q.z-z)<r)D.push({x:q.x,z:q.z,r:.34,haut:q.y+1.7})}return D};
   // les véhicules qui roulent : ils s'arrêtent devant qui traverse, et laissent passer qui attend au bord du passage
   gens.route=O=>{if(!actif)return;for(const p of tous())if(p.M||p.S){const q=p.P.position,o=p.oC||(p.oC={r:true,corps:true,v:0,a:0,lg:.0003,la:.0003});o.x=kx(q.x);o.z=kz(q.z);O.push(o)}for(const p of L)if(p.M&&(p.enRue||p.attend)){const q=p.P.position,o=p.oA||(p.oA={r:true,gens:true,v:0}),w=!!p.attend&&!p.surRue,cp=w?p.vers:p.P.cap,s=Math.sin(cp),c=Math.cos(cp),a=w?2.6:.7;o.attend=w;o.x=kx(q.x+s*a);o.z=kz(q.z+c*a);o.a=cp;o.lg=w?.0022:.0012;o.la=.00045;O.push(o)}};
+  // une autre ville entière (cites.js) : ses trottoirs ; sans passage piéton relevé, personne n'y traverse
+  const VILLES=new Map([[N0,{R,RUES}]]);
+  function changer(M){M=M||N0;if(M===N)return;for(const p of L)if(p.M)ranger(p);for(const q of SC.slice())defaire(q);let e=VILLES.get(M);if(!e){e={R:bati(M.passages||[]),RUES:rues(M)};VILLES.set(M,e)}N=M;TRO=M.TRO;({R,RUES}=e);trace=null;file=[];fx=1e9;aRelier=0;actif=false}
+  function oublier(M){if(N===M)changer(null);VILLES.delete(M)}
   peupler();
-  return{maj,bute,gens,L,S,SC,BANCS,R,G,st,RUES,libre,trottoir,chaussee,tout:async()=>{stock=true;actif=actif||false;while(L.length+S.length<NB+NS&&!fin)await new Promise(r=>setTimeout(r,60))},etat:()=>({n:L.filter(p=>p.M).length,crees:L.length+S.length,assis:SC.filter(s=>s.banc).reduce((a,s)=>a+s.ps.length,0),groupes:SC.filter(s=>!s.banc).length,chemins:R.chemins.length,...st})}
+  return{changer,oublier,maj,bute,gens,L,S,SC,BANCS,get R(){return R},G,st,get RUES(){return RUES},libre,trottoir,chaussee,tout:async()=>{stock=true;actif=actif||false;while(L.length+S.length<NB+NS&&!fin)await new Promise(r=>setTimeout(r,60))},etat:()=>({n:L.filter(p=>p.M).length,crees:L.length+S.length,assis:SC.filter(s=>s.banc).reduce((a,s)=>a+s.ps.length,0),groupes:SC.filter(s=>!s.banc).length,chemins:R.chemins.length,...st})}
 }
