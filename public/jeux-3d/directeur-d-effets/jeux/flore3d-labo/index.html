@@ -72,10 +72,11 @@ body.ancienne .vif{display:none!important}body.pays .case.vieux{display:none!imp
   <div id="legende" style="display:none"><span><i style="background:#2f9bff"></i>eau qui monte</span><span><i style="background:#ffb020"></i>sucre qui descend</span><span><i style="background:#1e2a6e"></i>feuilles à l'ombre</span><span><i style="background:#fad73c"></i>en plein soleil</span></div>
   <dl id="bilan"></dl>
   <div id="rLoin"><h3>Vu de loin</h3><div class="rang"><button id="bForet" type="button">Beaucoup de pieds</button><button id="bComparer" type="button">Comparer</button><button id="bSeule" type="button" style="display:none">Revenir à une seule</button></div></div></section>
- <section class="vif"><h2>Le temps qu'il fait</h2>
-  <div class="rang"><button id="bPluie" type="button">Faire pleuvoir</button><button id="bVent" type="button">Coup de vent</button><button id="bSec" type="button">Sécheresse</button><button id="bCyclone" type="button">Cyclone</button></div>
-  <label class="regle" style="margin-top:8px">Pluie <input id="pluieMm" type="range" min="0" max="40" step="1" value="0"><output id="vPluie">0 mm par heure</output></label>
-  <label class="regle">Altitude <input id="alt" type="range" min="0" max="1400" step="100" value="0"><output id="vAlt">0 m</output></label></section>
+ <section id="sTemps"><h2>Le temps qu'il fait</h2>
+  <div class="rang"><button id="bPluie" type="button">Faire pleuvoir</button><button id="bVent" type="button">Coup de vent</button><button id="bGouttes" type="button">Voir les gouttes</button><button id="bLent" type="button" aria-pressed="false">Au ralenti</button><button id="bSecouer" type="button" class="vif">Secouer</button><button id="bSec" type="button" class="vif">Sécheresse</button><button id="bCyclone" type="button" class="vif">Cyclone</button></div>
+  <label class="regle" style="margin-top:8px">Pluie <input id="pluieMm" type="range" min="0" max="60" step="1" value="0"><output id="vPluie">0 mm par heure</output></label>
+  <p id="ditTemps" class="petit"></p>
+  <label class="regle vif">Altitude <input id="alt" type="range" min="0" max="1400" step="100" value="0"><output id="vAlt">0 m</output></label></section>
  <section class="vif"><h2>Les autres vivants</h2>
   <div class="rang"><button id="bMerle" type="button">Inviter un merle péi</button><button id="bMaurice" type="button">Inviter un merle Maurice</button><button id="bPartir" type="button" style="display:none">Laisser partir les oiseaux</button><button id="bLiane" type="button" style="display:none">Faire grimper une liane</button></div></section>
  <section><h2>Réglages</h2>
@@ -112,12 +113,16 @@ body.ancienne .vif{display:none!important}body.pays .case.vieux{display:none!imp
 <script src="plantes-controle.js"></script>
 <script src="plantes-references.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-contacts.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-pluie.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-milieu.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script>
 <script src="../commun/reserve/catalogue.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-fleurs.js"></script>
 <script src="fleurs-pei.js"></script>
+<script src="labo-temps.js"></script>
 <script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <script type="module">
 import * as THREE from '../commun/three.module.js';
@@ -125,6 +130,7 @@ import { GLTFLoader } from '../commun/addons/loaders/GLTFLoader.js';
 import { Sky } from '../commun/addons/objects/Sky.js';
 import { SunLight } from '../commun/addons/lights/SunLight.js';
 import { creerVivant } from './labo-vivant.js';
+const { creerTemps, voulu: tempsVoulu } = window.KwLaboTemps;
 const cv = document.getElementById('c'), zone = document.getElementById('zone'), info = document.getElementById('infoTexte');
 /* toile opaque : sinon les bords adoucis des feuilles (couverture MSAA) laissent passer le blanc de la page */
 const toile = cv.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'default' });
@@ -141,25 +147,28 @@ const vif = () => !!(window.KwPlantesLabo && KwPlantesLabo.actif);
 /* le sol suit la plante : gazon partout, sable, basalte ou gratons pour les plantes du littoral et du volcan (fiche(id).sol de KwFX_FLEURS) ; maille en mètres */
 const MAILLES = { herbe: 0.6, 'sable-clair': 1.3, basalte: 0.9, gratons: 0.8 }, TEINTES = { 'sable-clair': [1.62, 1.46, 1.22], basalte: [2.7, 2.45, 2.3], gratons: [2.0, 1.9, 1.85] };   /* teinte : le sable du lagon est clair, et une roche au soleil n'est pas noire */
 let solPose = 'herbe';
-let R = null, P0 = null, heureVue = 15.5, profilVoulu = 'auto', pluie = false, cascPosees = null;
+let TE = null, R = null, P0 = null, heureVue = 15.5, profilVoulu = 'auto', pluie = false, cascPosees = null;
 const pl = () => R ? R.plateau : P0;
 function monterRendu(cascades) {
   if (R) { R.liberer(); R = null; } if (P0) { P0.liberer(); P0 = null; }
-  const base = { THREE, scene, renderer: r, Sky, heure: heureVue, exposition: vif() || (mode === 'paysage' && !ancienPays) ? 0.38 : undefined, lumieres: [hemi, sun], sol: { objet: sol, nom: solPose, taille: 2400, maille: MAILLES[solPose] || 1, teinte: TEINTES[solPose] }, rayon: 12, brume: [70, 260] };   /* maille de 60 cm : la matière se lit comme un gazon fin ; à 3,2 m elle dessinait des rides de sable */
+  const base = { THREE, scene, renderer: r, Sky, heure: heureVue, exposition: vif() || (mode === 'paysage' && !ancienPays) ? 0.38 : undefined, lumieres: [hemi, sun], sol: tempsVoulu() && mode !== 'paysage' ? false : { objet: sol, nom: solPose, taille: 2400, maille: MAILLES[solPose] || 1, teinte: TEINTES[solPose] }, rayon: 12, brume: [70, 260] };   /* maille de 60 cm : la matière se lit comme un gazon fin ; à 3,2 m elle dessinait des rides de sable */
   if (chaineLa) R = KwFX_CHAINE.creer(Object.assign({ camera: cam, SunLight, cascades: cascades ? { portee: 110 } : false, profil: profilVoulu === 'auto' ? undefined : profilVoulu, image: { taa: false, fxaa: false, bloom: .04, ouverture: 1.1, flouMax: 10 } }, base));   /* halo presque coupé : celui du ciel posait un voile bleu sur les feuilles du haut et cachait leur vraie couleur. Feuillage fin : l'anti-crénelage du moteur (4 prises, en lumière réelle) garde les folioles ; le temporel et le FXAA les fondent (mesuré, voir KWFX-CHAINE.md) */
   if (!R && window.KwFX_PLATEAU) P0 = KwFX_PLATEAU.creer(Object.assign({ profil: /[?&]plateau=bas/.test(location.search) ? 'bas' : null }, base));
   cascPosees = !!cascades;
   if (R && profilVoulu === 'auto') { const f = /[?&]chaine=(bas|moyen|haut|cine)/.exec(location.search); if (f) document.getElementById('rendu').value = R.profil; }   /* profil forcé dans l'adresse : le sélecteur le montre */
+  sol.visible = !(tempsVoulu() && mode !== 'paysage') && !pl(); if (TE) { TE.exposition(vif() ? .38 : .24); TE.oublier(); TE.refaire(); }
   if (R && pluie) R.mouiller(0.7, { solY: 0 });
-  document.getElementById('lHeure').style.display = pl() ? '' : 'none'; document.getElementById('lRendu').style.display = R ? '' : 'none'; document.getElementById('lPluie').style.display = R ? '' : 'none';
+  document.getElementById('lHeure').style.display = pl() ? '' : 'none'; document.getElementById('lRendu').style.display = R ? '' : 'none'; document.getElementById('lPluie').style.display = R && !tempsVoulu() ? '' : 'none';
 }
 const hm = h => Math.floor(h) + ' h ' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2, '0');
+const temps = () => TE && mode === 'plante' ? TE : null;
 function reglerHeure(h) { heureVue = +h; document.getElementById('heure').value = heureVue; document.getElementById('vHeure').textContent = hm(heureVue); if (R) R.regler({ heure: heureVue }); else if (P0) P0.regler({ heure: heureVue }); if (vif()) setTimeout(() => W.reglages(), 60); }
 function reglerProfil(p) { profilVoulu = p; document.getElementById('rendu').value = p; if (R) { if (p === 'auto') monterRendu(cascPosees); else R.regler({ profil: p }); W.budget(budgetVif()); if (plante && plante.groupe) pl().ombrer(plante.groupe, true); poserHerbe(); viderDalles(); } }
 function reglerPluie(b) { pluie = !!b; document.getElementById('pluie').checked = pluie; if (FP) FP.pluie(pluie); if (R) R.mouiller(pluie ? 0.7 : 0, { solY: 0 }); }
 document.getElementById('heure').addEventListener('input', e => reglerHeure(e.target.value));
 document.getElementById('rendu').addEventListener('change', e => reglerProfil(e.target.value));
 document.getElementById('pluie').addEventListener('change', e => reglerPluie(e.target.checked));
+window.KwTempsLabo = () => TE;
 window.KwPlateauLabo = { etat: () => pl() ? pl().etat() : null, regler: o => { if (!pl()) return null; if (o && o.heure != null) reglerHeure(o.heure); const reste = Object.assign({}, o); delete reste.heure; if (Object.keys(reste).length) (R || P0).regler(reste); return pl().etat(); } };
 window.KwChaineLabo = { etat: () => R ? R.etat() : null, profil: reglerProfil, pluie: reglerPluie, heure: reglerHeure, affinage: () => R ? R.affinage() : 0, regler: o => R ? R.regler(o) : null };
 const fx = KwFX.init({ complement: true }), flore = fx.flore3d({ THREE, scene, qualite: 'auto' });
@@ -171,18 +180,21 @@ const VERS = { letchi: 'letchi', vacoa: 'vacoa', vanille: 'vanille', frangipanie
 const ANCIENS = Object.assign({ 'bl:blanc': 'frangipanier-blanc', 'bl:rose': 'frangipanier-rose', 'bl:pourpre': 'frangipanier-rouge', 'bl:rosedouard': 'rose-edouard', 'bl:rosedouardjeu': 'rose-edouard', 'bl:hortensia': 'hortensia', 'bl:strelitzia': 'oiseau-de-paradis' }, VERS);
 /* les plantes vivantes (KwFX_PLANTES, 22 déc. 2026) passent devant ; les autres attendent leur lot et restent en flore3d */
 const budgetVif = () => !R ? 40000 : R.ordinateur && R.profil === 'haut' ? 140000 : { bas: 22000, moyen: 42000, haut: 60000, cine: 60000 }[R.profil] || 42000;
-const W = creerVivant({ THREE, GLTFLoader, scene, cam, renderer: r, zone, rendu: () => R, plateau: pl, budget: budgetVif, choisir: id => { esp.value = id; }, herbe: b => { herbes.forEach(h => { h.objet.visible = b; }); }, soleil: () => { const p = pl(), l = p && p.soleil; if (!l) return [.4, .8, .3]; const d = l.position.clone(); if (l.target) d.sub(l.target.position); return d.normalize().toArray(); } });
+if (tempsVoulu() && chaineLa) { try { TE = await creerTemps({ THREE, GLTFLoader, scene, cam, renderer: r, rendu: () => R, hemi }); } catch (e) { console.error(e); TE = null; } }
+if (!TE) document.querySelectorAll('#bGouttes,#bLent,#bSecouer').forEach(b => { b.style.display = 'none'; });
+let lent = 1;
+const W = creerVivant({ milieu: () => TE && TE.milieu(), lent: () => lent, abri: () => { if (TE) TE.abri(); }, THREE, GLTFLoader, scene, cam, renderer: r, zone, rendu: () => R, plateau: pl, budget: budgetVif, choisir: id => { esp.value = id; }, herbe: b => { herbes.forEach(h => { h.objet.visible = b; }); if (TE) TE.montrerSol(b); }, soleil: () => { const p = pl(), l = p && p.soleil; if (!l) return [.4, .8, .3]; const d = l.position.clone(); if (l.target) d.sub(l.target.position); return d.normalize().toArray(); } });
 { const g = document.createElement('optgroup'), a = document.createElement('optgroup'); g.label = 'Plantes vivantes'; a.label = 'Modèles d\'avant, à reprendre'; /* vide depuis le lot 5 : le groupe ne s'affiche que si flore3d gagne une espèce */ W.especes().forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom; g.appendChild(o); }); flore.especes().filter(e => !VERS[e.id]).map(nomJuste).forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.nom + (e.creole ? ' (' + e.creole + ')' : ''); a.appendChild(o); }); esp.append(g); if (a.children.length) esp.append(a);
   /* ?flore3d=1 : voir aussi les modèles du module flore3d, ceux que les jeux utilisent encore (f3:<espèce>) */
   if (/[?&]flore3d=1/.test(location.search)) { const m = document.createElement('optgroup'); m.label = 'Module flore3d (modèles des jeux)'; flore.especes().map(nomJuste).forEach(e => { const o = document.createElement('option'); o.value = 'f3:' + e.id; o.textContent = e.nom; m.appendChild(o); }); esp.append(m); } }
 const f3 = id => id.replace(/^f3:/, '');
 /* fleurs péi (KwFX_FLEURS, fleurs-pei.js) : des plantes calculées, avec des organes faits dans Blender ; ?fleurs=0 les retire */
 const FP = window.KwFleursLabo && !/[?&]fleurs=0/.test(location.search) ? window.KwFleursLabo : null, fp = () => !!(FP && FP.est(esp.value));
-if (FP) FP.monter({ THREE, scene, GLTFLoader, esp, zone, canvas: cv, info, angles: () => [az, el] });
+if (FP) FP.monter({ THREE, scene, GLTFLoader, esp, zone, canvas: cv, info, angles: () => [az, el], milieu: () => TE && TE.milieu() });
 const hauteurEsp = () => fp() ? FP.hauteur(esp.value) : W.est(esp.value) ? W.hauteur() : flore.especes().find(e => e.id === f3(esp.value)).hauteur;
 esp.value = 'letchi';
 let mode = 'plante', plante = null, pays = null, az = 0.6, el = 0.25, dist = 10, images = 0, marche = 0, last = performance.now();
-let chargement = 0, aoVu = 0;
+let chargement = 0, aoVu = 0, rafaleF = 0, averseF = 0;
 function enleverPlante() { if (plante) { plante.retirer ? plante.retirer() : flore.retirer(plante); plante = null; } }
 /* l'herbe autour de la plante (flore.herbe, module non modifié) : une nappe serrée et une couronne clairsemée, pour que le bord ne se voie pas.
    Seulement avec le plateau : ?plateau=0 garde l'ancien décor nu. ?herbe=0 la retire. */
@@ -206,8 +218,10 @@ function majHerbePaysage() {
   }
   dalles.forEach((h, cle) => { if (!garde.has(cle)) { h.liberer(); flore.groupes = flore.groupes.filter(g => g !== h); dalles.delete(cle); } });
 }
+/* la taille du décor suit celle de la plante : vue large pour un arbre, serrée pour une petite fleur */
+function poserSol() { const h = fp() ? hauteurEsp() : W.hauteur(), l = fp() ? h * .8 : W.plante() ? W.plante().couronne() : h * .8, ep = vif() && W.plante() && W.plante().fiche.epiphyte, pas = x => Math.pow(1.35, Math.round(Math.log(Math.max(.1, x)) / Math.log(1.35))); TE.sol({ sol: solPose, vue: pas(Math.max(h, l) * 1.15 + .35), haut: pas(Math.max(h, l * .8)), pied: ep ? .55 : Math.max(.22, Math.min(1.25, pas(l) * (h > 1.6 ? .24 : .34))), nu: false }); }
 function poserHerbe() {
-  enleverHerbe(); if (!pl() || !herbeVoulue || mode !== 'plante' || solPose !== 'herbe') return;   /* ni gazon sur le sable ni sur la roche */
+  enleverHerbe(); if (temps()) { poserSol(); return; } if (!pl() || !herbeVoulue || mode !== 'plante' || solPose !== 'herbe') return;   /* ni gazon sur le sable ni sur la roche */
   const k = !R ? 0.7 : R.profil === 'bas' ? 0.4 : R.profil === 'moyen' ? 0.7 : R.ordinateur ? 1.7 : 1;   /* moins de touffes sur les profils légers */
   const l = Math.max(9, Math.min(70, dist * 1.5)), d1 = Math.min(32, 4000 / (l * l)) * k;   /* au plus 4 000 touffes serrées en profil haut, plus la couronne : de 6 000 à 37 000 triangles selon le profil et la qualité de flore3d */
   [[l, d1, 0.3, 11], [l * 2.1, d1 * 0.12, 0.34, 12]].forEach(z => { const h = flore.herbe({ zone: { x: 0, z: 0, l: z[0], p: z[0] }, densite: z[1], hauteur: z[2], graine: z[3], couleur: '#76a646' }); h.objet.receiveShadow = true; h.objet.material.roughness = 1;   /* cartes à normale verticale : sans cela elles brillent en miroir face au soleil bas */
@@ -227,9 +241,11 @@ const RESERVE = '../commun/reserve/', PAYS = ['letchi', 'manguier', 'vacoa', 'ba
 const sentier = z => Math.sin(-z * .02) * 20;   /* le chemin de la caméra */
 function auSentier(x, z) { let m = 1e9; for (let k = -12; k <= 12; k++) { const q = z + k * 1.5; m = Math.min(m, Math.hypot(sentier(q) - x, q - z)); } return z > 14 ? 1e9 : m; }
 function oterPays() { if (pays) { pays.liberer(); flore.groupes = flore.groupes.filter(g => g !== pays); pays = null; } }
+function solRendu() { if (TE && TE.pluie()) { TE.maj(.016, { pluie: 0, vent: 1, heure: heureVue, but: 'net' }); for (let i = 0; i < 40; i++) TE.maj(.1, { pluie: 0, vent: 1, heure: heureVue, but: 'net' }); TE.dessiner(); } }
 function passer(m) {
   mode = m; if (m === 'paysage') { solPose = 'herbe'; W.quitter(); document.body.classList.add('ancienne'); taille(); } if (cascPosees !== (m === 'paysage')) monterRendu(m === 'paysage');   /* les ombres en cascade servent la grande scène, pas la plante posée */
   document.body.classList.toggle('pays', m === 'paysage' && !ancienPays); document.getElementById('b1').classList.toggle('on', m === 'plante'); document.getElementById('b2').classList.toggle('on', m === 'paysage');
+  if (TE) { const la = m === 'plante'; TE.montrerForet(la); TE.montrerSol(la); if (!la) { TE.milieu().oterSol(); TE.oublier(); solRendu(); } }
   if (m === 'plante') { chargement++; viderDalles(); oterPays(); plantePosee(); }
   else { const moi = ++chargement; enleverPlante(); if (FP) FP.retirer(); enleverHerbe(); viderDalles(); oterPays(); marche = 0; cam.position.set(0, 3, 0);
     const avant = () => { if (moi === chargement && mode === 'paysage') { pays = flore.paysage({ especes: ['letchi', 'manguier', 'vacoa', 'bananier', 'cocotier'].filter(i => flore.especes().some(e => e.id === i)), graine: +document.getElementById('gr').value || 1, espacement: 8, densite: 0.5, echantillon: (x, z) => z < 8 && Math.abs(x - Math.sin(-z * 0.02) * 20) < 5 ? null : 0 /* le sentier reste libre : on ne traverse aucun arbre */ }); } };
@@ -245,14 +261,27 @@ let ptr = null, ecart = 0; const doigts = new Map(); cv.addEventListener('pointe
 cv.addEventListener('wheel', e => { if (!vif()) return; e.preventDefault(); W.zoomer(Math.exp(e.deltaY * .0012)); }, { passive: false });
 cv.addEventListener('pointermove', e => { if (!ptr) return; if (vif()) { doigts.set(e.pointerId, [e.clientX, e.clientY]); if (doigts.size > 1) { const [a, b] = [...doigts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) W.zoomer(ecart / Math.max(20, d)); ecart = d; } else W.tourner(e.clientX - ptr.x, e.clientY - ptr.y); ptr = { x: e.clientX, y: e.clientY }; return; } az -= (e.clientX - ptr.x) * 0.008; el = Math.max(0.02, Math.min(1.3, el + (e.clientY - ptr.y) * 0.006)); ptr = { x: e.clientX, y: e.clientY }; });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { doigts.delete(e.pointerId); ecart = 0; if (!doigts.size) ptr = null; else { const q = [...doigts.values()][0]; ptr = { x: q[0], y: q[1] }; } }));
+/* les plantes à fleurs suivent le même temps que les plantes vivantes */
+const ventCurseur = () => +document.getElementById('vent').value * 10, ventFleurs = () => rafaleF > 0 ? 15 : ventCurseur(), pluieFleurs = () => averseF > 0 ? .8 : +document.getElementById('pluieMm').value / 60, dire2 = t => { document.getElementById('ditTemps').textContent = t; };
+const nf = x => x.toLocaleString('fr-FR', { maximumFractionDigits: 0 });
+function direTemps() { const e = TE.etat().milieu, w = vif() && W.vue() && W.vue().eau ? W.vue().eau() : null, t = []; if (e.pluie > .5) t.push(nf(e.pluie) + ' mm par heure.'); if (w && w.plein > .01) t.push('Les feuilles portent ' + nf(w.plein * 100) + ' % de l\'eau qu\'elles peuvent tenir.'); else if (e.couvre > .05 && e.pluie < .5) t.push('Tout s\'égoutte.'); if (e.pluie < .5 && e.couvre > .05) t.push('Séchage 20 fois plus rapide qu\'en vrai.'); if (lent < 1) t.push('Temps ralenti 10 fois.'); dire2(t.join(' ')); }
+function averse(b) { if (vif()) { W.pleuvoir(); return; } averseF = 16; } function ralentir(b) { lent = b ? .1 : 1; TE.lent(lent); document.getElementById('bLent').setAttribute('aria-pressed', !!b); }
+document.getElementById('pluieMm').addEventListener('input', e => { document.getElementById('vPluie').textContent = nf(+e.target.value) + ' mm par heure'; });
+document.getElementById('bPluie').addEventListener('click', () => { if (!vif()) averseF = 16; }); document.getElementById('bVent').addEventListener('click', () => { if (!vif()) rafaleF = 7; });
+document.getElementById('bGouttes').onclick = () => { if (vif()) { if (W.pluieVoulue() < .05) W.pleuvoir(40); W.voir('feuille'); } else if (fp()) { averseF = Math.max(averseF, 40); document.getElementById('fpL').click(); } };
+document.getElementById('bLent').onclick = () => ralentir(lent === 1); document.getElementById('bSecouer').onclick = () => W.secouer();
+/* toucher une feuille : elle plie sous le doigt et lâche son eau */
+{ let d = null; cv.addEventListener('pointerdown', e => { d = doigts.size < 2 ? [e.clientX, e.clientY, performance.now()] : null; }); cv.addEventListener('pointerup', e => { if (!d || !TE || !vif()) return; if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 8 && performance.now() - d[2] < 400) { const b = cv.getBoundingClientRect(); W.toucher((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); } d = null; }); }
 const versSoleil = () => { const p = pl(), l = p && p.soleil; if (!l) return [.4, .8, .3]; const d = l.position.clone(); if (l.target) d.sub(l.target.position); return d.normalize().toArray(); };
 function taille() { const w = zone.clientWidth, h = zone.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); W.taille(); }
 addEventListener('resize', taille); taille();
 function boucle(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; images++;
   if (vif() && W.saute(dt)) { requestAnimationFrame(boucle); return; }   /* la vie se calcule plus vite que l'image : on ne dessine qu'une image de temps en temps */
+  averseF = Math.max(0, averseF - dt); rafaleF = Math.max(0, rafaleF - dt); if (TE && fp()) FP.temps(TE.milieu(), ventFleurs() / 10, lent);
   const p = pl(); flore.maj(dt); const vf = mode === 'plante' && fp() ? FP.image(dt, cam, az, el) : null; if (vf) herbes.forEach(h => { h.objet.visible = vf.herbe; });
   if (p) { (R || p).maj(dt); if (vf) p.cadrer(vf.centre, vf.rayon); else if (vif()) { const c = W.cible(), q = W.distance(); p.cadrer([c.x, Math.max(0, c.y - q * .25), c.z], Math.max(.7, Math.min(Math.max(1.2, hauteurEsp() * .85), q * .8))); } else if (mode === 'plante') p.cadrer([0, 0, 0], Math.max(7, hauteurEsp() * 1.25)); else if (!cascPosees || !p.etat().cascades) p.cadrer([cam.position.x, 0, cam.position.z - 24], 40); }
+  const te = temps(); if (te) { te.maj(dt, { pluie: vif() ? W.pluieVoulue() : fp() ? pluieFleurs() : 0, vent: vif() ? W.ventVoulu() : ventFleurs(), heure: heureVue, distance: vif() ? W.distance() : vf ? vf.distance : dist }); if (images % 40 === 0 && (fp() || W.etatLabo().pret)) poserSol(); if (images % 20 === 0) direTemps(); }
   if (vif()) { dist = W.distance(); W.maj(dt); }
   if (R) { R.mise(vf ? vf.distance : mode === 'plante' ? dist : 26); if (mode === 'plante' && Math.abs(dist - aoVu) > 0.5) { aoVu = dist; R.regler({ image: { aoRayon: Math.max(0.18, Math.min(0.8, dist * 0.05)) } }); } }
   if (vif() || vf) { /* la caméra est tenue par labo-vivant.js ou par fleurs-pei.js */ }
@@ -260,12 +289,13 @@ function boucle(t) {
   else { marche += dt * 6; cam.position.set(Math.sin(az) * 0 + Math.sin(marche * 0.02) * 20, 3, -marche); cam.lookAt(cam.position.x + Math.sin(az) * 10, 3.2, cam.position.z - 30); if (pays) { if (pays.pieds) { reserve.vent(souffle += dt * (.6 + 2 * +document.getElementById('vent').value)); pays.maj(cam, dt, { soleil: versSoleil(), vent: +document.getElementById('vent').value * 10 }); } else pays.maj(cam); if (images % 12 === 0) majHerbePaysage(); } }
   /* en Paysage, avec les ombres en cascade et un profil haut ou ciné, tous les niveaux de détail portent leur ombre (flore3d ne le fait que pour le plus proche) */
   if (pays && !pays.pieds && R && cascPosees && R.etat().plateau.cascades && R.profil !== 'moyen') { const en = pays.objet.children; for (let i = 0; i < en.length; i++) if (!en[i].castShadow) en[i].castShadow = true; }
-  if (R) R.rendre(); else r.render(scene, cam);
+  if (te) te.dessiner(); if (R) R.rendre(); else r.render(scene, cam);
   if (images % 15 === 0 && !vif() && !(mode === 'plante' && fp())) { const s = pays && pays.stats(); info.textContent = mode === 'plante' ? 'Glisse le doigt pour tourner autour. Plante générée par le code, même graine = même plante.' : (s && s.niveaux ? `${s.plantes} plantes : ${s.niveaux[0] + s.niveaux[1]} modèles de près, ${s.niveaux[2]} photos au loin. ${s.triangles.toLocaleString('fr-FR')} triangles.` : s && s.triangles != null ? `Paysage : ${s.plantes} plantes, ${s.triangles} triangles (plafond ${s.plafond}), niveaux de détail ${s.lod.join(' / ')}, ${s.appelsDeDessin} appels de dessin, ${s.secteurs} secteurs.` : 'Chargement des secteurs…'); }
   requestAnimationFrame(boucle);
 }
 { let q = new URLSearchParams(location.search).get('plante'); q = ANCIENS[q] || q; if (q && [...esp.options].some(o => o.value === q)) esp.value = q; }
 passer('plante'); requestAnimationFrame(boucle);
+if (TE && window.KwFX_RESERVE && window.KwReserveCatalogue) { reserve = reserve || KwFX_RESERVE.creer({ THREE, GLTFLoader, base: RESERVE }); TE.foret(reserve); }
 
 /* ---- onglet « Copier pour Claude » : fabrique un texte à coller dans Claude pour insérer la flore dans un jeu ---- */
 const cEsp = document.getElementById('cEsp'), texte = document.getElementById('texte'), etat = document.getElementById('etat');
@@ -337,11 +367,11 @@ function capturer(azimut, elev, recul, taille, uni) {
   if (mode !== 'plante' || (!plante && !vif())) return null;
   if (R) R.pause(true); else if (P0) P0.pause(true);
   const T = taille || 480, h = hauteurEsp(), fond = scene.background, brume = scene.fog, ancienne = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(), ca = cam.aspect;
-  scene.background = new THREE.Color(uni == null ? 0xff00ff : uni); scene.fog = null; sol.visible = false; herbes.forEach(x => x.objet.visible = false); r.setPixelRatio(1); r.setSize(T, T, false); cam.aspect = 1; cam.updateProjectionMatrix();
+  scene.background = new THREE.Color(uni == null ? 0xff00ff : uni); scene.fog = null; sol.visible = false; if (TE) { TE.milieu().cacherTout(true); TE.montrerForet(false); if (TE.pluie()) TE.pluie().objet.visible = false; } herbes.forEach(x => x.objet.visible = false); r.setPixelRatio(1); r.setSize(T, T, false); cam.aspect = 1; cam.updateProjectionMatrix();
   const d = h * (recul || 1.75); cam.near = .3; cam.position.set(Math.cos(azimut) * Math.cos(elev) * d, h * 0.45 + Math.sin(elev) * d, Math.sin(azimut) * Math.cos(elev) * d); cam.lookAt(0, h * 0.45, 0); cam.updateMatrixWorld(); if (vif()) { const s = W.session(); [s.V, s.VH].forEach(v => { if (v) { v.tenir = false; v.regler({ budget: 60000 }); v.maj(.001, cam); } }); }
   r.render(scene, cam);
   const c = document.createElement('canvas'); c.width = T; c.height = T; c.getContext('2d').drawImage(cv, 0, 0, T, T);
-  scene.background = fond; scene.fog = brume; sol.visible = true; herbes.forEach(x => x.objet.visible = true); r.setPixelRatio(ratio); r.setSize(ancienne.x, ancienne.y, false); cam.aspect = ca; cam.updateProjectionMatrix();
+  scene.background = fond; scene.fog = brume; sol.visible = !TE; if (TE) { TE.milieu().cacherTout(false); TE.montrerForet(true); if (TE.pluie()) TE.pluie().objet.visible = true; } herbes.forEach(x => x.objet.visible = true); r.setPixelRatio(ratio); r.setSize(ancienne.x, ancienne.y, false); cam.aspect = ca; cam.updateProjectionMatrix();
   if (R) R.pause(false); else if (P0) P0.pause(false);
   return { canvas: c };
 }
