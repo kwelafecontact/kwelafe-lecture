@@ -112,7 +112,9 @@
     "lentille-plant": {"nom":"Pied de lentille","genre":"plante","labo":"Réserve","fichier":"lentille-plant.glb","taille":[0.1889,0.247,0.2365],"pose":"debout","tri":[5432,2480]},
     "canne": {"nom":"Bout de canne","genre":"tige","labo":"Labos péi","fichier":"canne.glb","taille":[0.48,0.0287,0.0287],"pose":"couche","tri":[72,72]},
     "bichique": {"nom":"Bichique","genre":"poisson","labo":"Bestiaire","fichier":"bichique.glb","taille":[0.024,0.0043,0.0066],"pose":"couche","tri":[3892,1058]},
-    "vanille": {"nom":"Gousse de vanille","genre":"gousse","labo":"Labos péi","fichier":"vanille.glb","taille":[0.185,0.027,0.0818],"pose":"couche","tri":[600,600]}
+    "vanille": {"nom":"Gousse de vanille","genre":"gousse","labo":"Labos péi","fichier":"vanille.glb","taille":[0.185,0.027,0.0818],"pose":"couche","tri":[600,600]},
+    "macabit": {"nom":"Macabit","genre":"poisson","labo":"Lagon","fichier":"macabit.glb","taille":[0.27,0.0842,0.1307],"pose":"couche","tri":[3490,860]},
+    "cardinal": {"nom":"Cardinal","genre":"poisson","labo":"Lagon","fichier":"cardinal.glb","taille":[0.22,0.0632,0.1253],"pose":"couche","tri":[3430,848]}
   },
   animaux: {
     "paille-en-queue": {"nom":"Paille-en-queue","genre":"animal","labo":"Bestiaire","fichier":"paille-en-queue.glb","niveaux":["moyen","loin"],"gestes":["battement","plane","freinage","pose"],"tri":6768,"envergure":0.925,"long":0.75,"battement":3.56},
@@ -120,17 +122,17 @@
     "baleine-a-bosse": {"nom":"Baleine à bosse","genre":"animal","labo":"Bestiaire","fichier":"baleine-a-bosse.glb","niveaux":["moyen","loin"],"gestes":["nage","souffle","saut"],"tri":6884,"long":14},
     "tectec": {"nom":"Tec-tec","genre":"animal","labo":"Bestiaire","fichier":"tectec.glb","niveaux":["loin"],"gestes":["battement","pose"],"tri":1674,"envergure":0.2,"long":0.125,"battement":15},
     "vierge": {"nom":"Zoizo la vierge","genre":"animal","labo":"Bestiaire","fichier":"vierge.glb","niveaux":["loin"],"gestes":["battement","pose"],"tri":1802,"envergure":0.215,"long":0.15,"battement":13},
+    "merle-pei": {"nom":"Merle péi","genre":"animal","labo":"Bestiaire","fichier":"merle-pei.glb","niveaux":["moyen"],"gestes":["pose"],"tri":5110,"envergure":0.3,"long":0.2},
     "merle-maurice": {"nom":"Merle Maurice","genre":"animal","labo":"Bestiaire","fichier":"merle-maurice.glb","niveaux":["loin"],"gestes":["battement","pose"],"tri":1914,"envergure":0.265,"long":0.2,"battement":12},
     "poule-rousse": {"nom":"Poule rousse","genre":"animal","labo":"Basse-cour","fichier":"poule-rousse.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","gratter"],"tri":12704,"long":0.397,"vitesses":{"marche":0.35,"trotte":0.65}},
+    "canard-barbarie": {"nom":"Kanar (canard de Barbarie)","genre":"animal","labo":"Basse-cour","fichier":"canard-barbarie.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","remuer"],"tri":11832,"long":0.7,"vitesses":{"marche":0.22,"trotte":0.42}},
+    "chevre": {"nom":"Cabri péi (chèvre)","genre":"animal","labo":"Basse-cour","fichier":"chevre.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":19986,"long":0.95,"vitesses":{"marche":0.414,"trotte":1.014}},
+    "vache": {"nom":"Vache Prim'Holstein","genre":"animal","labo":"Basse-cour","fichier":"vache.glb","niveaux":["moyen","loin"],"gestes":["marche","allonge","debout","brouter"],"tri":10040,"long":2.4,"vitesses":{"marche":0.6,"allonge":1.021}},
     "tangue": {"nom":"Tangue","genre":"animal","labo":"Bestiaire","fichier":"tangue.glb","niveaux":["loin"],"gestes":["marche","repos","fouiller"],"tri":3052,"long":0.3},
     "papillon-pature": {"nom":"Papillon la pature","genre":"animal","labo":"Bestiaire","fichier":"papillon-pature.glb","niveaux":["papillon-pature-m-loin"],"gestes":[],"tri":992,"battement":7,"papillon":1},
     "eurema": {"nom":"Petit papillon jaune (Eurema)","genre":"animal","labo":"Bestiaire","fichier":"eurema.glb","niveaux":["eurema-loin"],"gestes":[],"tri":960,"battement":11,"papillon":1},
     "monarque-africain": {"nom":"Monarque africain","genre":"animal","labo":"Bestiaire","fichier":"monarque-africain.glb","niveaux":["monarque-africain-loin"],"gestes":[],"tri":972,"battement":8,"papillon":1},
-    "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1},
-    "merle-pei": {"nom":"Merle péi","genre":"animal","labo":"Bestiaire","fichier":"merle-pei.glb","niveaux":["moyen"],"gestes":["pose"],"tri":5110,"envergure":0.3,"long":0.2},
-    "canard-barbarie": {"nom":"Kanar (canard de Barbarie)","genre":"animal","labo":"Basse-cour","fichier":"canard-barbarie.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","remuer"],"tri":11832,"long":0.7,"vitesses":{"marche":0.22,"trotte":0.42}},
-    "chevre": {"nom":"Cabri péi (chèvre)","genre":"animal","labo":"Basse-cour","fichier":"chevre.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":19986,"long":0.95,"vitesses":{"marche":0.414,"trotte":1.014}},
-    "vache": {"nom":"Vache Prim'Holstein","genre":"animal","labo":"Basse-cour","fichier":"vache.glb","niveaux":["moyen","loin"],"gestes":["marche","allonge","debout","brouter"],"tri":10040,"long":2.4,"vitesses":{"marche":0.6,"allonge":1.021}}
+    "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1}
   },
   dedans: {
     "ail": {"fichier":"ail-dedans.glb","de":"8c94068db32e","o":[-0.000066,-0.009952,0.007331],"n":[0,1,0],"tige":[-1,0]},
@@ -216,6 +218,8 @@
     "flore3d-labo/modeles/lot3.glb": "63b9108c0a4b7500",
     "flore3d-labo/modeles/lot4.glb": "cf35902bba0f5d64",
     "flore3d-labo/modeles/lot5.glb": "6e019d0305e9f28a",
+    "lagon-labo/modeles/poissons-merous.glb": "a2fa9679fed4df3f",
+    "lagon-labo/modeles/poissons-nuit.glb": "7a8cf090d7343c70",
     "lagon-labo/modeles/poissons-large.glb": "a895c1e2ce78fce0",
     "lagon-labo/modeles/poissons-capucins.glb": "36e0d7856f6cefc0",
     "lagon-labo/modeles/habitants.glb": "a52dd614e7528e30",
@@ -235,7 +239,7 @@
     "bestiaire-reunion/modeles/merle-pei.glb": "bb2ab98272cb8608",
     "bestiaire-reunion/modeles/merle-maurice.glb": "c50feec1bda95071",
     "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
-    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "8f01b3335dae706f",
+    "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "7afc2cede06570b0",
     "basse-cour-labo/modeles/kanar-male.glb": "732e743502adf8ff",
     "basse-cour-labo/modeles/cabri-chevre.glb": "0e9c3098f4c1db45",
     "basse-cour-labo/modeles/vache-holstein.glb": "b5e491220445e723",
