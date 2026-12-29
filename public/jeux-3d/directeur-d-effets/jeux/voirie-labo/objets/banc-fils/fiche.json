@@ -1,0 +1,52 @@
+{
+ "etat": "ebauche",
+ "id": "banc-fils",
+ "nom": "Banc vert à fils d'acier",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué, fonte",
+ "description": "Une assise de dix-neuf fils d'acier entre deux rives rondes, sans dossier, sur deux piètements de fonte reliés par un tirant à anneau. Il borde les promenades de Saint-Denis.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f1a8a1d2-fcfb-491d-89e7-9ddb60a6adaa",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f1a8a1d2-fcfb-491d-89e7-9ddb60a6adaa, gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=798cb22c-06f2-4adb-97de-0c1f5420c2bd",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 798cb22c-06f2-4adb-97de-0c1f5420c2bd, gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=3fc6b463-00fd-4108-aeaa-e0f1211c52aa",
+   "vue": "face",
+   "provenance": "Vue de rue Panoramax 3fc6b463-00fd-4108-aeaa-e0f1211c52aa, gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=8d6ae214-445c-41b9-b257-68ac85724ebb",
+   "vue": "bout",
+   "provenance": "Vue de rue Panoramax 8d6ae214-445c-41b9-b257-68ac85724ebb, gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Longueur de 2 m et largeur de 42 cm retrouvées en croisant les photos entre elles, hauteur de 45 cm : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 200.2,
+  "hauteur": 45.0,
+  "profondeur": 44.7
+ }
+}
