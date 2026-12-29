@@ -28,7 +28,7 @@ async function charger(id, l) { const f0 = M.un(id); if (f0 && (f0.rue || f0.obj
 let fiche = M.un(Q.get('id')) || M.liste[6], demande = 0;
 async function montrer(id, cadre = true) {
   const f = M.un(id); if (!f) return; const n = ++demande; fiche = f; $('att').hidden = !!ici; const L = [await charger(id, loin)]; if (f.avec) L.push(await charger(f.avec, loin)); if (n !== demande) return;
-  if ($('selVille').value !== f.ville || !$('liste').dataset.f) { $('liste').dataset.f = 1; filtrer(f.ville); } if (ici) scene.remove(ici); ici = new THREE.Group(); ici.add(...L); scene.add(ici); boite.setFromObject(L[0]); sol.position.y = f.avec ? -1.85 : 0;
+  if ($('selVille').value !== f.ville || !$('liste').dataset.f) { $('liste').dataset.f = 1; filtrer(f.ville); } if (ici) scene.remove(ici); ici = new THREE.Group(); ici.add(...L); scene.add(ici); boite.setFromObject(L[0]); sol.position.y = f.avec ? -1.85 : f.sous || 0; parvis.position.y = (f.sous || 0) + .02;
   const s = boite.getSize(new THREE.Vector3()); parvis.visible = !f.avec; parvis.scale.set(s.x + 10, 1, 16); parvis.position.z = 6;
   if (cadre) { if (chaine || !scene.userData.jour) lumiere(Math.max(s.x, s.z) * .85); poser(vue); }
   $('nom').textContent = f.nom; $('ville').textContent = f.ville; $('dit').textContent = f.dit;
