@@ -49,8 +49,9 @@
 .sv3 .sv3-fleche:active { transform: scale(0.86); }
 .sv3 .sv3-fleche[disabled] { opacity: 0.28; cursor: default; }
 
-/* Le logo d'ouverture : trois secondes, un toucher le passe */
-.sv3-entree {
+/* Le logo d'ouverture : trois secondes, un toucher le passe.
+   « .sv3 » devant : sinon la remise à zéro « .sv3 button » efface le fond et la couleur du texte. */
+.sv3 .sv3-entree {
   position: fixed; inset: 0; z-index: 60; background: var(--nuit);
   display: grid; place-items: center; overflow: hidden; color: #fff; border: 0; width: 100%;
   animation: sv3-sort 0.3s 2.75s ease-in forwards;
@@ -93,6 +94,11 @@
 .sv3-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 34px var(--g) 38px; }
 .sv3-intro h1 { font-size: clamp(32px, 5vw, 52px); max-width: 22ch; }
 .sv3-intro p { margin: 10px 0 0; font-size: 18px; font-weight: 600; }
+/* Téléphone debout : « Choisis pour moi » reste visible au-dessus de la barre du bas dès l'arrivée */
+@media (max-width: 699px) and (orientation: portrait) {
+  .sv3-une { height: 56svh; min-height: 400px; }
+  .sv3-intro { padding-top: 26px; gap: 14px; }
+}
 
 /* Un rayon = un morceau de l'île, couleur pleine d'un bord à l'autre */
 .sv3-rayon { background: var(--c, #1cc8bc); padding: 36px 0 34px; border-radius: 36px 36px 0 0; margin-top: -1px; position: relative; }
@@ -135,3 +141,11 @@
 .sv3-nav a { min-height: 58px; width: 86px; border-radius: 99px; color: #fff; font: 800 14px/1 Gabarito, sans-serif; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .sv3-nav a[aria-current="page"] { background: var(--jaune); color: var(--nuit); }
 @media (min-width: 700px) { .sv3-nav a { flex-direction: row; width: auto; padding: 0 20px; font-size: 16px; gap: 9px; } }
+
+/* Téléphone couché : l'affiche tient dans l'écran, la barre passe en haut à droite pour ne rien couvrir */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sv3-une { height: 100svh; min-height: 300px; }
+  .sv3-une h2 { font-size: 44px; }
+  .sv3-nav { bottom: auto; top: 10px; left: auto; right: var(--g); transform: none; }
+  .sv3-nav a { min-height: 44px; }
+}
