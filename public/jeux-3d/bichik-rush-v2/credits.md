@@ -45,5 +45,7 @@ Vigilance : jeu de balayage au doigt, mécanique générique ; pêche à la vouv
 | ambiance-riviere, butor-cri, butor-bec, plouf, aile, paille-cri, vagues | Sonothèque du Directeur (Bestiaire, Volkan la pété), ElevenLabs | Usage commercial autorisé par l'abonnement |
 | Carnet des bêtes, quatre pages de plus | Fiches du Bestiaire et du labo Vouve et bichique : DEAL Réunion, SEOR, RNN Étang de Saint-Paul, arrêté n° 2021-2687, thèse de C. Thomas (2017) | Informations factuelles |
 
+Bouteille, canette, sac, savate et branche refaits le 29/12/2026 dans Blender (`outils/bisik-blender/objets.py`), sans marque, d'après des photos de Wikimedia Commons regardées et jamais copiées : KDADA, Echendu Tracy, DimiTalen, San906, Angelsharum et une photo du domaine public (libres), Marcos André, Robert Stinnett, Bermi Ferrer, Edna Winti (CC BY 2.0), StromBer (CC BY 3.0), Aw58 (CC BY 4.0). Adresses : `outils/bisik-blender/objets-references.json`.
+
 Retirés : fonds peints, rochers, vouve et déchets en image, héron en formes simples, onomatopées, confettis et pétales.
 Le lit de la rivière est une forme type : ce n'est le relevé d'aucune des huit embouchures. Les bichiques sont dessinés bien plus grands que nature.
