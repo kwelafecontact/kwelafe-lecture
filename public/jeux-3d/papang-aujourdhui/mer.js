@@ -24,6 +24,8 @@ function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-135
     for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i,a=Math.round((ox+i*pas-fx)/fp),e=Math.round((oz+j*pas-fz)/fp);if(z[c]>0||a<0||e<0||a>=fl||e>=fh)continue;const p=b[20+e*fl+a];if(p){z[c]=-p/4;nature[c]=b[20+n+e*fl+a]}}}
   // le fond relevé (Saint-Leu : Litto3D, Shom et IGN, Licence Ouverte 2.0 ; outils/papang-aujourdhui/lagon.py) : vrai lagon, vraie barrière. Profondeur en décimètres (255 : 25,5 m ou plus), corail ou sable.
   if(carteMer){const I=carteMer,C=ville.cadre;for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i,x=(ox+i*pas)*.001,y=(oz+j*pas)*.001,u=Math.floor((x-C.X0)/(C.X1-C.X0)*I.l),v=Math.floor((y-C.Z0)/(C.Z1-C.Z0)*I.h);if(z[c]>0||u<0||v<0||u>=I.l||v>=I.h)continue;const q=(v*I.l+u)*4,p=I.p[q];if(!p)continue;z[c]=p<255?-p/10-.45:Math.min(-25.5,z[c]);nature[c]=I.p[q+2]?I.p[q+1]:60}}
+  // port de Sainte-Marie : bassins dragués sur fond sombre, sans sable clair (profondeur supposée)
+  if(ville.port)for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i;if(z[c]<=0&&ville.port.bassin((ox+i*pas)*.001,(oz+j*pas)*.001)){z[c]=-8;nature[c]=255}}
   const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
   const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur:hauteur*(i>2?1:M.force||1),periode,direction:M.direction,vent,ventDir:M.vent||291})}; // houle et vent : ceux de la ville (villes.js) ; force : celle de la météo
   const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
