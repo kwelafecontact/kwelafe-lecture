@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "barriere-boules",
+ "nom": "Barrière à boules",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué",
+ "description": "Deux poteaux verts à boule, deux lisses et une croix fine.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=03ed89fa-9739-4fc6-a621-7f21b2e99e87",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 03ed89fa-9739-4fc6-a621-7f21b2e99e87, gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 133.6,
+  "hauteur": 114.6,
+  "profondeur": 11.2
+ }
+}

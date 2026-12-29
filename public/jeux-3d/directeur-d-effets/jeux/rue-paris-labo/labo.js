@@ -2,6 +2,7 @@
    Repère : x = le long de la rue vers la montagne, z = vers l'ouest, y = haut, mètres. La rue monte de 9 mm par mètre. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { poseur, affiche, plaqueRue } from '../voirie-labo/objets/poser.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), PAUSE = Q.get('pause') === '1', PENTE = .0092, borne = (n, a, b) => Math.max(a, Math.min(b, n));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .12, 16000), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: PAUSE });
@@ -122,12 +123,17 @@ function taille() { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth 
 $('marcher').onclick = () => modeDe('marcher'); $('rouler').onclick = () => modeDe('rouler'); $('compare').onclick = () => avant($('avant').hidden); $('lieu').onclick = () => { avant(false); if (mode) modeDe(mode); vit = 0; aller(lieu + 1); };
 $('heure').oninput = e => jour(+e.target.value); $('bDetail').onclick = () => { const o = $('plus').hidden; $('plus').hidden = !o; $('bDetail').textContent = o ? 'Fermer' : 'Les sources'; $('bDetail').setAttribute('aria-expanded', String(o)); };
 addEventListener('resize', taille);
+/* les deux plaques de rue que montrent les photos Panoramax cb32cca0 (mur du musée) et 96500f9e (maison à balcon), etalab-2.0 : objet du labo « Rue péi », nom écrit ici, blason non repris */
+async function plaques() {
+  const O = poseur({ THREE, GLTFLoader, base: '../voirie-labo/objets/' });
+  for (const [bas, x, z, r, y] of [['de PARIS', 56.35, 6.54, Math.PI, 1.07], ['Sainte MARIE', 70.19, -6.62, -Math.PI / 2, 3.46]]) { const g = await O('plaque-rue', [[x, z, r, y]]); affiche({ THREE, groupe: g, nom: 'plaque-rue', l: 720, h: 400, dessiner: plaqueRue('Rue', bas) }); scene.add(g); }
+}
 const E = window.KwRueParis = { cam, scene, R, chaine, pret: false, erreur: null, aller, jour, dessiner: (n = 2, dt = .03) => { for (let i = 0; i < n; i++) image(dt); }, etat: () => ({ triangles: R.info.render.triangles, appels: R.info.render.calls, profil: chaine && chaine.profil }) };
 (async () => {
   try {
     const L = new GLTFLoader(), [r, v] = await Promise.all([L.loadAsync('modeles/rue.glb'), L.loadAsync('modeles/voisins.glb')]); vetir(r.scene); vetir(v.scene); scene.add(r.scene); v.scene.updateMatrixWorld(true);
     for (const o of [...v.scene.children]) { const p = VILLAS[o.name]; if (p) { const [x, z] = loc(p[0], p[1]); o.position.set(x, p[3] - Y0, z); o.quaternion.setFromAxisAngle(AY, cap(p[2])).multiply(new THREE.Quaternion()); scene.add(o); } else if (o.name === 'lampadaire-paris') semer(o, LAMPES.map(l => { const [x, z] = loc(l[0], l[1]); return [x, z < 0 ? Math.min(z, -5.75) : Math.max(z, 4.75), 1, cap(l[2])]; })); else if (o.name === 'palmier-colonne') semer(o, [[38.6, 9.6, .62, 0], [33.0, 10.2, .66, 2], [30.6, 13.5, .6, 4], [40.6, 13.8, .64, 1], [-24.6, -8.9, .42, 3]]); }
-    await Promise.all([flore(), montagnes(), voitures()]); taille(); jour(18.05); aller(+(Q.get('lieu') || 0)); $('att').hidden = true; E.pret = true;
+    await Promise.all([flore(), montagnes(), voitures(), Q.get('plaques') === '0' ? 0 : plaques()]); taille(); jour(18.05); aller(+(Q.get('lieu') || 0)); $('att').hidden = true; E.pret = true;
     if (!PAUSE) { let a = performance.now(); const b = t => { const dt = Math.min(.1, (t - a) / 1000); a = t; if ($('avant').hidden) image(dt); requestAnimationFrame(b); }; requestAnimationFrame(b); }
   } catch (e) { E.erreur = String(e && e.stack || e); $('att').textContent = 'La rue n’a pas pu se charger. Vérifie la connexion, puis recharge la page.'; console.error(e); }
 })();

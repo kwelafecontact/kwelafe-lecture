@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "dalle-podotactile",
+ "nom": "Bande d'éveil",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "résine",
+ "description": "La bande à plots qui prévient les personnes aveugles au bord d'un passage piéton.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=1e2c0a52-cf8f-4aaf-93f0-e0d8152b93ca",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 1e2c0a52-cf8f-4aaf-93f0-e0d8152b93ca, anatolgonet@ingetec.fr, 20 mai 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Vue sur photo. Largeur de 58,75 cm, plots de 25 mm : dimensions courantes en France, non mesurées ici.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 120.0,
+  "hauteur": 1.3,
+  "profondeur": 58.7
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "incendie-carene",
+ "nom": "Poteau d'incendie caréné",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "fonte ou résine peinte",
+ "description": "Le second modèle de poteau d'incendie : une coque rouge bombée.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=478b2446-e4fc-4d45-8329-76291bb495f2",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 478b2446-e4fc-4d45-8329-76291bb495f2, cinor sig, 19 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=2e88ff5e-0b1c-4aaf-a073-a12b45e524c7",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 2e88ff5e-0b1c-4aaf-a073-a12b45e524c7, cinor sig, 2 avril 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Matière de la coque non vérifiée.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 32.0,
+  "hauteur": 92.0,
+  "profondeur": 32.0
+ }
+}

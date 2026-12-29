@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "poteau-incendie",
+ "nom": "Poteau d'incendie",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "fonte peinte",
+ "description": "Le poteau rouge des pompiers : une grosse prise devant, deux petites de côté, un carré de manoeuvre en haut, sur un pied gris boulonné.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=6e98a87f-9742-46ea-8413-93093ef3d8a7",
+   "vue": "face",
+   "provenance": "Vue de rue Panoramax 6e98a87f-9742-46ea-8413-93093ef3d8a7, CINOR SIG, 27 août 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d5e682e8-d385-47f4-8055-790822e3fd63",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax d5e682e8-d385-47f4-8055-790822e3fd63, CINOR SIG, 27 août 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et proportions lues sur la photo. Hauteur de 90 cm : repère. Chaînettes, vis et créneaux des bouchons : supposés, la photo ne les montre pas nettement.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 40.7,
+  "hauteur": 90.0,
+  "profondeur": 33.0
+ }
+}
