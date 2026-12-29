@@ -4,6 +4,16 @@
 const VILLES={
   'saint-denis':{id:'saint-denis',nom:'Saint-Denis',base:'donnees/',cadre:[-10.2675,-29.3408,5.1084,-16.4127],
     vol:[-7.95,-27.75,.12,.05]},
+  'possession':{id:'possession',nom:'La Possession',base:'donnees/villes/possession/',cadre:[-21.6983,-23.0788,-15.2242,-15.8067],
+    fond:0,plein:1, // comme Saint-Paul : profondeur de la mer supposée, tous les relevés du sol et des rues
+    vol:[-19.85,-22.75,.11,.35],pied:[-19.478,-22.118,-1.1999],centre:[-19.5600,-22.1200,.55],
+    mer:{origine:[-19500,-23500],coin:[-27000,-31500],taille:[601,421],direction:330}, // houle du nord-ouest (repère)
+    texte:'Survole La Possession, son front de mer, ses vraies rues et ses pentes jusqu’au Moulin Joli. Pose-toi quand tu veux pour marcher en ville, ou prends le volant.',
+    garage:'Il t’attend dans la rue la plus proche.',depart:'La place de l’église',
+    lieux:[['Église Notre-Dame-de-l’Assomption',1,-19.5114,-22.1050,.03],['Mairie de La Possession',1,-19.6301,-22.1388,.034],['Monument à la Vierge',1,-19.4914,-22.0923,.012]],
+    sauf:/^(Mairie de la Possession|Église Notre-Dame de l'Assomption)$/i,
+    quartiers:/./,
+    faits:{'Église Notre-Dame-de-l’Assomption':'Nef blanche, contreforts et clocheton à claire-voie. Volumes mesurés au laser de l’IGN, côté de la rue d’après des photos libres de mars 2026 ; la façade avant et son porche, que ces photos ne montrent pas, sont imaginés.','Mairie de La Possession':'Murs crème et bandeaux roses, à sa vraie place et à sa vraie taille. Côtés visibles de la rue d’après des photos libres de mars 2026 ; les autres sont supposés.','Monument à la Vierge':'À sa vraie place, à côté de l’église. La statue est une forme simple, dessinée par Kwélafé.'}},
   'saint-paul':{id:'saint-paul',nom:'Saint-Paul',base:'donnees/villes/saint-paul/',cadre:[-28.8805,-19.1397,-22.4064,-9.4436],
     fond:0,plein:1,marches:1, // fond:0 : pas de lagon relevé, la profondeur de la baie est supposée ; tous les relevés de Saint-Denis existent ici aussi : matières et relief fin du sol, ravines et étang, panneaux, passages, places, bords de parcelle, couleurs
     vol:[-27.031,-13.460,.105,.05],pied:[-26.515798, -13.049992, -2.4626],centre:[-26.4212, -12.91, 0.6],
