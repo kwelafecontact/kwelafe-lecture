@@ -1,0 +1,137 @@
+/* Kwélafé Studio, refonte décembre 2026 — socle du lot 1 (accueil).
+   Tout est rangé sous .sv3 pour ne rien changer à l'app Kwélafé ni aux autres pages Studio.
+   Couleurs : jaune Studio #FFC400, bleu nuit #16264A, une couleur pleine par rayon (lib/studio-v3.ts). */
+
+.sv3 {
+  --nuit: #16264a;
+  --jaune: #ffc400;
+  --g: max(5vw, 18px);
+  --t: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  background: var(--jaune);
+  color: var(--nuit);
+  font-family: Figtree, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding-bottom: 96px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sv3 h1, .sv3 h2, .sv3 h3, .sv3 .sv3-f {
+  font-family: Gabarito, Figtree, sans-serif;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  margin: 0;
+  text-wrap: balance;
+  color: inherit;
+}
+.sv3 a { color: inherit; text-decoration: none; }
+.sv3 img { display: block; max-width: 100%; }
+.sv3 :focus-visible { outline: 3px solid var(--nuit); outline-offset: 3px; border-radius: 12px; }
+.sv3 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+
+/* Bouton pilule avec sa tranche qui s'enfonce */
+.sv3 .sv3-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 0 30px; border-radius: 99px;
+  background: var(--jaune); color: var(--nuit);
+  font: 800 19px/1 Gabarito, sans-serif;
+  box-shadow: 0 5px 0 #b98700;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.sv3 .sv3-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #b98700; }
+.sv3 .sv3-go.nuit { background: var(--nuit); color: #fff; box-shadow: 0 5px 0 #070f24; }
+.sv3 .sv3-ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sv3 .sv3-fleche {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--nuit); color: #fff; transition: transform 0.18s var(--t), opacity 0.2s; flex: none;
+}
+.sv3 .sv3-fleche:active { transform: scale(0.86); }
+.sv3 .sv3-fleche[disabled] { opacity: 0.28; cursor: default; }
+
+/* Le logo d'ouverture : trois secondes, un toucher le passe */
+.sv3-entree {
+  position: fixed; inset: 0; z-index: 60; background: var(--nuit);
+  display: grid; place-items: center; overflow: hidden; color: #fff; border: 0; width: 100%;
+  animation: sv3-sort 0.3s 2.75s ease-in forwards;
+}
+.sv3-entree i { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -125px 0 0 -75px; border-radius: 50%; background: var(--jaune); animation: sv3-grandit 0.6s 2.2s cubic-bezier(0.6, 0, 0.8, 0.5) forwards; }
+.sv3-entree div { position: relative; text-align: center; }
+.sv3-entree img { width: 200px; height: 200px; margin: auto; animation: sv3-pose 0.8s cubic-bezier(0.2, 1.2, 0.3, 1.1) both; }
+.sv3-entree b, .sv3-entree span { display: block; animation: sv3-monte 0.55s 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sv3-entree b { margin-top: 20px; font: 900 40px/1 Gabarito, sans-serif; }
+.sv3-entree span { margin-top: 10px; font-size: 18px; font-weight: 600; color: var(--jaune); animation-delay: 0.8s; }
+@keyframes sv3-pose { from { transform: scale(0.2) rotate(-50deg); opacity: 0; } }
+@keyframes sv3-monte { from { transform: translateY(26px); opacity: 0; } }
+@keyframes sv3-grandit { to { transform: scale(22); } }
+@keyframes sv3-sort { to { opacity: 0; visibility: hidden; } }
+
+/* En-tête posé sur la grande affiche */
+.sv3-tete { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: 14px var(--g); color: #fff; }
+.sv3-tete img { width: 46px; height: 46px; }
+.sv3-tete b { font: 800 21px/1 Gabarito, sans-serif; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+
+/* À la une : une grande affiche qu'on fait glisser */
+.sv3-hero { position: relative; }
+.sv3-piste { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 0 0 36px 36px; background: var(--nuit); }
+.sv3-piste::-webkit-scrollbar { display: none; }
+.sv3-une { position: relative; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; height: min(76vh, 680px); min-height: 500px; overflow: hidden; color: #fff; }
+.sv3-une .fond { position: absolute; inset: 0 -8%; width: 116%; max-width: none; height: 100%; object-fit: cover; will-change: transform; }
+.sv3-une::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9, 16, 36, 0.42), transparent 34%, transparent 38%, rgba(9, 16, 36, 0.9) 86%); }
+.sv3-une .txt { position: absolute; z-index: 2; left: var(--g); right: var(--g); bottom: 58px; max-width: 620px; }
+.sv3-une h2 { font-size: clamp(44px, 8.5vw, 86px); line-height: 0.94; }
+.sv3-une p { margin: 12px 0 20px; font-size: 17px; max-width: 44ch; }
+.sv3-points { position: absolute; z-index: 3; left: var(--g); bottom: 18px; display: flex; gap: 2px; margin-left: -8px; }
+.sv3-points button { width: 32px; height: 32px; display: grid; place-items: center; }
+.sv3-points i { display: block; width: 10px; height: 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.55); transition: 0.25s; }
+.sv3-points [aria-current="true"] i { width: 26px; background: var(--jaune); }
+.sv3-fl { position: absolute; z-index: 3; bottom: 16px; right: var(--g); display: flex; gap: 10px; }
+.sv3-fl .sv3-fleche { background: #fff; color: var(--nuit); }
+@media (min-width: 900px) { .sv3-une .txt { bottom: 80px; } }
+
+/* Entre la une et les rayons */
+.sv3-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 34px var(--g) 38px; }
+.sv3-intro h1 { font-size: clamp(32px, 5vw, 52px); max-width: 22ch; }
+.sv3-intro p { margin: 10px 0 0; font-size: 18px; font-weight: 600; }
+
+/* Un rayon = un morceau de l'île, couleur pleine d'un bord à l'autre */
+.sv3-rayon { background: var(--c, #1cc8bc); padding: 36px 0 34px; border-radius: 36px 36px 0 0; margin-top: -1px; position: relative; }
+.sv3-rayon .haut { padding: 0 var(--g) 2px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.sv3-rayon .haut h2 { font-size: clamp(30px, 4.4vw, 44px); }
+.sv3-rayon .haut p { margin: 6px 0 0; font-weight: 600; }
+.sv3-rayon .deux { display: flex; gap: 10px; flex: none; }
+.sv3-etag { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: var(--g); padding: 26px var(--g) 12px; scrollbar-width: none; }
+.sv3-etag::-webkit-scrollbar { display: none; }
+.sv3-etag > * { flex: 0 0 clamp(158px, 21vw, 224px); scroll-snap-align: start; }
+.sv3-etag > .gros { flex-basis: clamp(268px, 43vw, 470px); }
+
+/* L'affiche d'un jeu */
+.sv3-aff { position: relative; display: block; text-align: left; transition: transform 0.22s var(--t); }
+.sv3-aff .cadre { position: relative; display: block; height: clamp(204px, 27vw, 290px); border-radius: 24px; background: rgba(255, 255, 255, 0.55); overflow: hidden; }
+.sv3-aff .cadre img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.sv3-aff:hover .cadre img { transform: scale(1.05); }
+.sv3-aff:active { transform: scale(0.96); }
+.sv3-aff .nom { display: block; margin-top: 12px; font: 800 18px/1.12 Gabarito, sans-serif; }
+
+/* Bientôt dans l'île */
+.sv3-bientot { background: var(--nuit); color: #fff; border-radius: 36px 36px 0 0; padding: 40px var(--g) 46px; }
+.sv3-bientot h2 { font-size: clamp(28px, 4vw, 40px); }
+.sv3-bientot ul { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 24px; }
+.sv3-bientot li { font: 800 19px/1.2 Gabarito, sans-serif; padding: 13px 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.sv3-bientot .pied { display: flex; align-items: center; gap: 14px; margin-top: 30px; font-weight: 600; }
+.sv3-bientot .pied img { width: 54px; }
+.sv3-bientot .pied a { color: var(--jaune); font-weight: 700; }
+
+/* Pour l'éditeur seulement */
+.sv3-editeur { padding: 36px var(--g) 10px; }
+.sv3-editeur h2 { font-size: clamp(26px, 4vw, 36px); }
+.sv3-editeur ol { list-style: none; margin: 16px 0 0; padding: 0; background: #fff; border-radius: 26px; overflow: hidden; }
+.sv3-editeur li a { display: flex; justify-content: space-between; gap: 14px; padding: 14px 20px; font-weight: 700; min-height: 48px; align-items: center; }
+.sv3-editeur li + li { border-top: 1px solid #e3e7ef; }
+.sv3-editeur li small { font-size: 14px; font-weight: 400; white-space: nowrap; }
+
+/* La barre du bas */
+.sv3-nav { position: fixed; z-index: 10; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; padding: 7px; border-radius: 99px; background: var(--nuit); box-shadow: 0 10px 28px rgba(8, 14, 32, 0.4); }
+.sv3-nav a { min-height: 58px; width: 86px; border-radius: 99px; color: #fff; font: 800 14px/1 Gabarito, sans-serif; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.sv3-nav a[aria-current="page"] { background: var(--jaune); color: var(--nuit); }
+@media (min-width: 700px) { .sv3-nav a { flex-direction: row; width: auto; padding: 0 20px; font-size: 16px; gap: 9px; } }
