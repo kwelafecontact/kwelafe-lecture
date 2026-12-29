@@ -84,7 +84,7 @@ export async function chargerLittoral(S) {
     // la paroi : à toute hauteur (1000), seulement quand le relevé est dessiné (l.actif)
     const paroi = T.DataUtils.toHalfFloat(1000), cadre = EN && [EN.x, EN.z, EN.x + EN.l * EN.pas, EN.z + EN.h * EN.pas].map((v, k) => Math.max(0, Math.min(N, Math.round((v - (k % 2 ? cz : cx) + D) / pas))));
     if (F.length) for (let v = cadre[1]; v < cadre[3]; v++) for (let u = cadre[0]; u < cadre[2]; u++) { const x = cx - D + (u + .5) * pas, z = cz - D + (v + .5) * pas; if (l.dedans(x, z) > 4.4) { const k = v * N + u; data[k * 2] = dedans; data[k * 2 + 1] = paroi; } }
-    const tex = new T.DataTexture(data, N, N, T.RGFormat, T.HalfFloatType); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true; tex.onUpdate = () => { tex.source.data = { data: null, width: N, height: N }; };
+    const tex = new T.DataTexture(data, N, N, T.RGFormat, T.HalfFloatType); tex.magFilter = tex.minFilter = T.LinearFilter; tex.needsUpdate = true; // memoire.js rend la copie après l'envoi
     const k = km(cx, 0, cz); return { o: [k[0], k[2]], c, s, y0: 0, raccord: { tex, D, actif: l.actif } };
   };
   // les boîtes où la carte de l'île ne garde ni ses rubans de route ni ses ponts

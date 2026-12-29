@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "potelet-boule-blanche",
+ "nom": "Potelet à boule blanche",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué",
+ "description": "Le potelet vert à boule blanche, près des passages piétons.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d285f677-4c38-49da-94c3-12530f3e82db",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax d285f677-4c38-49da-94c3-12530f3e82db, série gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Taille mesurée en croisant plusieurs photos calées entre elles, puis arrondie : à 10 % près. Poussière du dessus supposée.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 12.4,
+  "hauteur": 103.6,
+  "profondeur": 12.4
+ }
+}

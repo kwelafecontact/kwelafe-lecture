@@ -10,19 +10,25 @@ import { defiltrer } from './lib/defiltrer.js';
 
 // Couleur de la cuve et du couvercle d'un bac, lue sur sa photo : le modèle est gris à couvercle jaune, chaque exemplaire porte ses deux teintes.
 const TEINTES = { gris: '#4b4f52', noir: '#2b2d30', clair: '#a9b3a0', argent: '#83898c', brun: '#6d4630', jaune: '#f1c71d', vert: '#1d4a3a', bleu: '#27508c', bordeaux: '#6b2030' };
-const MAX = 48; // exemplaires d'un même modèle dessinés à la fois : les plus proches
+const MAX = 64; // exemplaires d'un même modèle dessinés à la fois : les plus proches
 export async function creerMobilierRue({ sc, sol, libre, petit = false, tablette = false, base = 'donnees/' }) {
   if (new URLSearchParams(location.search).get('mobilier') === '0') return null;
   let D; try { D = await (await fetch(base + 'mobilier-rue.json')).json(); } catch (e) { console.warn('mobilier de rue', e); return null; }
   const R = petit ? .09 : tablette ? .14 : .22, MOD = {}, IMG = new Map(), CASES = new Map(), O = [], G = new T.Group(); sc.add(G);
-  for (const [t, X, Z, r, cuve, couv] of D.objets) {
-    const m = D.modeles[t]; if (!m) continue; const seul = (x, z) => { const i = Math.round(x / .02), j = Math.round(z / .02); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of CASES.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(x - o.x, z - o.z) < (o.l + m.l / 2000) * .75) return false; return true; }; // deux objets ne se traversent pas
-    const place = (x, z) => libre(x, z) && seul(x, z); let x = X, z = Z, ok = place(x, z);
-    // l'erreur du relevé (3 m environ) peut mettre un objet au bord de la chaussée ou dans un mur : on cherche la place libre la plus proche, 3 m au plus
-    for (let d = .0002; !ok && d <= .003; d += .0002) for (let a = 0; a < 6.28 && !ok; a += .3927) if (place(X + Math.cos(a) * d, Z + Math.sin(a) * d)) { x = X + Math.cos(a) * d; z = Z + Math.sin(a) * d; ok = true; }
-    if (!ok) continue;
-    const o = { t, x, z, r: r * Math.PI / 180, y: null, l: m.l / 2000, p: m.p / 2000, h: m.h, c: cuve ? [new T.Color(TEINTES[cuve]), new T.Color(TEINTES[couv])] : null }; O.push(o); const k = Math.round(x / .02) + ',' + Math.round(z / .02); (CASES.get(k) || CASES.set(k, []).get(k)).push(o);
-  }
+  // Deux objets ne se traversent pas : rectangles tournés, 4 cm d'écart au moins (deux potelets d'une même rangée peuvent être proches, une barrière est longue et mince).
+  const AXE = r => [Math.cos(r), -Math.sin(r), Math.sin(r), Math.cos(r)], loin2 = (a, b) => { const p = AXE(a.r), q = AXE(b.r), dx = b.x - a.x, dz = b.z - a.z; for (const [u, v] of [[p[0], p[1]], [p[2], p[3]], [q[0], q[1]], [q[2], q[3]]]) { const e = (o, k) => Math.abs(k[0] * u + k[1] * v) * o.l + Math.abs(k[2] * u + k[3] * v) * o.p; if (Math.abs(dx * u + dz * v) > e(a, p) + e(b, q) + .00004) return true; } return false; };
+  const seul = o => { const i = Math.round(o.x / .02), j = Math.round(o.z / .02); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of CASES.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(q.x - o.x, q.z - o.z) < q.l + o.l + .0003 && !loin2(o, q)) return false; return true; };
+  const place = o => { if (!libre(o.x, o.z)) return false; if (o.long) { const c = Math.cos(o.r) * o.l, s = Math.sin(o.r) * o.l; if (!libre(o.x + c, o.z - s) || !libre(o.x - c, o.z + s)) return false; } return seul(o); };
+  // l'erreur du relevé (3 m environ) peut mettre un objet au bord de la chaussée ou dans un mur : on cherche la place libre la plus proche, 3 m au plus. Une rangée bouge d'un bloc, pour rester droite.
+  const ECARTS = [[0, 0]]; for (let d = .0002; d <= .003; d += .0002) for (let a = 0; a < 6.28; a += .3927) ECARTS.push([Math.cos(a) * d, Math.sin(a) * d]);
+  const poser = L => { let mieux = null, n = 0; for (const [u, v] of ECARTS) { let k = 0; for (const o of L) if (place({ ...o, x: o.x + u, z: o.z + v })) k++; if (k > n + (mieux ? L.length * .15 : 0) || (k === L.length && k > n)) { n = k; mieux = [u, v]; if (k === L.length) break; } }
+    if (!mieux) return; for (const o of L) { const q = { ...o, x: o.x + mieux[0], z: o.z + mieux[1] }; if (!place(q)) continue; O.push(q); const k = Math.round(q.x / .02) + ',' + Math.round(q.z / .02); (CASES.get(k) || CASES.set(k, []).get(k)).push(q); } };
+  // barrières du front de mer : les photos les montrent entre la promenade et la chaussée ; le GPS les met jusqu'à 8 m trop loin, on les recule vers la promenade (leur avant) jusqu'au bord de la rue
+  const reculer = o => { const u = Math.sin(o.r), v = Math.cos(o.r); for (let d = 0; d <= .009; d += .0001) { const q = { ...o, x: o.x + u * d, z: o.z + v * d }; if (place(q)) return poser([q]); } };
+  let rang = [], num = 0; const vider = () => { if (rang.length) poser(rang); rang = []; };
+  for (const [t, X, Z, r, c, couv] of D.objets) { const m = D.modeles[t]; if (!m) continue; const o = { t, x: X, z: Z, r: r * Math.PI / 180, y: null, l: m.l / 2000, p: m.p / 2000, h: m.h, long: t.startsWith('barriere'), c: typeof c === 'string' ? [new T.Color(TEINTES[c]), new T.Color(TEINTES[couv])] : null }; // c : une teinte de cuve, ou le numéro d'une rangée, ou 0 : à reculer vers la promenade
+    if (c === 0) { vider(); num = 0; reculer(o); } else if (typeof c === 'number') { if (c !== num) { vider(); num = c; } rang.push(o); } else { vider(); num = 0; poser([o]); } }
+  vider();
   async function modele(t) {
     const d = defiltrer(await donnees('rue-pei/' + t + '.png')), scene = (await new GLTFLoader().parseAsync(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), '')).scene, L = []; scene.updateWorldMatrix(true, true);
     scene.traverse(o => { if (!o.isMesh) return; const m = o.material;
