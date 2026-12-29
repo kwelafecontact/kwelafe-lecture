@@ -29,7 +29,8 @@ const RC=[[.016,0],[.016,0],[.013,1],[.0105,2],[.0085,2],[.0065,3],[.006,3]]; //
 const RTEX=[roadTex(0),roadTex(1),roadTex(2),roadTex(3)];
 const roadGroup=new T.Group();sc.add(roadGroup);const rmeshes=[],LOTS_ROUTES=new URLSearchParams(location.search).get('routes')!=='bloc'; // ?routes=bloc : une seule pièce par classe, comme avant
 const rvs='attribute vec2 off;varying vec2 vUv;varying float vD;uniform float wMin;uniform float dy;void main(){vUv=uv;vec3 p=position;p.y+=dy;float d=distance(cameraPosition,p);float s=max(1.,d*wMin);p.x+=off.x*s;p.z+=off.y*s;vD=d;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}';
-const rfs='uniform sampler2D map;uniform vec3 farCol;varying vec2 vUv;varying float vD;void main(){vec3 c=texture2D(map,vUv).rgb;float f=smoothstep(3.,22.,vD);c=mix(c,farCol,f*.9);gl_FragColor=vec4(c,1.);}';
+/* ces deux matériaux écrivent leur couleur telle quelle à l'écran : dans l'image « film » (film.js), rendue en lumière réelle, kFilm la convertit pour qu'elle ne change pas */const kFilmU={value:0};
+const rfs='uniform float kFilm;uniform sampler2D map;uniform vec3 farCol;varying vec2 vUv;varying float vD;void main(){vec3 c=texture2D(map,vUv).rgb;float f=smoothstep(3.,22.,vD);c=mix(c,farCol,f*.9);if(kFilm>.5)c=pow(max(c,0.),vec3(2.2));gl_FragColor=vec4(c,1.);}';
 const FARC=PAYS?[[.93,.66,.40],[.93,.66,.40],[.90,.78,.54],[.86,.82,.70],[.80,.79,.73],[.74,.74,.70],[.72,.72,.69]]:[[1,.47,.16],[1,.47,.16],[1,.8,.35],[1,.92,.62],[.95,.92,.84],[.88,.84,.74],[.88,.84,.74]];
 function ribbons(DATA,hwArr,tlMin,mk,group,tag){for(let ci=0;ci<DATA.length;ci++){const ways=DATA[ci];if(!ways.length)continue;const hw=hwArr[ci]/2,tl=Math.max(tlMin,hwArr[ci]*4.2);
  // en 4 × 4 lots par la position du début de chaque voie : la carte graphique ne dessine que les lots dans le champ (avant, toute l'île à chaque image)
@@ -47,7 +48,7 @@ function ribbons(DATA,hwArr,tlMin,mk,group,tag){for(let ci=0;ci<DATA.length;ci++
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('off',new T.BufferAttribute(new Float32Array(O),2));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(UV),2));g.setIndex(new T.BufferAttribute(new Uint32Array(idx),1));
  const m=mk(ci);m.geometry=g;m.frustumCulled=false;m.userData.ci=ci;m.userData.tag=tag;group.add(m);rmeshes.push(m)}}}
 const DY={value:0}; // à pied, la chaussée se pose au sol
-const mkRoad=ci=>new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:{dy:DY,map:{value:RTEX[RC[ci][1]]},wMin:{value:K?.072:.1},farCol:{value:new T.Vector3(...FARC[ci])}},vertexShader:rvs,fragmentShader:rfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
+const mkRoad=ci=>new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:{kFilm:kFilmU,dy:DY,map:{value:RTEX[RC[ci][1]]},wMin:{value:K?.072:.1},farCol:{value:new T.Vector3(...FARC[ci])}},vertexShader:rvs,fragmentShader:rfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));
 // à pied, la photo aérienne (pres.js) montre déjà le vrai lit : le ruban d'eau de la carte s'efface dessous, sinon il flotte à 60 cm du sol et verdit la rue et les jambes
 const PIED={value:0};
 const riverGroup=new T.Group();sc.add(riverGroup);const rivMats=[.80,.62,.16].map((loin,i)=>{const m=PAYS.eauCarte(T,K,{mini:[.085,.075,.05][i],loin}),fin='gl_FragColor=vec4(c,al);';if(m.fragmentShader.includes(fin)){m.uniforms.pied=PIED;m.fragmentShader='uniform float pied;'+m.fragmentShader.replace(fin,'al*=mix(1.,smoothstep(.45,.70,vD),pied);if(al<.004)discard;'+fin)}return m});
@@ -74,8 +75,8 @@ function bodyRib(B,X,Z,Y,TH,hw,cS,cB,top,par){const n=X.length,b0=B.n;
  for(let i=0;i<n-1;i++){const a=b0+i*4,b=a+4;B.I.push(a,a+1,b+1,a,b+1,b,a+1,a+2,b+2,a+1,b+2,b+1,a+2,a+3,b+3,a+2,b+3,b+2);if(top)B.I.push(a,a+3,b+3,a,b+3,b)}}
 function geoOf(B,uv,col){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(B.P),3));g.setAttribute('off',new T.BufferAttribute(new Float32Array(B.O),2));if(uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(B.U),2));if(col)g.setAttribute('col',new T.BufferAttribute(new Float32Array(B.C),3));g.setIndex(new T.BufferAttribute(new Uint32Array(B.I),1));return g}
 const bvs='attribute vec2 off;attribute vec3 col;varying vec3 vC;varying float vD;uniform float wMin;void main(){vC=col;vec3 p=position;float d=distance(cameraPosition,p);float s=max(1.,d*wMin);p.x+=off.x*s;p.z+=off.y*s;vD=d;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}';
-const bfs='varying vec3 vC;varying float vD;void main(){float f=smoothstep(8.,40.,vD);gl_FragColor=vec4(mix(vC,vec3(.72,.72,.74),f*.55),1.);}';
-const bodyMat=new T.ShaderMaterial({uniforms:{wMin:{value:.1}},vertexShader:bvs,fragmentShader:bfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
+const bfs='uniform float kFilm;varying vec3 vC;varying float vD;void main(){float f=smoothstep(8.,40.,vD);vec3 c=mix(vC,vec3(.72,.72,.74),f*.55);if(kFilm>.5)c=pow(max(c,0.),vec3(2.2));gl_FragColor=vec4(c,1.);}';
+const bodyMat=new T.ShaderMaterial({uniforms:{kFilm:kFilmU,wMin:{value:.1}},vertexShader:bvs,fragmentShader:bfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
 // relief entier d'abord, puis le secteur de la ville est abaissé : la ville fine se pose dessus
 for(let i=0;i<pos.count;i++){const h=hAt(uvA.getX(i),1-uvA.getY(i));pos.setY(i,h>.5?h/1000:0)}
 /* la ville n'est plus un rectangle (29 déc. 2026, Sainte-Marie) : les dalles absentes restent à la carte de l'île */
@@ -110,7 +111,7 @@ const eauKm=RIVERS.flat().map(w=>{const o=[];for(let i=0;i<w.length;i+=2)o.push(
 const uneChute=(f,i,relief=hMesh)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(x,z))return;const g=new T.Group(),c=PAYS.chute({sol:relief,x,z,rivieres:eauKm,longMax:.36});if(!c||c.chute<=.02)return;
  const la=Math.min(.026,.010+c.chute*.055),V=PAYS.voile(T,{chemin:c.chemin,large:la,brins:3+Math.round(la*90),graine:i*1.7,petit:true,roche:.62,berge:1.45,sol:(a,b)=>Math.max(0,relief(a,b))+.0012});g.add(V.roche,V.eau);
  const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist,f,i,x,z})};M.falls.forEach((f,i)=>uneChute(f,i));
-return{K,
+return{K,film(u){for(const m of[bodyMat,...rmeshes.map(r=>r.material)])if(m.uniforms)m.uniforms.kFilm=u;kFilmU.value=u.value},
  /* une autre ville que Saint-Denis (cites.js) : le relief de l'île passe sous la sienne quand elle arrive */
  abaisser(c,mer){for(let j=1;j<c.NJ;j++)for(let i=1;i<c.NI;i++){const k=(c.J0+j)*NX+c.I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true},
   // une commune bâtie sur le relief fin : ses cascades reprennent leur place sur ce relief
