@@ -25,6 +25,7 @@ import {creerMer} from './mer.js';
 import {creerBoutiks,boutiksDe,faitBoutik} from './boutiks.js';
 import {choisirVille,preparerVille,partirVers,arrive,dansVille,lienVers,AUTRES} from './villes.js';
 import {reduire,tenirMemoire,surveillerCoupure} from './memoire.js';
+import {creerCompression} from './compression.js';
 import {creerFilm} from './film.js';
 import {APPAREIL,creerCadence,creerRegard,creerManette,touche} from './appareil.js';
 const MEM=tenirMemoire(T);
@@ -36,7 +37,8 @@ const pc=Q.get('pc')==='1'||Q.get('pc')!=='0'&&!ARRET&&!petit&&!tablette&&!/Andr
 const progres=(p,t)=>{$('loadBarre').firstChild.style.width=Math.round(p*100)+'%';$('loadTxt').textContent=t};
 const garde={lire(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},ecrire(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const OPT={alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'high-performance'},ren=new T.WebGLRenderer({canvas:$('c'),context:$('c').getContext('webgl2',OPT)||undefined,...OPT});if(Q.get('shaders')!=='1')ren.debug.checkShaderErrors=false; /* relire le compte rendu de chaque shader figeait 7 à 40 ms à la première apparition ; ?shaders=1 le remet pour chercher une erreur */ let prise=false;const finesse=()=>Math.max(1,Math.min(devicePixelRatio||1,2),Math.min(prise?2:1.6,Math.sqrt(9e6/(innerWidth*innerHeight)))); // 9 millions de points au plus
-const prIdeal=()=>pc?finesse():Math.min(devicePixelRatio||1,window.__leger?1.25:petit?2:tablette?1.5:1.75);let prMax=prIdeal();surveillerCoupure($('c'),()=>{ren.setAnimationLoop(null);son(false)});ren.setPixelRatio(prMax);
+const prIdeal=()=>pc?finesse():Math.min(devicePixelRatio||1,window.__leger?1.25:petit?2:tablette?1.5:1.75);let prMax=prIdeal();surveillerCoupure($('c'),()=>{ren.setAnimationLoop(null);son(false)},()=>{const i=ren.info,c=MEM.compression||{};return Math.round(performance.now()/1000)+' s, '+i.memory.textures+' images'+(c.actif?' dont '+c.images+' compressées':' ('+(c.pourquoi||'?')+')')+', '+i.memory.geometries+' formes, '+i.render.triangles+' triangles, '+VI.id});ren.setPixelRatio(prMax);
+MEM.compression=creerCompression(ren); // sans effet sur un appareil qui ne lit pas ce format (PC)
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.001,560);
 const taille=()=>{if(pc)ren.setPixelRatio(prMax=finesse());ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:60;cam.updateProjectionMatrix()};addEventListener('resize',()=>{const q=prIdeal();if(q!==prMax){prMax=q;ren.setPixelRatio(q)} /* fenêtre passée sur un autre écran */taille();if(PARC&&PARC.occupe())PARC.camera(0)});taille();

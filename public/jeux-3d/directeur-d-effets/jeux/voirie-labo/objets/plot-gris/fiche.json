@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "plot-gris",
+ "nom": "Plot gris",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué, ciment",
+ "description": "Le plot court et large qui garde les trottoirs.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=ba16656f-58a9-45ce-8ed9-1ace0310fbad",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax ba16656f-58a9-45ce-8ed9-1ace0310fbad, série gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=84c14c63-c337-4667-ba11-e16fd3133aea",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 84c14c63-c337-4667-ba11-e16fd3133aea, série gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Taille mesurée en croisant plusieurs photos calées entre elles, puis arrondie : à 10 % près. Collerette de ciment supposée.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 29.9,
+  "hauteur": 70,
+  "profondeur": 30.5
+ }
+}

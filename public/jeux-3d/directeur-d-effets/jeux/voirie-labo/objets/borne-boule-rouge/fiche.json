@@ -1,0 +1,47 @@
+{
+ "etat": "ebauche",
+ "id": "borne-boule-rouge",
+ "nom": "Borne à boule rouge",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "maçonnerie peinte en blanc",
+ "description": "La vieille borne blanche du boulevard Lacaussade, coiffée d'une boule rouge.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d675e905-4862-4740-8b91-8f57999b6546",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax d675e905-4862-4740-8b91-8f57999b6546, série gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=217b587a-dcc0-46cd-a1fa-67e594f24bf6",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 217b587a-dcc0-46cd-a1fa-67e594f24bf6, série gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=20c96084-ede1-406b-8643-81443fccdb98",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 20c96084-ede1-406b-8643-81443fccdb98, série gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Taille mesurée en croisant plusieurs photos calées entre elles, puis arrondie : à 10 % près. Arrondi exact des moulures supposé.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 66.5,
+  "hauteur": 211.6,
+  "profondeur": 66.5
+ }
+}

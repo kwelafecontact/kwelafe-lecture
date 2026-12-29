@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "boite-jaune",
+ "nom": "Boîte aux lettres jaune",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "tôle peinte, fonte",
+ "description": "La boîte jaune sur pied, à l'ancienne, sans marque.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=0046e65c-f762-48d3-8479-dc79fb86cf2a",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 0046e65c-f762-48d3-8479-dc79fb86cf2a, série gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Taille mesurée en croisant plusieurs photos calées entre elles, puis arrondie : à 10 % près. Étiquette dessinée par nous, dos déduit.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 46,
+  "hauteur": 160,
+  "profondeur": 45.2
+ }
+}

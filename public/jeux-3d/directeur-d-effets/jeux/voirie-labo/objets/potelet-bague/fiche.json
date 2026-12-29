@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "potelet-bague",
+ "nom": "Potelet à bague blanche",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué, ciment",
+ "description": "Le potelet gris à capuchon noir et bague blanche.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b21de6bc-a85b-4093-b8a9-5ea0256b32a4",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b21de6bc-a85b-4093-b8a9-5ea0256b32a4, série gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Taille mesurée en croisant plusieurs photos calées entre elles, puis arrondie : à 10 % près. Collerette de ciment supposée.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 17.2,
+  "hauteur": 104.3,
+  "profondeur": 17.2
+ }
+}

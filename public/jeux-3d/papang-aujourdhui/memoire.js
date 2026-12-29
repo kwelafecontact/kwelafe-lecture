@@ -22,6 +22,7 @@ export function tenirMemoire(T) {
   // un personnage ou un animal articulé se remesure à chaque pose : on garde ses points
   const lier = T.SkinnedMesh.prototype.bind; T.SkinnedMesh.prototype.bind = function (...a) { const g = this.geometry; if (g) for (const k of ['position', 'skinIndex', 'skinWeight']) if (g.attributes[k]) g.attributes[k].garde = true; return lier.apply(this, a); };
   const rendreImage = t => {
+    if (M.compression) M.compression.image(t); // compression.js : la même image, quatre fois moins de place sur la carte graphique
     const s = t.source, d = s && s.data; if (!d || t.garde || s.garde || Array.isArray(d) || !(d.width * d.height * (d.depth || 1) >= 500000)) return; const o = { width: d.width, height: d.height, depth: d.depth };
     if (typeof ImageBitmap !== 'undefined' && d instanceof ImageBitmap) d.close(); else if (!(d instanceof HTMLImageElement) && !(t.isDataTexture || t.isDataArrayTexture)) return; else if (d.data) o.data = null;
     M.rendu += d.width * d.height * (d.depth || 1) * 4; M.images++; vide(s, 'data', o, 'image ' + (t.name || o.width + 'x' + o.height));
@@ -29,19 +30,30 @@ export function tenirMemoire(T) {
   Object.defineProperty(T.Texture.prototype, 'onUpdate', { configurable: true, get() { return this._apres || rendreImage; }, set(f) { this._apres = f; } });
   return M;
 }
+// Une forme finie, plus légère sur la carte graphique sans que l'œil le voie : normales en 8 bits, couleurs en 16, numéros de points en 16 quand ils suffisent.
+// La position ne change pas. À appeler une fois la forme assemblée et mesurée : ses tableaux ne se relisent plus directement.
+export function compacter(T, G) {
+  const A = G.attributes, n = A.position.count, plat = a => a && !a.isInterleavedBufferAttribute && a.array instanceof Float32Array;
+  if (plat(A.normal)) { const s = A.normal.array, d = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const x = s[i * 3], y = s[i * 3 + 1], z = s[i * 3 + 2], k = 127 / (Math.hypot(x, y, z) || 1); d[i * 4] = Math.round(x * k); d[i * 4 + 1] = Math.round(y * k); d[i * 4 + 2] = Math.round(z * k); } G.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 3, 0, true)); }
+  if (plat(A.color) && A.color.itemSize === 3) { const s = A.color.array; let ok = true; for (let i = 0; i < s.length; i++) if (!(s[i] >= 0 && s[i] <= 1)) { ok = false; break; } if (ok) { const d = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.round(s[i * 3 + c] * 65535); G.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 3, 0, true)); } }
+  if (plat(A.kwVerre) && A.kwVerre.array.every(v => v === 0)) G.deleteAttribute('kwVerre'); // aucune vitre : la carte graphique lit zéro d'elle-même
+  const I = G.index; if (I && I.array instanceof Uint32Array && n < 65535) G.setIndex(new T.BufferAttribute(new Uint16Array(I.array), 1));
+  return G;
+}
 // Une grande image vue de loin peut partir plus petite sur la carte graphique d'une tablette (l'image d'origine reste intacte)
 export async function reduire(t, f) {
   const i = t.image; try { const b = await createImageBitmap(i, { resizeWidth: Math.round(i.width * f), resizeHeight: Math.round(i.height * f), resizeQuality: 'high', imageOrientation: t.flipY ? 'flipY' : 'none' }); t.image = b; t.needsUpdate = true; } catch (e) { /* on garde la grande */ } return t;
 }
 // La carte graphique a été coupée par l'appareil : on le dit, et on repart en version légère au lieu de laisser un écran figé.
-export function surveillerCoupure(canvas, arreter) {
+export function surveillerCoupure(canvas, arreter, detail = () => '') {
   // iOS reprend aussi la carte graphique quand le jeu passe derrière une autre application : ce n'est pas un manque de mémoire, on repart alors à l'identique
   let retour = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) retour = performance.now(); });
   const lire = () => { try { return +sessionStorage.getItem('kw_papang_fond') || 0; } catch (x) { return Date.now(); } };
   canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); if (window.__coupe) return; window.__coupe = true; const fond = (document.hidden || performance.now() - retour < 4000) && Date.now() - lire() > 12e4; try { if (fond) sessionStorage.setItem('kw_papang_fond', Date.now()); else localStorage.setItem('kw_papang_coupe', Date.now()); } catch (x) { /* rien à retenir */ } try { arreter(); } catch (x) { /* déjà arrêté */ }
+    e.preventDefault(); if (window.__coupe) return; window.__coupe = true; const fond = (document.hidden || performance.now() - retour < 4000) && Date.now() - lire() > 12e4; try { if (fond) sessionStorage.setItem('kw_papang_fond', Date.now()); else localStorage.setItem('kw_papang_coupe2', Date.now()); } catch (x) { /* rien à retenir */ } try { arreter(); } catch (x) { /* déjà arrêté */ }
     const leger = window.__leger, d = document.createElement('div'); d.className = 'voile'; d.style.zIndex = 99; d.id = 'coupure';
-    d.innerHTML = '<div class="carton"><h1>Petite pause</h1><p>' + (fond ? 'Ton appareil a mis le jeu de côté pendant ton absence. On le relance, tu pourras reprendre où tu étais.' : leger ? 'Cet appareil manque de mémoire, même en version légère. Ferme les autres applications, puis relance.' : 'Ta tablette manquait de mémoire pour toute la ville. Le jeu repart en version légère.') + '</p><button>Relancer</button></div>';
+    d.innerHTML = '<div class="carton"><h1>Petite pause</h1><p>' + (fond ? 'Ton appareil a mis le jeu de côté pendant ton absence. On le relance, tu pourras reprendre où tu étais.' : leger ? 'Cet appareil manque de mémoire, même en version légère. Ferme les autres applications, puis relance.' : 'Ta tablette manquait de mémoire pour toute la ville. Le jeu repart en version légère.') + '</p><button>Relancer</button><small id="coupeDetail"></small></div>';
+    try { d.querySelector('#coupeDetail').textContent = 'Détail pour la réparation : ' + detail(); } catch (x) { /* sans détail */ }
     const go = () => { const q = new URLSearchParams(location.search); if (fond) { location.reload(); return; } q.set('leger', '1'); location.search = '?' + q; };
     d.querySelector('button').onclick = go; document.body.append(d); if (fond) { const f = () => { if (!document.hidden) setTimeout(go, 1500); }; document.addEventListener('visibilitychange', f); f(); } else if (!leger) setTimeout(go, 3500);
   });

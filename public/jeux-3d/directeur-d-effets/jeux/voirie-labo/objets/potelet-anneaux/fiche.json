@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "potelet-anneaux",
+ "nom": "Potelet à anneaux",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué, acier poli",
+ "description": "Le potelet sombre à trois anneaux d'acier poli.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d6ddca24-7a36-425f-ba36-b5fd258b2c89",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax d6ddca24-7a36-425f-ba36-b5fd258b2c89, série gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Taille mesurée en croisant plusieurs photos calées entre elles, puis arrondie : à 10 % près. Collerette de ciment supposée.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 17.2,
+  "hauteur": 102.3,
+  "profondeur": 17.2
+ }
+}
