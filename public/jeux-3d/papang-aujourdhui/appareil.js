@@ -16,7 +16,7 @@ export function creerCadence(perf){
       C.mesure=false;C.av=performance.now();if(L.length<14)return;L.sort((a,b)=>a-b);const m=L[7];if(m>3&&m<45){C.periode=m;C.moitie=false;C.lent=0;diviser()}};requestAnimationFrame(pas)};
   // n : l'heure du passage ; rend 0 s'il faut attendre, sinon le temps écoulé en ms
   C.passer=(n,joue)=>{if(C.mesure)return 0;const d=n-C.av;if(d<C.periode*(C.div-.5))return 0;C.av=n;if(joue)C.noter(d);return d};
-  C.noter=d=>{if(!R||!(d<250))return;const r=d/C.attendu();R.image(r<1.2?12:17*r); // à l'heure : la netteté peut remonter ; en retard : elle baisse
+  C.noter=d=>{if(!R||!(d<250))return;const r=d/C.attendu();if(C.avant&&C.avant(r,d))return; /* film.js : la finition s'allège avant la netteté */R.image(r<1.2?12:17*r); // à l'heure : la netteté peut remonter ; en retard : elle baisse
     // netteté déjà au plus bas et toujours en retard : mieux vaut 30 images régulières et nettes que 40 qui sautent
     if(!C.moitie&&R.etat().echelle<=.61){C.lent=borne(C.lent+(r>1.3?d:-d),0,5000);if(C.lent>=4000){C.moitie=true;C.lent=0;diviser()}}};
   return C;

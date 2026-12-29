@@ -2856,6 +2856,27 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="film">
+  <h2>Du carton au film : douze étapes pour une belle image</h2>
+  <p class="sous">La même kour, les mêmes modèles, et douze étapes de rendu posées une par une. Chaque étape s’enlève et se remet, un trait compare l’avant et l’après. Les étapes 4, 10, 11 et 12 sont dans <code>KwFX_CINEMA</code> 1.5, branché aussi dans Papang et dans cinq scènes de vie. La kour est imaginée. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-film="0">Le carton</button>
+    <button class="b" type="button" data-film="6">À mi-chemin</button>
+    <button class="b" type="button" data-film="12">Le film</button>
+    <button class="b" type="button" data-film="comparer">Avant / après</button>
+  </div>
+  <iframe id="filmCadre" data-src="jeux/film-labo/index.html" title="Labo Du carton au film" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/film-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-FILM.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('filmCadre');
+    document.querySelectorAll('#film [data-film]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwFilmLabo; if (!L || !L.pret()) return; if (b.dataset.film === 'comparer') L.comparer(0.5); else { L.comparer(null); L.aller(+b.dataset.film); } } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="salleVerte">
   <h2>Salle verte : la sal vert, pièce par pièce</h2>
   <p class="sous">Cinq salles vertes de La Réunion (baptême, mariage, lontan, kabar, bal tamoul), d’après des photos libres et des textes : panneaux de palme vraiment tressés, liens végétaux à chaque croisement, charpente de choka et de bambou, bâche, sagou, papier découpé, tables dressées. On suit la construction en onze étapes, on éclate la salle, on touche une pièce pour la voir de près et lire combien il en faut. Les dimensions sont des repères, à faire relire par quelqu’un qui a monté des salles vertes. Module <code>KwFX_SALLE_VERTE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14172,7 +14193,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['filmCadre', 'merFondCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
