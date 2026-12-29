@@ -1,7 +1,12 @@
 /* Kwélafé Studio, refonte décembre 2026 — socle du lot 1 (accueil).
    Tout est rangé sous .sv3 pour ne rien changer à l'app Kwélafé ni aux autres pages Studio.
-   Couleurs : jaune Studio #FFC400, bleu nuit #16264A, une couleur pleine par rayon (lib/studio-v3.ts). */
+   Charte du 29/12/2026 : jaune Studio #FFC400, bleu nuit #16264A, et du blanc pour les contrastes. Rien d'autre. */
 
+.sv3, .sv3-haut, .sv3-nav {
+  --nuit: #16264a;
+  --jaune: #ffc400;
+  --g: max(5vw, 18px);
+}
 .sv3 {
   --nuit: #16264a;
   --jaune: #ffc400;
@@ -41,7 +46,7 @@
 }
 .sv3 .sv3-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #b98700; }
 .sv3 .sv3-go.nuit { background: var(--nuit); color: #fff; box-shadow: 0 5px 0 #070f24; }
-.sv3 .sv3-ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sv3-ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sv3 .sv3-fleche {
   width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
   background: var(--nuit); color: #fff; transition: transform 0.18s var(--t), opacity 0.2s; flex: none;
@@ -100,8 +105,11 @@
   .sv3-intro { padding-top: 26px; gap: 14px; }
 }
 
-/* Un rayon = un morceau de l'île, couleur pleine d'un bord à l'autre */
-.sv3-rayon { background: var(--c, #1cc8bc); padding: 36px 0 34px; border-radius: 36px 36px 0 0; margin-top: -1px; position: relative; }
+/* Un rayon = une bande pleine, bleu nuit puis jaune */
+.sv3-rayon { background: var(--jaune); padding: 36px 0 34px; border-radius: 36px 36px 0 0; margin-top: -1px; position: relative; }
+.sv3-rayon.nuit { background: var(--nuit); color: #fff; }
+.sv3-rayon.nuit .haut p { color: #dfe6f5; }
+.sv3 .sv3-rayon.nuit .sv3-fleche { background: var(--jaune); color: var(--nuit); }
 .sv3-rayon .haut { padding: 0 var(--g) 2px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .sv3-rayon .haut h2 { font-size: clamp(30px, 4.4vw, 44px); }
 .sv3-rayon .haut p { margin: 6px 0 0; font-weight: 600; }
@@ -129,7 +137,8 @@
 .sv3-bientot .pied a { color: var(--jaune); font-weight: 700; }
 
 /* Pour l'éditeur seulement */
-.sv3-editeur { padding: 36px var(--g) 10px; }
+
+.sv3-editeur { background: var(--jaune); padding: 36px var(--g) 10px; }
 .sv3-editeur h2 { font-size: clamp(26px, 4vw, 36px); }
 .sv3-editeur ol { list-style: none; margin: 16px 0 0; padding: 0; background: #fff; border-radius: 26px; overflow: hidden; }
 .sv3-editeur li a { display: flex; justify-content: space-between; gap: 14px; padding: 14px 20px; font-weight: 700; min-height: 48px; align-items: center; }
@@ -148,4 +157,50 @@
   .sv3-une h2 { font-size: 44px; }
   .sv3-nav { bottom: auto; top: 10px; left: auto; right: var(--g); transform: none; }
   .sv3-nav a { min-height: 44px; }
+}
+
+/* L'en-tête des pages (partout sauf l'accueil et les jeux) */
+.sv3-haut { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: max(8px, env(safe-area-inset-top)) var(--g) 8px; background: var(--nuit); }
+.sv3-haut a { color: #fff; text-decoration: none; font: 800 17px/1 Gabarito, sans-serif; display: flex; align-items: center; gap: 9px; }
+.sv3-haut .sv3-retour { min-height: 46px; padding: 0 20px 0 13px; border-radius: 99px; background: var(--jaune); color: var(--nuit); }
+.sv3-haut .sv3-retour:active { transform: scale(0.95); }
+.sv3-marque img { width: 40px; height: 40px; }
+.sv3-haut a:focus-visible, .sv3-nav a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* La fiche d'un jeu */
+.sv3-fiche-hero { position: relative; background: var(--nuit); color: #fff; border-radius: 0 0 36px 36px; overflow: hidden; }
+.sv3-fiche-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: sv3-approche 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.sv3-fiche-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 38, 74, 0.1) 0%, rgba(22, 38, 74, 0.78) 52%, rgba(22, 38, 74, 0.97) 84%); }
+.sv3-fiche-hero .txt { position: relative; z-index: 1; min-height: min(68svh, 660px); padding: 120px var(--g) 34px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; }
+.sv3-fiche-hero h1 { font-size: clamp(44px, 8vw, 84px); line-height: 0.94; }
+.sv3-fiche-hero p { margin: 14px 0 22px; font-size: 18px; max-width: 46ch; }
+.sv3-fiche-hero small { margin-top: 14px; font-size: 15px; font-weight: 600; }
+.sv3 .sv3-go.grand { min-height: 62px; padding: 0 58px; font-size: 23px; }
+@keyframes sv3-approche { from { transform: scale(1.08); } }
+.sv3-corps { padding: 38px var(--g) 42px; display: grid; gap: 34px; }
+.sv3-corps h2, .sv3-pan h2 { font-size: clamp(28px, 4vw, 40px); }
+.sv3-pan h1 { font-size: clamp(40px, 7vw, 68px); }
+.sv3-texte { margin: 12px 0 0; font-size: 18px; max-width: 62ch; }
+.sv3-regles { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.sv3-regles li { display: flex; gap: 14px; align-items: flex-start; background: #fff; border-radius: 24px; padding: 18px; }
+.sv3-regles span { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--nuit); color: var(--jaune); font: 900 20px/1 Gabarito, sans-serif; }
+.sv3-regles p { margin: 5px 0 0; font-weight: 600; }
+.sv3-infos { background: var(--nuit); color: #fff; border-radius: 28px; padding: 10px 24px; }
+.sv3-infos p { margin: 0; padding: 14px 0; display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.sv3-infos p + p { border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.sv3-infos b { color: var(--jaune); }
+.sv3-infos a { display: inline-block; padding: 4px 0; margin-right: 16px; text-decoration: underline; text-underline-offset: 4px; }
+.sv3-pan { padding: 38px var(--g) 42px; }
+.sv3-pan.nuit { background: var(--nuit); color: #fff; border-radius: 36px; }
+.sv3-pan video { width: 100%; max-width: 960px; border-radius: 24px; margin-top: 20px; display: block; }
+.sv3-galerie { display: grid; gap: 20px; margin-top: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.sv3-galerie figure { margin: 0; }
+.sv3-galerie img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 20px; }
+.sv3-galerie figcaption { margin-top: 10px; font-weight: 600; }
+.sv3-grille { display: grid; gap: 24px 18px; margin-top: 24px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 230px), 1fr)); }
+.sv3-grille .cadre { height: clamp(180px, 24vw, 260px); }
+@media (max-height: 500px) and (orientation: landscape) {
+  .sv3-haut { padding-right: 46%; }
+  .sv3-marque b { display: none; }
+  .sv3-fiche-hero .txt { min-height: calc(100svh - 64px); padding-top: 24px; padding-bottom: 22px; }
 }

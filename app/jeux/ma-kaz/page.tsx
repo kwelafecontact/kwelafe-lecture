@@ -17,7 +17,7 @@ const RANGS = ["bronze", "argent", "or"] as const;
 export default async function PageMaKaz() {
   const session = await lireSession();
   if (!session) redirect("/");
-  if (session.eleve) redirect("/jeux");
+  if (session.eleve) redirect("/studio");
   const [etat, tour, cartes, titres] = await Promise.all([
     etatLetchis(session), bilanTour(session.cid), cartesObtenues(session), titresSaisons(session.cid).catch(() => []),
   ]);

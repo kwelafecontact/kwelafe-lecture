@@ -7,7 +7,6 @@ export const config = {
   // 8/12/2026 : l'abonnement Kwélafé Studio est supprimé, les jeux sont gratuits. Plus aucun lien de paiement ici.
   // Adresse de Kwélafé Studio, pour le lien depuis l'app Kwélafé.
   studioUrl: (process.env.STUDIO_URL || "https://kwelafe-studio.kwelafe-contact.workers.dev").replace(/\/$/, ""),
-  kwelafeUrl: (process.env.KWELAFE_URL || "https://kwelafe-lecture.kwelafe-contact.workers.dev").replace(/\/$/, ""),
   appUrl: (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, ""),
   sessionSecret: process.env.SESSION_SECRET || "",
   demo: process.env.DEMO_MODE === "1",

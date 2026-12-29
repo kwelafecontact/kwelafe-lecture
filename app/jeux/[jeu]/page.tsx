@@ -15,9 +15,9 @@ export default async function PageJeu({ params }: { params: Promise<{ jeu: strin
   const f = fiche(jeu);
   if (!f || f.troisD) notFound();
   const { session, abonne } = await contexte({ suite: `/jeux/${jeu}` });
-  if (!session.admin && !jeuPublie(jeu)) redirect("/jeux");
+  if (!session.admin && !jeuPublie(jeu)) redirect("/studio");
   const acces = modeAcces(jeu, false, { abonne, admin: !!session.admin, demo: !!config.demo, studio: config.studio, jeuDuJour: jeuGratuitDuJour() });
-  if (acces === "ferme") redirect("/jeux");
+  if (acces === "ferme") redirect("/studio");
   const r = await premier<{ record: number; donnees: string }>(
     "SELECT record, donnees FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu
   ).catch(() => null);

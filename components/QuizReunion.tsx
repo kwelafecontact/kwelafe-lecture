@@ -124,7 +124,7 @@ export default function QuizReunion({ famille }: { famille?: boolean }) {
         ))}
       </div>
       <button className="btn large" onClick={lancer}>Rejouer</button>
-      <Link className="btn secondaire large" href="/jeux">Retour aux jeux</Link>
+      <Link className="btn secondaire large" href="/studio">Retour aux jeux</Link>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { config } from "@/lib/config";
 import { accesStudio } from "@/lib/studio-acces";
@@ -18,7 +17,6 @@ export default async function PageBadges() {
   const noms = Object.fromEntries(BADGES.map((x) => [x.id, x.nom]));
   return (
     <main className="page arcade sp-page">
-      <Link href="/studio/profil" className="lien">← Mon profil</Link>
       <FeteBadges debloques={b.badges} noms={noms} />
       <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mes badges</h1><p>{b.badges.length} sur {BADGES.length}. Ils ne se perdent jamais.</p></header>
       <ul className="sp-grille">

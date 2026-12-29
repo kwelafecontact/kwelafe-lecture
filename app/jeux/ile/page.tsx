@@ -10,9 +10,9 @@ export const metadata = { title: "Mon île · Kwélafé" };
 export default async function PageIle() {
   const session = await lireSession();
   if (!session) redirect("/");
-  if (session.eleve) redirect("/jeux");
+  if (session.eleve) redirect("/studio");
   const etat = await etatIle(session);
-  if (!etat.actif) redirect("/jeux");
+  if (!etat.actif) redirect("/studio");
   return (
     <>
       <main className="page">

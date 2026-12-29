@@ -15,8 +15,8 @@ export default async function PageJeu3D({ params }: { params: Promise<{ jeu: str
   const j = jeu3d(jeu);
   if (!j) notFound();
   const { session, abonne } = await contexte({ suite: `/jeux/3d/${jeu}` });
-  if (!session.admin && !jeuPublie(j.id, true)) redirect("/jeux");
+  if (!session.admin && !jeuPublie(j.id, true)) redirect("/studio");
   const acces = modeAcces(j.id, true, { abonne, admin: !!session.admin, demo: !!config.demo, studio: config.studio, jeuDuJour: jeuGratuitDuJour() });
-  if (acces === "ferme") redirect("/jeux");
+  if (acces === "ferme") redirect("/studio");
   return <CadreJeu3D src={`/jeux-3d/${j.id}/index.html`} titre={j.titre} jeu={j.id} essai={acces === "essai"} />;
 }

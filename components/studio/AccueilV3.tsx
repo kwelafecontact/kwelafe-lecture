@@ -3,36 +3,15 @@
 // Logo d'ouverture, grande affiche qui glisse avec ses flèches, rayons en couleurs pleines.
 // Les animations restent actives même si l'appareil demande de les réduire (choix de KWélafé).
 import Link from "next/link";
+import AfficheV3 from "./AfficheV3";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export type JeuV3 = { id: string; titre: string; accroche: string; carte: string | null; grande: string | null };
-export type RayonV3 = { id: string; titre: string; accroche: string; ton: string; jeux: JeuV3[] };
+export type RayonV3 = { id: string; titre: string; accroche: string; ton: "nuit" | "jaune"; jeux: JeuV3[] };
 export type ChantierV3 = { id: string; titre: string; fusion: string | null };
 
-const ICONES: Record<string, string> = {
-  jouer: "M7 4.5v15l12-7.5z",
-  reglages: "M4 7h9M19 7h1M4 17h1M11 17h9",
-  espace: "M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-7 8a7 7 0 0 1 14 0",
-};
-const Ico = ({ d, cercles }: { d: string; cercles?: boolean }) => (
-  <svg className="sv3-ic" viewBox="0 0 24 24" aria-hidden="true">
-    <path d={d} />
-    {cercles && <><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></>}
-  </svg>
-);
-
-function Affiche({ j, gros }: { j: JeuV3; gros?: boolean }) {
-  return (
-    <Link href={`/studio/jeu/${j.id}`} className={`sv3-aff${gros ? " gros" : ""}`}>
-      <span className="cadre">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {j.carte && <img src={j.carte} alt="" loading="lazy" />}
-      </span>
-      <span className="nom">{j.titre}</span>
-    </Link>
-  );
-}
+const Ico = ({ d }: { d: string }) => <svg className="sv3-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 function Rayon({ r }: { r: RayonV3 }) {
   const etag = useRef<HTMLDivElement>(null);
@@ -50,7 +29,7 @@ function Rayon({ r }: { r: RayonV3 }) {
   }, []);
   const pousse = (sens: number) => etag.current?.scrollBy({ left: sens * etag.current.clientWidth * 0.8, behavior: "smooth" });
   return (
-    <section className="sv3-rayon" style={{ ["--c" as string]: r.ton }}>
+    <section className={`sv3-rayon ${r.ton}`}>
       <div className="haut">
         <div><h2>{r.titre}</h2><p>{r.accroche}</p></div>
         <div className="deux">
@@ -59,7 +38,7 @@ function Rayon({ r }: { r: RayonV3 }) {
         </div>
       </div>
       <div className="sv3-etag" ref={etag} onScroll={regarde}>
-        {r.jeux.map((j, k) => <Affiche key={j.id} j={j} gros={k === 0 || r.jeux.length < 3} />)}
+        {r.jeux.map((j, k) => <AfficheV3 key={j.id} id={j.id} titre={j.titre} carte={j.carte} gros={k === 0 || r.jeux.length < 3} />)}
       </div>
     </section>
   );
@@ -114,8 +93,6 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
 
   return (
     <div className="sv3">
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800;900&family=Figtree:wght@400;600;700&display=swap" />
       {entree && (
         <button className="sv3-entree" aria-label="Passer l'ouverture" onClick={() => setEntree(false)}>
           <i />
@@ -163,15 +140,15 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
         <button className="sv3-go nuit" onClick={hasard}>Choisis pour moi</button>
       </div>
 
-      <div style={{ background: rayons.length ? rayons[rayons.length - 1].ton : "var(--jaune)" }}>
+      <div>
         <div>{rayons.map((r, i) => (
-          <div key={r.id} style={{ background: i ? rayons[i - 1].ton : "var(--jaune)" }}>
+          <div key={r.id} style={{ background: `var(--${i ? rayons[i - 1].ton : "jaune"})` }}>
             <Rayon r={r} />
           </div>
         ))}</div>
 
         {admin && (
-          <div className="sv3-editeur" style={{ background: rayons.length ? rayons[rayons.length - 1].ton : undefined }}>
+          <div className="sv3-editeur">
             <h2>En cours de réalisation</h2>
             <p style={{ margin: "6px 0 0", fontWeight: 600 }}>Visible de l&apos;éditeur seulement, le plus récent d&apos;abord.</p>
             <ol>
@@ -193,11 +170,6 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
         </section>
       </div>
 
-      <nav className="sv3-nav" aria-label="Principal">
-        <Link href="/studio" aria-current="page"><Ico d={ICONES.jouer} />Jouer</Link>
-        <Link href="/studio/profil"><Ico d={ICONES.espace} />Mon espace</Link>
-        <Link href="/studio/reglages"><Ico d={ICONES.reglages} cercles />Réglages</Link>
-      </nav>
     </div>
   );
 }

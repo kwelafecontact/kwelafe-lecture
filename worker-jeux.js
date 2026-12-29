@@ -3,6 +3,7 @@
 // Un jeu en chantier ne s'ouvre qu'à l'éditeur : on demande la réponse à /api/acces-jeu avec le cookie de session.
 import ouvreNext from "./.open-next/worker.js";
 import chantier from "./chantier.json";
+import { pageDeLecture } from "./pages-studio.js";
 
 export * from "./.open-next/worker.js";
 
@@ -11,6 +12,10 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/hors-ligne" || url.pathname === "/studio-hors-ligne") {
       return env.ASSETS.fetch(new URL(`${url.pathname}.html`, url.origin), { headers: request.headers, redirect: "manual" });
+    }
+    // Studio à part : une adresse de Kwélafé Lecture ouverte ici ramène à l'accueil de Studio.
+    if (env.APP_MODE === "studio" && pageDeLecture(url.pathname)) {
+      return new Response(null, { status: 302, headers: { location: "/studio", "cache-control": "no-store" } });
     }
     const m = url.pathname.match(/^\/jeux-3d\/([^/]+)/);
     if (m) {

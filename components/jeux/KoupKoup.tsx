@@ -166,7 +166,7 @@ export default function KoupKoup({ recordInitial, donneesInitiales }: { recordIn
       {/* Barre du haut */}
       <div className="kk-barre">
         <div className="kk-groupe">
-          <Link href="/jeux" className="kk-rond" aria-label="Retour aux jeux">←</Link>
+          <Link href="/studio" className="kk-rond" aria-label="Retour aux jeux">←</Link>
           {(phase === "jeu" || phase === "pause") && (
             <button className="kk-rond" onClick={basculerPause} aria-label={phase === "pause" ? "Reprendre" : "Pause"}>{phase === "pause" ? "▶" : "❚❚"}</button>
           )}
@@ -205,7 +205,7 @@ export default function KoupKoup({ recordInitial, donneesInitiales }: { recordIn
           <div className="kk-panneau">
             <h2>Oups</h2>
             <p>Ton appareil ne permet pas d'afficher ce jeu en 3D (WebGL indisponible). Essaie avec Safari ou Chrome à jour.</p>
-            <Link href="/jeux" className="btn">Retour aux jeux</Link>
+            <Link href="/studio" className="btn">Retour aux jeux</Link>
           </div>
         </div>
       )}

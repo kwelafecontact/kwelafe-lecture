@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { config } from "@/lib/config";
 import { accesStudio } from "@/lib/studio-acces";
@@ -21,7 +20,6 @@ export default async function PageCarnet() {
   const faites = FICHES.filter((f) => reste(f, parJeu, total) === 0).length;
   return (
     <main className="page arcade sp-page">
-      <Link href="/studio/profil" className="lien">← Mon profil</Link>
       <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon carnet de l'île</h1><p>{faites} fiches découvertes sur {FICHES.length}. Chaque jeu en débloque au fil des parties.</p></header>
       {COLLECTIONS.map((c) => {
         const fs = FICHES.filter((f) => f.collection === c.id);

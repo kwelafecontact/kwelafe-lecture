@@ -16,13 +16,3 @@ export function afficheV3(id: string, taille: "c" | "f" | "t" = "c"): string | n
   const nom = id.replace("3d:", "");
   return AFFICHES_V3.has(nom) ? `/studio/v3/${nom}-${taille}.webp` : null;
 }
-
-/** La couleur pleine de chaque rayon : un morceau de l'île (validé le 28/12/2026). */
-export const TONS_V3: Record<string, string> = {
-  "anti-stress": "#1CC8BC", // lagon
-  "strategie": "#6DBBFF", // ciel
-  "quiz-famille": "#FF9F2E", // mangue
-  "enfants": "#FF86B4", // pitaya
-  "nout-volcan": "#FF6A45", // lave
-  "prevention": "#69CC62", // forêt
-};

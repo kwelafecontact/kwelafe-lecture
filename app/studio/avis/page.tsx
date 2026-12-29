@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { lireSession } from "@/lib/session";
@@ -14,7 +13,6 @@ export default async function PageAvis() {
   const avis = session?.admin ? await listerAvis().catch(() => []) : [];
   return (
     <main className="page avis-page">
-      <Link href="/studio" className="lien">← Retour aux jeux</Link>
       <h1>Laisse ton avis</h1>
       <p className="texte-doux">Une idée, un problème, un jeu que tu aimerais voir arriver ? Écris-nous : on lit tout, et ça nous aide à améliorer Studio.</p>
       <FormAvis />

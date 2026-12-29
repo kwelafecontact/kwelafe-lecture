@@ -13,7 +13,7 @@ export const metadata = { title: "Nout Léritaz · Kwélafé" };
 export default async function PageNoutLeritaz() {
   const session = await lireSession();
   if (!session) redirect("/bienvenue");
-  if (!(session.admin || jeuPublie("nout-leritaz"))) redirect("/jeux");
+  if (!(session.admin || jeuPublie("nout-leritaz"))) redirect("/studio");
   const serveur = await lireCarnets(session.cid).catch(() => ({}));
   // Clé locale propre au compte : deux comptes sur le même appareil ne mélangent pas leurs carnets
   let h = 5381;

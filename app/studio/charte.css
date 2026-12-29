@@ -1,0 +1,126 @@
+/* Kwélafé Studio : la charte sur toutes les pages (29/12/2026). Jaune, bleu nuit, blanc pour les contrastes.
+   Tout est sous .mode-studio : l'app Kwélafé ne change pas. Les écrans de jeu (.kk-) gardent leurs couleurs. */
+.mode-studio {
+  --ivoire: #ffc400; --ivoire-chaud: #ffc400; --creme: #fff; --fond: #ffc400; --beige: rgba(22, 38, 74, 0.25);
+  --bourbon: #16264a; --bourbon-fonce: #16264a; --bourbon-clair: #fff; --sauge: #16264a; --sauge-clair: #fff;
+  --lave: #16264a; --lave-fonce: #0d1830; --nuit: #16264a; --nuit-fonce: #0d1830; --degrade: #16264a;
+  --bleu: #16264a; --rouge: #16264a; --vert: #16264a; --jaune: #ffc400;
+  --encre: #16264a; --texte: #16264a; --doux: #16264a;
+  --titre: Gabarito, Figtree, sans-serif; --corps: Figtree, system-ui, sans-serif;
+  --ombre: none;
+}
+body.mode-studio, body.mode-studio:has(.arcade) { background: #ffc400; color: #16264a; }
+html[data-theme] body.mode-studio { filter: none; }
+html[data-theme="nuit"] .mode-studio img, html[data-theme="nuit"] .mode-studio .couv, html[data-theme="nuit"] .mode-studio [style*="url("] { filter: none; }
+.mode-studio .nav-bas { display: none; }
+.mode-studio h1, .mode-studio h2, .mode-studio h3 { font-family: Gabarito, Figtree, sans-serif; letter-spacing: -0.01em; }
+
+.mode-studio .page { max-width: 960px; padding: 30px max(5vw, 18px) 130px; }
+.mode-studio .eyebrow, .mode-studio .sur-titre { display: none; }
+.mode-studio .entete-editorial { border: 0; padding: 0; margin-bottom: 26px; }
+.mode-studio .entete-editorial h1, .mode-studio .avis-page h1, .mode-studio .quiz h1 { color: #16264a; font: 900 clamp(40px, 7vw, 64px)/1 Gabarito, sans-serif; margin: 0 0 10px; }
+.mode-studio .entete-editorial p { color: #16264a; font-size: 18px; max-width: 58ch; }
+.mode-studio .btn:not(.secondaire):not(.sauge), .mode-studio .pastille-jouer { background: #ffc400; color: #16264a; font: 800 18px/1.1 Gabarito, sans-serif; border-radius: 99px; box-shadow: none; }
+.mode-studio .page > .btn:not(.secondaire), .mode-studio .avis-form .btn, .mode-studio .quiz > .btn:not(.secondaire), .mode-studio .vide .btn { background: #16264a !important; color: #fff !important; }
+
+/* Les cartes : bleu nuit, texte blanc, accents jaunes */
+.mode-studio .sp-bloc, .mode-studio .sp-carte, .mode-studio .rg-bloc, .mode-studio .arcade-abo {
+  background: #16264a; color: #fff; border: 0; border-radius: 28px; box-shadow: none; padding: 24px; margin-bottom: 18px;
+}
+.mode-studio .sp-carte { margin: 0; }
+.mode-studio .sp-bloc :is(h2, h3), .mode-studio .sp-carte h2, .mode-studio .rg-bloc h2, .mode-studio .arcade-abo h2 { color: #fff; font-size: 24px; }
+.mode-studio :is(.sp-bloc, .rg-bloc, .sp-carte) :is(.texte-doux, small, p) { color: #dfe6f5; opacity: 1; }
+.mode-studio .sp-carte.debloque { background: #fff; color: #16264a; border: 0; }
+.mode-studio .sp-carte.debloque :is(h2, p) { color: #16264a; }
+.mode-studio :is(.sp-fiche, .sp-chiffres li, .sp-defis li, .sp-avatar, .sp-info) { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.mode-studio .sp-defis li.reussi { background: #ffc400; color: #16264a; }
+.mode-studio .sp-avatar.actif { background: #ffc400; color: #16264a; border-color: #fff; }
+.mode-studio .sp-chiffres b, .mode-studio .sp-liste b { color: #ffc400; }
+.mode-studio .sp-barre i { background: #ffc400; }
+.mode-studio .sp-histo b { color: #fff; }
+.mode-studio .sp-partage { background: #fff; color: #16264a; border-color: #ffc400; }
+.mode-studio .sp-partage :is(small, em) { color: #16264a; }
+.mode-studio .sp-fete { background: #fff; color: #16264a; }
+.mode-studio .sp-nav a { background: #16264a; color: #fff; }
+.mode-studio .arcade-lien { display: inline-flex; align-items: center; padding: 0 18px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); color: #fff; }
+.mode-studio .sp-question { color: #16264a; font-family: Gabarito, sans-serif; }
+.mode-studio .sp-reponses button { background: #16264a; border-color: #16264a; color: #fff; }
+.mode-studio .sp-reponses button.bonne { background: #fff; border-color: #16264a; color: #16264a; }
+.mode-studio .sp-reponses button.bonne::before { content: "\2713  "; font-weight: 900; }
+.mode-studio .sp-reponses button.fausse { background: #0d1830; border-color: #0d1830; border-style: dashed; color: #fff; }
+.mode-studio .sp-reponses button.fausse::before { content: "\2717  "; font-weight: 900; }
+.mode-studio .sp-page > .sp-info, .mode-studio .sp-page div > .sp-info { background: #16264a; }
+
+/* Réglages */
+.mode-studio .rg-ligne { border-top-color: rgba(255, 255, 255, 0.18); }
+.mode-studio .rg-choix button { border: 2px solid rgba(255, 255, 255, 0.4); background: transparent; color: #fff; border-radius: 99px; padding: 7px 16px; }
+.mode-studio .rg-choix button.actif { background: #ffc400; border-color: #ffc400; color: #16264a; }
+.mode-studio .rg-bascule { background: rgba(255, 255, 255, 0.3); }
+.mode-studio .rg-bascule:checked { background: #ffc400; }
+.mode-studio .rg-bascule:checked::after { background: #16264a; }
+.mode-studio .rg-lien { background: rgba(255, 255, 255, 0.12); color: #fff; display: flex; align-items: center; gap: 9px; }
+.mode-studio .rg-ok { color: #16264a; }
+
+/* Avis */
+.mode-studio .avis-page { max-width: 760px; }
+.mode-studio .avis-page .avis-type { border-color: #16264a; color: #16264a; background: transparent; }
+.mode-studio .avis-page .avis-type[aria-pressed="true"] { background: #16264a; color: #fff; }
+.mode-studio .avis-page .avis-etoiles button { color: rgba(22, 38, 74, 0.35); }
+.mode-studio .avis-page .avis-etoiles button[aria-pressed="true"] { color: #16264a; }
+.mode-studio .avis-page .avis-merci, .mode-studio .avis-page .avis-liste article { background: #fff; border-color: #fff; }
+
+/* Entrée et page introuvable */
+.mode-studio .bienvenue { background: #ffc400; }
+.mode-studio .bienvenue::before, .mode-studio .bienvenue::after { display: none; }
+.mode-studio .bv-carte { background: #16264a; color: #fff; box-shadow: none; }
+.mode-studio .bienvenue .logo { box-shadow: 0 0 0 6px #16264a; }
+.mode-studio .bv-carte :is(h1, p, a:not(.btn)), .mode-studio .bienvenue .bv-carte .devise { color: #fff; }
+.mode-studio .bienvenue .devise { font-style: normal; color: #16264a; }
+.mode-studio .bienvenue .btn.secondaire { background: #fff; color: #16264a; border: 0; }
+.mode-studio .bienvenue .liens-legaux, .mode-studio .bienvenue .liens-legaux a { color: #16264a; }
+.mode-studio .vide h2 { font-size: 36px; }
+
+/* Album, tour de l'île, ma kaz, quiz : mêmes trois couleurs */
+.mode-studio :is(.album-tete, .tour-tete, .kaz-tete) { background: #16264a; color: #fff; border-radius: 28px; box-shadow: none; padding: 26px 24px; border: 0; }
+.mode-studio :is(.album-tete, .tour-tete, .kaz-tete) :is(h1, p) { color: #fff; }
+.mode-studio .kaz-toit { display: none; }
+.mode-studio :is(.album-barre i, .tour-barre i) { background: #ffc400; }
+.mode-studio .album-carte { background: #16264a; border: 0; color: #fff; }
+.mode-studio .album-theme h2 { border-left: 0; padding-left: 0; }
+.mode-studio .album-solde { border: 0; } .mode-studio .album-solde b { color: #ffc400; }
+.mode-studio .album-message { background: #fff; color: #16264a; }
+.mode-studio :is(.tour-jeu, .tour-commune, .kaz-trophee) { background: #fff; color: #16264a; border: 0; box-shadow: none; }
+.mode-studio :is(.tour-jeu span, .kaz-rang) { color: #16264a; }
+.mode-studio .porte-jeu { background: #16264a !important; color: #fff; }
+.mode-studio .porte-jeu :is(b, small, span) { color: #fff; }
+.mode-studio .quiz-reponses button { background: #16264a !important; color: #fff; box-shadow: none; }
+.mode-studio .quiz-reponses button.bonne { background: #fff !important; color: #16264a; outline-color: #16264a; box-shadow: none; }
+.mode-studio .retour-jeu { display: inline-flex; align-items: center; color: #fff; text-decoration: none; background: rgba(22, 38, 74, 0.85); }
+html[data-contraste="oui"] .mode-studio .rg-choix button { border-color: currentColor; }
+
+/* Fond jaune jusqu'en bas, même sur une page courte */
+html:has(body.mode-studio) { background: #ffc400; }
+body.mode-studio { min-height: 100dvh; }
+.mode-studio .rg-bloc h2 > * { display: none !important; }
+/* Page de l'éditeur : tout en haut, rien sous la barre */
+.mode-studio .bienvenue:not(:has(.bv-carte)) { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; min-height: 0; padding-top: 60px; }
+.mode-studio .bienvenue:not(:has(.bv-carte)) .btn { background: #16264a; color: #fff; }
+/* Mots fléchés */
+.mode-studio .mf-grille button { min-height: 0; }
+.mode-studio :is(.mf-barre, .mf-onglet.sel) { background: #16264a; color: #fff; }
+.mode-studio .mf-grille { background: #16264a; }
+.mode-studio .mf-mur { background: #0d1830; }
+.mode-studio .mf-def { background: #23386a; color: #ffc400; }
+.mode-studio :is(.mf-def-sel, .mf-num) { background: #ffc400; color: #16264a; }
+.mode-studio .mf-case { background: #fff; color: #16264a; }
+.mode-studio .mf-actif { background: #dfe6f5; }
+.mode-studio .mf-ici { background: #ffe08a; }
+.mode-studio :is(.mf-appris, .mf-gagne, .mf-liste button.ok) { background: #fff; color: #16264a; }
+.mode-studio :is(.mf-liste h3, .mf-liste button b, .mf-liste button.ok b, .mf-clavier button) { color: #16264a; }
+.mode-studio .mf-liste button.sel { background: #dfe6f5; box-shadow: inset 0 0 0 2px #16264a; }
+.mode-studio .mf-clavier .mf-suppr { background: #dfe6f5; }
+/* La barre du bas se détache aussi des cartes bleu nuit */
+.mode-studio .sv3-nav { box-shadow: 0 0 0 4px #ffc400, 0 10px 28px rgba(8, 14, 32, 0.4); }
+.mode-studio .themes-quiz button.actif { background: #16264a; border-color: #16264a; color: #fff; }
+.mode-studio .ce-entete { background: #16264a; border-radius: 28px; box-shadow: none; }
+.mode-studio .vide .btn { align-self: center; padding-inline: 40px; }
