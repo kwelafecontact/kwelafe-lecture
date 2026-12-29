@@ -22,6 +22,7 @@ export function creerCites({pc,ren,sc,ile,petit,tablette,ville,sports}){
   ville.dans=(x,z)=>!!en(x,z)||A.dans(x,z);
   for(const n of['sol','toitEn','bute','terreA'])ville[n]=(x,z)=>{const c=en(x,z);return c?c.v[n](x,z):A[n](x,z)};
   for(const n of['rue','passerelle'])ville[n]=(x,z,m)=>{const c=en(x,z);return c?c.v[n](x,z,m):A[n](x,z,m)};
+  ville.sousTerre=(x,z,y,m)=>{const c=en(x,z),f=(c?c.v:A).sousTerre;if(!f)return null;const h=f(x,z,y,m);if(h!=null)ville.sousTerre.plafond=f.plafond;return h};ville.paroisSous=(x,z,m,y)=>{const f=((en(x,z)||{v:A}).v).paroisSous;return f?f(x,z,m,y):[]};
   ville.circuler=(dt,x,z,h)=>{const c=en(x,z);(c?c.v:A).circuler(dt,x,z,h)};
   ville.arbresProches=(x,z,h)=>{const c=en(x,z);(c?c.v:A).arbresProches(x,z,h)};
   ville.envoyer=()=>A.envoyer()||L.some(c=>c.pret&&c.v.envoyer());

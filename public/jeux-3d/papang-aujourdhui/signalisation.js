@@ -3,6 +3,7 @@
 // Sainte-Marie le 29 décembre 2026 (PAPANG_MOITIE=est). Ce qu'aucune photo ne montre n'est pas posé.
 // Plots réfléchissants sur la ligne blanche. Longueurs en km.
 import{Lignes}from'./cases.js';
+import {GLSL_RETRO} from './souterrains.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
@@ -107,7 +108,7 @@ export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache
   const neuve=/[?&]route27=0/.test(location.search),USURE=neuve?'':`float uh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i),uh(i+vec2(1,0)),f.x),mix(uh(i+vec2(0,1)),uh(i+vec2(1,1)),f.x),f.y);}\n`,USE=neuve?'':`{vec2 p=mod(vPw.xz*1000.,512.);float d=distance(vPw,cameraPosition)*1000.,z=smoothstep(.35,.8,ub(p*.16)),w=ub(p*4.7)*.5+ub(p*13.)*.3+ub(p*41.)*.2,a=smoothstep(.60-.13*z,.72-.10*z,w);
   diffuseColor.rgb=mix(diffuseColor.rgb*(.80+.16*ub(p*2.1))*vec3(1.,.985,.95),vec3(.11,.107,.10),mix(.16+.12*z,a*.86,1.-smoothstep(18.,55.,d)));}`;
-  const gris=air(new T.MeshLambertMaterial({color:0x8b8f93}),'sigg'),noir=air(new T.MeshLambertMaterial({color:0x17181a}),'sign'),blanc=air(new T.MeshLambertMaterial({color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb',{}, {tete:USURE,couleur:USE,emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.25;'});
+  const gris=air(new T.MeshLambertMaterial({color:0x8b8f93}),'sigg'),noir=air(new T.MeshLambertMaterial({color:0x17181a}),'sign'),blanc=air(new T.MeshLambertMaterial({color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb',{}, {tete:GLSL_RETRO+USURE,couleur:USE,emis:'totalEmissiveRadiance+=diffuseColor.rgb*(uNuit*.16+.75*kwRetro(vPw));'});
   // marques au sol dessinées : flèches de sélection (5 m de long en ville, IISR chap. III), « BUS » et vélo ; la pointe va dans le sens de la marche (+Z local)
   const peinture=(lw,lh,faire)=>{const c=document.createElement('canvas');c.width=lw;c.height=lh;const g=c.getContext('2d');g.fillStyle='#fff';g.strokeStyle='#fff';faire(g,lw,lh);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
   const fleche=(g,W,H,tg)=>{ // tg : 0 tout droit, -1 à gauche, 1 à droite ; tg2 : la branche tout droit en plus
@@ -116,7 +117,7 @@ float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i)
       tourne:(sg)=>{g.lineWidth=tige;g.lineCap='butt';g.beginPath();g.moveTo(cx,H*.98);g.lineTo(cx,H*.5);g.quadraticCurveTo(cx,H*.3,cx+sg*W*.2,H*.27);g.stroke();tete(cx+sg*W*.26,H*.27,sg*Math.PI/2*.92)}}};
   const SYMF={T:(g,W,H)=>fleche(g,W,H).droit(),G:(g,W,H)=>fleche(g,W,H).tourne(-1),D:(g,W,H)=>fleche(g,W,H).tourne(1),
     TG:(g,W,H)=>{const f=fleche(g,W,H);f.droit();f.tourne(-1)},TD:(g,W,H)=>{const f=fleche(g,W,H);f.droit();f.tourne(1)}};
-  const SYM={};const symMat=t=>{const m=air(new T.MeshLambertMaterial({map:t,alphaTest:.5,color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb-'+t.uuid.slice(0,4),{}, {tete:USURE,couleur:USE,emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.25;'});return m};
+  const SYM={};const symMat=t=>{const m=air(new T.MeshLambertMaterial({map:t,alphaTest:.5,color:0xd8d8d2,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-10}),'sigb-'+t.uuid.slice(0,4),{}, {tete:GLSL_RETRO+USURE,couleur:USE,emis:'totalEmissiveRadiance+=diffuseColor.rgb*(uNuit*.16+.75*kwRetro(vPw));'});return m};
   const symGeo=(w,l)=>new T.PlaneGeometry(w,l).rotateX(-Math.PI/2).rotateY(Math.PI);
   for(const f in SYMF)SYM[f]={geo:symGeo(.0024,.005),m:symMat(peinture(96,200,SYMF[f]))};
   SYM.BUS={geo:symGeo(.0016,.0032),m:symMat(peinture(64,256,(g,W,H)=>{g.font='bold 56px Arial';g.textAlign='center';g.textBaseline='middle';g.save();g.scale(1,1.45);['B','U','S'].forEach((c,i)=>g.fillText(c,W/2,(H/1.45)*(i+.5)/3));g.restore()}))};
@@ -124,7 +125,7 @@ float ub(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(uh(i)
   const motStop=(g,W,H)=>{g.font='bold 120px Arial';g.textAlign='center';g.textBaseline='alphabetic';g.save();g.scale(1,H/96);g.fillText('STOP',W/2,90);g.restore()};
   SYM.STOP={geo:symGeo(.0024,.0016),m:symMat(peinture(512,256,motStop))};SYM.STOP4={geo:symGeo(.0026,.0032),m:symMat(peinture(512,512,motStop))};
   SYM.VELO={geo:symGeo(.0011,.0017),m:symMat(peinture(80,128,(g,W,H)=>{g.lineWidth=6;g.translate(W/2,H/2);g.rotate(-Math.PI/2);g.beginPath();g.arc(-30,10,17,0,7);g.moveTo(47,10);g.arc(30,10,17,0,7);g.moveTo(-30,10);g.lineTo(-6,-20);g.lineTo(22,-20);g.lineTo(30,10);g.moveTo(-6,-20);g.lineTo(2,10);g.lineTo(22,-20);g.moveTo(-10,-28);g.lineTo(2,-28);g.moveTo(22,-20);g.lineTo(18,-32);g.stroke()}))};
-  const M={};for(const k in FACES){const t=toile(FACES[k]);M[k]=air(new T.MeshLambertMaterial({map:t,alphaTest:.5}),'sig-'+k,{}, {emis:'totalEmissiveRadiance+=diffuseColor.rgb*uNuit*.55;'})} // film réfléchissant : lisible la nuit
+  const M={};for(const k in FACES){const t=toile(FACES[k]);M[k]=air(new T.MeshLambertMaterial({map:t,alphaTest:.5}),'sig-'+k,{}, {tete:GLSL_RETRO,emis:'totalEmissiveRadiance+=diffuseColor.rgb*(uNuit*.12+1.55*kwRetro(vPw));'})} // film réfléchissant : lisible la nuit
   const face=new T.PlaneGeometry(.0007,.0007).translate(0,.0026,.00004),dos=new T.PlaneGeometry(.0006,.0006).rotateY(Math.PI).translate(0,.0026,-.00002);
   const poteau=new T.CylinderGeometry(.000032,.000032,.0026,6).translate(0,.0013,0),mat=new T.CylinderGeometry(.000055,.00007,.0033,8).translate(0,.00165,0);
   const boitier=mergeGeometries([new T.BoxGeometry(.0003,.00088,.00024).translate(0,.0033,0),...[.29,0,-.29].map(y=>new T.BoxGeometry(.00022,.000025,.00011).translate(0,.0033+y*.001+.00012,.00015))]);

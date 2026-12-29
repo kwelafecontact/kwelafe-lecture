@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {creerIle,LIEUX_ILE,PICS} from './ile.js';
 import {creerVille,paquet,octets} from './ville.js';
-import {chargerRoutes} from './routes.js';
+import {chargerRoutes} from './routes.js';import {majSouterrains} from './souterrains.js';
 import {creerBourgs,BOURGS} from './bourg.js';
 import {lireCommunes,creerCommunes} from './communes.js';
 import {creerCites,ouvrirCites,trousCites,CITES} from './cites.js';
@@ -25,6 +25,7 @@ import {creerMer} from './mer.js';
 import {creerBoutiks,boutiksDe,faitBoutik} from './boutiks.js';
 import {choisirVille,preparerVille,partirVers,arrive,dansVille,lienVers,AUTRES} from './villes.js';
 import {reduire,tenirMemoire,surveillerCoupure} from './memoire.js';
+import {creerCompression} from './compression.js';
 import {creerFilm} from './film.js';
 import {APPAREIL,creerCadence,creerRegard,creerManette,touche} from './appareil.js';
 const MEM=tenirMemoire(T);
@@ -36,7 +37,8 @@ const pc=Q.get('pc')==='1'||Q.get('pc')!=='0'&&!ARRET&&!petit&&!tablette&&!/Andr
 const progres=(p,t)=>{$('loadBarre').firstChild.style.width=Math.round(p*100)+'%';$('loadTxt').textContent=t};
 const garde={lire(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},ecrire(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const OPT={alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'high-performance'},ren=new T.WebGLRenderer({canvas:$('c'),context:$('c').getContext('webgl2',OPT)||undefined,...OPT});if(Q.get('shaders')!=='1')ren.debug.checkShaderErrors=false; /* relire le compte rendu de chaque shader figeait 7 à 40 ms à la première apparition ; ?shaders=1 le remet pour chercher une erreur */ let prise=false;const finesse=()=>Math.max(1,Math.min(devicePixelRatio||1,2),Math.min(prise?2:1.6,Math.sqrt(9e6/(innerWidth*innerHeight)))); // 9 millions de points au plus
-const prIdeal=()=>pc?finesse():Math.min(devicePixelRatio||1,window.__leger?1.25:petit?2:tablette?1.5:1.75);let prMax=prIdeal();surveillerCoupure($('c'),()=>{ren.setAnimationLoop(null);son(false)});ren.setPixelRatio(prMax);
+const prIdeal=()=>pc?finesse():Math.min(devicePixelRatio||1,window.__leger?1.25:petit?2:tablette?1.5:1.75);let prMax=prIdeal();surveillerCoupure($('c'),()=>{ren.setAnimationLoop(null);son(false)},()=>{const i=ren.info,c=MEM.compression||{};return Math.round(performance.now()/1000)+' s, '+i.memory.textures+' images'+(c.actif?' dont '+c.images+' compressées':' ('+(c.pourquoi||'?')+')')+', '+i.memory.geometries+' formes, '+i.render.triangles+' triangles, '+VI.id});ren.setPixelRatio(prMax);
+MEM.compression=creerCompression(ren); // sans effet sur un appareil qui ne lit pas ce format (PC)
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.001,560);
 const taille=()=>{if(pc)ren.setPixelRatio(prMax=finesse());ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:60;cam.updateProjectionMatrix()};addEventListener('resize',()=>{const q=prIdeal();if(q!==prMax){prMax=q;ren.setPixelRatio(q)} /* fenêtre passée sur un autre écran */taille();if(PARC&&PARC.occupe())PARC.camera(0)});taille();
@@ -59,9 +61,9 @@ const ville=await creerVille({pc,ren,sc,ile,petit,tablette,base:VI.base,commun:'
 const BG=creerBourgs({ren,sc,ile,petit,tablette,ville,base:'donnees/'});
 const CM=creerCommunes({liste:COMM,ren,sc,cam,ile,petit,tablette,pc,ville,sports:SP,info:t=>info(t),mer:()=>LAMER});
 const CT=creerCites({pc,ren,sc,ile,petit,tablette,ville,sports:SP});
-let E_=null;const solSans=(x,z)=>{const li=RT&&RT.surLittoral(x,z,E_?E_.y:null);if(li!=null)return li;if(ville.dans(x,z)){const s=ville.sol(x,z),t=TL&&E_?TL.sol(x,z,E_.y):0,u=GR?GR.sol(x,z):0,p=E_&&ville.passerelle?ville.passerelle(x,z,E_.y):0;return Math.max(s,t,u,p)}const r=RT&&RT.solIle(x,z,E_?E_.y:null);return r!=null?r:Math.max(0,ile.hMesh(x,z))};
+let E_=null;const solSans=(x,z)=>{const tu=ville.sousTerre&&E_?ville.sousTerre(x,z,E_.y+.0004):null;if(tu!=null)return tu;const li=RT&&RT.surLittoral(x,z,E_?E_.y:null);if(li!=null)return li;if(ville.dans(x,z)){const s=ville.sol(x,z),t=TL&&E_?TL.sol(x,z,E_.y):0,u=GR?GR.sol(x,z):0,p=E_&&ville.passerelle?ville.passerelle(x,z,E_.y):0;return Math.max(s,t,u,p)}const r=RT&&RT.solIle(x,z,E_?E_.y:null);return r!=null?r:Math.max(0,ile.hMesh(x,z))};
 const enTrain=()=>!!GR&&GR.abord; // à bord du Ti train (gare.js)
-const sol=(x,z)=>{const s=solSans(x,z);if(!SP)return s;const t=SP.sol(x,z,E_?E_.y:null);return t>s?t:s},butes=(x,z)=>ville.dans(x,z)&&ville.bute(x,z)||!!SP&&SP.bute(x,z);
+const sol=(x,z)=>{const s=solSans(x,z);if(!SP)return s;const t=SP.sol(x,z,E_?E_.y:null);return t>s?t:s},sousT=(x,z)=>!!ville.sousTerre&&!!E_&&ville.sousTerre(x,z,E_.y+.0004)!=null,butes=(x,z)=>{if(sousT(x,z))return false;if(E_&&sousT(E_.x,E_.z)&&sol(x,z)>E_.y+.0012)return true;return butesAir(x,z)},butesAir=(x,z)=>ville.dans(x,z)&&ville.bute(x,z)||!!SP&&SP.bute(x,z);
 // ---------- lumière : la même que l'île
 const soleil=new T.DirectionalLight(0xffffff,3),ciel=new T.HemisphereLight(0xffffff,0x9a8f78,1);sc.add(soleil,soleil.target,ciel);
 soleil.castShadow=true;soleil.shadow.mapSize.set(petit?1536:pc?4096:2048,petit?1536:pc?4096:2048);const PO=petit?.16:.23;Object.assign(soleil.shadow.camera,{left:-PO,right:PO,top:PO,bottom:-PO,near:.5,far:1.55});soleil.shadow.camera.updateProjectionMatrix();soleil.shadow.camera.layers.enable(1);soleil.shadow.bias=-.00022;soleil.shadow.normalBias=.0003;soleil.shadow.radius=2;
@@ -103,9 +105,9 @@ function traces(){if(enTrain()||!PARC||!humain||enKaz())return;const J=PARC.J,c=
   else if(J.etat==='pied'&&!ville.maison.dedans(E.x,E.z)&&meuble(PARC.mou(E.x,E.z)))EMP.pas('moi',E.x,solDessine(E.x,E.z),E.z,HM.cap)}
 // la finition de l'image (film.js) : les routes relevées, dessinées par une seconde caméra, passent dedans elles aussi
 const FILM=creerFilm({T,ren,sc,cam,ile,soleil,pc,Q,garde,apres:()=>{if(ROUTES)ROUTES.dessiner(horl||0)}});if(ile.film)ile.film(FILM.kFilm);film=FILM;FILM.heure(hi,0);
-const rendre=()=>{gardeSol();if(ROUTES)ROUTES.maj(horl||0,hi===3?1:0);const auto=!!PARC&&auVolant();
+const rendre=()=>{gardeSol();majSouterrains(cam.position);if(ROUTES)ROUTES.maj(horl||0,hi===3?1:0);const auto=!!PARC&&auVolant();
   FILM.maj({sujet:auto||!humain?Math.hypot(cam.position.x-E.x,cam.position.y-E.y,cam.position.z-E.z):.004,vit:auto&&PARC.J.c&&PARC.J.c.etat?Math.abs(PARC.J.c.etat.v)*.001:E.vit,mobile:jeu==='vol'&&(auto||!humain)});FILM.rendre()};
-const dansBat=(x,z)=>ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018||!!CAMP&&CAMP.gene(x,z)||!!EO&&EO.bute(x,z);
+const dansBat=(x,z)=>!sousT(x,z)&&ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018||!!CAMP&&CAMP.gene(x,z)||!!EO&&EO.bute(x,z);
 // ---------- la campagne : hors de Saint-Denis et de Cilaos, à pied, les vraies données de l'île (./pres.js)
 let CAMP=null,campEtat=0,campActif=false;
 // la ville en rectangles : une bande de dalles par rangée, les rangées pareilles réunies (cad.absentes, Sainte-Marie)
