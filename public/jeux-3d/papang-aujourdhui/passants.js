@@ -29,7 +29,9 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
   let moi=null,actif=false,depuis=0,nuit=0,pluie=0,cap=0,fin=false,stock=null;
   const TOUS=[],tous=()=>{if(TOUS.length!==L.length+S.length){TOUS.length=0;TOUS.push(...L,...S)}return TOUS};
   // le corps refuse d'avancer dans un mur ou dans quelqu'un ; s'il y est déjà, il peut toujours en sortir
-  const passe=(p,x,z)=>{const q=p.P.position,ici=libre(q.x,q.z,.17);if(ici&&!libre(x,z,.17))return false;if(p.M&&p.M.etat==='marche'&&!p.fuit&&chaussee(x,z)&&!caniveau(x,z)&&(!chaussee(q.x,q.z)||caniveau(q.x,q.z)))return false;for(const o of tous())if(o!==p&&(o.M||o.S)){const a=o.P.position,d=Math.hypot(a.x-x,a.z-z);if(d<.5&&d<Math.hypot(a.x-q.x,a.z-q.z)-1e-6)return false}if(moi){const d=Math.hypot(moi.x-x,moi.z-z);if(d<.55&&d<Math.hypot(moi.x-q.x,moi.z-q.z)-1e-6)return false}return true};
+  // à quelle distance de la carrosserie la plus proche (négatif : dedans) : on ne marche jamais vers l'intérieur d'un véhicule
+  const carrosserie=(x,z)=>{let m=9;for(const c of N.CI.AUT){if(!c.r)continue;const dx=x-mx(c.x),dz=z-mz(c.z);if(Math.abs(dx)>9||Math.abs(dz)>9)continue;const s=Math.sin(c.a),k=Math.cos(c.a);m=Math.min(m,Math.max(Math.abs(dx*s+dz*k)-c.lg*1000,Math.abs(dx*k-dz*s)-c.la*1000))}return m};
+  const passe=(p,x,z)=>{const q=p.P.position;const dv=carrosserie(x,z);if(dv<.24&&dv<carrosserie(q.x,q.z)-1e-6)return false;const ici=libre(q.x,q.z,.17);if(ici&&!libre(x,z,.17))return false;if(p.M&&p.M.etat==='marche'&&!p.fuit&&chaussee(x,z)&&!caniveau(x,z)&&(!chaussee(q.x,q.z)||caniveau(q.x,q.z)))return false;for(const o of tous())if(o!==p&&(o.M||o.S)){const a=o.P.position,d=Math.hypot(a.x-x,a.z-z);if(d<.5&&d<Math.hypot(a.x-q.x,a.z-q.z)-1e-6)return false}if(moi){const d=Math.hypot(moi.x-x,moi.z-z);if(d<.55&&d<Math.hypot(moi.x-q.x,moi.z-q.z)-1e-6)return false}return true};
   async function creer(i,pose){let F=K_G().tirer(1+(i*377+41)%9973);if(pose&&i%3)for(let k=1;/jupe/.test(F.tenue.bas);k++)F=K_G().tirer(1+(i*377+41+k*1009)%9973); // deux sur trois en pantalon ou en short : ceux-là peuvent s'asseoir
     const p={i,P:null,M:null,S:null,y:null,F,assoir:!/jupe/.test(F.tenue.bas)},t=performance.now();p.P=api.creer({fiche:F,leger:true,position:[0,-50,0],sol:(x,z)=>p.y!=null?p.y:sol(x,z),libre:(x,z)=>passe(p,x,z)});p.P.corps.visible=false;await p.P.pret;p.P.charge(!pose&&i%3!==1);await ren.compileAsync(p.P.corps,cam,sc).catch(()=>{});st.creation=Math.max(st.creation,performance.now()-t);st.crees++;return p}
   const K_G=()=>globalThis.KwFX_GENERATEUR;
@@ -60,7 +62,8 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
       if(d>R2||(p.M.perdu||n>nb)&&(d>R1||!vu&&d>9)){ranger(p);continue}
       autres.length=0;for(const a of tous())if(a!==p&&(a.M||a.S)){const b=a.P.position;if(Math.abs(b.x-q.x)<5&&Math.abs(b.z-q.z)<5)autres.push({id:a.i+1,x:b.x,z:b.z,vx:Math.sin(a.P.cap)*a.P.vitesse,vz:Math.cos(a.P.cap)*a.P.vitesse})}
       if(moi)autres.push(moi);if(V)autres.push(eng);
-      const v=p.M.penser(dt,q,autres);p.fuit=v.part>1.5;if(p.M.perdu)P.diriger(0,0);else if(v.part<.25)P.diriger(0,0);else P.diriger(v.x*Math.min(1,v.part),v.z*Math.min(1,v.part),v.part>1.5);
+      const v=p.M.penser(dt,q,autres);p.fuit=v.part>1.5;p.enRue=chaussee(q.x,q.z);p.surRue=p.enRue&&!caniveau(q.x,q.z);p.attend=false;
+      if(!p.surRue&&!p.fuit&&v.part>.2&&N.CI.AUT.length){const l=Math.hypot(v.x,v.z)||1,ux=v.x/l,uz=v.z/l,bx=q.x+ux*1.3,bz=q.z+uz*1.3;if(chaussee(bx,bz)&&!caniveau(bx,bz)&&vient(q.x,q.z,ux,uz)){p.attend=true;v.part=0;p.vers=Math.atan2(ux,uz);p.M.bloques=0}}if(p.M.perdu)P.diriger(0,0);else if(v.part<.25)P.diriger(0,0);else P.diriger(v.x*Math.min(1,v.part),v.z*Math.min(1,v.part),v.part>1.5);
       if(v.regarde){(p.ou||(p.ou=new T.Vector3())).set(v.regarde.x,sol(v.regarde.x,v.regarde.z)+1.55,v.regarde.z);P.regarder(p.ou);p.r=1}else if(p.r){p.r=0;P.regarder(null)}
       if(v.geste&&!P.occupe())P.geste(v.geste);
       const m=pluie>.3?'pluie':'beau';if(P.temps!==m)P.temps=m;
@@ -68,10 +71,14 @@ export async function creerPassants({T,ren,cam,sc,ville,PARC,E,dansBat,petit,tab
       P.maj(dt)}
     for(const s of SC){const d=Math.hypot(s.x-x,s.z-z);if(d<48)s.G.maj(dt,moi?{x:moi.x,z:moi.z,y:sol(moi.x,moi.z)}:null);for(const p of s.ps){const P=p.P,q=P.position;Sp.center.set(kx(q.x),q.y*.001+.0009,kz(q.z));Sp.radius=.0014;const vu=Fr.intersectsSphere(Sp);P.rythme=Math.max(1,Math.min(!vu&&d>6?6:d>50?5:d>22?3:d>9?2:1,Math.floor(.12/Math.max(dt,.008))));const om=d<34;if(p.om!==om){p.om=om;P.corps.traverse(m=>{if(m.isMesh)m.castShadow=om})}P.maj(dt)}}
     st.ms=performance.now()-t0;st.poses=SC.reduce((a,s)=>a+s.ps.length,0);st.n=n}
+  // avant de quitter le trottoir : quelqu'un arrive-t-il ici dans les quatre secondes sans ralentir ?
+  function vient(x,z,ux,uz){for(const c of N.CI.AUT){if(!c.r||c.v<.0008)continue;const dx=x+ux*2.2-mx(c.x),dz=z+uz*2.2-mz(c.z),s=Math.sin(c.a),k=Math.cos(c.a),lo=dx*s+dz*k-c.lg*1000,la=Math.abs(dx*k-dz*s);if(lo>-2&&lo<c.v*4000+2&&la<3.4)return true}return false}
   // une personne arrête le marcheur, sauf s'il s'en éloigne
   const bute=(X,Z)=>{if(!actif)return false;const x=mx(X),z=mz(Z);for(const p of tous())if(p.M||p.S){const q=p.P.position,d=Math.hypot(q.x-x,q.z-z);if(d<.5&&d<Math.hypot(q.x-mx(E.x),q.z-mz(E.z))-1e-6)return true}return false};
   // ce qu'un véhicule conduit trouve devant lui : il s'arrête, personne n'est renversé
   const gens=(x,z,r,D)=>{if(actif)for(const p of tous())if(p.M||p.S){const q=p.P.position;if(Math.hypot(q.x-x,q.z-z)<r)D.push({x:q.x,z:q.z,r:.34,haut:q.y+1.7})}return D};
+  // les véhicules qui roulent : ils s'arrêtent devant qui traverse, et laissent passer qui attend au bord du passage
+  gens.route=O=>{if(!actif)return;for(const p of tous())if(p.M||p.S){const q=p.P.position,o=p.oC||(p.oC={r:true,corps:true,v:0,a:0,lg:.0003,la:.0003});o.x=kx(q.x);o.z=kz(q.z);O.push(o)}for(const p of L)if(p.M&&(p.enRue||p.attend)){const q=p.P.position,o=p.oA||(p.oA={r:true,gens:true,v:0}),w=!!p.attend&&!p.surRue,cp=w?p.vers:p.P.cap,s=Math.sin(cp),c=Math.cos(cp),a=w?2.6:.7;o.attend=w;o.x=kx(q.x+s*a);o.z=kz(q.z+c*a);o.a=cp;o.lg=w?.0022:.0012;o.la=.00045;O.push(o)}};
   peupler();
   return{maj,bute,gens,L,S,SC,BANCS,R,G,st,RUES,libre,trottoir,chaussee,tout:async()=>{stock=true;actif=actif||false;while(L.length+S.length<NB+NS&&!fin)await new Promise(r=>setTimeout(r,60))},etat:()=>({n:L.filter(p=>p.M).length,crees:L.length+S.length,assis:SC.filter(s=>s.banc).reduce((a,s)=>a+s.ps.length,0),groupes:SC.filter(s=>!s.banc).length,chemins:R.chemins.length,...st})}
 }

@@ -78,7 +78,9 @@ const bfs='varying vec3 vC;varying float vD;void main(){float f=smoothstep(8.,40
 const bodyMat=new T.ShaderMaterial({uniforms:{wMin:{value:.1}},vertexShader:bvs,fragmentShader:bfs,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
 // relief entier d'abord, puis le secteur de la ville est abaissé : la ville fine se pose dessus
 for(let i=0;i<pos.count;i++){const h=hAt(uvA.getX(i),1-uvA.getY(i));pos.setY(i,h>.5?h/1000:0)}
-const dans=(x,z)=>x>secteur.X0&&x<secteur.X1&&z>secteur.Z0&&z<secteur.Z1;
+/* la ville n'est plus un rectangle (29 déc. 2026, Sainte-Marie) : les dalles absentes restent à la carte de l'île */
+const ABS=new Set(secteur.absentes||[]),SX=(secteur.X1-secteur.X0)/(secteur.NI/8),SZ=(secteur.Z1-secteur.Z0)/(secteur.NJ/8),absente=(i,j)=>ABS.has(i+'_'+j);
+const dans=(x,z)=>x>secteur.X0&&x<secteur.X1&&z>secteur.Z0&&z<secteur.Z1&&!(ABS.size&&absente(Math.floor((x-secteur.X0)/SX),Math.floor((z-secteur.Z0)/SZ)));
 // trous : là où un relevé de « Voirie péi » redessine la route (viaduc, tunnel), la carte ne garde ni ses rubans ni ses ponts
 const vide=(x,z)=>dans(x,z)||trous.some(([a,b,d])=>Math.abs(x-a)<d&&Math.abs(z-b)<d);
 const hors=D=>D.map(c=>{const o=[];for(const w of c){let t=[];for(let k=0;k<w.length;k+=2){if(vide((w[k]-.5)*WK,(w[k+1]-.5)*HK)){if(t.length>2)o.push(t);t=[]}else t.push(w[k],w[k+1])}if(t.length>2)o.push(t)}return o});
@@ -109,7 +111,7 @@ M.falls.forEach((f,i)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(x,z))return;
  const la=Math.min(.026,.010+c.chute*.055),V=PAYS.voile(T,{chemin:c.chemin,large:la,brins:3+Math.round(la*90),graine:i*1.7,petit:true,roche:.62,berge:1.45,sol:(a,b)=>Math.max(0,hMesh(a,b))+.0012});g.add(V.roche,V.eau);
  const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist})});
 return{K,T,WK,HK,hMesh,geo,pos,NX,NY,dans,routes:ROADS,largeurs:RC,chaussee(v){DY.value=v?-.00085:0;PIED.value=v?1:0},
- creuser(mer){const{I0,J0,NI,NJ}=secteur;for(let j=1;j<NJ;j++)for(let i=1;i<NI;i++){const k=(J0+j)*NX+I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true;
+ creuser(mer){const{I0,J0,NI,NJ}=secteur;for(let j=1;j<NJ;j++)for(let i=1;i<NI;i++){if(ABS.size&&(absente(i-1>>3,j-1>>3)||absente(i>>3,j-1>>3)||absente(i-1>>3,j>>3)||absente(i>>3,j>>3)))continue;const k=(J0+j)*NX+I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true;
   const B=52,bout=(a,m,s)=>{const o=[];for(let i=a;i<Math.min(a+B,m-1);i+=s)o.push(i);o.push(Math.min(a+B,m-1));return o},idx=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),I=[];for(let j=0;j<Z.length-1;j++)for(let i=0;i<X.length-1;i++){const a=Z[j]*NX+X[i],d=Z[j]*NX+X[i+1],b=Z[j+1]*NX+X[i],c=Z[j+1]*NX+X[i+1];if(!pArr[a*3+1]&&!pArr[b*3+1]&&!pArr[c*3+1]&&!pArr[d*3+1]&&s===1){}I.push(a,b,d,b,c,d)}return new T.BufferAttribute(new Uint32Array(I),1)},
    /* écart (km) entre le pavé plein et sa version à un point sur s : sert à ne l'alléger que si l'écart fait moins d'un pixel à l'écran */
    ecart=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),y=(i,j)=>pArr[(j*NX+i)*3+1];let e=0;for(let b=0;b<Z.length-1;b++)for(let a=0;a<X.length-1;a++){const x0=X[a],x1=X[a+1],z0=Z[b],z1=Z[b+1],A=y(x0,z0),B=y(x1,z0),C=y(x0,z1),D=y(x1,z1);for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const u=(i-x0)/(x1-x0||1),v=(j-z0)/(z1-z0||1),h=(A*(1-u)+B*u)*(1-v)+(C*(1-u)+D*u)*v;e=Math.max(e,Math.abs(y(i,j)-h))}}return e*1.25};

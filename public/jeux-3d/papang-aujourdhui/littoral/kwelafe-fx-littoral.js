@@ -85,13 +85,16 @@
         if (da != null && da >= 0 && d < 0) { const t = da / (da - d), tx = A.tx[k - 1] + (A.tx[k] - A.tx[k - 1]) * t, tz = A.tz[k - 1] + (A.tz[k] - A.tz[k - 1]) * t, L = Math.hypot(tx, tz), lat = ((x - A.x[k - 1] - (A.x[k] - A.x[k - 1]) * t) * -tz + (z - A.z[k - 1] - (A.z[k] - A.z[k - 1]) * t) * tx) / L;
           if (lat > 0 && lat < mieux) { mieux = lat; res[0] = (k - 1 + t) * A.pas; res[1] = lat; res[2] = tz / L; res[3] = -tx / L; } }
         da = d; }
-      /* de La Grande Chaloupe à La Possession, aucune photo en Licence Ouverte : la même falaise, photographiée plus à l'est, y prête sa matière (niveau C, pas un relevé) */
+      /* de La Grande Chaloupe à La Possession, aucune photo libre prise au pied : la même falaise, photographiée plus à l'est, y prête son dessin (niveau C, pas un relevé).
+         Sa teinte, elle, est mesurée de loin (1 à 1,5 km) sur les photos en Licence Ouverte prises à La Possession le 16 mars 2026 : un gris bleuté, sans les ocres de l'est (niveau B) */
       if (res[1] >= 0 && res[0] < 7150) res[0] = 8650 + (7150 - res[0]);
       return res;
     }
     // végétation : [x, z, y, hauteur] par plant, rangés dalle par dalle
     const vx = []; let n0 = 0; J.dalles.forEach(d => { vx.push(n0); n0 += d.veg; });
-    return { J, N, routes, ponts, piste, falaise, surPont, terrain, chaussee, bords, proche, sol, point, veg, teintes, debutVeg: vx, plants: n0, relief };
+    // là où les deux chaussées se touchent presque : les deux bords à relier par le terre-plein, ou rien
+    const terrePlein = i => { const r = routes[0], r1 = routes[1]; if (!r1 || r.pont[i]) return null; const a = chaussee(0, i, bords(r, i)[0]), v = proche(a[0], a[2], 1, 24); if (!v || r1.pont[v.i]) return null; const b = chaussee(1, v.i, bords(r1, v.i)[0]); return Math.hypot(a[0] - b[0], a[2] - b[2]) < 7 && Math.abs(a[1] - b[1]) < 1.6 ? [a, b] : null; };
+    return { J, N, routes, ponts, piste, falaise, surPont, terrain, chaussee, bords, terrePlein, proche, sol, point, veg, teintes, debutVeg: vx, plants: n0, relief };
   }
 
   function creer(o) {
@@ -107,11 +110,12 @@
       if (!ql && o.falaise.image && o.falaise.image.width > 2048) { const c2 = document.createElement('canvas'); c2.width = c2.height = 2048; c2.getContext('2d').drawImage(o.falaise.image, 0, 0, 2048, 2048); o.falaise.image = c2; }
       const c = FA.couverture, oc = Uint8Array.from(atob(c.b64), x => x.charCodeAt(0)), tc = new T.DataTexture(oc, c.l, c.h, T.RedFormat, T.UnsignedByteType); tc.magFilter = tc.minFilter = T.LinearFilter; tc.unpackAlignment = 1; tc.needsUpdate = true;
       for (const t of [o.falaise, o.roche]) { t.flipY = false; t.anisotropy = ql ? 8 : 2; t.needsUpdate = true; } o.falaise.colorSpace = T.SRGBColorSpace; o.roche.colorSpace = T.NoColorSpace;
-      U.uFal = { value: o.falaise }; U.uCov = { value: tc }; U.uRoc = { value: o.roche }; U.uFa = { value: new T.Vector4(FA.s0, FA.s1 - FA.s0, FA.haut, FA.bandes) }; U.uFl = { value: FA.ligne };
+      U.uFal = { value: o.falaise }; U.uCov = { value: tc }; U.uRoc = { value: o.roche }; U.uFa = { value: new T.Vector4(FA.s0, FA.s1 - FA.s0, FA.haut, FA.bandes) }; U.uFl = { value: FA.ligne }; { const A = FA.axe, k = Math.round(7150 / A.pas); U.uOu = { value: new T.Vector4(A.x[k], A.z[k], A.tx[k], A.tz[k]) }; }
     }
-    const TETE_ROC = `uniform sampler2D uFal,uCov,uRoc;uniform vec4 uFa;uniform float uFl;varying vec4 vF;vec3 kGrain;float kFace;
+    const TETE_ROC = `uniform sampler2D uFal,uCov,uRoc;uniform vec4 uFa,uOu;uniform float uFl;varying vec4 vF;vec3 kGrain;float kFace;
       vec3 rocC(vec2 q){vec2 g=fract(q);g.y=(g.y*.996+.002)*.5;vec3 c=textureGrad(uRoc,g,dFdx(q)*vec2(1.,.5),dFdy(q)*vec2(1.,.5)).rgb;return c*c*(c*.35+.65);}
       vec3 rocN(vec2 q){vec2 g=fract(q);g.y=(g.y*.996+.002)*.5+.5;return textureGrad(uRoc,g,dFdx(q)*vec2(1.,.5),dFdy(q)*vec2(1.,.5)).rgb;}
+      /* la teinte de la vraie paroi près de La Possession, en gardant le dessin clair ou sombre */vec3 gris(vec3 c){float l=dot(c,vec3(.2126,.7152,.0722));return mix(c,vec3(.94,1.01,1.03)*(.030+l*.95),.85);}
       vec2 rot(vec2 q){return vec2(q.x*.8-q.y*.6,q.x*.6+q.y*.8);}
       vec3 vraiRoc(vec2 q,out float cov){vec2 u=vec2((q.x-uFa.x)/uFa.y,q.y/uFa.z);cov=(u.x<.001||u.x>.999||u.y<.02||u.y>.985)?0.:texture2D(uCov,u).r;float X=u.x*uFa.w,b=floor(X);vec2 w=vec2(X-b,(b+1.-u.y)*uFl);
         vec2 dx=vec2(dFdx(q.x)/uFa.y*uFa.w,-dFdx(q.y)/uFa.z*uFl),dy=vec2(dFdy(q.x)/uFa.y*uFa.w,-dFdy(q.y)/uFa.z*uFl);return textureGrad(uFal,w,dx,dy).rgb;}
@@ -127,19 +131,22 @@
         // l'herbe et les fourrés accrochés : là où la photo du ciel est verte, et sur les replats
         float vertP=smoothstep(.0,.035,c.g-c.r*.98),repl=smoothstep(.22,.62,n.y),tache=lb(vP.xz*.11+vP.y*.13)*.6+lb(vP.xz*.37-vP.y*.41)*.4;
         float herbe=smoothstep(.47,.57,tache*.8+gros*.25+repl*.55+vertP*.20-.10+(g1.b-.5)*.45+(g0.b-.5)*.4);vec3 vert=mix(vec3(.020,.036,.012),vec3(.066,.092,.026),lb(vP.xz*.8+vP.y*.7)*.5+tache*.4)*(.35+1.3*g1.b);
-        roc=mix(roc,vert,herbe*.92);
-        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(.10,.38,dot(n.xz,vF.zw));cov*=face;v=v*1.30+.006;roc=mix(roc,v,smoothstep(.45,.9,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.45,.9,cov));}
+        float ouest=1.-smoothstep(-40.,40.,dot(vP.xz-uOu.xy,uOu.zw));roc=mix(roc,gris(roc),ouest);roc=mix(roc,vert,herbe*(.92-.30*ouest*pente*(1.-repl)));
+        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(.10,.38,dot(n.xz,vF.zw));cov*=face;v=v*1.30+.006;v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.45,.9,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.45,.9,cov));}
         float p1=1.-smoothstep(120.,520.,dc),p2=1.-smoothstep(18.,90.,dc);
         roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe))*mix(1.,.70+.60*g2.b,p2*.8);
         kGrain=vec3((g1.rg-.5)*p1*1.5+(g2.rg-.5)*p2,pente);
         // le sol moins raide : la photo aérienne, sa lumière ramenée à celle des photos prises d'en bas, et du grain d'herbe
         float fv=lb(vP.xz*.9)*.5+lb(vP.xz*2.7)*.5;vec3 sol=c*mix(1.,.62,vertP)*mix(vec3(1.),vec3(.86,.98,.80),vertP);sol*=mix(1.,.70+.60*fv,(1.-smoothstep(60.,420.,dc)))*(.86+.28*lb(vP.xz*.07));
+        /* une photo aérienne très claire (éboulis, béton) devenait blanche au soleil */
+        float ls=dot(sol,vec3(.3,.6,.1));sol*=min(1.,(.24+max(0.,ls-.24)*.3)/max(ls,.001));
+        float lr=dot(roc,vec3(.3,.6,.1));roc*=min(1.,(.20+max(0.,lr-.20)*.22)/max(lr,.001));
         diffuseColor.rgb=mix(sol,roc,pente);}`;
     const NORM_ROC = `#include <normal_fragment_maps>
         {vec3 nw=normalize(vNm),t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
     const matT = o.planches.map(t => { if (!vraie) return habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), 'kwl-sol', [], '',
       `{float pente=1.-smoothstep(.55,.78,normalize(vNm).y);if(pente>0.){float a=(vP.x+vP.z)*.7;float pli=lb(vec2(a*.22,vP.y*.018))*.6+lb(vec2(a*.9,vP.y*.05))*.4;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.045,.040),vec3(.175,.150,.128),pli),pente);}}`);
-      const m = habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), 'kwl-montagne', ['attribute vec4 aF;varying vec4 vF;\n', 'vF=aF;'], TETE_ROC, CORPS_ROC), av = m.onBeforeCompile;
+      const m = habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), o.domaine ? 'kwl-montagne-d' : 'kwl-montagne', o.domaine ? ['attribute vec4 aF;attribute float aE;varying vec4 vF;varying float vE;\n', 'vF=aF;vE=aE;'] : ['attribute vec4 aF;varying vec4 vF;\n', 'vF=aF;'], o.domaine ? 'varying float vE;\n' + TETE_ROC : TETE_ROC, o.domaine ? '/* bord du relevé posé sur le sol du jeu : irrégulier, comme une lisière */if(vE<.25+2.6*(lb(vP.xz*.55)*.6+lb(vP.xz*2.1)*.4))discard;\n' + CORPS_ROC : CORPS_ROC), av = m.onBeforeCompile;
       m.onBeforeCompile = x => { av(x); x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_maps>', NORM_ROC); }; return m; });
     /* le relief au laser a un point tous les 2 m vu du ciel : une paroi de 100 m n'y a que deux ou trois points. On redécoupe les pentes raides
        (chaque arête trop longue se coupe en son milieu, la même des deux côtés : aucun jour), puis on creuse : bancs de coulées, piliers, fentes. */
@@ -155,7 +162,7 @@
       for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const k of [a, b, c]) { H[k] += nx; H[k + 1] += ny; H[k + 2] += nz; } }
       // au bord de la dalle, la direction se lit dans le relief : la dalle voisine trouve la même
       const pas = J.pas; for (let i = 0; i < n0; i++) { const x = P[i * 3], z = P[i * 3 + 2]; let nx = H[i * 3], ny = H[i * 3 + 1], nz = H[i * 3 + 2]; if (x < .01 || z < .01 || x > J.tuile - .01 || z > J.tuile - .01) { const X = d.x + x, Y = d.z + z, h = (a, b) => { const t = Z.terrain(X + a, Y + b); return t == null ? P[i * 3 + 1] : t; }; nx = h(-pas, 0) - h(pas, 0); nz = h(0, -pas) - h(0, pas); ny = 2 * pas; }
-        const L = Math.hypot(nx, ny, nz) || 1, raide = Math.max(0, Math.min(1, (.80 - ny / L) / .3)), l = Math.hypot(nx, nz) || 1; let g = raide; if (g > 0) { const c = Z.proche(d.x + x, d.z + z, null, 13); if (c) g = 0; } Hx.push(nx / l * g, nz / l * g); }
+        const L = Math.hypot(nx, ny, nz) || 1, raide = Math.max(0, Math.min(1, (.80 - ny / L) / .3)), l = Math.hypot(nx, nz) || 1; let g = raide; if (g > 0) { const c = Z.proche(d.x + x, d.z + z, null, 13); if (c) g = 0; else if (o.domaine) g *= Math.max(0, Math.min(1, (o.domaine(d.x + x, d.z + z) - 2) / 10)); } Hx.push(nx / l * g, nz / l * g); }
       for (let tour = 0; tour < 6; tour++) {
         const M = new Map(), O = []; let coupe = 0;
         const mil = (a, b) => { const dx = Px[a * 3] - Px[b * 3], dy = Px[a * 3 + 1] - Px[b * 3 + 1], dz = Px[a * 3 + 2] - Px[b * 3 + 2], l2 = dx * dx + dy * dy + dz * dz; if (l2 < seuil * seuil || Math.abs(dy) < .8) return -1; const lo = Math.min(a, b), hi = Math.max(a, b), k = lo * 4194304 + hi; let m = M.get(k); if (m == null) { m = Px.length / 3; for (let c = 0; c < 3; c++) Px.push((Px[lo * 3 + c] + Px[hi * 3 + c]) / 2); Ux.push((Ux[lo * 2] + Ux[hi * 2]) / 2, (Ux[lo * 2 + 1] + Ux[hi * 2 + 1]) / 2); Hx.push((Hx[lo * 2] + Hx[hi * 2]) / 2, (Hx[lo * 2 + 1] + Hx[hi * 2 + 1]) / 2); M.set(k, m); } return m; };
@@ -168,10 +175,12 @@
       for (let i = 0; i < Px.length / 3; i++) { const gx = Hx[i * 2], gz = Hx[i * 2 + 1]; if (!gx && !gz) continue; const e = creux(d.x + Px[i * 3], Px[i * 3 + 1], d.z + Px[i * 3 + 2]) * Math.min(1, Math.max(0, Px[i * 3 + 1] - 6) / 8); Px[i * 3] += gx * e; Px[i * 3 + 2] += gz * e; }
       return { P: Px, UV: Ux, I };
     }
+    /* o.domaine(x, z) : en mètres, jusqu'où l'on est à l'intérieur de ce que le relevé dessine (0 dehors) ; un jeu qui a déjà son sol ne prend ainsi qu'une partie d'une dalle */
+    const trier = (P, I) => { if (!o.domaine) return I; const v = i => o.domaine(P.d.x + P[i * 3], P.d.z + P[i * 3 + 2]) > 0, O = []; for (let i = 0; i < I.length; i += 3) if (v(I[i]) || v(I[i + 1]) || v(I[i + 2])) O.push(I[i], I[i + 1], I[i + 2]); return O; };
     function geoDalle(k, pas) {
       const d = J.dalles[k], m = (N - 1) / pas + 1, P = new Float32Array((m * m + 4 * m) * 3), UV = new Float32Array((m * m + 4 * m) * 2), I = [], CO = J.cote || 5, col = d.case % CO, lig = Math.floor(d.case / CO);
       /* les finesses lointaines ont des mailles larges : leurs points proches de la route passent aussi dessous */
-      const haut = (i, j) => { const h = Z.relief[k * N * N + j * pas * N + i * pas] / 20; if (pas === 1) return h; const a = Z.proche(d.x + i * pas * J.pas, d.z + j * pas * J.pas, null, 5 + pas * J.pas * 1.2); if (!a) return h; const r = Z.routes[a.q]; return Math.min(h, r.y[a.i] - (r.pont[a.i] ? 1.6 : .45)); };
+      const haut = (i, j) => { const h = Z.relief[k * N * N + j * pas * N + i * pas] / 20 - (o.domaine && pas > 1 && !o.domaine(d.x + i * pas * J.pas, d.z + j * pas * J.pas) ? pas * .35 : 0); if (pas === 1) return h; const a = Z.proche(d.x + i * pas * J.pas, d.z + j * pas * J.pas, null, 5 + pas * J.pas * 1.2); if (!a) return h; const r = Z.routes[a.q]; return Math.min(h, r.y[a.i] - (r.pont[a.i] ? 1.6 : .45)); };
       const pose = (n, i, j, bas) => { P[n * 3] = i * pas * J.pas; P[n * 3 + 1] = haut(i, j) - bas; P[n * 3 + 2] = j * pas * J.pas; UV[n * 2] = (col + (.5 + i * pas * 399 / (N - 1)) / 400) / CO; UV[n * 2 + 1] = (lig + (.5 + j * pas * 399 / (N - 1)) / 400) / CO; };
       for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) pose(j * m + i, i, j, 0);
       for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const a = j * m + i; I.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); }
@@ -184,16 +193,16 @@
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P2, 3)); g.setAttribute('uv', new T.BufferAttribute(U2, 2)); g.setIndex(r.I); g.computeVertexNormals(); const Nm = g.attributes.normal; let q_ = nb;
         [t => t, t => (m - 1) * m + t, t => t * m, t => t * m + m - 1].forEach(f => { for (let t = 0; t < m; t++) { const a = f(t); Nm.setXYZ(q_++, Nm.getX(a), Nm.getY(a), Nm.getZ(a)); } });
         // au lieu de boucler sur un grand tableau étalé, on recopie
-        const tout = new Uint32Array(r.I.length + J2.length); tout.set(r.I); tout.set(J2, r.I.length); g.setIndex(new T.BufferAttribute(tout, 1)); return placer(g, d);
+        const tout = new Uint32Array(r.I.length + J2.length); tout.set(r.I); tout.set(J2, r.I.length); P2.d = d; g.setIndex(new T.BufferAttribute(o.domaine ? Uint32Array.from(trier(P2, tout)) : tout, 1)); return placer(g, d);
       }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(UV, 2));
       // les normales se calculent sans la jupe, sinon chaque bord de dalle fait un trait sombre
       g.setIndex(I.slice(0, nGrille)); g.computeVertexNormals(); const Nm = g.attributes.normal; let q_ = m * m;
       [t => t, t => (m - 1) * m + t, t => t * m, t => t * m + m - 1].forEach(f => { for (let t = 0; t < m; t++) { const a = f(t); Nm.setXYZ(q_++, Nm.getX(a), Nm.getY(a), Nm.getZ(a)); } });
-      g.setIndex(I); return placer(g, d);
+      P.d = d; g.setIndex(trier(P, I)); return placer(g, d);
     }
     // la place de chaque point sur la carte de la falaise
-    function placer(g, d) { if (!vraie) return g; const P = g.attributes.position, n = P.count, F4 = new Float32Array(n * 4), r = [0, 0, 0, 0], c = [100, 100].map((v, i) => v + (i ? d.z : d.x)); Z.falaise(c[0], c[1], r); const loin = r[1] < 0 || r[1] > 900;
+    function placer(g, d) { if (!vraie) return g; if (o.domaine) { const P = g.attributes.position, E = new Float32Array(P.count); for (let i = 0; i < P.count; i++) E[i] = Math.min(20, o.domaine(d.x + P.getX(i), d.z + P.getZ(i))); g.setAttribute('aE', new T.BufferAttribute(E, 1)); } const P = g.attributes.position, n = P.count, F4 = new Float32Array(n * 4), r = [0, 0, 0, 0], c = [100, 100].map((v, i) => v + (i ? d.z : d.x)); Z.falaise(c[0], c[1], r); const loin = r[1] < 0 || r[1] > 900;
       if (!loin) for (let i = 0; i < n; i++) { Z.falaise(d.x + P.getX(i), d.z + P.getZ(i), r); F4[i * 4] = r[0]; F4[i * 4 + 1] = r[1]; F4[i * 4 + 2] = r[2]; F4[i * 4 + 3] = r[3]; } g.setAttribute('aF', new T.BufferAttribute(F4, 4)); return g; }
     // o.sansDalle(d) : là où le jeu a déjà son propre sol (la ville), ni terrain ni végétation
     const dalles = J.dalles.map((d, k) => ({ d, k, cx: d.x + 100, cz: d.z + 100, mesh: null, pas: 0, veg: null, loin: null })).filter(x => !(o.sansDalle && o.sansDalle(x.d)));
@@ -242,8 +251,8 @@
     });
     // entre les deux sens, là où les chaussées se touchent presque : le terre-plein en béton (la photo aérienne y montrait des voitures ou la mer)
     if (Z.routes.length > 1) { const r = Z.routes[0], P = [], I = []; let av = false;
-      for (let i = 0; i < r.n; i++) { const a = Z.chaussee(0, i, Z.bords(r, i)[0]), v = r.pont[i] ? null : Z.proche(a[0], a[2], 1, 24), r1 = Z.routes[1]; let ok = false;
-        if (v && !r1.pont[v.i]) { const b = Z.chaussee(1, v.i, Z.bords(r1, v.i)[0]), l = Math.hypot(a[0] - b[0], a[2] - b[2]); if (l < 7 && Math.abs(a[1] - b[1]) < 1.6) { ok = true; P.push(a[0], a[1] - .05, a[2], b[0], b[1] - .05, b[2]); const n = P.length / 3; if (av) I.push(n - 4, n - 2, n - 3, n - 3, n - 2, n - 1); } }
+      for (let i = 0; i < r.n; i++) { const v = Z.terrePlein(i); let ok = false;
+        if (v) { const [a, b] = v; { ok = true; P.push(a[0], a[1] - .05, a[2], b[0], b[1] - .05, b[2]); const n = P.length / 3; if (av) I.push(n - 4, n - 2, n - 3, n - 3, n - 2, n - 1); } }
         av = ok; }
       if (I.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new T.Mesh(g, habille(new T.MeshLambertMaterial({ color: 0x8b867b, side: T.DoubleSide }), 'kwl-tpc', [], '', 'diffuseColor.rgb*=.7+.5*lb(vP.xz*.8)*lb(vP.xz*.11+3.);')); m.receiveShadow = true; groupe.add(m); } }
     // marques peintes : « BUS » sur la voie de droite, vélo et chevrons sur la bande d'arrêt (places : J.sol)
@@ -370,7 +379,7 @@
     function plants(x, pres) {
       const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? 1 : (ql ? 2 : 3), res = [];
       for (let e = 0; e < 3; e++) {
-        const ids = []; for (let k = e; k < n; k += 3 * pas) ids.push(k0 + k); if (!ids.length) continue;
+        const ids = []; for (let k = e; k < n; k += 3 * pas) if (!o.domaine || o.domaine(Z.veg[(k0 + k) * 4] / 4, Z.veg[(k0 + k) * 4 + 1] / 4) > 7) ids.push(k0 + k); if (!ids.length) continue;
         const m = new T.InstancedMesh(pres ? touffes[e] : lointaines[e], feuil, ids.length);
         ids.forEach((q, i) => { const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4, py = Z.veg[q * 4 + 2] / 20, h = Z.veg[q * 4 + 3] / 8, g = (q * .6180339887) % 1, l = Math.min(4, 1.5 + h * .4) * (.8 + .4 * g) * (pres ? 1 : Math.sqrt(pas));
           // sur une paroi, un arbuste s'accroche : plus petit, enfoncé dans la pente, étalé vers le bas ; ce n'est pas une boule posée dans le vide
@@ -421,6 +430,6 @@
       total: dalles.length
     };
   }
-  const API = { lire, creer, VOIE, BDG, BAU, version: '2.0' };
+  const API = { lire, creer, VOIE, BDG, BAU, version: '2.1' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else R.KwFX_LITTORAL = API;
 })(typeof window !== 'undefined' ? window : globalThis);

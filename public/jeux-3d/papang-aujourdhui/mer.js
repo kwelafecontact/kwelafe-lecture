@@ -2,13 +2,14 @@
 // Au-delà de trois kilomètres, ou vue de très haut, la carte garde sa mer (lagons compris).
 // La profondeur est supposée d'après la distance au rivage (aucune bathymétrie chargée) : c'est un repère.
 const RAYON=12000,HAUT=.6; // mètres ; au-dessus de 600 m la carte reprend sa mer
-const DX=-8000,DZ=-28000; // le repère de la mer, au bord de Saint-Denis
 const TEMPS_MER=[ // beau, pluie, averse, grand vent, cyclone : hauteur significative (m), période (s), vent (km/h)
   [1,9,18],[1.6,8,25],[2.4,9,45],[3.8,10,90],[7,12,130]];
-export function creerMer({T,sc,cam,ile,ville,sol}){
+// mer : repère au bord de la ville, coin et taille de la carte du fond (mètres), d'où vient la houle ; sans lui, Saint-Denis
+export function creerMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[601,521],direction:335},fondVille=null}){
+  const[DX,DZ]=M.origine;
   const H=window.KwFX_HOULE,K=ile.K.uniforms;
-  // la carte du fond autour de Saint-Denis, en mètres : un point tous les 30 m
-  const pas=30,ox=-13500,oz=-34500,l=601,h=521,z=new Float32Array(l*h),nature=new Uint8Array(l*h).fill(185),D=new Float32Array(l*h);
+  // la carte du fond autour de la ville, en mètres : un point tous les 30 m. fondVille : barrière, lagon et port lus sur la photo aérienne (outils/papang-aujourdhui/fond_ville.py)
+  const pas=30,ox=M.coin[0],oz=M.coin[1],l=M.taille[0],h=M.taille[1],z=new Float32Array(l*h),nature=new Uint8Array(l*h).fill(185),D=new Float32Array(l*h);
   for(let j=0;j<h;j++)for(let i=0;i<l;i++){const x=(ox+i*pas)*.001,y=(oz+j*pas)*.001,c=j*l+i,mer=ville.dans(x,y)?ville.terreA(x,y)<255&&ville.sol(x,y)<.0008:ile.hMesh(x,y)<=0;
     z[c]=mer?0:Math.max(1.5,sol(x,y)*1000);D[c]=mer?1e9:0}
   // distance au rivage (deux passes), puis la profondeur supposée
@@ -16,8 +17,10 @@ export function creerMer({T,sc,cam,ile,ville,sol}){
   for(let j=1;j<h;j++)for(let i=1;i<l-1;i++){const c=j*l+i;m(c,c-1,d1);m(c,c-l,d1);m(c,c-l-1,d2);m(c,c-l+1,d2)}
   for(let j=h-2;j>=0;j--)for(let i=l-2;i>0;i--){const c=j*l+i;m(c,c+1,d1);m(c,c+l,d1);m(c,c+l+1,d2);m(c,c+l-1,d2)}
   for(let c=0;c<l*h;c++)if(!z[c])z[c]=-Math.min(60,5+D[c]*.15);
+  if(fondVille){const v=fondVille,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength),fl=v.getUint32(0,true),fh=v.getUint32(4,true),fp=v.getFloat32(8,true),fx=v.getFloat32(12,true),fz=v.getFloat32(16,true),n=fl*fh;
+    for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i,a=Math.round((ox+i*pas-fx)/fp),e=Math.round((oz+j*pas-fz)/fp);if(z[c]>0||a<0||e<0||a>=fl||e>=fh)continue;const p=b[20+e*fl+a];if(p){z[c]=-p/4;nature[c]=b[20+n+e*fl+a]}}}
   const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
-  const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur,periode,direction:335,vent,ventDir:291})}; // houle du nord-nord-ouest ; vent : celui de la météo
+  const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur,periode,direction:M.direction,vent,ventDir:291})}; // houle du nord-nord-ouest ; vent : celui de la météo
   const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
   if(!V)return{maj(){},temps(){},hauteur:null};
   if(V.terre)V.terre.visible=false;
