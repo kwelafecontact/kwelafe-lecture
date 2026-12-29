@@ -107,6 +107,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         const tn = l.id === 'troisbassins' ? 'viaduc-troisbassins' : 'tunnel-peterboth';
         const [gl, ortho, loin] = await Promise.all([modele(tn), tex(B + 'zone/' + l.id + '.jpg'), tex(B + 'zone/' + l.id + '-loin.jpg')]);
         V = (l.id === 'troisbassins' ? K.creerViaduc : K.creerTunnel)({ THREE: T, scene, zone: l.Z, modele: gl, images: { ortho, loin }, qualite });
+        if (V && V.calques.mer) V.calque('mer', false); // la mer reste celle du jeu : la nappe du labo perçait la houle devant Saint-Leu
       }
       if (!V) return;
       if (l.ville) scene.environment = reflet;
