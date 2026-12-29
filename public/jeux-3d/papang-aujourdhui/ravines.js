@@ -13,13 +13,13 @@ export async function chargerRavines(cad, base = 'donnees/') {
   for (let k = 0; k < n; k++) { const f = v.getUint8(p), ni = v.getUint16(p + 1, true), m = v.getUint16(p + 3, true); p += 5; const P = new Float32Array(m * 2);
     for (let i = 0; i < m; i++) { P[i * 2] = X + v.getUint16(p, true) / 4000; P[i * 2 + 1] = Z + v.getUint16(p + 2, true) / 4000; p += 4; }
     R.push({ perm: !!(f & 1), classe: f >> 1 & 3, canal: !!(f & 8), nom: noms[ni], P }); }
-  const l = { R, noms };
+  const l = { R, noms }, topage = base === 'donnees/' || base.includes('saint-benoit');
   if (base !== 'donnees/') l.eaux = await fetch(base + 'eaux.json').then(r => r.json()).then(j => j.eaux).catch(() => null);
   // un lieu par cours d'eau permanent et nommé : le milieu de son plus long tronçon dans la ville
   const par = new Map(); for (const r of R) if (r.perm && r.nom) { const L = r.P.length / 2; const q = par.get(r.nom); if (!q || L > q.L) par.set(r.nom, { L, r }); }
   l.lieux = [...par].map(([nom, { r }]) => { const i = (r.P.length / 4 | 0) * 2; return { nom: nom.replace(/^./, c => c.toUpperCase()), x: r.P[i], z: r.P[i + 1] }; })
     .filter(q => q.x > cad.X0 && q.x < cad.X1 && q.z > cad.Z0 && q.z < cad.Z1);
-  l.fait = nom => nom + ' : cours d\'eau permanent, tracé relevé par ' + (base === 'donnees/' ? 'la BD Topage (OFB, IGN)' : 'l\'IGN (BD TOPO)') + '. Largeur de l\'eau d\'après sa classe, supposée au mètre près.';
+  l.fait = nom => nom + ' : cours d\'eau permanent, tracé relevé par ' + (topage ? 'la BD Topage (OFB, IGN)' : 'l\'IGN (BD TOPO)') + '. Largeur de l\'eau d\'après sa classe, supposée au mètre près.';
   // ---- l'eau : un ruban par tronçon permanent, posé sur le relief, qui ne remonte jamais vers l'aval
   l.monter = ({ scene, ville }) => {
     const I = ville.interne, solD = I.solDecor, solN = I.solNu;
@@ -36,7 +36,7 @@ export async function chargerRavines(cad, base = 'donnees/') {
         const g0 = h(x, z); let y = Math.max(Math.min(g0, yPrec), g0 - .0001); yPrec = Math.min(yPrec, g0); y += .00015;  // l'eau ne remonte pas vers l'aval, sans passer plus de 10 cm sous le relief ; 15 cm au-dessus
         if (i) s += Math.hypot(x - P[i * 2 - 2], z - P[i * 2 - 1]) * 1000;
         const pente = i ? Math.abs(y - (pos[pos.length - 2] ?? y)) * 1000 / Math.max(.5, Math.hypot(x - P[i * 2 - 2], z - P[i * 2 - 1]) * 1000) : 0;
-        pos.push(x + nx, y, z + nz, x - nx, y, z - nz); uv.push(0, s, 1, s); pen.push(pente, pente); const f = Math.min(d0 ? 1 : Math.min(1, s / 6), d1 ? 1 : Math.min(1, (tot - s) / 6)); fin.push(f, f);
+        pos.push(x + nx, y, z + nz, x - nx, y, z - nz); uv.push(0, s, 1, s); pen.push(pente, pente); const f = Math.min(d0 ? 1 : Math.min(1, s / 6), d1 ? 1 : Math.min(1, (tot - s) / 6)) * (base.includes('saint-benoit') ? Math.min(1, Math.max(0, (g0 - .0004) / .0012)) : 1); fin.push(f, f);  // à l'embouchure, la mer entre dans le lit : le ruban s'efface
         if (i) ind.push(nv - 2, nv - 1, nv, nv - 1, nv + 1, nv); nv += 2; } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     g.setAttribute('aPente', new T.Float32BufferAttribute(pen, 1)); g.setAttribute('aFin', new T.Float32BufferAttribute(fin, 1)); g.setIndex(ind); g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(nv * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3));  // l'eau est plane : normale vers le ciel
