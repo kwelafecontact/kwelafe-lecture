@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { contexte } from "@/lib/contexte";
 import { urlCouverture } from "@/lib/cf";
-import { etatLetchis } from "@/lib/letchis";
-import { partiesParJeu } from "@/lib/activite";
 import { AVATARS, imageAvatar } from "@/lib/avatars";
 import { COULEURS } from "@/lib/v2/scenes";
 import Entete from "@/components/v2/Entete";
@@ -15,16 +13,9 @@ export const metadata = { title: "Mon espace · Kwélafé" };
 
 export default async function MonEspace() {
   const { session, client, livres, progs, favoris, abonne } = await contexte();
-  const [letchis, parties] = await Promise.all([
-    etatLetchis(session).catch(() => ({ actif: false as const })),
-    partiesParJeu(session.cid).catch(() => ({} as Record<string, number>)),
-  ]);
   const commences = progs.length;
   const finis = progs.filter((p) => p.termine).length;
-  const partiesTotal = Object.values(parties).reduce((a, b) => a + b, 0);
   const favorisLivres = livres.filter((l) => favoris.has(l.id)).slice(0, 5);
-  const solde = letchis.actif ? letchis.solde : 0;
-  const serie = letchis.actif ? letchis.serie : 0;
 
   const Chiffre = ({ n, quoi }: { n: number | string; quoi: string }) => (
     <div style={{ textAlign: "center", flex: "1 1 0" }}>
@@ -57,22 +48,7 @@ export default async function MonEspace() {
         <Chiffre n={commences} quoi={commences > 1 ? "livres ouverts" : "livre ouvert"} />
         <span style={{ width: 1, alignSelf: "stretch", background: "var(--v2-bord)" }} />
         <Chiffre n={finis} quoi={finis > 1 ? "livres finis" : "livre fini"} />
-        <span style={{ width: 1, alignSelf: "stretch", background: "var(--v2-bord)" }} />
-        <Chiffre n={partiesTotal} quoi={partiesTotal > 1 ? "parties jouées" : "partie jouée"} />
       </div>
-
-      {letchis.actif && (
-        <div className="v2-encadre" style={{ display: "flex", alignItems: "center", gap: 13 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/visuels/letchi-precieux.webp" alt="" width={52} height={52}
-            style={{ width: 52, height: 52, objectFit: "contain", flex: "0 0 auto" }} />
-          <div style={{ flex: "1 1 auto" }}>
-            <h2 style={{ fontSize: 17 }}>Mes letchis précieux</h2>
-            <p style={{ marginTop: 4 }}>{solde} letchi{solde > 1 ? "s" : ""}{serie > 0 ? ` · ${serie} jour${serie > 1 ? "s" : ""} de suite` : ""}</p>
-          </div>
-          <Link href="/jeux/album" className="v2-rond" aria-label="Mon album péi"><IcoV2 n="fleche" t={14} c="#18432d" /></Link>
-        </div>
-      )}
 
       {/* Mes favoris */}
       {favorisLivres.length > 0 && (

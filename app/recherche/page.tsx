@@ -9,8 +9,6 @@ import { contexte } from "@/lib/contexte";
 import { leger } from "@/lib/leger";
 import { sansDoublon } from "@/lib/formats";
 import { UNIVERS } from "@/lib/config";
-import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { jeuPublie } from "@/lib/jeux/publies";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Recherche · Kwélafé" };
@@ -23,9 +21,6 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
   const t = normal(mot);
   const { livres, acces, prog, favoris } = await contexte({ suite: "/recherche" });
 
-  const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
-    href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
-  }));
   const pourBarre = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
 
   const trouves = t.length >= 2
@@ -33,9 +28,8 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
         .sort((a, b) => Number(normal(b.titre).startsWith(t)) - Number(normal(a.titre).startsWith(t)))
         .map(leger)
     : [];
-  const jeuxTrouves = t.length >= 2 ? jeuxOuverts.filter((j) => normal(`${j.titre} ${j.accroche}`).includes(t)) : [];
   const espacesTrouves = t.length >= 2 ? ESPACES.filter((e) => normal(`${e.nom} ${e.mots}`).includes(t)) : [];
-  const total = trouves.length + jeuxTrouves.length + espacesTrouves.length;
+  const total = trouves.length + espacesTrouves.length;
 
   return (
     <>
@@ -48,7 +42,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
         </header>
 
         <section className="section">
-          <RechercheRapide livres={pourBarre} jeux={jeuxOuverts} autoFocus={!mot} />
+          <RechercheRapide livres={pourBarre} autoFocus={!mot} />
         </section>
 
         {mot ? (
@@ -61,20 +55,6 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
               <section className="section">
                 <h2 className="titre-rayon"><span><Ico n="livres" t={19} /> Livres <small>({trouves.length})</small></span></h2>
                 <RayonLivres livres={trouves} acces={acces} prog={prog} favoris={favoris} />
-              </section>
-            )}
-
-            {jeuxTrouves.length > 0 && (
-              <section className="section">
-                <h2 className="titre-rayon"><span><Ico n="jeux" t={19} /> Jeux <small>({jeuxTrouves.length})</small></span></h2>
-                <div className="res-liens">
-                  {jeuxTrouves.map((j) => (
-                    <Link key={j.href} className="res-lien" href={j.href}>
-                      <span className="rr-ico" aria-hidden="true"><Ico n="jeux" t={18} /></span>
-                      <span><b>{j.titre}</b><small>{j.accroche}</small></span>
-                    </Link>
-                  ))}
-                </div>
               </section>
             )}
 
@@ -115,7 +95,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
                 </Link>
               ))}
             </div>
-            <p className="texte-doux">Vous pouvez aussi chercher un jeu, le Coin des enfants, ou un mot dans le résumé d'un livre.</p>
+            <p className="texte-doux">Vous pouvez aussi chercher le Coin des enfants, ou un mot dans le résumé d'un livre.</p>
           </section>
         )}
         <LienSite />

@@ -23,7 +23,7 @@ const sir = (i: number, couleur: string): Omit<Case, "jour"> => {
   return {
     eyebrow: "Kosa in shoz ?", titre: "Une sirandane", texte: `${s.q}\n${s.fr}`,
     reponse: s.rep ? `${s.rep} (${s.repFr})` : s.repFr,
-    lien: { nom: "Jouer aux sirandanes", href: "/jeux" }, couleur,
+    lien: { nom: "Le gratuit du jour", href: "/gratuit" }, couleur,
   };
 };
 const mot = (i: number, couleur: string): Omit<Case, "jour"> => {
@@ -44,9 +44,6 @@ const colorie = (id: string, couleur: string): Omit<Case, "jour"> => {
     lien: { nom: "Ouvrir l'atelier", href: "/enfants/coloriage" }, couleur,
   };
 };
-const jeu = (titre: string, texte: string, href: string, couleur: string): Omit<Case, "jour"> => ({
-  eyebrow: "Un jeu péi", titre, texte, lien: { nom: "Jouer", href }, couleur,
-});
 const ousuis = (i: number, couleur: string): Omit<Case, "jour"> => {
   const l = D.lieux[i];
   return {
@@ -58,20 +55,20 @@ const ousuis = (i: number, couleur: string): Omit<Case, "jour"> => {
 const CONTENU: Omit<Case, "jour">[] = [
   sir(43, ROUGE),                       // 1  le letchi : robe rouge, jupon blanc
   colorie("letchi", VERT),              // 2
-  jeu("Koup Koup 2 foi", "Coupe les fruits et légumes péi en vraie 3D, puis recoupe les morceaux.", "/jeux/3d/koup-koup", BLEU), // 3
+  kone(0, BLEU),                        // 3
   mot(55, OR),                          // 4  Lètshi
   kone(11, VIOLET),                     // 5  Noël en plein été
   sir(57, LAGON),                       // 6  l'ananas
   ousuis(4, VERT),                      // 7  Hell-Bourg
   colorie("kaz-creole", ROUGE),         // 8
   mot(71, BLEU),                        // 9  Samousa
-  jeu("Rékolt la !", "Ramasse les bons fruits et évite les guêpes.", "/jeux/rekolt-la", OR), // 10
+  kone(1, OR),                          // 10
   sir(45, ROUGE),                       // 11 le piment
   kone(6, VERT),                        // 12 la vanille vient du Mexique
   mot(72, VIOLET),                      // 13 Boukané
   colorie("vanille", LAGON),            // 14
   sir(40, BLEU),                        // 15 la noix de coco
-  jeu("Memory péi", "Retrouve les paires de fruits et légumes de l'île.", "/jeux/memory-pei", ROUGE), // 16
+  kone(2, ROUGE),                       // 16
   mot(44, OR),                          // 17 Marmay
   sir(18, VERT),                        // 18 l'escargot
   colorie("paille-en-queue", BLEU),     // 19
@@ -83,7 +80,7 @@ const CONTENU: Omit<Case, "jour">[] = [
   },
   sir(32, VIOLET),                      // 21 le riz
   mot(26, LAGON),                       // 22 Kabar
-  jeu("Nouvel an", "Le Barachois de nuit : les feux se mirent dans la mer. Attention à la dynamite !", "/jeux/3d/pete-petard-v3", OR), // 23
+  kone(3, OR),                          // 23
   {                                     // 24
     eyebrow: "Bon Nwèl", titre: "30 contes de Noël à La Réunion", couleur: ROUGE,
     texte: "Trente histoires de Noël péi, avec Lina, Noa et Timéo. Les premières pages sont offertes à tout le monde, aujourd'hui comme les autres jours.",

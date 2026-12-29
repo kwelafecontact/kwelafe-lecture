@@ -26,11 +26,9 @@ export const metadata = {
 // Ce qui est ouvert à tout le monde dans l'app, sans abonnement. Cette liste doit rester
 // exacte : une promesse fausse coûte plus cher qu'une porte fermée.
 const OUVERT: { href: string; ico: string; titre: string; sous: string }[] = [
-  { href: "/jeux/mots-fleches", ico: "grille", titre: "Mo fléshé", sous: "Huit grilles de mots fléchés en créole" },
-  { href: "/jeux/quiz", ico: "de", titre: "Quiz péi", sous: "Des centaines de questions, six thèmes" },
   { href: "/enfants/coloriage", ico: "palette", titre: "Les coloriages", sous: "Treize dessins de l'île à remplir" },
   { href: "/enfants/apprendre", ico: "feuille", titre: "Les fiches de l'île", sous: "Le volcan, les animaux, les objets lontan" },
-  { href: "/jeux#ecole", ico: "jeux", titre: "Les neuf jeux de l'École", sous: "Chaîne alimentaire, vrai ou faux, plantes péi" },
+  { href: "/ecole/jeux", ico: "jeux", titre: "Les neuf jeux de l'École", sous: "Chaîne alimentaire, vrai ou faux, plantes péi" },
   { href: "/decouvrir", ico: "videos", titre: "Les vidéos et la carte", sous: "Documentaires et carte de La Réunion" },
 ];
 

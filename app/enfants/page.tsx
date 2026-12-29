@@ -39,12 +39,8 @@ const ZONES: { id: string; verbe: string; phrase: string; c: string; portes: Por
     ],
   },
   {
-    id: "jouer", verbe: "Jouer", phrase: "Des jeux péi, tous offerts.", c: "#2e9d4f",
+    id: "jouer", verbe: "Jouer", phrase: "Des puzzles et des vidéos de l'île.", c: "#2e9d4f",
     portes: [
-      { href: "/jeux", c: "#2e9d4f", img: "/kwelafe/portes/porte-jouer.webp", nom: "Les jeux péi", txt: "Quiz, sirandanes, mots et jardin péi." },
-      { href: "/jeux/famille", c: "#d6332a", img: "/kwelafe/portes/porte-famille.webp", nom: "En famille", txt: "À deux sur le même écran, ou tous ensemble." },
-      { href: "/jeux/3d/pourquoi-enfants", c: "#e8a200", img: "/jeux-3d/pourquoi-enfants/vignette.webp", nom: "Poukwé ?", txt: "Les pourquoi des enfants, avec le paille-en-queue." },
-      { href: "/jeux/3d/memory-faune-pei", c: "#3a8a6a", img: "/kwelafe/portes/porte-memory-faune.webp", nom: "Memory faune péi", txt: "Retrouve les paires de 37 bêtes de La Réunion." },
       { href: "/enfants/puzzle", c: "#9d4edd", img: "/kwelafe/portes/porte-puzzle.webp", nom: "Puzzles péi", txt: "Recompose les paysages de l'île." },
       { href: "/decouvrir?enfants=1", c: "#0f7c99", img: "/kwelafe/portes/porte-videos.webp", nom: "Vidéos", txt: "De courtes vidéos sur La Réunion." },
     ],
@@ -82,7 +78,6 @@ export default async function CoinEnfants() {
     { href: "/enfants/coloriage", nom: "Un coloriage", txt: "Sors tes couleurs." },
     { href: "/enfants/puzzle", nom: "Un puzzle", txt: "Recompose un paysage." },
     { href: "/enfants/mon-ile", nom: "Une étape de « Mon île »", txt: "Avance sur le chemin." },
-    { href: "/jeux/famille", nom: "Un jeu en famille", txt: "Appelle quelqu'un." },
     { href: "/enfants/ecouter", nom: "Des mots à écouter", txt: "Écoute et répète." },
   ];
   const [activiteRdv] = tirage(ACTIVITES, 1, 5);
@@ -162,7 +157,7 @@ export default async function CoinEnfants() {
         {!ouvert && (
           <section className="panneau panneau-couleur enf-abo">
             <h2>Presque tout le Coin est déjà ouvert</h2>
-            <p style={{ margin: "8px 0 16px" }}>Les coloriages, les puzzles, les jeux péi, les vidéos et le chemin « Mon île, pas à pas » sont offerts, sans rien payer et sans carte bancaire. Deux ateliers, « Mon premier créole » et la Fabrique à zistoir, s'ouvriront bientôt.</p>
+            <p style={{ margin: "8px 0 16px" }}>Les coloriages, les puzzles, les vidéos et le chemin « Mon île, pas à pas » sont offerts, sans rien payer et sans carte bancaire. Deux ateliers, « Mon premier créole » et la Fabrique à zistoir, s'ouvriront bientôt.</p>
             <div className="enf-abo-boutons">
               <Link className="btn" href="/enfants/mon-ile">Commencer, c’est offert</Link>
             </div>

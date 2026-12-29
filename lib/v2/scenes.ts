@@ -41,7 +41,6 @@ export const RAYONS_APPRENDRE = [
   { href: "/apprendre", nom: "Mots et expressions créoles", sous: "Écouter et apprendre à son rythme", image: "/kwelafe/portes/porte-creole.webp", couleur: COULEURS.prune, picto: true },
   { href: "/ecole/jeux/plantes", nom: "Les plantes péi", sous: "Reconnais les plantes de La Réunion", image: "/kwelafe/univers/univers-biodiversite.webp", couleur: COULEURS.vert },
   { href: "/univers/patrimoine", nom: "Lontan et patrimoine", sous: "Les kaz, les objets, les gramoun", image: "/kwelafe/univers/univers-patrimoine.webp", couleur: COULEURS.ocre },
-  { href: "/jeux/quiz", nom: "Quiz péi", sous: "Ce que tu sais de l'île, par thème", image: "/studio/jeux/oussa-i-le-3.webp", couleur: COULEURS.lagon },
 ];
 
 /** Le dernier jeu auquel ce joueur a joué, pour la carte « Reprendre ». */

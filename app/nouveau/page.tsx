@@ -3,11 +3,10 @@ import { contexte } from "@/lib/contexte";
 import { urlCouverture } from "@/lib/cf";
 import { zordiDuJour } from "@/lib/zordi";
 import { titreLivreAffiche } from "@/lib/v2/titre-livre";
-import { COULEURS, SCENE_DEFAUT } from "@/lib/v2/scenes";
-import { nouveautes } from "@/lib/jeux/espace";
+import { COULEURS } from "@/lib/v2/scenes";
 import { sansDoublon } from "@/lib/formats";
 import BarreBasse from "@/components/v2/BarreBasse";
-import { Scene, Bande } from "@/components/v2/Scene";
+import { Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
 import HeroIle from "@/components/v2/HeroIle";
 
@@ -16,14 +15,12 @@ export const metadata = { title: "Kwélafé" };
 
 const PORTES = [
   { href: "/nouveau/lecture", nom: "Lire", texte: "Histoires et livres", image: "/kwelafe/portes/porte-lire.webp", classe: "lire" },
-  { href: "/nouveau/jeux", nom: "Jouer", texte: "Défis et jeux péi", image: "/kwelafe/portes/porte-jouer.webp", classe: "jouer" },
   { href: "/nouveau/apprendre", nom: "Apprendre", texte: "Le créole, jour après jour", image: "/kwelafe/portes/porte-apprendre.webp", classe: "apprendre" },
   { href: "/nouveau/enfants", nom: "Enfants", texte: "Un coin pour eux", image: "/kwelafe/portes/porte-famille.webp", classe: "enfants" },
 ];
 
 export default async function AccueilV2() {
   const { livres, progs, favoris, session, acces } = await contexte();
-  const neufs = nouveautes(!!session.admin, 3);
   const aLire = sansDoublon(livres, acces).sort((a, b) => b.cree_le.localeCompare(a.cree_le)).slice(0, 8);
   const commences = progs.length;
   const finis = progs.filter((p) => p.termine).length;
@@ -102,18 +99,6 @@ export default async function AccueilV2() {
 
       <Bande href="/gratuit" nom={zordi.titre} sous={zordi.eyebrow}
         image="/kwelafe/bandeaux/bandeau-decouvrir.webp" couleur={COULEURS.brun} chargement="eager" />
-
-      {neufs.length > 0 && (
-        <section className="v2-section">
-          <div className="v2-section-tete"><h2>Nouveau dans les jeux</h2><i /><Link href="/nouveau/jeux" className="v2-voir-tout">Tous les jeux</Link></div>
-          <div className="v2-scenes" style={{ margin: "11px 0 0", padding: 0 }}>
-            {neufs.map((j) => (
-              <Scene key={j.ref} href={`/nouveau/jeu/${j.troisD ? "3d-" : ""}${j.id}`} nom={j.titre}
-                image={j.image || SCENE_DEFAUT.image} couleur={COULEURS.ocre} />
-            ))}
-          </div>
-        </section>
-      )}
 
       {aLire.length > 0 && (
         <section className="v2-section">

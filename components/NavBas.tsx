@@ -7,7 +7,6 @@ import Icone from "./Icones";
 const ONGLETS_PUBLIC = [
   { href: "/", ico: "accueil", nom: "Accueil", c: "#d6332a" },
   { href: "/catalogue", ico: "biblio", nom: "Lire", c: "#2e9d4f" },
-  { href: "/jeux", ico: "jeux", nom: "Jouer", c: "#e8a200" },
   { href: "/apprendre", ico: "creole", nom: "Créole", c: "#3f9c2e" },
   { href: "/decouvrir", ico: "ile", nom: "Île", c: "#1b94b3" },
 ];

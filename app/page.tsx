@@ -28,7 +28,6 @@ import { zordiDuJour } from "@/lib/zordi";
 import { bandeauNoelVisible, calendrierOuvert, jourDecembre } from "@/lib/noel";
 import Ico from "@/components/Ico";
 import RechercheRapide from "@/components/RechercheRapide";
-import { jeuxOuverts as tousLesJeuxOuverts } from "@/lib/jeux/espace";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bibliothèque · Kwélafé" };
@@ -44,7 +43,6 @@ const ACCES = [
   { href: "/livres", ico: "lire", titre: "Mes lectures", sous: "Reprendre où j'en suis", a: "#2a81c6", b: "#14537f", img: "carte-lectures", mascotte: false },
   { href: "/enfants", ico: "enfants", titre: "Coin des enfants", sous: "Jouer, colorier, apprendre", a: "#f08a24", b: "#c9511a", img: "carte-enfants", mascotte: false },
   { href: "/apprendre", ico: "creole", titre: "Apprendre le créole", sous: "Ti pa ti pa, chaque jour", a: "#5cc63a", b: "#2f8a12", img: "", mascotte: true },
-  { href: "/jeux", ico: "jeux", titre: "Jeux péi", sous: "Quiz, mots fléchés, jardin", a: "#e04a35", b: "#a3221b", img: "carte-jeux", mascotte: false },
   { href: "/decouvrir", ico: "videos", titre: "Découvrir La Réunion", sous: "Vidéos et documentaires", a: "#1b94b3", b: "#0a5468", img: "carte-decouvrir", mascotte: false },
 ] as const;
 
@@ -106,10 +104,8 @@ export default async function Accueil() {
     if (top.length === 10) break;
   }
 
-  // Recherche : la liste légère des livres et des jeux ouverts, pour chercher sans aller-retour.
+  // Recherche : la liste légère des livres, pour chercher sans aller-retour.
   const pourRecherche = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
-  // Depuis la fusion du 5/12/2026, la recherche trouve tous les jeux ouverts, 2D et 3D.
-  const jeuxOuverts = tousLesJeuxOuverts();
 
   return (
     <>
@@ -152,7 +148,7 @@ export default async function Accueil() {
         )}
 
         <section className="section section-recherche">
-          <RechercheRapide livres={pourRecherche} jeux={jeuxOuverts} />
+          <RechercheRapide livres={pourRecherche} />
         </section>
 
         {session.visiteur && <BandeauVisiteur />}
