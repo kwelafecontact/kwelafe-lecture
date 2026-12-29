@@ -19,7 +19,7 @@ export async function chargerRavines(cad, base = 'donnees/', plans = false) {
   const par = new Map(); for (const r of R) if (r.perm && r.nom) { const L = r.P.length / 2; const q = par.get(r.nom); if (!q || L > q.L) par.set(r.nom, { L, r }); }
   l.lieux = [...par].map(([nom, { r }]) => { const i = (r.P.length / 4 | 0) * 2; return { nom: nom.replace(/^./, c => c.toUpperCase()), x: r.P[i], z: r.P[i + 1] }; })
     .filter(q => q.x > cad.X0 && q.x < cad.X1 && q.z > cad.Z0 && q.z < cad.Z1);
-  l.fait = nom => nom + ' : cours d\'eau permanent, tracé relevé par ' + (base === 'donnees/' || !plans ? 'la BD Topage (OFB, IGN)' : 'l\'IGN (BD TOPO)') + '. Largeur de l\'eau d\'après sa classe, supposée au mètre près.';
+  l.fait = nom => nom + ' : cours d\'eau permanent, tracé relevé par ' + (!base.includes('communes/') && (base === 'donnees/' || !plans) ? 'la BD Topage (OFB, IGN)' : 'l\'IGN (BD TOPO)') + '. Largeur de l\'eau d\'après sa classe, supposée au mètre près.';
   // ---- l'eau : un ruban par tronçon permanent, posé sur le relief, qui ne remonte jamais vers l'aval
   l.monter = ({ scene, ville, K }) => {
     const ET = ville.V.etangs || [], dedans = (e, x, z) => { let d = false; for (let i = 0, j = e.p.length - 1; i < e.p.length; j = i++) { const [a, b] = e.p[i], [c, f] = e.p[j]; if ((b > z) !== (f > z) && x < (c - a) * (z - b) / (f - b) + a) d = !d; } return d; };

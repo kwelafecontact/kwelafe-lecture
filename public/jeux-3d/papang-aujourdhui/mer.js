@@ -5,7 +5,8 @@ const RAYON=12000,HAUT=.6; // mètres ; au-dessus de 600 m la carte reprend sa m
 const TEMPS_MER=[ // beau, pluie, averse, grand vent, cyclone : hauteur significative (m), période (s), vent (km/h)
   [1,9,18],[1.6,8,25],[2.4,9,45],[3.8,10,90],[7,12,130]];
 // mer : repère au bord de la ville, coin et taille de la carte du fond (mètres), d'où vient la houle ; sans lui, Saint-Denis
-export function creerMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[601,521],direction:335},fondVille=null}){
+// une mer par ville : la commune où l'on arrive (communes.js) reçoit la sienne par ajouter()
+function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[601,521],direction:335},fondVille=null}){
   const[DX,DZ]=M.origine;
   const H=window.KwFX_HOULE,K=ile.K.uniforms;
   // la carte du fond autour de la ville, en mètres : un point tous les 30 m. fondVille : barrière, lagon et port lus sur la photo aérienne (outils/papang-aujourdhui/fond_ville.py)
@@ -22,10 +23,13 @@ export function creerMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],c
   const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
   const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur,periode,direction:M.direction,vent,ventDir:M.vent||291})}; // houle et vent : ceux de la ville (villes.js) ; force : celle de la météo
   const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
-  if(!V)return{maj(){},temps(){},hauteur:null};
+  if(!V)return{maj(){},temps(){},hauteur:null,pres:()=>false,cacher(){}};
   if(V.terre)V.terre.visible=false;
   let courant=0,lum=null;
   return{
+    // la carte du fond ne dit rien au-delà de ses bords : plus loin, la carte de l'île dessine sa propre mer
+    pres:(x,y)=>x*1000>ox-1500&&y*1000>oz-1500&&x*1000<ox+l*pas+1500&&y*1000<oz+h*pas+1500,
+    cacher(){V.groupe.visible=false},
     temps(i){if(i!==courant){courant=i;V.changer(etat(i))}lum=null},
     maj(dt){const voit=cam.position.y<HAUT;V.groupe.visible=voit;K.kSansMer.value=voit?RAYON*.001-.08:0;if(!voit)return;
       // la même lumière que l'île : soleil, ciel, et plus sombre quand le ciel se couvre
@@ -36,3 +40,10 @@ export function creerMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],c
     // le niveau de l'eau sous une barque : X, Z en kilomètres de la carte ; rend des mètres
     hauteur:(X,Z)=>V.hauteur(X*1000-DX,Z*1000-DZ),
     etat:()=>({...V.etat(),visible:V.groupe.visible})}}
+export function creerMer(o){const L=[uneMer(o)];let ici=L[0],ciel=0;const K=o.ile.K.uniforms;
+  return{
+    ajouter(q){const m=uneMer({...o,mer:{origine:q.repere,coin:q.coin,taille:q.taille,direction:q.direction},fondVille:null});m.temps(ciel);m.cacher();L.push(m);return m},
+    temps(i){ciel=i;for(const m of L)m.temps(i)},
+    maj(dt){const p=o.cam.position,m=L.find(q=>q.pres(p.x,p.z))||null;if(m!==ici){for(const q of L)if(q!==m)q.cacher();ici=m}if(m)m.maj(dt);else K.kSansMer.value=0},
+    get hauteur(){return L[0].hauteur?(x,z)=>(ici||L[0]).hauteur(x,z):null},
+    etat:()=>({...(ici||L[0]).etat(),mers:L.length})}}

@@ -4,7 +4,7 @@
 const NI=17,NJ=16,N=1024;
 const hasard=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)};
 const doux=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
-// Options pour un autre jeu (Papang) : exclu(x,z) là où le jeu a déjà mieux, trous (rectangles [x0,z0,x1,z1], 12 au plus) où le sol s'efface,
+// Options pour un autre jeu (Papang) : exclu(x,z) là où le jeu a déjà mieux, trous (rectangles [x0,z0,x1,z1], 40 au plus) où le sol s'efface,
 // routes (et leurs largeurs) à laisser libres, herbe: true pour semer aussi l'herbe.
 export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',exclu=()=>false,trous=[],routes=null,largeurs=[],herbe=false,photos=null}){
   const rangs=(await(await fetch(base+'index.json')).json()).carres,liste=new Set(Object.keys(rangs)),SX=WK/NI,SZ=HK/NJ;
@@ -13,8 +13,17 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
   const blocs=new Map();function bloc(n){let b=blocs.get(n);if(!b){b=fetch(base+n+'.wav').then(r=>{if(!r.ok)throw new Error(r.status+' '+n);return r.arrayBuffer()});b.catch(()=>blocs.delete(n));blocs.set(n,b);if(blocs.size>5)blocs.delete(blocs.keys().next().value)}return b}
   const image=async(b,brut)=>{try{return await createImageBitmap(b,brut?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{})}catch(e){return createImageBitmap(b)}};
   const pixels=(im)=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,im.width,im.height).data};
-  async function lire(i,j){const[nb_,d,l1,l2]=rangs[i+'_'+j],buf=await bloc(nb_),[pg,ph]=await Promise.all([image(new Blob([new Uint8Array(buf,d,l1)],{type:'image/png'}),true),image(new Blob([new Uint8Array(buf,d+l1,l2)],{type:'image/webp'}))]);
-    const p=pixels(pg),o=new Uint8Array(pg.width*pg.height);for(let k=0;k<o.length;k++)o[k]=p[k*4];
+  // les données d'un carré, un octet par point : classes, cimes et leur place, bâtiments. « KwP2 » (outils/carte-reunion/serrer_pres.py) les range sans perte dans un quart de moins ; un PNG gris se lit encore.
+  const gris=async(b,type)=>{const im=await image(new Blob([b],{type}),true),p=pixels(im),o=new Uint8Array(im.width*im.height);for(let k=0;k<o.length;k++)o[k]=p[k*4];im.close&&im.close();return o};
+  async function deplier(b){
+    if(b[0]!==75||b[1]!==119||b[2]!==80||b[3]!==50)return gris(b,'image/png');
+    const v=new DataView(b.buffer,b.byteOffset,20),S=[];let q=20;for(let i=0;i<4;i++){const n=v.getUint32(4+i*4,true);S.push(b.subarray(q,q+n));q+=n}
+    const[C,H,B]=await Promise.all([gris(S[0],'image/webp'),gris(S[1],'image/webp'),gris(S[3],'image/webp')]),W=new DataView(B.buffer),nb=W.getUint32(0,true),nc=W.getUint32(4,true),PL=[0,2,32,34],pk=S[2];
+    const o=new Uint8Array(1536*1024+4+nb*5+nc*4);o.set(C);for(let k=0,z=0,w=1048576;k<262144;k++){const h=H[k];if(h){o[w]=h;o[w+512]=PL[pk[z>>2]>>(z&3)*2&3];z++}if(++w%1024===512)w+=512}
+    const E=8,X=E+5*nb,Y=X+2*nc,ec=(Q,i)=>{const e=B[Q+i]|B[Q+nc+i]<<8;return e>>>1^-(e&1)};let w=1572864,i=0,px=0,py=0;new DataView(o.buffer).setUint32(w,nb,true);w+=4;
+    for(let b=0;b<nb;b++){const n=B[E+b];for(let c=0;c<5;c++)o[w++]=B[E+c*nb+b];for(let k=0,x=px,y=py;k<n;k++,i++){x=x+ec(X,i)&65535;y=y+ec(Y,i)&65535;if(!k){px=x;py=y}o[w++]=x;o[w++]=x>>8;o[w++]=y;o[w++]=y>>8}}
+    return o}
+  async function lire(i,j){const[nb_,d,l1,l2]=rangs[i+'_'+j],buf=await bloc(nb_),[o,ph]=await Promise.all([deplier(new Uint8Array(buf,d,l1)),image(new Blob([new Uint8Array(buf,d+l1,l2)],{type:'image/webp'}))]);
     const C={i,j,x0:(i/NI-.5)*WK,z0:(j/NJ-.5)*HK,o,ph,bat:[],grille:new Map()};
     let q=(N+512)*N;const nb=o[q]|o[q+1]<<8|o[q+2]<<16|o[q+3]<<24;q+=4;
     for(let b=0;b<nb;b++){const n=o[q],h=o[q+1]/4,coul=[o[q+2],o[q+3],o[q+4]];q+=5;const P=new Float64Array(n*2);let mx=0,mz=0,a=1e9,c=-1e9,d=1e9,e=-1e9;
@@ -45,7 +54,7 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
   // photos : (nom) -> canevas de 256 points d'un sol photographié (KwFX Sols, labo « Voirie péi ») ; sans lui, les matières dessinées de KwFX Textures
   const PHOTO={herbe:'gazon','terre-rouge':'terre-rouge',gratons:'gratons',litiere:'litiere',beton:'beton'};
   for(const n of NOMS){const cv=(photos&&photos(PHOTO[n]))||matieres.versCanvas(matieres.generer(n,{taille:256}));const g=cv.getContext('2d');const d=g.getImageData(0,0,256,256).data;let r=0,v=0,b=0;for(let k=0;k<d.length;k+=4){r+=d[k];v+=d[k+1];b+=d[k+2]}moy.push((r*.3+v*.59+b*.11)/65536/255);const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;tex.push(t)}
-  const lum={value:1},ici={value:new T.Vector2()},rects={value:Array.from({length:12},(_,i)=>new T.Vector4(...(trous[i]||[1e9,1e9,1e9,1e9])))};
+  const lum={value:1},NR=Math.max(6,Math.min(40,trous.length)),ici={value:new T.Vector2()},rects={value:Array.from({length:NR},(_,i)=>new T.Vector4(...(trous[i]||[1e9,1e9,1e9,1e9])))};
   //           herbe, terre, roche, litière (le reste : béton)
   const POIDS={0:[0,1,0,0],1:[1,0,0,0],2:[.6,0,0,.4],3:[.25,0,0,.75],4:[0,.55,0,.45],5:[.3,.7,0,0],6:[0,0,0,0],7:[0,0,0,0],8:[0,1,0,0],9:[0,0,1,0],10:[0,.4,0,.6]};
   function nappe(taille,pas,res,grain,haut){const n=Math.round(taille/pas)+1,g=new T.PlaneGeometry(taille/1000,taille/1000,n-1,n-1);g.rotateX(-Math.PI/2);
@@ -54,10 +63,10 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
     const m=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
       uniforms:{ici,rects,trou:{value:grain?0:105},tO:{value:tO},tP:{value:tP},tH:{value:tex[0]},tT:{value:tex[1]},tR:{value:tex[2]},tL:{value:tex[3]},tB:{value:tex[4]},moy:{value:moy},lum,demi:{value:taille/2000},grain:{value:grain},o:{value:new T.Vector2()}},
       vertexShader:'uniform vec2 o,ici;uniform float demi;varying vec2 vQ,vM,vW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);vQ=position.xz/(2.*demi)+.5;vM=(w.xz-o)*1000.;vW=w.xz;vD=distance(w.xz,ici)*1000.;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:`uniform sampler2D tO,tP,tH,tT,tR,tL,tB;uniform float moy[5],lum,grain,trou;uniform vec4 rects[12];varying vec2 vQ,vM,vW;varying float vD;
+      fragmentShader:`uniform sampler2D tO,tP,tH,tT,tR,tL,tB;uniform float moy[5],lum,grain,trou;uniform vec4 rects[${NR}];varying vec2 vQ,vM,vW;varying float vD;
         float l(vec3 c){return dot(c,vec3(.3,.59,.11));}
         vec3 mat5(vec4 w,float reste,vec2 q){return texture2D(tH,q).rgb/moy[0]*w.r+texture2D(tT,q).rgb/moy[1]*w.g+texture2D(tR,q).rgb/moy[2]*w.b+texture2D(tL,q).rgb/moy[3]*w.a+texture2D(tB,q).rgb/moy[4]*reste;}
-        void main(){for(int i=0;i<12;i++){vec4 r=rects[i];if(vW.x>r.x&&vW.y>r.y&&vW.x<r.z&&vW.y<r.w)discard;}vec2 q=vec2(vQ.x,1.-vQ.y);vec3 c=texture2D(tO,q).rgb;vec4 w=texture2D(tP,vQ);float reste=max(0.,1.-w.r-w.g-w.b-w.a);
+        void main(){for(int i=0;i<${NR};i++){vec4 r=rects[i];if(vW.x>r.x&&vW.y>r.y&&vW.x<r.z&&vW.y<r.w)discard;}vec2 q=vec2(vQ.x,1.-vQ.y);vec3 c=texture2D(tO,q).rgb;vec4 w=texture2D(tP,vQ);float reste=max(0.,1.-w.r-w.g-w.b-w.a);
           // les ombres de la photo aérienne sont bleues et bouchées : on les relève
           float ombre=1.-smoothstep(.12,.45,l(c));c.b=mix(c.b,min(c.b,c.g*.85),ombre);c=mix(c,pow(c,vec3(.62))*.95,ombre);
           if(grain>0.){vec3 m1=mat5(w,reste,vM/2.3),m2=mat5(w,reste,vM.yx/11.7+.37),m3=mat5(w,reste,vM/.62);float d=length(vQ-.5)*2.;
@@ -148,5 +157,5 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
       if(touffes&&(c||Math.hypot(x-hx,z-hz)>.004)){hx=x;hz=z;semer(x,z)}
       return fait},
     finir(){G.visible=false;ax=fx=hx=1e9},
-    etat:()=>({carres:[...carres].filter(e=>e[1].pret).map(e=>e[0]),maisons:nMaisons,arbres:nArbres,cannes:nCannes,ici:null})};
+    deplier,etat:()=>({carres:[...carres].filter(e=>e[1].pret).map(e=>e[0]),maisons:nMaisons,arbres:nArbres,cannes:nCannes,ici:null})};
 }
