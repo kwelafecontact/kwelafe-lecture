@@ -24,10 +24,10 @@ const colorer=(g,r,v,b)=>{const n=g.attributes.position.count,k=new Float32Array
 
 export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,sports=null,racine}){
   const {U,air,sols:SOLP,mBat,mRue,mPont,mMod,mFine,mSol,MOD:MODV,bru,aniso,tx}=ville.outils,base=racine+'communes/'+id+'/',commun=racine,autre={centre:[1e9,1e9,0],centres:[]},NU=false,NO_=false,CAN=null,creuserPlans=()=>{},dansMon=()=>false,progres=()=>{},charge=new T.TextureLoader();
-  // relevés que seule Saint-Denis a pour l'instant (gare, rues des Hauts, lampadaires et panneaux lus sur des photos, couleurs de façades) : absents ici, on ne les demande pas
-  const RIEN=/(voie|rues-hauts|sol-delume|couleurs|signalisation|lampadaires)\.json$/,fetch=u=>{const m=RIEN.exec(u);return m?Promise.resolve({ok:false,json:()=>m[1]==='lampadaires'?Promise.resolve({lampes:[],axe:[]}):Promise.reject(new Error('sans objet'))}):window.fetch(u)};
+  // relevés que seule Saint-Denis a pour l'instant (gare, rues des Hauts, lampadaires lus sur des photos) : absents ici, on ne les demande pas
+  const RIEN=/(voie|rues-hauts|sol-delume|lampadaires)\.json$/,fetch=u=>{const m=RIEN.exec(u);return m?Promise.resolve({ok:false,json:()=>m[1]==='lampadaires'?Promise.resolve({lampes:[],axe:[]}):Promise.reject(new Error('sans objet'))}):window.fetch(u)};
   // ce que Saint-Denis seule possède : relevés de routes, téléphérique, gare, terrasse de la cathédrale, front de mer, Jardin de l'État
-  const TFIN=null,routes=null,tele=null,gare=null,cache=()=>false,PERRON=[],TERR={mx:1e6,mz:1e6},MONU=[],solFM=()=>-1,solJE=()=>0,TRO=null,TROM=null,OUV=null,MONUM=[],JE={voir(){}},MOD={...MODV};let POSE=false;
+  const TFIN=null,PORT=null,routes=null,tele=null,gare=null,cache=()=>false,PERRON=[],TERR={mx:1e6,mz:1e6},MONU=[],solFM=()=>-1,solJE=()=>0,TRO=null,TROM=null,OUV=null,MONUM=[],JE={voir(){}},MOD={...MODV};let POSE=false;
   const K=ile.K, V=await (await fetch(base+'ville.json')).json(), C=V.cadre, {X0,Z0,X1,Z1,NI,NJ}=C;
   const PH=autre&&autre.photos||'webp'; // photos du sol : avif à Saint-Leu
   progres(.35,'Relief de la ville');
@@ -99,7 +99,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=autre?autre.centres.some(c=>Math.hypot(wx+b.bb[0]*.001-c[0],wz+b.bb[1]*.001-c[1])<c[2]):Math.hypot(wx+b.bb[0]*.001+7.93,wz+b.bb[1]*.001+27.05)<.72;if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
     let mc=MURS[Math.floor(r1*MURS.length)];if(st===1)mc=MURS[[0,0,8,1,8,4,2,3][Math.floor(r1*8)]];if(st===3)mc=[[222,224,224],[205,212,216],[236,232,222],[190,200,206]][Math.floor(r1*4)];if(st===9)mc=[226,226,220];if(b.leg&&aire<60)mc=[186,190,190];
     if(b.ign&&st<4&&!(b.leg&&aire<60)){const g=b.ign[0];if(g===1)mc=[[96,96,100],[110,108,106],[86,88,94]][Math.floor(r1*3)];else if(g===2&&st!==3)mc=mc.map(q=>Math.round(q*.55+168*.45))} // pierre : basalte ; béton brut : plus gris
-    const vu=COUL[k+'_'+ib];if(vu&&st<4){const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
+    const vu=COUL[k+'_'+ib];if(vu&&st<4&&vu.length>3)mc=vu.slice(0,3);else if(vu&&st<4){/* 4 valeurs : vraie teinte notée à l'œil, prise telle quelle ; 3 valeurs : mesure automatique, remontée */const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
     return{st,se,fl,mc,balc}}
   // les bâtiments d'une dalle se fabriquent par tranches (comme les rues) : d'un coup, c'était jusqu'à 27 ms d'image figée
   function geoBat(k,det){const g=geoBatG(k,det);let r;do r=g.next();while(!r.done);return r.value}
@@ -445,7 +445,9 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   const KIT=await creerKit({sc,air,U,donnees:paquet(racine+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
   const FL=await creerFlore({cache:vide,chaussee,sc,base:racine,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
-  const BO=await creerBords({cache:vide,chaussee,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MODV['voiture'],mMod,toitEn});
+  // murets, grilles, haies : ce que montrent les photos de rue libres (bords_photos.py), rien n'est posé là où elles montrent un passage ouvert
+  const VUES=await fetch(base+'bords.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
+  const BO=await creerBords({vues:VUES,cache:vide,chaussee,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MODV['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);
@@ -513,7 +515,8 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   // ---------- monuments : église et clocher de Sainte-Rose, Notre-Dame-des-Laves et la coulée de 1977, pont suspendu, façades relevées
   const POSES=[];{const D=await paquet(base+'monuments.png'),t=D.getUint32(0,true),TE=JSON.parse(new TextDecoder().decode(new Uint8Array(D.buffer,D.byteOffset+4,t))),gl=new GLTFLoader();
     for(const n in TE){const [o,l]=TE[n],u=new Uint8Array(D.buffer,D.byteOffset+4+t+o,l).slice(),g=await gl.parseAsync(defiltrer(u).buffer,''),A=[];g.scene.updateMatrixWorld(true);
-      g.scene.traverse(m=>{if(!m.isMesh)return;const q=m.geometry.clone();if(!q.index){const c=q.attributes.position.count,ix=new Uint32Array(c);for(let i=0;i<c;i++)ix[i]=i;q.setIndex(new T.BufferAttribute(ix,1))}q.applyMatrix4(m.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);
+      g.scene.traverse(m=>{if(!m.isMesh)return;const q=m.geometry.clone();if(!q.index){const c=q.attributes.position.count,ix=new Uint32Array(c);for(let i=0;i<c;i++)ix[i]=i;q.setIndex(new T.BufferAttribute(ix,1))}for(const a of['position','normal']){const w=q.attributes[a];if(w&&(w.isInterleavedBufferAttribute||!(w.array instanceof Float32Array))){const f=new Float32Array(w.count*3);for(let i=0;i<w.count;i++)f.set([w.getX(i),w.getY(i),w.getZ(i)],i*3);q.setAttribute(a,new T.BufferAttribute(f,3))}} // maisons rangées en nombres courts
+        q.applyMatrix4(m.matrixWorld);const cs=q.attributes.color;for(const a of Object.keys(q.attributes))if(a!=='position'&&a!=='normal')q.deleteAttribute(a);
         const c=m.material.color,nb=q.attributes.position.count,k=new Float32Array(nb*3);for(let i=0;i<nb;i++){const f=cs?cs.getX(i)*1.5:1;k[i*3]=c.r*f;k[i*3+1]=c.g*f;k[i*3+2]=c.b*f}q.setAttribute('color',new T.BufferAttribute(k,3));A.push(q)});
       const G=mergeGeometries(A);G.scale(.001,.001,.001);G.computeBoundingSphere();MOD[n]=G}
     const mDeux=mMod.clone();mDeux.side=T.DoubleSide;mDeux.userData=mMod.userData;mDeux.onBeforeCompile=mMod.onBeforeCompile;const clef=mMod.customProgramCacheKey();mDeux.customProgramCacheKey=()=>clef+'-2';

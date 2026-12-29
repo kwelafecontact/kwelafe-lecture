@@ -397,7 +397,7 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
     const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=autre?autre.centres.some(c=>Math.hypot(wx+b.bb[0]*.001-c[0],wz+b.bb[1]*.001-c[1])<c[2]):Math.hypot(wx+b.bb[0]*.001+7.93,wz+b.bb[1]*.001+27.05)<.72;if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
     let mc=MURS[Math.floor(r1*MURS.length)];if(st===1)mc=MURS[[0,0,8,1,8,4,2,3][Math.floor(r1*8)]];if(st===3)mc=[[222,224,224],[205,212,216],[236,232,222],[190,200,206]][Math.floor(r1*4)];if(st===9)mc=[226,226,220];if(b.leg&&aire<60)mc=[186,190,190];
     if(b.ign&&st<4&&!(b.leg&&aire<60)){const g=b.ign[0];if(g===1)mc=[[96,96,100],[110,108,106],[86,88,94]][Math.floor(r1*3)];else if(g===2&&st!==3)mc=mc.map(q=>Math.round(q*.55+168*.45))} // pierre : basalte ; béton brut : plus gris
-    const vu=COUL[k+'_'+ib];if(vu&&st<4){const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
+    const vu=COUL[k+'_'+ib];if(vu&&st<4&&vu.length>3)mc=vu.slice(0,3);else if(vu&&st<4){/* 4 valeurs : vraie teinte notée à l'œil, prise telle quelle ; 3 valeurs : mesure automatique, remontée */const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
     return{st,se,fl,mc,balc}}
   // les bâtiments d'une dalle se fabriquent par tranches (comme les rues) : d'un coup, c'était jusqu'à 27 ms d'image figée
   function geoBat(k,det){const g=geoBatG(k,det);let r;do r=g.next();while(!r.done);return r.value}
