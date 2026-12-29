@@ -1,7 +1,7 @@
 /* Les bruits du labo : des bruitages d'ElevenLabs (abonnement payant), rangés par outils/vehicules-sons/ranger.py.
    Ce fichier dit quel véhicule fait quel bruit, pour l'atelier comme pour la conduite, et joue ceux de l'atelier. */
 import { MOTEURS, cleDe, sonsDe, creerMoteurCouches } from './moteur.js';
-const FAMILLE = { coupe: 'v8', supercar: 'v10', limousine: 'v8', raid: 'diesel', autorail: 'diesel', kano: 'horsbord' };
+const FAMILLE = { coupe: 'v8', supercar: 'v10', limousine: 'v8', benar: 'v8', bardzour: 'v10', dolomie: 'v8', kapnwar: 'v8', raid: 'diesel', autorail: 'diesel', kano: 'horsbord' };
 /* la boucle du moteur, ou null quand rien ne tourne (bœufs, porteurs, pédales, câble, vapeur, remorques) */
 export function moteur(v) { if (!v || v.attelage || v.pedale || v.cable || v.vapeur || v.sansMoteur) return null; if (v.air) return 'helico'; if (v.bateau) return 'horsbord'; if (v.moto) return 'moto'; return FAMILLE[v.base] || (v.famille === 'camions' || v.famille === 'champs' || /fourgon|pickup|fpt|ccf|car|depanneuse|benne|camion/.test(v.base) ? 'diesel' : 'petite'); }
 /* l'avertisseur : [son, volume, vitesse, nom sur le bouton] */

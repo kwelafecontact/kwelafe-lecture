@@ -279,3 +279,30 @@ Deux dessins neufs, à nous : **Mafat**, un grand break bas, et **Dimitile**, un
 - Livrées, noms, tailles des trois camions, masses, puissances et réglages de conduite : inventés ou repères. Des camions de ce genre ont été regardés en photo sur le net, rien n'a été copié ; aucun relevé de cotes ni photo de l'île n'a servi : à faire relire par les gens du métier. Aucun insigne officiel, aucune croix, aucune arme. Avant une vente : les mots « Gendarmerie », « Police » et « SAMU » et l'aspect d'un véhicule officiel sont à faire vérifier, comme les formes face aux dessins déposés.
 - Ils se conduisent dans Papang depuis le 28 décembre 2026 au soir (`tests/papang-services-browser.py`).
 - Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## Version 1.8 : le rallye, les feux de jour, l'échappement et la pluie (29 décembre 2026)
+
+Demande de KWélafé : des véhicules de rallye au nombre d'or, agressifs et très dessinés, un beau 4 × 4, des feux de jour partout sauf sur les véhicules du passé, des retours de flamme, la fumée du froid, l'eau qui agit sur toute la carrosserie, les feux qui s'allument seuls à la nuit, les antibrouillards et les clignotants.
+
+**Quatre dessins neufs, à nous** (`outils/vehicules-blender/rallye.py`, `rallye.blend` gardé, jantes 12 à 14) :
+
+| Nom | Genre | Ce qui se voit |
+|---|---|---|
+| Bardzour | compacte de rallye | voies élargies, ailes ouvertes, écopes de capot et de toit, grand aileron, extracteur, lame et bavettes |
+| Dolomié | coupé de rallye | capot long, quatre projecteurs ronds devant le pare-brise, double bandeau, aileron et extracteur |
+| Kap Nwar | rallye-raid | haut sur roues, dos à persiennes, six projecteurs de toit, sabot, arceau visible par les vitres |
+| Gran Bénar | grand 4 × 4 | calandre en losanges de lambrequin, épaules carrées, marchepieds, barres de toit, bandeau de feux arrière |
+
+Longueur, roue et pare-brise suivent les mêmes règles que le reste du parc (empattement × φ, empattement / φ², hauteur / φ) ; la tolérance propre à chaque caisse est dans `PLUS`. Les livrées, les noms et les numéros sont inventés.
+
+- **Feux de jour** : `K.moderne(id)` dit quel véhicule en a. Jamais ceux du passé (bâché, car courant d'air, autocar de 1912, charrette, Ti train, autorail), ni la barque, l'hélicoptère, la cabine ou ce qui se porte et se pédale. Ils baissent quand les phares s'allument. Un véhicule garé (`phares: 0`) reste éteint.
+- **Allumage à la nuit** : chaque véhicule allume à son moment pendant que le jour baisse, plus tôt par forte pluie ou brouillard.
+- **Antibrouillards** : lampes avant (pièce 25 du modèle) et bloc rouge arrière (pièce 26) sur tous les véhicules à quatre roues d'aujourd'hui, allumés seuls quand `P.regler({ brouillard })` monte, ou à la main par `v.brouillard` (1 avant, 2 arrière, 3 les deux). Sur le rallye, ce sont les projecteurs. Les motos n'en ont pas.
+- **Clignotants** : ils suivent le volant à petite vitesse dans le labo et dans Papang ; la lampe s'allume et s'éteint avec un vrai rythme et éclaire la tôle autour.
+- **Échappement** : `P.regler({ temperature })` ou `K.temperature(altitude, heure, mois)` (repère : 0,65 °C de moins tous les 100 m). Fumée légère au ralenti, plus épaisse et blanche quand il fait froid, elle disparaît par temps chaud. Retours de flamme réservés à `flamme` : rallyes, coupé, supersportive, moto sportive ; ils partent quand on lâche les gaz dans les tours ou au passage d'un rapport, `P.flamme(v, force, n)` en demande.
+- **Pluie** : `P.regler({ pluie })`. Perles qui s'accrochent, filets qui descendent les flancs, ronds et rebonds sur ce qui est à plat, gouttes qui tombent des bas de caisse. La vitesse (`v.conduit.kmh`) couche les filets vers l'arrière et vide le capot, et les roues lèvent un nuage d'eau.
+- Le nombre d'attributs du dessin est plein (16) : jour, antibrouillards, phase du clignotant et vitesse de l'air sont rangés dans la partie entière de `iFeux`.
+- Labo : curseurs Pluie, Brouillard et Air, boutons « Retour de flamme », « Soufflerie » et « Moteur tournant ».
+- Papang : feux, pluie, fumée et clignotants suivent le temps et le lieu. Les quatre véhicules neufs restent au labo (`atelier: 1`) : l'artefact de Papang est presque plein.
+
+Repères réglés à l'œil : intensités des lampes, épaisseur des fumées, moment d'allumage, taille des gouttes. L'eau est un dessin sur la peinture, pas un calcul goutte par goutte comme `KwFX_PLUIE`. Mécanique, masse et puissance des quatre véhicules : repères. Formes jamais comparées aux dessins déposés, à faire avant une vente. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.

@@ -13,7 +13,7 @@ export const MOTEURS = {
   diesel: { courbe: courbe(100, 138, 180, 232), couches: couches('diesel', [131, 130, 135], [1, 1, .95]), salve: null, coups: ['air'], claque: .7, petards: null, grave: 6, rage: .7, air: 1 },
   petite: { courbe: courbe(102, 140, 192, 262), couches: couches('petite', [113, 117, 150], [1, .95, .85]), salve: null, coups: [], claque: .4, petards: null, grave: 2, rage: .55 }
 };
-export const cleDe = (v, n) => v && v.base === 'limousine' ? 'v8-doux' : MOTEURS[n] ? n : null;
+export const cleDe = (v, n) => v && (v.base === 'limousine' || v.base === 'benar') ? 'v8-doux' : MOTEURS[n] ? n : null;
 export const sonsDe = d => d.couches.map(c => c.son).concat(d.salve ? [d.salve] : [], d.coups);
 export const tousLesSons = () => [...new Set(Object.values(MOTEURS).flatMap(sonsDe))];
 const borne = (v, a, b) => v < a ? a : v > b ? b : v;
