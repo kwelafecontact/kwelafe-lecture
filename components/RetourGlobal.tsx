@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const SANS = [/^\/$/, /^\/portails/, /^\/nouveau(?:\/|$)/, /^\/lire\//, /^\/auth/, /^\/bienvenue/];
+// /studio : depuis la refonte de décembre 2026, l'accueil Studio est une app à part, sans retour vers Kwélafé.
+const SANS = [/^\/$/, /^\/portails/, /^\/nouveau(?:\/|$)/, /^\/lire\//, /^\/auth/, /^\/bienvenue/, /^\/studio$/];
 
 export default function RetourGlobal() {
   const chemin = usePathname();
