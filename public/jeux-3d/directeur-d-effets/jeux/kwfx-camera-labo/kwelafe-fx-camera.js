@@ -1,4 +1,4 @@
-/* KwFX Caméra 1.0 : le chef opérateur. La caméra et la mise en scène des jeux Kwélafé.
+/* KwFX Caméra 1.1 : le chef opérateur. La caméra et la mise en scène des jeux Kwélafé.
  *
  * Un jeu ne « pose » pas sa caméra : il choisit un PLAN, comme au cinéma (plan d'ensemble, plan moyen, gros plan, plongée, suivi,
  * travelling, grue...). Ce module calcule où se met la caméra et ce qu'elle regarde pour que le sujet soit à la bonne taille et au bon
@@ -15,6 +15,11 @@
  *   C.sequence([{ plan: 'ensemble', duree: 4 }, { plan: 'grue', duree: 5, vers: 'fondu' }, { plan: 'suivi', duree: 6, vers: 'fondu' }], { boucle: true });
  *   C.etat(); C.cadre([x, y, z]); C.code();
  *
+ *   v1.1 (29 déc. 2026), sans sujet à suivre :
+ *   const J = KwFX_CAMERA.trajet([{ cible: [0, 2, 0], azimut: 30, elevation: 15, distance: 20, focale: 35 }, ...], { duree: 4 });   // des positions posées à la main, 4 s entre deux
+ *   J.appliquer(camera, t);                           // la caméra passe par chacune, sans à-coup ; J.duree : la durée totale
+ *   KwFX_CAMERA.parallele({ cible, azimut: 45, elevation: 30, hauteur: 18 }, aspect);   // la vue 2,5D : projection parallèle, à poser sur une OrthographicCamera (poserParallele)
+ *
  * Unités : le mètre, la seconde, le degré pour les angles donnés par la personne. Y vers le haut. Le cap du sujet est un angle en radians :
  * 0 quand il regarde vers +Z, il grandit quand il tourne vers +X. La focale se compte comme sur un appareil 24 x 36 (convention de three.js).
  * Les tailles, les focales et les vitesses des plans sont des REPÈRES de mise en scène, pas des mesures. Mesuré dans Chromium seulement.
@@ -22,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.0', RAD = Math.PI / 180, PELLICULE = 35;
+  var VERSION = '1.1', RAD = Math.PI / 180, PELLICULE = 35;
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lisse(t) { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }
   function mel(a, b, t) { return a + (b - a) * t; }
@@ -212,10 +217,37 @@
     return C;
   }
 
+  /* ---- v1.1 : une position libre autour d'une cible. azimut et élévation en degrés, distance en mètres, focale d'un 24 x 36 ---- */
+  function position(q) { var A = (q.azimut || 0) * RAD, e = (q.elevation || 0) * RAD, d = q.distance == null ? 10 : q.distance; return add(q.cible || [0, 0, 0], [Math.sin(A) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(A) * Math.cos(e) * d]); }
+  function chiffres(q) { var c = q.cible || [0, 0, 0]; return [c[0], c[1], c[2], q.azimut || 0, q.elevation == null ? 15 : q.elevation, Math.log(Math.max(0.05, q.distance == null ? 10 : q.distance)), Math.log(q.focale || 35)]; }
+  /* une cubique d'Hermite entre deux valeurs ; la pente s'annule aux extrémités et à chaque retour en arrière (Fritsch et Carlson) : la caméra ne dépasse jamais une position posée */
+  function pente(a, b, c) { var u = b - a, v = c - b; return u * v <= 0 ? 0 : 2 * u * v / (u + v); }
+  /* un trajet : la caméra passe par toutes les positions, une toutes les « duree » secondes ; boucle : elle revient à la première.
+     L'azimut n'est pas ramené entre 0 et 360 : poser 0 puis 360 fait un tour complet. */
+  function trajet(liste, o) {
+    o = o || {}; var L = (liste || []).map(chiffres), d = Math.max(0.1, o.duree || 4), n = L.length, seg = o.boucle ? n : Math.max(0, n - 1), total = seg * d, a0 = o.boucle && n ? Math.round((L[n - 1][3] - L[0][3]) / 360) * 360 : 0;
+    function P(i, k) { if (!o.boucle) return L[borne(i, 0, n - 1)][k]; var j = ((i % n) + n) % n, tour = Math.floor(i / n); return L[j][k] + (k === 3 ? tour * a0 : 0); }
+    function a(t) {
+      if (!n) return null; if (!seg) { t = 0; } else if (o.boucle) t = ((t % total) + total) % total; else t = borne(t, 0, total);
+      var i = seg ? Math.min(seg - 1, Math.floor(t / d)) : 0, u = seg ? t / d - i : 0, u2 = u * u, u3 = u2 * u, v = [], k, m0, m1;
+      for (k = 0; k < 7; k++) { m0 = !o.boucle && i === 0 ? 0 : pente(P(i - 1, k), P(i, k), P(i + 1, k)); m1 = !o.boucle && i === seg - 1 ? 0 : pente(P(i, k), P(i + 1, k), P(i + 2, k)); v[k] = (2 * u3 - 3 * u2 + 1) * P(i, k) + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * P(i + 1, k) + (u3 - u2) * m1; }
+      return { cible: [v[0], v[1], v[2]], azimut: v[3], elevation: v[4], distance: Math.exp(v[5]), focale: Math.exp(v[6]), etape: i };
+    }
+    var J = { duree: total, positions: n, a: a, pose: function (t, aspect) { var q = a(t); if (!q) return null; var p = position(q); if (o.sol) { var y = o.sol(p[0], p[2]) + (o.garde == null ? 0.3 : o.garde); if (p[1] < y) p[1] = y; } return { position: p, cible: q.cible, fov: optique.champ(q.focale, aspect), focale: q.focale, mise: q.distance, etape: q.etape }; },
+      appliquer: function (camera, t) { var e = J.pose(t, camera.aspect); if (e) { camera.position.set(e.position[0], e.position[1], e.position[2]); camera.up.set(0, 1, 0); camera.lookAt(e.cible[0], e.cible[1], e.cible[2]); if (Math.abs(camera.fov - e.fov) > 1e-4) { camera.fov = e.fov; camera.updateProjectionMatrix(); } } return e; } };
+    return J;
+  }
+  /* la vue 2,5D : une projection parallèle, sans fuite. hauteur : mètres de décor visibles de haut en bas (sur le petit côté en portrait). élévation 30 : le losange deux pour un des jeux isométriques */
+  function parallele(o, aspect) {
+    o = o || {}; aspect = aspect || 16 / 9; var h = (o.hauteur || 20) / 2, k = Math.max(1, 1 / aspect), recul = o.recul || h * 8 + 40, q = { cible: o.cible || [0, 0, 0], azimut: o.azimut == null ? 45 : o.azimut, elevation: o.elevation == null ? 30 : o.elevation, distance: recul };
+    return { position: position(q), cible: v3(q.cible), left: -h * k * aspect, right: h * k * aspect, top: h * k, bottom: -h * k, near: 0.1, far: recul * 2.5 + 200 };
+  }
+  function poserParallele(camera, o, aspect) { var e = parallele(o, aspect); ['left', 'right', 'top', 'bottom', 'near', 'far'].forEach(function (k) { camera[k] = e[k]; }); camera.position.set(e.position[0], e.position[1], e.position[2]); camera.up.set(0, 1, 0); camera.lookAt(e.cible[0], e.cible[1], e.cible[2]); camera.updateProjectionMatrix(); return e; }
+
   var SAVOIR = {
     sujet: 'caméra et mise en scène : plans, cadrage, mouvements, secousse', version: VERSION, date: '2026-12-22', moduleNom: 'kwelafe-fx-camera.js',
     resume: 'Le chef opérateur des jeux three.js. Le jeu choisit un plan (ensemble, moyen, gros plan, plongée, contre-plongée, suivi, tour du sujet, travelling, grue, travelling compensé, caméra à l\'épaule, deux sujets) ; le module calcule la place de la caméra et ce qu\'elle regarde pour que le sujet ait la bonne taille et tombe sur un tiers de l\'image, en paysage comme en portrait. Coupe ou fondu entre deux plans, suivi par ressort critique, garde au sol, secousse par trauma, suite de plans.',
-    quand: ['placer ou déplacer la caméra d\'un jeu 3D', 'cadrer un sujet en paysage et en portrait', 'passer d\'une vue à une autre', 'ouvrir un jeu par une petite scène', 'secouer l\'image après un choc'],
+    quand: ['placer ou déplacer la caméra d\'un jeu 3D', 'cadrer un sujet en paysage et en portrait', 'passer d\'une vue à une autre', 'faire un trajet de caméra par des positions posées à la main', 'montrer un jeu en 2,5D (vue isométrique)', 'ouvrir un jeu par une petite scène', 'secouer l\'image après un choc'],
     regles: [
       'On choisit un plan pour ce qu\'il raconte : l\'ensemble situe, le moyen montre, le gros plan fait ressentir. Ne pas changer de plan sans raison.',
       'Le sujet se place sur un tiers de l\'image, avec de l\'air devant lui, pas au centre : s\'il regarde vers la gauche de l\'image, il se range sur le tiers de droite. En plongée et en suivi, il reste dans l\'axe.',
@@ -227,12 +259,14 @@
       'La caméra ne passe jamais sous le sol : donner sol(x, z) au module. Elle ne traverse pas non plus les murs : le module ne le sait pas, c\'est au jeu de choisir des plans dégagés.',
       'Le travelling compensé et la caméra à l\'épaule sont des effets forts : une fois, à un moment qui compte. Pas chez les 3 à 6 ans.',
       'La mise au point suit le sujet : donner C.pose().mise et C.pose().flou à la chaîne de rendu (profondeur de champ) pour le gros plan.',
-      'C.maj(dt) puis C.appliquer(camera) juste avant le rendu, une seule fois par image, après le déplacement du sujet.'
+      'C.maj(dt) puis C.appliquer(camera) juste avant le rendu, une seule fois par image, après le déplacement du sujet.',
+      'Trajet libre (v1.1) : trois à cinq positions suffisent, trois à six secondes entre deux ; la caméra ralentit au départ et à l\'arrivée, et ne dépasse jamais une position posée.',
+      'Vue 2,5D (v1.1) : projection parallèle, azimut 45 et élévation 30 pour le losange deux pour un. Mettre la chaîne de rendu en pause : ses effets de profondeur sont écrits pour une perspective.'
     ],
     sources: ['Squirrel Eiserloh, « Math for Game Programmers: Juicing Your Cameras With Math », GDC 2016 : le trauma, la secousse au carré, le bruit doux à la place du hasard.', 'John Nesky, « 50 Game Camera Mistakes », GDC 2014 (la caméra du jeu Journey) : une caméra se remarque surtout quand elle rate ; demander aux personnes qui essaient le jeu s\'il leur donne mal au cœur.', 'Unity Cinemachine (documentation) : caméras virtuelles, coupe ou fondu entre deux caméras, zone morte et zone douce, cadrage d\'un groupe. Principes seulement, aucun code repris.', 'Daniel Holden, « Spring-It-On », 2021 : le ressort critique exact (déjà dans KwFX Unreal).', 'three.js (documentation) : PerspectiveCamera, setFocalLength, filmGauge de 35 mm.', 'Grammaire du cinéma : échelle des plans, règle des tiers, règle des 180 degrés, travelling compensé.', 'Tailles, focales, angles et vitesses des plans : repères de mise en scène.'],
     limites: ['La caméra ne voit pas les murs ni les arbres : aucun test d\'obstacle entre elle et le sujet, seulement la garde au sol.', 'Un seul sujet à la fois, ou deux : pas de groupe.', 'Le fondu mélange deux positions en ligne droite : entre deux plans opposés, la caméra peut passer près du sujet.', 'La profondeur de champ n\'est pas faite ici : le module donne la distance de mise au point, la chaîne de rendu fait le flou.', 'Tailles, focales et vitesses sont des repères, pas des mesures.', 'Mesuré dans Chromium seulement.', 'Non testé sur iPhone ni iPad.', 'Aucun jeu branché.']
   };
-  var API = { version: VERSION, plans: plans, optique: optique, cadrer: cadrer, viser: viser, projeter: projeter, rail: rail, longueurRail: longueurRail, ressort: ressort, bruit: bruit, creer: creer, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
+  var API = { version: VERSION, plans: plans, optique: optique, cadrer: cadrer, viser: viser, projeter: projeter, rail: rail, position: position, trajet: trajet, parallele: parallele, poserParallele: poserParallele, longueurRail: longueurRail, ressort: ressort, bruit: bruit, creer: creer, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_CAMERA = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

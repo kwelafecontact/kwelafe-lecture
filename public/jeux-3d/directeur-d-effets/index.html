@@ -3426,6 +3426,36 @@ C.secousse(0.5);                                  // un choc dans le jeu (0,3 au
   </script>
 </section>
 
+<section class="band" id="cameraScene">
+  <h2>Atelier de scène : tes vues, en 3D et en 2,5D</h2>
+  <p class="sous">Choisis un décor et une lumière, place la caméra toi-même, garde les vues qui te plaisent et regarde la caméra passer de l’une à l’autre. La vue de jeu 2,5D est une projection parallèle. Module <code>KwFX_CAMERA</code> (<code>trajet</code> et <code>parallele</code>). Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-csc='{"decor":"kaz"}'>La kaz</button>
+    <button class="b" type="button" data-csc='{"decor":"lagon"}'>Le lagon</button>
+    <button class="b" type="button" data-csc='{"decor":"volcan"}'>Le volcan</button>
+    <button class="b" type="button" data-csc='{"vue":"3d"}'>Perspective 3D</button>
+    <button class="b" type="button" data-csc='{"vue":"25d"}'>Vue 2,5D</button>
+  </div>
+  <iframe id="cameraSceneCadre" data-src="jeux/kwfx-camera-labo/scene.html" title="Atelier de scène 2,5D et 3D" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#0b0d12"></iframe>
+  <p class="sous"><a href="jeux/kwfx-camera-labo/scene.html">Ouvrir l’atelier en plein écran</a> · <a href="documentation/KWFX-CAMERA.md">Mode d’emploi et limites</a></p>
+  <pre id="cameraSceneCode">// kwelafe-fx-camera.js chargé (option « camera » du Cœur)
+const J = KwFX_CAMERA.trajet([
+  { cible: [0, 1.6, 1], azimut: -38, elevation: 7, distance: 27, focale: 28 },
+  { cible: [0, 2, 1], azimut: 52, elevation: 30, distance: 30, focale: 32 }
+], { duree: 4, sol: (x, z) => 0 });
+J.appliquer(camera, t);                           // à chaque image, t en secondes ; J.duree : la durée totale
+// la vue 2,5D : une projection parallèle
+KwFX_CAMERA.poserParallele(new THREE.OrthographicCamera(), { cible: [0, 2, 0], azimut: 45, elevation: 30, hauteur: 25 }, largeur / hauteur);</pre>
+  <script>
+  (function () {
+    var fr = document.getElementById('cameraSceneCadre');
+    function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwSceneLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
+    document.querySelectorAll('#cameraScene [data-csc]').forEach(function (b) { b.addEventListener('click', function () { var L = labo(); if (L) L.poser(JSON.parse(b.dataset.csc)); }); });
+    window.KwDirecteurScene = { labo: labo };
+  })();
+  </script>
+</section>
+
 <section class="band" id="interface">
   <h2>Contrôle d’interface : l’écran tient-il sur un téléphone ?</h2>
   <p class="sous">Un écran juste en paysage peut se chevaucher en portrait. Le module <code>KwFX_INTERFACE</code> ouvre une page à la taille d’un iPhone ou d’un iPad, relève ses boutons et ses textes, et dit ce qui ne va pas : éléments qui se chevauchent, boutons trop petits ou collés au bord, texte trop petit, peu lisible ou coupé, page qui déborde. Chaque défaut est montré sur l’écran. Il mesure des boîtes et des couleurs déclarées : il ne lit pas ce qui est dessiné dans un canvas et ne remplace pas les captures d’écran. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14220,7 +14250,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
