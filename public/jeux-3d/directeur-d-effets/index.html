@@ -2830,6 +2830,28 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="plage">
+  <h2>Plage : un dimanche au bord du lagon</h2>
+  <p class="sous">Vingt-quatre personnes au plus, chacune avec sa chaleur, sa faim et sa fatigue : on s’allonge, on lit dans une chilienne, on mange sous les filaos, on joue aux raquettes, on nage, on met un masque. Quand la mer grossit, le sauveteur change le drapeau et fait sortir les baigneurs. Le lieu est imaginé d’après des photos libres de L’Ermitage, de La Saline et de Boucan Canot, jamais copiées. Module <code>KwFX_PLAGE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-pla="ensemble">Toute la plage</button>
+    <button class="b" type="button" data-pla="eau">Au bord de l’eau</button>
+    <button class="b" type="button" data-pla="pique">Sous les filaos</button>
+    <button class="b" type="button" data-pla="poste">Le poste de secours</button>
+    <button class="b" type="button" data-pla="baigneur">Dans le lagon</button>
+  </div>
+  <iframe id="plageCadre" data-src="jeux/plage-labo/index.html" title="Labo de la plage" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#08171b"></iframe>
+  <p class="sous"><a href="jeux/plage-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-PLAGE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('plageCadre');
+    document.querySelectorAll('#plage [data-pla]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwPlageLabo; if (L && L.pret() && !L.occupe()) L.vue(b.dataset.pla); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="salleVerte">
   <h2>Salle verte : la sal vert, pièce par pièce</h2>
   <p class="sous">Cinq salles vertes de La Réunion (baptême, mariage, lontan, kabar, bal tamoul), d’après des photos libres et des textes : panneaux de palme vraiment tressés, liens végétaux à chaque croisement, charpente de choka et de bambou, bâche, sagou, papier découpé, tables dressées. On suit la construction en onze étapes, on éclate la salle, on touche une pièce pour la voir de près et lire combien il en faut. Les dimensions sont des repères, à faire relire par quelqu’un qui a monté des salles vertes. Module <code>KwFX_SALLE_VERTE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14146,7 +14168,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
