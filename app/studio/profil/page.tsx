@@ -21,7 +21,6 @@ export default async function PageProfil() {
     // Sans abonnement : on peut déjà choisir son avatar et son pseudo (gardés sur l'appareil, envoyés à l'abonnement).
     return (
       <main className="page arcade sp-page">
-        <Link href="/studio" className="lien">← Retour aux jeux</Link>
         <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon profil</h1><p>Choisis ton pseudo et ton avatar. Connecte-toi avec ton compte Kwélafé pour les garder dans les jeux.</p></header>
         <ProfilStudio pseudo="" avatar="paille-en-queue" invite />
         <section className="arcade-abo">
@@ -44,7 +43,6 @@ export default async function PageProfil() {
   const noms = Object.fromEntries(BADGES.map((x) => [x.id, x.nom]));
   return (
     <main className="page arcade sp-page">
-      <Link href="/studio" className="lien">← Retour aux jeux</Link>
       <FeteBadges debloques={b.badges} noms={noms} />
       <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon profil</h1></header>
       <ProfilStudio pseudo={profil?.pseudo || session.prenom || ""} avatar={profil?.avatar || "paille-en-queue"} />
@@ -63,7 +61,7 @@ export default async function PageProfil() {
           <li><b>{b.progression} %</b><span>progression globale</span></li>
           <li><b>{defis}</b><span>défis réussis</span></li>
         </ul>
-        <div className="sp-liens"><Link className="arcade-lien" href="/studio/badges">Mes badges</Link><Link className="arcade-lien" href="/studio/carnet">Mon carnet de l'île</Link><Link className="arcade-lien" href="/studio/defis">Défis</Link><Link className="arcade-lien" href="/studio/parent">Espace parent</Link></div>
+        <div className="sp-liens"><Link className="arcade-lien" href="/studio/badges">Mes badges</Link><Link className="arcade-lien" href="/studio/carnet">Mon carnet de l'île</Link><Link className="arcade-lien" href="/studio/defis">Défis</Link><Link className="arcade-lien" href="/studio/famille">Jouer en famille</Link><Link className="arcade-lien" href="/studio/parent">Espace parent</Link><Link className="arcade-lien" href="/studio/avis">Donner mon avis</Link></div>
       </section>
 
       <section className="sp-bloc" aria-label="Découvertes par collection">

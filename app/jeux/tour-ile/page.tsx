@@ -1,3 +1,4 @@
+import { jeuStudio } from "@/lib/studio-jeu";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import NavBas from "@/components/NavBas";
@@ -13,7 +14,7 @@ const REGIONS = ["Est", "Nord", "Ouest", "Sud"];
 export default async function PageTourIle() {
   const session = await lireSession();
   if (!session) redirect("/");
-  if (session.eleve) redirect("/jeux");
+  if (session.eleve) redirect("/studio");
   const b = await bilanTour(session.cid);
   return (
     <>
@@ -32,7 +33,7 @@ export default async function PageTourIle() {
           <h2>Gagne des étoiles</h2>
           <p className="tour-aide">Chaque partie a un objectif. Une étoile suffit pour passer au niveau suivant, trois étoiles rapportent le plus de letchis. Chaque commune débloquée offre 15 letchis.</p>
           <div className="tour-jeux-liste">
-            {b.parJeu.map((j) => (
+            {b.parJeu.filter((j) => jeuStudio(j.jeu) && !jeuStudio(j.jeu)!.verrouille).map((j) => (
               <Link key={j.jeu} href={j.lien} className="tour-jeu">
                 <b>{j.nom}</b>
                 <span>{j.etoiles} ★</span>

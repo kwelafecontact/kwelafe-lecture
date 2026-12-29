@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { lireSession } from "@/lib/session";
@@ -18,7 +17,6 @@ export default async function ReglagesStudio() {
   const jeux2D = JEUX_STUDIO.filter((id) => !id.startsWith("3d:") && jeuStudio(id) && !jeuStudio(id)!.verrouille).map((id) => `/jeux/${id}`);
   return (
     <main className="page">
-      <Link href="/studio" className="lien">← Retour aux jeux</Link>
       <PageReglages studio />
       <section className="rg-bloc"><h2>Compte</h2>
         {session

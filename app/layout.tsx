@@ -1,10 +1,12 @@
 import AccueilProjet from "@/components/AccueilProjet";
 import AppliquerReglages from "@/components/AppliquerReglages";
-import EnCadre from "@/components/studio/EnCadre";
+import HabillageStudio from "@/components/studio/HabillageStudio";
 import RetourGlobal from "@/components/RetourGlobal";
 import type { Metadata, Viewport } from "next";
 import "./tokens.css";
 import "./globals.css";
+import "./studio/v3.css";
+import "./studio/charte.css";
 import EnregistrerSW from "@/components/EnregistrerSW";
 import Presence from "@/components/Presence";
 import { config } from "@/lib/config";
@@ -48,13 +50,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&display=swap"
         />
+        {config.studio && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800;900&family=Figtree:wght@400;600;700&display=swap" />}
       </head>
       <body className={config.studio ? "mode-studio" : undefined}>
         <AppliquerReglages />
-        <RetourGlobal />
-        {config.studio && <EnCadre />}
+        {config.studio ? <HabillageStudio /> : <RetourGlobal />}
         {children}
-        <AccueilProjet studio={config.studio} kwelafeUrl={config.kwelafeUrl} />
+        <AccueilProjet studio={config.studio} />
         <EnregistrerSW />
         <Presence />
         {config.studio && <ManetteStudio />}

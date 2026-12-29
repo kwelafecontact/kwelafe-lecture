@@ -5,7 +5,7 @@ export function GET() {
   const manifeste = {
     name: "Kwélafé Studio",
     short_name: "Studio",
-    description: "Tous les jeux péi de La Réunion, à 2,99 € par mois.",
+    description: "Les jeux péi de La Réunion.",
     lang: "fr",
     start_url: "/studio",
     scope: "/",

@@ -4,7 +4,7 @@ import { config } from "@/lib/config";
 
 export default async function Bienvenue({ searchParams }: { searchParams: Promise<{ erreur?: string; portail?: string }> }) {
   const { erreur, portail } = await searchParams;
-  // ?portail=1 : on revient volontairement à l'écran d'entrée (bouton Retour de Studio), même avec une session ouverte.
+  // ?portail=1 : écran d'entrée de Studio, même avec une session ouverte.
   if (!(config.studio && portail) && (await lireSession())) redirect(config.studio ? "/studio" : "/portails");
   if (config.studio) {
     return (
@@ -20,7 +20,6 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
             <p className="texte-doux" style={{ fontSize: 15, margin: "4px 0 0" }}>
               Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.
             </p>
-            <a className="lien" href={config.kwelafeUrl} style={{ marginTop: 6 }}>Découvrir l'app Kwélafé : livres et créole</a>
             <a className="texte-doux" href="/admin-studio" style={{ fontSize: 14, marginTop: 10, textDecoration: "underline" }}>Entrée éditeur (code)</a>
           </div>
           {erreur && (

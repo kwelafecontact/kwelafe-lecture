@@ -135,7 +135,6 @@
   "vars": {
     "APP_MODE": "studio",
     "APP_URL": "https://kwelafe-studio.kwelafe-contact.workers.dev",
-    "KWELAFE_URL": "https://kwelafe-lecture.kwelafe-contact.workers.dev",
     "STUDIO_MOT": "studio",
     "STUDIO_ABONNEMENT_URL": "https://kwelafeproduction.com/pages/kwelafe-studio",
     "DEMO_MODE": "0",

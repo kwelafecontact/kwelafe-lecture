@@ -9,7 +9,7 @@ const CLE_ANCIENNE = "kw-accueil-projet-v1";
 const CLE_STUDIO = "kw-accueil-studio-v3"; // Studio : nouvelle fenêtre (jeux gratuits + soutien), revue même par ceux qui avaient vu la première
 const PAGES = ["/", "/studio", "/bienvenue"];
 
-export default function AccueilProjet({ studio, kwelafeUrl = "" }: { studio: boolean; kwelafeUrl?: string }) {
+export default function AccueilProjet({ studio }: { studio: boolean }) {
   const CLE = studio ? CLE_STUDIO : CLE_ANCIENNE;
   const chemin = usePathname();
   const [ouvert, setOuvert] = useState(false);
@@ -62,8 +62,7 @@ export default function AccueilProjet({ studio, kwelafeUrl = "" }: { studio: boo
         {studio && (
           <div className="accueil-soutien">
             <h3>Tous les jeux sont gratuits</h3>
-            <p>Kwélafé Studio fait partie de Kwélafé : les jeux sont offerts, et tu retrouves aussi les livres, Apprendre le créole et le Coin des enfants dans l&apos;app Kwélafé, avec le même compte.</p>
-            {kwelafeUrl && <a className="accueil-palier" href={kwelafeUrl}><b>Kwélafé</b><span>Ouvrir l&apos;app</span></a>}
+            <p>Choisis un jeu et joue tout de suite, sans compte.</p>
           </div>
         )}
         <p className="accueil-projet-signature">Préserver aujourd'hui ce que nous voulons transmettre demain.</p>

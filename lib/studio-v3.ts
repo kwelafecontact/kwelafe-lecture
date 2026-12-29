@@ -17,12 +17,12 @@ export function afficheV3(id: string, taille: "c" | "f" | "t" = "c"): string | n
   return AFFICHES_V3.has(nom) ? `/studio/v3/${nom}-${taille}.webp` : null;
 }
 
-/** La couleur pleine de chaque rayon : un morceau de l'île (validé le 28/12/2026). */
-export const TONS_V3: Record<string, string> = {
-  "anti-stress": "#1CC8BC", // lagon
-  "strategie": "#6DBBFF", // ciel
-  "quiz-famille": "#FF9F2E", // mangue
-  "enfants": "#FF86B4", // pitaya
-  "nout-volcan": "#FF6A45", // lave
-  "prevention": "#69CC62", // forêt
-};
+/** Jeux en réalisation qui n'avaient aucune image : capture d'une vraie partie (29/12/2026), dans public/studio/v3/chantier. */
+export const VISUELS_CHANTIER = new Set([
+  "atelier-cuisine-pei", "baleines-de-saint-gilles", "bonbons-coco", "canyoning-trou-de-fer", "cyclone-alerte",
+  "ecailler-poisson", "jus-de-canne", "koup-pilon", "marche-forain", "mo-du-jour",
+  "moringue-battle", "parapente-saint-leu", "peche-au-gros", "rougail-master", "safari-endemique",
+  "sirandane-duel", "ti-train-lontan", "tisaneur", "traversee-gr-r2", "usine-de-canne",
+  "vanille-de-bourbon", "zistoir-dominos",
+]);
+export const visuelChantier = (id: string): string | null => (VISUELS_CHANTIER.has(id) ? `/studio/v3/chantier/${id}.webp` : null);

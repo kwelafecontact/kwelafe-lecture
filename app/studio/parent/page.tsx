@@ -16,7 +16,6 @@ export default async function PageParent() {
   const jourCourt = (j: string) => new Date(j + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "short", timeZone: "UTC" });
   return (
     <main className="page arcade sp-page">
-      <Link href="/studio/profil" className="lien">← Mon profil</Link>
       <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Espace parent</h1>
         <p>Ce que ce compte a joué et découvert. Aucun classement, aucune comparaison avec d'autres enfants. Le temps passé n'est pas mesuré : on compte les parties.</p></header>
 

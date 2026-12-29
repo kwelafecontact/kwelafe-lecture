@@ -217,14 +217,14 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
             <h2 style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: 24, margin: "0 0 10px" }}>Ton essai gratuit est terminé</h2>
             <p style={{ fontSize: 16, lineHeight: 1.5, margin: "0 0 16px" }}>Tu as joué trois minutes. Abonne-toi pour jouer sans limite à tous les jeux péi, ou reviens demain : le jeu du jour est offert.</p>
             <a href={urlAbonnement} style={{ display: "inline-block", background: "#ffc400", color: "#3a2410", fontWeight: 800, fontSize: 18, padding: "14px 30px", borderRadius: 999, textDecoration: "none" }}>S&apos;abonner · 2,99 € par mois</a>
-            <div style={{ marginTop: 14 }}><Link href="/jeux" style={{ color: "#3a2410", fontWeight: 700 }}>Retour aux jeux</Link></div>
+            <div style={{ marginTop: 14 }}><Link href="/studio" style={{ color: "#3a2410", fontWeight: 700 }}>Retour aux jeux</Link></div>
           </div>
         </div>
       )}
 
       <div className="kk-barre">
         <div className="kk-groupe">
-          <Link href="/jeux" className="kk-rond" aria-label="Retour aux jeux"><Picto nom="retour" /></Link>
+          <Link href="/studio" className="kk-rond" aria-label="Retour aux jeux"><Picto nom="retour" /></Link>
           {(ecran === "jeu" || ecran === "pause") && <button className="kk-rond" onClick={basculerPause} aria-label={ecran === "pause" ? "Reprendre" : "Pause"}><Picto nom={ecran === "pause" ? "lecture" : "pause"} /></button>}
         </div>
         {(ecran === "jeu" || ecran === "pause") && (
@@ -242,7 +242,7 @@ export default function CadreJeu({ id, recordInitial, donneesInitiales, essai = 
       {(ecran === "jeu") && hud.info && <div className="kw-info">{hud.info}</div>}
 
       {ecran === "chargement" && <div className="kk-centre"><div className="kk-chargement">Chargement…</div></div>}
-      {ecran === "erreur" && <div className="kk-centre"><div className="kk-panneau"><h2>Oups</h2><p>Ce jeu n'a pas pu se charger.</p><Link href="/jeux" className="btn">Retour aux jeux</Link></div></div>}
+      {ecran === "erreur" && <div className="kk-centre"><div className="kk-panneau"><h2>Oups</h2><p>Ce jeu n'a pas pu se charger.</p><Link href="/studio" className="btn">Retour aux jeux</Link></div></div>}
 
       {ecran === "accueil" && def && (
         <div className="kk-centre kk-traversant">

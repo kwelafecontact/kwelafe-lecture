@@ -138,7 +138,7 @@ export default function DevineVite() {
       <h1>{equipes.filter((_, k) => scores[k] === max).join(" et ")} gagne{equipes.filter((_, k) => scores[k] === max).length > 1 ? "nt" : ""} !</h1>
       <div className="quiz-podium">{equipes.map((e, k) => ({ e, k, s: scores[k] })).sort((a, b) => b.s - a.s).map(({ e, k, s }) => <div key={k} className="quiz-ligne" style={{ borderColor: COULEURS[k] }}><b>{e}</b><span>{s} pts</span></div>)}</div>
       <button className="btn large" onClick={() => setPhase("accueil")}>Nouvelle partie</button>
-      <Link className="btn secondaire large" href="/jeux">Retour aux jeux</Link>
+      <Link className="btn secondaire large" href="/studio">Retour aux jeux</Link>
     </div>
   );
 }

@@ -3,10 +3,9 @@ import { lireSession } from "@/lib/session";
 import { config } from "@/lib/config";
 import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
 import { jeuStudio, jeuxEnCours, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
-import { afficheV3, TONS_V3 } from "@/lib/studio-v3";
+import { afficheV3 } from "@/lib/studio-v3";
 import AccueilV3, { type JeuV3 } from "@/components/studio/AccueilV3";
 import BienvenueInstallee from "@/components/studio/BienvenueInstallee";
-import "./v3.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Jouer · Kwélafé Studio" };
@@ -28,15 +27,17 @@ export default async function AccueilStudio() {
 
   const unes = ouverts(VEDETTES_STUDIO).map(enV3);
   const rayons = CATEGORIES_STUDIO.map((c) => ({
-    id: c.id, titre: c.titre, accroche: c.accroche, ton: TONS_V3[c.id] || "#1CC8BC",
+    id: c.id, titre: c.titre, accroche: c.accroche,
     jeux: ouverts(c.jeux).map(enV3),
-  })).filter((r) => r.jeux.length > 0);
+  })).filter((r) => r.jeux.length > 0)
+    // Charte : une bande bleu nuit, une bande jaune, et ainsi de suite
+    .map((r, i) => ({ ...r, ton: (i % 2 ? "jaune" : "nuit") as "jaune" | "nuit" }));
   const bientot = JEUX_STUDIO
     .map((id) => jeuStudio(id, false))
     .filter((j): j is JeuStudio => !!j && j.verrouille)
     .map((j) => j.titre);
   const total = new Set(rayons.flatMap((r) => r.jeux.map((j) => j.id))).size;
-  const chantier = admin ? jeuxEnCours().map((j) => ({ id: j.id, titre: j.titre, fusion: j.fusion })) : [];
+  const chantier = admin ? jeuxEnCours().map((j) => ({ id: j.id, titre: j.titre, fusion: j.fusion, image: afficheV3(j.id, "c") || j.image })) : [];
 
   return (
     <>
