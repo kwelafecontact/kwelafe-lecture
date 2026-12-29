@@ -225,7 +225,12 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
         for(let u=Math.floor(Math.min(ax,bx)/.02);u<=Math.floor(Math.max(ax,bx)/.02);u++)for(let w=Math.floor(Math.min(az,bz)/.02);w<=Math.floor(Math.max(az,bz)/.02);w++)for(const [r,j] of GS.get(u*65536+w)||[]){if(vu.has(r.S[j]+r.X[j]))continue;vu.add(r.S[j]+r.X[j]);
           const t=croise(ax,az,bx,bz,r.X[j-1],r.Z[j-1],r.X[j],r.Z[j]);if(t<0)continue;const x=ax+(bx-ax)*t,z=az+(bz-az)*t;if(O.bouts.some(B=>Math.hypot(x-B.x,z-B.z)<.004))continue;
           const g=sol(x,z),y=b.Y[i-1]+(b.Y[i]-b.Y[i-1])*t,h=y-g;if(h<.0025)continue;const req=Math.min(h,PASSAGE),dp=idw(O,x,z,1),dn=idw(O,x,z,-1);if(dp>1e-7)lam=Math.min(lam,Math.max(0,(h-dn-req)/dp))}}
-      O.lam=lam;for(const [b] of O.ponts)b.Y=b.Y.map((y,i)=>y-lam*idw(O,b.X[i],b.Z[i],1)-idw(O,b.X[i],b.Z[i],-1));
+      O.lam=lam}
+    // deux ouvrages côte à côte (un pont et sa passerelle) : si la chaussée d'approche de l'un recouvre le bout de l'autre, ils arrivent au même niveau (29 déc. 2026, Saint-Benoît)
+    {const BB=[];for(const O of OUV.values())for(const B of O.bouts)BB.push([B,O]);const niv=(B,O)=>B.g+(1-O.lam)*Math.max(0,B.d),NV=BB.map(([B,O])=>niv(B,O));
+      BB.forEach(([B,O],i)=>{let H=NV[i];BB.forEach(([C,Q],j)=>{if(Q===O||Math.abs(C.x-B.x)>.01||Math.abs(C.z-B.z)>.01||NV[j]-C.g0<.00002)return;const R=Math.max(0,...C.rues.map(([r])=>r.w/2+((r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035?.0016:0)+.0002));
+        if(Math.hypot(C.x-B.x,C.z-B.z)<R&&NV[j]>H+.0001&&NV[j]-NV[i]<.001)H=NV[j]});if(H>NV[i]){const y=B.g+B.d;B.g=H-(1-O.lam)*Math.max(0,y-H);B.d=y-B.g}})}
+    for(const O of OUV.values()){if(!O.bouts.length)continue;const lam=O.lam;for(const [b] of O.ponts)b.Y=b.Y.map((y,i)=>y-lam*idw(O,b.X[i],b.Z[i],1)-idw(O,b.X[i],b.Z[i],-1));
       // ce qui reste au-dessus de la rue se rattrape par la chaussée d'approche, d'une rue à la suivante
       for(const B of O.bouts){const H0=B.g+(1-lam)*Math.max(0,B.d),h0=H0-B.g0;if(h0<.00002)continue;const RAC=window.KwFX_ROUTIER&&!/[?&]rampes26=0/.test(location.search)?KwFX_ROUTIER.raccordPont(h0*1000,{categorie:'urbaine',pmax:PENTE}):null; /* chaussée d'approche en S (26 déc. 2026, KWélafé : « le raccordement aux ponts est mal réalisé ») : elle quitte le tablier en douceur et rejoint la rue sans cassure ; ?rampes26=0 rend la rampe droite d'avant */const vus=new Set(),file=B.rues.map(([r,e])=>[r,e,0]);
         while(file.length){const [r,e,s0]=file.shift();if(vus.has(r)||r.pos||r.t>=8)continue;vus.add(r);const tro=(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035,R=r.w/2+(tro?.0016:0)+.0002,P=[],m=r.X.length,id=i=>e?m-1-i:i;let s=s0,fin=false;
