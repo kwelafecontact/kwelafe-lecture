@@ -5,8 +5,8 @@
  "nomCreole": "",
  "epoque": "aujourd'hui",
  "origine": "Saint-Denis",
- "matieres": "plastique, acier",
- "description": "Forme ronde à chapeau lue sur la photo.",
+ "matieres": "polyéthylène, acier",
+ "description": "Cuve ardoise un peu conique pendue à un poteau plat, chapeau bombé porté par le même poteau : la corbeille la plus courante des rues de Saint-Denis.",
  "usages": [
   "jeux",
   "labos",
@@ -14,12 +14,17 @@
  ],
  "references": [
   {
-   "lien": "https://api.panoramax.xyz/#focus=pic&pic=3cdd3d78-10d2-4aa4-94f9-016e27f575cc",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d6cbffcb-b353-4c8c-a50e-36c95767db7c",
    "vue": "trois-quarts",
-   "provenance": "Vue de rue Panoramax 3cdd3d78-10d2-4aa4-94f9-016e27f575cc, gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+   "provenance": "Vue de rue Panoramax d6cbffcb-b353-4c8c-a50e-36c95767db7c, gds, janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=660e66f5-b18d-4dbd-95c6-987fd0da9cc6",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 660e66f5-b18d-4dbd-95c6-987fd0da9cc6, gds, janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
   }
  ],
- "releve": "Forme ronde à chapeau lue sur la photo. Tailles et colliers : repères.",
+ "releve": "Refaite le 29 décembre 2026 : la première version, verte à anneau, ne ressemblait pas aux photos. Forme, teinte et proportions lues sur les photos ; hauteur d'environ 1,08 m calculée sur la photo 660e66f5, à 5 cm près. Fente, attaches et platine : repères.",
  "niveaux": {
   "detail": {
    "fichier": "detail.glb"
@@ -30,8 +35,8 @@
  },
  "cree": "2026-12-28",
  "dimensions": {
-  "largeur": 47.6,
-  "hauteur": 98.3,
-  "profondeur": 58.0
+  "largeur": 41.0,
+  "hauteur": 108.4,
+  "profondeur": 51.2
  }
 }
