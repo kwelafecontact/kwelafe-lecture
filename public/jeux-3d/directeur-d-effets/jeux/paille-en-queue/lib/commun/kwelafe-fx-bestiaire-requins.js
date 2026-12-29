@@ -69,7 +69,7 @@
   Q['raie-manta'] = [H.peur(.6), faim('filtre', .6), jeu('boucle', .85), ['croise', libre]];
   Object.keys(C).forEach(function (k) { B.ajouterComportements(k, C[k], Q[k]); });
 
-  var API = { version: '1.0', especes: Object.keys(C) };
+  var API = { version: '1.1', especes: Object.keys(C), aide: { croise: croise, longer: longer, chasse: chasse, tourne: tourne, yoyo: C['requin-tigre'].yoyo } };          // aide : reprise par les poissons du large (fiches-large.js)
   var SAVOIR = {
     sujet: 'requins et raies de La Réunion vivants', version: '1.0', date: '2026-12-23', moduleNom: 'kwelafe-fx-bestiaire-requins.js',
     resume: 'Quatre requins et trois raies qui nagent, longent le fond, s\'y posent, fouillent le sable ou filtrent l\'eau, avec le moteur de nage des cétacés et leurs propres façons de vivre.',

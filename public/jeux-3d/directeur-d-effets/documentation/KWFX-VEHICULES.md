@@ -307,5 +307,19 @@ Longueur, roue et pare-brise suivent les mêmes règles que le reste du parc (em
 
 Repères réglés à l'œil : intensités des lampes, épaisseur des fumées, moment d'allumage, taille des gouttes. L'eau est un dessin sur la peinture, pas un calcul goutte par goutte comme `KwFX_PLUIE`. Mécanique, masse et puissance des quatre véhicules : repères. Formes jamais comparées aux dessins déposés, à faire avant une vente. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
 
+## Version 1.9 : les embarcations et la pêche à bord (29 décembre 2026)
+Demande de KWélafé : bateaux de pêche, voiliers, kayaks, et pouvoir pêcher à bord ; « les voiles doivent réagir au vent ».
+
+Sept embarcations de plus (68 véhicules), faites dans Blender (`outils/vehicules-blender/bateaux.py`, `modeles/bateaux.glb`, `.blend` gardé) : barque, vedette, palangrier, voilier, petit catamaran de plage, kayak, kayak de pêche. Elles portent `atelier: 1` : elles ne sont pas dans la liste « Véhicules » de Papang, mais cinq sortes dorment au port de Sainte-Marie (`port-bateaux.js`). `v.ferlee = true` plie les voiles d'un voilier à quai.
+
+- **Voiles** : elles se bordent selon le vent apparent, battent quand on est face au vent, se gonflent du bon côté et font gîter la coque (`KwFX_CONDUITE`). Force et vitesse sont des repères.
+- **Pagaie** : la personne plante la pagaie d'un côté puis de l'autre, le kayak avance par à-coups.
+- **Pêche** : module `KwFX_PECHE` 1.0 (`kwelafe-fx-peche.js`, calcul pur testé sous Node) et `jeux/vehicules-labo/pecher.js` (canne qui plie, ligne, leurre, poisson, panneau). On lance, on traîne ou on attend, on ferre quand ça mord, on tient la ligne sans la casser, puis on garde ou on relâche. Un poisson sous la taille se relâche toujours. Touche P, bouton « Pêcher », ou manette.
+- **Poissons** : thon jaune, thazard bâtard, bonite, dorade coryphène et marlin bleu, modelés dans Blender et entrés d'abord dans le Bestiaire (`fiches-large.js`), avec leur squelette. Un DCP flotte au large.
+
+Vrai : tailles et puissances moyennes des bateaux (Ifremer, SIH 2021), parts des espèces et tailles de maturité (Ifremer, 2024), poids du thon jaune d'après sa longueur (FAO), règles de la pêche de loisir (guide DMSOI 2024, à relire chaque année). Repères : poids des autres espèces, chances de touche, force et durée du combat, place du DCP. Voilier, catamaran et kayaks dessinés **sans photo de l'île** : aucune photo libre utilisable trouvée. Photos regardées, jamais copiées : `outils/vehicules-blender/references-bateaux.json`.
+
+Les bruits de pêche sont repris de la sonothèque, aucun son créé, et n'ont pas été écoutés. Tests : `tests/kwfx-peche.test.cjs`, `tests/vehicules-pecher-browser.cjs`. Dans les artefacts, les poissons partent avec le labo (`PRETES` de `outils/directeur-paquet.cjs`, `animaux` de `outils/artefact-partie.cjs`). Fluidité non mesurée, formes jamais comparées aux dessins déposés, non testé sur iPhone ni iPad.
+
 ## Profils de conduite et caméra dynamique (29 décembre 2026)
 `sensations()` dans `jeux/vehicules-labo/conduire.js` filtre les commandes avant `c.pas(dt)` et déplace un peu la cible de la caméra de poursuite. Mesuré au clavier sur la compacte à 53 km/h (Chromium) : volant après 0,12 s de 0,60 en Balade, 0,73 en Route, 0,90 en Rallye, 1 en Origine ; arrêt en 2,3 à 2,4 s dans les quatre profils ; marche arrière gardée. « Origine » rend la conduite d'avant, sauf la caméra dynamique, qui est alors coupée. Les profils ne sont pas gardés d'une visite à l'autre et ne sont pas dans Papang. Non testé sur iPhone/iPad.

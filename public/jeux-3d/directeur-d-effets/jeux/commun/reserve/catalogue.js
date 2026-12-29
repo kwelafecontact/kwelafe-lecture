@@ -132,7 +132,12 @@
     "papillon-pature": {"nom":"Papillon la pature","genre":"animal","labo":"Bestiaire","fichier":"papillon-pature.glb","niveaux":["papillon-pature-m-loin"],"gestes":[],"tri":992,"battement":7,"papillon":1},
     "eurema": {"nom":"Petit papillon jaune (Eurema)","genre":"animal","labo":"Bestiaire","fichier":"eurema.glb","niveaux":["eurema-loin"],"gestes":[],"tri":960,"battement":11,"papillon":1},
     "monarque-africain": {"nom":"Monarque africain","genre":"animal","labo":"Bestiaire","fichier":"monarque-africain.glb","niveaux":["monarque-africain-loin"],"gestes":[],"tri":972,"battement":8,"papillon":1},
-    "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1}
+    "salamide": {"nom":"Salamide d'Augustine","genre":"animal","labo":"Bestiaire","fichier":"salamide.glb","niveaux":["salamide-loin"],"gestes":[],"tri":976,"battement":8,"papillon":1},
+    "chien-fauve": {"nom":"Chien créole fauve (Royal Bourbon)","genre":"animal","labo":"Basse-cour","fichier":"chien-fauve.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":9680,"long":0.8,"vitesses":{"marche":0.774,"trotte":1.488}},
+    "chien-noir": {"nom":"Chien créole noir (Royal Bourbon)","genre":"animal","labo":"Basse-cour","fichier":"chien-noir.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":9680,"long":0.8,"vitesses":{"marche":0.777,"trotte":1.473}},
+    "coq": {"nom":"Coq péi","genre":"animal","labo":"Basse-cour","fichier":"coq.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","gratter"],"tri":14964,"long":0.5,"vitesses":{"marche":0.35,"trotte":0.65}},
+    "pigeon": {"nom":"Pigeon biset","genre":"animal","labo":"Basse-cour","fichier":"pigeon.glb","niveaux":["moyen","loin"],"gestes":["marche","debout","picorer","battement"],"tri":8104,"envergure":0.65,"long":0.33,"battement":6,"vitesses":{"marche":0.25}},
+    "chat": {"nom":"Chat tigré","genre":"animal","labo":"Bestiaire","fichier":"chat.glb","niveaux":["moyen","loin"],"gestes":["marche","assis","toilette","dormir","repos"],"tri":12943,"long":0.5,"vitesses":{"marche":0.36}}
   },
   dedans: {
     "ail": {"fichier":"ail-dedans.glb","de":"8c94068db32e","o":[-0.000066,-0.009952,0.007331],"n":[0,1,0],"tige":[-1,0]},
@@ -243,6 +248,11 @@
     "basse-cour-labo/modeles/kanar-male.glb": "732e743502adf8ff",
     "basse-cour-labo/modeles/cabri-chevre.glb": "0e9c3098f4c1db45",
     "basse-cour-labo/modeles/vache-holstein.glb": "b5e491220445e723",
+    "basse-cour-labo/modeles/chien-fauve.glb": "755f952e5d19978f",
+    "basse-cour-labo/modeles/chien-noir.glb": "c44499103cb20896",
+    "basse-cour-labo/modeles/coq-pei.glb": "d403f2886547b6a5",
+    "basse-cour-labo/modeles/pigeon-biset.glb": "b67f8abbefd71462",
+    "bestiaire-reunion/modeles/chat-tigre.glb": "b669804ef04d1dd4",
     "bestiaire-reunion/modeles/tangue-male.glb": "9840680c446eca34",
     "bestiaire-labo/modeles/papillons.glb": "c4f3c702600005a6"
   }

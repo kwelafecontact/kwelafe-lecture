@@ -24,7 +24,7 @@ export function creerMeteo({T,sc,cam,E,sonOui,abri,bord=()=>0,changer,info,bouto
   function choisir(k,muet){i=mod(k,TEMPS.length);const [nom,,w]=TEMPS[i];air.v=w/3.6;audio();bouton.textContent=nom;changer();if(!muet)info(i===0?'Le beau temps revient.':i===4?'Cyclone, essai de jeu : en vrai, on reste chez soi.':nom+(w?', vent à '+w+' km/h.':'.'))}
   bouton.onclick=()=>choisir(i+1);
   addEventListener('pointerdown',()=>{if(bord()>0)audio()},{passive:true});
-  return{air,choisir,audio,
+  return{air,choisir,audio,contexte:()=>ac,
     get temps(){return i},mouille:()=>TEMPS[i][1],couvert:()=>TEMPS[i][4],pluie:()=>TEMPS[i][3],houle:()=>TEMPS[i][5],allure:()=>1-.2*TEMPS[i][1]-Math.min(.35,TEMPS[i][2]/300),
     // le papangue en vol : porté par le vent et secoué par les rafales, sans jamais perdre la main
     porter(dt,place){if(!air.v)return;const r=air.v*(1+.26*Math.sin(t*.73)+.16*Math.sin(t*2.11+1.3)),k=(place?.08:.3)*.001*dt;E.x=clamp(E.x+Math.sin(air.cap)*r*k,-37,37);E.z=clamp(E.z+Math.cos(air.cap)*r*k,-35,35);E.roulis+=Math.sin(t*3.4)*air.v*.0009*Math.min(1,dt*30)},
