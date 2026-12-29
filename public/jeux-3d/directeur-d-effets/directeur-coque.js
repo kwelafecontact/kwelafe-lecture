@@ -162,6 +162,8 @@
     accueil.textContent = '';
     accueil.appendChild(el('h1', '', 'Directeur d’effets'));
     accueil.appendChild(el('p', 'kw-chapo', 'Le studio des effets de Kwélafé Production. Choisis une famille, ouvre un labo, copie le code pour ton jeu.'));
+    /* les modèles 3D ont aussi leur page à eux (29 déc. 2026, outils/bibliotheque-objets.cjs) */
+    var bi = el('a', 'kw-biblio', 'Bibliothèque d’objets'); bi.href = 'https://claude.ai/artifact/4UvyXrNxnvEsvo1vLAHCsj'; bi.target = '_blank'; bi.rel = 'noopener'; accueil.appendChild(bi);
     var g = el('div', 'kw-grille'); g.id = 'kwFamilles'; FAMILLES.forEach(function (f, i) { g.appendChild(tuileFamille(f, i)); }); accueil.appendChild(g);
     accueil.appendChild(el('h2', '', 'Mes favoris')); zoneFav = el('div', 'kw-bande'); zoneFav.id = 'kwFavoris'; accueil.appendChild(zoneFav);
     accueil.appendChild(el('h2', '', 'Récemment ouvert')); zoneRec = el('div', 'kw-bande'); zoneRec.id = 'kwRecents'; accueil.appendChild(zoneRec);

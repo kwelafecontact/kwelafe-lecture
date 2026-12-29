@@ -2074,6 +2074,7 @@ B.allure({ m: 2.1, h: .257 }, .48);     // foulée, durée du pas, part d’appu
   <script>
   (function () {
     var fr = document.getElementById('basseCourCadre'), et = document.getElementById('basseCourEtat');
+    if (!fr) return; /* dans l’artefact, ce labo est dans la Bibliothèque d’objets */
     function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwBasseCourLabo; return L && L.etat().pret ? L : null; } catch (e) { return null; } }
     function dire() {
       var L = labo(); if (!L) { et.textContent = 'La kour se prépare…'; return; }
@@ -2443,6 +2444,7 @@ V.maj(dt);                                    // dans la boucle
   <script>
   (function () {
     var fr = document.getElementById('villeleCadre'), et = document.getElementById('voEtat'), te = document.getElementById('voTemps'), pl = document.getElementById('voPluie'), so = document.getElementById('voSon'), fx = null, son = false, pluie = null;
+    if (!fr) return; /* dans l’artefact, ce labo est dans la Bibliothèque d’objets */
     function labo() { try { var L = fr.contentWindow && fr.contentWindow.KwVilleleLabo; return L && L.pret() ? L : null; } catch (e) { return null; } }
     function dire() {
       var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
@@ -2484,6 +2486,7 @@ KwFX_OBJETS.comparer(masqueModele, masqueReference);   // note de silhouette sur
   <script>
   (function () {
     var fr = document.getElementById('objets3dCadre'), et = document.getElementById('o3Etat');
+    if (!fr) return; /* dans l’artefact, ce labo est dans la Bibliothèque d’objets */
     function labo() { try { return fr.contentWindow && fr.contentWindow.KwObjetsLabo; } catch (e) { return null; } }
     function dire() { var L = labo(); if (!L) { et.textContent = 'L’atelier se charge : fais défiler jusqu’au cadre.'; return; } var e = L.etat(); et.textContent = e.charge ? (e.objets + ' objet' + (e.objets > 1 ? 's' : '') + ' · niveau ' + e.niveau + ' · ' + e.triangles + ' triangles · lumière ' + e.lumiere) : 'Chargement de l’objet…'; }
     document.querySelectorAll('#objets3d [data-o3-n],#objets3d [data-o3-l],#objets3d [data-o3-o]').forEach(function (b) {
@@ -14601,6 +14604,7 @@ document.getElementById('cuisine2d').addEventListener('toggle', e => { if (e.tar
 /* Plante 3D : commandes au-dessus du labo (même origine, on pilote ses propres contrôles). */
 (function () {
   const cadre = document.getElementById('plante3dCadre'), etat = document.getElementById('p3Etat');
+  if (!cadre) return; /* dans l’artefact, ce labo est dans la Bibliothèque d’objets */
   const doc = () => { try { return cadre.contentDocument; } catch (e) { return null; } };
   const ctl = id => { const d = doc(); return d && d.getElementById(id); };
   const decl = (el, t) => { el.dispatchEvent(new Event(t, { bubbles: true })); };
