@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Pique-nique : le dimanche au bord de mer</title>
+<meta name="claude:search" content="Labo du pique-nique du dimanche à La Réunion en 3D : le kiosque gardé tôt le matin, le cari et le riz au feu de bois dans la place à feu, le repas sur les nattes, les dominos, les boules et la sieste, puis les braises qu'on noie et les déchets qu'on remporte.">
+<style>
+  :root { color-scheme: dark; --fond: #0c1512; --carte: #13211c; --trait: #2b4439; --texte: #f1f7f3; --doux: #adc4b8; --feu: #e2a33a; --braise: #ffd48a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 370px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #a9c4cf; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 13px; border-radius: 999px; background: rgba(8, 18, 14, .8); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
+  #aide.vu { opacity: 0; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 20px 0 8px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .large { grid-column: 1 / 3; }
+  button, select { font: inherit; color: var(--texte); background: #1d3129; border: 1px solid var(--trait); border-radius: 11px; padding: 9px 8px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+  select { width: 100%; font-size: 16px; }
+  button[aria-pressed="true"], button[aria-selected="true"] { background: #5b3f10; border-color: var(--feu); } button:disabled { opacity: .5; }
+  button.fort { font-weight: 700; min-height: 56px; border-width: 2px; }
+  label.chk { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 14.5px; cursor: pointer; } label.chk input { width: 24px; height: 24px; accent-color: var(--feu); }
+  #actes { margin: 8px 0 0; padding: 0; list-style: none; }
+  .reg { display: grid; grid-template-columns: 104px minmax(0, 1fr) 72px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  .boite { margin: 0 0 12px; padding: 11px 12px; border-radius: 11px; background: #0b1612; border: 1px solid var(--trait); font-size: 14px; color: var(--doux); }
+  .boite b { color: var(--texte); } #pense { margin: 4px 0 8px; color: var(--braise); min-height: 21px; } .boite ul { list-style: none; margin: 8px 0 0; padding: 0; } .boite li { padding: 3px 0; } .boite li.fait { color: #8fd8a8; } .boite li.vain { opacity: .6; text-decoration: line-through; }
+  details { border-top: 1px solid var(--trait); margin-top: 10px; font-size: 14px; color: var(--doux); } summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } details ul { margin: 0 0 10px; padding-left: 18px; } details li { margin-bottom: 6px; }
+  pre { margin: 8px 0; padding: 10px; border-radius: 11px; background: #0a120f; border: 1px solid var(--trait); font-size: 12px; overflow: auto; white-space: pre-wrap; }
+  a { color: var(--braise); } [hidden] { display: none !important; } .site { display: block; text-align: center; margin-top: 12px; padding: 12px; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 56vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 3; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  @media (max-width: 900px) and (orientation: landscape) { #app { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: none; height: 100%; } #scene { position: relative; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3"></canvas><div id="aide">On prépare le pique-nique…</div></div>
+  <div id="panneau">
+    <h1>Pique-nique du dimanche</h1>
+    <p class="intro">Suis la journée d’un groupe, du kiosque gardé au petit matin jusqu’au feu noyé.</p>
+    <h2>L’heure</h2>
+    <div class="reg"><label for="rHeure">Heure</label><input type="range" id="rHeure" min="6.5" max="17" step="0.05" value="12.1"><output id="oHeure"></output></div>
+    <div class="grille"><button type="button" class="fort large" id="bFile" aria-pressed="true">Arrêter le temps</button><label class="large" for="sPas" style="font-size:14px;color:var(--doux)">Vitesse de la journée</label><select id="sPas" class="large"><option value="1">Au vrai rythme</option><option value="60" selected>Une minute par seconde</option><option value="180">Trois minutes par seconde</option></select></div>
+    <div class="boite"><b id="nom"></b><p id="dit" style="margin:4px 0 0"></p><ul id="actes"></ul><p id="ombre" style="margin:8px 0 0"></p></div>
+    <div class="grille" id="moments"></div>
+    <h2>Regarder</h2>
+    <div class="grille"><button type="button" data-vue="ensemble">Tout le monde</button><button type="button" data-vue="feu">Le feu</button><button type="button" data-vue="marmite">Dans la marmite</button><button type="button" data-vue="repas">Le repas</button><button type="button" data-vue="assiette">Une assiette</button><button type="button" data-vue="kiosque">Le kiosque</button><button type="button" data-vue="dominos">Les dominos</button><button type="button" data-vue="boules">Les boules</button><button type="button" class="large" data-vue="sieste">La sieste</button></div>
+    <div class="grille"><button type="button" class="large" id="bSon" aria-pressed="false">Écouter</button></div>
+    <h2>Le feu et la marmite</h2>
+    <div class="boite"><span id="cuisson"></span><p id="mesures" style="margin:4px 0 0"></p></div>
+    <h2>Le vent</h2>
+    <div class="reg"><label for="rVent">Force</label><input type="range" id="rVent" min="0" max="25" step="1" value="9"><output id="oVent"></output></div>
+    <div class="reg"><label for="rSens">Il va vers</label><input type="range" id="rSens" min="-180" max="180" step="5" value="-110"><output id="oSens"></output></div>
+    <p class="intro" id="ditVent"></p>
+    <h2>Noyer les braises</h2>
+    <div class="reg"><label for="rEau">Eau</label><input type="range" id="rEau" min="0.5" max="10" step="0.5" value="1"><output id="oEau"></output></div>
+    <label class="chk"><input type="checkbox" id="cRemue"> Remuer la cendre en versant</label>
+    <div class="grille"><button type="button" class="large" id="bVerser">Verser</button></div>
+    <div class="boite"><b id="ditEau"></b><p id="besoin" style="margin:6px 0 0"></p></div>
+    <h2>Ce qu’on remporte</h2>
+    <div class="boite" id="dechets"></div>
+    <div class="grille"><button type="button" class="large" id="bJetable" aria-pressed="false">Avec de la vaisselle jetable</button></div>
+    <h2>Le groupe</h2>
+    <div class="reg"><label for="rGens">Personnes</label><input type="range" id="rGens" min="4" max="10" step="1" value="8"><output id="oGens"></output></div>
+    <div class="grille"><button type="button" class="large" id="bNouveau">D’autres gens</button></div>
+    <details><summary>Ce qui est vrai, ce qui est supposé</summary><ul>
+      <li><b>Dans les textes</b> : on part tôt garder un kiosque, on mange sur une natte tressée, chacun amène sa marmite ou cuisine sur place, riz, cari et rougail, puis cartes, dominos, boules, balade et sieste. On remporte ses déchets.</li>
+      <li><b>Sur des photos</b> : la forme du kiosque au toit de tôle rouge, de la table sur ses dés de pierre et de la place à feu en moellons, avec ses fers. Aucune photo n’est copiée.</li>
+      <li><b>Calculé</b> : le bois qui brûle, la marmite qui chauffe, le jus, l’heure où c’est prêt. Le repas commence quand le cari est cuit.</li>
+      <li><b>Supposé</b> : ce que fait chacun et à quelle heure, les quantités, le poids des déchets, l’eau qu’il faut pour éteindre. Une vraie braise se vérifie sur place.</li>
+      <li><b>Imaginé</b> : le lieu, les gens, leurs vêtements. Il n’y a que des adultes : nos personnages n’ont pas encore d’enfants, alors qu’un vrai pique-nique en est plein.</li>
+      <li><b>La marche et le corps</b> : ACCAD, Ohio State University (CC BY 3.0) et 100STYLE, Mason, Starke, Komura (CC BY 4.0) ; corps MakeHuman (CC0).</li></ul></details>
+    <details><summary>Pour un vrai pique-nique</summary><ul><li>Du feu seulement dans une place à feu aménagée, jamais sur l’herbe ni au pied d’un arbre.</li><li>On apporte son bois : on n’en coupe pas sur place.</li><li>Le feu peut être interdit certains jours : regarde les panneaux et les consignes avant de partir.</li><li>Un départ de feu : on appelle le 18 ou le 112.</li></ul></details>
+    <details><summary>Textes et photos regardés</summary><ul id="credits"></ul></details>
+    <details><summary>Le mettre dans un jeu</summary><pre id="code"></pre><button type="button" id="bCopier" style="width:100%">Copier</button></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-sols.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-allege.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vivant.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-visages.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-personnages.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-pnj.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-generateur.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-boucan.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes.js"></script>
+<script src="../flore3d-labo/plantes-fiches.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-pique-nique.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>

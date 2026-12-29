@@ -1,0 +1,15 @@
+/* La caisse de vanille et la balle de riz (outils/gare-blender/marchandises.py), en instances, pour « L'île lontan ». Leur bois et leur toile se lisent dans le repère de l'objet : le dessin ne glisse pas quand on les porte. */
+export function creerMarchandises({ THREE, gltf, scene, n = 40 }) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
+  m.onBeforeCompile = s => { s.vertexShader = 'attribute vec2 aR;varying vec2 vR;varying vec3 vL,vN_;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvR=aR;vL=position;vN_=normal;');
+    s.fragmentShader = 'varying vec2 vR;varying vec3 vL,vN_;float h_(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float n_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h_(i),h_(i+vec2(1,0)),f.x),mix(h_(i+vec2(0,1)),h_(i+vec2(1,1)),f.x),f.y);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{float bois=step(2.5,vR.y)*step(vR.y,3.5),toile=step(10.5,vR.y)*step(vR.y,11.5),net=1.-smoothstep(.004,.014,fwidth(vL.x)+fwidth(vL.z));vec3 a=abs(vN_);vec2 k=a.y>.6?vL.xz:a.x>.6?vL.zy:vL.xy;
+float v=n_(vec2(k.x*7.+2.*n_(k*5.),k.y*120.))*.6+n_(vec2(k.x*20.,k.y*260.))*.4;diffuseColor.rgb*=1.+bois*((v-.5)*.55+(n_(k*9.+3.)-.5)*.30);diffuseColor.rgb*=1.-bois*.35*smoothstep(.62,.8,n_(k*4.+11.));
+float t=.5+.25*(sin(k.x*620.)*step(0.,sin(k.y*310.))+sin(k.y*620.)*step(sin(k.y*310.),0.));diffuseColor.rgb*=1.+toile*(net*(t-.5)*.55+(n_(k*11.)-.5)*.26+(n_(k*37.)-.5)*.16);}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vR.x;'); }; m.customProgramCacheKey = () => 'marchandises-1882';
+  const R = { 3: .82, 5: .5, 11: .97, 9: .85 }, S = {};
+  for (const o of gltf.scene.children) { if (/-table$/.test(o.name)) continue; let q = null; o.updateMatrixWorld(true); o.traverse(x => { if (x.isMesh) q = x; }); const g = q.geometry, N = g.attributes.position.count, P = new Float32Array(N * 3), No = new Float32Array(N * 3), C = new Float32Array(N * 3), A = new Float32Array(N * 2), v = new THREE.Vector3(), te = g.attributes._teinte;
+    for (let i = 0; i < N; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(q.matrixWorld).toArray(P, i * 3); v.fromBufferAttribute(g.attributes.normal, i).toArray(No, i * 3); const w = te.getW(i); C.set([(te.getX(i) / 255) ** 2, (te.getY(i) / 255) ** 2, (te.getZ(i) / 255) ** 2], i * 3); A.set([R[w] || .9, w], i * 2); }
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.BufferAttribute(No, 3)); b.setAttribute('color', new THREE.BufferAttribute(C, 3)); b.setAttribute('aR', new THREE.BufferAttribute(A, 2)); b.setIndex(g.index);
+    const I = new THREE.InstancedMesh(b, m, n); I.count = 0; I.frustumCulled = false; I.castShadow = I.receiveShadow = true; I.name = o.name; scene.add(I); S[o.name] = I; }
+  return S;   /* { caisse, balle } ; origine au milieu du dessous, comme le sac */
+}
