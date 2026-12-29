@@ -3,14 +3,13 @@ import NavBas from "@/components/NavBas";
 import LienSite from "@/components/LienSite";
 import Ico from "@/components/Ico";
 import MotsFleches from "@/components/MotsFleches";
-import { contexte } from "@/lib/contexte";
 import { GRILLES, grilleFlechee, grilleSuivante } from "@/lib/jeux/mots-fleches";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mo fléshé · Mots fléchés en créole · Kwélafé" };
 
 export default async function PageMotsFleches({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
-  await contexte({ suite: "/jeux/mots-fleches" });
+  // Pas de session demandée : la grille est gardée sur l'appareil. En demander une à un visiteur neuf faisait tourner la page en boucle.
   const { g } = await searchParams;
   const grille = grilleFlechee(g);
 
