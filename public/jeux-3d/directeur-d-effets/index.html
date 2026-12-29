@@ -2829,6 +2829,28 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="batailles">
+  <h2>Batailles coq : le rond, ses coqs et ses gens</h2>
+  <p class="sous">Un rond de coqs de La Réunion d’après des textes et une photo de presse : sable noir, stade couvert, gradins en bois, jockey à un mètre derrière son coq, pause dès qu’un coq touche le bord. Trois coqs de bataille faits dans Blender ; la marche, les sauts et les coups de bec sont calculés. Le labo ne montre ni sang, ni blessure, ni argent, et personne ne meurt. Le lieu est inventé, et une vraie bataille dure bien plus longtemps. Autorisé seulement là où la tradition est ininterrompue (article 521-1 du code pénal). À faire relire par des éleveurs et des patrons de rond. Module <code>KwFX_BATAILLES_COQ</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-bat="rond">Tout le rond</button>
+    <button class="b" type="button" data-bat="coqs">Les deux coqs</button>
+    <button class="b" type="button" data-bat="sable">Au ras du sable</button>
+    <button class="b" type="button" data-bat="gradins">Depuis les gradins</button>
+    <button class="b" type="button" data-bat="jockey">Un jockey</button>
+  </div>
+  <iframe id="bataillesCadre" data-src="jeux/batailles-coq-labo/index.html" title="Labo des batailles coq" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#14100e"></iframe>
+  <p class="sous"><a href="jeux/batailles-coq-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-BATAILLES-COQ.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('bataillesCadre');
+    document.querySelectorAll('#batailles [data-bat]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwBataillesCoqLabo; if (L && L.pret()) L.vue(b.dataset.bat); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="houle">
   <h2>Mer et houle : du large jusqu’à la barrière de corail</h2>
   <p class="sous">Le module <code>KwFX_HOULE</code> fait la mer de La Réunion. La houle se règle comme dans un bulletin : hauteur, période, direction d’où elle vient, vent. Elle arrive du large, ralentit et gonfle sur les petits fonds, déferle sur la barrière et laisse le lagon calme derrière elle. Sur la côte au vent, sans récif, elle arrive entière sur le basalte. Les côtes du labo sont inventées et les mers types sont des repères, sauf la houle australe ; ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14079,7 +14101,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'segaCadre', 'moringueCadre', 'salleVerteCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'moringueCadre', 'salleVerteCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
