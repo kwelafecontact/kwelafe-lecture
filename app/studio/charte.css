@@ -124,3 +124,17 @@ body.mode-studio { min-height: 100dvh; }
 .mode-studio .themes-quiz button.actif { background: #16264a; border-color: #16264a; color: #fff; }
 .mode-studio .ce-entete { background: #16264a; border-radius: 28px; box-shadow: none; }
 .mode-studio .vide .btn { align-self: center; padding-inline: 40px; }
+
+/* Quiz et Dévine vite ! */
+.mode-studio .quiz-info { background: #16264a; color: #fff; border-radius: 24px; padding: 20px; }
+.mode-studio .quiz-info .texte-doux { color: #dfe6f5; }
+.mode-studio .quiz-passe, .mode-studio .devine-jeu { background: #16264a !important; color: #fff; }
+.mode-studio .quiz-passe { padding: 30px 24px; }
+.mode-studio .quiz-passe h2 { color: #ffc400; font-size: 40px; }
+.mode-studio .quiz.quiz-passe > .btn:not(.secondaire) { background: #ffc400 !important; color: #16264a !important; padding-inline: 28px; }
+.mode-studio .devine-temps { color: #ffc400; }
+.mode-studio .devine-boutons .passer { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.mode-studio .devine-boutons .trouve { background: #ffc400; color: #16264a; }
+.mode-studio :is(.quiz-joueur, .quiz-ligne) { border-color: #16264a !important; background: #fff; }
+.mode-studio .quiz .gage { background: #fff; color: #16264a; border: 0; }
+.mode-studio .quiz .btn.secondaire { background: #fff; color: #16264a; border: 0; }

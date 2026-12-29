@@ -12,7 +12,7 @@ export function enPleinJeu(chemin: string): boolean {
 export function retourStudio(chemin: string): string {
   if (/^\/studio\/(badges|carnet|parent|defis|famille|avis)/.test(chemin)) return "/studio/profil";
   if (/^\/studio\/editeur\/./.test(chemin)) return "/studio/editeur";
-  if (/^\/jeux\/famille\/./.test(chemin) || chemin === "/jeux/devine-vite") return "/jeux/famille";
+  if (/^\/jeux\/famille\/./.test(chemin)) return "/jeux/famille";
   if (/^\/(cgu|confidentialite|mentions-legales|admin-studio)/.test(chemin)) return "/studio/reglages";
   return "/studio";
 }

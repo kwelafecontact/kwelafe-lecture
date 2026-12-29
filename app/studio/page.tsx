@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { lireSession } from "@/lib/session";
 import { config } from "@/lib/config";
-import { CATEGORIES_STUDIO, JEUX_STUDIO } from "@/lib/studio";
+import { CATEGORIES_STUDIO, JEUX_STUDIO, PAGES_JEUX_STUDIO } from "@/lib/studio";
 import { jeuStudio, jeuxEnCours, VEDETTES_STUDIO, type JeuStudio } from "@/lib/studio-jeu";
 import { afficheV3 } from "@/lib/studio-v3";
 import AccueilV3, { type JeuV3 } from "@/components/studio/AccueilV3";
@@ -28,7 +28,12 @@ export default async function AccueilStudio() {
   const unes = ouverts(VEDETTES_STUDIO).map(enV3);
   const rayons = CATEGORIES_STUDIO.map((c) => ({
     id: c.id, titre: c.titre, accroche: c.accroche,
-    jeux: ouverts(c.jeux).map(enV3),
+    jeux: (() => {
+      // Le premier jeu garde la grande affiche ; les jeux qui ont leur propre page viennent juste après.
+      const [tete, ...suite] = ouverts(c.jeux).map(enV3);
+      const pages = PAGES_JEUX_STUDIO.filter((p) => p.rayon === c.id).map((p): JeuV3 => ({ id: p.id, titre: p.titre, accroche: p.accroche, lien: p.lien, carte: p.image, grande: null }));
+      return [...(tete ? [tete] : []), ...pages, ...suite];
+    })(),
   })).filter((r) => r.jeux.length > 0)
     // Charte : une bande bleu nuit, une bande jaune, et ainsi de suite
     .map((r, i) => ({ ...r, ton: (i % 2 ? "jaune" : "nuit") as "jaune" | "nuit" }));
