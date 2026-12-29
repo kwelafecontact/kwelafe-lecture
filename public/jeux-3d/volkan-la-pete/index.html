@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="data:,"><title>Volkan la pété 3D · Kwélafé Production</title>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
 <style>
 :root{--bleu:#0B49B0;--jaune:#EFA20B;--rouge:#D51B28;--vert:#058A45;--nuit:#1B2A47;--ivoire:#FBF7EE}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -81,6 +82,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 <script src="kwelafe-fx-boucles.js"></script>
 <script src="kwelafe-fx-progression.js"></script>
 <script src="kwelafe-fx-drapeau.js"></script>
+<script src="kwelafe-fx-nettete.js"></script>
+<script src="kwelafe-fx-cinema.js"></script>
+<script src="kwelafe-fx-lave.js"></script>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="kwelafe-fx-reserve.js"></script>
 <script src="logique.js"></script>
 <script type="module">
 'use strict';
@@ -145,7 +151,20 @@ const say2 = t => { $('#msg').querySelector('span').textContent = t; };
 let ventB = null, nbVent = 70;
 let THREE = null, renderer = null, rendu = 'WebGL2', canvas = null, scene, camera, plateauG, terrainG, mer = null, volcan = null, lumiereCratere = null, fumees = [], braises, nbBraises = 160;
 const ray = null;
+/* L'image « film » (film.js) : vrai relief du Piton, coulée simulée, douze étapes du labo « Du carton au film ». ?film=0 rend l'ancienne image. */
+let F = null;
+async function demarrerFilm() {
+  if (/[?&]film=0/.test(location.search) || !window.KwFX_LAVE || !KwFX_LAVE.voulu()) return false;
+  const c = document.createElement('canvas'), bd = $('#bd');
+  try {
+    const T = await import('three'), m = /[?&]qualite=([0-2])/.exec(location.search), N = window.KwFX_NETTETE, co = N ? N.coeurs() : navigator.hardwareConcurrency || 4, q = m ? +m[1] : co <= 2 ? 0 : co <= 4 || Math.min(innerWidth, innerHeight) < 500 ? 1 : 2;
+    bd.insertBefore(c, bd.firstChild); const g = new T.WebGLRenderer({ canvas: c, antialias: q === 0, powerPreference: 'high-performance' });
+    const M = await import('./film.js'); const f = await M.creer({ THREE: T, renderer: g, qualite: q, test: TEST }); THREE = T; renderer = g; canvas = c; rendu = 'WebGL2'; F = f; F.q = q;
+    $('#etat3d').textContent = 'Image : film · ' + ['légère', 'moyenne', 'belle'][q]; await Promise.race([chargerImages(), new Promise(ok => setTimeout(ok, 3000))]); return true;
+  } catch (e) { console.warn('image film indisponible, ancienne image', e); c.remove(); F = null; return false; }
+}
 async function demarrerRendu() {
+  if (await demarrerFilm()) return;
   const bd = $('#bd');
   /* Le choix du rendu vient du Cœur de KwFX (KwFX_WEBGPU) : WebGPU, puis WebGL2 par WebGPURenderer, puis WebGLRenderer. */
   for (let k = 0; k < 60 && !window.KwFX_WEBGPU; k++) await new Promise(f => setTimeout(f, 50));   /* le Cœur se charge après cette page */
@@ -227,6 +246,11 @@ function matToit(coul) { const h = new THREE.Color(coul).getHex(); if (h === 0xc
 function matStd(c, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {})); }
 
 function construireDecor() {
+  if (F) {
+    scene = F.scene; camera = F.camera; terrainG = F.pente; plateauG = F.plateau;
+    braises = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.026, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, .8, .1), fog: false }), nbBraises); braises.frustumCulled = false; scene.add(braises);
+    braises.userData = { p: Array.from({ length: nbBraises }, () => ({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, l: 0 })), i: 0 }; return;
+  }
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x24121a); scene.fog = new THREE.Fog(DECOR ? 0x4a2634 : 0x24121a, DECOR ? 24 : 16, DECOR ? 70 : 42);
   if (DECOR) { domeCiel = DECOR.ciel(); scene.add(domeCiel); }
   camera = new THREE.PerspectiveCamera(38, 1, .1, 80);
@@ -308,6 +332,8 @@ function creerTuile(c, k) {
 
 let mursSea = null, soleilV = null, matBaseA = null, matBaseB = null;
 function construireNiveau() {
+  nuage = null;
+  if (F) { tuiles = F.niveau(lv, niv, L, rr, F.ORDRE[L.chapitreDe(niv) % 4]); ajusterCamera(); return; }
   while (plateauG.children.length) { const o = plateauG.children.pop(); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.dispose()); }); }
   tuiles = lv.cases.map((c, k) => { const t = creerTuile(c, k); plateauG.add(t.g); rr[k] = c.r; t.ang = t.cible = -c.r * Math.PI / 2; t.pivot.rotation.y = t.ang; return t; });
   const W = lv.w, H = lv.h;
@@ -372,6 +398,7 @@ function majMer(t) {
 let vue = { w: 300, h: 300 };
 function ajusterCamera() {
   if (!lv) return;
+  if (F) return F.ajuster(vue.w, vue.h);
   const r = vue.w / vue.h; camera.aspect = r; camera.updateProjectionMatrix();
   const W = lv.w, H = lv.h, paysage = r > 1.15, v = new THREE.Vector3(), m = new THREE.Matrix4().makeRotationX(TILT), cible = new THREE.Vector3(0, .2, 0);
   const ptsPlateau = [[-(W / 2 + .35), 0, -(H / 2) - .15], [(W / 2 + .35), 0, -(H / 2) - .15], [-(W / 2 + .35), 0, H / 2 + .5], [(W / 2 + .35), 0, H / 2 + .5]];
@@ -429,13 +456,22 @@ function tourner(k, sens) {
 }
 const nbAllumes = () => lv.cases.reduce((n, c) => n + (c.lave > 0 ? 1 : 0), 0);
 
+/* un petit nuage gris en bouffées douces (image « film ») */
+let texBouffee = null;
+function nuageFilm() {
+  if (!texBouffee) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (let i = 0; i < 46; i++) { const a = i * 2.39996, d = Math.sqrt(i / 46) * 38, g = x.createRadialGradient(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 0, 64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 24); g.addColorStop(0, 'rgba(255,255,255,.17)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } texBouffee = new THREE.CanvasTexture(c); }
+  const g = new THREE.Group(); for (let i = 0; i < 11; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBouffee, color: i < 5 ? 0x4c5262 : 0x8f97a8, transparent: true, depthWrite: false, opacity: .8, rotation: i * 1.7 })); s.position.set(Math.cos(i * 2.4) * .06 * i * .55, (i % 3) * .05 + (i < 5 ? -.05 : .06), Math.sin(i * 2.4) * .02 * i); s.scale.setScalar(.42 + (i % 4) * .08); g.add(s); }
+  return g;
+}
+
 /* ---------- la pluie : refroidit une case allumée, pendant 3 tours ou 6 secondes ---------- */
 let nuage = null, pluieGouttes = [];
 function lancerPluie() {
   const rnd = L.aleatoire(niv * 977 + tours); const k = L.casePluie(lv, rnd); if (k < 0) return;
   froid.push({ k: k, tours: 3, t: 6 }); L.couler(lv, froid.map(f => f.k));
   toast('La pluie refroidit une case. La lave repart dans 3 tours.', 3000); say2('Une averse a refroidi une case : tourne d’autres tuiles, la lave repartira bientôt.');
-  const p = ecran(k); jou('pluie', p.x, p.y - 30, .7); snd('base/clic', .12); snd('meteo/pluie-fine', .3); snd('labos/vapeur', .22);
+  const p = ecran(k); if (F) F.pluie(k); else jou('pluie', p.x, p.y - 30, .7); snd('base/clic', .12); snd('meteo/pluie-fine', .3); snd('labos/vapeur', .22);
+  if (!nuage && F) { nuage = nuageFilm(); plateauG.add(nuage); }
   if (!nuage) { nuage = new THREE.Group(); [[0, 0, 0, .34], [.3, -.04, .05, .27], [-.3, -.05, 0, .26], [.12, .1, -.1, .24]].forEach(s => { const m = new THREE.Mesh(new THREE.SphereGeometry(s[3], 10, 8), matTexN('cendres', 1, 0xdfe6f2, { roughness: 1 })); m.position.set(s[0], s[1], s[2]); nuage.add(m); }); plateauG.add(nuage); }
   nuage.visible = true; nuage.position.set(tuiles[k].g.position.x, 1.5, tuiles[k].g.position.z); nuage.userData.k = k; nuage.userData.t = 6;
   geste('nature', 'a regardé la pluie calmer une coulée', 1);
@@ -560,7 +596,20 @@ function question(i) {
 function fin2() { mode = 'play'; paused = true; fin(); }
 
 /* ---------- boucle ---------- */
-let derniere = 0, acc = 0, SC = 1, pas = null, res = null; const PAS = 1 / 60;
+let pausee = false, derniere = 0, acc = 0, SC = 1, pas = null, res = null; const PAS = 1 / 60;
+/* image « film » : la lave, la caméra et la mer sont dans film.js ; ici, l'arrivée, les braises et le nuage */
+function majFilm(dt) {
+  for (const t of tuiles) if (t.kaz) { t.peur = borne01(t.peur + (L.frolee(lv, t.k) ? dt * 4 : -dt * 3)); t.kaz.rotation.z = Math.sin(clock * 30) * .035 * t.peur; if (t.peur > .6 && Math.random() < dt * 2) { t.g.getWorldPosition(wB); braise(wB.x, wB.y + .4, wB.z, .3); } }
+    else if (t.aff > .5 && Math.random() < dt * 1.6) { t.g.getWorldPosition(wB); braise(wB.x + (Math.random() - .5) * .3, wB.y + .05, wB.z + (Math.random() - .5) * .3, .8); }
+  F.maj(dt, clock, { lv: lv, froid: froid, gagne: gagne });
+  const s = tuiles[(lv.h - 1) * lv.w + lv.ex];
+  if (gagne && !arrive && F.gagne) { arrive = true; const p = ecran(s.k); ev('victoire', p.x, p.y + 20); snd('distillerie/vapeur-siffle', .25); toast('FIOUu ! La lave est arrivée à la mer !', 2200); }
+  if ((gagne && arrive) || perdu) { finT += dt; if (finT > (gagne ? 3.4 : 1.1) * TF && mode === 'play') fin(); }
+  if (!froid.length) F.pluie(-1);
+  if (nuage && nuage.visible) nuage.position.y = 1.05 + Math.sin(clock * 2) * .04;
+  majBraises(dt);
+}
+const borne01 = v => Math.max(0, Math.min(1, v)); let wB = null;
 function majLogique(dt) {
   clock += dt;
   if (mode === 'play' && !paused) {
@@ -568,6 +617,7 @@ function majLogique(dt) {
     if (tempsPrecieux >= prochainPrecieux && !precieux && !gagne && !perdu) { tempsPrecieux = 0; prochainPrecieux = 180 + Math.random() * 120; apparaitrePrecieux(); }
     if (precieux) { precieux.t -= dt; precieux.g.position.y = .55 + Math.sin(clock * 3) * .06; precieux.g.rotation.y += dt * 1.6; precieux.halo.rotation.z += dt * 2; if (precieux.t <= 0) retirerPrecieux(); }
   }
+  if (F && lv) { if (!wB) wB = new THREE.Vector3(); return majFilm(dt); }
   /* la lave coule de case en case : une case ne s'allume que quand celle d'où elle vient est allumée */
   if (lv) {
     for (let k = 0; k < tuiles.length; k++) {
@@ -603,16 +653,19 @@ function fumeeMer() {
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 })); m.position.set(bx + (Math.random() - .5) * .7, .3 + Math.random() * .3, lv.h / 2 + .5 + Math.random() * .5); plateauG.add(m); fumees.push({ m: m, t: -i * .18 }); }
 }
 function tour(t) {
-  requestAnimationFrame(tour); if (!renderer || !lv) return;
+  requestAnimationFrame(tour); if (!renderer || !lv || pausee) { derniere = t; return; }
   let dt = Math.min(.1, (t - derniere) / 1000); derniere = t; if (!isFinite(dt) || dt < 0) dt = 0;
   if (mode === 'play' && !paused && !gagne && !perdu && lv) { const B = window.KwFX_BOUCLES; if (B) { try { if (!IND) IND = B.creerIndices({ delai: 9000 }); const r = IND.maj(dt * 1000, progres); progres = false; if (r) { const k = L.prochaineAide(lv); if (k >= 0 && tuiles[k]) { lv.indice = k; tuiles[k].indice = r.niveau === 1 ? 1.6 : 2.6; if (r.type === 'phrase') toast('Cette tuile est à tourner.', 1800); } } } catch (e) {} } }
   if (pas) pas.avancer(dt); else { acc += dt; let n = 0; while (acc >= PAS && n < 3) { majLogique(PAS); acc -= PAS; n++; } if (n === 3) acc = 0; }
   if (res) { try { res.image(dt * 1000); } catch (e) {} }
-  try { if (lueur) lueur.render(); else renderer.render(scene, camera); } catch (e) { lueur = null; /* un rendu manqué ne coupe pas le jeu */ }
+  /* la finition s'allège d'abord (KwFX Cinéma) ; la netteté ne baisse qu'ensuite */
+  if (F && !TEST && redim.net === 1 && window.KwFX_NETTETE && (!F.FILM || F.FILM.niveau() <= 1)) redim.net = KwFX_NETTETE.veiller(renderer, { taille: redim });
+  try { if (F) F.rendre(); else if (lueur) lueur.render(); else renderer.render(scene, camera); } catch (e) { lueur = null; /* un rendu manqué ne coupe pas le jeu */ }
 }
 function redim() {
   const r = $('#bd').getBoundingClientRect(); vue.w = Math.max(160, r.width); vue.h = Math.max(160, r.height);
-  if (!renderer) return; renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * SC); renderer.setSize(vue.w, vue.h, false); canvas.style.width = '100%'; canvas.style.height = '100%'; ajusterCamera();
+  if (!renderer) return; if (F) { if (!redim.net) { const N = window.KwFX_NETTETE; renderer.setPixelRatio(N ? N.finesse([1, 1.25, 2][F.q]) : 1); redim.net = 1; } renderer.setSize(vue.w, vue.h, false); canvas.style.width = canvas.style.height = '100%'; ajusterCamera(); return; }
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * SC); renderer.setSize(vue.w, vue.h, false); canvas.style.width = '100%'; canvas.style.height = '100%'; ajusterCamera();
 }
 /* chaque bouton répond : petit écho visuel et sonore à chaque appui */
 document.addEventListener('pointerdown', function () { if (mode === 'play' && !paused && !amb && son) ambiance(true); }, true);
@@ -622,9 +675,10 @@ window.addEventListener('resize', redim); window.addEventListener('orientationch
 (async function main() {
   await demarrerRendu(); construireDecor(); if (window.__lueurFab) { try { window.__lueurFab(); } catch (e) { lueur = null; console.warn('lueur', e); } } brancherTouchers();
   /* KwFX Perf : pas de temps fixe (même jeu sur tous les appareils) et résolution dynamique (?perf=0 pour couper) */
-  try { if (PF && !/[?&]perf=0/.test(location.search)) { pas = PF.pasFixe({ pas: 1 / 60, maj: majLogique }); res = PF.resolution({ min: .7, max: 1, cibleMs: 20, appliquer: function (e) { const n = Math.round(e * 20) / 20; if (Math.abs(n - SC) > .04) { SC = n; redim(); } } }); } } catch (e) { pas = null; res = null; }
+  try { if (PF && !/[?&]perf=0/.test(location.search)) { pas = PF.pasFixe({ pas: 1 / 60, maj: majLogique }); res = F ? null : PF.resolution({ min: .7, max: 1, cibleMs: 20, appliquer: function (e) { const n = Math.round(e * 20) / 20; if (Math.abs(n - SC) > .04) { SC = n; redim(); } } }); } } catch (e) { pas = null; res = null; }
   lv = L.niveau(prog(), false); construireNiveau(); redim(); chips(); title(); requestAnimationFrame(tour);
   window.__volkan = { get braises() { return braises ? braises.userData.p.filter(p => p.l > 0).length : -1; }, get etat() { return { mode, niv, tours, gagne, perdu, arrive, difficile, rendu, froid: froid.length, precieux: !!precieux, limite: lv && lv.limite, w: lv && lv.w, h: lv && lv.h, par: lv && lv.par, tempsJeu: tempsJeu }; },
+    film: () => F, pause: v => { pausee = v; }, dessiner: (n, dt) => { for (let i = 0; i < (n || 1); i++) majLogique(dt || 1 / 60); if (F) F.rendre(); },
     depart: depart, tourner: tourner, ecran: ecran, aide: () => L.prochaineAide(lv), lv: () => lv, resoudre: () => { lv.ordre.forEach(k => { while (lv.cases[k].r !== lv.cible[k]) { if (!tourner(k, 1)) break; } }); }, precieux: () => { tempsPrecieux = prochainPrecieux; }, pluie: lancerPluie, rendu: () => rendu, ecranPos: ecran, instantane: async () => { const w = canvas.width, h = canvas.height, rt = new THREE.RenderTarget(w, h); renderer.setRenderTarget(rt); await renderer.renderAsync(scene, camera); renderer.setRenderTarget(null); const buf = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), id = g.createImageData(w, h); const flip = !renderer.backend || renderer.backend.isWebGPUBackend ? false : true; for (let y = 0; y < h; y++) { const sy = flip ? h - 1 - y : y; id.data.set(buf.subarray(sy * w * 4, (sy + 1) * w * 4), y * w * 4); } g.putImageData(id, 0, 0); rt.dispose(); return c.toDataURL('image/jpeg', .85); } };
   if (/[?&]niveau=(\d+)/.test(location.search)) depart(+RegExp.$1, /[?&]diff=1/.test(location.search));
 })();
