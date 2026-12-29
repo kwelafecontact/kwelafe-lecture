@@ -1,27 +1,38 @@
 {
- "etat": "essai",
+ "etat": "ebauche",
  "id": "dechet-savate",
  "nom": "Savate de plage perdue",
  "nomCreole": "",
- "matieres": "caoutchouc",
- "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte. Modelée dans Blender pour Bisik rush.",
+ "matieres": "mousse et caoutchouc",
+ "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte.",
  "usages": [
   "jeux"
  ],
- "references": [],
- "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:American_Eagle_Flip_Flops.jpg",
+   "vue": "trois-quarts",
+   "provenance": "Robert Stinnett, Wikimedia Commons, CC BY 2.0. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Blanes_Lolailo_Flip-Flop.jpg",
+   "vue": "dessus",
+   "provenance": "Bermi Ferrer, Wikimedia Commons, CC BY 2.0. Photo regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Lu sur les photos : contour, semelle épaisse aux bords striés, dessus en losanges, bride large et plate. Supposé : pointure (27 cm), couleurs, usure du pied.",
  "niveaux": {
   "detail": {
-   "fichier": "jeu.glb"
+   "fichier": "detail.glb"
   },
   "jeu": {
    "fichier": "jeu.glb"
   }
  },
- "cree": "2026-12-28",
+ "cree": "2026-12-29",
  "dimensions": {
-  "largeur": 10.6,
-  "hauteur": 5.5,
-  "profondeur": 27.1
+  "largeur": 10.2,
+  "hauteur": 6.1,
+  "profondeur": 27
  }
 }

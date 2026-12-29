@@ -1,27 +1,38 @@
 {
- "etat": "essai",
+ "etat": "ebauche",
  "id": "dechet-sac",
- "nom": "Sac plastique",
+ "nom": "Sac plastique à anses",
  "nomCreole": "",
- "matieres": "plastique",
- "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte. Modelée dans Blender pour Bisik rush.",
+ "matieres": "film plastique",
+ "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte.",
  "usages": [
   "jeux"
  ],
- "references": [],
- "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:2016_366_250_Still_Life_with_a_Plastic_Bag_(29477430536).jpg",
+   "vue": "trois-quarts",
+   "provenance": "Edna Winti, Wikimedia Commons, CC BY 2.0. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Foli%C3%B3wki_z_BIEDRONKI_-_2025.07.30.jpg",
+   "vue": "face",
+   "provenance": "Aw58, Wikimedia Commons, CC BY 4.0. Photo regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Lu sur les photos : film fin et brillant, deux anses, froissement. Le sac garde la taille à plat de 30 sur 48 cm (supposée) et ses plis viennent d'une simulation d'étoffe dans Blender.",
  "niveaux": {
   "detail": {
-   "fichier": "jeu.glb"
+   "fichier": "detail.glb"
   },
   "jeu": {
    "fichier": "jeu.glb"
   }
  },
- "cree": "2026-12-28",
+ "cree": "2026-12-29",
  "dimensions": {
-  "largeur": 50.9,
-  "hauteur": 45.2,
-  "profondeur": 28.4
+  "largeur": 21.6,
+  "hauteur": 18.1,
+  "profondeur": 22.4
  }
 }

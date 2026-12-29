@@ -1,27 +1,38 @@
 {
- "etat": "essai",
+ "etat": "ebauche",
  "id": "branche",
  "nom": "Branche charriée par la rivière",
  "nomCreole": "",
- "matieres": "bois",
- "description": "Un obstacle naturel de rivière. Modelée dans Blender pour Bisik rush.",
+ "matieres": "bois flotté",
+ "description": "Un obstacle naturel de rivière.",
  "usages": [
   "jeux"
  ],
- "references": [],
- "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Driftwood_shore.jpg",
+   "vue": "trois-quarts",
+   "provenance": "San906, Wikimedia Commons, CC0. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Driftwood_on_Lake.JPG",
+   "vue": "face",
+   "provenance": "Angelsharum, Wikimedia Commons, CC0. Photo regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Lu sur les photos : fil du bois, fentes, bouts cassés, écorce partie. Supposé : longueur et place des rameaux. L'espèce n'est pas dite, et ces photos ne viennent pas de La Réunion.",
  "niveaux": {
   "detail": {
-   "fichier": "jeu.glb"
+   "fichier": "detail.glb"
   },
   "jeu": {
    "fichier": "jeu.glb"
   }
  },
- "cree": "2026-12-28",
+ "cree": "2026-12-29",
  "dimensions": {
-  "largeur": 90.3,
-  "hauteur": 32.9,
-  "profondeur": 154.2
+  "largeur": 35.2,
+  "hauteur": 25.6,
+  "profondeur": 136.9
  }
 }

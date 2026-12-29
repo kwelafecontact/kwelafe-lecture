@@ -1,27 +1,43 @@
 {
- "etat": "essai",
+ "etat": "ebauche",
  "id": "dechet-bouteille",
  "nom": "Bouteille plastique vide",
  "nomCreole": "",
- "matieres": "plastique",
- "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte. Modelée dans Blender pour Bisik rush.",
+ "matieres": "plastique PET, bouchon, reste d’étiquette",
+ "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte.",
  "usages": [
   "jeux"
  ],
- "references": [],
- "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Empty_Plastic_Disposable_Water_Bottle.png",
+   "vue": "face",
+   "provenance": "매일 누군가가 도둑맞을 때마다, Wikimedia Commons, domaine public. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Empty_plastic_bottle.png",
+   "vue": "face",
+   "provenance": "KDADA, Wikimedia Commons, CC0. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Empty_Plastic_Bottle.jpg",
+   "vue": "trois-quarts",
+   "provenance": "Echendu Tracy, Wikimedia Commons, CC0. Photo regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Lu sur les photos : nervures, taille resserrée, épaule en dôme, fond à cinq pétales, bague et bouchon strié. Supposé : taille d'une bouteille de 50 cl (23,5 cm), place des creux, dessin de l'étiquette.",
  "niveaux": {
   "detail": {
-   "fichier": "jeu.glb"
+   "fichier": "detail.glb"
   },
   "jeu": {
    "fichier": "jeu.glb"
   }
  },
- "cree": "2026-12-28",
+ "cree": "2026-12-29",
  "dimensions": {
-  "largeur": 12.4,
-  "hauteur": 32,
-  "profondeur": 12.4
+  "largeur": 6.8,
+  "hauteur": 23.4,
+  "profondeur": 6.6
  }
 }

@@ -32,7 +32,7 @@ async function montrer(id, cadre = true) {
   const s = boite.getSize(new THREE.Vector3()); parvis.visible = !f.avec; parvis.scale.set(s.x + 10, 1, 16); parvis.position.z = 6;
   if (cadre) { if (chaine || !scene.userData.jour) lumiere(Math.max(s.x, s.z) * .85); poser(vue); }
   $('nom').textContent = f.nom; $('ville').textContent = f.ville; $('dit').textContent = f.dit;
-  $('plus').innerHTML = [['Mesuré', f.cotes + (f.rue ? ' (longueur : BD TOPO de l’IGN ; hauteur lue sur la photo).' : f.objet || f.stand ? '.' : ' (laser de l’IGN).')], ['Regardé', f.id === 'vendeur-poulet' ? f.photos + '.' : 'photos de rue libres : ' + f.photos + ' (Panoramax).'], ['Supposé', f.suppose], ['Droits', f.droits || 'Bâtiment ancien.'], ['Vraie place', (f.objet || f.stand ? ['aucune'] : f.place.map(v => String(v).replace('.', ','))).join(' ; ') + (f.objet || f.stand ? '' : ' (RGR92, UTM 40 Sud)')]].map(([a, b]) => '<div><strong>' + a + ' :</strong> ' + b + '</div>').join('');
+  $('plus').innerHTML = [['Mesuré', f.cotes + (f.rue ? ' (longueur : BD TOPO de l’IGN ; hauteur lue sur la photo).' : f.objet || f.stand ? '.' : ' (laser de l’IGN).')], ['Regardé', f.id === 'vendeur-poulet' || f.ailleurs ? f.photos + '.' : 'photos de rue libres : ' + f.photos + ' (Panoramax).'], ['Supposé', f.suppose], ['Droits', f.droits || 'Bâtiment ancien.'], ['Vraie place', (f.objet || f.stand ? ['aucune'] : f.place.map(v => String(v).replace('.', ','))).join(' ; ') + (f.objet || f.stand ? '' : ' (RGR92, UTM 40 Sud)')]].map(([a, b]) => '<div><strong>' + a + ' :</strong> ' + b + '</div>').join('');
   document.querySelectorAll('#liste button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id))); $('att').hidden = true; sale = 8;
 }
 function poser(v) {

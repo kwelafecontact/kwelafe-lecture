@@ -263,7 +263,7 @@ function afficherFiche(f) {
     ['Taille du modèle', t.largeur + ' × ' + t.hauteur + ' × ' + t.profondeur + ' cm (largeur, hauteur, profondeur)']];
   if (d.hauteur) l.push(['Taille réelle', d.largeur + ' × ' + d.hauteur + ' × ' + d.profondeur + ' cm' + (E.ecart !== null ? ' · écart de hauteur ' + E.ecart + ' %' : '')]);
   if (f.matieres) l.push(['Matières', f.matieres]); if (f.nomCreole) l.push(['Nom créole', f.nomCreole]);
-  l.push(['Références', liensRef(f).length ? 'photo de la notice, sur la page du musée' : (f.references || []).length ? (f.references.length + ' image' + (f.references.length > 1 ? 's' : '')) : 'aucune']);
+  l.push(['Références', liensRef(f).length ? 'photos regardées, sur leur page d\'origine' : (f.references || []).length ? (f.references.length + ' image' + (f.references.length > 1 ? 's' : '')) : 'aucune']);
   if (f.controle && f.controle.silhouette >= 0) l.push(['Dernier contrôle', 'silhouette ' + f.controle.silhouette + ' / 100']);
   $('fiche').innerHTML = ''; l.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; $('fiche').append(dt, dd); });
   $('desc').textContent = f.description || ''; $('etatBadge').textContent = f.nom + ' · ' + (K.ETATS[f.etat] || '');

@@ -1,27 +1,43 @@
 {
- "etat": "essai",
+ "etat": "ebauche",
  "id": "dechet-canette",
  "nom": "Canette vide",
  "nomCreole": "",
- "matieres": "aluminium",
- "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte. Modelée dans Blender pour Bisik rush.",
+ "matieres": "aluminium peint",
+ "description": "À ramasser dans un jeu de rivière, de plage ou de lagon. Sans marque ni texte.",
  "usages": [
   "jeux"
  ],
- "references": [],
- "releve": "Aucune photo de référence n'est notée : l'objet reste un essai tant qu'il n'a pas été comparé à des photos libres. Taille en repère.",
+ "references": [
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Can_of_Diet_Sierra_Mist_lemon-lime_soda,_2011.jpg",
+   "vue": "face",
+   "provenance": "DimiTalen, Wikimedia Commons, CC0. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:Drinking_can_ring-pull_tab.jpg",
+   "vue": "dessus",
+   "provenance": "Marcos André, Wikimedia Commons, CC BY 2.0. Photo regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://commons.wikimedia.org/wiki/File:DoseOeffnen.JPG",
+   "vue": "dessus",
+   "provenance": "StromBer, Wikimedia Commons, CC BY 3.0. Photo regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Lu sur les photos : proportions, col, bord serti, languette à deux trous, rivet, ouverture. Supposé : les plis et le décor, inventé pour ne copier aucune marque.",
  "niveaux": {
   "detail": {
-   "fichier": "jeu.glb"
+   "fichier": "detail.glb"
   },
   "jeu": {
    "fichier": "jeu.glb"
   }
  },
- "cree": "2026-12-28",
+ "cree": "2026-12-29",
  "dimensions": {
-  "largeur": 7.2,
-  "hauteur": 11.6,
-  "profondeur": 7.1
+  "largeur": 7.4,
+  "hauteur": 11.9,
+  "profondeur": 6.6
  }
 }

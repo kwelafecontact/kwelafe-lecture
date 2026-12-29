@@ -315,3 +315,22 @@ Demande de KWélafé, pour les allées du Jardin de l'État dans Papang. *Cinnam
 - **Repères** : mois de floraison (septembre-octobre, printemps austral), durée des baies, nombre de baies, âge des arbres du Jardin. Les grappes naissent à l'aisselle des feuilles ; le calcul les pose au bout du rameau.
 - **Pas vérifié** : le gros plan des baies mûres dans le labo n'a pas cadré de grappe ; rien n'a été essayé sur iPhone ou iPad.
 
+
+## L'eau, le vent et le sol autour de la plante (29 décembre 2026)
+
+Demande de KWélafé : plus de détails, une meilleure image et une physique accordée avec les labos de l'eau. Module `KwFX_PLANTES_MILIEU` 1.0 (`kwelafe-fx-plantes-milieu.js`, option `plantes-milieu` du Cœur), branché par une option `milieu` dans `KwFX_PLANTES_RENDU` 1.5 et `KwFX_FLEURS` 1.13. Sans cette option, les deux dessinent comme avant. Dans le labo, `jeux/flore3d-labo/labo-temps.js` accorde la pluie (`KwFX_PLUIE`), le vent, la lumière et le sol. `?milieu=0` rend l'ancien labo.
+
+Ce qui est calculé :
+
+- **La goutte et la feuille.** Une feuille est une lame souple tenue par un bout : elle plie sous son eau, donne un coup sous chaque goutte (selon la masse et la vitesse de la goutte) et bat moins vite une fois mouillée.
+- **L'eau est comptée.** Ce qui tombe sur la feuille y reste, sèche, part par la tige ou goutte au bout. La somme tombe juste, un test le contrôle. La goutte du bout fait 4 à 5 mm (tension de l'eau sur le bord), elle tombe, et frappe la feuille d'en dessous. Le poids de l'eau fait ployer les branches ; « Secouer » fait tout tomber d'un coup.
+- **Le vent.** Une même rafale traverse la scène : l'herbe se couche, puis la plante. Par vent fort, une feuille se couche et s'enroule au lieu de résister.
+- **De près.** Des billes d'eau qui font loupe, grossissent, se touchent et glissent selon la peau de la feuille ; écorce mouillée, mousse et lichen ; gazon et cailloux faits dans Blender (`outils/plantes-blender/milieu.py`, `.blend` gardé) ; sol photographié (`KwFX_SOLS`, CC0) ; arbres du fond pris à la réserve.
+
+Sources : Gart, Mates, Megaridis et Jung 2015 (Phys. Rev. Applied 3, 044019) et Bhosale et coll. 2020 (Bioinspir. Biomim. 15, 036007) pour le choc d'une goutte sur une feuille ; Vogel 1989 (J. Exp. Bot. 40, 941) et de Langre, Gutierrez et Cossé 2012 (C. R. Mécanique 340, 35) pour la feuille dans le vent ; loi de Tate pour la goutte pendante. Aucune mesure faite sur une plante de La Réunion n'a été trouvée.
+
+Repères, à faire valider : la peau de chaque feuille (cireuse, veloutée, mouillante), l'eau qu'elle retient, sa masse au mètre carré, la force des rafales, la part de pluie que la couronne arrête. Le séchage va vingt fois plus vite qu'en vrai, l'écran le dit.
+
+Limites : l'eau sur la feuille est un dessin réglé par l'eau calculée, les billes ne sont pas suivies une à une ; les gouttes qui tombent des feuilles sont suivies une à une, mais pas l'eau du tronc ; le mode Paysage garde l'ancien sol et l'ancien vent. L'herbe s'éclaircit d'elle-même si l'appareil ralentit (`?allege=0` l'en empêche). Coût en rendu logiciel, sans pluie : le letchi passe de 1,7 à 1,2 image par seconde. Coût non mesuré sur une vraie carte graphique.
+
+Règles : avec l'anti-crénelage, un brin d'herbe plus fin qu'un point reçoit des valeurs hors de ses bornes (points blancs et noirs) : borner les valeurs interpolées et ne jamais normaliser une normale presque nulle. Charger `plantes-milieu` avant `plantes-rendu` et `fleurs`. Tests : `tests/kwfx-plantes-milieu.test.cjs`, `tests/plantes-milieu-browser.cjs`.
