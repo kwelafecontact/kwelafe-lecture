@@ -118,7 +118,7 @@
     s.p = new T.Vector3(o.x || 0, 0, o.z || 0); s.cap = o.cap || 0; s.v = 0; s.vBut = 0; s.capBut = s.cap; s.t = s.r() * 20; s.ph = s.r(); s.acc = 0; s.accBut = 0; s.tang = 0; s.tangBut = 0; s.roul = 0; s.lac = 0; s.vol = null; s.etage = null;
     s.regL = 0; s.regT = 0; s.regLb = 0; s.regTb = 0; s.regR = 0; s.regRb = 0; s.saccade = .4; s.ferme = 0; s.fermeBut = 0; s.cligne = 0; s.cligneT = 1 + 3 * s.r(); s.bec = 0; s.becBut = 0; s.queueL = 0; s.queueT = 0; s.port = { y: 0, z: 0 }; s.portBut = { y: 0, z: 0 }; s.trainA = 0;
     s.besoins = { faim: .35 + .4 * s.r(), soif: .2 + .4 * s.r(), toilette: .2 + .4 * s.r(), sommeil: .1 + .2 * s.r(), peur: 0 }; s.ailes = { but: 0, w: 0, f: 0 }; s.roue = 0; s.roueBut = 0; s.mes = { glisse: 0, tete: 0, bec: null, patte: 0 }; s.trace = { cote: 0, montee: 0 };
-    if (s.sabot) preparerSabot(s); else if (!s.lapin) preparer(s); else s.cycle = 0; s.comp = null; s.et = {}; s.impose = null; s.niveau = null; s.choisirNiveau('haut'); s.leader = o.leader || null; s.rang = o.rang || 0; s.nouvelle('repos');
+    if (s.sabot) preparerSabot(s); else if (!s.lapin) preparer(s); else s.cycle = 0; s.comp = null; s.et = {}; s.impose = null; s.niveau = null; s.choisirNiveau('haut'); s.leader = o.leader || null; s.rang = o.rang || 0; if (global.KwFX_FINESSE && global.KwFX_FINESSE.habillerKour && o.finesse !== false) try { global.KwFX_FINESSE.habillerKour(s, T, o.finesse); } catch (e) { console.warn('KwFX_FINESSE : ' + e.message); } s.nouvelle('repos');
   }
   function preparer(s) {
     var a = s.ana, k = s.taille, i; s.L = []; for (i = 0; i < 4; i++) s.L.push(Math.hypot(a.cou[i + 1][0] - a.cou[i][0], a.cou[i + 1][1] - a.cou[i][1], a.cou[i + 1][2] - a.cou[i][2]) * k); s.Lcou = s.L.reduce(function (x, y) { return x + y; }, 0);
@@ -182,7 +182,7 @@
   function hors(s, dt) { var K = s.monde.contacts; if (!K || s.comp === 'couver' || s.comp === 'feuilles' || s.etage != null) return; var x = 0, z = 0, m = 0, i, b, h; for (i = 0; i < s.vb.length; i++) { b = s.vb[i]; if (b.tete) continue; h = K.solide.pousser(b.p, b.r, vb2); if (!h) continue; var l = Math.hypot(h.x, h.z), n = h.length(); if (l > n * .35 && n > m) { m = n; x = h.x / l * n; z = h.z / l * n; } } if (m > .001) { h = Math.min(1, Math.min(.12 + 9 * m, .22 * Math.sqrt(G * (s.h || .15))) * dt / m); s.p.x += x * h; s.p.z += z * h; } }
   Animal.prototype = {
     choisirNiveau: function (n) { var s = this; if (s.niveau === n) return; s.niveau = n; for (var k in s.niveaux) s.niveaux[k].forEach(function (m) { m.visible = k === n; }); },
-    detail: function (cam, h) { var s = this, d = Math.max(.05, cam.position.distanceTo(s.p)), px = s.h * 1.9 * h / (2 * d * Math.tan(cam.fov * PI / 360)), n = s.niveau, a = n === 'haut' ? .82 : 1.12, b = n === 'loin' ? 1.12 : .82; s.px = px; s.choisirNiveau(px > 210 * a ? 'haut' : px > 60 * b ? 'moyen' : 'loin'); },
+    detail: function (cam, h) { var s = this, d = Math.max(.05, cam.position.distanceTo(s.p)), px = s.h * 1.9 * h / (2 * d * Math.tan(cam.fov * PI / 360)), n = s.niveau, a = n === 'haut' ? .82 : 1.12, b = n === 'loin' ? 1.12 : .82; s.px = px; s.choisirNiveau(px > (s.finesse && s.finesse.niveau > 1 ? 130 : 210) * a ? 'haut' : px > 60 * b ? 'moyen' : 'loin'); },
     action: function (n) { var s = this; if (!s.actions[n]) { if (!s.clips[n]) return null; var a = s.mixer.clipAction(s.clips[n]); a.play(); a.setEffectiveWeight(0); s.actions[n] = a; } return s.actions[n]; },
     melanger: function (w) { var s = this, k, t = 0; for (k in w) { s.action(k); s.poids[k] = w[k]; } for (k in s.poids) { if (w[k] == null) s.poids[k] = 0; t += s.poids[k]; } for (k in s.actions) s.actions[k].setEffectiveWeight(t ? (s.poids[k] || 0) / t : 0); },
     demander: function (n) { this.impose = n; if (n) this.nouvelle(n); return this; },
@@ -648,7 +648,7 @@
       poignee: function (x, z, n, r) { for (var i = 0; i < (n || 34); i++) { var p = place(i, n || 34, r || .42); M.semer(x + p[0], z + p[1]); } },
       poussiere: function (x, z, f, s) { if (M.surPoussiere) M.surPoussiere(x, z, f, s); },
       ajouter: function (a) { M.animaux.push(a); return a; }, retirer: function (a) { var i = M.animaux.indexOf(a); if (i >= 0) M.animaux.splice(i, 1); if (a.perche) a.perche.pris = null; if (a.objet.parent) a.objet.parent.remove(a.objet); a.mixer.stopAllAction(); a.mats.forEach(function (m) { m.dispose(); }); },
-      maj: function (dt, cam, h) { M.t += dt; ecarter(M, dt); for (var i = 0; i < M.animaux.length; i++) { if (cam) M.animaux[i].detail(cam, h || 800); M.animaux[i].maj(dt); } } }; return M;
+      maj: function (dt, cam, h) { M.t += dt; ecarter(M, dt); for (var i = 0; i < M.animaux.length; i++) { if (cam) M.animaux[i].detail(cam, h || 800); var fin_ = M.animaux[i].finesse; if (fin_) fin_.avant(); M.animaux[i].maj(dt); if (fin_) fin_.maj(dt); } } }; return M;
   }
   /* Le mobilier de la kour devient de la matière : M.contacts = KwFX_BASSE_COUR.contacts({ THREE, monde, objets }). Demande KwFX_CONTACTS. */
   function contacts(o) {

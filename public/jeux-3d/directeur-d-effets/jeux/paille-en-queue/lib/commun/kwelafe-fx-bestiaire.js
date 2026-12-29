@@ -127,6 +127,7 @@
     s.poids = {}; s.p = new T.Vector3(); s.v = new T.Vector3(); s.cap = o.cap || 0; s.tangage = 0; s.roulis = 0; s.t = r() * 50; s.niveau = null; s.saute = 0;
     s.besoins = { faim: .25 + .4 * r(), fatigue: .2 + .3 * r(), peur: 0, curiosite: .3 + .4 * r() }; s.impose = null; s.courant = null; s.et = {}; s.regardBut = null; s.regL = 0; s.regT = 0; s.cligne = 0; s.cligneT = 1 + 4 * r(); s.geste = null; s.gesteT = 2 + 4 * r();
     s.accelere = o.accelere || 1; s.moteur = o.moteur || f.moteur; s.compId = o.comportement || f.comportement || f.id; MOTEURS[s.moteur].creer(s, o); if (s.monde.contacts && !s.contact) s.monde.contacts.mesurer(s); s.arbre = arbreDe(s); s.nb = 0; s.choisirNiveau('haut');
+    if (global.KwFX_FINESSE && o.finesse !== false) try { global.KwFX_FINESSE.habiller(s, T, o.finesse); } catch (e) { s.finesse = null; if (global.console) console.error('KwFX_FINESSE', e); }          // pelage, relief fin, souffle, inertie : kwelafe-fx-bestiaire-finesse.js, si la page l'a chargé
   }
   Animal.prototype = {
     action: function (n) { var s = this; if (!s.actions[n]) { if (!s.clips[n]) return null; var a = s.mixer.clipAction(s.clips[n]), vue = s.releverPose(); s.rendrePose(s.brute); a.play(); s.rendrePose(vue); a.setEffectiveWeight(0); s.actions[n] = a; } return s.actions[n]; },          // play() retient la pose du moment comme pose de base : on lui montre celle de l'animation, pas celle que finir() a tournée
@@ -165,9 +166,9 @@
       if (s.geste) { s.geste.t += dt; if (s.geste.t > s.geste.d) s.geste = null; }
       MOTEURS[s.moteur].maj(s, dt); s.objet.position.copy(s.p); if (s.quat) s.objet.quaternion.copy(s.quat); else s.objet.rotation.set(-s.tangage, s.cap, -s.roulis);
       if (s.saute > 1 && s.nb % s.saute) { s.reste = (s.reste || 0) + dt; return; }          // au loin, on anime une image sur deux ou trois
-      s.rendrePose(s.brute); s.mixer.update(dt + (s.reste || 0)); s.brute = s.releverPose(s.brute); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); if (M.contacts) M.contacts.finir(s, dt); bruiter(s, dt);
+      s.rendrePose(s.brute); s.mixer.update(dt + (s.reste || 0)); s.brute = s.releverPose(s.brute); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); if (M.contacts) M.contacts.finir(s, dt); if (s.finesse) s.finesse.maj(dt); bruiter(s, dt);
     },
-    liberer: function () { var s = this; s.mixer.stopAllAction(); s.mats.forEach(function (m) { m.dispose(); }); if (s.objet.parent) s.objet.parent.remove(s.objet); }
+    liberer: function () { var s = this; s.mixer.stopAllAction(); s.mats.forEach(function (m) { m.dispose(); }); if (s.finesse) s.finesse.liberer(); if (s.objet.parent) s.objet.parent.remove(s.objet); }
   };
 
   /* ------------------------------------------------------------ ce que l'animal perçoit */
