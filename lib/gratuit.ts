@@ -50,7 +50,7 @@ export const ACTIVITES: Activite[] = [
     lien: { nom: "Les fiches nature", href: "/enfants/apprendre" } },
   { titre: "Préparer un fruit péi", ico: "mangue",
     texte: "Choisissez un fruit de saison au marché, coupez-le ensemble, et faites deviner son nom en créole avant de le goûter.",
-    lien: { nom: "Jouer à Kèl fri sa ?", href: "/jeux" } },
+    lien: { nom: "Colorier un fruit", href: "/enfants/coloriage" } },
   { titre: "Apprendre trois mots créoles", ico: "bulles",
     texte: "Trois mots, pas plus. Dites-les toute la journée, à table, dans la voiture. Le soir, l'enfant les redit tout seul.",
     lien: { nom: "Apprendre le créole", href: "/apprendre" } },

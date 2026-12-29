@@ -6,8 +6,6 @@ import { sansDoublon } from "@/lib/formats";
 import NavBas from "@/components/NavBas";
 import Ico from "@/components/Ico";
 import RechercheRapide from "@/components/RechercheRapide";
-import { CATALOGUE } from "@/lib/jeux/catalogue";
-import { jeuPublie } from "@/lib/jeux/publies";
 import Bibliotheque from "@/components/Bibliotheque";
 import LienSite from "@/components/LienSite";
 import { contexte } from "@/lib/contexte";
@@ -26,9 +24,6 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   }));
   const f = (["epub", "pdf", "interactif"].includes(format || "") ? format : "tous") as Format | "tous";
   const pourRecherche = sansDoublon(livres, acces).map((l) => ({ slug: l.slug, titre: l.titre, resume: l.resume, univers: l.univers }));
-  const jeuxOuverts = CATALOGUE.filter((j) => jeuPublie(j.id, !!j.troisD)).map((j) => ({
-    href: j.troisD ? `/jeux/3d/${j.id}` : `/jeux/${j.id}`, titre: j.titre, accroche: j.accroche,
-  }));
 
   return (
     <>
@@ -40,7 +35,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
           </div>
         </header>
         <section className="section section-recherche">
-          <RechercheRapide livres={pourRecherche} jeux={jeuxOuverts} />
+          <RechercheRapide livres={pourRecherche} />
         </section>
         <nav className="puces-age">
           <Link href="/catalogue" className={vue ? "" : "actif"}><Ico n="livres" t={16} /> Par thème</Link>

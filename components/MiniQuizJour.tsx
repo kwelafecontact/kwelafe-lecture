@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import Ico from "./Ico";
 import type { QuestionJour } from "@/lib/gratuit";
 
@@ -33,7 +32,6 @@ export default function MiniQuizJour({ questions }: { questions: QuestionJour[] 
       <div className="mqj mqj-fin">
         <div className="mqj-score"><b>{bonnes}</b><span>/ {questions.length}</span></div>
         <p>{mot} Cinq nouvelles questions arrivent demain, toujours offertes.</p>
-        <Link className="btn" href="/jeux/quiz">Le Quiz péi en entier</Link>
       </div>
     );
   }

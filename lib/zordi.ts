@@ -47,7 +47,7 @@ function construire(type: Zordi["type"], jour: string, rang: (longueur: number) 
       question: s.q, sous: s.fr,
       reponse: s.rep ? `${s.rep} (${s.repFr})` : s.repFr[0].toUpperCase() + s.repFr.slice(1),
       source: "Kosa in shoz ? 80 devinettes de La Réunion",
-      lien: { nom: "Jouer aux sirandanes", href: "/jeux" },
+      lien: { nom: "Le gratuit du jour", href: "/gratuit" },
     };
   }
   if (type === "mot") {

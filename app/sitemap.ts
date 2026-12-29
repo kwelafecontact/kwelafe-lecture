@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { config } from "@/lib/config";
 
-const PAGES = ["", "/gratuit", "/decouvrir", "/apprendre", "/jeux", "/univers", "/enfants", "/ecole", "/parents", "/cgu", "/confidentialite", "/mentions-legales"];
+const PAGES = ["", "/gratuit", "/decouvrir", "/apprendre", "/univers", "/enfants", "/ecole", "/parents", "/cgu", "/confidentialite", "/mentions-legales"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   if (config.studio) return [];

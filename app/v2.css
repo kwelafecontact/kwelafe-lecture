@@ -178,7 +178,7 @@
 
 /* ---- Barre du bas : cinq entrées ---- */
 .v2-barre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--v2-carte);
-  border-top: 1px solid var(--v2-bord); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--v2-bord); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center; padding: 8px 0 calc(6px + env(safe-area-inset-bottom)); }
 .v2-barre a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--v2-doux);
   font-size: 11.5px; min-height: 48px; justify-content: center; position: relative; }
@@ -236,7 +236,7 @@
   .v2-reprise, .v2-bande, .v2-infos, .v2-section, .v2-encadre { max-width: 1160px; }
   /* Sur ordinateur la navigation remonte en haut, la barre du bas disparaît */
   .v2-barre { position: static; max-width: 1160px; margin: 0 auto; border-top: 0; border-bottom: 1px solid var(--v2-bord);
-    background: transparent; grid-template-columns: repeat(5, max-content); justify-content: center; gap: 38px; padding: 10px 0 14px; }
+    background: transparent; grid-template-columns: repeat(4, max-content); justify-content: center; gap: 38px; padding: 10px 0 14px; }
   .v2-barre a { flex-direction: row; gap: 9px; font-size: 15px; }
   .v2-barre a.actif::after { bottom: -6px; width: 100%; }
 }

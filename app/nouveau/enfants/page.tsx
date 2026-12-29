@@ -14,9 +14,8 @@ export const metadata = { title: "Coin des enfants · Kwélafé" };
 
 const ETAPES = [
   { n: 1, nom: "Mes zistoir", consigne: "Écoute et lis des histoires", href: "/enfants/zistoir", image: "/kwelafe/portes/porte-zistoir.webp", couleur: "#295c48", x: 26, y: 40 },
-  { n: 2, nom: "Mes jeux", consigne: "Joue et gagne des étoiles", href: "/nouveau/jeux?retour=/nouveau/enfants", image: "/kwelafe/portes/porte-puzzle.webp", couleur: "#0c7169", x: 40, y: 83 },
-  { n: 3, nom: "Découvre l'île", consigne: "Suis le chemin, île pas à pas", href: "/nouveau/ile?retour=/nouveau/enfants", image: "/kwelafe/lieux-photos/volcan.webp", couleur: "#b84d2e", x: 77, y: 77 },
-  { n: 4, nom: "Livres jeunesse", consigne: "Choisis un livre pour toi", href: "/univers/jeunesse?retour=/nouveau/enfants", image: "/kwelafe/portes/porte-lire.webp", couleur: "#6949a0", x: 64, y: 28 },
+  { n: 2, nom: "Découvre l'île", consigne: "Suis le chemin, île pas à pas", href: "/nouveau/ile?retour=/nouveau/enfants", image: "/kwelafe/lieux-photos/volcan.webp", couleur: "#b84d2e", x: 77, y: 77 },
+  { n: 3, nom: "Livres jeunesse", consigne: "Choisis un livre pour toi", href: "/univers/jeunesse?retour=/nouveau/enfants", image: "/kwelafe/portes/porte-lire.webp", couleur: "#6949a0", x: 64, y: 28 },
 ];
 
 export default async function PortailEnfants() {
@@ -25,7 +24,7 @@ export default async function PortailEnfants() {
   return (
     <>
       <HeroSection photo="/kwelafe/lieux-photos/ouest.webp" ton="brume" surtitre="LE COIN DES ENFANTS"
-        titre="Lire, jouer, grandir ensemble" sous="Quatre étapes pour explorer l'île." retour="/nouveau" droite={
+        titre="Lire, découvrir, grandir ensemble" sous="Trois étapes pour explorer l'île." retour="/nouveau" droite={
           <Link href="/parents" className="v2-rond" aria-label="Espace parents, protégé">
             <IcoV2 n="cadenas" t={17} c="#18432d" />
           </Link>
@@ -33,7 +32,7 @@ export default async function PortailEnfants() {
 
       <p className="ce-consigne"><b>Suis le chemin !</b> Touche un numéro sur la carte, ou une grande carte en dessous.</p>
 
-      {/* La carte : quatre étapes, un chemin */}
+      {/* La carte : trois étapes, un chemin */}
       <section className="ce-carte" aria-label="Le chemin des enfants">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/kwelafe/carte-reunion.webp" alt="" width={1000} height={862} />
@@ -48,7 +47,7 @@ export default async function PortailEnfants() {
         <span className="ce-depart">Départ</span>
       </section>
 
-      {/* Les quatre portails */}
+      {/* Les trois portails */}
       <div className="ce-portails">
         {ETAPES.map((e) => (
           <Link key={e.n} href={e.href} className="ce-portail" style={{ ["--c" as never]: e.couleur }}>
@@ -82,7 +81,7 @@ export default async function PortailEnfants() {
         <Link href="/nouveau/enfants/creole" style={{ ["--c" as never]: COULEURS.ocre }}>Mes mots créoles</Link>
       </div>
 
-      <Bande href="/enfants" nom="Le rendez-vous du mercredi" sous="Un livre, un jeu, une activité, qui changent chaque semaine"
+      <Bande href="/enfants" nom="Le rendez-vous du mercredi" sous="Un livre et une activité, qui changent chaque semaine"
         image="/visuels/coin-enfants.webp" couleur={COULEURS.prune} haute />
       <Bande href="/enfants/ecouter" nom="Les mots à écouter" sous="Touche un mot, entends-le en créole"
         image="/kwelafe/portes/porte-creole.webp" couleur={COULEURS.vegetal} picto haute />

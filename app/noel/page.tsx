@@ -20,7 +20,7 @@ export default async function Noel({ searchParams }: { searchParams: Promise<{ j
         <header className="hero-noel">
           <div className="eyebrow">Du 1er au 24 décembre</div>
           <h1>Kalandriyé Kwélafé</h1>
-          <p>Une case par jour, offerte à tout le monde. Une sirandane, un mot péi, un coloriage, un jeu, une chose étonnante sur l&apos;île. Les cases déjà ouvertes le restent, personne n&apos;est puni d&apos;arriver en retard.</p>
+          <p>Une case par jour, offerte à tout le monde. Une sirandane, un mot péi, un coloriage, une chose étonnante sur l&apos;île. Les cases déjà ouvertes le restent, personne n&apos;est puni d&apos;arriver en retard.</p>
         </header>
         <CheminEnchante
           cases={CASES}

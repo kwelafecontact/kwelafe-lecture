@@ -50,8 +50,8 @@ export default function RechercheRapide({ livres, jeux = [], autoFocus = false }
           onFocus={() => setOuvert(true)}
           onBlur={() => setTimeout(() => setOuvert(false), 150)}
           onKeyDown={(e) => { if (e.key === "Escape") setOuvert(false); }}
-          placeholder="Chercher un livre, un jeu, un mot"
-          aria-label="Chercher un livre, un jeu, un mot"
+          placeholder="Chercher un livre, un mot"
+          aria-label="Chercher un livre, un mot"
         />
         {q && <button type="button" className="rr-vider" onClick={() => { setQ(""); setOuvert(false); }} aria-label="Effacer">×</button>}
       </div>

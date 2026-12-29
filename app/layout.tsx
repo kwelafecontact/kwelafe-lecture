@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(config.appUrl),
   openGraph: {
     type: "website", locale: "fr_FR", siteName: NOM, title: NOM,
-    description: config.studio ? "Les jeux péi de La Réunion." : "Explore La Réunion : lis, joue, découvre.",
+    description: config.studio ? "Les jeux péi de La Réunion." : "Explore La Réunion : lis, apprends, découvre.",
     images: [{ url: config.studio ? "/studio/icone-180.png" : "/visuels/accueil-reunion.webp" }],
   },
   twitter: { card: "summary_large_image" },
