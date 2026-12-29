@@ -70,6 +70,11 @@ export async function creerFlore({cannes=null,gabarit=null,vrai=null,cache=null,
   function* lot(k,n,lire,tard=()=>false){if(!n)return null;const P=[],Q=[],C=[],i=k%DX,j=k/DX|0,ox=X0+i*LX,oz=Z0+j*LZ,g=[0,0,0];let y0=9,y1=-9;for(let q=0;q<n;q++){if(q&&!(q&31)&&tard())yield;if(DEN<1&&hash(q,k)>DEN)continue;const a=lire(k,q),y=sol(a.x,a.z);y0=Math.min(y0,y);y1=Math.max(y1,y+a.ky*.01);P.push(a.x-ox,y-.0001-PIED[a.e]*a.ky*.001,a.z-oz,a.ky);Q.push(a.e,rot(a),a.kx,hash(q,3));teinte(a,g);C.push(g[0],g[1],g[2],1)}
     const G=new T.InstancedBufferGeometry();G.index=QU.index;G.setAttribute('position',QU.attributes.position);G.setAttribute('normal',QU.attributes.normal);G.setAttribute('uv',QU.attributes.uv);G.setAttribute('iP',new T.InstancedBufferAttribute(new Float32Array(P),4));G.setAttribute('iQ',new T.InstancedBufferAttribute(new Float32Array(Q),4));G.setAttribute('iT',new T.InstancedBufferAttribute(new Float32Array(C),4));G.instanceCount=P.length/4;G.boundingSphere=new T.Sphere(new T.Vector3(LX/2,(y0+y1)/2,LZ/2),Math.hypot(LX/2,LZ/2,(y1-y0)/2)+.03);
     const m=new T.Mesh(G,mLoin);m.customDepthMaterial=mOmb;m.position.set(ox,0,oz);m.receiveShadow=true;sc.add(m);return m}
+  // une liste de plantes données par un autre fichier (cannes.js) : {x,z,y,e,kx,ky,t}
+  function semer(L,ox,oz){if(!L.length)return null;const P=[],Q=[],C=[],g=[0,0,0];let y0=9,y1=-9,R=0;for(const a of L){y0=Math.min(y0,a.y);y1=Math.max(y1,a.y+a.ky*.01);R=Math.max(R,Math.hypot(a.x-ox,a.z-oz));P.push(a.x-ox,a.y-.0001-PIED[a.e]*a.ky*.001,a.z-oz,a.ky);Q.push(a.e,rot(a),a.kx,hash(a.x*977,3));teinte(a,g);C.push(g[0],g[1],g[2],1)}
+    const G=new T.InstancedBufferGeometry();G.index=QU.index;for(const n of['position','normal','uv'])G.setAttribute(n,QU.attributes[n]);G.setAttribute('iP',new T.InstancedBufferAttribute(new Float32Array(P),4));G.setAttribute('iQ',new T.InstancedBufferAttribute(new Float32Array(Q),4));G.setAttribute('iT',new T.InstancedBufferAttribute(new Float32Array(C),4));G.instanceCount=L.length;G.boundingSphere=new T.Sphere(new T.Vector3(0,(y0+y1)/2,0),Math.hypot(R,(y1-y0)/2)+.01);
+    const m=new T.Mesh(G,mLoin);m.customDepthMaterial=mOmb;m.position.set(ox,0,oz);m.receiveShadow=true;sc.add(m);return m}
+  const API={plus:null,semer};
   const loinG=(k,tard)=>lot(k,AR[k][1],arbre,tard),jardinG=(k,tard)=>lot(k,JA[k][1],plante,tard),loin=k=>tout(loinG(k)),jardin=k=>tout(jardinG(k)),ranger=m=>{if(m){sc.remove(m);const g=m.geometry;for(const n of['position','normal','uv'])g.deleteAttribute(n);g.index=null;g.dispose()}};
   // ---------- ce qui est près du joueur
   let jx=1e9,jz=1e9,jb=null;const M=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color(),RM=uR.value,RAa=petit?.011:.019;
@@ -77,9 +82,9 @@ export async function creerFlore({cannes=null,gabarit=null,vrai=null,cache=null,
     const L=[],R=RM+.004,i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const ox=X0+ii*LX,oz=Z0+jj*LZ;if(Math.hypot(clamp(x,ox,ox+LX)-x,clamp(z,oz,oz+LZ)-z)>R)continue;const k=jj*DX+ii,ux=(x-ox)/LX*65535,uz=(z-oz)/LZ*65535,dr=R/LX*65535,dz=R/LZ*65535;
       for(const[D,T0,pas,lire]of[[DA,AR,10,arbre],[DJ,JA,6,plante]]){const[p0,n]=T0[k];for(let q=0;q<n;q++){const p=p0+q*pas;if(Math.abs(D.getUint16(p,true)-ux)>dr||Math.abs(D.getUint16(p+2,true)-uz)>dz)continue;if(DEN<1&&hash(q,k)>DEN)continue;const t=lire(k,q),d=Math.hypot(t.x-x,t.z-z);if(d<R)L.push({...t,d})}}}
-    L.sort((a,b)=>a.d-b.d);for(const p of PL)p.na=p.nb=0;let lim=RM;const g=[0,0,0];
+    if(API.plus)API.plus(x,z,R,L);L.sort((a,b)=>a.d-b.d);for(const p of PL)p.na=p.nb=0;let lim=RM;const g=[0,0,0];
     for(const a of L){const p=PL[a.e];let m,n;if(a.d<RAa*(.5+.5*Math.min(2.2,a.ky*p.h/4))&&p.na<NA){m=p.ma;n=p.na++}else if(p.nb<NB){m=p.mb;n=p.nb++}else{lim=Math.min(lim,a.d);break}
       Q4.setFromAxisAngle(AY,rot(a));const s=KM*.001;M.compose(v3.set(a.x,sol(a.x,a.z)-.0001-PIED[a.e]*a.ky*.001,a.z),Q4,s3.set(a.kx*s,a.ky*s,a.kx*s));m.setMatrixAt(n,M);teinte(a,g);m.setColorAt(n,kc.setRGB(g[0],g[1],g[2]))}
     uR.value=lim;for(const p of PL)for(const[m,n]of[[p.ma,p.na],[p.mb,p.nb]]){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}
-  return{arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,loinG,jardinG,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})};
+  return Object.assign(API,{arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,loinG,jardinG,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})});
 }

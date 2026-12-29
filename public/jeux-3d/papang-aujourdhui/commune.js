@@ -23,15 +23,13 @@ const MURS=['#f4f1e8','#f7ecd2','#f3dfae','#e9d3b4','#dfe7ea','#cfe0e6','#f2d6c6
 const colorer=(g,r,v,b)=>{const n=g.attributes.position.count,k=new Float32Array(n*3);for(let i=0;i<n;i++)k.set([r,v,b],i*3);g.setAttribute('color',new T.BufferAttribute(k,3));g.deleteAttribute('uv');return g};
 
 export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,sports=null,racine}){
-  const {U,air,sols:SOLP,mBat,mRue,mPont,mMod,mFine,mSol,MOD:MODV,bru,aniso,tx}=ville.outils,base=racine+'communes/'+id+'/',commun=racine,autre={centre:[1e9,1e9,0]},progres=()=>{},charge=new T.TextureLoader();
+  const {U,air,sols:SOLP,mBat,mRue,mPont,mMod,mFine,mSol,MOD:MODV,bru,aniso,tx}=ville.outils,base=racine+'communes/'+id+'/',commun=racine,autre={centre:[1e9,1e9,0],centres:[]},NU=false,NO_=false,CAN=null,creuserPlans=()=>{},dansMon=()=>false,progres=()=>{},charge=new T.TextureLoader();
   // relevés que seule Saint-Denis a pour l'instant (gare, rues des Hauts, lampadaires et panneaux lus sur des photos, couleurs de façades) : absents ici, on ne les demande pas
   const RIEN=/(voie|rues-hauts|sol-delume|couleurs|signalisation|lampadaires)\.json$/,fetch=u=>{const m=RIEN.exec(u);return m?Promise.resolve({ok:false,json:()=>m[1]==='lampadaires'?Promise.resolve({lampes:[],axe:[]}):Promise.reject(new Error('sans objet'))}):window.fetch(u)};
   // ce que Saint-Denis seule possède : relevés de routes, téléphérique, gare, terrasse de la cathédrale, front de mer, Jardin de l'État
-  const routes=null,tele=null,gare=null,NU=true,NO_=true,cache=()=>false,PERRON=[],TERR={mx:1e6,mz:1e6},MONU=[],solFM=()=>-1,solJE=()=>0,TRO=null,TROM=null,OUV=null,MONUM=[],JE={voir(){}},MOD={...MODV};let POSE=false;
+  const routes=null,tele=null,gare=null,cache=()=>false,PERRON=[],TERR={mx:1e6,mz:1e6},MONU=[],solFM=()=>-1,solJE=()=>0,TRO=null,TROM=null,OUV=null,MONUM=[],JE={voir(){}},MOD={...MODV};let POSE=false;
   const K=ile.K, V=await (await fetch(base+'ville.json')).json(), C=V.cadre, {X0,Z0,X1,Z1,NI,NJ}=C;
-  // une autre ville que Saint-Denis (29 déc. 2026, Saint-Louis) : `base` donne ses données, `commun` ce que toutes les villes partagent (plantes, pièces de façade, grains).
-  // Les monuments, bassins et rues relevés à la main de Saint-Denis sont placés par leurs coordonnées : ils ne répondent pas ailleurs, ou sont coupés par SD.
-  const SD=!autre,PL=SD||!!(autre.complet||autre.ouvrages),PP=PL||!!autre.plein; // PL : la ville a tous ses relevés (sols, relief fin, rues des Hauts, panneaux, lampadaires, bords) ; Saint-Pierre ne les a pas encore
+  const PH=autre&&autre.photos||'webp'; // photos du sol : avif à Saint-Leu
   progres(.35,'Relief de la ville');
   const VX=NI*16+1,VZ=NJ*16+1,FH=new Float32Array(VX*VZ),MER=new Uint8Array(VX*VZ);
   {const r=await octets(base+'relief.png');for(let i=0;i<r.n;i++){FH[i]=(r.p[i*4]*256+r.p[i*4+1])*2e-5;MER[i]=r.p[i*4+2]}}
@@ -40,7 +38,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     while(pile.length){const k=pile.pop(),x=k%VX;for(const v of[x>0?k-1:-1,x<VX-1?k+1:-1,k-VX,k+VX]){if(v<0||v>=VX*VZ||vu[v]||FH[v]>.0003)continue;vu[v]=1;MER[v]=0;pile.push(v)}}
     const bord=[];for(let j=1;j<VZ-1;j++)for(let i=1;i<VX-1;i++){const k=j*VX+i;let s=0;for(let b=-VX;b<=VX;b+=VX)s+=MER[k+b-1]+MER[k+b]+MER[k+b+1];if(s>0&&s<2295)bord.push(k,Math.round(s/9))}
     for(let q=0;q<bord.length;q+=2)MER[bord[q]]=bord[q+1]}
-  const PX=(X1-X0)/(VX-1),PZ=(Z1-Z0)/(VZ-1);
+  const PX=(X1-X0)/(VX-1),PZ=(Z1-Z0)/(VZ-1);if(autre&&autre.plans)creuserPlans(autre.plans,{FH,VX,VZ,X0,Z0,PX,PZ});
   function solNu(x,z){const a=clamp((x-X0)/PX,0,VX-1.001),b=clamp((z-Z0)/PZ,0,VZ-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*VX+i,ha=FH[k],hd=FH[k+1],hb=FH[k+VX],hc=FH[k+VX+1];return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc)}
   const SOLS=[],PAS=[];
   function sol(x,z){let h=solNu(x,z);for(const f of SOLS)h=Math.max(h,f(x,z));return h}
@@ -48,13 +46,13 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   const DX=NI/8,DZ=NJ/8,LX=(X1-X0)/DX,LZ=(Z1-Z0)/DZ,ABS=new Set();
   const ensemble=await new Promise((r,non)=>{const t=charge.load(base+'ensemble.webp',()=>r(t),undefined,non);t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false}),carteIm=ensemble.image;
   if(petit||tablette)await reduire(ensemble,.5);
-  const RELF=PP&&new URLSearchParams(location.search).get('relieffin')!=='0'?await fetch(base+'sol-delume.json').then(r=>r.ok?r.json():null).catch(()=>null):null;
+  const RELF=(!NU||autre.relief)&&new URLSearchParams(location.search).get('relieffin')!=='0'?await fetch(base+'sol-delume.json').then(r=>r.ok?r.json():null).catch(()=>null):null;
   const aRelief=c=>RELF&&RELF.dalles[c]&&RELF.dalles[c].relief||null;
   /* une image par bloc de 4 × 2 dalles ; partagée par les dalles proches, rendue quand plus aucune ne s'en sert */
   const ATL={},prendreRel=b=>{let a=ATL[b];if(!a){const t=new T.Texture();t.colorSpace=T.NoColorSpace;t.anisotropy=aniso;t.flipY=false;a=ATL[b]={t,n:0};
       /* une image par colonne de blocs (c<bi>.webp) : on découpe le bloc, la colonne entière n'est jamais envoyée à la carte graphique */
       const bi=b.split('_')[0],r=(RELF.colonnes&&RELF.colonnes[bi]||[]).indexOf(b);
-      if(r>=0)fetch(base+'relief-fin/c'+bi+'.webp').then(x=>x.blob()).then(createImageBitmap).then(col=>createImageBitmap(col,0,r*1024,2048,1024).then(bm=>{col.close();if(ATL[b]&&ATL[b].t===t){t.image=bm;t.needsUpdate=true}else bm.close()})).catch(()=>{})}a.n++;return a.t},
+      if(r>=0)fetch(base+'relief-fin/c'+bi+'.'+PH).then(x=>x.blob()).then(createImageBitmap).then(col=>createImageBitmap(col,0,r*1024,2048,1024).then(bm=>{col.close();if(ATL[b]&&ATL[b].t===t){t.image=bm;t.needsUpdate=true}else bm.close()})).catch(()=>{})}a.n++;return a.t},
     rendreRel=b=>{const a=ATL[b];if(a&&--a.n<=0){if(a.t.image&&a.t.image.close)a.t.image.close();a.t.dispose();delete ATL[b]}};
   const IDX={};
   function geoSol(i,j,pas){const n=128/pas,W=n+1,N=W*W+4*W,P=new Float32Array(N*3),Q=new Float32Array(N*3),A=new Float32Array(N),UV=new Float32Array(N*2);let ymin=9,ymax=-9;
@@ -95,11 +93,10 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);let m=-1;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const px=(x-X0-ii*LX)*1000,pz=(z-Z0-jj*LZ)*1000;if((a||b)&&(px<-90||pz<-90||px>LX*1000+90||pz>LZ*1000+90))continue;const q=GR[jj*DX+ii].get(Math.floor(px/30)*1000+Math.floor(pz/30));if(q)for(const k of q){const B=BAT[jj*DX+ii][k];if(!B.absent&&dedans(B.a[0],px,pz))m=Math.max(m,(B.y+B.h+B.re)/1000)}}return m}
   // ---------- construction d'une dalle de bâtiments
   // ---------- ce qu'on sait d'un bâtiment : style, étages, couleur (mesurée sur photo quand sa façade a été vue)
-  const CENTRE=autre&&autre.centre||[-7.93,-27.05,.72];
   function decrire(b,k,ib){
     const aire=Math.abs(b.S),se=Math.floor(hash(ib+k*7.3,b.bb[0])*255),r1=hash(ib*1.3+5,k),H=b.h,f0=H<4.2?1:Math.max(1,Math.round(H/3.15)),fl=b.fl&&H/b.fl<4.4&&H/b.fl>2.3?b.fl:f0;
     let st=b.us===4||(b.us===7)?3:b.us===6||b.us===5?4:b.us===1?(aire>1500&&H<13?3:2):fl>=3||aire>420?1:0;if(b.us===8)st=9;
-    const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=Math.hypot(wx+b.bb[0]*.001-CENTRE[0],wz+b.bb[1]*.001-CENTRE[1])<CENTRE[2];if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
+    const wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ,centre=autre?autre.centres.some(c=>Math.hypot(wx+b.bb[0]*.001-c[0],wz+b.bb[1]*.001-c[1])<c[2]):Math.hypot(wx+b.bb[0]*.001+7.93,wz+b.bb[1]*.001+27.05)<.72;if((st===0||st===1)&&centre&&fl>=2&&hash(ib+11,k)<.62)st=2;const balc=(st===1||st===2)&&fl>=2&&fl<14&&se%10<6;
     let mc=MURS[Math.floor(r1*MURS.length)];if(st===1)mc=MURS[[0,0,8,1,8,4,2,3][Math.floor(r1*8)]];if(st===3)mc=[[222,224,224],[205,212,216],[236,232,222],[190,200,206]][Math.floor(r1*4)];if(st===9)mc=[226,226,220];if(b.leg&&aire<60)mc=[186,190,190];
     if(b.ign&&st<4&&!(b.leg&&aire<60)){const g=b.ign[0];if(g===1)mc=[[96,96,100],[110,108,106],[86,88,94]][Math.floor(r1*3)];else if(g===2&&st!==3)mc=mc.map(q=>Math.round(q*.55+168*.45))} // pierre : basalte ; béton brut : plus gris
     const vu=COUL[k+'_'+ib];if(vu&&st<4){const l=.3*vu[0]+.59*vu[1]+.11*vu[2],g=Math.max(.95,Math.min(1.35,148/Math.max(60,l)));mc=vu.map(v=>Math.max(30,Math.min(236,Math.round((l+(v-l)*1.25)*g))))}
@@ -257,7 +254,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     for(const L of RU)for(const r of L)if(r.pos>0)for(const e of[0,r.X.length-1])proteger(r.X[e],r.Z[e],.03);
     for(const L of RU)for(const r of L)if(r.pos>0&&r.t<8){const E=echant(r,.008);for(let q=0;q<E.X.length;q++)proteger(E.X[q],E.Z[q],r.w/2+.012)} // sous un pont : le passage garde sa hauteur
     for(const R of RAMPES)for(let i=0;i<R.P.length;i+=16)proteger(R.P[i],R.P[i+1],.02);
-    if(SD||autre.complet)try{const vo=await (await fetch(base+'voie.json')).json();for(let i=0;i<vo.p.length;i+=3)proteger(vo.X0+vo.p[i][0]/1000,vo.Z0+vo.p[i][1]/1000,.04)}catch(e){}
+    if(!autre)try{const vo=await (await fetch(base+'voie.json')).json();for(let i=0;i<vo.p.length;i+=3)proteger(vo.X0+vo.p[i][0]/1000,vo.Z0+vo.p[i][1]/1000,.04)}catch(e){}
     const protege=(x,z)=>{for(const k of pg.get(pc(x,z))||[]){const [px,pz,r]=prot[k];if(Math.hypot(x-px,z-pz)<r)return true}return cache(x,z)||solFM(x,z)>0||solJE(x,z)>0||!!routes&&routes.surVille(x,z)!=null};
     const MP=new Uint8Array(VX*VZ),MZ=new Uint8Array(VX*VZ),nx_=k=>X0+(k%VX)*PX,nz_=k=>Z0+Math.floor(k/VX)*PZ,mp=k=>{if(!MP[k])MP[k]=protege(nx_(k),nz_(k))?2:1;return MP[k]===2},mz=k=>{if(!MZ[k])MZ[k]=dansZone(nx_(k),nz_(k))?2:1;return MZ[k]===2}; // un point du relief : protégé, dans une zone (mémorisé : servi au lissage et aux rues des Hauts)
     return{protege,dansZone,mp,mz,noeud:k=>mp(k)||mz(k)}})():null;
@@ -284,7 +281,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
      Sous une maison, le relief ne descend pas à plus de 1,10 m sous son pied ; à côté, son soubassement descend avec le déblai ; rien ne bouge près d'un pont, d'un monument ou d'une zone relevée ; une rue qui rejoint une rue non relevée y revient sur 15 m. ?hauts=0 : sans. */
   const RH={rues:0,stations:0,abaisses:0,remblais:0,max:0,reste:0,hist:[0,0,0,0,0],P:[],TAL:.003,MUR:.0006};
   const RHON=!/[?&]hauts=0/.test(location.search);RH.actif=RHON; // ?hauts=0 : les relevés sont lus (pour comparer) mais la ville reste comme avant
-  if(RUES26&&PL){let J=null,B=null;try{J=await (await fetch(base+'rues-hauts.json')).json();B=await octets(base+'rues-hauts.png')}catch(e){}const t0=performance.now();
+  if(RUES26&&!NO_){let J=null,B=null;try{J=await (await fetch(base+'rues-hauts.json')).json();B=await octets(base+'rues-hauts.png')}catch(e){}const t0=performance.now();
     if(J&&B){const pas=J.pas,TAL=RH.TAL,PT=1.5,{protege,dansZone}=PRT;
       for(const e of J.rues){const r=RU[e.k]&&RU[e.k][e.i];if(!r||r.pos!==0||Math.abs(r.X[0]-e.x)>2e-5||Math.abs(r.Z[0]-e.z)>2e-5)continue;
         let n=e.n;const S=r.S,Lr=S[S.length-1],X=new Float64Array(n),Z=new Float64Array(n),H=new Float64Array(n),D=new Float64Array(n),W=new Float64Array(n),NX=new Float64Array(n),NZ=new Float64Array(n);let h=e.h0,j=1;
@@ -406,7 +403,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
       const w=div+1,b=n-c*w;const recouper=p=>{const c0=p,c1=p+1,c2=p+w,c3=p+w+1,h0=P[c0*3+1],h1=P[c1*3+1],h2=P[c2*3+1],h3=P[c3*3+1],X0_=P[c0*3]+ox,X1_=P[c1*3]+ox,X2_=P[c2*3]+ox,X3_=P[c3*3]+ox,Z0_=P[c0*3+2]+oz,Z1_=P[c1*3+2]+oz,Z2_=P[c2*3+2]+oz,Z3_=P[c3*3+2]+oz;let e=0;for(let iu=0;iu<=4;iu++)for(let iv=0;iv<=4;iv++){const u=iu/4,v=iv/4;const x=(X0_*(1-u)+X1_*u)*(1-v)+(X2_*(1-u)+X3_*u)*v,z=(Z0_*(1-u)+Z1_*u)*(1-v)+(Z2_*(1-u)+Z3_*u)*v,y=u+v<=1?h0+(h1-h0)*u+(h2-h0)*v:h3+(h2-h3)*(1-u)+(h1-h3)*(1-v);e=Math.max(e,sol(x,z)+lift-y)} /* sans tableaux temporaires (480 Mo de déchets en 300 pas avant) */
         if(e<.00005)return false;if(leger&&e<.0006){for(const c of[c0,c1,c2,c3])P[c*3+1]+=e;return false} /* au loin : la rue est relevée de l'écart (moins de 60 cm) au lieu d'être recoupée */const C=[c0,c1,c2,c3],K=leger?2:6,n0=n,mel=(A,s,k,u,v)=>(A[C[0]*s+k]*(1-u)+A[C[1]*s+k]*u)*(1-v)+(A[C[2]*s+k]*(1-u)+A[C[3]*s+k]*u)*v;for(let j=0;j<=K;j++)for(let i=0;i<=K;i++){const u=i/K,v=j/K,x=mel(P,3,0,u,v),z=mel(P,3,2,u,v);P.push(x,sol(x+ox,z+oz)+lift,z);N.push(0,1,0);for(let k=0;k<4;k++)R.push(mel(R,4,k,u,v));for(let k=0;k<3;k++)Ee.push(mel(Ee,3,k,u,v));n++}
         for(let j=0;j<K;j++)for(let i=0;i<K;i++){const q=n0+j*(K+1)+i;I.push(q,q+1,q+K+1,q+1,q+K+2,q+K+1)}return true};
-      for(let q=0;q<c-1;q++)for(let a=0;a<div;a++){if(tard())yield;const p=b+q*w+a;if(ty>4&&[p,p+1,p+w,p+w+1].some(t=>solFM(P[t*3]+ox,P[t*3+2]+oz)>0))continue;if([p,p+1,p+w,p+w+1].every(t=>cache(P[t*3]+ox,P[t*3+2]+oz)))continue;if(RUES26&&toitVu((P[p*3]+P[(p+w+1)*3])/2+ox,(P[p*3+2]+P[(p+w+1)*3+2])/2+oz))continue; /* sous un immeuble : la chaussée s'arrête au mur */if(!recouper(p))I.push(p,p+1,p+w,p+1,p+w+1,p+w)}}; // au Barachois, la terre rouge remplace le chemin
+      for(let q=0;q<c-1;q++)for(let a=0;a<div;a++){if(tard())yield;const p=b+q*w+a;if(ty>4&&[p,p+1,p+w,p+w+1].some(t=>solFM(P[t*3]+ox,P[t*3+2]+oz)>0||dansMon('nu',P[t*3]+ox,P[t*3+2]+oz)))continue;if([p,p+1,p+w,p+w+1].every(t=>cache(P[t*3]+ox,P[t*3+2]+oz)))continue;if(RUES26&&toitVu((P[p*3]+P[(p+w+1)*3])/2+ox,(P[p*3+2]+P[(p+w+1)*3+2])/2+oz))continue; /* sous un immeuble : la chaussée s'arrête au mur */if(!recouper(p))I.push(p,p+1,p+w,p+1,p+w+1,p+w)}}; // au Barachois, la terre rouge remplace le chemin
     const L=RU[k].filter(r=>r.pos===0),ech=new Map();for(const r of L){if(tard())yield;ech.set(r,echant(r,leger?.008:.004))}
     for(const r of L)if((r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035)yield*rub(r,ech.get(r),r.w/2+.0016,0,.00010);
     for(const r of L)if(r.t>=5)yield*rub(r,ech.get(r),r.w/2,r.t===5?5:6,.00011);
@@ -449,7 +446,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   const LUM=new Map(); // têtes de lampe par dalle
   const mTe=new T.MeshBasicMaterial({color:0xffe2ae,transparent:true,opacity:0}),gTe=new T.BoxGeometry(.0003,.0001,.0008),gGl=new T.CylinderGeometry(.00013,.00008,.00034,8);
   // rue de Paris : les vrais lampadaires, à leur place relevée sur les photos de 2026 (donnees/lampadaires.json) ; la règle n'en pose plus dans cette rue
-  let LV={lampes:[],axe:[]};if(PL)try{LV=await (await fetch(base+'lampadaires.json')).json()}catch(e){console.warn('lampadaires',e)}
+  let LV={lampes:[],axe:[]};if(!NO_||autre.lampes)try{LV=await (await fetch(base+'lampadaires.json')).json()}catch(e){console.warn('lampadaires',e)}
   const presAxe=(x,z)=>{for(let i=0;i<LV.axe.length-1;i++){const[a,b]=LV.axe[i],[c,d]=LV.axe[i+1],u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));const e=Math.hypot(x-a-u*t,z-b-v*t);if(e<.011)return[a+u*t,b+v*t,e]}return null};
   LV.lampes=LV.lampes.map(([x,z,r])=>{const v=TRO&&TRO.lampe(x,z);if(v)return[...v,r];const p=presAxe(x,z);if(!p)return[x,z,r];const nx=(x-p[0])/p[2],nz=(z-p[1])/p[2];let d=p[2];while(d<.0095&&chaussee(p[0]+nx*d,p[1]+nz*d,-.0002))d+=.0002;while(d>.003&&toitEn(p[0]+nx*d,p[1]+nz*d)>0)d-=.0002;return[p[0]+nx*d,p[1]+nz*d,r]});
   const vraisLamp=k=>LV.lampes.filter(([x,z])=>Math.floor((z-Z0)/LZ)*DX+Math.floor((x-X0)/LX)===k);
@@ -482,10 +479,10 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     // au plus une construction lourde par image
     let t0=performance.now(),t1;const pt=n=>{if(MES){t1=performance.now();MES.push([n,t1-t0]);t0=t1}};if(TROM)TROM.voir(ex,ez);if(U.uNuit.value>.02){const R=[];for(const[k,A]of LUM){const d=DAL.find(q=>q.k===k);if(!d||!d.lam)continue;for(const p of A){const e=(p[0]-ex)**2+(p[2]-ez)**2;if(e<.0081)R.push([e,p])}}R.sort((a,b)=>a[0]-b[0]);
       U.uLP.value.forEach((v,i)=>{const q=R[i];if(!q)v.set(0,-9,0,0);else v.set(q[1][0],q[1][1],q[1][2],(U.uNuit.value*2.5-U.uSoir.value*.5)*(1-Math.max(0,Math.min(1,(Math.sqrt(q[0])-.055)/.035))))})}SIG.maj();pt('sig.maj');const tk=performance.now();KIT.voir(kx,kz,y,budget?(pc?2:5):0);const resteK=performance.now()-tk;pt('kit.voir');
-    JE.voir(ex,ez,y);pt('je.voir');for(const o of MONUM){const q=o.userData.loin;if(q&&!o.userData.pres){let lx=o.position.x-ex,lz=o.position.z-ez;if(o.userData.axe){const a=o.rotation.y,vx=Math.sin(a)*-o.userData.axe,vz=Math.cos(a)*-o.userData.axe,t=clamp(-(lx*vx+lz*vz)/(vx*vx+vz*vz),0,1);lx+=vx*t;lz+=vz*t}const l=Math.hypot(lx,lz,y)>(petit?.16:.25);q.visible=l;o.visible=!l;if(o.userData.ombre)o.userData.ombre.visible=!l}} // modèle léger de loin
+    JE.voir(ex,ez,y);if(CAN)CAN.maj(ex,ez,y,budget?1.5:0);pt('je.voir');for(const o of MONUM){const q=o.userData.loin;if(q&&!o.userData.pres){let lx=o.position.x-ex,lz=o.position.z-ez;if(o.userData.axe){const a=o.rotation.y,vx=Math.sin(a)*-o.userData.axe,vz=Math.cos(a)*-o.userData.axe,t=clamp(-(lx*vx+lz*vz)/(vx*vx+vz*vz),0,1);lx+=vx*t;lz+=vz*t}const l=Math.hypot(lx,lz,y)>(petit?.16:.25);q.visible=l;o.visible=!l;if(o.userData.ombre)o.userData.ombre.visible=!l}} // modèle léger de loin
     pt('monum');let meilleur=null,mp=1e9;let nomM='';const essai=(p,n,f)=>{if(p<mp){mp=p;meilleur=f;nomM=n}};
     for(const d of DAL){const D=Math.min(dist(d,x,z),dist(d,ex,ez)),h=Math.hypot(D,Math.max(0,y-.1)*.7);if(!d.mer){const pas=h<.45?1:h<1.6?2:4;if(pas!==d.pas&&(pas<d.pas||D>.6||pas===4))essai(h+(pas<d.pas?0:3),'sol',()=>poserSol(d,pas));
-        if(aDalle.has(d.i+'_'+d.j)){if(h<RX&&!d.tex&&enVol<2){enVol++;const c=d.i+'_'+d.j,bl=aRelief(c),rl=bl?{b:bl,t:prendreRel(bl),o:[(d.i%4)*.25,(d.j%2)*.5]}:null,t=tx(base+'sol/'+c+'.webp',()=>{enVol--;if(d.tex===t){t.pret=true;d.mat=mSol(t,d.bord,null,rl);habiller(d)}});d.tex=t;d.rel=rl}else if(h>RX+.5&&d.tex&&d.tex.pret){const t=d.tex,m=d.mat;d.tex=null;d.mat=null;habiller(d);t.dispose();m.dispose();if(d.rel){rendreRel(d.rel.b);d.rel=null}}}}
+        if(aDalle.has(d.i+'_'+d.j)){if(h<RX&&!d.tex&&enVol<2){enVol++;const c=d.i+'_'+d.j,bl=aRelief(c),rl=bl?{b:bl,t:prendreRel(bl),o:[(d.i%4)*.25,(d.j%2)*.5]}:null,t=tx(base+'sol/'+c+'.'+PH,()=>{enVol--;if(d.tex===t){t.pret=true;d.mat=mSol(t,d.bord,null,rl);habiller(d)}});d.tex=t;d.rel=rl}else if(h>RX+.5&&d.tex&&d.tex.pret){const t=d.tex,m=d.mat;d.tex=null;d.mat=null;habiller(d);t.dispose();m.dispose();if(d.rel){rendreRel(d.rel.b);d.rel=null}}}}
       if(BAT[d.k].length){if(h<RB&&!d.bat)essai(h+.05,'bat',()=>{TRAVAIL={g:geoBatG(d.k),fin:GB=>{if(d.bat)return;const m=new T.Mesh(GB||new T.BufferGeometry(),mBat);m.scale.setScalar(CM5);m.position.set(d.x,0,d.z);m.castShadow=m.receiveShadow=true;sc.add(m);d.bat=m;const g=geoPont(d.k);if(g){d.pont=new T.Mesh(g,mPont);d.pont.position.set(d.x,0,d.z);d.pont.castShadow=d.pont.receiveShadow=true;sc.add(d.pont)}}}});else if(h>RB+.8&&d.bat){sc.remove(d.bat);d.bat.geometry.dispose();d.bat=null;if(d.pont){sc.remove(d.pont);d.pont.geometry.dispose();d.pont=null}}}
       if(BAT[d.k].length){if(h<RD&&d.det===undefined)essai(h+.06,'detail',()=>{TRAVAIL={g:geoBatG(d.k,true),fin:g=>{if(d.det!==undefined)return;if(!g){d.det=null;return}const m=new T.Mesh(g,mBat);m.scale.setScalar(CM5);m.position.set(d.x,0,d.z);m.castShadow=m.receiveShadow=true;sc.add(m);d.det=m}}});else if(h>RD+.25&&d.det!==undefined){if(d.det){sc.remove(d.det);d.det.geometry.dispose()}d.det=undefined}}
       if(RU[d.k].length){const h3=Math.hypot(D,y),nv=RUELOIN&&h3>RRF?1:0;if(h<RR&&(!d.rue||(nv===0&&d.rueN===1)||(nv===1&&d.rueN===0&&h3>RRF+.12)))essai(h+.02+(d.rue?nv*.6:0),'rues',()=>{TRAVAIL={g:geoRue(d.k,nv===1),fin:G=>{if(d.rue){sc.remove(d.rue);d.rue.geometry.dispose()}const m=new T.Mesh(G,mRue);m.position.set(d.x,0,d.z);m.receiveShadow=true;m.renderOrder=2;sc.add(m);d.rue=m;d.rueN=nv}}});else if(h>RR+.5&&d.rue){sc.remove(d.rue);d.rue.geometry.dispose();d.rue=null}

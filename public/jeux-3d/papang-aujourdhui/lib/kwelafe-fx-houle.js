@@ -165,7 +165,7 @@
     '/* ce que le fond fait à la houle : la part de sa hauteur du large qui arrive ici */',
     'float kwFacteur(vec4 f){ return f.z / max(uHs, .02) * smoothstep(0., .12, f.x); }',
     '/* le nombre d\'onde sur place : la houle ralentit sur les petits fonds, ses crêtes se resserrent (la mer du vent, courte, ne le sent pas) */',
-    'float kwOnde(float k, float d, float houle){ return mix(k, k / sqrt(tanh(max(k*max(d, .25), 1e-4))), houle); }'
+    'float kwOnde(float k, float d, float houle){ return mix(k, k / sqrt(tanh(clamp(k*max(d, .25), 1e-4, 8.))), houle); }'
   ].join('\n');
   var VS_MER = [
     '#define NB __NB__', 'attribute float maille;', COMMUN, 'uniform vec2 uCentre; uniform float uNiveau, uEch; uniform vec2 uDec; varying vec3 vMonde; varying vec2 vRepos; varying float vFact; varying float vRet;', '#include <fog_pars_vertex>',
