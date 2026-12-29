@@ -60,7 +60,7 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
       const pt=(u,z,d)=>{const[x,w]=monde(u,d);return[x,y0+z,w]};
       const teinte=(u,z)=>(z<.7?.72+z*.3:1)*(.89+.14*hash(Math.round(u*.7)+se,Math.round(z*.9)+i))*(hash(Math.round(u*2.3)+i,Math.round(z*.35)+se)>.88?.84:1);
       const bande=(u0,u1,z0,z1)=>{const nu=Math.max(1,Math.ceil((u1-u0)/1.6)),nz2=Math.max(1,Math.ceil((z1-z0)/1.4));for(let a=0;a<nu;a++)for(let g=0;g<nz2;g++){const ua=u0+(u1-u0)*a/nu,ub=u0+(u1-u0)*(a+1)/nu,za=z0+(z1-z0)*g/nz2,zb=z0+(z1-z0)*(g+1)/nz2;quad(pt(ua,za,0),pt(ub,za,0),pt(ub,zb,0),pt(ua,zb,0),[nx,0,nz],mur,[teinte(ua,za),teinte(ub,za),teinte(ub,zb),teinte(ua,zb)])}};
-      const zs=[-1.2,0,haut];for(const t of trous){zs.push(t[2],t[3])}const Z=[...new Set(zs.map(v=>Math.round(v*100)/100))].sort((p,q)=>p-q);
+      const zs=[-(b.pied||1.2),0,haut];for(const t of trous){zs.push(t[2],t[3])}const Z=[...new Set(zs.map(v=>Math.round(v*100)/100))].sort((p,q)=>p-q);
       for(let g=0;g+1<Z.length;g++){const za=Z[g],zb=Z[g+1],zm=(za+zb)/2,coup=trous.filter(t=>t[2]<zm&&t[3]>zm).sort((p,q)=>p[0]-q[0]);let u=0;for(const t of coup){if(t[0]>u+.01)bande(u,t[0],za,zb);u=Math.max(u,t[1])}if(D>u+.01)bande(u,D,za,zb)}
       // soubassement plus sombre, corniche en saillie et traînées sous les appuis : le mur vit un peu
       const sombre=mur.map(v=>v*.62),clair=mur.map(v=>Math.min(1,v*1.12)),un=[1,1,1,1];

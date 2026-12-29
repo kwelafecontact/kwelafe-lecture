@@ -82,7 +82,7 @@ for(let i=0;i<pos.count;i++){const h=hAt(uvA.getX(i),1-uvA.getY(i));pos.setY(i,h
 const ABS=new Set(secteur.absentes||[]),SX=(secteur.X1-secteur.X0)/(secteur.NI/8),SZ=(secteur.Z1-secteur.Z0)/(secteur.NJ/8),absente=(i,j)=>ABS.has(i+'_'+j);
 const dans=(x,z)=>x>secteur.X0&&x<secteur.X1&&z>secteur.Z0&&z<secteur.Z1&&!(ABS.size&&absente(Math.floor((x-secteur.X0)/SX),Math.floor((z-secteur.Z0)/SZ)));
 // trous : là où un relevé de « Voirie péi » redessine la route (viaduc, tunnel), la carte ne garde ni ses rubans ni ses ponts
-const vide=(x,z)=>dans(x,z)||trous.some(([a,b,d])=>Math.abs(x-a)<d&&Math.abs(z-b)<d);
+const vide=(x,z)=>dans(x,z)||trous.some(([a,b,d,e=d])=>Math.abs(x-a)<d&&Math.abs(z-b)<e);
 const hors=D=>D.map(c=>{const o=[];for(const w of c){let t=[];for(let k=0;k<w.length;k+=2){if(vide((w[k]-.5)*WK,(w[k+1]-.5)*HK)){if(t.length>2)o.push(t);t=[]}else t.push(w[k],w[k+1])}if(t.length>2)o.push(t)}return o});
 ribbons(hors(ROADS),RC.map(r=>r[0]),.026,mkRoad,roadGroup,'r');
 ribbons(hors(RIVERS),[.022,.013,.0065],.03,ci=>new T.Mesh(new T.BufferGeometry(),rivMats[ci]),riverGroup,'v');
@@ -107,10 +107,12 @@ for(let c=0;c<7;c++){if(!BTOP[c].n)continue;const m=mkRoad(c);m.geometry=geoOf(B
 const mc=document.createElement('canvas');mc.width=mc.height=64;{const g=mc.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.5,'rgba(220,240,255,.35)');gr.addColorStop(1,'rgba(220,240,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}
 const mistTex=new T.CanvasTexture(mc),wfs=[];
 const eauKm=RIVERS.flat().map(w=>{const o=[];for(let i=0;i<w.length;i+=2)o.push([(w[i]-.5)*WK,(w[i+1]-.5)*HK]);return o});
-M.falls.forEach((f,i)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(x,z))return;const g=new T.Group(),c=PAYS.chute({sol:hMesh,x,z,rivieres:eauKm,longMax:.36});if(!c||c.chute<=.02)return;
- const la=Math.min(.026,.010+c.chute*.055),V=PAYS.voile(T,{chemin:c.chemin,large:la,brins:3+Math.round(la*90),graine:i*1.7,petit:true,roche:.62,berge:1.45,sol:(a,b)=>Math.max(0,hMesh(a,b))+.0012});g.add(V.roche,V.eau);
- const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist})});
-return{K,T,WK,HK,hMesh,geo,pos,NX,NY,dans,routes:ROADS,largeurs:RC,chaussee(v){DY.value=v?-.00085:0;PIED.value=v?1:0},
+const uneChute=(f,i,relief=hMesh)=>{const x=(f[1]-.5)*WK,z=(f[2]-.5)*HK;if(dans(x,z))return;const g=new T.Group(),c=PAYS.chute({sol:relief,x,z,rivieres:eauKm,longMax:.36});if(!c||c.chute<=.02)return;
+ const la=Math.min(.026,.010+c.chute*.055),V=PAYS.voile(T,{chemin:c.chemin,large:la,brins:3+Math.round(la*90),graine:i*1.7,petit:true,roche:.62,berge:1.45,sol:(a,b)=>Math.max(0,relief(a,b))+.0012});g.add(V.roche,V.eau);
+ const q=c.chemin,pied=new T.Vector3(...q[q.length-1]),mist=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:.3}));mist.position.copy(pied);mist.position.y+=.012;mist.scale.set(.08,.05,1);g.add(mist);sc.add(g);wfs.push({g,V,pied,mist,f,i,x,z})};M.falls.forEach((f,i)=>uneChute(f,i));
+return{K,
+  // une commune bâtie sur le relief fin : ses cascades reprennent leur place sur ce relief
+  chutes(la,relief){const R=wfs.filter(w=>la(w.x,w.z));for(const w of R){sc.remove(w.g);w.g.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose()});wfs.splice(wfs.indexOf(w),1);uneChute(w.f,w.i,relief)}return R.length},T,WK,HK,hMesh,geo,pos,NX,NY,dans,routes:ROADS,largeurs:RC,chaussee(v){DY.value=v?-.00085:0;PIED.value=v?1:0},
  creuser(mer){const{I0,J0,NI,NJ}=secteur;for(let j=1;j<NJ;j++)for(let i=1;i<NI;i++){if(ABS.size&&(absente(i-1>>3,j-1>>3)||absente(i>>3,j-1>>3)||absente(i-1>>3,j>>3)||absente(i>>3,j>>3)))continue;const k=(J0+j)*NX+I0+i;pos.setY(k,mer(i,j)?-.0004:-.03)}pos.needsUpdate=true;
   const B=52,bout=(a,m,s)=>{const o=[];for(let i=a;i<Math.min(a+B,m-1);i+=s)o.push(i);o.push(Math.min(a+B,m-1));return o},idx=(i0,j0,s)=>{const X=bout(i0,NX,s),Z=bout(j0,NY,s),I=[];for(let j=0;j<Z.length-1;j++)for(let i=0;i<X.length-1;i++){const a=Z[j]*NX+X[i],d=Z[j]*NX+X[i+1],b=Z[j+1]*NX+X[i],c=Z[j+1]*NX+X[i+1];if(!pArr[a*3+1]&&!pArr[b*3+1]&&!pArr[c*3+1]&&!pArr[d*3+1]&&s===1){}I.push(a,b,d,b,c,d)}return new T.BufferAttribute(new Uint32Array(I),1)},
    /* écart (km) entre le pavé plein et sa version à un point sur s : sert à ne l'alléger que si l'écart fait moins d'un pixel à l'écran */

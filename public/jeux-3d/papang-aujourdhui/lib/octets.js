@@ -26,8 +26,23 @@ async function parBandes(b,l,h){
   for(let y=0;y<h;y+=H){const n=Math.min(H,h-y);g.clearRect(0,0,l,H);g.drawImage(im,0,-y);const p=g.getImageData(0,0,l,n).data;for(let i=0;i<p.length;i+=4){o[j++]=p[i];o[j++]=p[i+1];o[j++]=p[i+2]}}
   im.close&&im.close();c.width=c.height=1;return{o,l,h};
 }
+// Dans l'artefact seulement (29 déc. 2026), reliefs, plantes, clôtures et arbres semés partent rangés par colonnes, bien plus légers, sans rien perdre : « KwC1 ». Écrit et relu à l'octet près par
+// outils/papang-aujourdhui/colonnes.cjs ; un fichier ordinaire passe tel quel. Colonnes : r octet, d écart d'octet, w écart sur deux octets, h relief (écart au plan des trois voisins), v deux octets séparés.
+export function remettre(q){
+  const o=q.o,D=new DataView(o.buffer,o.byteOffset,o.byteLength);if(o.length<12||D.getUint32(4,true)!==0x3143774B)return q;
+  const n=D.getUint32(8,true),J=JSON.parse(new TextDecoder().decode(o.subarray(12,12+n))),l=J.l,h=J.h,r=new Uint8Array(l*h*3);let p=12+n;
+  for(const F of J.f){let t=0;for(const s of F.s)t+=s[1];let c=0;
+    for(const m of F.m){const b=p+t;
+      if(m==='r'||m==='d'){for(const[a,k]of F.s)for(let i=0,z=0,w=a+c;i<k;i++,w+=F.p)r[w]=z=m==='d'?(z+o[p++])&255:o[p++];c++;continue}
+      let g=p;const L=F.l||0;for(const[a,k]of F.s)for(let i=0,z=0,w=a+c;i<k;i++,w+=F.p){let v=o[g]|o[g+t]<<8;g++;
+        if(m!=='v'){v=(v>>>1)^-(v&1);if(m==='h'){const x=i%L,A=x?r[w-F.p]<<8|r[w-F.p+1]:0,u=w-L*F.p,B=i>=L?r[u]<<8|r[u+1]:0,C=x&&i>=L?r[u-F.p]<<8|r[u-F.p+1]:0;v=(v+A+B-C)&65535;r[w]=v>>8;r[w+1]=v&255;continue}v=z=(z+v)&65535}
+        r[w]=v&255;r[w+1]=v>>8}
+      p=b+t;c+=2}}
+  for(const[a,k]of J.b){r.set(o.subarray(p,p+k),a);p+=k}
+  return{o:r,l,h};
+}
 // un fichier à la fois : la mémoire de travail ne s'additionne pas
-let file=Promise.resolve();const lire=url=>{const p=file.then(()=>decoder(url));file=p.catch(()=>{});return p};
+let file=Promise.resolve();const lire=url=>{const p=file.then(()=>decoder(url)).then(remettre);file=p.catch(()=>{});return p};
 /** points sur quatre octets, comme une image relue : { p, l, h, n } */
 export async function octets(url){const{o,l,h}=await lire(url),n=l*h,p=new Uint8ClampedArray(n*4);for(let i=0,j=0,k=0;i<n;i++){p[k++]=o[j++];p[k++]=o[j++];p[k++]=o[j++];p[k++]=255}return{p,l,h,n}}
 /** paquet : longueur sur 4 octets puis les données */

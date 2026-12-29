@@ -398,7 +398,7 @@ ${window.KwFX_TOITS?KwFX_TOITS.GLSL:''}
       let tc=b.c.slice();const lum=(tc[0]+tc[1]+tc[2])/3;if(lum<70)tc=tc.map(c=>c+28);
       const ca=Math.cos(b.an),sa=Math.sin(b.an);let l0=1e9,l1=-1e9,t0=1e9,t1=-1e9;for(let i=0;i<m;i++){const l=e[i*2]*ca+e[i*2+1]*sa,t=-e[i*2]*sa+e[i*2+1]*ca;l0=Math.min(l0,l);l1=Math.max(l1,l);t0=Math.min(t0,t);t1=Math.max(t1,t)}
       const LL=l1-l0,TT=t1-t0,rect=aire/(LL*TT)>.86,pente=b.rk>0&&b.re>.3,tm=(t0+t1)/2,pt=(l,t,y)=>[l*ca-t*sa,y,l*sa+t*ca];
-      let bas=y0-1.2;const par=!pente&&H>5.5?.55:0; // muret de toiture
+      let bas=y0-(b.pied||1.2);const par=!pente&&H>5.5?.55:0; // muret de toiture
       if(RH.abaisses)for(let i=0;i<m;i++){const j=(i+1)%m;for(const f of[0,.5]){const g=solNu(wx+(e[i*2]+(e[j*2]-e[i*2])*f)/1000,wz+(e[i*2+1]+(e[j*2+1]-e[i*2+1])*f)/1000)*1000-.3;if(g<bas)bas=g}} // rues des Hauts : le soubassement descend jusqu'au déblai
 
       const ty=b.rk===3?(x,z)=>{const f=clamp((-x*sa+z*ca-t0)/TT,0,1);return y0+H+b.re*(b.sensPan<0?1-f:f)}:(x,z)=>{const t=Math.abs(-x*sa+z*ca-tm)/(TT/2);return y0+H+b.re*Math.max(0,1-t)};
@@ -933,7 +933,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   function coin(ren,f){ren.setScissorTest(true);ren.setScissor(0,0,1,1);try{f()}finally{ren.setScissorTest(false)}}
   /* la commune où l'on est (ADMIN EXPRESS de l'IGN, Licence Ouverte) */const commune=(x,z)=>{for(const n in V.communes||{}){const P=V.communes[n];let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])d=!d;if(d)return n}return'Saint-Denis'};
   return{commune,envoyer,passerelle:(x,z,y)=>OUV?OUV.solPasserelle(x,z,y):0,ouvrages:OUV,trottoir:TRO?TRO.haut:null,preparer,prechauffer,interne:{FAC,TRO,TROM,mesurer:a=>{MES=a},KIT,SOLS,PAS,FM,JE,MONUM,RU,RAMPES,RH,solNu,solDecor:sol,cache,toitVu,RACC,PLAT,PROF,MARQ,bordsRue,BAT,GR,BO,CI,FL,DAL,X0,Z0,LX,LZ,DX,DZ,lampes,SIG,ARB,MRU},eau:EAU,V,U,sol:solMarche,toitEn,bute:(x,z)=>buteBassin(x,z)||!(gare&&gare.efface(x,z))&&(FAC.bute(x,z)||SIG.bute(x,z)||!!ARB&&ARB.bute(x,z)||!!MRU&&MRU.bute(x,z)||BO.bute(x,z))||buteFM(x,z)||buteJE(x,z)||buteCV(x,z)||BV.bute(x,z)||!!tele&&tele.bute(x,z)||!!gare&&gare.bute(x,z),monument:n=>{const i=MONU.findIndex(m=>m.n===n);return i<0?null:MONUM[i]},maison:BV,interieur:BVI,rue,dalles,rafraichir,circuler:CI.circuler,voitures:AUT,garees:BO.garees,genantes:()=>CI.genantes(BO.garees,DX*DZ),arbresProches:(x,z,h)=>{if(MRU)MRU.proches(x,z);for(const o of MONUM){const u=o.userData;if(u.pres){const l=Math.hypot(o.position.x-x,o.position.z-z,h)>u.pres*(petit?.7:1);u.loin.visible=l;o.visible=!l}} // petites sculptures : distance au joueur, et non 120 m devant lui comme les dalles
-    FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,carteIm,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1&&!ABS.has(Math.floor((x-X0)/LX)+'_'+Math.floor((z-Z0)/LZ)),
+    FL.proches(x,z,h);BO.autosProches(x,z,DAL)},terreA,ensemble,carteIm,cadre:C,MONU,outils:{U,air,paquet,sols:SOLP,mBat,mRue,mPont,mMod,mFine,mSol,MOD,bru,aniso,tx},dans:(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1&&!ABS.has(Math.floor((x-X0)/LX)+'_'+Math.floor((z-Z0)/LZ)),
     eclairer(ren,dir,couleur,nu){if(!BVP)return null;if(!BVL)BVL=eclairer(T,ren,BVI,MOD['boisvilliers'],BVP);BVL.soleil(dir,couleur,nu);return BVL},
     soir(v){U.uSoir.value=v},
     nuit(n){BVI.nuit(n);U.uNuit.value=n;mFl.opacity=n*.42;mTe.opacity=Math.min(1,n*1.6);mHa.opacity=Math.min(.9,n*1.1)},
