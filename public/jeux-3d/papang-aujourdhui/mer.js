@@ -46,7 +46,7 @@ function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-135
     etat:()=>({...V.etat(),visible:V.groupe.visible})}}
 export function creerMer(o){const L=[uneMer(o)];let ici=L[0],ciel=0;const K=o.ile.K.uniforms;
   return{
-    ajouter(q){const m=uneMer({...o,mer:{origine:q.repere,coin:q.coin,taille:q.taille,direction:q.direction},fondVille:null,carteMer:null});m.temps(ciel);m.cacher();L.push(m);return m},
+    ajouter(q){const m=uneMer({...o,mer:{origine:q.repere,coin:q.coin,taille:q.taille,direction:q.direction,vent:q.vent},fondVille:null,carteMer:null});m.temps(ciel);m.cacher();L.push(m);return m},
     temps(i){ciel=i;for(const m of L)m.temps(i)},
     maj(dt){const p=o.cam.position,m=L.find(q=>q.pres(p.x,p.z))||null;if(m!==ici){for(const q of L)if(q!==m)q.cacher();ici=m}if(m)m.maj(dt);else K.kSansMer.value=0},
     get hauteur(){return L[0].hauteur?(x,z)=>(ici||L[0]).hauteur(x,z):null},

@@ -8,7 +8,7 @@ export function creerCommunes({liste,ren,sc,cam,ile,petit,tablette,pc,ville,spor
   const L=liste.map(c=>({...c,C:null,attente:null,vu:0})),K=ile.K.uniforms,loin=(c,x,z)=>Math.hypot(clamp(x,c.X0,c.X1)-x,clamp(z,c.Z0,c.Z1)-z);
   const en=(x,z)=>{for(const c of L)if(c.C&&c.C.dans(x,z))return c.C;return null};
   // le vrai rivage : la mer du jeu n'en suit qu'un à la fois, celui de la ville où l'on est
-  const RIVE={ville:null,ici:null},rive=c=>{if(!K.kVm||RIVE.ici===c)return;if(!RIVE.ville)RIVE.ville=[K.kVm.value,K.kVr.value.clone()];
+  const RIVE={ville:null,ici:null},rive=c=>{if(!K.kVm||RIVE.ici===c)return;if(!RIVE.ici)RIVE.ville=[K.kVm.value,K.kVr.value.clone()];
     if(c&&!c.rive){K.kVm.value={dispose(){}};ile.K.cote(c.C.MER,c.C.VX,c.C.VZ,[c.X0,c.Z0,c.X1,c.Z1]);c.rive=[K.kVm.value,K.kVr.value.clone()]}
     const r=c?c.rive:RIVE.ville;K.kVm.value=r[0];K.kVr.value.copy(r[1]);RIVE.ici=c};
   async function construire(c){const m=await import('./commune.js'),rv=await import('./ravines.js'),C=await m.creerCommune({id:c.id,ville,pc,ren,sc,ile,petit,tablette,sports,racine});C.nom=c.nom;c.C=C;const w=Math.round((c.X1-c.X0+8)*1000/30)+1,h=Math.round((c.Z1-c.Z0+8)*1000/30)+1,mx=(c.X0-4)*1000,mz=(c.Z0-4)*1000;mer()?.ajouter({repere:[(c.X0+c.X1)*500,(c.Z0+c.Z1)*500],coin:[mx,mz],taille:[w,h],direction:c.houle||110});C.nuit(ville.U.uNuit.value);try{c.cascades=ile.chutes(C.dans,C.solNu)}catch(e){console.warn('cascades',e)}try{const R=await rv.chargerRavines(c,racine+'communes/'+c.id+'/');if(R){R.monter({scene:sc,ville:{interne:{solDecor:C.sol,solNu:C.solNu},U:ville.U,outils:ville.outils}});c.eau=R}}catch(e){console.warn('cours d’eau',e)}ville.preparer(ren,cam,sc).catch(()=>{});return C}

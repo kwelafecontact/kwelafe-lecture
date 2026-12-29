@@ -21,7 +21,7 @@ export function chargerLontan(base){const K=window.KwFX_VEHICULES,q={THREE:T,GLT
 const GROS=new Set(['kar','porteur','benne','semi','cachalot','fpt','ccf','depanneuse','eboueurs']),FAMILLE={coupe:'v8',supercar:'v10',limousine:'v8',raid:'diesel',autorail:'diesel',kano:'horsbord'};
 
 export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,petit,tablette,charges,HM,E,ent,touches,dansBat,info,sonOui,taille,meteo:leTemps=null}){
-  const K=window.KwFX_VEHICULES,Cd=window.KwFX_CONDUITE,Oc=window.KwFX_OCCUPANTS,V=K.VEHICULES,N=ville.interne,{X0,Z0,LX,LZ,DX,DZ,BO,CI}=N;
+  const K=window.KwFX_VEHICULES,Cd=window.KwFX_CONDUITE,Oc=window.KwFX_OCCUPANTS,V=K.VEHICULES,N0=ville.interne;let N=N0,{CI,X0,Z0,LX,LZ,DX,DZ,BO}=N; // N : la ville où l'on roule (changer, plus bas)
   const bx=X0+DX*LX/2,bz=Z0+DZ*LZ/2,kx=x=>bx+x*.001,kz=z=>bz+z*.001,mx=X=>(X-bx)*1000,mz=Z=>(Z-bz)*1000;
   const opt={THREE:T,scene:sc,echelle:.001,base:[bx,0,bz]},P=K.creer({...opt,modeles:charges[0],qualite:petit?0:1}),O=Oc.creer({...opt,gens:charges[1],vehicules:P,max:petit?48:96,sol:(x,z,p)=>surface(x,z,p&&p.y||null).y,gene:ecarter,devie:devier});
   P.groupe.renderOrder=O.groupe.renderOrder=3; // après les rues, qui se dessinent en transparence
@@ -31,9 +31,10 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function lumiere(n){nuit=n;const U=ile.K.uniforms,u=mCiel.uniforms,L=U.kLum.value,A=U.kAmb.value,y=Math.max(0,U.kSol.value.y);u.z.value.copy(U.kZen.value);u.h.value.copy(U.kHor.value);if(n>.8){u.z.value.multiplyScalar(.35);u.h.value.multiplyScalar(.35)}u.l.value.copy(L).multiplyScalar(n>.8?.1:1);u.d.value.copy(U.kSol.value);u.s.value.setRGB((L.r*y*.5+A.r)*.17,(L.g*y*.5+A.g)*.165,(L.b*y*.5+A.b)*.155);const r=pm.fromScene(sCiel,0,.1,30);if(env)env.dispose();env=r;sc.environment=r.texture;sc.environmentIntensity=.62;P.regler({nuit:n,poussiere:.12,phares:'auto'});uF.l.value=1-.86*n;if(L_)L_.lumiere(n)}
 
   // ---------- le sol : le même que celui qu'on voit. Le relief, plus l'épaisseur dessinée des chaussées et des trottoirs, plus les ponts
-  let RI=cases(),RS=colonnes(11,32768);const PAS=16,cle=(i,j)=>(i+4096)*8192+j+4096;
-  {const tout=N.RU.flat();for(const r of tout){if(r.t>=8)continue;const w=r.w*500,m=w+2.4,tro=r.pos===0&&(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035;for(let k=1;k<r.X.length;k++){const x=mx(r.X[k-1]),z=mz(r.Z[k-1]),dx=mx(r.X[k])-x,dz=mz(r.Z[k])-z,l2=dx*dx+dz*dz;if(l2<1e-6)continue;const a=RS.ajouter(x,z,dx,dz,l2,r.Y[k-1]*1000,r.Y[k]*1000,w,r.t>=5?2:1,tro?1:0,r.pos>0?1:0);
-    for(let i=Math.floor((Math.min(x,x+dx)-m)/PAS);i<=Math.floor((Math.max(x,x+dx)+m)/PAS);i++)for(let j=Math.floor((Math.min(z,z+dz)-m)/PAS);j<=Math.floor((Math.max(z,z+dz)+m)/PAS);j++){RI.ajouter(cle(i,j),a)}}}RI=RI.finir();RS=RS.finir()}
+  const PAS=16,cle=(i,j)=>(i+4096)*8192+j+4096;
+  function reseau(N){let RI=cases(),RS=colonnes(11,32768);const tout=N.RU.flat();for(const r of tout){if(r.t>=8)continue;const w=r.w*500,m=w+2.4,tro=r.pos===0&&(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035;for(let k=1;k<r.X.length;k++){const x=mx(r.X[k-1]),z=mz(r.Z[k-1]),dx=mx(r.X[k])-x,dz=mz(r.Z[k])-z,l2=dx*dx+dz*dz;if(l2<1e-6)continue;const a=RS.ajouter(x,z,dx,dz,l2,r.Y[k-1]*1000,r.Y[k]*1000,w,r.t>=5?2:1,tro?1:0,r.pos>0?1:0);
+    for(let i=Math.floor((Math.min(x,x+dx)-m)/PAS);i<=Math.floor((Math.max(x,x+dx)+m)/PAS);i++)for(let j=Math.floor((Math.min(z,z+dz)-m)/PAS);j<=Math.floor((Math.max(z,z+dz)+m)/PAS);j++){RI.ajouter(cle(i,j),a)}}}return[RI.finir(),RS.finir()]}
+  let [RI,RS]=reseau(N);
   const SF={y:0,mou:0,rue:false,bord:99};
   function surface(x,z,ref){const s=sol(kx(x),kz(z))*1000,q=RI.chercher(cle(Math.floor(x/PAS),Math.floor(z/PAS)));let li=0,mou=.3,pont=-1e9;SF.rue=false;SF.bord=99;if(q>=0)for(let u=RI.D[q],fin=RI.D[q+1];u<fin;u++){const a=RI.L[u]*11,ax=RS[a],az=RS[a+1],dx=RS[a+2],dz=RS[a+3],l2=RS[a+4],y0=RS[a+5],y1=RS[a+6],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),d=Math.hypot(ax+dx*t-x,az+dz*t-z),e=d-RS[a+7];
       if(RS[a+10]){const tb=((x-ax)*dx+(z-az)*dz)/l2,lg=Math.sqrt(l2);if(e<.5&&tb*lg>-.3&&(tb-1)*lg<.3){const y=Math.max(y0+(y1-y0)*t,s+.04)+.12;if((ref==null||y<ref+1.6)&&y>pont)pont=y}continue}
@@ -76,7 +77,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   const oter=v=>{(v.gens||[]).slice().forEach(p=>O.retirer(p));P.retirer(v)};
 
   // ---------- les voitures garées : une fiche par place, toujours la même
-  const pris=new Set(),FI=new Map(),EC=new Map(),GAR=new Map(),kc=new T.Color(),PETITES=['citadine','compacte'];
+  let pris=new Set(),FI=new Map(),EC=new Map();const GAR=new Map(),kc=new T.Color(),PETITES=['citadine','compacte'];
   function ecart(k){let L=EC.get(k);if(L)return L;const g=BO.garees(k);L=g.map((a,i)=>{let m=99;for(let j=0;j<g.length;j++)if(j!==i)m=Math.min(m,Math.hypot(a.x-g[j].x,a.z-g[j].z)*1000);return m});EC.set(k,L);return L}
   function quoi(k,q){const c=k*4096+q;if(pris.has(c))return null;let f=FI.get(c);if(f)return f;const g=BO.garee(k,q),d=ecart(k)[q];let id=null,x;for(let t=0;t<7&&!id;t++){x=K.tirer('ville',1,{graine:(c*7+t*31)%4093})[0];const s=K.cotes(x.id);if(GROS.has(x.id)||s.longueur>Math.max(4.3,d-.75))continue;if(s.largeur>1.86){surface(mx(g.x),mz(g.z),null);if(SF.bord<s.largeur/2+.1)continue}id=x.id}
     if(!id){id=PETITES[c%2];x=K.tirer('ville',1,{graine:c%997})[0];x.forme=K.tirage(id,c%89);x.couleur=K.COULEURS[x.couleur]?x.couleur:'zoizo'}
@@ -113,7 +114,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   let PIET=null; // les passants (passants.js) : un véhicule conduit s'arrête devant eux
   function autour(){const b=corps(J.v),v=J.c.etat.v,r=b.L+4+v*.12+(V[J.v.id].remorque?12:0),L=fixes(b.x,b.z,r,[]);for(const v2 of P.liste){if(v2===J.v||!v2.visible)continue;if(Math.abs(v2.x-b.x)>r+14||Math.abs(v2.z-b.z)>r+14)continue;const q=corps(v2);if(Math.hypot(q.x-b.x,q.z-b.z)<r+q.L){q.haut=v2.y+q.H;L.push(q)}const t=remorque(v2);if(t&&Math.hypot(t.x-b.x,t.z-b.z)<r+t.L)L.push(t)}if(PIET)PIET(b.x,b.z,r,L);J.autour=L}
   // deux trains existent : celui du bord de mer (lontan.js) et celui de la gare reconstruite (gare.js) ; chacun se conduit sur SA voie
-  const GA=()=>N.gareTrain&&N.gareTrain.la()?N.gareTrain:null,rame=v=>{const g=N.gareTrain;return g&&g.vs.includes(v)?g:{T:L_.R.T,vs:L_.R.vs,libre:L_.libre,remettre:()=>L_.rame(L_.R.nom)}};
+  const GA=()=>N0.gareTrain&&N0.gareTrain.la()?N0.gareTrain:null,rame=v=>{const g=N0.gareTrain;return g&&g.vs.includes(v)?g:{T:L_.R.T,vs:L_.R.vs,libre:L_.libre,remettre:()=>L_.rame(L_.R.nom)}};
   // tous ceux où l'on peut monter, à moins de 2,4 m de leur carrosserie ; à distance égale, celui que l'on regarde
   function proche(){let m=null,d0=9;const p=J.p;if(!p)return null;for(const v of P.liste){if(!v.visible||V[v.id].sansMoteur||v.rail&&rame(v).pret&&!rame(v).pret()||Math.abs(v.x-p.x)>16||Math.abs(v.z-p.z)>16||Math.abs(v.y-(p.y||0))>3)continue;const b=corps(v),s=Math.sin(b.cap),c=Math.cos(b.cap),dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-b.l),Math.max(0,Math.abs(dx*s+dz*c)-b.L));if(d>2.4)continue;const n=d+.8*(1-Math.cos(Math.atan2(v.x+Math.sin(v.cap)*.6-p.x,v.z+Math.cos(v.cap)*.6-p.z)-p.cap));if(n<d0){d0=n;m=v}}return m}
   // à pied, l'œil ne recule pas dans un car ni dans une voiture du train : la hauteur du véhicule posé en x, z (en km), 0 si rien
@@ -167,7 +168,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   // ---------- les bruits du labo : des boucles jouées plus ou moins vite selon le régime ; ils partent d'un toucher
   let ac=null,bus=null,fiches=null,mot=null;const sons={},voix={};
   let tKl=0; // un klaxon de conducteur toutes les trois secondes au plus
-  function audio(){if(N.sonsTrain&&sonOui())N.sonsTrain.ouvrir();if(ac||!sonOui())return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);fetch('sons/vehicules/sons.json').then(r=>r.json()).then(j=>{fiches=j;return Promise.all(['petite','v8','v10','moto','diesel','pneu','gravier','route','ouvre','ferme','choc','klaxon','meugle','horsbord','rail','eau','bouffee','sifflet'].map(n=>fetch('sons/vehicules/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac.decodeAudioData(b)).then(b=>{if(b)sons[n]=b}).catch(()=>{})))}).then(()=>{for(const n of['pneu','gravier','route','rail','eau'])voix[n]=boucle(n);if(J.c)moteur(J.c.fiche)}).catch(e=>console.warn(e))}
+  function audio(){if(N0.sonsTrain&&sonOui())N0.sonsTrain.ouvrir();if(ac||!sonOui())return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);fetch('sons/vehicules/sons.json').then(r=>r.json()).then(j=>{fiches=j;return Promise.all(['petite','v8','v10','moto','diesel','pneu','gravier','route','ouvre','ferme','choc','klaxon','meugle','horsbord','rail','eau','bouffee','sifflet'].map(n=>fetch('sons/vehicules/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac.decodeAudioData(b)).then(b=>{if(b)sons[n]=b}).catch(()=>{})))}).then(()=>{for(const n of['pneu','gravier','route','rail','eau'])voix[n]=boucle(n);if(J.c)moteur(J.c.fiche)}).catch(e=>console.warn(e))}
   function boucle(n){if(!sons[n])return null;const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=sons[n];s.loop=true;s.loopStart=fiches.marge;s.loopEnd=fiches.marge+fiches.boucles[n].duree;f.type='lowpass';f.frequency.value=9000;g.gain.value=0;s.connect(f);f.connect(g);g.connect(bus);s.start(0,fiches.marge);return{s,g,f}}
   function coup(n,vol,vit){if(!ac||!sons[n]||!sonOui())return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=sons[n];s.playbackRate.value=vit||1;g.gain.value=vol;s.connect(g);g.connect(bus);s.start()}
   function moteur(F){if(F&&(F.attelage||F.vapeur))F=null;if(mot){const m=mot;m.g.gain.setTargetAtTime(0,ac.currentTime,.12);setTimeout(()=>{try{m.s.stop()}catch(e){}},700);mot=null}if(!F||!ac||!fiches)return;const n=FAMILLE[F.base]||(F.moto?'moto':F.pl||/fourgon|pickup/.test(F.base)?'diesel':'petite');mot=boucle(n);if(mot)mot.base=fiches.boucles[n].regime*(n==='diesel'&&!F.pl?1.5:1)}
@@ -212,15 +213,22 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function abri(){if(J.etat!=='volant'||J.vue!==2||!J.v)return false;const F=J.c.fiche;return !J.c.bateau&&!F.moto&&!F.attelage&&!F.pedale}
   function vue(k){J.vue=k==null?(J.vue+1)%3:k;if(camK)camK.couper();ui.etat()}
   // la locomotive à vapeur a son moteur de sons à elle (gare/sons-train.js), dès qu'il est arrivé
-  const beauTrain=c=>!!(c&&c.fiches&&c.fiches[0].vapeur&&N.sonsTrain&&N.sonsTrain.pret);
-  function klaxon(){audio();const F=J.c&&J.c.fiche;if(F&&F.attelage){coup('meugle',.8,.94+.1*((J.t*3)%1));return}if(F&&F.vapeur&&J.etat==='volant'){if(beauTrain(J.c)){if(!(J.sif>0))N.sonsTrain.coup('sifflet',.42,.98+.04*((J.t*3)%1))}else coup('sifflet',.6,.97+.06*((J.t*3)%1));J.c.commande.sifflet=1;J.sif=1.1;return}if(J.c&&J.c.bateau){info('Pas de klaxon à bord.');return}coup('klaxon',.5,F&&F.pl?.72:F&&F.moto?1.25:1)}
+  const beauTrain=c=>!!(c&&c.fiches&&c.fiches[0].vapeur&&N0.sonsTrain&&N0.sonsTrain.pret);
+  function klaxon(){audio();const F=J.c&&J.c.fiche;if(F&&F.attelage){coup('meugle',.8,.94+.1*((J.t*3)%1));return}if(F&&F.vapeur&&J.etat==='volant'){if(beauTrain(J.c)){if(!(J.sif>0))N0.sonsTrain.coup('sifflet',.42,.98+.04*((J.t*3)%1))}else coup('sifflet',.6,.97+.06*((J.t*3)%1));J.c.commande.sifflet=1;J.sif=1.1;return}if(J.c&&J.c.bateau){info('Pas de klaxon à bord.');return}coup('klaxon',.5,F&&F.pl?.72:F&&F.moto?1.25:1)}
   function regarder(dx,dy){J.regard=clamp(J.regard-dx*.0066,-2.9,2.9);J.site=clamp(J.site+dy*.003,-.25,.5);J.regardT=1.4}
   const ui={etat(){},voir(){}};
   // le Ti train et les barques, dès que leurs modèles sont là
   function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(!beauTrain(t)&&J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});return L_}
   if(CI.AUT.length)setTimeout(()=>servir().catch(e=>console.warn('services',e)),petit?9000:6000);
   N.CI.equiper({donner,cacher,poser,arrets});BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);
-  return{Modele,servir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
+  // une autre ville entière (cites.js) : ses rues, ses murs, ses arbres et ses voitures garées remplacent ceux de Saint-Denis ; le véhicule que l'on conduit reste
+  const VILLES=new Map([[N0,{RI,RS,pris,FI,EC}]]);
+  function changer(M){M=M||N0;if(M===N)return;montrer([]);
+    for(const c of CI.AUT){c.r=null;const v=c.veh;c.veh=null;if(v){v.aut=null;if(v===J.v||v===J.vise)LIB.push(v);else oter(v)}} // la circulation reste dans sa ville
+    let e=VILLES.get(M);const neuf=!e;if(!e){const[a,b]=reseau(M);e={RI:a,RS:b,pris:new Set(),FI:new Map(),EC:new Map()};VILLES.set(M,e)}
+    N=M;({CI,X0,Z0,LX,LZ,DX,DZ,BO}=N);({RI,RS,pris,FI,EC}=e);ST.clear();MU.clear();TR.clear();if(neuf)BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);CI.equiper({donner,cacher,poser,arrets})}
+  function oublier(M){if(N===M)changer(null);VILLES.delete(M)}
+  return{Modele,changer,oublier,servir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,get L(){return L_},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
     genre:id=>V[id].genre,sorte:genre,aide(){J.aide=J.aide>.8?.7:J.aide>.3?0:.95;if(J.c)J.c.aide=J.aide;return J.aide},
     etat:()=>({etat:J.etat,vehicule:J.v&&J.v.id,kmh:J.c?Math.round(J.c.etat.kmh*10)/10:0,gares:GAR.size,roulent:CI.AUT.filter(c=>c.r).length,libres:LIB.length,...P.etat(),gens:O.etat(),fait:{...J.fait}})};
 }

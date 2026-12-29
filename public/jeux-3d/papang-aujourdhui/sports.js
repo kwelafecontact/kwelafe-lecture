@@ -16,6 +16,8 @@ export async function chargerSports(cad) {
   l.batiment = (x, z) => !!L.tribune(x, z) || !!L.gymnase(x, z);
   l.salles = L.Y.filter(q => ville(q.x, q.z)).map(q => Array.from({ length: 25 }, (_, i) => q.monde(q.hx * (i % 5 - 2) * .4, q.hy * ((i / 5 | 0) - 2) * .4)));
   l.zones = [...L.T, ...L.S, ...L.Y].filter(q => ville(q.x, q.z)).map(q => [q.x, q.z, q.ray + .009]);
+  // la même chose pour une autre ville entière (cites.js) : ce qu'elle laisse aux terrains et aux salles
+  l.pour = c => { const la = q => q.x > c.X0 && q.x < c.X1 && q.z > c.Z0 && q.z < c.Z1; return { ...l, zones: [...L.T, ...L.S, ...L.Y].filter(la).map(q => [q.x, q.z, q.ray + .009]), salles: L.Y.filter(la).map(q => Array.from({ length: 25 }, (_, i) => q.monde(q.hx * (i % 5 - 2) * .4, q.hy * ((i / 5 | 0) - 2) * .4))) }; };
   l.creux = (x, z) => { let m = null; for (const q of L.pres(x, z)) { const [u, v] = q.loc(x, z); if (Math.abs(u) > q.r + 9 || Math.abs(v) > q.r + 9) continue; let y = null;
       if (q.sort === 't') { if (K.dedans(q.e.p, u, v)) y = q.rel ? q.fond(u, v, 7) - .25 : q.plan(u, v) - .16; else { const b = K.bord(q.e.p, u, v); if (b < 6.6) y = q.rel ? q.fond(u, v, 5) - .1 : q.plan(u, v) - .07; } } else if (q.sort === 'g') { const w = q.mur(u, v); if (w.d < 9) y = q.e.h - (w.d < 0 ? .22 : .07); } else { const g = L.gradin(q, u, v); if (g && g.v > 1 && g.v < g.v1 - .5) y = q.e.h - .2; }
       if (y != null) m = m == null ? y : Math.min(m, y); } return m == null ? null : m / 1000; };
