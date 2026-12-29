@@ -107,6 +107,13 @@
     posM(c, _v3); return _v3.distanceTo(but);
   }
 
+  /* Un coude ou un genou qui descendrait trop près du support tourne vers l'extérieur autour de la ligne épaule-pied, juste assez ; l : { t : tour gardé d'une image à l'autre } */
+  function ecarterCoude(a, b, c, orient, n, dehors, sol, min, l, dt) {
+    var A = posM(a, new T.Vector3()), E = posM(b, new T.Vector3()), u = posM(c, new T.Vector3()).sub(A).normalize(), e = E.clone().sub(A), h0 = A.dot(n) - sol + e.dot(u) * u.dot(n); e.addScaledVector(u, -e.dot(u)); var f = u.clone().cross(e), sg = f.dot(dehors) < 0 ? -1 : 1, en = e.dot(n), fn = f.dot(n) * sg, but = 0, i;
+    for (i = 0; i < 25; i++) { but = i * .05; if (h0 + en * Math.cos(but) + fn * Math.sin(but) >= min) break; }
+    l.t = l.t == null ? but : vers(l.t, but, .06, dt); if (l.t > .002) { tournerMonde(a, _q2.setFromAxisAngle(u, l.t * sg)); if (orient) { rotM(c.parent, _q3).invert(); c.quaternion.copy(_q3).multiply(orient); c.updateWorldMatrix(false, true); } } return l.t;
+  }
+
   /* ============================================================ l'animal */
   var VTETE = 12;          // vitesse la plus grande d'un coup de tête, en radians par seconde (repère)
   function Animal(mod, o) {
@@ -338,7 +345,7 @@
   var PATTES = [['ar', 'G', 0, .057], ['av', 'G', .28, -.029], ['ar', 'D', .5, .057], ['av', 'D', .78, -.029]], DU = .74, PAS = .0667;
   var BRANCHE = {
     creer: function (s, o) {
-      s.mode = 'branche'; s.branche = o.branche || s.monde.branche; s.s = o.s != null ? o.s : s.branche.longueur * .5; s.dir = o.sens || 1; s.psi = 0; s.tour = 0; s.ph = 0; s.marche = 0; s.allure = 0; s.vifBut = 0; s.paleBut = 0; s.sombreBut = 0; s.f1 = {}; s.f2 = {}; s.yeux = [{ t: 0, d: new T.Vector3(1, .1, .3) }, { t: .7, d: new T.Vector3(-1, .1, .3) }]; s.haut = .040 * s.k; s.langueT = null; s.serre = 1;
+      s.mode = 'branche'; s.branche = o.branche || s.monde.branche; s.s = o.s != null ? o.s : s.branche.longueur * .5; s.dir = o.sens || 1; s.psi = 0; s.tour = 0; s.ph = 0; s.marche = 0; s.allure = 0; s.vifBut = 0; s.paleBut = 0; s.sombreBut = 0; s.f1 = {}; s.f2 = {}; s.yeux = [{ t: 0, d: new T.Vector3(1, .1, .3) }, { t: .7, d: new T.Vector3(-1, .1, .3) }]; s.haut = (s.fiche.marche.haut || .040) * s.k; s.langueT = null; s.serre = 1;
       s.pas = PATTES.map(function (q) { return { n: q[0], c: q[1], ph: q[2], y: q[3], a: s.s + s.dir * -q[3] * s.k + (q[1] === 'G' ? .006 : -.006) * s.k, lv: 0, vol: null }; });
       s.melanger({ repos: 1 }, 1e-4, 1); s.mixer.update(0); s.objet.updateMatrixWorld(true); s.pas.forEach(function (p) { p.q = rotM(s.os[p.n + '_pied_' + p.c], new T.Quaternion()); var a = posM(s.os[p.n + '_pied_' + p.c], new T.Vector3()); p.dx = a.x; p.dy = a.y + s.haut; }); s.axeO = { G: new T.Vector3(1, .12, .28).normalize(), D: new T.Vector3(-1, .12, .28).normalize() };
       ['G', 'D'].forEach(function (c) { rotM(s.os.tete, _q1).invert(); s.axeO[c].applyQuaternion(_q1); s['qO' + c] = s.repos['oeil_' + c].q.clone(); });
@@ -362,7 +369,7 @@
       var k = s.k, B = s.branche, o = s.objet, R = {}, b = new T.Vector3(), q = new T.Quaternion(), qB = new T.Quaternion(), m = new T.Matrix4(); s.erreurPied = 0;
       if (s.niveau !== 'loin') s.pas.forEach(function (p) {          // le repère local de la branche porte le pied : jamais de glissement
         B.repere(p.a, R); var si = Math.cos(s.psi) >= 0 ? s.dir : -s.dir, t = _v1.copy(R.t).multiplyScalar(si), x = _v2.crossVectors(R.n, t); m.makeBasis(x, R.n, t); qB.setFromRotationMatrix(m); b.copy(R.p).addScaledVector(R.n, B.rayon(p.a) + (p.dy + p.lv) * s.taille).addScaledVector(x, p.dx * s.taille + (p.c === 'G' ? 1 : -1) * p.lv * .5); q.copy(qB).multiply(p.q);
-        var e = ik(s.os[p.n + '_sup_' + p.c], s.os[p.n + '_inf_' + p.c], s.os[p.n + '_pied_' + p.c], b, q); if (!p.vol) s.erreurPied = Math.max(s.erreurPied, e); p.monde = (p.monde || new T.Vector3()).copy(b);
+        var e = ik(s.os[p.n + '_sup_' + p.c], s.os[p.n + '_inf_' + p.c], s.os[p.n + '_pied_' + p.c], b, q); if (!p.vol) s.erreurPied = Math.max(s.erreurPied, e); p.coude = p.coude || {}; ecarterCoude(s.os[p.n + '_sup_' + p.c], s.os[p.n + '_inf_' + p.c], s.os[p.n + '_pied_' + p.c], q, R.n, _v6.copy(x).multiplyScalar(p.c === 'G' ? 1 : -1).clone(), R.p.dot(R.n) + B.rayon(p.a), .017 * k * s.taille, p.coude, dt); p.monde = (p.monde || new T.Vector3()).copy(b);
         var y = p.lv > .001 * k ? -.35 : .22, z = _v3.set(0, 0, 1).applyQuaternion(qB); tournerMonde(s.os[p.n + '_pe_' + p.c], _q2.setFromAxisAngle(z, (p.c === 'G' ? -1 : 1) * y)); tournerMonde(s.os[p.n + '_pi_' + p.c], _q2.setFromAxisAngle(z, (p.c === 'G' ? 1 : -1) * y));
       });
       s.tete(['cou', 'tete'], s.regardBut, [.55, .45], .35, dt, 0);

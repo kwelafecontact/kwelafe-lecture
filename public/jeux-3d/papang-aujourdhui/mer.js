@@ -29,6 +29,7 @@ function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-135
   const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
   if(!V)return{maj(){},temps(){},hauteur:null,pres:()=>false,cacher(){}};
   if(V.terre)V.terre.visible=false;
+  V.groupe.renderOrder=4; // après les véhicules (3) : le couvercle invisible de la barque est déjà écrit, l'eau n'entre pas dans la coque
   let courant=0,lum=null;
   return{
     // la carte du fond ne dit rien au-delà de ses bords : plus loin, la carte de l'île dessine sa propre mer
