@@ -1143,7 +1143,14 @@ const horloge = { t: performance.now(), getDelta() { const n = performance.now()
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(1, 1, 1), p4 = new THREE.Vector3(), axeZ = new THREE.Vector3(0, 0, 1), e4 = new THREE.Vector3();
 let figeT = 0, ralentiT = 0;
 let mesure = null;
+// une erreur isolée ne doit jamais figer la rivière : la boucle demande l'image suivante quoi qu'il arrive, et l'erreur part dans la console
+let erreursBoucle = 0;
 function boucle(auto) {
+  if (auto === 'essai') return image(auto);
+  if (!boucle.arret) requestAnimationFrame(boucle);
+  try { image(auto); } catch (e) { if (erreursBoucle++ < 20) console.error('Bisik rush', e); renderer.setRenderTarget(null); }
+}
+function image(auto) {
   const commande = auto === 'essai', dt0 = commande ? 1 / 30 : Math.min(horloge.getDelta(), 0.05); if (mesure && !commande) mesure.push(performance.now()); let dt = pause ? 0 : dt0;
   if (PQ) PQ.image(dt0 * 1000);
   if (!pause && figeT > 0) { figeT -= dt0; dt = 0; } else if (!pause && ralentiT > 0) { ralentiT -= dt0; dt *= 0.35; }
@@ -1158,7 +1165,7 @@ function boucle(auto) {
     majMatinee(); waouhRemontee();
     if (phase === 'actif') { prochain -= dt; if (prochain <= 0) vague(); if (phaseT > dureePhase() && !orage) finDeNiveau(); prochainHeron -= dt; if (prochainHeron <= 0 && !orage && save.prog.niv >= 2) { prochainHeron = Math.max(9, 18 - niveau) + rnd(0, 5); lancerHeron(); }
       if (!orage && !orageFait && niveauAOrage(save.prog.niv) && temps > dureeMatinee() * 0.42) { orageFait = true; lancerOrage(); } }
-    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; gagnerGalets(1); son.niveau(); majNiveau(); grosNiveau(); fete('pret'); { const mo = MOTS[niveau % MOTS.length]; bandeau(niveau % 2 ? `Mo kréol · ${mo[0]} : ${mo[1]}` : 'Les bichiques arrivent', 2.2); } if (niveau === 3 && riv && !orage) riv.ambiance('jour'); }
+    else if (phase === 'accalmie' && phaseT > 4.6) { phase = 'actif'; phaseT = 0; prochain = 0.3; niveau++; gagnerGalets(1); son.niveau(); majNiveau(); grosNiveau(); fete('pret'); { const mo = MOTS[niveau % MOTS.length]; bandeau(niveau % 2 ? `Mo kréol · ${mo[0]} : ${mo[1]}` : 'Les bichiques arrivent', 2.2); } }
     if (grandeVouve > 0) grandeVouve -= dt; else charge = Math.min(RECHARGE, charge + dt);
     if (ralenti > 0) ralenti -= dt;
     majBonus();
@@ -1244,7 +1251,6 @@ function boucle(auto) {
   S3.vers(etat === 'jeu' ? 1 : etat === 'fin' ? 0.45 : 0); S3.maj(pause ? dt0 * 0.25 : ralentiT > 0 ? dt0 * 0.5 : dt0);
   if (!commande || boucle.voir) renderer.render(scene, camera);
   majAspi(dt0);
-  if (!commande && !boucle.arret) requestAnimationFrame(boucle);
 }
 
 // ---------------------------------------------------------------- boutons, boutique, carnet
