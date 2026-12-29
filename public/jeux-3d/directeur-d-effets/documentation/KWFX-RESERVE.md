@@ -103,3 +103,7 @@ Hortensias, roses Édouard, oiseaux de paradis, montbrétias, ambavilles, agapan
 Mesuré dans Chromium, même vue : 258 000 triangles et 83 dessins, au lieu de 482 000 et 326.
 Refaire : `ma-ferm-decor.py <travail>`, puis `photographier-ma-ferm-arbres.cjs <travail>`. `?photos=0`, ou un fichier absent, rend l'ancien décor.
 Limites : tailles des bâtiments réduites et couleurs en repères ; plantes montrées à la taille du jeu ; restent dessinés par le code : clôtures, lampadaires, chemins, montagnes, voilier. Le test des bêtes tire ses poses au hasard : une fois sur quatre après la reprise de `main`, un pied de vache est passé à 0,026 sous le sol pour une tolérance de 0,025 (bêtes non modifiées, tolérance laissée). Fluidité non mesurée sur appareil, non testé sur iPhone/iPad. Test : `tests/ma-ferm-pei-cultures-browser.cjs`.
+
+## Version 1.12 : coq, pigeon, chat et chiens (29 décembre 2026)
+
+Cinq animaux de plus pour Papang : `coq`, `pigeon`, `chat`, `chien-fauve`, `chien-noir`. Le pigeon garde son geste de vol (`vole` dans `pieces.cjs`). Attention, le chat a son origine à mi-corps : poser le bas de sa peau sur le sol, mesuré pour chaque geste.
