@@ -1,7 +1,8 @@
 /* Les vingt pages du cahier : un fait par voyage, sa question, sa source. Rien n'est inventé ; ce qui est supposé est dit dans l'aide du jeu.
    Sources : S1 L. Maillard, Notes sur l'île de la Réunion, 1862. S2 Les colonies françaises, 1889. S3 Sudel Fuma, La construction du port de la Pointe des Galets et la suppression des marines, Revue historique des Mascareignes, 2004.
-   S4 Musée Stella Matutina, livret « Les engagés du sucre ». S5 Ministère de la Culture et Inrap, fouille de la place du Général de Gaulle, 2019. S6 Ministère de la Culture, archéologie dans l'océan Indien, ports et marines. S7 Archives départementales de La Réunion, Titrain lontan. S8 CIRAD et BnF, photographie de charrettes à bœufs de sucreries. */
-export const SOURCES = { S1: 'Maillard, 1862', S2: 'Les colonies françaises, 1889', S3: 'Sudel Fuma, 2004', S4: 'Musée Stella Matutina', S5: 'Fouille Inrap, 2019', S6: 'Ministère de la Culture', S7: 'Archives départementales', S8: 'Cirad et BnF' };
+   S4 Musée Stella Matutina, livret « Les engagés du sucre ». S5 Ministère de la Culture et Inrap, fouille de la place du Général de Gaulle, 2019. S6 Ministère de la Culture, archéologie dans l'océan Indien, ports et marines. S7 Archives départementales de La Réunion, Titrain lontan. S8 CIRAD et BnF, photographie de charrettes à bœufs de sucreries.
+   S9 Ouvriers des deux mondes, monographie 31, vers 1860. S10 Musée historique de Villèle, dossier Edmond Albius et la vanille. S11 Histoire de la sucrerie de La Mare : exposition de la ville de Sainte-Marie, zinfos974, dcrp. S12 Randopitons, fiche de La Mare. */
+export const SOURCES = { S1: 'Maillard, 1862', S2: 'Les colonies françaises, 1889', S3: 'Sudel Fuma, 2004', S4: 'Musée Stella Matutina', S5: 'Fouille Inrap, 2019', S6: 'Ministère de la Culture', S7: 'Archives départementales', S8: 'Cirad et BnF', S9: 'Ouvriers des deux mondes, vers 1860', S10: 'Musée de Villèle', S11: 'Histoire locale de Sainte-Marie', S12: 'Randopitons' };
 export const CAHIER = [
   ['Le sac de vacoa', 'Le sucre voyageait dans des sacs tressés en vacoa, doublés. Un sac pesait 75 kg.', 'S1', 'Dans quoi mettait-on le sucre ?', 'Des sacs de vacoa tressé', ['Des caisses de fer', 'Des paniers de bambou']],
   ['Le petit train', 'La ligne ouvre en 1882. Elle longe la côte de Saint-Benoît à Saint-Pierre, sur environ 126 km.', 'S7', 'En quelle année la ligne ouvre-t-elle ?', '1882', ['1802', '1946']],
@@ -23,4 +24,15 @@ export const CAHIER = [
   ['Le train rapporte', 'En 1887, le chemin de fer transporte 37 581 tonnes, plus du double de 1883.', 'S2', 'Entre 1883 et 1887, les marchandises du train...', 'Ont plus que doublé', ['Ont disparu', 'N\'ont pas bougé']],
   ['La marine ferme', 'Le 20 mai 1889, la Société de marine de Saint-Denis dépose son bilan. Ses barques, ses entrepôts et ses outils sont vendus.', 'S3', 'Que deviennent les barques de la marine en 1889 ?', 'Elles sont vendues', ['Elles partent en France', 'Elles coulent']],
   ['Ce qu\'il en reste', 'Les marines disparaissent une à une au début du XXe siècle. Leurs vieux murs se voient encore au bord de la mer : regarde-les sans les abîmer.', 'S3', 'Que faire devant un vieux mur de marine ?', 'Le regarder sans l\'abîmer', ['Prendre une pierre', 'Écrire son nom']]
+];
+/* Les huit pages de la ligne : une par tournée à La Mare. Que le train ait porté du riz jusqu'à l'usine est supposé, l'aide le dit. */
+export const LIGNE = [
+  ['Le sucre prend le train', 'Quand le chemin de fer arrive, en 1882, le sucre de La Mare part en wagon. Avant, des hommes et des charrettes le portaient à la marine voisine.', 'S11'],
+  ['Le riz venu d\'Inde', 'Vers 1860, l\'île fait venir d\'Inde de 20 000 à 25 000 balles de riz par mois, surtout pour nourrir les engagés.', 'S9'],
+  ['La vanille s\'envole', 'L\'île vend 18 tonnes de vanille en 1881, puis 50 tonnes en 1885.', 'S10'],
+  ['Le geste d\'Edmond', 'En 1841, Edmond Albius a douze ans et il est esclave. Il trouve le geste qui marie la fleur de vanille à la main. L\'île lui doit sa vanille.', 'S10'],
+  ['Une usine, deux dates', 'La sucrerie de La Mare naît dans les années 1830 selon les uns, en 1854 selon les autres. Les sources ne sont pas d\'accord.', 'S11'],
+  ['Ceux qui faisaient le sucre', 'À La Mare, la plupart des ouvriers étaient des engagés, venus surtout d\'Inde.', 'S11'],
+  ['Cent ans de sucre et de trains', 'L\'usine ferme en 1982, cent ans après l\'arrivée du chemin de fer.', 'S11'],
+  ['La cheminée', 'La vieille cheminée de pierre tombe en 1960. Celle qu\'on voit aujourd\'hui à Sainte-Marie l\'a remplacée : regarde-la sans l\'abîmer.', 'S12']
 ];
