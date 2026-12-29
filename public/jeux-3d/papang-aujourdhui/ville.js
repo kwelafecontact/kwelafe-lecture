@@ -42,6 +42,8 @@ export async function creerVille({pc=false,ren,sc,ile,petit,tablette,base,progre
     for(let q=0;q<bord.length;q+=2)MER[bord[q]]=bord[q+1]}
   const PX=(X1-X0)/(VX-1),PZ=(Z1-Z0)/(VZ-1);
   for(const pose of [tele,sports,gare])if(pose)for(const [zx,zz,zr] of pose.zones)for(let j=Math.max(0,Math.floor((zz-zr-Z0)/PZ));j<=Math.min(VZ-1,Math.ceil((zz+zr-Z0)/PZ));j++)for(let i=Math.max(0,Math.floor((zx-zr-X0)/PX));i<=Math.min(VX-1,Math.ceil((zx+zr-X0)/PX));i++){const h=pose.creux(X0+i*PX,Z0+j*PZ);if(h!==null&&FH[j*VX+i]>h)FH[j*VX+i]=h} // le relief passe sous les gares du téléphérique
+  /* parvis relevé au laser : la maille de 6 m y monte trop haut et percerait les dalles (`nu` : rectangle du modèle, en mètres) */
+  if(autre)for(const m of autre.monuments||[])if(m.nu){const c=Math.cos(m.r),s=Math.sin(m.r),[u0,v0,u1,v1]=m.nu,R=.06;for(let j=Math.max(0,Math.floor((m.z-R-Z0)/PZ));j<=Math.min(VZ-1,Math.ceil((m.z+R-Z0)/PZ));j++)for(let i=Math.max(0,Math.floor((m.x-R-X0)/PX));i<=Math.min(VX-1,Math.ceil((m.x+R-X0)/PX));i++){const dx=(X0+i*PX-m.x)*1000,dz=(Z0+j*PZ-m.z)*1000,u=dx*c-dz*s,v=-(dx*s+dz*c);if(u>u0&&u<u1&&v>v0&&v<v1)FH[j*VX+i]=Math.min(FH[j*VX+i],m.y-.00005)}}
   function solNu(x,z){const a=clamp((x-X0)/PX,0,VX-1.001),b=clamp((z-Z0)/PZ,0,VZ-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*VX+i,ha=FH[k],hd=FH[k+1],hb=FH[k+VX],hc=FH[k+VX+1];return u+v<=1?ha+u*(hd-ha)+v*(hb-ha):hc+(1-u)*(hb-hc)+(1-v)*(hd-hc)}
   // terrasse de la cathédrale : le relief a un point tous les 6 m, trop peu pour un mur et des marches. Mesures du laser (IGN), repère du modèle Blender (x vers le sud, y vers le chevet, mètres)
   const TERR=(()=>{const mx=-7.90497,mz=-27.62993,r=-1.3405,c=Math.cos(r),s=Math.sin(r),y=.022964,XN=-20.5,XS=18.5,YO=-34.6,YE=28.8;
