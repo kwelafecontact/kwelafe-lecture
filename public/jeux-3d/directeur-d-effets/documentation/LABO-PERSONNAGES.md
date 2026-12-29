@@ -1,6 +1,6 @@
 # Labo « Personnages » (27 décembre 2026)
 
-Page `jeux/personnages-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PERSONNAGES` 1.10 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-personnages.js`), option `personnages` du Cœur, onglet « Personnages » du Directeur d'effets, famille « Créer en 3D ». Aucun jeu branché : Papang garde pour l'instant son propre `heroine.js`.
+Page `jeux/personnages-labo/` (atelier, pas un jeu : ni score, ni récompense, ni voix), module `KwFX_PERSONNAGES` 1.12 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-personnages.js`), option `personnages` du Cœur, onglet « Personnages » du Directeur d'effets, famille « Créer en 3D ». Aucun jeu branché : Papang garde pour l'instant son propre `heroine.js`.
 
 Les modèles restent dans `jeux/papang-aujourdhui/heroine/` (un seul exemplaire) : un modèle refait dans Blender s'améliore partout.
 
@@ -181,3 +181,15 @@ p.humeur = 'content';                              // le fond du visage
 
 ## Coups de pied et corps à l'envers : version 1.11 (29 décembre 2026)
 Dans une pose de `P.danser`, un pied peut porter sa rotation (`pieds.l.q`, quaternion dans le repère du corps) et la direction du genou (`pieds.l.vers`) ; une main peut mêler plusieurs places (`[[main, poids], ...]`) ; `renverse` (0 à 1) dit que le corps se renverse. Premier usage : le ron de moringue (`documentation/LABO-MORINGUE.md`). Sans ces options, rien ne change.
+
+## Version 1.12 : la main va au vrai objet, le pied posé ne bouge plus (28 décembre 2026)
+Né du labo Marché forain.
+```js
+p.atteindre({ d: { x: 1.2, y: 0.95, z: 0.4 }, prise: 'dessus' }); // la main droite va là, le buste se penche au plus juste
+p.atteindre({ d: null });                                          // elle revient
+p.decaler(x, z);   // un pas de côté sans se retourner
+p.paume('d');      // le creux de la main, pour y poser un objet
+```
+- Prises : `p.prises()` (dessus, anses, tendue, pince, montre, poche). La main monte avant d'avancer, part et arrive en douceur.
+- Pieds : posé, un pied reste où il est ; pour tourner ou se décaler, la personne lève le pied et le repose. `P.ancrage = false` rend l'ancien comportement.
+- Limites : un point hors de portée n'est pas atteint (la main s'arrête au plus près) ; la main n'évite que ce que dit `haut(x, z, marge)`. Mesuré dans Chromium seulement.

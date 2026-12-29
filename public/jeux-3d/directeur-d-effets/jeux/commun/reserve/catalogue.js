@@ -112,7 +112,9 @@
     "lentille-plant": {"nom":"Pied de lentille","genre":"plante","labo":"Réserve","fichier":"lentille-plant.glb","taille":[0.1889,0.247,0.2365],"pose":"debout","tri":[5432,2480]},
     "canne": {"nom":"Bout de canne","genre":"tige","labo":"Labos péi","fichier":"canne.glb","taille":[0.48,0.0287,0.0287],"pose":"couche","tri":[72,72]},
     "bichique": {"nom":"Bichique","genre":"poisson","labo":"Bestiaire","fichier":"bichique.glb","taille":[0.024,0.0043,0.0066],"pose":"couche","tri":[3892,1058]},
-    "vanille": {"nom":"Gousse de vanille","genre":"gousse","labo":"Labos péi","fichier":"vanille.glb","taille":[0.185,0.027,0.0818],"pose":"couche","tri":[600,600]}
+    "vanille": {"nom":"Gousse de vanille","genre":"gousse","labo":"Labos péi","fichier":"vanille.glb","taille":[0.185,0.027,0.0818],"pose":"couche","tri":[600,600]},
+    "macabit": {"nom":"Macabit","genre":"poisson","labo":"Lagon","fichier":"macabit.glb","taille":[0.27,0.0842,0.1307],"pose":"couche","tri":[3490,860]},
+    "cardinal": {"nom":"Cardinal","genre":"poisson","labo":"Lagon","fichier":"cardinal.glb","taille":[0.22,0.0632,0.1253],"pose":"couche","tri":[3430,848]}
   },
   animaux: {
     "paille-en-queue": {"nom":"Paille-en-queue","genre":"animal","labo":"Bestiaire","fichier":"paille-en-queue.glb","niveaux":["moyen","loin"],"gestes":["battement","plane","freinage","pose"],"tri":6768,"envergure":0.925,"long":0.75,"battement":3.56},
@@ -216,6 +218,8 @@
     "flore3d-labo/modeles/lot3.glb": "63b9108c0a4b7500",
     "flore3d-labo/modeles/lot4.glb": "cf35902bba0f5d64",
     "flore3d-labo/modeles/lot5.glb": "6e019d0305e9f28a",
+    "lagon-labo/modeles/poissons-merous.glb": "a2fa9679fed4df3f",
+    "lagon-labo/modeles/poissons-nuit.glb": "7a8cf090d7343c70",
     "lagon-labo/modeles/poissons-large.glb": "a895c1e2ce78fce0",
     "lagon-labo/modeles/poissons-capucins.glb": "36e0d7856f6cefc0",
     "lagon-labo/modeles/habitants.glb": "a52dd614e7528e30",

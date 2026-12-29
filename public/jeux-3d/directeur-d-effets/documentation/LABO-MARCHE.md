@@ -35,13 +35,41 @@ Le bouton « Copier le code » du labo donne le code du marché composé. Le cal
 | Marchandage | | Choix du labo : aucune habitude relevée |
 | Personnes, prénoms, phrases | | Inventés |
 
-Fruits et légumes : `KwFX_RESERVE`. Personnes : `KwFX_PERSONNAGES` 1.8 (gestes `prendre`, `tendre`, `trancher` ajoutés, calculés et non capturés) et `KwFX_GENERATEUR`. Mouvements : ACCAD (CC BY 3.0) et 100STYLE (CC BY 4.0), à créditer. Sons repris du marché de Mamoudzou (`jeux/carte-3d-mayotte/sons/`, copie identique dans `sons/`), fabriqués, aucun son nouveau.
+Fruits et légumes : `KwFX_RESERVE`. Personnes : `KwFX_PERSONNAGES` 1.12 (gestes `prendre`, `tendre`, `trancher` ajoutés, calculés et non capturés) et `KwFX_GENERATEUR`. Mouvements : ACCAD (CC BY 3.0) et 100STYLE (CC BY 4.0), à créditer. Sons repris du marché de Mamoudzou (`jeux/carte-3d-mayotte/sons/`, copie identique dans `sons/`), fabriqués, aucun son nouveau.
+
+## Version 1.2 : des gestes qui touchent vraiment les choses (28 décembre 2026)
+Demande de KWélafé : jouer le labo, corriger les collisions et les mouvements approximatifs, rapprocher les gestes de la réalité.
+
+| Mesuré sur 90 s de marché, graine 7 | Avant | Après |
+|---|---|---|
+| Main du vendeur au fruit qu'il prend (médiane) | 38 cm | moins de 1 cm |
+| Les deux mains quand le sac passe (médiane) | 82 cm | 9 cm |
+| Pieds posés qui glissent | 13 % des relevés | 1,6 % |
+
+- La vente se joue en entier : le client montre le vrai produit, le vendeur sort un sac, y met les fruits par poignées, le pose sur la balance, le reprend ; billet, monnaie rendue, puis le sac passe de main en main. Coco ouvert au coutelas, paréo décroché du portant, rosier porté par son pot.
+- Plus de mains sous la table ; le client se décale sans se retourner ; le vendeur réassort à deux mains depuis les cagettes, qui restent où elles sont.
+- Nouveaux objets Blender : `billet` (aucun dessin officiel) et `pieces`.
+- Restent : un vendeur de petite taille n'atteint pas toujours le rang de devant (10 à 20 cm), petits glissements au départ d'une marche. Les ventes sont un peu plus lentes, les gestes étant complets.
+- Mesure : `tests/marche-gestes-browser.cjs`. Pour ce lot, gestes comparés à trois photos de marchés d'ailleurs, pas à une vidéo de La Réunion.
+
+## Version 1.3 (29 décembre 2026) : onze stands de plus, tous détaillés
+
+Demande de KWélafé : plus de stands, toujours détaillés. Le marché passe de 10 à 21 métiers, de 14 à 24 étals au plus, et s'ouvre avec 14.
+
+- Nouveaux stands, faits dans Blender (`outils/marche-blender/stands.py`, `stands.blend` gardé) : jus de canne et de fruits (presse), poulet et bouchons grillés, poisson sur la glace, boucané, tisanes et épices, gâteaux et samoussas, grains, savons et géranium, sacs et nattes, volailles vivantes, pistaches bouillies en cornets.
+- Étals déjà là affinés : vraies nappes et six toiles cirées (`nappes.py`), chaises, glacières, bocaux, corbeilles, vitrines, billots de vannerie.
+- Poissons, poules, canards et coqs viennent de la réserve (`R.vivre`), jamais redessinés ici ; `macabit` et `cardinal` y sont entrés depuis le lagon. Une bête vendue quitte sa cage.
+- Deux finesses par stand (`detail.glb`, `jeu.glb`), choisies par `V.affiner` ; de près en qualité 2, jusqu'à environ 1,2 million de triangles. Fluidité non mesurée sur un vrai appareil.
+- Corrigé : un flâneur pouvait rester collé à 20 cm d'un client qui attendait, coincé contre une table. Il renonce à une place prise, et celui qui attend fait un pas si l'autre n'a pas d'issue.
+- Tous les prix de ces stands sont des repères. Tisanes et géranium : aucun effet de santé annoncé. Aucune marque.
+- Pour regarder un métier : `tests/marche-gestes-browser.cjs 90 7 jus,poulet` impose la liste des étals.
+- Photos regardées, jamais copiées : `outils/marche-blender/references.json`. La presse à canne vient d'une photo prise hors de l'île.
 
 ## Fichiers
 - Blender : `outils/marche-blender/marche.py`, `marche.blend`, puis `alleger.cjs` (il garde les UV : ne pas passer par `prune`, les prix disparaîtraient des ardoises).
 - Page seule : `node outils/artefact-partie.cjs marche <dossier>`. L'artefact du Directeur est plein : son onglet y mène à cette page.
 - Adresse : `?graine=`, `?etals=`, `?clients=`, `?mois=`, `?heure=`, `?pluie=1`, `?vue=ensemble|allee|client|vendeur`, `?qualite=0|1|2`, `?pause=1`, `?chaine=0`.
-- Tests : `tests/kwfx-marche.test.cjs`, `tests/marche-labo-browser.cjs` (quatre formats), `tests/directeur-marche-browser.py`.
+- Tests : `tests/kwfx-marche.test.cjs`, `tests/marche-gestes-browser.cjs`, `tests/marche-labo-browser.cjs` (quatre formats), `tests/directeur-marche-browser.py`.
 
 ## Version 1.1 (28 décembre 2026) : les objets haute qualité, de près
 
@@ -54,4 +82,4 @@ Fruits et légumes : `KwFX_RESERVE`. Personnes : `KwFX_PERSONNAGES` 1.8 (gestes 
 - Mesuré : de 250 000 à 1,1 million de triangles de plus en qualité 2 selon l'endroit regardé. Fluidité non mesurée sur une vraie carte graphique ni sur iPad.
 
 ## Limites
-Mesuré dans Chromium (rendu logiciel) seulement : fluidité non mesurée sur un vrai appareil, sons mesurés et pas écoutés, non testé sur iPhone ni iPad. Pas d'enfants ni de familles qui marchent ensemble. Les gestes de vente sont à comparer à de vraies vidéos. Non Stable.
+Mesuré dans Chromium (rendu logiciel) seulement : fluidité non mesurée sur un vrai appareil, sons mesurés et pas écoutés, non testé sur iPhone ni iPad. Pas d'enfants ni de familles qui marchent ensemble. Les gestes de vente restent à comparer à de vraies vidéos de l'île. Non Stable.
