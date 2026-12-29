@@ -2764,6 +2764,27 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   })();
   </script>
 </section>
+<section class="band" id="moringue">
+  <h2>Moringue : le ron, ses deux lutteurs et ses tambours</h2>
+  <p class="sous">Neuf figures reconstruites d’après des textes et des photos libres : la terre caressée, le saut du défi, quatre coups de pied avec leur esquive, trois acrobaties, plus le tour du ron et la garde dansée. On frappe du pied, jamais du poing, et personne n’est touché. Le tambour commence lent et sourd, puis se resserre pour le combat. Ce n’est ni une capture, ni la codification du Comité, ni un cours. Les gestes et les rythmes sont à faire valider par des moringueurs de l’île. Module <code>KwFX_MORINGUE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-mor="ensemble">Tout le ron</button>
+    <button class="b" type="button" data-mor="lutteurs">Les deux lutteurs</button>
+    <button class="b" type="button" data-mor="dessus">Vu d’en haut</button>
+    <button class="b" type="button" data-mor="musiciens">Les musiciens</button>
+    <button class="b" type="button" data-mor="ferblan">Le fèr blan</button>
+  </div>
+  <iframe id="moringueCadre" data-src="jeux/moringue-labo/index.html" title="Labo du ron de moringue" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/moringue-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-MORINGUE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('moringueCadre');
+    document.querySelectorAll('#moringue [data-mor]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwMoringueLabo; if (L && L.pret()) L.vue(b.dataset.mor); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
 <section class="band" id="sega">
   <h2>Bal la poussière : le séga dans la salle verte</h2>
   <p class="sous">Sept figures de séga en couple. Les noms roulé, piqué, tèr à tèr, dos à dos et chaloupé sont dans les textes ; leur dessin est reconstruit et reste à faire valider par des danseurs de l’île. Le couple est calculé d’un seul tenant, donc les mains ne se lâchent pas et le pied qui porte reste planté. La poussière part de chaque appui selon la force du pied et la sécheresse de la terre. L’air est écrit pour ce labo, sans voix. Module <code>KwFX_SEGA</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -2781,6 +2802,28 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     var fr = document.getElementById('segaCadre');
     document.querySelectorAll('#sega [data-bal]').forEach(function (b) {
       b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwBalLabo; if (L && L.pret()) L.vue(b.dataset.bal); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
+<section class="band" id="salleVerte">
+  <h2>Salle verte : la sal vert, pièce par pièce</h2>
+  <p class="sous">Cinq salles vertes de La Réunion (baptême, mariage, lontan, kabar, bal tamoul), d’après des photos libres et des textes : panneaux de palme vraiment tressés, liens végétaux à chaque croisement, charpente de choka et de bambou, bâche, sagou, papier découpé, tables dressées. On suit la construction en onze étapes, on éclate la salle, on touche une pièce pour la voir de près et lire combien il en faut. Les dimensions sont des repères, à faire relire par quelqu’un qui a monté des salles vertes. Module <code>KwFX_SALLE_VERTE</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-sv="bapteme">Baptême</button>
+    <button class="b" type="button" data-sv="mariage">Mariage</button>
+    <button class="b" type="button" data-sv="lontan">Lontan</button>
+    <button class="b" type="button" data-sv="kabar">Kabar</button>
+    <button class="b" type="button" data-sv="tamoul">Bal tamoul</button>
+  </div>
+  <iframe id="salleVerteCadre" data-src="jeux/salle-verte-labo/index.html" title="Labo de la salle verte" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/salle-verte-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-SALLE-VERTE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('salleVerteCadre');
+    document.querySelectorAll('#salleVerte [data-sv]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwSalleVerteLabo; if (L && L.pret()) L.salle(b.dataset.sv); } catch (e) { /* le labo n'est pas encore là */ } });
     });
   })();
   </script>
@@ -14036,7 +14079,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'segaCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'segaCadre', 'moringueCadre', 'salleVerteCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
