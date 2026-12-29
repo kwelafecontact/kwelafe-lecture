@@ -2764,6 +2764,27 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   })();
   </script>
 </section>
+<section class="band" id="sega">
+  <h2>Bal la poussière : le séga dans la salle verte</h2>
+  <p class="sous">Sept figures de séga en couple. Les noms roulé, piqué, tèr à tèr, dos à dos et chaloupé sont dans les textes ; leur dessin est reconstruit et reste à faire valider par des danseurs de l’île. Le couple est calculé d’un seul tenant, donc les mains ne se lâchent pas et le pied qui porte reste planté. La poussière part de chaque appui selon la force du pied et la sécheresse de la terre. L’air est écrit pour ce labo, sans voix. Module <code>KwFX_SEGA</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-bal="ensemble">Tout le bal</button>
+    <button class="b" type="button" data-bal="couple">Un couple</button>
+    <button class="b" type="button" data-bal="pieds">Les pieds</button>
+    <button class="b" type="button" data-bal="musiciens">Les musiciens</button>
+    <button class="b" type="button" data-bal="salle">La salle verte</button>
+  </div>
+  <iframe id="segaCadre" data-src="jeux/bal-la-poussiere-labo/index.html" title="Labo du bal la poussière" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/bal-la-poussiere-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/LABO-BAL-LA-POUSSIERE.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('segaCadre');
+    document.querySelectorAll('#sega [data-bal]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwBalLabo; if (L && L.pret()) L.vue(b.dataset.bal); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
 
 <section class="band" id="houle">
   <h2>Mer et houle : du large jusqu’à la barrière de corail</h2>
@@ -14015,7 +14036,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['merFondCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'segaCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

@@ -22,7 +22,8 @@ puis `node outils/papang-aujourdhui/ranger_littoral.cjs`. Les nuages laser (2,7 
 | Viaduc de la Grande Chaloupe : 239 m, portées 50,5-69-69-50,5 | AFGC | publié |
 | Emplacement des cascades (26 chutes) | cours d'eau de la BD TOPO qui descendent la falaise | emplacement relevé, débit imaginé |
 | Couleur de la falaise, de La Grande Chaloupe à Saint-Denis (28 déc. 2026) | 134 photos 360° Panoramax (GDS, janvier et mars 2026, Licence Ouverte), calées sur la crête du relief laser, `outils/kwfx-littoral/falaise/` | relevé, 0,3 m par point ; calage médian d'environ 1° |
-| Falaise de La Possession à La Grande Chaloupe | la même matière, prêtée depuis l'est | niveau C : le relief est vrai, la couleur ne l'est pas |
+| Teinte de la falaise de La Possession à La Grande Chaloupe | gris mesuré de loin (1 à 1,5 km, ciel couvert) sur les photos 360° de La Possession, GDS, 16 mars 2026, Licence Ouverte | niveau B : une seule teinte pour toute la section |
+| Dessin de la roche sur la même section | la matière de l'est, prêtée | niveau C : relief et plantes viennent du laser, le détail de la roche ne vient pas de là |
 | 56 dalles d'anses en retrait | IGN LiDAR HD (MNT, MNH), BD ORTHO, `elargir.py` | relevé |
 | Barrières, piste cyclable, 43 supports de signalisation, mâts | `signalisation.py` : niveau A lu sur les photos libres (± 5 m, portiques ± 15 m), niveau B constaté sur des photos regardées seulement (± 50 m) | relevé |
 | Marquage | IISR : T'4 en rive de bande d'arrêt, T1 en axe, T2 côté mer de La Grande Chaloupe à La Possession ; BUS et vélo : places lues sur quelques photos, espacement prolongé | réglementaire |
@@ -35,7 +36,7 @@ puis `node outils/papang-aujourdhui/ranger_littoral.cjs`. Les nuages laser (2,7 
 - Fluidité sur iPad et iPhone non mesurée ; environ 2 à 5 millions de triangles au pied de la falaise en qualité haute.
 - L'ancienne route au pied de la falaise (fermée) n'est pas dans la BD TOPO : on la voit par la photo aérienne posée sur le relief, sans
   marquages nets ni glissières. On n'y conduit pas comme sur la RN1.
-- Entre la Grande Chaloupe et La Possession, aucune photo de rue en Licence Ouverte trouvée : laser et vue aérienne seulement.
+- Entre La Grande Chaloupe et La Possession, aucune photo libre prise au pied de la falaise (recherche refaite le 28 déc. 2026 : Panoramax et Wikimedia Commons n'ont là que du CC BY-SA, écarté). Des photos en Licence Ouverte prises à La Possession la montrent de loin : elles donnent la teinte, pas le détail.
 
 ## Tests
 
@@ -44,3 +45,13 @@ puis `node outils/papang-aujourdhui/ranger_littoral.cjs`. Les nuages laser (2,7 
 - Vérification du 24 déc. 2026 : `littoral-labo` déclaré comme atelier (synchroniser-coeur, règle du drapeau).
 
 - 24 déc. 2026 : la Route du Littoral s’ouvre depuis le labo Voirie péi (« Choisir une zone »). Dans son artefact, les `.bin` voyagent en `.bin.wav`. Elle reste hors de l’artefact du Directeur.
+
+## Version 2.1 : l'entrée de Saint-Denis dans Papang (28 décembre 2026)
+
+Dans Papang, la grande falaise de l'entrée (23 hectares) était dessinée par le sol de la ville, au pas de 6 m. Elle vient maintenant du relevé : `jeux/papang-aujourdhui/littoral/entree.json` dit où (`outils/papang-aujourdhui/entree_releve.py`, puis `outils/kwfx-littoral/entree.py`), à l'écart des rues, des maisons et du tunnel du Ti train. Au bord, la hauteur du relevé rejoint celle de la ville sur 12 m (marche mesurée sur 344 passages : 95 % sous 20 cm, 94 cm au plus). La ville ne s'efface que lorsque la route est dessinée (moins de 1,8 km). `?entree=0` rend l'ancienne falaise.
+
+Terre-plein : le sol de la ville s'efface aussi entre les deux chaussées, là où elles se touchent presque (`Z.terrePlein`). Plus à l'est, là où elles s'écartent de plus de 7 m, le sol de la ville reste.
+
+Le module gagne l'option `domaine(x, z)` : un jeu qui a déjà son sol ne prend qu'une partie d'une dalle. Les photos très claires (éboulis, béton) ne deviennent plus blanches au soleil.
+
+À relancer si le relief, les rues ou les bâtiments de cette partie de la ville changent. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.

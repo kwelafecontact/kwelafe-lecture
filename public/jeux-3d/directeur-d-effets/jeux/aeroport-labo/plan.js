@@ -10,7 +10,9 @@
   const P12 = piste('12/30', [-1242.1, -446.2], [1891.5, 201.2], { largeur: 45, publie: 3200, seuil: 120, seuil2: 0, papi: 3.3 });
   const TAXI = 170.3, NEZ = 288;
   const postes = { 1: -650, 2: -577.4, 3: -511.3, 4: -433.2, 5: -360.6, 6: -285.2, 7: -214.8, 8: -142.5, 12: 223.3, 13: 295.6 };
-  const passerelles = { 4: -398.6, 5: -326.8, 6: -255 };                 // pile de chaque double passerelle (t = 290)
+  const passerelles = { 4: -398.6, 5: -326.8, 6: -255 };
+  /* porte de l'aérogare en face de chaque poste (s du milieu) et mur à traverser (t) : les trains de bagages y entrent */
+  const portes = { 4: [-469.1, 351], 5: [-388.9, 315], 6: [-316.9, 315], 7: [-244.9, 315] };                 // pile de chaque double passerelle (t = 290)
   // axes des voies de circulation
   const axes = {
     A: [[-422, 170.3], [-440, 164.5], [-454, 156.8], [-474, 141], [-493, 124.5], [-510.6, 106.8], [-578.4, 39], [-625, -10]],
@@ -69,6 +71,6 @@
     return F;
   }
   const mats = [[-619, 316], [-530, 309], [-226, 309], [0, 311], [51, 311], [94.5, 311], [153, 303], [185, 309], [259, 309], [331, 309]].map(q => xz(...q));
-  const API = { xz, st, P14, P12, TAXI, NEZ, postes, passerelles, axes, marques, feux, lisser, mats, tour: [-308, 229.5], manche: xz(-300, 60), source: 'SIA AD 2 FMEE (6 août 2026), IGN BD ORTHO' };
+  const API = { xz, st, P14, P12, TAXI, NEZ, postes, passerelles, portes, axes, marques, feux, lisser, mats, tour: [-308, 229.5], manche: xz(-300, 60), source: 'SIA AD 2 FMEE (6 août 2026), IGN BD ORTHO' };
   racine.KwAeroportPlan = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
