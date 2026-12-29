@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "barriere-disque",
+ "nom": "Barrière à disque",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué",
+ "description": "Un tube cintré, une croix et un disque plein au milieu.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=008fca7e-bf95-43a3-981f-28419912fbba",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 008fca7e-bf95-43a3-981f-28419912fbba, gds, 27 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 109.4,
+  "hauteur": 100.0,
+  "profondeur": 9.2
+ }
+}

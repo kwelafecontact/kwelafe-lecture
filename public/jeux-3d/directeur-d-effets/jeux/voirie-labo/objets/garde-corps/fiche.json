@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "garde-corps",
+ "nom": "Garde-corps",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier peint, bois",
+ "description": "Cinq montants, trois lisses d'acier et une main courante de bois, au bord d'un quai de bus.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=0b602233-9dea-47d6-a4e5-d846d80b0b79",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 0b602233-9dea-47d6-a4e5-d846d80b0b79, cinor sig, 2 avril 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Longueur d'un module supposée : 4 m.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 405.0,
+  "hauteur": 99.8,
+  "profondeur": 17.0
+ }
+}

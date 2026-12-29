@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "coffret-compteurs",
+ "nom": "Coffret de compteurs",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "polyester moulé, béton",
+ "description": "Quatre portes au pied d'une façade : les compteurs en haut, les branchements en bas. L'une ferme par un petit cadenas.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=89aee2a0-bd5f-4d30-9890-e42f1ada6d7a",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 89aee2a0-bd5f-4d30-9890-e42f1ada6d7a, Ingetec, 20 mai 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Taille calculée sur la photo d'après une hauteur d'appareil supposée de 2 m : repère, à 10 % près. Une seule photo. Profondeur et autocollant « danger » supposés.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 82.4,
+  "hauteur": 115.0,
+  "profondeur": 26.7
+ }
+}

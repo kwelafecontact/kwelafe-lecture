@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "potelet-gris",
+ "nom": "Potelet à tête blanche",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "acier laqué",
+ "description": "Le potelet gris à tête blanche des rues commerçantes.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=01fec9ed-cd66-43ea-ad07-9257f8bd882b",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 01fec9ed-cd66-43ea-ad07-9257f8bd882b, cinor sig, 16 avril 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=8ade9421-d895-463b-a8fe-b8449d761cf4",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 8ade9421-d895-463b-a8fe-b8449d761cf4, anatolgonet@ingetec.fr, 20 mai 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 14.8,
+  "hauteur": 100.2,
+  "profondeur": 14.8
+ }
+}

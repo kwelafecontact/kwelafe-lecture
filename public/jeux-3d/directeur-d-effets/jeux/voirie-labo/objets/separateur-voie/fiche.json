@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "separateur-voie",
+ "nom": "Séparateur de piste cyclable",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "béton",
+ "description": "Un bloc bas puis deux dalles au ras du sol, qui protègent la piste cyclable de la rue de Nice. Le module se répète tous les 2,75 m.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f568567a-b61c-4808-8ba4-e0508d550869",
+   "vue": "dessus",
+   "provenance": "Vue de rue Panoramax f568567a-b61c-4808-8ba4-e0508d550869, gds, 29 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=c66316e5-a7f0-4941-9fb8-13bd22b94110",
+   "vue": "dessus",
+   "provenance": "Vue de rue Panoramax c66316e5-a7f0-4941-9fb8-13bd22b94110, gds, 26 janvier 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Bloc de 77 cm mesuré sur la photo, ramené à 75. Longueur des deux dalles (1 m) et du module : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 274.7,
+  "hauteur": 15.5,
+  "profondeur": 30.0
+ }
+}

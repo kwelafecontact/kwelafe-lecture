@@ -55,3 +55,6 @@ Ce labo n'est pas une consigne de sécurité. Aucun lieu de ponte des tortues n'
 Mesuré dans Chromium (rendu logiciel) seulement : fluidité non mesurée sur un vrai appareil, sons non écoutés, non testé sur iPhone ni iPad. Environ 1,8 million de triangles en belle qualité avec 18 personnes. Pas de maillot de bain dans la garde-robe : shorts, débardeurs et tee-shirts. Les cheveux et les vêtements ne sont pas mouillés à l'image. Pas d'enfants. Non Stable.
 
 Artefact privé « La plage » : slug `fe8cba4b-deac-48c0-9ceb-71d821c85820`, 121 fichiers, 21,9 Mo, créé le 29 décembre 2026 à 5 h 26, heure de Paris. À refaire après chaque changement du labo ; contrôle : `tests/artefact-plage-browser.cjs`.
+
+## Mobilier de rue (29 décembre 2026)
+La corbeille à chapeau et les arceaux à vélos viennent du labo « Rue péi » : `documentation/RUE-HAUTE-QUALITE.md`.

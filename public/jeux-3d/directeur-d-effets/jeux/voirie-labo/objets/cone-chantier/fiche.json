@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "cone-chantier",
+ "nom": "Cône de chantier",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "plastique",
+ "description": "Le cône orange à deux bandes blanches sur sa semelle noire.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=212ff18d-6d88-44b7-a4dc-b76aea8c55e5",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 212ff18d-6d88-44b7-a4dc-b76aea8c55e5, anatolgonet@ingetec.fr, 20 mai 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Hauteur de 75 cm : taille courante.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 41.0,
+  "hauteur": 75.0,
+  "profondeur": 41.0
+ }
+}

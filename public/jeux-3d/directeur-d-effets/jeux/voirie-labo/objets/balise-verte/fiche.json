@@ -1,0 +1,37 @@
+{
+ "etat": "ebauche",
+ "id": "balise-verte",
+ "nom": "Balise verte",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis",
+ "matieres": "plastique souple",
+ "description": "La grosse balise souple verte à deux bandes blanches.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=00d0d3d7-efb2-46fa-88f5-f224fc773087",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 00d0d3d7-efb2-46fa-88f5-f224fc773087, cinor sig, 27 août 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur la photo. Taille calculée avec un appareil supposé à 2 m du sol, puis arrondie : repère, à 10 % près. Vis du bas supposées.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 20.8,
+  "hauteur": 75.7,
+  "profondeur": 20.8
+ }
+}
