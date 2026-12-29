@@ -149,3 +149,19 @@ Ce qui est jugé à l'œil seulement, sur captures (`tests/captures-camera/`) : 
 - Les tailles, les focales et les vitesses sont des repères, pas des mesures.
 - Le mal de mer n'est pas mesuré : il faut le demander aux personnes qui essaient le jeu.
 - Mesuré dans Chromium (rendu logiciel) seulement. Non testé sur iPhone ni iPad. Aucun jeu branché.
+
+## Version 1.1 : l'atelier de scène, en 3D et en 2,5D (29 décembre 2026)
+
+Demande de KWélafé : intégrer au Directeur l'« Atelier 2.5D et 3D » qu'il a fourni (archive du 29 décembre), avec les vrais modèles Blender à la place des cubes. Deuxième onglet du labo « Caméra et mise en scène », page `jeux/kwfx-camera-labo/scene.html` (un seul fichier). Outil, pas un jeu.
+
+- **Repris de l'archive** : perspective ou projection parallèle, météo, positions de caméra gardées et leur lecture, annuler et rétablir, image PNG, export et import, conseils par règles écrites. **Remplacé** : tout le dessin (terrain, arbres et kaz en boîtes). Le décor « Route sous la pluie » n'est pas repris : la pluie se met sur les trois décors.
+- **Trois décors déjà dans le Directeur** : la kaz en bois et ses bêtes (Blender), le lagon (`KwFX_HOULE`, côte inventée du labo « La mer », cocotiers, vacoas et lataniers de la réserve), le volcan (`KwFX_LAVE`, vrai relief du Piton de la Fournaise). Aucun de ces modules n'est modifié.
+- **Dans le cœur** : `KwFX_CAMERA.trajet(positions, { duree, boucle, sol })` et `KwFX_CAMERA.parallele(o, aspect)`, `poserParallele(camera, o, aspect)`. Une position : `{ cible, azimut, elevation, distance, focale }`, degrés et mètres.
+
+```js
+const J = KwFX_CAMERA.trajet([{ cible: [0, 2, 0], azimut: 30, elevation: 10, distance: 25, focale: 28 }, { cible: [0, 2, 0], azimut: 90, elevation: 30, distance: 15, focale: 40 }], { duree: 4, sol: (x, z) => 0 });
+J.appliquer(camera, t);                                    // à chaque image ; J.duree : la durée totale
+KwFX_CAMERA.poserParallele(cam25, { cible: [0, 2, 0], azimut: 45, elevation: 30, hauteur: 25 }, aspect);   // cam25 : THREE.OrthographicCamera
+```
+
+Limites : en vue 2,5D la chaîne de rendu est en pause (ses effets de profondeur sont écrits pour une perspective), l'image y est donc plus simple et sans brume ; au volcan une unité vaut cinquante mètres, la pluie y mouille la roche sans traits de pluie ; la caméra ne voit ni les murs ni les arbres ; pas d'export vidéo. Tests : `tests/kwfx-camera.test.cjs`, `tests/camera-scene.test.cjs`, `tests/camera-scene-browser.cjs`. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.

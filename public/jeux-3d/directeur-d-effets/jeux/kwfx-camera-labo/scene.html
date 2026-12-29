@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier de scène 2,5D et 3D · Kwélafé Production</title>
+<style>
+  :root { color-scheme: dark; --carte: #12161f; --trait: #283044; --texte: #f1f4fa; --doux: #aab4c8; --feu: #f0a82a; --braise: #ffd27a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #0b0d12; color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 344px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #06080c; }
+  #c3 { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #c3:active { cursor: grabbing; }
+  #aide { position: absolute; left: 12px; top: 10px; right: 12px; width: fit-content; padding: 6px 12px; border-radius: 14px; background: rgba(8, 10, 16, .74); font-size: 13.5px; pointer-events: none; }
+  #aide:empty { display: none; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 18px; margin: 0 0 6px; } h2 { font-size: 13px; margin: 16px 0 6px; color: var(--doux); font-weight: 700; }
+  p.intro { margin: 0 0 12px; color: var(--doux); font-size: 13.5px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .trois { grid-template-columns: repeat(3, 1fr); }
+  button, select { font: inherit; color: var(--texte); background: #1a2030; border: 1px solid var(--trait); border-radius: 11px; padding: 8px 6px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #5a3d08; border-color: var(--feu); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; } button:focus-visible, select:focus-visible { outline: 2px solid var(--braise); outline-offset: 2px; }
+  .reg { display: grid; grid-template-columns: 74px minmax(0, 1fr) 74px; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+  .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; } select { width: 100%; }
+  #positions { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+  #positions li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; } #positions button { text-align: left; padding-left: 12px; } #positions button + button { text-align: center; padding: 0; }
+  #vide, #repere, #etat { font-size: 13px; color: var(--doux); margin: 8px 0; }
+  #conseils { display: grid; gap: 6px; } #conseils button { text-align: left; padding: 8px 12px; }
+  pre { margin: 8px 0 0; padding: 10px; border-radius: 11px; background: #080a10; border: 1px solid var(--trait); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 760px), (orientation: portrait) { html, body { height: auto; min-height: 100%; } #app { display: block; height: auto; } #scene { position: sticky; top: 0; z-index: 5; height: 48vh; min-height: 260px; } #panneau { overflow: visible; border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c3" aria-label="Le décor en 3D"></canvas><div id="aide" aria-live="polite">Chargement du décor…</div></div>
+  <div id="panneau">
+    <h1>Atelier de scène 2,5D et 3D</h1>
+    <p class="intro">Choisis un décor et une lumière, place la caméra au doigt ou à la souris, garde les vues qui te plaisent, puis regarde la caméra passer de l'une à l'autre.</p>
+    <h2>Le décor</h2>
+    <div class="grille trois">
+      <button type="button" data-decor="kaz">La kaz</button><button type="button" data-decor="lagon">Le lagon</button><button type="button" data-decor="volcan">Le volcan</button>
+    </div>
+    <h2>La vue</h2>
+    <div class="grille">
+      <button type="button" data-vue="3d">Perspective 3D</button><button type="button" data-vue="25d">Vue de jeu 2,5D</button>
+    </div>
+    <div class="grille" id="quarts" style="margin-top:8px" hidden>
+      <button type="button" id="bGauche">Quart de tour à gauche</button><button type="button" id="bDroite">Quart de tour à droite</button>
+    </div>
+    <h2>Le temps</h2>
+    <div class="grille trois">
+      <button type="button" data-temps="clair">Clair</button><button type="button" data-temps="brume">Brume</button><button type="button" data-temps="pluie">Pluie</button>
+    </div>
+    <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="6" max="18.5" step="0.25"><output id="vHeure"></output></div>
+    <div class="reg"><label for="force" id="lForce">Vent</label><input id="force" type="range" min="0" max="1" step="0.05"><output id="vForce"></output></div>
+    <h2>La caméra</h2>
+    <div class="reg" id="rFocale"><label for="focale">Focale</label><input id="focale" type="range" min="18" max="100" step="1"><output id="vFocale"></output></div>
+    <div class="reg"><label for="zoom">Distance</label><input id="zoom" type="range" min="0" max="1" step="0.005"><output id="vZoom"></output></div>
+    <h2>Le trajet</h2>
+    <p id="vide">Place la caméra, puis garde la position. Il en faut deux pour un trajet.</p>
+    <ol id="positions"></ol>
+    <div class="grille">
+      <button type="button" id="bGarder">Garder cette position</button><button type="button" id="bLire">Lire le trajet</button>
+      <button type="button" id="bExemple">Voir un exemple</button><button type="button" id="bVider">Vider</button>
+    </div>
+    <div class="reg"><label for="duree">Entre deux</label><input id="duree" type="range" min="1" max="12" step="0.5"><output id="vDuree"></output></div>
+    <h2>La scène</h2>
+    <div class="grille">
+      <button type="button" id="bAnnuler">Annuler</button><button type="button" id="bRetablir">Rétablir</button>
+      <button type="button" id="bImage">Image PNG</button><button type="button" id="bCopier">Copier le code</button>
+      <button type="button" id="bExporter">Exporter la scène</button><button type="button" id="bImporter">Importer</button>
+    </div>
+    <input id="fichier" type="file" accept=".json,application/json" hidden>
+    <h2>Conseils pour cette vue</h2>
+    <div id="conseils"></div>
+    <p id="etat"></p>
+    <p id="repere">La kaz, les bêtes et les plantes sont faites dans Blender. Le volcan est le vrai relief du Piton de la Fournaise. La côte du lagon est inventée d'après la forme des récifs de l'Ouest. Les conseils suivent des règles écrites, pas une IA. Non testé sur iPhone ni iPad.</p>
+    <pre id="code"></pre>
+  </div>
+</div>
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../commun/reserve/catalogue.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-cinema.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-allege.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-pluie.js"></script>
+<script src="../kwfx-houle-labo/kwelafe-fx-houle.js"></script>
+<script src="../kwfx-lave-labo/relief-fournaise.js"></script>
+<script src="../kwfx-lave-labo/kwelafe-fx-lave.js"></script>
+<script src="kwelafe-fx-camera.js"></script>
+<script id="regles">
+/* Atelier de scène 2,5D et 3D : les réglages, leurs bornes, l'historique et les conseils. Calcul pur, essayé sous Node (tests/camera-scene.test.cjs).
+ * Repris de l'« Atelier 2.5D et 3D » fourni par KWélafé (29 déc. 2026) : réglages contrôlés, annuler et rétablir, positions de caméra, export et import, conseils par règles écrites. */
+(function (g) {
+  'use strict';
+  /* une unité vaut un mètre, sauf au volcan où une unité vaut environ cinquante mètres (le relief entier tient dans la scène) */
+  const DECORS = {
+    kaz: { nom: 'La kaz', min: 5, max: 60, force: 'Vent', cam: { cible: [0, 1.9, 1], azimut: 24, elevation: 12, distance: 24, focale: 32 }, d25: 25,
+      exemple: [{ cible: [0, 1.6, 1], azimut: -38, elevation: 7, distance: 27, focale: 28 }, { cible: [0, 1.7, 3], azimut: 8, elevation: 6, distance: 15, focale: 35 }, { cible: [0, 2, 1], azimut: 52, elevation: 30, distance: 30, focale: 32 }] },
+    lagon: { nom: 'Le lagon', min: 8, max: 700, force: 'Houle', cam: { cible: [14, 4, -30], azimut: -14, elevation: 6, distance: 62, focale: 28 }, d25: 90,
+      exemple: [{ cible: [14, 4, -30], azimut: -14, elevation: 5, distance: 56, focale: 28 }, { cible: [0, 2, -40], azimut: 8, elevation: 16, distance: 130, focale: 30 }, { cible: [-200, 0, 0], azimut: 58, elevation: 38, distance: 480, focale: 32 }] },
+    volcan: { nom: 'Le volcan', min: 12, max: 330, force: 'Lave', cam: { cible: [6, 9, 2], azimut: 74, elevation: 13, distance: 118, focale: 38 }, d25: 100,
+      exemple: [{ cible: [20, 5, 0], azimut: 95, elevation: 8, distance: 175, focale: 32 }, { cible: [-6, 14, 2], azimut: 62, elevation: 18, distance: 70, focale: 40 }, { cible: [-20, 14, 0], azimut: 20, elevation: 40, distance: 190, focale: 32 }] }
+  };
+  const TEMPS = ['clair', 'brume', 'pluie'], VUES = ['3d', '25d'];
+  const borne = (v, a, b) => Math.max(a, Math.min(b, v)), num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? borne(v, a, b) : d;
+  function camera(c, decor) { const D = DECORS[decor], d = D.cam, t = c && Array.isArray(c.cible) && c.cible.length === 3 ? c.cible : d.cible; c = c || {};
+    return { cible: t.map((v, i) => num(v, -900, 900, d.cible[i])), azimut: num(c.azimut, -36000, 36000, d.azimut), elevation: num(c.elevation, 2, 85, d.elevation), distance: num(c.distance, D.min, D.max, d.distance), focale: num(c.focale, 18, 100, d.focale) }; }
+  function valider(s) { s = s && typeof s === 'object' ? s : {}; const decor = Object.prototype.hasOwnProperty.call(DECORS, s.decor) ? s.decor : 'kaz';
+    return { decor, vue: VUES.includes(s.vue) ? s.vue : '3d', temps: TEMPS.includes(s.temps) ? s.temps : 'clair', heure: num(s.heure, 6, 18.5, 15.5), force: num(s.force, 0, 1, 0.35), duree: num(s.duree, 1, 12, 4), cam: camera(s.cam, decor), positions: (Array.isArray(s.positions) ? s.positions : []).slice(0, 24).map(p => camera(p, decor)) }; }
+  function importer(texte) { if (texte.length > 200000) throw new Error('fichier trop lourd'); let o; try { o = JSON.parse(texte); } catch (e) { throw new Error('ce n\'est pas une scène de l\'atelier'); } if (!o || o.genre !== 'scene-kwelafe' || !o.scene) throw new Error('ce n\'est pas une scène de l\'atelier'); return valider(o.scene); }
+  const exporter = s => JSON.stringify({ genre: 'scene-kwelafe', version: 1, scene: valider(s) }, null, 2);
+  /* l'historique : une étape par geste fini */
+  function historique(s) { let i = 0, L = [JSON.stringify(s)]; return { noter(x) { const t = JSON.stringify(x); if (t === L[i]) return false; L = L.slice(0, i + 1); L.push(t); if (L.length > 100) L.shift(); i = L.length - 1; return true; }, annuler: () => i > 0 ? JSON.parse(L[--i]) : null, retablir: () => i < L.length - 1 ? JSON.parse(L[++i]) : null, peut: () => [i > 0, i < L.length - 1] }; }
+  /* les conseils : [texte, ce que ça change]. Des règles écrites, et la cadence mesurée. */
+  function conseils(s, m) { m = m || {}; const r = [], c = s.cam;
+    if (m.ips > 0 && m.ips < 24 && !m.leger) r.push(['L\'image est lente (' + m.ips + ' par seconde) : alléger le rendu', { leger: true }]);
+    if (s.vue === '25d') { if (Math.abs(((c.azimut % 90) + 90) % 90 - 45) > 1 || Math.abs(c.elevation - 30) > 1) r.push(['Remettre la caméra au losange des jeux 2,5D (45° et 30°)', { cam: { azimut: Math.round((c.azimut - 45) / 90) * 90 + 45, elevation: 30 } }]); }
+    else { if (c.focale > 60 && c.elevation > 25) r.push(['De haut, une focale courte montre mieux le terrain', { cam: { focale: 32 } }]); if (c.focale < 22) r.push(['Sous 22 mm les bords s\'étirent : passer à 28 mm', { cam: { focale: 28 } }]); if (c.elevation > 60) r.push(['Très haut, on perd l\'horizon : redescendre un peu', { cam: { elevation: 35 } }]); }
+    if (s.temps !== 'pluie' && s.heure >= 11 && s.heure <= 13) r.push(['À midi les ombres sont courtes : 16 h donne plus de relief', { heure: 16 }]);
+    if (s.temps === 'brume' && s.decor !== 'kaz' && c.distance > DECORS[s.decor].max * 0.6) r.push(['De si loin, la brume cache le décor : revenir au temps clair', { temps: 'clair' }]);
+    if (s.positions.length > 1) { let tour = 0; for (let i = 1; i < s.positions.length; i++) tour = Math.max(tour, Math.abs(s.positions[i].azimut - s.positions[i - 1].azimut) / s.duree); if (tour > 30) r.push(['La caméra tourne vite, cela peut donner mal au cœur : laisser plus de temps', { duree: Math.min(12, Math.ceil(tour * s.duree / 25 * 2) / 2) }]); }
+    return r; }
+  const API = { DECORS, TEMPS, VUES, valider, importer, exporter, historique, conseils };
+  if (typeof module === 'object' && module.exports) module.exports = API; else g.KwSceneRegles = API;
+})(globalThis);
+</script>
+<script type="module">
+/* Atelier de scène 2,5D et 3D : trois décors du Directeur, une caméra libre, des positions gardées et leur trajet (KwFX_CAMERA 1.1). Outil, pas un jeu.
+ * Rien n'est modelé ici : la kaz vient du labo des kaz, les plantes et les bêtes de la réserve, la mer de KwFX_HOULE, le volcan de KwFX_LAVE, la lumière de KwFX_CHAINE. */
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), K = window.KwFX_CAMERA, G = window.KwSceneRegles, D = G.DECORS;
+const E = { pret: false, pause: Q.get('pause') === '1', images: 0, t: 0, lit: null, ips: 0, leger: Q.get('leger') === '1', charge: null, erreur: null, decor: null };
+let S = G.valider({ decor: Q.get('decor') || 'kaz', vue: Q.get('vue'), temps: Q.get('temps'), heure: Q.get('heure') ? +Q.get('heure') : undefined }), H;
+if (S.vue === '25d') S.cam = Object.assign({}, S.cam, { azimut: 45, elevation: 30 });
+H = G.historique(S);
+let T, r3, cam, camP, Sky = null, GLTF, M = null, RES = null, der = 0, tMes = 0, nMes = 0;
+const lisse = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mel = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const coeurs = KwFX_NETTETE.coeurs(), qual = () => E.leger ? 0 : coeurs <= 2 ? 0 : coeurs <= 4 || Math.min(innerWidth, innerHeight) < 500 ? 1 : 2;
+const COUV = { clair: 0.22, brume: 0.75, pluie: 0.95 };
+
+/* ---- le fond du lagon : la côte inventée du labo « La mer » (jeux/kwfx-houle-labo), même calcul ---- */
+function bruit(x, y) { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; }
+const rivage = Z => 30 * Math.sin(Z / 340 + 2) + 14 * (bruit(Z / 90, 3.3) - 0.5);
+function fondLagon() {
+  const l = 224, h = 160, pas = 7, org = [-1100, -556], z = new Float32Array(l * h), nature = new Uint8Array(l * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { const X = org[0] + i * pas, Z = org[1] + j * pas, k = j * l + i; let alt, nat = 0;
+    const recif = -430 + 60 * Math.sin(Z / 260) + 35 * Math.sin(Z / 97 + 1.3) + 40 * (bruit(X / 300, Z / 300) - 0.5), passe = Math.exp(-Math.pow((Z - 300) / 48, 2)), xs = X - rivage(Z), xr = X - recif;
+    if (xs >= 0) alt = Math.min(xs * 0.085, 2.6) + Math.max(0, xs - 30) * 0.03 + 0.7 * bruit(X / 38, Z / 38) * lisse(22, 70, xs);
+    else if (xr >= 0) { let d = xr < 40 ? 0.3 + 0.35 * (xr / 40) : 1.35 * lisse(0, 45, -xs) * (0.48 + 0.52 * lisse(40, 180, xr)); d += 0.16 * (bruit(X / 26, Z / 26) - 0.5) * lisse(0, 30, -xs); const chenal = passe * Math.exp(-xr / 260); d = d * (1 - chenal) + 5.5 * chenal; alt = -Math.max(0.04, d);
+      nat = Math.round(127 * Math.max(1 - lisse(80, 190, xr), 0.62 * lisse(0.5, 0.72, bruit(X / 55 + 9, Z / 55))) * lisse(12, 55, -xs) * (1 - Math.min(1, chenal * 1.6))); }
+    else { const xo = -xr; let d = 0.3 + 3.2 * lisse(0, 25, xo) + 10 * lisse(25, 195, xo) + Math.max(0, xo - 195) * 0.11 + 0.5 * Math.sin(Z / 6.5 + 5 * bruit(Z / 47, 2.2)) * (0.4 + 1.2 * bruit(Z / 23, 7.1)) * lisse(12, 50, xo) * (1 - lisse(140, 215, xo)) + 1.2 * (bruit(X / 90, Z / 90) - 0.5) * lisse(20, 80, xo); d = d * (1 - passe * 0.8) + Math.max(d, 5.5) * passe * 0.8; alt = -Math.max(0.25, d); nat = Math.round(128 + 127 * lisse(200, 270, xo)); }
+    z[k] = alt; nature[k] = nat; }
+  return { l, h, pas, origine: org, z, nature };
+}
+function altitude(F, x, z) { const a = (x - F.origine[0]) / F.pas, b = (z - F.origine[1]) / F.pas, i = Math.max(0, Math.min(F.l - 2, Math.floor(a))), j = Math.max(0, Math.min(F.h - 2, Math.floor(b))), u = Math.max(0, Math.min(1, a - i)), v = Math.max(0, Math.min(1, b - j)), q = (m, n) => F.z[n * F.l + m]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }
+
+/* ---- un modèle Blender ; dans l'artefact, le .glb est relu depuis son .glb.json ---- */
+function glb(u) { const ld = new GLTF(); return new Promise((ok, ko) => ld.load(u, x => ok(x.scene), undefined, () => fetch(u + '.json').then(r => r.json()).then(j => { const b = atob(j.glb), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); ld.parse(a.buffer, '', x => ok(x.scene), ko); }).catch(ko))); }
+function reserve() { return RES = RES || KwFX_RESERVE.creer({ THREE: T, GLTFLoader: GLTF, base: '../commun/reserve/' }); }
+
+/* ---- monter un décor. Chacun rend { maj(dt), lumiere(L), sol(x, z), liberer() } ---- */
+const MONTER = {
+  async kaz(m) {
+    const { sc } = m, anims = [], herbe = window.KwFX_TEXTURES ? KwFX_TEXTURES.sol(T, { nom: 'herbe', echelle: 400, hex: true, renderer: r3 }) : null, sol = new T.Mesh(new T.PlaneGeometry(1400, 1400), herbe ? herbe.materiau : new T.MeshLambertMaterial({ color: 0x5e8a3c })); sol.rotation.x = -Math.PI / 2; sol.position.y = -0.012; sol.receiveShadow = true; sol.visible = !m.R; sc.add(sol);
+    const g = await glb('../kwfx-kaz-labo/blender/kaz-bois.glb'); let betes = null;
+    g.traverse(o => { if (!o.isMesh) return; const n = o.material && o.material.name || '', fum = /fumee/.test(n); if (fum) o.visible = false; o.castShadow = o.receiveShadow = !fum; if (n === 'kw_herbe') { o.visible = !m.R && !herbe; m.pelouse = o; } });
+    g.traverse(o => { const r = o.rotation.clone(), n = o.name; let q; if ((q = /^anim_palm_(\d+)$/.exec(n))) { const i = +q[1]; anims.push((t, v) => { o.rotation.z = r.z + Math.sin(t * 1.1 + i * 1.7) * 0.09 * v; o.rotation.x = r.x + Math.sin(t * 0.9 + i) * 0.06 * v; }); } else if ((q = /^anim_linge_(\d+)$/.exec(n))) { const i = +q[1]; anims.push((t, v) => { o.rotation.z = r.z + Math.sin(t * 1.6 + i * 0.9) * 0.2 * v; }); } else if (n === 'anim_hamac') anims.push((t, v) => { o.rotation.z = r.z + Math.sin(t * 0.8) * 0.14 * v; }); });
+    sc.add(g); try { betes = await reserve().habiller(g, { fumee: false }); } catch (e) { console.warn('[atelier de scène] réserve', e); }
+    if (m.R) m.R.cadrer([0, 1.5, 2], 24);
+    return { nu: oui => { sol.visible = oui || !m.R; if (m.pelouse) m.pelouse.visible = !m.R && !herbe; }, sol: () => 0, maj(dt) { anims.forEach(f => f(E.t, S.force)); if (betes) betes.maj(dt); }, lumiere() {} };
+  },
+  async lagon(m) {
+    const { sc } = m, F = fondLagon(), et = () => KwFX_HOULE.etat({ hauteur: 0.4 + 2.8 * S.force, periode: 9 + 5 * S.force, direction: 215, vent: 8 + 26 * S.force }), V = KwFX_HOULE.creer({ THREE: T, scene: sc, etat: et(), fond: F, qualite: qual(), rayon: 7000 }); let f0 = S.force;
+    /* de vraies plantes de bord de mer (labo Plante 3D), en haut de la plage ; l'angle d'or les écarte */
+    const L = { 'cocotier-jeune': [], vacoa: [], 'latanier-rouge': [] }, ids = ['cocotier-jeune', 'vacoa', 'cocotier-jeune', 'latanier-rouge', 'cocotier-jeune'];
+    for (let i = 0, n = qual() ? 84 : 44; i < n; i++) { const Z = -190 + 380 * (i + 0.5) / n + 5 * ((i * 0.7548) % 1), X = rivage(Z) + 25 + 34 * ((i * 0.618034) % 1), id = ids[i % 5]; if (Math.hypot(X - 41, Z - 30) < 9) continue; L[id].push([X, altitude(F, X, Z) - 0.12, Z, (id === 'cocotier-jeune' ? 1.5 : 1) * (0.85 + 0.4 * ((i * 0.5698) % 1)), i * 2.399963]); }
+    await Promise.all(Object.keys(L).map(async id => { try { const p = await reserve().plante(id), o = p.rang(L[id], qual() > 1 ? 'a' : 'b'); o.frustumCulled = false; sc.add(o); } catch (e) { console.warn('[atelier de scène] ' + id, e); } }));
+    return { nu() {}, sol: (x, z) => Math.max(altitude(F, x, z), V.fond(x, z) > 0 ? V.hauteur(x, z) + 0.4 : 0), liberer: () => V.liberer(),
+      maj(dt) { if (f0 !== S.force) { f0 = S.force; V.changer(et()); } const c = S.cam.cible, p = cam.position, t = lisse(8, 60, p.y); V.maj(dt, p.x * (1 - t) + c[0] * t, p.z * (1 - t) + c[2] * t); },
+      lumiere(l) { V.soleil(l.s.direction, l.s.couleur, 1.15 * l.s.intensite * (1 - 0.9 * l.gris)); V.ciel(l.haut, l.bas); V.regler({ gain: m.R && !m.nue ? 2.6 : 1, jour: l.jour * (1 - 0.7 * l.gris) }); } };
+  },
+  async volcan(m) {
+    const RL = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE), SI = KwFX_LAVE.simulation({ relief: RL }), img = await new Promise(ok => new T.TextureLoader().load('../kwfx-lave-labo/sol-fournaise.jpg', ok, undefined, () => ok(null))); if (img) { img.colorSpace = T.SRGBColorSpace; img.flipY = false; img.anisotropy = 4; }
+    const debit = () => Math.round(S.force * 120); SI.debit(debit()); SI.regler({ fluidite: 0.8 }); SI.ouvrir({ x: 176, y: 150, debit: Math.max(30, debit()), fissure: { dx: 0.5, dy: 1, n: 6 } }); SI.avancer(14);
+    const LV = KwFX_LAVE.creer({ THREE: T, scene: m.sc, relief: RL, simulation: SI, sol: img, qualite: qual() }), l = RL.l, h = RL.h, o0 = LV.monde(0, 0), o1 = LV.monde(l - 1, h - 1); let acc = 0;
+    m.taille = () => LV.regler({ hauteurEcran: r3.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)) }); m.taille();
+    return { nu() {}, sol: (x, z) => Math.max(0, LV.monde(Math.max(0, Math.min(l - 1, (x - o0.x) / (o1.x - o0.x) * (l - 1))), Math.max(0, Math.min(h - 1, (z - o0.z) / (o1.z - o0.z) * (h - 1)))).y), garde: 1.2, liberer: () => LV.liberer(),
+      maj(dt) { SI.debit(debit()); acc += dt * 6; if (acc > 2) { SI.pas(2); acc -= 2; } LV.maj(dt); },
+      lumiere(q) { const p = S.temps === 'pluie' ? 1 : 0, c = 1 - 0.55 * p, j = q.jour; if (j > 0.02) LV.soleil(q.s.direction, q.s.couleur, 2.9 * q.s.intensite * c); else LV.soleil([-0.45, 0.62, 0.5], [0.55, 0.66, 0.95], 0.16); LV.ambiance([0.3 * j + 0.02, 0.4 * j + 0.028, 0.56 * j + 0.05].map(v => v * (0.75 + 0.25 * c)), [0.1 * j + 0.004, 0.085 * j + 0.004, 0.07 * j + 0.004]);
+        LV.regler({ gain: (m.R && !m.nue ? 2.6 : 1) * (1 + 2.2 * (1 - j)), nuit: 1 - j, lueur: 0.55 + 0.75 * (1 - j), mouille: p, panache: S.force > 0 ? 1 : 0, fumee: [0.5 * j + 0.05, 0.48 * j + 0.05, 0.46 * j + 0.055] }); SI.regler({ pluie: p }); } };
+  }
+};
+const BRUME = { kaz: [90, 520], lagon: [1400, 8200], volcan: [70, 640] };
+async function decor(n) {
+  const jeton = E.charge = {}; $('aide').textContent = 'Chargement : ' + D[n].nom.toLowerCase() + '…'; E.pret = false;
+  if (M) { const v = M; M = null; if (v.P) v.P.liberer && v.P.liberer(); if (v.d && v.d.liberer) v.d.liberer(); if (v.R) v.R.liberer(); v.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const sc = new T.Scene(), m = { n, sc, R: null, P: null, nue: false }; sc.background = new T.Color(0x9fc8ea);
+  m.hemi = new T.HemisphereLight(0xcfe4ff, 0x6b7a4c, 1.15); m.sun = new T.DirectionalLight(0xfff0d8, 2.6); m.sun.position.set(-26, 34, 22); sc.add(m.hemi, m.sun); sc.fog = new T.Fog(0xbcd6ea, BRUME[n][0], BRUME[n][1]);
+  if (n === 'kaz') { m.sun.castShadow = true; m.sun.shadow.mapSize.set(2048, 2048); Object.assign(m.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); m.sun.shadow.normalBias = 0.03; }
+  const plein = n === 'kaz', prof = ['bas', 'moyen', 'haut'][qual()];
+  if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') try { m.R = KwFX_CHAINE.creer(Object.assign({ THREE: T, renderer: r3, scene: sc, camera: cam, Sky, heure: S.heure, profil: prof, lumieres: [m.hemi, m.sun], brume: BRUME[n], nuages: COUV[S.temps] }, plein ? { sol: { nom: 'herbe', taille: 1200, maille: 1.7, y: -0.012 } } : { sol: false, ombres: false, exposition: 0.3, adaptation: false, image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false } })); } catch (e) { console.warn('[atelier de scène] chaîne de rendu indisponible', e); }
+  if (!m.R) { r3.toneMapping = T.ACESFilmicToneMapping; r3.toneMappingExposure = 0.8; }
+  let d; try { d = await MONTER[n](m); } catch (e) { console.error(e); $('aide').textContent = 'Ce décor n\'a pas pu se charger.'; E.erreur = String(e && e.message || e); return; }
+  if (E.charge !== jeton) { if (d.liberer) d.liberer(); if (m.R) m.R.liberer(); return; }
+  /* la pluie du labo Pluie ; au volcan, une goutte ferait cinquante mètres : le ciel et la roche se mouillent, sans traits */
+  if (n !== 'volcan' && window.KwFX_PLUIE) try { m.P = KwFX_PLUIE.creer({ THREE: T, scene: sc, camera: cam, qualite: qual(), sol: 0.004 }); if (m.P && n === 'kaz') m.P.abri({ centre: [0, 1.5, 4], rayon: 17 }); } catch (e) { console.warn('[atelier de scène] pluie', e); }
+  m.d = d; M = m; E.decor = n; E.erreur = null; taille(); lumiere(); E.pret = true; $('aide').textContent = 'Glisse pour tourner, deux doigts ou la molette pour la distance, clic droit pour déplacer.'; dessiner(0); ecrire();
+}
+/* ---- la lumière : le soleil de l'île selon l'heure, le ciel selon le temps ---- */
+function lumiere() {
+  if (!M) return; const s = window.KwFX_PLATEAU ? KwFX_PLATEAU.soleilDe(S.heure) : { direction: [0.4, 0.7, 0.5], couleur: [1, 0.95, 0.9], intensite: 1, elevation: 50 }, nue = S.vue === '25d', couv = COUV[S.temps], gris = couv * couv * 0.85, jour = Math.max(0, Math.min(1, (s.elevation + 4) / 12)), ras = Math.max(0, Math.min(1, 1 - s.elevation / 24));
+  let haut = mel([0.012, 0.016, 0.034], [0.13, 0.32, 0.72], jour), bas = mel([0.02, 0.028, 0.05], [0.6, 0.75, 0.92], jour); bas = mel(bas, [1.05, 0.56, 0.27], ras * 0.8 * jour * (1 - gris)); haut = mel(haut, [0.2, 0.26, 0.5], ras * 0.5 * jour); haut = mel(haut, [0.33 * jour + 0.01, 0.36 * jour + 0.012, 0.4 * jour + 0.02], gris); bas = mel(bas, [0.5 * jour + 0.015, 0.53 * jour + 0.02, 0.56 * jour + 0.03], gris);
+  if (M.R && M.nue !== nue) { M.R.pause(nue); M.nue = nue; M.d.nu(nue); if (nue) { r3.toneMapping = T.ACESFilmicToneMapping; r3.toneMappingExposure = 0.8; } }
+  if (M.R && !nue) M.R.regler(M.n === 'kaz' ? { heure: S.heure, nuages: couv } : { heure: S.heure, nuages: couv, exposition: 0.3 * (1 - 0.5 * gris) * (1 - 0.4 * ras * jour) });
+  else { M.sc.background = M.fondNu = M.fondNu || new T.Color(); M.fondNu.setRGB(bas[0] * 0.8, bas[1] * 0.85, bas[2] * 0.95); M.sun.position.set(s.direction[0] * 60, Math.max(6, s.direction[1] * 60), s.direction[2] * 60); M.sun.color.setRGB(s.couleur[0], s.couleur[1], s.couleur[2]); M.sun.intensity = 2.8 * s.intensite * (1 - 0.8 * gris); M.hemi.intensity = (0.25 + 1.1 * jour) * (1 - 0.25 * gris); }
+  if (M.sc.fog) { const b = BRUME[M.n], k = S.temps === 'brume' ? (M.n === 'kaz' ? 0.13 : 0.16) : S.temps === 'pluie' ? 0.45 : 1; M.sc.fog.near = nue ? 1e5 : b[0] * k * (S.temps === 'brume' ? (M.n === 'kaz' ? 0.5 : 0.3) : 1); M.sc.fog.far = nue ? 2e5 : b[1] * k; if (nue || !M.R) M.sc.fog.color.setRGB(bas[0] * 0.8, bas[1] * 0.85, bas[2] * 0.95); }   /* vue parallèle : pas de brume selon la distance, tout est à la même */
+  if (M.P) { M.P.regler({ intensite: S.temps === 'pluie' ? 38 : 0, vent: [2 + 4 * (M.n === 'kaz' ? S.force : 0.4), 0], genre: 'averse' }); M.P.lumiere({ soleil: s.direction, couleur: s.couleur, ciel: haut, horizon: bas }); }
+  M.d.lumiere({ s, haut, bas, gris, jour });
+}
+/* ---- la caméra ---- */
+const hauteur25 = () => S.cam.distance / D[S.decor].cam.distance * D[S.decor].d25;
+let boiteP = null;
+function placer(aspect) {
+  let c = S.cam; if (E.lit) { const q = E.lit.J.a(E.lit.t); if (q) c = q; }
+  const pose = K.trajet([c], { sol: M.d.sol, garde: M.d.garde || 0.35 }); pose.appliquer(cam, 0);
+  if (S.vue === '25d') { boiteP = K.poserParallele(camP, { cible: c.cible, azimut: c.azimut, elevation: c.elevation, hauteur: c.distance / D[S.decor].cam.distance * D[S.decor].d25 }, aspect); }
+}
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setPixelRatio(KwFX_NETTETE.finesse(E.leger ? 1 : [1, 1.25, 1.75][qual()])); r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (M && M.taille) M.taille(); }
+function dessiner(dt) {
+  if (!M) return etat(); E.t += dt; if (E.lit) { E.lit.t += dt; if (E.lit.t >= E.lit.J.duree) arreter(true); else marquer(); }
+  placer(cam.aspect); const vue = S.vue === '25d' ? camP : cam; M.d.maj(dt); if (M.P) { M.P.maj(dt); M.P.preparer(r3, M.sc, vue); }
+  if (M.R && !M.nue) { if (M.R.mise) M.R.mise(S.cam.distance); M.R.maj(dt); M.R.rendre(); } else r3.render(M.sc, vue); E.images++; return etat();
+}
+function boucle(t) { requestAnimationFrame(boucle); if (E.pause || document.hidden || !E.pret) { der = 0; return; } const dt = der ? Math.min(0.1, (t - der) / 1000) : 0; der = t; dessiner(dt); nMes++; if (!tMes || t - tMes > 3000) { if (tMes) { const a = E.ips; E.ips = Math.round(nMes * 1000 / (t - tMes)); if ((a < 24) !== (E.ips < 24)) conseils(); $('etat').textContent = E.ips + ' images par seconde' + (E.leger ? ' (rendu léger)' : ''); } tMes = t; nMes = 0; } }
+
+/* ---- changer un réglage : une seule porte d'entrée ---- */
+function poser(o, note) { const avant = S.decor, n = Object.assign({}, S, o); if (o.decor && o.decor !== avant && !o.cam) { n.cam = null; n.positions = o.positions || []; } if (o.vue && o.vue !== S.vue && !o.cam) { n.cam = o.vue === '25d' ? Object.assign({}, S.cam, { azimut: Math.round((S.cam.azimut - 45) / 90) * 90 + 45, elevation: 30 }) : Object.assign({}, S.cam, { elevation: Math.min(S.cam.elevation, D[S.decor].cam.elevation) }); }
+  if (E.lit) arreter(); S = G.valider(n); if (note !== false) H.noter(S); if (S.decor !== avant) return decor(S.decor); lumiere(); ecrire(); if (E.pause) dessiner(0); }
+const bouge = o => { if (E.lit) arreter(); S.cam = G.valider(Object.assign({}, S, { cam: Object.assign({}, S.cam, o) })).cam; regles(); if (E.pause) dessiner(0); };
+const note = () => { H.noter(S); ecrire(); };
+function restaurer(x) { if (!x) return; if (E.lit) arreter(); const a = S.decor; S = x; if (S.decor !== a) decor(S.decor); else { lumiere(); if (E.pause) dessiner(0); } ecrire(); }
+function lire() { if (E.lit) { arreter(true); return; } if (S.positions.length < 2) return; E.lit = { J: K.trajet(S.positions, { duree: S.duree }), t: 0, k: -1 }; $('bLire').textContent = 'Arrêter'; marquer(); }
+function arreter(fin) { if (!E.lit) return; const q = E.lit.J.a(E.lit.t); E.lit = null; if (fin && q) { S.cam = G.valider(Object.assign({}, S, { cam: q })).cam; H.noter(S); } $('bLire').textContent = 'Lire le trajet'; ecrire(); }
+function marquer() { const k = E.lit ? Math.round(E.lit.t / S.duree) : -1; if (E.lit && E.lit.k === k) return; if (E.lit) E.lit.k = k; document.querySelectorAll('#positions [data-pos]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); }
+
+/* ---- l'écran ---- */
+const vir = (v, n) => v.toFixed(n || 0).replace('.', ','), zoomDe = d => { const q = D[S.decor]; return Math.log(d / q.min) / Math.log(q.max / q.min); }, distDe = z => { const q = D[S.decor]; return q.min * Math.pow(q.max / q.min, z); };
+const metres = d => S.decor === 'volcan' ? vir(d * 0.05, 1) + ' km' : vir(d) + ' m';
+function regles() { $('focale').value = S.cam.focale; $('vFocale').textContent = Math.round(S.cam.focale) + ' mm'; $('zoom').value = zoomDe(S.cam.distance); $('vZoom').textContent = metres(S.vue === '25d' ? hauteur25() : S.cam.distance); }
+function ecrire() {
+  ['decor', 'vue', 'temps'].forEach(k => document.querySelectorAll('[data-' + k + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[k] === S[k])))); $('quarts').hidden = S.vue !== '25d'; $('rFocale').hidden = S.vue === '25d';
+  $('heure').value = S.heure; $('vHeure').textContent = Math.floor(S.heure) + ' h ' + String(Math.round(S.heure % 1 * 60)).padStart(2, '0'); $('lForce').textContent = D[S.decor].force; $('force').value = S.force; $('vForce').textContent = S.decor === 'lagon' ? vir(0.4 + 2.8 * S.force, 1) + ' m' : S.decor === 'volcan' ? Math.round(S.force * 120) + ' m³/s' : Math.round(S.force * 100) + ' %';
+  $('duree').value = S.duree; $('vDuree').textContent = vir(S.duree, 1) + ' s'; regles();
+  const o = $('positions'); o.textContent = ''; S.positions.forEach((p, i) => { const li = document.createElement('li'), a = document.createElement('button'), x = document.createElement('button'); a.type = x.type = 'button'; a.dataset.pos = i; a.textContent = 'Position ' + (i + 1) + ', à ' + metres(p.distance); a.onclick = () => poser({ cam: p }); x.textContent = '×'; x.setAttribute('aria-label', 'Retirer la position ' + (i + 1)); x.onclick = () => poser({ positions: S.positions.filter((_, j) => j !== i) }); li.append(a, x); o.append(li); });
+  $('vide').hidden = S.positions.length > 1; $('bLire').disabled = S.positions.length < 2; $('bVider').disabled = !S.positions.length; $('bGarder').disabled = S.positions.length >= 24; const p = H.peut(); $('bAnnuler').disabled = !p[0]; $('bRetablir').disabled = !p[1]; marquer(); conseils(); $('code').textContent = code();
+}
+function conseils() { const o = $('conseils'); o.textContent = ''; const L = G.conseils(S, { ips: E.ips, leger: E.leger }); if (!L.length) o.textContent = 'Rien à corriger.'; L.forEach(([t, r]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { if (r.leger) { E.leger = true; E.ips = 0; decor(S.decor); return; } poser(Object.assign({}, r, r.cam ? { cam: Object.assign({}, S.cam, r.cam) } : {})); }; o.append(b); }); }
+function code() { const n = (v, k) => +v.toFixed(k == null ? 1 : k), p = q => '{ cible: [' + q.cible.map(v => n(v)).join(', ') + '], azimut: ' + n(q.azimut) + ', elevation: ' + n(q.elevation) + ', distance: ' + n(q.distance) + ', focale: ' + n(q.focale, 0) + ' }', l = ['// kwelafe-fx-camera.js chargé (option « camera » du Cœur)'];
+  if (S.vue === '25d') l.push('const cam25 = new THREE.OrthographicCamera();', 'KwFX_CAMERA.poserParallele(cam25, { cible: [' + S.cam.cible.map(v => n(v)).join(', ') + '], azimut: ' + n(S.cam.azimut) + ', elevation: ' + n(S.cam.elevation) + ', hauteur: ' + n(hauteur25()) + ' }, largeur / hauteur);', 'renderer.render(scene, cam25);');
+  else { const L = S.positions.length > 1 ? S.positions : [S.cam]; l.push('const J = KwFX_CAMERA.trajet([', L.map(q => '  ' + p(q)).join(',\n'), '], { duree: ' + S.duree + ', sol: (x, z) => 0 });', '// à chaque image, avant le rendu (t en secondes, ' + J_(L) + ' s en tout) :', 'J.appliquer(camera, t);'); } return l.join('\n'); }
+const J_ = L => vir(K.trajet(L, { duree: S.duree }).duree, 1);
+function etat() { return { pret: E.pret, erreur: E.erreur, decor: E.decor, vue: S.vue, temps: S.temps, heure: S.heure, cam: S.cam, positions: S.positions.length, lit: !!E.lit, t: E.lit ? E.lit.t : null, images: E.images, camera: cam ? cam.position.toArray() : null, sol: M && cam ? M.d.sol(cam.position.x, cam.position.z) : null, chaine: !!(M && M.R), nue: !!(M && M.nue), pluie: !!(M && M.P), triangles: r3 ? r3.info.render.triangles : 0 }; }
+
+/* ---- les gestes ---- */
+const doigts = new Map(); let av = null; const c3 = $('c3');
+const milieu = () => { const L = [...doigts.values()], n = L.length || 1; return { x: L.reduce((a, p) => a + p.x, 0) / n, y: L.reduce((a, p) => a + p.y, 0) / n, e: n > 1 ? Math.hypot(L[0].x - L[1].x, L[0].y - L[1].y) : 0, n }; };
+function deplacer(dx, dy) { const A = S.cam.azimut * Math.PI / 180, k = (S.vue === '25d' ? hauteur25() : S.cam.distance * 24 / S.cam.focale) / c3.clientHeight, sx = -dx * k, sz = -dy * k / Math.max(0.35, Math.sin(S.cam.elevation * Math.PI / 180)), R = D[S.decor].max, q = D[S.decor].cam.cible, c = S.cam.cible, b = (v, o) => Math.max(o - R, Math.min(o + R, v)); bouge({ cible: [b(c[0] + Math.cos(A) * sx + Math.sin(A) * sz, q[0]), c[1], b(c[2] - Math.sin(A) * sx + Math.cos(A) * sz, q[2])] }); }
+c3.addEventListener('pointerdown', e => { c3.setPointerCapture(e.pointerId); doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); av = milieu(); });
+c3.addEventListener('pointermove', e => { const p = doigts.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; const m = milieu(), dx = m.x - av.x, dy = m.y - av.y; if (m.n > 1) { if (av.e > 0 && m.e > 0) bouge({ distance: S.cam.distance * av.e / m.e }); deplacer(dx, dy); } else if (p.b === 2 || e.shiftKey) deplacer(dx, dy); else bouge({ azimut: S.cam.azimut - dx * 0.32, elevation: S.cam.elevation + dy * 0.24 }); av = m; });
+const fin = e => { if (doigts.delete(e.pointerId)) { av = milieu(); if (!doigts.size) note(); } }; c3.addEventListener('pointerup', fin); c3.addEventListener('pointercancel', fin); c3.addEventListener('contextmenu', e => e.preventDefault());
+let tm = 0; c3.addEventListener('wheel', e => { e.preventDefault(); bouge({ distance: S.cam.distance * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022) }); clearTimeout(tm); tm = setTimeout(note, 350); }, { passive: false });
+
+/* ---- les commandes ---- */
+['decor', 'vue', 'temps'].forEach(k => document.querySelectorAll('[data-' + k + ']').forEach(b => b.addEventListener('click', () => poser({ [k]: b.dataset[k] }))));
+[['heure', v => ({ heure: v })], ['force', v => ({ force: v })], ['duree', v => ({ duree: v })]].forEach(([id, f]) => { $(id).addEventListener('input', () => poser(f(+$(id).value), false)); $(id).addEventListener('change', note); });
+$('focale').addEventListener('input', () => bouge({ focale: +$('focale').value })); $('zoom').addEventListener('input', () => bouge({ distance: distDe(+$('zoom').value) })); ['focale', 'zoom'].forEach(id => $(id).addEventListener('change', note));
+$('bGauche').onclick = () => poser({ cam: Object.assign({}, S.cam, { azimut: S.cam.azimut - 90 }) }); $('bDroite').onclick = () => poser({ cam: Object.assign({}, S.cam, { azimut: S.cam.azimut + 90 }) });
+$('bGarder').onclick = () => poser({ positions: S.positions.concat([S.cam]) }); $('bVider').onclick = () => poser({ positions: [] }); $('bLire').onclick = lire; $('bExemple').onclick = () => { poser({ vue: '3d', positions: D[S.decor].exemple, cam: D[S.decor].exemple[0] }); lire(); };
+$('bAnnuler').onclick = () => restaurer(H.annuler()); $('bRetablir').onclick = () => restaurer(H.retablir());
+function dire(b, t) { const a = b.dataset.nom = b.dataset.nom || b.textContent; b.textContent = t; clearTimeout(b.t); b.t = setTimeout(() => { b.textContent = a; }, 2200); }
+function donner(blob, nom) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+$('bImage').onclick = () => { if (!E.pret) return; dessiner(0); c3.toBlob(b => { if (b) donner(b, 'scene-' + S.decor + '-' + S.vue + '.png'); }); };
+$('bExporter').onclick = () => donner(new Blob([G.exporter(S)], { type: 'application/json' }), 'scene-kwelafe.json'); $('bImporter').onclick = () => $('fichier').click();
+$('fichier').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const x = G.importer(await f.text()); restaurer(x); H.noter(S); ecrire(); dire($('bImporter'), 'Scène ouverte'); } catch (err) { dire($('bImporter'), 'Refusé'); $('aide').textContent = 'Import refusé : ' + err.message + '.'; } e.target.value = ''; };
+$('bCopier').onclick = async () => { try { await navigator.clipboard.writeText(code()); dire($('bCopier'), 'Code copié'); } catch (e) { dire($('bCopier'), 'Sélectionne le code'); } };
+
+window.KwSceneLabo = { pret: () => E.pret, erreur: () => E.erreur, etat, dessiner, poser, lire, importer: t => { restaurer(G.importer(t)); H.noter(S); ecrire(); }, exporter: () => G.exporter(S), code, pause: v => { E.pause = !!v; }, scene: () => M };
+(async () => {
+  try { T = await import('three'); GLTF = (await import('three/addons/loaders/GLTFLoader.js')).GLTFLoader; try { Sky = (await import('three/addons/objects/Sky.js')).Sky; } catch (e) { /* ciel simple */ }
+    r3 = new T.WebGLRenderer({ canvas: c3, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r3.outputColorSpace = T.SRGBColorSpace; r3.shadowMap.enabled = true; r3.shadowMap.type = T.PCFShadowMap;
+    KwFX_NETTETE.veiller(r3, { taille }); cam = new T.PerspectiveCamera(40, 1.6, 0.2, 9000); camP = new T.OrthographicCamera(); new ResizeObserver(() => { taille(); if (E.pret && E.pause) dessiner(0); }).observe($('scene'));
+    c3.addEventListener('webglcontextlost', e => { e.preventDefault(); E.pret = false; $('aide').textContent = 'L\'appareil a coupé l\'image 3D. Recharge la page.'; });
+  } catch (e) { E.erreur = String(e && e.message || e); $('aide').textContent = 'La 3D ne peut pas s\'ouvrir sur cet appareil.'; return; }
+  ecrire(); await decor(S.decor); requestAnimationFrame(boucle);
+})();
+</script>
+</body>
+</html>
