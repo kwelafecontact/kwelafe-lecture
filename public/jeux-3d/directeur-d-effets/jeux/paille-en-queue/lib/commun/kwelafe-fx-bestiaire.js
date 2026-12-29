@@ -25,7 +25,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_BESTIAIRE) return;
-  var VERSION = '1.4', FICHES = [], T = null, G = 9.81, PI = Math.PI;
+  var VERSION = '1.5', FICHES = [], T = null, G = 9.81, PI = Math.PI;
   var STATUTS = { endemique: 'endémique', indigene: 'indigène', migrateur: 'migrateur', introduit: 'introduit' };
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mel(a, b, t) { return a + (b - a) * t; }
@@ -168,7 +168,15 @@
       if (s.saute > 1 && s.nb % s.saute) { s.reste = (s.reste || 0) + dt; return; }          // au loin, on anime une image sur deux ou trois
       s.rendrePose(s.brute); s.mixer.update(dt + (s.reste || 0)); s.brute = s.releverPose(s.brute); s.reste = 0; s.objet.updateMatrixWorld(true); MOTEURS[s.moteur].finir(s, dt); if (M.contacts) M.contacts.finir(s, dt); if (s.finesse) s.finesse.maj(dt); bruiter(s, dt);
     },
-    liberer: function () { var s = this; s.mixer.stopAllAction(); s.mats.forEach(function (m) { m.dispose(); }); if (s.finesse) s.finesse.liberer(); if (s.objet.parent) s.objet.parent.remove(s.objet); }
+    /* Le vrai squelette, porté par les mêmes articulations que la peau : mode « peau », « rayons » (on voit au travers) ou « os ». gltf : modeles/os/<fichier>.glb, chargé à la demande (KwFX_BESTIAIRE.squelette). */
+    montrerOs: function (mode, gltf) {
+      var s = this, F = s.finesse; if (gltf && !s.osVrais) { s.osVrais = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(function (x) {
+        if (!x.isSkinnedMesh) return; var manque = x.skeleton.bones.filter(function (b) { return !s.os[b.name]; }); if (manque.length) throw new Error('squelette : articulation absente du modèle, ' + manque[0].name);
+        var m = new T.SkinnedMesh(x.geometry, x.material.clone()); m.name = 'os'; m.material.name = 'os'; if (m.material.emissive) m.material.emissive.setRGB(.045, .040, .030); m.bind(new T.Skeleton(x.skeleton.bones.map(function (b) { return s.os[b.name]; }), x.skeleton.boneInverses), x.bindMatrix); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; s.corps.add(m); s.osVrais.push(m); }); }
+      if (mode !== 'peau' && !s.osVrais) return false; s.vueOs = mode; if (s.osVrais) s.osVrais.forEach(function (m) { m.visible = mode !== 'peau'; });
+      s.mats.concat(F ? F.mats || [] : []).forEach(function (m) { var d = m.userData; if (!d.kwPeau) d.kwPeau = { o: m.opacity, t: m.transparent, z: m.depthWrite }; var c = s.mats.indexOf(m) >= 0 && m.name !== 'plumes', ray = mode === 'rayons' && c; m.visible = mode === 'peau' || ray; m.opacity = ray ? (m.name === 'oeil' ? .45 : .30) : d.kwPeau.o; m.transparent = ray || d.kwPeau.t; m.depthWrite = ray ? false : d.kwPeau.z; m.needsUpdate = true; }); return true;
+    },
+    liberer: function () { var s = this; if (s.osVrais) s.osVrais.forEach(function (m) { m.material.dispose(); m.skeleton.dispose(); }); s.mixer.stopAllAction(); s.mats.forEach(function (m) { m.dispose(); }); if (s.finesse) s.finesse.liberer(); if (s.objet.parent) s.objet.parent.remove(s.objet); }
   };
 
   /* ------------------------------------------------------------ ce que l'animal perçoit */
@@ -660,6 +668,7 @@
       { id: 'nage', nom: 'Nage aux nageoires', regle: 'La poussée vient de l\'abaissée des nageoires, puis l\'eau freine : la vitesse monte et descend à chaque cycle.' }
     ],
     regles: [
+      'Un animal se construit de dedans en dehors : le vrai squelette (os un par un, longueurs publiées, articulations à leur place), puis les muscles et la peau autour, puis le poil, la plume ou l\'écaille. On mesure qu\'aucun os ne sort de la peau, et on relit chaque geste sur les os seuls : une articulation à l\'envers s\'y voit, la fourrure la cache.',
       'Seulement des animaux qui vivent à La Réunion ou y viennent chaque année, avec une source réunionnaise et un statut : endémique, indigène, migrateur ou introduit.',
       'Le pied à l\'appui est un point fixe du monde : c\'est le corps qui avance au-dessus. Jamais l\'inverse.',
       'Chez l\'oiseau, le cou compense le roulis et la tête saute d\'un point de regard à l\'autre ; un cou qui suit le corps fait jouet.',
@@ -686,7 +695,7 @@
       'Nature Océan Indien, fiche Caméléon panthère (2012) ; Kélonia et CEDTM pour la tortue verte'
     ]
   };
-  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterSons: ajouterSons, lireGLB: lireGLB, outils: function (THREE) { T = T || THREE || null; return { T: T, devant: devant, OISEAU: OISEAU, SOL: SOL, EAU: EAU, NAGE: NAGE, BRANCHE: BRANCHE, MOTEURS: MOTEURS, COMPORTEMENTS: COMPORTEMENTS, PRIORITES: PRIORITES, dansZone: dansZone, perche: perche, depart: depart, ouvert: ouvert, capPose: capPose, decoller: decoller, sePoser: sePoser, lisserVol: lisserVol, oisif: oisif, borne: borne, mel: mel, lisse: lisse, vers: vers, angle: angle, posM: posM, rotM: rotM, tournerMonde: tournerMonde, ik: ik, ressort: function () { return U().ressort; } }; }, ajouterMoteur: function (n, m) { MOTEURS[n] = m; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
+  var API = { version: VERSION, sons: sons, SONS: FICHIERS, ponte: { etapes: PONTE.etapes, aller: PONTE.aller, oeufs: PONTE.OEUFS }, foulee: SOL.foulee, STATUTS: STATUTS, inscrire: inscrire, liste: liste, fiche: fiche, valider: valider, battement: battement, charger: charger, squelette: function (o, id, variante) { var f = fiche(id), v = f && f.squelette && (f.variantes.find(function (x) { return x.id === variante; }) || f.variantes[0]); return v ? lireGLB(o, (o.base || 'modeles/') + 'os/' + v.fichier + '.glb') : Promise.resolve(null); }, creer: creer, monde: monde, courbe: courbe, comportements: function (id) { var f = fiche(id), c = COMPORTEMENTS[(f && f.comportement) || id]; return c ? Object.keys(c) : []; }, ajouterSons: ajouterSons, lireGLB: lireGLB, outils: function (THREE) { T = T || THREE || null; return { T: T, devant: devant, OISEAU: OISEAU, SOL: SOL, EAU: EAU, NAGE: NAGE, BRANCHE: BRANCHE, MOTEURS: MOTEURS, COMPORTEMENTS: COMPORTEMENTS, PRIORITES: PRIORITES, dansZone: dansZone, perche: perche, depart: depart, ouvert: ouvert, capPose: capPose, decoller: decoller, sePoser: sePoser, lisserVol: lisserVol, oisif: oisif, borne: borne, mel: mel, lisse: lisse, vers: vers, angle: angle, posM: posM, rotM: rotM, tournerMonde: tournerMonde, ik: ik, ressort: function () { return U().ressort; } }; }, ajouterMoteur: function (n, m) { MOTEURS[n] = m; }, ajouterComportements: function (id, c, p) { COMPORTEMENTS[id] = c; PRIORITES[id] = p; }, ik: function (THREE, a, b, c, but, orient) { T = T || THREE; outils(); return ik(a, b, c, but, orient); }, savoir: SAVOIR };
   global.KwFX_BESTIAIRE = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
