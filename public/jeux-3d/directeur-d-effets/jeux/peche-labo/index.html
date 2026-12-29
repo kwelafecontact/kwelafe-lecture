@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La pêche péi | Kwélafé</title>
+<meta name="claude:search" content="Labo 3D de la pêche à la ligne depuis une barque, au large de la barrière de corail de La Réunion : lancer, ferrer, mouliner, épuisette et remise à l'eau. Simulation de pêche Kwélafé.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#021019;color:#eaf6fb;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+#scene{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#titre{position:absolute;left:12px;top:10px;font-weight:700;text-shadow:0 1px 6px #000;pointer-events:none}
+#vues{position:absolute;right:10px;top:8px;display:flex;gap:6px}
+#dit{position:absolute;left:12px;right:12px;bottom:10px;margin:0 auto;max-width:560px;width:fit-content;background:#02141fd9;border-radius:12px;padding:8px 14px;text-align:center;pointer-events:none}
+#fiche{position:absolute;left:12px;top:60px;max-width:min(300px,62%);background:#02141fd9;border-radius:12px;padding:10px 12px;font-size:14px}#fiche b{font-size:16px;color:#f2c14e}#fiche i{color:#a9cbdc}
+#panneau{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#06202e;border-top:1px solid #12435c;max-height:58%;overflow:auto}
+.rang{display:flex;gap:8px;align-items:stretch}
+button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #2a6d8f;background:#0b3247;color:#eaf6fb;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button[aria-pressed="true"],#agir.vif{background:#f2c14e;border-color:#f2c14e;color:#1a1300;font-weight:700}
+button:disabled{opacity:.45}
+#mouliner,#agir{flex:1;min-height:58px;font-weight:700;font-size:17px;touch-action:none}#mouliner:active,#mouliner.tenu{background:#1b6a8c}
+#jauge{position:relative;height:14px;margin:0 0 8px;border-radius:7px;background:linear-gradient(90deg,#6d8794 0 11%,#2f9e6b 13% 66%,#e0a526 72%,#d2452f 84%);opacity:.35}#jauge.vive{opacity:1}
+#jauge i{position:absolute;top:-4px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #021019;left:0}
+label{display:flex;align-items:center;gap:8px;min-height:44px}
+input[type=range]{flex:1;min-width:90px;height:44px;accent-color:#f2c14e}
+details{font-size:14px;color:#cfe4ee}summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 16px}
+a{color:#f2c14e}
+@media (max-height:520px){#panneau{padding-top:6px}#mouliner,#agir{min-height:48px}summary{min-height:32px}#jauge{height:10px;margin-bottom:6px}#jauge i{height:18px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="toile"></canvas><div id="titre">La pêche péi</div>
+    <div id="vues"><button data-vue="barque">La barque</button><button data-vue="ligne">Sous l’eau</button></div>
+    <div id="fiche" hidden></div><p id="dit" aria-live="polite">Chargement…</p></div>
+  <div id="panneau">
+    <div id="jauge" role="meter" aria-label="Tension du fil" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <div class="rang"><button id="mouliner" disabled>Mouliner</button><button id="agir" disabled>Lancer</button></div>
+    <details id="reglages"><summary>Réglages</summary><div class="grille">
+      <label>Frein <input type="range" id="frein" min="0" max="1" step=".02" value=".48"></label>
+      <label>Profondeur <input type="range" id="profondeur" min="1" max="5.5" step=".1" value="4"><output id="oProf">4 m</output></label>
+      <label>Heure <input type="range" id="heure" min="7" max="17.5" step="0.1" value="10"><output id="oHeure">10 h</output></label>
+      <label>Houle <input type="range" id="houle" min="0" max="1.6" step="0.05" value="0.6"></label>
+      <label>Courant <input type="range" id="courant" min="0" max="0.25" step="0.01" value="0.05"></label>
+      <div class="rang" style="align-items:center"><button id="bSon" aria-pressed="false">Écouter</button><button id="bPause" aria-pressed="false">Pause</button></div></div>
+    </details>
+    <details><summary>Ce qui est vrai, ce qui est arrangé</summary>
+      <p><b>La loi d’abord.</b> À La Réunion, la pêche en bateau est interdite dans les lagons et dans la réserve de pêche de Sainte-Rose, et la Réserve marine a ses propres règles. La scène se passe donc au large de la barrière. Le bateau doit être immatriculé, les prises de loisir ne se vendent pas et se déclarent. Certaines espèces sont interdites. Avant de pêcher pour de vrai : <a href="https://www.dm.sud-ocean-indien.developpement-durable.gouv.fr/IMG/pdf/guide_peche_de_loisir-vf_2024_pdf_1__cle169944.pdf" target="_blank" rel="noopener">guide de la Direction de la mer</a>.</p>
+      <p><b>Ici, on relâche tout.</b> Le poisson reste dans l’eau, dans l’épuisette, puis il repart.</p>
+      <p><b>Arrangé pour le labo.</b> Le fond est à 6 m pour voir la barque et les poissons ensemble. La force du fil, celle des poissons et leur appétit sont des repères de jeu, pas des mesures. La barque, la canne, le moulinet et l’épuisette sont modelés dans Blender ; les poissons viennent du lagon de La Réunion, les espèces du grand large ne sont pas encore modelées.</p>
+    </details>
+  </div>
+</div>
+<!-- la mer, la lumière et les poissons viennent du labo « La mer » (../mer-labo/labo.js) -->
+<script type="importmap">{ "imports": { "three": "../commun/three.module.js", "three/addons/": "../commun/addons/" } }</script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-fondmarin.js"></script>
+<script src="../vehicules-labo/cotes.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-occupants.js"></script>
+<script src="../lagon-labo/poissons.js"></script>
+<script src="peche-regles.js"></script>
+<script type="module" src="peche3d.js"></script>
+</body>
+</html>
