@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {creerIle,LIEUX_ILE,PICS} from './ile.js';
 import {creerVille,paquet,octets} from './ville.js';
-import {chargerRoutes} from './routes.js';
+import {chargerRoutes} from './routes.js';import {majSouterrains} from './souterrains.js';
 import {creerBourgs,BOURGS} from './bourg.js';
 import {lireCommunes,creerCommunes} from './communes.js';
 import {creerCites,ouvrirCites,trousCites,CITES} from './cites.js';
@@ -59,9 +59,9 @@ const ville=await creerVille({pc,ren,sc,ile,petit,tablette,base:VI.base,commun:'
 const BG=creerBourgs({ren,sc,ile,petit,tablette,ville,base:'donnees/'});
 const CM=creerCommunes({liste:COMM,ren,sc,cam,ile,petit,tablette,pc,ville,sports:SP,info:t=>info(t),mer:()=>LAMER});
 const CT=creerCites({pc,ren,sc,ile,petit,tablette,ville,sports:SP});
-let E_=null;const solSans=(x,z)=>{const li=RT&&RT.surLittoral(x,z,E_?E_.y:null);if(li!=null)return li;if(ville.dans(x,z)){const s=ville.sol(x,z),t=TL&&E_?TL.sol(x,z,E_.y):0,u=GR?GR.sol(x,z):0,p=E_&&ville.passerelle?ville.passerelle(x,z,E_.y):0;return Math.max(s,t,u,p)}const r=RT&&RT.solIle(x,z,E_?E_.y:null);return r!=null?r:Math.max(0,ile.hMesh(x,z))};
+let E_=null;const solSans=(x,z)=>{const tu=ville.sousTerre&&E_?ville.sousTerre(x,z,E_.y+.0004):null;if(tu!=null)return tu;const li=RT&&RT.surLittoral(x,z,E_?E_.y:null);if(li!=null)return li;if(ville.dans(x,z)){const s=ville.sol(x,z),t=TL&&E_?TL.sol(x,z,E_.y):0,u=GR?GR.sol(x,z):0,p=E_&&ville.passerelle?ville.passerelle(x,z,E_.y):0;return Math.max(s,t,u,p)}const r=RT&&RT.solIle(x,z,E_?E_.y:null);return r!=null?r:Math.max(0,ile.hMesh(x,z))};
 const enTrain=()=>!!GR&&GR.abord; // à bord du Ti train (gare.js)
-const sol=(x,z)=>{const s=solSans(x,z);if(!SP)return s;const t=SP.sol(x,z,E_?E_.y:null);return t>s?t:s},butes=(x,z)=>ville.dans(x,z)&&ville.bute(x,z)||!!SP&&SP.bute(x,z);
+const sol=(x,z)=>{const s=solSans(x,z);if(!SP)return s;const t=SP.sol(x,z,E_?E_.y:null);return t>s?t:s},sousT=(x,z)=>!!ville.sousTerre&&!!E_&&ville.sousTerre(x,z,E_.y+.0004)!=null,butes=(x,z)=>{if(sousT(x,z))return false;if(E_&&sousT(E_.x,E_.z)&&sol(x,z)>E_.y+.0012)return true;return butesAir(x,z)},butesAir=(x,z)=>ville.dans(x,z)&&ville.bute(x,z)||!!SP&&SP.bute(x,z);
 // ---------- lumière : la même que l'île
 const soleil=new T.DirectionalLight(0xffffff,3),ciel=new T.HemisphereLight(0xffffff,0x9a8f78,1);sc.add(soleil,soleil.target,ciel);
 soleil.castShadow=true;soleil.shadow.mapSize.set(petit?1536:pc?4096:2048,petit?1536:pc?4096:2048);const PO=petit?.16:.23;Object.assign(soleil.shadow.camera,{left:-PO,right:PO,top:PO,bottom:-PO,near:.5,far:1.55});soleil.shadow.camera.updateProjectionMatrix();soleil.shadow.camera.layers.enable(1);soleil.shadow.bias=-.00022;soleil.shadow.normalBias=.0003;soleil.shadow.radius=2;
@@ -103,9 +103,9 @@ function traces(){if(enTrain()||!PARC||!humain||enKaz())return;const J=PARC.J,c=
   else if(J.etat==='pied'&&!ville.maison.dedans(E.x,E.z)&&meuble(PARC.mou(E.x,E.z)))EMP.pas('moi',E.x,solDessine(E.x,E.z),E.z,HM.cap)}
 // la finition de l'image (film.js) : les routes relevées, dessinées par une seconde caméra, passent dedans elles aussi
 const FILM=creerFilm({T,ren,sc,cam,ile,soleil,pc,Q,garde,apres:()=>{if(ROUTES)ROUTES.dessiner(horl||0)}});if(ile.film)ile.film(FILM.kFilm);film=FILM;FILM.heure(hi,0);
-const rendre=()=>{gardeSol();if(ROUTES)ROUTES.maj(horl||0,hi===3?1:0);const auto=!!PARC&&auVolant();
+const rendre=()=>{gardeSol();majSouterrains(cam.position);if(ROUTES)ROUTES.maj(horl||0,hi===3?1:0);const auto=!!PARC&&auVolant();
   FILM.maj({sujet:auto||!humain?Math.hypot(cam.position.x-E.x,cam.position.y-E.y,cam.position.z-E.z):.004,vit:auto&&PARC.J.c&&PARC.J.c.etat?Math.abs(PARC.J.c.etat.v)*.001:E.vit,mobile:jeu==='vol'&&(auto||!humain)});FILM.rendre()};
-const dansBat=(x,z)=>ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018||!!CAMP&&CAMP.gene(x,z)||!!EO&&EO.bute(x,z);
+const dansBat=(x,z)=>!sousT(x,z)&&ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018||!!CAMP&&CAMP.gene(x,z)||!!EO&&EO.bute(x,z);
 // ---------- la campagne : hors de Saint-Denis et de Cilaos, à pied, les vraies données de l'île (./pres.js)
 let CAMP=null,campEtat=0,campActif=false;
 // la ville en rectangles : une bande de dalles par rangée, les rangées pareilles réunies (cad.absentes, Sainte-Marie)
