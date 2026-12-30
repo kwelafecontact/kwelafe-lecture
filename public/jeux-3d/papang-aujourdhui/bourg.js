@@ -78,9 +78,12 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
     // arbres et plantes basses : la flore du labo
     const FL=await creerFlore({sc:groupe,base,semis:d,petit,tablette,air,paquet:ville.outils.paquet,U,sol,X0,Z0,LX:C/8,LZ:C/8,DX:8,DZ:8,aniso});
     for(let k=0;k<64;k++){FL.loin(k);FL.jardin(k)}
+    // les cimes, rangées par cases de 10 m : l'hélicoptère ne passe pas dedans et ne se pose pas dessous
+    const AG=new Map();FL.cimes((x,z,h,r)=>{const R=Math.max(1.2,r)/1000;for(let i=Math.floor((x-R)*100);i<=Math.floor((x+R)*100);i++)for(let j=Math.floor((z-R)*100);j<=Math.floor((z+R)*100);j++){const k=i+','+j;let L=AG.get(k);if(!L)AG.set(k,L=[]);L.push(x,z,h,R)}});
+    const cime=(x,z)=>{const L=AG.get(Math.floor(x*100)+','+Math.floor(z*100));let m=0;if(L)for(let k=0;k<L.length;k+=4)if(L[k+2]>m&&Math.hypot(x-L[k],z-L[k+1])<L[k+3])m=L[k+2];return m};
     const toit=(x,z)=>{const i=(x-X0)/cel|0,j=(z-Z0)/cel|0;return i<0||j<0||i>=NT||j>=NT?0:toits[j*NT+i]};
     const rue=(x,z,max)=>{let m=max,n2='';for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [a,c,nm] of noms.get((Math.round(x*10)+i)+','+(Math.round(z*10)+j))||[]){const q=Math.hypot(a-x,c-z);if(q<m){m=q;n2=nm}}return n2};
-    Object.assign(b,{sol,toit,rue,FL,groupe,compte:{bat:J.bat.length,rues:J.rues.length},pret:true});return b}
+    Object.assign(b,{sol,toit,cime,rue,FL,groupe,compte:{bat:J.bat.length,rues:J.rues.length},pret:true});return b}
 
   const preparer=id=>{const b=L.find(v=>v.id===id);return b.attente||(b.attente=construire(b).catch(e=>{console.warn('bourg',id,e);b.attente=null}))};
   // la ville du jeu répond aussi pour les bourgs
@@ -88,6 +91,7 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
   ville.dans=(x,z)=>A.dans(x,z)||!!en(x,z);
   ville.sol=(x,z)=>{const b=en(x,z);return b?b.sol(x,z):A.sol(x,z)};
   ville.toitEn=(x,z)=>{const b=en(x,z);return b?b.toit(x,z):A.toitEn(x,z)};
+  ville.cimeArbre=(x,z)=>{const b=en(x,z);return b?b.cime(x,z):0};
   ville.bute=(x,z)=>{const b=en(x,z);return b?b.toit(x,z)>0:A.bute(x,z)};
   ville.rue=(x,z,m)=>{const b=en(x,z);return b?b.rue(x,z,m):A.rue(x,z,m)};
   ville.terreA=(x,z)=>en(x,z)?255:A.terreA(x,z);

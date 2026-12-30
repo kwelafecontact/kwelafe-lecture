@@ -86,5 +86,5 @@ export async function creerFlore({cannes=null,gabarit=null,vrai=null,cache=null,
     for(const a of L){const p=PL[a.e];let m,n;if(a.d<RAa*(.5+.5*Math.min(2.2,a.ky*p.h/4))&&p.na<NA){m=p.ma;n=p.na++}else if(p.nb<NB){m=p.mb;n=p.nb++}else{lim=Math.min(lim,a.d);break}
       Q4.setFromAxisAngle(AY,rot(a));const s=KM*.001;M.compose(v3.set(a.x,sol(a.x,a.z)-.0001-PIED[a.e]*a.ky*.001,a.z),Q4,s3.set(a.kx*s,a.ky*s,a.kx*s));m.setMatrixAt(n,M);teinte(a,g);m.setColorAt(n,kc.setRGB(g[0],g[1],g[2]))}
     uR.value=lim;for(const p of PL)for(const[m,n]of[[p.ma,p.na],[p.mb,p.nb]]){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}
-  return Object.assign(API,{arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,loinG,jardinG,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})});
+  return Object.assign(API,{cimes:f=>AR.forEach(([p0,n],k)=>{for(let q=0;q<n;q++){const p=p0+q*10;f(X0+(k%DX+DA.getUint16(p,true)/65535)*LX,Z0+((k/DX|0)+DA.getUint16(p+2,true)/65535)*LZ,DA.getUint8(p+4)/6,DA.getUint8(p+5)/20)}}),arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,loinG,jardinG,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})});
 }
