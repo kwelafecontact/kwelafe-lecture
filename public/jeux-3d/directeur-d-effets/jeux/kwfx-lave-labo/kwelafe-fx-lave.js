@@ -69,14 +69,15 @@
   }
 
   /* ---- simulation ---- */
+  var FIGE_MAX = 38;
   var DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1], DI = [1, 0.7071, 1, 0.7071, 1, 0.7071, 1, 0.7071];
-  var REGLAGES = { dt: 60, debit: 25, fluidite: 0.7, epMin: 1, epFroid: 5, tSolide: 0.3, refroid: 0.0012, croute: 0.03, pluie: 0, mer: 0.22, figeage: 0.2, tunnels: 0, toitH: 0.078 };
+  var REGLAGES = { dt: 60, debit: 25, fluidite: 0.7, epMin: 1, epFroid: 5, tSolide: 0.3, refroid: 0.0012, croute: 0.03, pluie: 0, mer: 0.22, figeage: 0.2, tunnels: 0, toitH: 0.078, cone: 1, coneH: 30, coneV: 150000, conePart: 0.15 };
   function simulation(o) {
     o = o || {};
     var R = o.relief || cone(), l = R.l, h = R.h, n = l * h, d = R.pas, aire = d * d, P = {}, k;
     for (k in REGLAGES) P[k] = o[k] != null ? +o[k] : REGLAGES[k];
     var sol0 = R.z, sol = new Float32Array(sol0), ep = new Float32Array(n), te = new Float32Array(n), fige = new Float32Array(n), cr = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n),
-        dE = new Float32Array(n), dC = new Float32Array(n), fx = new Float32Array(n), fy = new Float32Array(n), mer = new Uint8Array(n), route = new Uint8Array(n), toit = new Float32Array(n), vide = new Float32Array(n), agT = new Float32Array(n), pic = new Float32Array(n), pas_ = new Float32Array(n),
+        dE = new Float32Array(n), dC = new Float32Array(n), fx = new Float32Array(n), fy = new Float32Array(n), mer = new Uint8Array(n), route = new Uint8Array(n), toit = new Float32Array(n), vide = new Float32Array(n), agT = new Float32Array(n), pic = new Float32Array(n), pas_ = new Float32Array(n), cn = new Float32Array(n),
         bouches = [], ecoute = {}, B = [l, -1, h, -1], E = { pas: 0, emis: 0, mer: false, route: false, fin: false }, vap = [], res = [], rnd = alea(o.graine == null ? 3 : o.graine), w = new Float32Array(8), i;
     for (i = 0; i < n; i++) mer[i] = sol0[i] <= 0.5 ? 1 : 0;
     (R.route || []).forEach(function (seg) { for (var s = 1; s < seg.length; s++) { var a = seg[s - 1], b = seg[s], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2)), t; for (t = 0; t <= m; t++) { var x = Math.round(a[0] + (b[0] - a[0]) * t / m), y = Math.round(a[1] + (b[1] - a[1]) * t / m); if (x >= 0 && y >= 0 && x < l && y < h) route[y * l + x] = 1; } } });
@@ -88,6 +89,21 @@
       if (!pts.length) return null;
       var b = { x: x, y: y, points: pts, debit: q.debit == null ? P.debit : +q.debit, actif: true, fissure: !!f }; bouches.push(b); E.fin = false; return b;
     }
+    /* le cône éruptif : les projections (scories, lave en fusion retombée) s'empilent autour de la bouche. Une part du volume émis sert à le bâtir : il apparaît dès que la lave sort, grandit vite puis ralentit, et se creuse d'un cratère au sommet, d'où la lave déborde sur le flanc. Hauteur maximale, volume et part sont des repères, pas des mesures. */
+    function cone_(bo, vol) {
+      bo.vc = (bo.vc || 0) + vol * P.cone; var np = bo.points.length, k = 1 - Math.exp(-bo.vc / (P.coneV * np)), H = P.coneH * P.cone * k, Rc = (40 + 90 * k) / d, rm = Math.ceil(Rc) + 1, j, x, y, ii, r, t, rr, dp, hs;
+      if (H < 0.02) return;
+      for (j = 0; j < np; j++) {
+        var cx = bo.points[j] % l, cy = (bo.points[j] / l) | 0;
+        for (y = Math.max(1, cy - rm); y <= Math.min(h - 2, cy + rm); y++) for (x = Math.max(1, cx - rm); x <= Math.min(l - 2, cx + rm); x++) {
+          ii = y * l + x; if (mer[ii]) continue; r = Math.hypot(x - cx, y - cy) / Rc; if (r >= 1) continue;
+          t = H * Math.pow(1 - r, 1.15);                                                         /* flanc du cône : pente régulière */
+          rr = r / 0.28; t -= H * 0.42 * Math.exp(-rr * rr);                                      /* cratère : un creux au centre, une lèvre autour */
+          if (t < 0) t = 0; dp = t - cn[ii]; if (dp <= 0) continue; dp = Math.min(dp, 0.35 + dp * 0.25); hs = Math.min(dp, FIGE_MAX - fige[ii]); if (hs <= 0) continue;
+          cn[ii] += hs; sol[ii] += hs; fige[ii] += hs;
+        }
+      }
+    }
     function unPas() {
       var tun = P.tunnels > 0 ? borne(P.tunnels, 0, 1) : 0, dtH = P.dt / 3600; res.length = 0;
       var x, y, j, ii, q, T, z, dz, som, mx, crit, mob, f, e, ch, x0, x1, y0, y1, b;
@@ -95,6 +111,7 @@
         var bo = bouches[b]; if (!bo.actif || bo.debit <= 0) continue; var part = bo.debit * P.dt / aire / bo.points.length;
         for (j = 0; j < bo.points.length; j++) { ii = bo.points[j]; e = ep[ii] + part; te[ii] = (ep[ii] * te[ii] + part) / e; ep[ii] = e; boite(ii % l, (ii / l) | 0); }
         E.emis += bo.debit * P.dt;
+        if (P.cone > 0) cone_(bo, bo.debit * P.dt * P.conePart);
       }
       if (B[1] < 0) { E.pas++; return; }
       x0 = Math.max(1, B[0] - 1); x1 = Math.min(l - 2, B[1] + 1); y0 = Math.max(1, B[2] - 1); y1 = Math.min(h - 2, B[3] + 1);
@@ -151,7 +168,8 @@
     function etat() {
       var tl = longueurTunnel(), surf = 0, vol = 0, tmax = 0, lon = 0, x, y, i2, b0 = bouches[0];
       if (B[1] >= 0) for (y = B[2]; y <= B[3]; y++) for (x = B[0]; x <= B[1]; x++) { i2 = y * l + x; var c = ep[i2] + fige[i2]; if (c > 0.05) { surf++; if (b0) { var dd = Math.hypot(x - b0.x, y - b0.y); if (dd > lon) lon = dd; } } vol += ep[i2]; if (ep[i2] > 0.05 && te[i2] > tmax) tmax = te[i2]; }
-      return { version: VERSION, pas: E.pas, heures: E.pas * P.dt / 3600, emis: E.emis, coulant: vol * aire, surface: surf * aire, longueur: lon * d, temperature: tmax, bouches: bouches.filter(function (b) { return b.actif; }).length, mer: E.mer, route: E.route, tunnel: tl * d, resurgences: tl ? nbRes() : 0, fin: E.fin, boite: B.slice(), pluie: P.pluie, fluidite: P.fluidite };
+      var hc = 0; bouches.forEach(function (b) { if (b.vc) { var q = P.coneH * P.cone * (1 - Math.exp(-b.vc / (P.coneV * b.points.length))); if (q > hc) hc = q; } });
+      return { version: VERSION, cone: hc, pas: E.pas, heures: E.pas * P.dt / 3600, emis: E.emis, coulant: vol * aire, surface: surf * aire, longueur: lon * d, temperature: tmax, bouches: bouches.filter(function (b) { return b.actif; }).length, mer: E.mer, route: E.route, tunnel: tl * d, resurgences: tl ? nbRes() : 0, fin: E.fin, boite: B.slice(), pluie: P.pluie, fluidite: P.fluidite };
     }
     var S = {
       relief: R, l: l, h: h, pasM: d, reglages: P,
@@ -166,7 +184,7 @@
       vapeurs: function () { return vap.slice(0, 6); },
       avancer: function (heures) { return pas(Math.max(1, Math.round((+heures || 1) * 3600 / P.dt))); },
       sur: function (nom, f) { (ecoute[nom] = ecoute[nom] || []).push(f); return function () { ecoute[nom] = (ecoute[nom] || []).filter(function (g) { return g !== f; }); }; },
-      recommencer: function () { sol.set(sol0); ep.fill(0); te.fill(0); fige.fill(0); cr.fill(0); vx.fill(0); vy.fill(0); dE.fill(0); dC.fill(0); fx.fill(0); fy.fill(0); toit.fill(0); vide.fill(0); agT.fill(0); pic.fill(0); pas_.fill(0); res.length = 0; bouches.length = 0; vap.length = 0; B[0] = l; B[1] = -1; B[2] = h; B[3] = -1; E.pas = 0; E.emis = 0; E.mer = E.route = E.fin = false; return S; }
+      recommencer: function () { sol.set(sol0); ep.fill(0); te.fill(0); fige.fill(0); cr.fill(0); vx.fill(0); vy.fill(0); dE.fill(0); dC.fill(0); fx.fill(0); fy.fill(0); toit.fill(0); vide.fill(0); agT.fill(0); pic.fill(0); pas_.fill(0); cn.fill(0); res.length = 0; bouches.length = 0; vap.length = 0; B[0] = l; B[1] = -1; B[2] = h; B[3] = -1; E.pas = 0; E.emis = 0; E.mer = E.route = E.fin = false; return S; }
     };
     return S;
   }
