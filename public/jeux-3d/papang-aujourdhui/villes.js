@@ -118,5 +118,8 @@ export async function preparerVille(v){if(v.id==='saint-denis')return null;
 // recharge le jeu dans une autre ville ; ou : {x,y,z,cap,h} où l'on arrive, sinon le départ en vol de la ville
 export function partirVers(v,ou){const[x,z,y,cap]=v.vol;ecrire('papAuj_ou',{...(ou||{x,z,y,cap,h:false}),v:v.id,t:Date.now()});ecrire('papAuj_ville',v.id);ecrire('papAuj_arrive',{v:v.id,t:Date.now()});
   const q=new URLSearchParams(location.search);if(q.has('ville')||lire('papAuj_ville')!==v.id){q.set('ville',v.id);location.search='?'+q}else location.reload()}
+// « Pêcher en mer » touché dans une autre ville : Saint-Denis s'ouvre, puis on monte tout de suite dans la barque (30 déc. 2026)
+export function partirPecher(){ecrire('papAuj_pecher',Date.now());partirVers(VILLES['saint-denis'])}
+export function veutPecher(){const t=lire('papAuj_pecher');if(t)ecrire('papAuj_pecher',null);return!!t&&Date.now()-t<6e5}
 // vrai une seule fois, juste après un changement de ville
 export function arrive(v){const a=lire('papAuj_arrive');if(a)ecrire('papAuj_arrive',null);return!!a&&a.v===v.id&&Date.now()-a.t<6e5}
