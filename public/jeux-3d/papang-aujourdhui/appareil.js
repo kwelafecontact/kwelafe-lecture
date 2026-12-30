@@ -22,15 +22,16 @@ export function creerCadence(perf){
   return C;
 }
 
-// ---------- regarder autour de soi : deuxième doigt, clic droit ou stick droit ; pincer ou molette pour reculer
+// ---------- regarder autour de soi (30 déc. 2026) : la moitié droite de l'écran, le clic droit ou le stick droit ; molette pour reculer
+// tour complet, et de haut en bas : quand l'œil arrive au ras du sol, c'est le regard qui monte vers le ciel
 export function creerRegard(){
-  const G={a:0,b:0,z:1,t:0,tenu:false,libre:()=>G.tenu||G.t>0};
-  G.tourner=(dx,dy)=>{G.a=borne(G.a-dx,-3.1,3.1);G.b=borne(G.b+dy,-.35,1.15);G.t=1.4};
+  const tour=a=>Math.atan2(Math.sin(a),Math.cos(a)),G={a:0,b:0,z:1,t:0,tenu:false,fixe:false, /* à pied, au doigt : la caméra reste où on l'a mise */libre:()=>G.tenu||G.t>0};
+  G.tourner=(dx,dy)=>{G.a=tour(G.a-dx);G.b=borne(G.b+dy,-1.35,1.15);G.t=1.4};G.garder=d=>{G.a=tour(G.a-d)} /* le corps a tourné de d : l'œil ne bouge pas */;
   G.zoomer=f=>{G.z=borne(G.z*f,.55,2.4)};
-  G.maj=dt=>{if(G.tenu)return;if(G.t>0){G.t-=dt;return}const k=Math.exp(-dt*3.2);G.a*=k;G.b*=k;if(Math.abs(G.a)+Math.abs(G.b)<.002)G.a=G.b=0};
+  G.maj=dt=>{if(G.tenu||G.fixe)return;if(G.t>0){G.t-=dt;return}const k=Math.exp(-dt*3.2);G.a*=k;G.b*=k;if(Math.abs(G.a)+Math.abs(G.b)<.002)G.a=G.b=0};
   G.vide=()=>{G.a=G.b=G.t=0;G.tenu=false};
-  G.poser=(P,C,x,y,z)=>{if(!G.a&&!G.b&&G.z===1)return;let dx=P.x-x,dy=P.y-y,dz=P.z-z;const h=Math.hypot(dx,dz)||1e-6,r=Math.hypot(h,dy)*G.z,e=borne(Math.atan2(dy,h)+G.b,-.12,1.35),c=Math.atan2(dx,dz)+G.a;
-    P.set(x+Math.sin(c)*Math.cos(e)*r,y+Math.sin(e)*r,z+Math.cos(c)*Math.cos(e)*r);const k=Math.min(1,(Math.abs(G.a)+Math.abs(G.b))*2.2);C.x+=(x-C.x)*k;C.y+=(y-C.y)*k;C.z+=(z-C.z)*k};
+  G.poser=(P,C,x,y,z,ga=G.a)=>{if(!ga&&!G.b&&G.z===1)return;let dx=P.x-x,dy=P.y-y,dz=P.z-z;const h=Math.hypot(dx,dz)||1e-6,r=Math.hypot(h,dy)*G.z,brut=Math.atan2(dy,h)+G.b,e=borne(brut,-.12,1.35),c=Math.atan2(dx,dz)+ga;
+    P.set(x+Math.sin(c)*Math.cos(e)*r,y+Math.sin(e)*r,z+Math.cos(c)*Math.cos(e)*r);const k=Math.min(1,(Math.abs(ga)+Math.abs(G.b))*2.2);C.x+=(x-C.x)*k;C.y+=(y-C.y)*k;C.z+=(z-C.z)*k;if(brut<-.12)C.y+=Math.hypot(P.x-C.x,P.z-C.z)*Math.tan(Math.min(1.25,-.12-brut))};
   return G;
 }
 
