@@ -3,6 +3,7 @@
 // Tout compte en mètres dans le repère de vehicules.js, sauf amarrer(), qui parle en kilomètres comme ville.port.
 export const SANS=/[?&]bateaux=0/.test(typeof location==='undefined'?'':location.search);
 export const FLOTTE=['kano','barque','vedette','voilier','kata'];
+export const PECHEURS=['barque','vedette','palangrier','kayak-peche'];
 const PHI=(1+Math.sqrt(5))/2,MARGE=.2;
 const coins=(b,m)=>{const s=Math.sin(b.cap),c=Math.cos(b.cap),w=b.W/2+m,l=b.L/2+m;return[[w,l],[-w,l],[-w,-l],[w,-l]].map(([p,q])=>[b.x*1000+c*p+s*q,b.z*1000-s*p+c*q])};
 // deux coques se touchent-elles ? (axes séparateurs)
@@ -20,7 +21,11 @@ export function flotter(v,p,eauY){const s=Math.sin(v.cap),c=Math.cos(v.cap),l=p.
 export function creerBateaux({K,Cd,P,J,port,mx,mz,eauY,charger}){
   const B=[],cx=mx(port.o[0]),cz=mz(port.o[1]),brut=id=>K.brut(K.VEHICULES[id].base);let lu=null,tic=0;
   const poser=()=>{for(const b of amarrer(port,brut)){const V=K.VEHICULES[b.id],C=V.couleurs,v=P.ajouter(b.id,{x:mx(b.x),z:mz(b.z),cap:b.cap,couleur:C[Math.floor(((b.rang+1)/PHI%1)*C.length)]});v.eau=true;v.ferlee=true; /* au port, les voiles sont pliées ; elles se hissent quand on part */v.phares=0;v.chez=[v.x,v.z,v.cap];v.borde=0;flotter(v,brut(v.id),eauY);B.push(v)}};
-  return{B,charge:()=>lu||(lu=charger().then(poser).catch(e=>{lu=null;console.warn('bateaux du port',e)})),
+  // le bateau choisi au large : celui du port s'il y en a un, sinon un nouveau ; il est hors de B tant qu'il n'a pas de place à quai
+  const LARGE={};
+  const pour=id=>{const b=B.find(v=>v.id===id);if(b)return b;if(!LARGE[id]){const v=LARGE[id]=P.ajouter(id,{x:cx,z:cz,cap:0,couleur:K.VEHICULES[id].couleur});v.eau=true;v.ferlee=true;v.phares=0;v.borde=0;v.large=true;v.visible=false}return LARGE[id]};
+  const rentrer=v=>{if(v.large)v.visible=false;else{[v.x,v.z,v.cap]=v.chez;v.quat=null;flotter(v,brut(v.id),eauY)}};
+  return{B,pour,rentrer,charge:()=>lu||(lu=charger().then(poser).catch(e=>{lu=null;console.warn('bateaux du port',e)})),
     maj(x,z){const d=Math.hypot(x-cx,z-cz);if(!B.length){if(d<1300)this.charge();return}const vu=d<1500;tic++;
       P.regler({vent:Cd.alize({vent:this.vent},J.t)});
       for(let i=0;i<B.length;i++){const v=B[i];v.visible=vu;if(!vu||v===J.v&&J.c)continue;const e=Math.hypot(v.x-x,v.z-z);if(e>420&&(v.x!==v.chez[0]||v.z!==v.chez[1])){[v.x,v.z,v.cap]=v.chez;v.quat=null}if(e<160||(i+tic)%24===0)flotter(v,brut(v.id),eauY)}},

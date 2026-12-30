@@ -9,8 +9,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {paquet} from './ville.js';
 import {defiltrer} from './lib/defiltrer.js';
 import {creerLontan,RAMES} from './lontan.js';
-import {creerBateaux,FLOTTE,SANS} from './port-bateaux.js';
-import {monterPeche} from './peche.js';
+import {creerBateaux,FLOTTE,PECHEURS,SANS} from './port-bateaux.js';
+import {monterPeche,DCP_KM} from './peche.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,angle=d=>Math.atan2(Math.sin(d),Math.cos(d)),PHI=(1+Math.sqrt(5))/2,or=n=>(n/PHI)%1;
 export const COUPE=/[?&]vehicules=0/.test(location.search);
 // les modèles : des .glb rangés dans des PNG sans perte (outils/papang-aujourdhui/ranger_vehicules.cjs)
@@ -60,7 +60,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   // front de mer du Barachois : le muret et les canons arrêtent aussi les véhicules (donnees/barachois.json)
   const FRONT=[];if(N.FM){const M=N.FM.mur;for(let k=1;k<M.length;k++){const x=mx(M[k-1][0]),z=mz(M[k-1][1]),u=mx(M[k][0]),v=mz(M[k][1]);FRONT.push(pan(x,z,u,v,.25,sol(M[k][0],M[k][1])*1000+1.2))}for(const[a,b,r,l,p]of N.FM.obst){const s=Math.sin(r)*l,c=Math.cos(r)*l;FRONT.push(pan(mx(a)-s,mz(b)-c,mx(a)+s,mz(b)+c,p,sol(a,b)*1000+1.6))}}
   // bacs, corbeilles et bancs relevés (mobilier-rue.js) : ils arrêtent aussi les véhicules, sur leur vraie largeur et 8 cm de marge (le choc est souple)
-  const RUEP=[];if(N.MRU)for(const o of N.MRU.objets){const x=mx(o.x),z=mz(o.z),h=ville.sol(o.x,o.z)*1000+o.h;if(o.l<.00016&&Math.abs(o.l-o.p)<.00002){RUEP.push({x,z,r:o.l*1000+.1,haut:h+.6});continue}/* potelets, plots, balises : ronds comme un poteau, une boîte aussi mince se laissait traverser */const l=o.l*1000+.08,c=Math.cos(o.r)*l,s=Math.sin(o.r)*l;RUEP.push({...pan(x-c,z+s,x+c,z-s,o.p*1000+.08,h),mur:false})}
+  const RUEP=[];if(N.MRU)for(const o of N.MRU.objets){const x=mx(o.x),z=mz(o.z),h=ville.sol(o.x,o.z)*1000+o.h;if(o.l<.00016&&Math.abs(o.l-o.p)<.00002){RUEP.push({x,z,r:o.l*1000+.1,haut:h+.6});continue}/* potelets, plots, balises : ronds comme un poteau, une boîte aussi mince se laissait traverser */const l=o.l*1000+.08,c=Math.cos(o.r)*l,s=Math.sin(o.r)*l;RUEP.push({...pan(x-c,z+s,x+c,z-s,o.p*1000+.08,Math.max(h,ville.sol(o.x,o.z)*1000+.9)),mur:false})}
   function statiques(i,j){const c=cle(i,j);let L=ST.get(c);if(L)return L;L=[];const x0=i*CEL,z0=j*CEL,x1=x0+CEL,z1=z0+CEL;
     for(let b=0;b<DZ;b++)for(let a=0;a<DX;a++){const ox=mx(X0+a*LX),oz=mz(Z0+b*LZ);if(x1<ox-90||z1<oz-90||x0>ox+LX*1000+90||z0>oz+LZ*1000+90)continue;const k=b*DX+a,G=N.GR[k],vu=new Set();
       for(let u=Math.floor((x0-ox)/30);u<=Math.floor((x1-ox)/30);u++)for(let v=Math.floor((z0-oz)/30);v<=Math.floor((z1-oz)/30);v++)for(const q of G.get(u*1000+v)||[]){if(vu.has(q))continue;vu.add(q);const B=N.BAT[k][q],e=B.a[0],n=e.length/2;for(let t=0,p=n-1;t<n;p=t++){const ax=e[p*2]+ox,az=e[p*2+1]+oz,cx=e[t*2]+ox,cz=e[t*2+1]+oz;if(Math.max(ax,cx)<x0-.5||Math.min(ax,cx)>x1+.5||Math.max(az,cz)<z0-.5||Math.min(az,cz)>z1+.5||Math.hypot(ax-cx,az-cz)<.12)continue;L.push(pan(ax,az,cx,cz,.10,B.y+B.h+B.re))}}
@@ -157,7 +157,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
     const R=releve&&releve.piste(E.x,E.z,E.cap),c_=K.cotes(id);if(R&&R.id==='peterboth'&&(GROS.has(id)||V[id].remorque||c_.hauteur>3||c_.largeur>2.3)){info('Ce véhicule est trop grand pour le tunnel : hauteur limitée à 3 m.');return false}
     const q=R?{x:mx(R.x),z:mz(R.z),cap:R.cap}:placeRue(mx(E.x),mz(E.z),id,E.cap);if(!q){info('Pas de rue assez large ici pour ce véhicule : avance un peu et réessaie.');return false}
     if(J.v){const av=J.v;laisser(av);O.retirer(J.p);J.p=null;if(av.offert){LIB.splice(LIB.indexOf(av),1);oter(av)}J.v=J.c=null}moi();const v=P.ajouter(id,{couleur:V[id].couleur,forme:K.tirage(id,J.fait.monte+3)}),b=boite(v);v.offert=true;if(!V[id].couleur)v.peindre(['lagon','letchi','large','foret'][J.fait.monte%4]);v.cap=q.cap;v.x=q.x-Math.sin(q.cap)*b.dz;v.z=q.z-Math.cos(q.cap)*b.dz;poserSol(v);LIB.push(v);O.asseoir(v,K.habitacle(id).places.findIndex(p=>p[4]),J.p);HM.mesh.visible=false;auVolant(v);suivreE();camK.couper();return true}
-  function remettre(){if(J.etat!=='volant')return;if(PE&&PE.Pe.occupe())PE.Pe.vider();if(J.c.rail){rame(J.v).remettre();camK.couper();return}if(J.c.bateau){const h=J.v.chez;J.c.placer(h[0],h[1],h[2],0);L_.vider();camK.couper();return}const c=J.c.centre(),R=releve&&releve.piste(kx(c[0]),kz(c[2]),J.c.cap()),q=R?{x:mx(R.x),z:mz(R.z),cap:R.cap}:placeRue(c[0],c[2],J.v.id,J.c.cap());if(!q)return;const b=boite(J.v);refY=null;J.c.placer(q.x-Math.sin(q.cap)*b.dz+Math.sin(q.cap)*J.c.zcg,q.z-Math.cos(q.cap)*b.dz+Math.cos(q.cap)*J.c.zcg,q.cap,0);camK.couper();tr.d=[]}
+  function remettre(){if(J.etat!=='volant')return;if(PE&&PE.Pe.occupe())PE.Pe.vider();if(J.c.rail){rame(J.v).remettre();camK.couper();return}if(J.c.bateau&&J.v.large){const b=BP.B.find(w=>w.id==='barque')||BP.B[0];changerBateau(b,b.chez);return}if(J.c.bateau){const h=J.v.chez;J.c.placer(h[0],h[1],h[2],0);L_.vider();camK.couper();return}const c=J.c.centre(),R=releve&&releve.piste(kx(c[0]),kz(c[2]),J.c.cap()),q=R?{x:mx(R.x),z:mz(R.z),cap:R.cap}:placeRue(c[0],c[2],J.v.id,J.c.cap());if(!q)return;const b=boite(J.v);refY=null;J.c.placer(q.x-Math.sin(q.cap)*b.dz+Math.sin(q.cap)*J.c.zcg,q.z-Math.cos(q.cap)*b.dz+Math.cos(q.cap)*J.c.zcg,q.cap,0);camK.couper();tr.d=[]}
   // ceux qui s'en vont ne traversent ni les murs ni les voitures : on cherche la direction libre la plus proche de celle qu'ils veulent
   function plein(x,z){const X=kx(x),Z=kz(z);return dansBat(X,Z)||ville.bute(X,Z)||bute(X,Z)}
   function devier(p,cap){const vu=a=>{for(const d of[.7,1.6,3])if(plein(p.x+Math.sin(a)*d,p.z+Math.cos(a)*d))return false;return true};if(J.etat==='volant'&&J.v&&J.c.etat.v>1){const dx=p.x-J.v.x,dz=p.z-J.v.z,d=Math.hypot(dx,dz),s=Math.atan2(J.c.v[0],J.c.v[2]),a=angle(Math.atan2(dx,dz)-s);if(d<6+J.c.etat.v*1.1&&Math.abs(a)<.6)cap=s+(a>=0?1:-1)*1.5}for(const o of[0,.45,-.45,.9,-.9,1.4,-1.4,2.1,-2.1,3.1])if(vu(cap+o))return cap+o;return cap}
@@ -221,7 +221,11 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   // ---------- pêcher à bord (peche.js) : la barque et la vedette du port de Sainte-Marie ; tout se charge à la première demande
   let PE=null,mPE=null;const aPecher=()=>!!(L_&&J.v&&J.etat==='volant'&&V[J.v.id].peche);
   function pecher(){audio();if(!aPecher())return null;if(PE){PE.Pe.bouton();ui.etat();return null}info('On prépare la canne…');
-    return mPE||(mPE=monterPeche({K,P,O,J,sc,bx,bz,kx,kz,mx,mz,cam,ville,eauY:L_.eauY,fond:L_.eau.fond,Modele,champ,souffler,info,petit,nuit:()=>nuit,son:{ac:()=>ac,bus:()=>bus,ouvert:()=>sonOui()},nommer:n=>{J.noms=n||null;ui.etat()},couper:()=>camK&&camK.couper()}).then(q=>{PE=q;if(aPecher())q.Pe.bouton();ui.etat()}).catch(e=>{mPE=null;console.warn('pêche',e);info('La canne n\'est pas prête : réessaie.')}))}
+    return preparerPeche().then(q=>{if(q&&aPecher())q.Pe.bouton();ui.etat()})}
+  function preparerPeche(){return mPE||(mPE=monterPeche({K,P,O,J,sc,bx,bz,kx,kz,mx,mz,cam,ville,eauY:L_.eauY,fond:L_.eau.fond,Modele,champ,souffler,info,petit,nuit:()=>nuit,son:{ac:()=>ac,bus:()=>bus,ouvert:()=>sonOui()},nommer:n=>{J.noms=n||null;ui.etat()},couper:()=>camK&&camK.couper()}).then(q=>{PE=q;ui.etat();return q}).catch(e=>{mPE=null;console.warn('pêche',e);info('La canne n\'est pas prête : réessaie.')}))}
+  // pêcher tout de suite (30 déc. 2026) : on apparaît au large, à côté du DCP, puis on change de bateau sans revenir au port
+  function changerBateau(v,ou){if(PE)PE.Pe.vider();const av=J.v;if(J.etat==='volant'){laisser(av);moteur(null);O.retirer(J.p);J.p=null;J.etat='pied';J.v=J.c=null}if(av&&av!==v&&av.eau&&V[av.id].peche)BP.rentrer(av);v.visible=true;v.quat=null;[v.x,v.z,v.cap]=ou;L_.flotter(v);return prendre(v)}
+  function auLarge(id){if(!BP||!BP.B.length)return false;const v=J.v,d=PE&&J.etat==='volant'&&J.c.bateau&&V[v.id].peche&&PE.large(v);return changerBateau(BP.pour(id),d?[v.x,v.z,v.cap]:[mx(DCP_KM[0])-26,mz(DCP_KM[1]),0])}
   function garderPoisson(){if(PE)PE.Pe.garder()}
   const phasePeche=()=>PE?PE.Pe.etat().phase:'range';
   function abri(){if(J.etat!=='volant'||J.vue!==2||!J.v)return false;const F=J.c.fiche;return !J.c.bateau&&!F.moto&&!F.attelage&&!F.pedale}
@@ -232,7 +236,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function regarder(dx,dy){J.regard=Math.atan2(Math.sin(J.regard-dx*.0066),Math.cos(J.regard-dx*.0066));J.site=clamp(J.site+dy*.004,-1.3,J.vue?1.1:1.6);J.regardT=1.4}
   const ui={etat(){},voir(){}};
   // le Ti train et les barques, dès que leurs modèles sont là
-  function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(!beauTrain(t)&&J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});if(ville.port&&!SANS){BP=creerBateaux({K,Cd,P,J,port:ville.port,mx,mz,eauY:L_.eauY,charger:()=>K.charger({THREE:T,GLTFLoader:Modele,base:'donnees/vehicules/',ids:FLOTTE})});L_.brancherPort(BP)}return L_}
+  function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(!beauTrain(t)&&J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});if(ville.port&&!SANS){BP=creerBateaux({K,Cd,P,J,port:ville.port,mx,mz,eauY:L_.eauY,charger:()=>K.charger({THREE:T,GLTFLoader:Modele,base:'donnees/vehicules/',ids:[...new Set([...FLOTTE,...PECHEURS])]})});L_.brancherPort(BP)}return L_}
   if(CI.AUT.length)setTimeout(()=>servir().catch(e=>console.warn('services',e)),petit?9000:6000);
   N.CI.equiper({donner,cacher,poser,arrets});BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);
   // une autre ville entière (cites.js) : ses rues, ses murs, ses arbres et ses voitures garées remplacent ceux de Saint-Denis ; le véhicule que l'on conduit reste
@@ -242,7 +246,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
     let e=VILLES.get(M);const neuf=!e;if(!e){const[a,b]=reseau(M);e={RI:a,RS:b,pris:new Set(),FI:new Map(),EC:new Map()};VILLES.set(M,e)}
     N=M;({CI,X0,Z0,LX,LZ,DX,DZ,BO}=N);({RI,RS,pris,FI,EC}=e);ST.clear();MU.clear();TR.clear();if(neuf)BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);CI.equiper({donner,cacher,poser,arrets})}
   function oublier(M){if(N===M)changer(null);VILLES.delete(M)}
-  return{Modele,changer,oublier,servir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,pecher,garderPoisson,aPecher,phasePeche,get peche(){return PE},get L(){return L_},get bateaux(){return BP},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
+  return{Modele,changer,oublier,servir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,pecher,preparerPeche,auLarge,garderPoisson,aPecher,phasePeche,get peche(){return PE},get L(){return L_},get bateaux(){return BP},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
     genre:id=>V[id].genre,sorte:genre,aide(){J.aide=J.aide>.8?.7:J.aide>.3?0:.95;if(J.c)J.c.aide=J.aide;return J.aide},
     etat:()=>({etat:J.etat,vehicule:J.v&&J.v.id,kmh:J.c?Math.round(J.c.etat.kmh*10)/10:0,gares:GAR.size,roulent:CI.AUT.filter(c=>c.r).length,libres:LIB.length,...P.etat(),gens:O.etat(),fait:{...J.fait}})};
 }
