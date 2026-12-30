@@ -84,9 +84,32 @@ export async function creerVivant({T,ren,cam,sc,ville,PARC,ile,E,dansBat,personn
   const PAPILLONS=[],NB=[2,4,6][niv];
   function papillon(b,dt){b.t-=dt;if(!b.but||b.t<0||Math.hypot(b.x-moi.x,b.z-moi.z)>24){const loin=!b.but||Math.hypot(b.x-moi.x,b.z-moi.z)>24;b.t=entre(1,2.6);for(let e=0;e<4;e++){const a=h()*tau,d=loin?entre(4,17):entre(.8,2.6),x=(loin?moi.x:b.x)+Math.sin(a)*d,z=(loin?moi.z:b.z)+Math.cos(a)*d;if(!libre(x,z,.3)||loin&&PARC.mou(kx(x),kz(z))<.3||!loin&&!voie(b.x,b.z,x,z,.2))continue;b.but={x,z,h:entre(.35,1.5)};if(loin){b.x=x;b.z=z;b.y=solM(x,z)+b.but.h}b.la=true;break}if(loin&&!b.la)return}
     if(!b.but)return;const dx=b.but.x-b.x,dz=b.but.z-b.z,d=Math.hypot(dx,dz);if(d>.05){tourner(b,Math.atan2(dx,dz)+Math.sin(EN.T*5+b.k)*.6,dt,6);const v=Math.min(d,1.1);b.x+=dx/d*v*dt;b.z+=dz/d*v*dt}b.y+=(solM(b.x,b.z)+b.but.h+.13*Math.sin(EN.T*7.3+b.k)-b.y)*Math.min(1,dt*4)}
+  // ---------- le ciel : des oiseaux qui traversent la vue, en vol comme à pied, partout sur l'île (30 déc. 2026)
+  // Avant, un paille-en-queue tournait autour d'un seul point du rivage et rien ne se voyait en vol. Un vol entre par le côté de l'image, passe devant et ressort ; il ne naît ni ne disparaît jamais sous les yeux.
+  const VOLS=[{id:'paille-en-queue',n:[1,2,2][niv],taille:1,v:9,d:[11,20],ecart:3.2,B:[],t:1,la:false},{id:'pigeon',n:[2,3,5][niv],taille:.62,v:9.5,d:[9,16],ecart:1.5,ville:true,B:[],t:4,la:false},...(niv?[{id:'paille-en-queue',n:1,taille:1,v:8,d:[18,30],ecart:3,B:[],t:9,la:false}]:[])];
+  const dirV=new T.Vector3(),oeil={x:0,y:0,z:0},alle={x:0,z:0,px:null,pz:0};
+  const solCiel=(x,z)=>{const X=kx(x),Z=kz(z),m=ile.hMesh(X,Z)*1000;return ville.dans(X,Z)?Math.max(0,m,solM(x,z),toit(x,z)):Math.max(0,m)};
+  function degage(x,y,z){for(let i=1;i<7;i++){const u=i/7;if(solCiel(oeil.x+(x-oeil.x)*u,oeil.z+(z-oeil.z)*u)>oeil.y+(y-oeil.y)*u-.4)return false}return true}
+  function lancer(o){const l=Math.hypot(dirV.x,dirV.z);if(l<.25)return false;const fx=dirV.x/l,fz=dirV.z/l,demi=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);
+    for(let e=0;e<12;e++){const c=h()<.5?-1:1,D=entre(...o.d)*(1-e*.03),haut=Math.tan(cam.fov*Math.PI/360)*D,larg=Math.tan(demi)*D+o.ecart*o.n+2;
+      const px=oeil.x+fx*D,pz=oeil.z+fz*D,py=Math.max(e<8?oeil.y+D*entre(.09,.23+e*.03):oeil.y+dirV.y/l*D+haut*entre(.1,.8),solCiel(px,pz)+5);   // devant le ciel et les montagnes ; plus bas seulement si l'on regarde vers le sol
+      if(py-oeil.y-dirV.y/l*D>haut*.9||!degage(px,py,pz))continue;
+      const T0=larg/o.v,x=px-fz*c*larg,z=pz+fx*c*larg;o.x=x;o.z=z;o.y=Math.max(py-entre(-1,2),solCiel(x,z)+5);o.vx=fz*c*o.v;o.vz=-fx*c*o.v;o.vise=py;o.tour=entre(-.05,.05);o.age=0;o.dur=T0*2+3;o.sol=solCiel(x,z);o.la=true;
+      o.B.forEach((b,i)=>{b.la=true;b.k=i*2.4+h();b.cap=Math.atan2(o.vx,o.vz);b.x=x;b.z=z;b.y=o.y;b.roul=0;b.tang=0});return true}return false}
+  function ciel(o,dt){o.age+=dt;const c=Math.cos(o.tour*dt),s=Math.sin(o.tour*dt),vx=o.vx*c-o.vz*s;o.vz=o.vx*s+o.vz*c;o.vx=vx;
+    const wx=o.vx+alle.x*.92,wz=o.vz+alle.z*.92,w=Math.hypot(wx,wz)||1;o.x+=wx*dt;o.z+=wz*dt;const q=Math.max(solCiel(o.x,o.z),solCiel(o.x+wx/w*14,o.z+wz/w*14));o.sol+=(q-o.sol)*Math.min(1,dt*(q>o.sol?5:.8));
+    // il suit la hauteur de qui vole, reste au-dessus des toits et du relief
+    {const ex=o.x-oeil.x,ez=o.z-oeil.z,l=Math.hypot(ex,ez)||1;if(l<10&&Math.abs(o.y-oeil.y)<8){o.x+=ex/l*(10-l)*Math.min(1,dt*3);o.z+=ez/l*(10-l)*Math.min(1,dt*3)}}
+    const y=Math.max(o.vise+=(alle.dy||0)*.9,o.sol+4.5);o.y+=(y-o.y)*Math.min(1,dt*1.6);const cap0=Math.atan2(wx,wz);let vus=0;
+    o.B.forEach((b,i)=>{const r=i?o.ecart*Math.sqrt(i):0,a=cap0+Math.PI+(i%2?1:-1)*.75,x=o.x+Math.sin(a)*r+.5*Math.sin(TT*.7+b.k),z=o.z+Math.cos(a)*r+.5*Math.cos(TT*.6+b.k);b.x=x;b.z=z;b.y=Math.max(o.y+.5*Math.sin(TT*.9+b.k)+(i%3-1)*.5,solCiel(x,z)+2);
+      tourner(b,cap0,dt,2.5);b.roul+=(-clamp(o.tour*4,-.35,.35)-b.roul)*Math.min(1,dt*2);b.jouer(o.id==='pigeon'||Math.sin(TT*.8+b.k)<.35?'battement':'plane',.4);poser(b,dt);Sp.radius=.004;if(Fr.intersectsSphere(Sp))vus++});
+    if(!vus&&(o.age>o.dur||Math.hypot(o.x-oeil.x,o.z-oeil.z)>70||o.age>3&&o.vx*(o.x-oeil.x)+o.vz*(o.z-oeil.z)>0)){o.la=false;o.t=entre(1.5,6);o.B.forEach(cacher)}}
+  function cieux(dt,ok){if(!ok){for(const o of VOLS)if(o.la||o.B.some(b=>b.la)){o.la=false;o.t=1;o.B.forEach(cacher)}return}
+    for(const o of VOLS){if(!o.B.length)continue;if(o.la)ciel(o,dt);else if((o.t-=dt)<0&&!(o.ville&&!ville.dans(E.x,E.z))){if(!lancer(o))o.t=.6}}}
   // ---------- l'arrivée, une bête à la fois pendant qu'on joue
   const attendre=ms=>new Promise(r=>setTimeout(r,ms));let vite=false;
-  async function peupler(){const suite=[];for(let i=0;i<NP;i++)suite.push(async()=>{const b=await naitre('paille-en-queue',{niveau:petit?'loin':'moyen',geste:'battement',taille:1});b.o=null;PAILLES.push(b);cx=1e9});
+  async function peupler(){const suite=[];for(const o of VOLS)suite.push(async()=>{const B=[];for(let i=0;i<o.n;i++){B.push(await naitre(o.id,{niveau:petit?'loin':'moyen',geste:'battement',taille:o.taille}));if(!vite)await attendre(120)}o.B=B});
+    for(let i=0;i<NP;i++)suite.push(async()=>{const b=await naitre('paille-en-queue',{niveau:petit?'loin':'moyen',geste:'battement',taille:1});b.o=null;PAILLES.push(b);cx=1e9});
     for(let i=0;i<NM;i++)suite.push(async()=>{const b=await naitre('merle-maurice',{geste:'pose',taille:.3,pieds:true});b.etat='pause';b.t=0;b.x=1e6;MERLES.push(b)});
     for(const t of TROUPES)suite.push(async()=>{const B=[];for(const[id,genre]of t.qui){const b=await naitre(id,{niveau:petit?'loin':'moyen',geste:genre==='chat'?'assis':'debout',taille:genre==='chien'?.9:genre==='chat'?.6:.5,sol:true});b.genre=genre;B.push(b);if(!vite)await attendre(120)}t.B=B});
     for(let i=0;i<NB;i++)suite.push(async()=>{const b=await naitre(['papillon-pature','eurema','monarque-africain'][i%3],{taille:.1});b.k=h()*9;PAPILLONS.push(b)});
@@ -94,8 +117,10 @@ export async function creerVivant({T,ren,cam,sc,ville,PARC,ile,E,dansBat,personn
   let actif=false,depuis=0,tT=0,TT=0;
   function maj(dt,o){const t0=performance.now();TT+=dt;moi.x=mx(E.x);moi.z=mz(E.z);cap=o.cap;hi=o.hi;temps=o.temps;pluie=o.pluie;const H=(E.y-o.sol)*1000,ici=ville.dans(E.x,E.z)&&o.montrer&&!fin&&temps<4,bas=ici&&H<140;EN={pied:o.pied&&H<4,engin:o.engin,y:E.y*1000,T:TT};
     if(hi!==maj.hi){maj.hi=hi;for(const t of TROUPES)if(t.la&&!t.heures[hi])retirer(t)}
-    G.visible=ici;if(!ici){if(actif){actif=false;for(const t of TROUPES)if(t.la)retirer(t);for(const b of[...MERLES,...PAPILLONS,...PAILLES])cacher(b);cx=1e9;for(const b of PAPILLONS)b.but=null}st.ms=performance.now()-t0;return}
-    if(!actif||Math.hypot(moi.x-(maj.x??1e9),moi.z-(maj.z??1e9))>60){actif=true;depuis=0}maj.x=moi.x;maj.z=moi.z;depuis+=dt;M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);Fr.setFromProjectionMatrix(M4);
+    {const X=cam.position;cam.getWorldDirection(dirV);const ny=X.y*1000;alle.dy=alle.px===null||Math.abs(ny-oeil.y)>20?0:ny-oeil.y;oeil.x=mx(X.x);oeil.y=ny;oeil.z=mz(X.z);if(alle.px!==null&&dt>0){const ax=(moi.x-alle.px)/dt,az=(moi.z-alle.pz)/dt,k=Math.min(1,dt*3);if(Math.hypot(ax,az)<120){alle.x+=(ax-alle.x)*k;alle.z+=(az-alle.z)*k}else{alle.x=alle.z=0;for(const o of VOLS)if(o.la){o.la=false;o.t=.5;o.B.forEach(cacher)}}}alle.px=moi.x;alle.pz=moi.z}
+    M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);Fr.setFromProjectionMatrix(M4);const auCiel=o.montrer&&!fin&&hi<3&&temps<3&&pluie<=.6;cieux(dt,auCiel);
+    G.visible=ici||auCiel;if(!ici){if(actif){actif=false;for(const t of TROUPES)if(t.la)retirer(t);for(const b of[...MERLES,...PAPILLONS,...PAILLES])cacher(b);cx=1e9;for(const b of PAPILLONS)b.but=null}st.ms=performance.now()-t0;return}
+    if(!actif||Math.hypot(moi.x-(maj.x??1e9),moi.z-(maj.z??1e9))>60){actif=true;depuis=0}maj.x=moi.x;maj.z=moi.z;depuis+=dt;
     if((tT-=dt)<0){tT=.25;for(const t of TROUPES){if(t.B.length<t.qui.length)continue;const jour=t.heures[hi]&&!(temps>=3&&t.nom==='pigeons');if(t.la){const d=Math.hypot(t.x-moi.x,t.z-moi.z),tousPartis=t.B.every(b=>b.etat==='perche');if(d>LOIN||!bas||(!jour||tousPartis&&d>25)&&!vue(t.x,t.z))retirer(t)}else if(jour&&bas&&(t.attente-=.25)<0){if(!installer(t,depuis<3))t.attente=entre(.8,2);break}}
       if(PAILLES.length&&Math.hypot(moi.x-cx,moi.z-cz)>450)placerPailles()}
     for(const t of TROUPES)if(t.la)for(const b of t.B){bete(b,t,dt);poser(b,dt)}
@@ -106,7 +131,7 @@ export async function creerVivant({T,ren,cam,sc,ville,PARC,ile,E,dansBat,personn
   const bute=(X,Z)=>{if(!actif)return false;const x=mx(X),z=mz(Z);for(const t of TROUPES)if(t.la)for(const b of t.B)if(b.la&&b.sol){const d=Math.hypot(b.x-x,b.z-z);if(d<GENRES[b.genre].r+.12&&d<Math.hypot(b.x-moi.x,b.z-moi.z)-1e-6)return true}return false};
   // un véhicule conduit s'arrête devant elles, comme devant les passants
   const devant=(x,z,r,D)=>{if(actif)for(const t of TROUPES)if(t.la)for(const b of t.B)if(b.la&&b.sol&&Math.hypot(b.x-x,b.z-z)<r)D.push({x:b.x,z:b.z,r:GENRES[b.genre].r,haut:b.y+.5});return D};
-  const toutes=()=>[...TROUPES.flatMap(t=>t.la?t.B:[]),...MERLES,...PAILLES,...PAPILLONS].filter(b=>b.la&&b.x<1e5);
+  const toutes=()=>[...TROUPES.flatMap(t=>t.la?t.B:[]),...MERLES,...PAILLES,...VOLS.flatMap(o=>o.B),...PAPILLONS].filter(b=>b.la&&b.x<1e5);
   peupler();
-  return{maj,bute,devant,toutes,TROUPES,MERLES,PAILLES,PAPILLONS,G,st,libre,surf,toit,plusBas,GENRES,tout:async()=>{vite=true;while(!st.pret&&!fin)await attendre(50)},etat:()=>({actif,crees:st.crees,erreurs:st.erreurs,troupes:TROUPES.filter(t=>t.la).map(t=>t.nom),n:toutes().length,ms:+st.ms.toFixed(2)}),liberer(){fin=true;sc.remove(G)}}
+  return{maj,bute,devant,toutes,TROUPES,MERLES,PAILLES,VOLS,PAPILLONS,G,st,libre,surf,toit,plusBas,GENRES,tout:async()=>{vite=true;while(!st.pret&&!fin)await attendre(50)},etat:()=>({actif,crees:st.crees,erreurs:st.erreurs,troupes:TROUPES.filter(t=>t.la).map(t=>t.nom),n:toutes().length,ms:+st.ms.toFixed(2)}),liberer(){fin=true;sc.remove(G)}}
 }
