@@ -2615,8 +2615,12 @@ V.rendre();</pre>
 </section>
 <section class="band" id="lave">
   <h2>Volcan et lave : la coulée sur le vrai relief du Piton de la Fournaise</h2>
-  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. Touche le relief dans le cadre pour ouvrir une bouche. Tous les chiffres sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. À la bouche, un cône éruptif grandit lambeau après lambeau, à la taille mesurée en 2022 et en 2026, et le vent emporte les cheveux de Pelé. L’éruption du 13 février au 12 avril 2026 se parcourt jour par jour, le calcul à côté des mesures. Touche le relief dans le cadre pour ouvrir une bouche. Les débits et les vitesses sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-lv="naissance">Naissance d’un cône</button>
+    <button class="b" type="button" data-lv="pele">Cheveux de Pelé</button>
+    <button class="b" type="button" data-lv="e2026">Éruption de 2026</button>
+    <button class="b" type="button" data-lv-l="1">Cheveux à la loupe</button>
     <button class="b ok" type="button" data-lv="fissure">Fissure dans l’Enclos</button>
     <button class="b" type="button" data-lv="fontaine">Fontaine de lave</button>
     <button class="b" type="button" data-lv="mer">La lave arrive à la mer</button>
@@ -2643,7 +2647,10 @@ S.sur('route', e => ...); S.sur('mer', e => ...); S.sur('fin', e => ...);   // l
 const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });
 // dans la boucle du jeu, avant le dessin :
 S.pas(2);                           // 2 minutes d'éruption par image
-V.soleil(direction, couleur, force); V.maj(dt);</pre>
+V.soleil(direction, couleur, force); V.maj(dt);
+// le cône bâti par ses projections (modeles/pele.glb : scories, bombes, randonneur)
+const K = KwFX_LAVE.edifice({}), G = KwFX_LAVE.monterCone({ THREE, scene, rendu: V, edifice: K, bouche: { x: 176, y: 152 }, modeles: gltf.scene });
+K.avancer(2 / 60, 45); G.maj(dt, camera, hauteurPx);</pre>
   <script>
   (function () {
     var fr = document.getElementById('laveCadre'), et = document.getElementById('laveEtat');
@@ -2651,12 +2658,15 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     function dire() {
       var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
       var u = L.tunnel(); if (u) { et.textContent = 'Dans un tunnel de lave : ' + KwAges(u.etape); return; }
-      var e = L.etat(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
-      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
+      if (L.enLoupe && L.enLoupe()) { et.textContent = 'Une dalle de lave de 34 cm, avec ses cheveux et ses larmes de Pelé.'; return; }
+      var e = L.etat(), co = L.cone && L.cone(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
+      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (co && co.hauteur > 1 ? ' · cône de ' + Math.round(co.hauteur) + ' m' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
     }
-    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t]').forEach(function (b) {
+    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t],#lave [data-lv-l]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.lvL) { L.loupe().then(dire); return; }
+        if (L.enLoupe && L.enLoupe()) L.fermerLoupe();
         if (b.dataset.lvT) { var fin = b.dataset.lvT === '1'; L.entrer().then(function () { L.age(fin ? 1 : 0); L.vueTunnel(fin ? 'regard' : 'coupe'); dire(); }); return; }
         if (L.tunnel()) L.sortir();
         if (b.dataset.lv) { L.scenario(b.dataset.lv); document.querySelectorAll('#lave [data-lv]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }
