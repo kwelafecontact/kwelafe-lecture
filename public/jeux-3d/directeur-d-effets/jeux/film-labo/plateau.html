@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Plateau de tournage</title></head><body><script>
+/* Ouvre une page des labos avec l'horloge du tournage posée avant ses scripts : plateau.html?page=lagon-labo/index.html%3Fpause%3D1 (même dossier de site seulement) */
+(async () => {
+  const page = new URLSearchParams(location.search).get('page'), u0 = new URL('../' + page, location.href), h = parent !== window && parent.KwFX_TOURNAGE && parent.KwFX_TOURNAGE.HORLOGE;
+  if (u0.origin !== location.origin || !h || /^[a-z]+:|^\//i.test(page)) return;
+  /* à côté (dépôt, copie du Directeur), sinon parmi les jeux du site : /jeux-3d/<jeu>/ */
+  let r = null, u = u0; for (const v of [u0, new URL('/jeux-3d/' + page, location.origin)]) { try { const e = await fetch(v); if (e.ok && /html/.test(e.headers.get('content-type') || 'html')) { r = e; u = v; break; } } catch (x) { /* pas là */ } }
+  if (!r) { window.__absent = 404; return; }
+  const t = await r.text(); history.replaceState(null, '', u.href);
+  const o = '<script>' + h + '<\/script>', i = t.search(/<meta charset[^>]*>/i), j = i < 0 ? -1 : t.indexOf('>', i) + 1;
+  document.open(); document.write(j < 0 ? o + t : t.slice(0, j) + o + t.slice(j)); document.close();
+})().catch(e => { window.__absent = e.message; });
+</script></body></html>

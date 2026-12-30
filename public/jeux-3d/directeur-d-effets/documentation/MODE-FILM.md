@@ -1,0 +1,22 @@
+# Mode Film (30 décembre 2026)
+
+Demande de KWélafé : ses vidéos duraient sept secondes et le décor apparaissait pendant que la caméra avançait. Le Mode Film charge tout le décor du trajet, prend les images une par une et fabrique la vidéo.
+
+## S'en servir
+
+Directeur d'effets, « Construire un jeu », « Mode Film » (`#tournage`), ou `jeux/film-labo/tournage.html`. Chrome ou Edge, sur ordinateur. Choisir un lieu, une durée (15, 30, 60 s), un format (1080 × 1920 ou 1920 × 1080), puis « Filmer ». Laisser l'onglet visible. À la fin, « Enregistrer la vidéo » : un MP4 (H.264, 30 images par seconde), sans son ni voix. Rien n'est envoyé.
+
+## Comment cela marche
+
+- `kwelafe-fx-tournage.js` (`KwFX_TOURNAGE` 1.0, option `tournage` du Cœur) : durées des plans (calcul pur), fabrication du MP4 par WebCodecs et mp4-muxer (MIT, `jeux/commun/vendor/`), horloge du plateau.
+- `plateau.html` ouvre la page d'un labo avec cette horloge, avant ses propres scripts. Une page absente à côté est cherchée parmi les jeux du site (`/jeux-3d/`).
+- `plans.js` : les films et leurs plans. Un plan dit sa page, comment savoir qu'elle est prête, où va la caméra (`image`) et, pour une ville, quand son décor est entier (`decor`).
+- Avant chaque plan, la caméra fait tout le trajet sans filmer. Pendant le tournage, une image attend que son décor soit entier.
+
+**Ajouter un lieu** : une ligne dans `P`, une dans `FILMS`, puis `node tests/tournage-browser.cjs <film> 6 2 .34 <dossier>` et regarder les images. Ce que la vidéo montre ne nomme jamais le moteur, les outils ni les données.
+
+## Limites
+
+Les labos et les jeux ne sont pas modifiés. Essayé dans Chromium en rendu logiciel, en petite taille : le temps de tournage sur le PC de KWélafé n'est pas mesuré. Pas testé sur iPhone ni iPad. Pas de son. La vidéo est gardée en mémoire jusqu'à l'enregistrement. L'artefact du Directeur n'a pas le Mode Film, il mène à l'application Studio.
+
+Tests : `tests/kwfx-tournage.test.cjs`, `tests/tournage-browser.cjs`.

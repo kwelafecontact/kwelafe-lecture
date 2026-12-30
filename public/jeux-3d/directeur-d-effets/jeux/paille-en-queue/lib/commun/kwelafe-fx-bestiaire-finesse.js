@@ -15,7 +15,7 @@
     'roussette-noire': { peau: 'poil', poil: .030, souffle: 'mammifere', m: .46 }, taphien: { peau: 'poil', poil: .030, souffle: 'mammifere', m: .028 }, 'petit-molosse': { peau: 'poil', poil: .030, souffle: 'mammifere', m: .0065 },
     'tortue-verte': TORTUE, 'tortue-imbriquee': TORTUE, 'baleine-a-bosse': LISSE, 'dauphin-long-bec': LISSE, 'grand-dauphin': LISSE, grenouille: { peau: 'humide' }, bichique: { peau: 'humide' }, 'anguille-marbree': { peau: 'humide' }, chevrette: { peau: 'corne' }
   };
-  var MASSE = { tectec: .0128, vierge: .011, 'tuit-tuit': .0325, merle: .054, cardinal: .0175, moineau: .0275, ramier: .17, 'merle-maurice': .0325, 'oiseau-blanc': .0075, 'oiseau-vert': .0095, hirondelle: .022, salangane: .0086, 'paille-en-queue': .315, 'petrel-barau': .418, timize: .2845, butor: .225, 'poule-d-eau': .34 };
+  var MASSE = { tectec: .0128, vierge: .011, 'tuit-tuit': .0325, merle: .054, cardinal: .0175, 'merle-maurice': .0325, 'oiseau-blanc': .0075, 'oiseau-vert': .0095, hirondelle: .022, salangane: .0086, 'paille-en-queue': .315, 'petrel-barau': .418, timize: .2845, butor: .225, 'poule-d-eau': .34 };
   /* la longueur d'envergure n'est pas celle du corps : les longs voiliers ont un duvet plus court en part d'encombrement */
   var DUVET = { 'paille-en-queue': .013, hirondelle: .018, salangane: .018 };
   /* la Basse-cour (KwFX_BASSE_COUR) : poil en mètres, masse en kg, tous repères ; nus : os sans poil ni duvet (peau de la tête du dindon, sabots) ; cornes : un morceau rigide de la tête n'a pas de poil */

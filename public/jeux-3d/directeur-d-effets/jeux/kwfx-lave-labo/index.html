@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #app { display: grid; grid-template-columns: minmax(0, 1fr) 336px; height: 100%; }
   #scene { position: relative; min-height: 0; overflow: hidden; background: #0a0807; touch-action: none; }
-  #scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #bandeau { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(16, 12, 10, .82); border: 1px solid var(--trait); font-weight: 600; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .5s; text-align: center; }
   #bandeau.vu { opacity: 1; }
   #aide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 7px 13px; border-radius: 999px; background: rgba(16, 12, 10, .78); color: var(--doux); font-size: 13.5px; z-index: 5; pointer-events: none; text-align: center; transition: opacity .6s; }
@@ -31,49 +31,16 @@
   a { color: var(--braise); } [hidden] { display: none !important; }
   .note { font-size: 12.5px; color: #a8958a; margin: 8px 0 0; } #legende { font-size: 13px; color: var(--doux); margin: 0 0 8px; } #legende i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin: 0 6px 0 2px; vertical-align: -1px; } #legende i + i, #legende i:nth-of-type(2) { margin-left: 12px; }
   #ditTunnel { padding: 10px 12px; border-radius: 11px; background: #15100e; border: 1px solid var(--trait); font-size: 14px; } #ditTunnel b { display: block; color: var(--braise); margin-bottom: 3px; }
-  #scene > #c3 { position: absolute; }
-  #ecoute:not([hidden]) ~ #bandeau { top: 112px; }
-  h2 { font-size: 13px; letter-spacing: .02em; color: var(--braise); margin: 16px 0 8px; }
-  #lieux { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; } #lieux span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 8px; background: rgba(16, 12, 10, .72); font-size: 12.5px; white-space: nowrap; will-change: transform; } #lieux span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 12px; background: rgba(246, 239, 233, .7); }
-  #ecoute { position: absolute; left: 12px; top: 12px; width: min(300px, calc(100% - 24px)); z-index: 4; padding: 8px 10px; border-radius: 12px; background: rgba(16, 12, 10, .80); border: 1px solid var(--trait); font-size: 12.5px; pointer-events: none; } #ecoute canvas { display: block; width: 100%; height: 46px; } #ecoute b { color: var(--braise); }
-  #etiq { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; } #etiq span { position: absolute; left: 0; top: 0; max-width: 200px; padding: 4px 9px; border-radius: 9px; background: rgba(16, 12, 10, .82); border: 1px solid rgba(246, 239, 233, .18); font-size: 13px; line-height: 1.25; } #etiq span::after { content: ''; position: absolute; background: rgba(246, 239, 233, .75); left: 50%; top: 100%; width: 1px; height: 13px; } #etiq span[data-cote=g]::after { left: 100%; top: 50%; width: 15px; height: 1px; } #etiq span[data-cote=d]::after { left: auto; right: 100%; top: 50%; width: 15px; height: 1px; }
-  .dit { padding: 10px 12px; border-radius: 11px; background: #15100e; border: 1px solid var(--trait); font-size: 14px; margin: 10px 0; } .dit b { display: block; color: var(--braise); margin-bottom: 3px; } #traces { display: block; width: 100%; height: 190px; border-radius: 11px; background: #0d0a09; border: 1px solid var(--trait); margin: 8px 0; }
-  #friseAlerte { font-size: 12.5px; color: var(--doux); margin-top: 2px; } #friseAlerte b { color: var(--texte); } button:disabled { opacity: .45; }
-  #frise { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; padding: 10px 14px 6px; border-radius: 14px; background: rgba(16, 12, 10, .86); border: 1px solid var(--trait); } #frise input { min-height: 40px; } #friseDit { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } #friseDit b { color: var(--braise); white-space: nowrap; } #friseDit span { text-align: right; }
-  .jalons { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 6px; } .jalons button { flex: 0 0 auto; font-size: 12.5px; padding: 6px 10px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; } td, th { text-align: left; padding: 5px 4px; border-top: 1px solid var(--trait); vertical-align: top; } th { color: var(--doux); font-weight: 600; }
-  @media (max-width: 760px), (orientation: portrait) { #ecoute { width: 170px; padding: 5px 8px; } #ecoute canvas { height: 30px; } #ecouteDit { display: none; } #ecoute:not([hidden]) ~ #bandeau { top: 58px; } #frise { left: 6px; right: 6px; bottom: 6px; padding: 6px 10px 0; } #friseDit { font-size: 12.5px; } #frise input { min-height: 34px; } #friseAlerte { font-size: 11.5px; } #etiq span { font-size: 11.5px; max-width: 132px; padding: 3px 7px; } .jalons { padding-bottom: 4px; } .jalons button { padding: 4px 9px; min-height: 40px; } }
-  .consigne { padding: 10px 12px; border-radius: 11px; background: #241a10; border: 1px solid #6b4a1e; font-size: 13.5px; margin: 10px 0; }
-  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 54vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
-  /* ?scene=1 : le labo sert de décor à une autre page (volcan-alerte-observatoire), sans panneau ni frise */
-  body.seul #app { display: block; height: 100%; } body.seul #scene { height: 100%; } body.seul #panneau, body.seul #frise, body.seul #aide, body.seul #ecoute, body.seul #bandeau { display: none !important; } body.invite a[href*="reverdir"] { display: none; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 48vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
 </style>
 </head>
 <body>
-<script>if (new URLSearchParams(location.search).get('scene') === '1') document.body.classList.add('seul', 'invite');</script>
 <div id="app">
-  <div id="scene"><canvas id="c3"></canvas><div id="lieux"></div><div id="etiq" hidden></div><div id="ecoute" hidden><canvas id="trace" width="560" height="92"></canvas><div id="ecouteDit"></div></div><div id="bandeau" aria-live="polite"></div><div id="aide">Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.</div>
-    <div id="frise" hidden><div class="jalons" id="jalons"></div><div id="friseDit"><b id="friseJour"></b><span id="friseMot"></span></div><div id="friseAlerte" hidden></div><input id="jour" type="range" min="-1" max="1476" step="0.5" value="0" aria-label="Moment de l'éruption"></div></div>
+  <div id="scene"><canvas id="c3"></canvas><div id="bandeau" aria-live="polite"></div><div id="aide">Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.</div></div>
   <div id="panneau">
     <h1>Volcan et lave</h1>
     <p class="intro">Le vrai relief du Piton de la Fournaise, de l'Enclos jusqu'à la mer. La lave suit la pente, se couvre d'une croûte, fige et devient du sol.</p>
-    <div id="pSurv" hidden>
-      <h2>Écouter le sol</h2>
-      <div class="grille"><button type="button" id="bTremble">Faire trembler</button><button type="button" id="bOu" disabled>Où est-ce arrivé ?</button><button type="button" id="bVoirCoupe" style="grid-column: 1 / 3">Voir dessous, en coupe</button></div>
-      <div id="ditSeisme" class="dit" aria-live="polite"></div>
-      <canvas id="traces" width="620" height="380"></canvas>
-      <h2>Les instruments de l'observatoire</h2>
-      <table><tr><th>Quoi</th><th>Combien</th><th>Pour sentir</th></tr><tr><td>Stations sismiques</td><td>41</td><td>la roche qui craque</td></tr><tr><td>GPS très précis</td><td>27</td><td>le sol qui bouge de quelques millimètres</td></tr><tr><td>Inclinomètres</td><td>10 sites</td><td>le sommet qui penche</td></tr><tr><td>Extensomètres</td><td>3</td><td>les fissures qui s'ouvrent</td></tr><tr><td>Stations de gaz</td><td>8</td><td>le soufre et le gaz carbonique</td></tr></table>
-      <p class="note">Réseau de l'Observatoire volcanologique du Piton de la Fournaise (OVPF-IPGP), à la Plaine des Cafres depuis 1979. La carte montre vingt stations sismiques à leur vraie place (réseau PF, Résif). La vitesse des ondes est un repère, 3,5 km par seconde.</p>
-      <h2>Qui décide, et quoi</h2>
-      <div class="grille" id="niveaux"></div>
-      <div id="ditNiveau" class="dit" aria-live="polite"></div>
-      <p class="note">L'observatoire propose, le préfet décide (dispositif ORSEC volcan, arrêté du 8 novembre 2021). C'est une explication, pas une consigne : le jour venu, on écoute la préfecture.</p>
-    </div>
     <div class="grille" id="scenarios">
-      <button type="button" data-sc="naissance">Naissance d'un cône</button>
-      <button type="button" data-sc="pele">Cheveux de Pelé</button>
-      <button type="button" data-sc="e2026" style="grid-column: 1 / 3">Éruption de 2026, jour par jour</button>
       <button type="button" data-sc="fissure">Fissure dans l'Enclos</button>
       <button type="button" data-sc="fontaine">Fontaine de lave</button>
       <button type="button" data-sc="mer">Jusqu'à la mer</button>
@@ -82,38 +49,6 @@
       <button type="button" data-sc="fige">Après l'éruption</button>
       <button type="button" data-sc="tunnels">Tunnels de lave</button>
       <button type="button" id="bTunnel">Entrer dans un tunnel</button>
-      <button type="button" id="bLoupe" style="grid-column: 1 / 3">Cheveux de Pelé à la loupe</button>
-      <h2 style="grid-column: 1 / 3; margin: 8px 0 0">Comprendre</h2>
-      <button type="button" id="bCoupe" style="grid-column: 1 / 3">Le volcan en coupe</button>
-      <button type="button" data-sc="surveille">Surveiller le volcan</button>
-      <button type="button" id="bRoches">Cinq roches à comparer</button>
-      <button type="button" data-sc="janvier" style="grid-column: 1 / 3">18 janvier 2026 : le flanc nord</button>
-      <button type="button" data-sc="a2007" style="grid-column: 1 / 3">Avril 2007 : le Dolomieu s'effondre</button>
-    </div>
-    <div id="pCoupe" hidden>
-      <p class="intro">Le vrai relief, coupé en deux du nord au sud. On voit ce qui se passe sous nos pieds avant une éruption.</p>
-      <div class="grille"><button type="button" data-mc="ordinaire" aria-pressed="true">Une éruption, en 2026</button><button type="button" data-mc="effondrement">L'effondrement de 2007</button></div>
-      <div class="reg"><label for="moment">Moment</label><input id="moment" type="range" min="0" max="1" step="0.004" value="0"><output id="vMoment"></output></div>
-      <div class="grille" id="agesC"></div>
-      <div id="ditCoupe" class="dit" aria-live="polite"></div>
-      <p id="chiffreCoupe" class="note" style="margin: 0 0 10px"></p>
-      <div class="grille"><button type="button" id="bJouerC">Laisser faire</button><button type="button" data-vc="tout" aria-pressed="true">Tout voir</button><button type="button" data-vc="fissure">Sur la fissure</button><button type="button" data-vc="cratere">Sur le cratère</button><button type="button" data-vc="poche">Près de la poche</button><button type="button" data-vc="fond">Plus profond</button><button type="button" data-retour style="grid-column: 1 / 3">Retour au volcan</button></div>
-      <p class="note">Mesuré : la profondeur de la poche, les séismes, le lieu et l'heure des fissures (OVPF-IPGP), sa largeur (Peltier et al.), la roche cuite sous le sommet (Peltier et al., 2012). Supposé : la forme exacte de la poche et le trajet du magma. Les fissures font environ un mètre de large ; elles sont dessinées plus épaisses pour être vues. Les hauteurs ne sont pas exagérées.</p>
-    </div>
-    <div id="pRoches" hidden>
-      <p class="intro">Cinq roches du Piton de la Fournaise, à la même échelle, avec une règle de 10 cm.</p>
-      <div class="grille" id="listeRoches"></div>
-      <div id="ditRoche" class="dit" aria-live="polite"></div>
-      <button type="button" data-retour style="width: 100%">Retour au volcan</button>
-      <p class="note">Modèles faits d'après des photos libres prises au Piton de la Fournaise (sauf la scorie, d'une collection américaine). Dans le parc national, on regarde les roches et on les laisse en place.</p>
-    </div>
-    <div id="pLoupe" hidden>
-      <p class="intro">Une dalle de lave de 34 cm. Le vent y a accroché des cheveux de Pelé : des fils de verre, étirés quand la lave est projetée et refroidit d'un coup.</p>
-      <div class="reg"><label for="ventL">Vent</label><input id="ventL" type="range" min="0" max="1.6" step="0.05" value="0.5"><output id="vVentL"></output></div>
-      <div class="grille"><button type="button" data-vl="dalle" aria-pressed="true">La dalle</button><button type="button" data-vl="touffe">Une touffe</button><button type="button" data-vl="larme">Une larme</button><button type="button" data-vl="olivine">Une olivine</button><button type="button" id="bRetourL" style="grid-column: 1 / 3">Retour au volcan</button></div>
-      <div id="ditLoupe" class="consigne" aria-live="polite"></div>
-      <div class="consigne"><b>Si tu en trouves dehors.</b> On ne les touche pas à main nue : ils se cassent et piquent la peau et les yeux. On lave bien les fruits et les légumes, et on surveille les pâturages, car les bêtes ne doivent pas en avaler. Conseils de la préfecture et de l'ARS de La Réunion.</div>
-      <p class="note">Longueur : quelques centimètres le plus souvent, parfois bien plus. Épaisseur : de 1 à 300 millièmes de millimètre (Duffield, USGS, 1977). Olivine : visible à l'œil nu dans la lave d'avril 2007 (L. Michon, Université de La Réunion). Le nombre de fils et la forme des touffes sont des repères.</p>
     </div>
     <div id="pTunnel" hidden>
       <p class="intro">Une coupe de tunnel. Fais avancer le temps : le chenal se couvre d'un toit, la lave passe dessous, puis s'en va.</p>
@@ -130,24 +65,12 @@
       <p class="note">Mesures : tunnel du Brûlé des Citrons Galets, à Saint-Philippe : 1,5 m de haut en moyenne, jusqu'à 4 m de diamètre (L. Michon, Université de La Réunion). Largeur des marches, longueur des gouttes et épaisseur du toit : repères. On n'entre jamais seul dans un vrai tunnel : il faut un guide, un casque et une météo sans pluie.</p>
     </div>
     <div id="pVolcan">
-    <h2>Régler</h2>
     <div class="reg"><label for="debit">Débit</label><input id="debit" type="range" min="0" max="150" step="5" value="45"><output id="vDebit"></output></div>
     <div class="reg"><label for="fluidite">Fluidité</label><input id="fluidite" type="range" min="0.3" max="1" step="0.05" value="0.7"><output id="vFluidite"></output></div>
     <div class="reg"><label for="pluie">Pluie</label><input id="pluie" type="range" min="0" max="1" step="0.05" value="0"><output id="vPluie"></output></div>
-    <div class="reg"><label for="ventF">Vent</label><input id="ventF" type="range" min="0" max="16" step="0.5" value="5"><output id="vVentF"></output></div>
-    <div class="reg"><label for="ventD">Il va vers</label><input id="ventD" type="range" min="0" max="355" step="5" value="290"><output id="vVentD"></output></div>
-    <div class="reg"><label for="projections">Jets</label><input id="projections" type="range" min="0.3" max="1.6" step="0.05" value="1"><output id="vProjections"></output></div>
-    <div class="reg"><label for="gaz">Gaz</label><input id="gaz" type="range" min="0" max="1" step="0.05" value="0.8"><output id="vGaz"></output></div>
     <div class="reg"><label for="heure">Heure</label><input id="heure" type="range" min="5" max="22" step="0.25" value="15"><output id="vHeure"></output></div>
     <div class="reg"><label for="temps">Temps</label><input id="temps" type="range" min="0" max="300" step="10" value="90"><output id="vTemps"></output></div>
-    <h2>Regarder</h2>
     <div class="grille" style="margin-top:10px">
-      <button type="button" data-vue="cone">Au pied du cône</button>
-      <button type="button" data-vue="lac">Dans la bouche</button>
-      <button type="button" data-vue="bert">Du Piton de Bert</button>
-      <button type="button" data-vue="bellecombe">Du Pas de Bellecombe</button>
-      <button type="button" data-vue="mer" style="grid-column: 1 / 3">Depuis la mer</button>
-      <button type="button" data-vue="dolomieu" style="grid-column: 1 / 3">Au-dessus du Dolomieu</button>
       <button type="button" data-vue="ensemble">Vue d'ensemble</button>
       <button type="button" data-vue="bouche">Près de la bouche</button>
       <button type="button" data-vue="front">Au front de la coulée</button>
@@ -155,13 +78,6 @@
       <button type="button" id="bRecommencer">Recommencer</button>
       <button type="button" id="bCopier">Copier le code</button>
     </div>
-    <h2>Montrer</h2>
-    <label class="coche"><input type="checkbox" id="vCheveux" checked> Cheveux de Pelé en vol (grossis pour être vus)</label>
-    <label class="coche"><input type="checkbox" id="retombees"> Où retombent les cheveux (couleur codée)</label>
-    <label class="coche"><input type="checkbox" id="mire"> Mire de 50 m à côté du randonneur</label>
-    <label class="coche"><input type="checkbox" id="noms" checked> Noms des lieux</label>
-    <label class="coche"><input type="checkbox" id="sismo"> Écouter le volcan : séismes et trémor</label>
-    <label class="coche"><input type="checkbox" id="son"> Son du volcan</label>
     <label class="coche"><input type="checkbox" id="panache" checked> Panache de gaz et de cendres</label>
     <label class="coche"><input type="checkbox" id="tunnels"> La croûte peut devenir un toit (tunnels)</label>
     <label class="coche"><input type="checkbox" id="sousToit"> Voir sous le toit (couleurs codées)</label>
@@ -169,9 +85,7 @@
     <label class="coche"><input type="checkbox" id="vitre"> Vitre de l'écran : cendre, chaleur, pluie</label>
     <div class="reg"><label for="qualite">Qualité</label><select id="qualite" style="grid-column: 2 / 4"><option value="auto">Automatique</option><option value="0">Légère</option><option value="1">Moyenne</option><option value="2">Belle</option></select></div>
     <div id="etat">Chargement du relief…</div>
-    <div id="p2026" hidden><h2>Le calcul à côté des mesures</h2><table id="t2026"></table><p class="note" id="s2026">Mesures : bulletins de l'OVPF-IPGP de février et d'avril 2026 ; cône du 22 mars : Objectif Volcans. Les débits heure par heure sont répartis à la main dans les fourchettes publiées. Un accord n'est pas une preuve.</p></div>
-    <p class="note"><a href="../reverdir-labo/index.html">Et après ? La forêt revient sur la coulée</a></p>
-    <p id="repere">Repères : seule la taille du cône est calée sur des hauteurs mesurées en 2022 et 2026. Débits, vitesses et refroidissement restent des ordres de grandeur. Ce n'est pas un outil de prévision. En cas d'éruption, seules les consignes de la préfecture et de l'Observatoire volcanologique comptent.</p>
+    <p id="repere">Repères seulement : débits, vitesses et refroidissement ne sont calés sur aucune éruption réelle. Ce n'est pas un outil de prévision. En cas d'éruption, seules les consignes de la préfecture et de l'Observatoire volcanologique comptent.</p>
     <pre id="code"></pre>
     </div>
   </div>
@@ -186,12 +100,9 @@
 <script src="../kwfx-vitre-labo/kwelafe-fx-vitre.js"></script>
 <script src="relief-fournaise.js"></script>
 <script src="kwelafe-fx-lave.js"></script>
-<script src="eruption-2026.js"></script>
-<script src="eruption-2007.js"></script>
-<script src="comprendre.js"></script>
 <script type="module">
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const REG = ['debit', 'fluidite', 'pluie', 'heure', 'temps', 'ventF', 'ventD', 'projections', 'gaz'];
+const REG = ['debit', 'fluidite', 'pluie', 'heure', 'temps'];
 const E = { sc: null, t: 0, pret: false, acc: 0, vue: 'ensemble', qualite: Q.get('qualite') || 'auto', images: 0, erreur: null };
 /* x et y en points du relief (440 x 300, le sommet est en 110, 150 ; la mer est à l'est). Les emplacements sont des exemples, pas des éruptions passées. */
 const SC = {
@@ -201,54 +112,19 @@ const SC = {
   nuit:     { x: 196, y: 132, fissure: { dx: 0.6, dy: 1, n: 5 }, debit: 70, fluidite: 0.75, pluie: 0, heure: 20.5, temps: 90, vue: 'ensemble', avance: 16 },
   pluie:    { x: 182, y: 164, fissure: { dx: 0.5, dy: 1, n: 5 }, debit: 50, fluidite: 0.7, pluie: 0.8, heure: 14.5, temps: 90, vue: 'ensemble', avance: 12, vitre: true },
   fige:     { x: 180, y: 146, fissure: { dx: 0.5, dy: 1, n: 6 }, debit: 60, fluidite: 0.75, pluie: 0, heure: 9.5, temps: 120, vue: 'front', recul: 2.1, avance: 18, arret: 30 },
-  tunnels:  { x: 236, y: 206, fissure: { dx: 0.5, dy: 1, n: 3 }, debit: 14, fluidite: 1, pluie: 0, heure: 16.75, temps: 240, vue: 'coulee', avance: 150, tunnels: true, sousToit: true },
-  /* contre Kalla et Pélé, comme en septembre 2022 : débits de l'histoire « sept2022 » du module */
-  naissance: { x: 103, y: 189, histoire: 'sept2022', debit: 24, fluidite: 0.75, pluie: 0, heure: 17.9, temps: 180, vue: 'cone', avance: 3 },
-  pele:     { x: 133, y: 204, fissure: { dx: 0.7, dy: 0.8, n: 5 }, debit: 26, fluidite: 0.75, pluie: 0, heure: 7.2, temps: 40, vue: 'cone', avance: 60, ventF: 9, ventD: 300, retombees: true },
-  e2026:    { x: 133, y: 204, rejeu: true, debit: 63, fluidite: 1, pluie: 0, heure: 17.35, temps: 300, vue: 'bouche' },
-  a2007:    { x: 306, y: 262, rejeu: true, debit: 60, fluidite: 1, pluie: 0, heure: 16.6, temps: 240, vue: 'dolomieu' },
-  /* 18 janvier 2026 : fissures sur le flanc nord, dans l'Enclos, de plus en plus bas (OVPF) ; leur place exacte est un repère */
-  janvier: { x: 129, y: 124, fissure: { dx: 0.25, dy: -1, n: 5 }, debit: 14, fluidite: 0.42, pluie: 0, heure: 19.3, temps: 12, vue: 'nord', avance: 4 },
-  surveille: { calme: true, x: 133, y: 204, debit: 0, fluidite: 0.7, pluie: 0, heure: 16, temps: 90, vue: 'stations', surveille: true }
+  tunnels:  { x: 236, y: 206, fissure: { dx: 0.5, dy: 1, n: 3 }, debit: 14, fluidite: 1, pluie: 0, heure: 16.75, temps: 240, vue: 'coulee', avance: 150, tunnels: true, sousToit: true }
 };
-/* lieux du relief : OpenStreetMap (carte 3D du Studio), Wikipédia (Formica Leo), PeakVisor (Kalla et Pélé), KwFX_PAYSAGES (Bellecombe) */
-const LIEUX = [['Piton de la Fournaise', 110, 146], ['Cratère Dolomieu', 135, 152], ['Cratère Bory', 108, 158], ['Piton de Crac', 257.1, 87.4], ['Formica Leo', 67.3, 89.3], ['Kalla et Pélé', 99.5, 186.5], ['Piton de Bert', 82.6, 255.9], ['Pas de Bellecombe', 52.7, 72.5], ['Nez Coupé du Tremblet', 198.6, 274], ['Nez Coupé de Sainte-Rose', 158.6, 37.9], ['Château Fort, 1948', 141.5, 206.7], ['Enclos Fouqué', 150, 118], ['Grandes Pentes', 262, 150], ['Grand Brûlé', 345, 150], ['Route nationale 2', 378, 215]];
 let T3, r3, sc, cam, ctrl, R = null, LV = null, V = null, der = 0, lampeCiel = null, lampeSoleil = null;
-/* le relief des tuiles date d'avant 2007 : dolomieu() creuse le cratère d'aujourd'hui */
-const RL0 = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE), RL = KwFX_LAVE.fonds(RL0), DO = KwFX_LAVE.dolomieu(RL); DO.poser(Infinity); let POSE = Infinity;
-function creuser(h) { const k = h === Infinity ? 'fini' : DO.etat(h).palier; if (creuser.k === k) return; creuser.k = k; POSE = h; DO.poser(h); if (LV) LV.relever(DO.boite); } creuser.k = 'fini';
-const S = KwFX_LAVE.simulation({ relief: RL, houle: 1 });
-const CO = [], PE = KwFX_LAVE.cheveux({ relief: RL }); let MOD = null;      /* les cônes ouverts, les retombées de cheveux, les modèles Blender */
-const vent = () => { const f = lire('ventF'), a = lire('ventD') * Math.PI / 180; return [Math.sin(a) * f, -Math.cos(a) * f]; }, CAP = ['le nord', 'le nord-est', 'l\'est', 'le sud-est', 'le sud', 'le sud-ouest', 'l\'ouest', 'le nord-ouest'];
-const virg = (v, n) => v.toFixed(n == null ? 1 : n).replace('.', ',');
-/* un cône naît à chaque bouche : il suit le débit et l'heure de la simulation */
-function planter(b, fissure) {
-  if (!b) return null; const nb = fissure ? fissure.n : 1, px = b.x + (fissure ? fissure.dx * (nb - 1) / 2 : 0), py = b.y + (fissure ? fissure.dy * (nb - 1) / 2 : 0);
-  const h = E.histoire, K = KwFX_LAVE.edifice({ fissure, graine: 11 + CO.length, tient: h && h.tient }); K.breche(Math.PI * 0.2);
-  const c = { b, K, x: px, y: py, G: null, or: false }; b.cone = K; K.sur('pan', () => { if (!rejeu()) dire('Un pan de la paroi du cône s\'effondre dans la bouche.'); }); K.sur('debordement', () => { if (!rejeu()) dire('Le lac de lave déborde par-dessus la crête.'); });
-  if (LV) c.G = KwFX_LAVE.monterCone({ THREE: T3, scene: sc, rendu: LV, edifice: K, bouche: { x: px, y: py }, modeles: MOD, qualite: qualite() }); CO.push(c); while (CO.length > 3) { const v = CO.shift(); if (v.G) v.G.liberer(); } return c;
-}
-function raser() { CO.forEach(c => { if (c.G) c.G.liberer(); c.b.cone = null; }); CO.length = 0; PE.recommencer(); }
-const cone = () => CO[CO.length - 1] || null;
-/* le temps de l'éruption avance d'un même pas pour la coulée, les cônes et les cheveux */
-function avancer(minutes) {
-  let r = minutes; while (r > 0) { const n = Math.min(30, r); r -= n; if (E.histoire) { const q = KwFX_LAVE.debitA(E.histoire, S.etat().heures); S.debit(q); if (S.etat().heures >= E.histoire.fin) S.fermer(); }
-    S.pas(n); const v = vent();
-    CO.forEach(c => { const q = c.b.actif ? c.b.debit * lire('projections') : 0; if (!c.or && c.K.etat().heures > 2) { const i = Math.round(c.y) * RL.l + Math.round(c.x), vx = S.champs.vx[i], vy = S.champs.vy[i]; if (Math.hypot(vx, vy) > 0.002) { c.K.breche(Math.atan2(vy, vx)); c.or = true; } }
-      c.K.avancer(n / 60, q, { vent: v }); const e = c.K.etat(); if (c.b.fissure && e.concentration > 0.9) { c.b.points = c.b.points.slice(-1); c.b.fissure = false; } PE.souffler(n / 60, { x: c.x, y: c.y, dessus: e.auDessus, debit: q, vent: v }); }); }
-}
-const rejeu = () => !!(SC[E.sc] && SC[E.sc].rejeu);
+const RL = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE), S = KwFX_LAVE.simulation({ relief: RL });
 const lire = id => +$(id).value;
-function dire(t) { if (E.muet || LO.actif) return; const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 5200); }
+function dire(t) { if (E.muet) return; const b = $('bandeau'); b.textContent = t; b.classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(() => b.classList.remove('vu'), 5200); }
 S.sur('route', e => dire('La coulée coupe la route nationale après ' + Math.round(e.heures) + ' heures.'));
 S.sur('mer', e => dire('La lave arrive à la mer après ' + Math.round(e.heures) + ' heures : un panache de vapeur monte.'));
-S.sur('ecroulement', () => dire('Un pan de la plateforme s\'écroule dans la mer. C\'est pour cela qu\'on ne marche jamais dessus.'));
 S.sur('fin', () => dire('L\'éruption est finie. La lave est figée : c\'est de la roche neuve.'));
 
 function qualite() { if (E.qualite !== 'auto') return +E.qualite; const c = (window.KwFX_NETTETE ? KwFX_NETTETE.coeurs() : navigator.hardwareConcurrency || 4), p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 function ecrire() {
   $('vDebit').textContent = lire('debit') + ' m³/s'; $('vFluidite').textContent = Math.round(lire('fluidite') * 100) + ' %'; $('vPluie').textContent = Math.round(lire('pluie') * 100) + ' %';
-  $('vVentF').textContent = Math.round(lire('ventF') * 3.6) + ' km/h'; $('vVentD').textContent = CAP[Math.round(lire('ventD') / 45) % 8]; $('vProjections').textContent = Math.round(lire('projections') * 100) + ' %'; $('vGaz').textContent = Math.round(lire('gaz') * 100) + ' %';
   const h = lire('heure'); $('vHeure').textContent = Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0'); const t = lire('temps'); $('vTemps').textContent = t ? '1 s = ' + (t >= 60 ? (t / 60).toFixed(1).replace('.', ',') + ' h' : t + ' min') : 'en pause';
 }
 /* la lumière du labo : le soleil de l'île selon l'heure, un clair de lune la nuit (repère), et la lueur de la lave qui prend le dessus */
@@ -258,8 +134,7 @@ function lumiere() {
   if (LV) { if (jour > 0.02) LV.soleil(s.direction, s.couleur, 2.9 * s.intensite * couvert); else LV.soleil([-0.45, 0.62, 0.5], [0.55, 0.66, 0.95], 0.16);   /* clair de lune : repère */
   const c = [0.3 * jour + 0.02, 0.4 * jour + 0.028, 0.56 * jour + 0.05].map(v => v * (0.75 + 0.25 * couvert));
   LV.ambiance(c, [0.1 * jour + 0.004, 0.085 * jour + 0.004, 0.07 * jour + 0.004]);
-  const ve = vent(), fini = !S.bouches().length, ap = cone() ? cone().K.etat().repos : 0; CO.forEach(c => c.G && c.G.regler({ vent: ve, cheveux: $('vCheveux').checked ? 1 : 0, mire: $('mire').checked ? 1 : 0, soufre: Math.min(1, ap / 90), fumerolles: c.K.etat().debit > 0 ? 0 : Math.max(0.25, 1 - ap / 700), braise: c.K.etat().debit > 0 ? 0 : Math.max(0, 1 - ap / 120) }));
-  LV.regler({ laves: 1, gaz: lire('gaz'), vent: [ve[0] * 0.05, 0, ve[1] * 0.05], retombees: $('retombees').checked ? 2 : 1, sousToit: $('sousToit').checked ? 1 : 0, gain: (R ? 2.6 : 1) * (1 + 2.2 * (1 - jour)), nuit: 1 - jour, lueur: 0.55 + 0.75 * (1 - jour), mouille: pl, panache: $('panache').checked ? 0.25 + 0.75 * lire('gaz') : 0, fumee: [0.60 * jour + 0.05, 0.61 * jour + 0.05, 0.64 * jour + 0.055] }); }
+  LV.regler({ sousToit: $('sousToit').checked ? 1 : 0, gain: (R ? 2.6 : 1) * (1 + 2.2 * (1 - jour)), nuit: 1 - jour, lueur: 0.55 + 0.75 * (1 - jour), mouille: pl, panache: $('panache').checked ? 1 : 0, fumee: [0.5 * jour + 0.05, 0.48 * jour + 0.05, 0.46 * jour + 0.055] }); }
   if (R) R.regler({ heure: h, nuages: 0.25 + 0.7 * pl });
   else { sc.background.setRGB(0.32 * jour + 0.01, 0.5 * jour + 0.014, 0.74 * jour + 0.03); if (sc.fog) sc.fog.color.copy(sc.background); lampeSoleil.intensity = 2.6 * s.intensite; lampeSoleil.position.set(s.direction[0] * 300, s.direction[1] * 300, s.direction[2] * 300); lampeCiel.intensity = 0.2 + 1.1 * jour; }
 }
@@ -271,41 +146,29 @@ function front() { const C = S.champs, b = S.etat().boite, b0 = S.bouches()[0] |
 function vue(n, recul) {
   E.vue = n; recul = recul || 1; document.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === n));
   if (!LV) return;                                   /* rendu coupé (?lave=0) : la simulation tourne sans image */
-  const b = S.bouches()[0] || E.bouche || { x: 176, y: 152 }; let cible, oeil, fov = 38; const c = cone(), e = c && c.K.etat(); ctrl.minDistance = 0.35; TERRE = 0.02;
-  if ((n === 'cone' || n === 'lac') && !(c && c.G)) n = 'bouche';
-  if (n === 'cone') { const a = e.breche + 0.95, d = (72 + e.hauteur * 3.3 + e.bouche * 0.9) * (cam.aspect < 1 ? 1.45 : 1); c.G.net(); c.G.maj(0); cible = c.G.point(0, e.hauteur * 0.55 + 7, 0); const X = Math.cos(a) * d, Z = Math.sin(a) * d; oeil = c.G.point(X, 0, Z); oeil.y = Math.max(c.G.altitudeLocale(X, Z) + 0.09, cible.y + 0.10); }
-  else if (n === 'lac') { c.G.net(); c.G.maj(0); const a = e.breche + 0.25, d = e.bouche * 0.5 + 26 + e.hauteur; cible = c.G.point(0, e.lac, 0); oeil = c.G.point(Math.cos(a) * d, e.sommet + 24 + e.hauteur * 0.7, Math.sin(a) * d); }
-  else if (n === 'mer') { const v = S.vapeurs()[0], D = rejeu() && J26.D, p = v || (D ? [D.evenements.mer[1], D.evenements.mer[2]] : [392, 170]); cible = LV.monde(p[0], p[1], 6); oeil = cible.clone(); oeil.x += 7.5; oeil.z += 5; oeil.y = 1.9; }
-  else if (n === 'dolomieu') { cible = LV.monde(132, 152, 0); cible.y = 23.4; const k = cam.aspect < 1 ? 1.5 : 1; oeil = cible.clone(); oeil.x += 12.5 * k; oeil.y += 6.4 * k; oeil.z += 6.5 * k; }
-  else if (n === 'nord') { cible = LV.monde(132, 118, 0); const k = cam.aspect < 1 ? 1.4 : 1; oeil = cible.clone(); oeil.x += 11 * k; oeil.y += 6.5 * k; oeil.z -= 17 * k; }
-  else if (n === 'stations') { cible = LV.monde(165, 150, 0); cible.y = 15; const k = cam.aspect < 1 ? 1.45 : 1; oeil = cible.clone(); oeil.x += 52 * k; oeil.y += 44 * k; oeil.z += 50 * k; }
-  else if (n === 'bert' || n === 'bellecombe') { const L = n === 'bert' ? [82.6, 255.9] : [52.7, 72.5]; oeil = LV.monde(L[0], L[1], n === 'bert' ? 14 : 22); cible = n === 'bert' && c ? LV.monde(c.x, c.y, 45) : LV.monde(110, 150, -60); fov = n === 'bert' ? 10 : 40; }
-  else
+  const b = S.bouches()[0] || E.bouche || { x: 176, y: 152 }; let cible, oeil;
   if (n === 'bouche') { cible = LV.monde(b.x, b.y, 40); oeil = LV.monde(b.x + 26, b.y + 15, 0); oeil.y = cible.y + 4.2; }
   else if (n === 'front') { const f = front() || b; cible = LV.monde(f.x - 4 * recul, f.y, 10); oeil = LV.monde(f.x + 30 * recul, f.y + 14 * recul, 0); oeil.y = cible.y + 5.5 * recul; }
   else if (n === 'coulee') { const f = front() || b; cible = LV.monde((f.x + b.x) / 2, (f.y + b.y) / 2, 0); const d = Math.max(60, Math.hypot(f.x - b.x, f.y - b.y)); oeil = LV.monde((f.x + b.x) / 2 + d * 0.95, (f.y + b.y) / 2 + d * 0.75, 0); oeil.y = cible.y + d * 0.26; }
   else { cible = LV.monde(244, 150, 0); cible.y = 6; oeil = LV.monde(540, 262, 0); oeil.y = 40; }
-  ctrl.target.copy(cible); cam.position.copy(oeil); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); taille(); } ctrl.update();
+  ctrl.target.copy(cible); cam.position.copy(oeil); ctrl.update();
 }
 function scenario(n) {
-  const s = SC[n]; if (!s) return; if (TU.actif) sortir(); if (LO.actif) fermerLoupe(); PL.fermer(); creuser(Infinity); PL.surveiller(!!s.surveille); E.histoire = s.histoire ? KwFX_LAVE.histoires()[s.histoire] : null; raser(); E.sc = n; E.muet = true; S.recommencer(); E.acc = 0;      /* muet : l'avance rapide du scénario ne pose pas de bandeau */
+  const s = SC[n]; if (!s) return; E.sc = n; E.muet = true; S.recommencer(); E.acc = 0;      /* muet : l'avance rapide du scénario ne pose pas de bandeau */
   document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === n));
-  $('tunnels').checked = !!s.tunnels; $('sousToit').checked = !!s.sousToit; $('retombees').checked = !!s.retombees; $('p2026').hidden = $('frise').hidden = !s.rejeu; $('aide').style.visibility = s.rejeu ? 'hidden' : ''; if (s.rejeu) $('sismo').checked = true; $('ecoute').hidden = !$('sismo').checked;
-  regler({ debit: s.debit, fluidite: s.fluidite, pluie: s.pluie, heure: s.heure, temps: s.temps, ventF: s.ventF == null ? 5 : s.ventF, ventD: s.ventD == null ? 290 : s.ventD, projections: 1 });
-  if (s.rejeu) { E.muet = false; J26.r = REJ[n]; ouvrir2026(); return; } $('friseAlerte').hidden = true; panneaux(null);
-  if (s.calme) { E.bouche = null; E.muet = false; $('aide').style.visibility = 'hidden'; if (LV) { LV.retombees(PE); lumiere(); } vue(s.vue); code(); vitre(); infos(); return; }
-  const fis = E.histoire ? E.histoire.fissure : s.fissure;
-  E.bouche = S.ouvrir({ x: s.x, y: s.y, debit: s.debit, fissure: fis }); planter(E.bouche, fis); if (s.avance) avancer(s.avance * 60);
-  if (s.arret) { S.fermer(); avancer(s.arret * 60); $('debit').value = 0; ecrire(); }
+  $('tunnels').checked = !!s.tunnels; $('sousToit').checked = !!s.sousToit;
+  regler({ debit: s.debit, fluidite: s.fluidite, pluie: s.pluie, heure: s.heure, temps: s.temps });
+  E.bouche = S.ouvrir({ x: s.x, y: s.y, debit: s.debit, fissure: s.fissure }); if (s.avance) S.avancer(s.avance);
+  if (s.arret) { S.fermer(); S.avancer(s.arret); $('debit').value = 0; ecrire(); }
   if (s.vitre) $('vitre').checked = true;      /* sous la pluie, les gouttes viennent sur la vitre de l'écran */
   E.muet = false; clearTimeout(dire.t); $('bandeau').classList.remove('vu');
-  CO.forEach(c => c.G && c.G.net()); if (LV) { LV.retombees(PE); lumiere(); } vue(s.vue, s.recul); code(); vitre(); infos();
+  vue(s.vue, s.recul); code(); vitre(); infos();
 }
 function code() {
   const s = SC[E.sc] || {}, l = ['const R = KwFX_LAVE.relief(KW_RELIEF_FOURNAISE);              // le vrai relief ; KwFX_LAVE.cone() pour un volcan inventé', 'const S = KwFX_LAVE.simulation({ relief: R, fluidite: ' + lire('fluidite') + ($('tunnels').checked ? ', tunnels: 1' : '') + (lire('pluie') ? ', pluie: ' + lire('pluie') : '') + ' });'];
   l.push('S.ouvrir({ x: ' + (s.x || 176) + ', y: ' + (s.y || 152) + ', debit: ' + lire('debit') + (s.fissure ? ', fissure: { dx: ' + s.fissure.dx + ', dy: ' + s.fissure.dy + ', n: ' + s.fissure.n + ' }' : '') + ' });');
   l.push('S.sur(\'route\', e => { /* la coulée coupe la route */ });', 'S.sur(\'mer\', e => { /* la lave arrive à la mer */ });');
-  l.push('const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });', '// dans la boucle du jeu, avant le rendu :', 'S.pas(2);            // 2 minutes d\'éruption', 'V.maj(dt);', '', '// le cône bâti par ses projections, et ses cheveux de Pelé :', 'const K = KwFX_LAVE.edifice({}), G = KwFX_LAVE.monterCone({ THREE, scene, rendu: V, edifice: K, bouche: { x: ' + (s.x || 176) + ', y: ' + (s.y || 152) + ' }, modeles: gltf.scene });   // modeles/pele.glb', 'K.avancer(2 / 60, ' + lire('debit') + '); G.maj(dt, camera, hauteurPx);', 'const P = KwFX_LAVE.cheveux({ relief: R }); P.souffler(heures, { x, y, dessus: K.etat().auDessus, debit, vent }); V.retombees(P);');
+  l.push('const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });', '// dans la boucle du jeu, avant le rendu :', 'S.pas(2);            // 2 minutes d\'éruption', 'V.maj(dt);');
   $('code').textContent = l.join('\n');
 }
 function infos() {
@@ -313,9 +176,6 @@ function infos() {
   t.push(e.pas ? (e.heures < 48 ? Math.round(e.heures) + ' heures' : (e.heures / 24).toFixed(1).replace('.', ',') + ' jours') + ' d\'éruption' : 'Touche la pente pour ouvrir une bouche.');
   if (e.pas) t.push('Coulée : ' + (e.longueur / 1000).toFixed(1).replace('.', ',') + ' km de long, ' + Math.round(ha) + ' hectares, ' + (e.emis / 1e6).toFixed(1).replace('.', ',') + ' millions de m³ sortis');
   if (e.pas) t.push((e.bouches ? e.bouches + (e.bouches > 1 ? ' bouches actives' : ' bouche active') : 'Bouches fermées') + (e.route ? ' · route nationale coupée' : '') + (e.mer ? ' · lave à la mer' : ''));
-  const c = cone(); if (c) { const k = c.K.etat(), ET = { rideau: 'rideau de feu le long de la fissure', bouches: 'l\'activité se resserre sur une bouche', ouvert: 'cône ouvert vers l\'aval', ferme: 'cône refermé, la lave part en tunnel', repos: 'cône au repos', rien: 'la terre s\'ouvre' };
-    t.push('Cône : ' + Math.round(k.hauteur) + ' m de haut, bouche de ' + Math.round(k.bouche) + ' m (' + ET[k.etape] + ')'); if (k.debit > 0) t.push('Projections : jusqu\'à ' + Math.round(k.fontaine) + ' m, dont ' + Math.round(k.auDessus) + ' m au-dessus de la crête'); const p = PE.etat(); if (p.nes > 0.5) t.push('Cheveux de Pelé retombés jusqu\'à ' + virg(p.loin / 1000) + ' km sous le vent' + (p.bord ? ', au-delà de cette carte' : '')); }
-  if (e.mer) { const ha2 = S.plateforme() / 1e4; if (ha2 > 0.2) t.push('Plateforme gagnée sur la mer : ' + virg(ha2) + ' hectares'); }
   if (e.tunnel > 0) t.push('Tunnels : la lave passe ou est passée sous un toit sur ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km' + (e.resurgences ? ', et ressort à l\'air libre plus bas' : ''));
   if (!LV) t.push('Rendu de la lave coupé (?lave=0) : la simulation tourne, sans image.');
   const r = LV && LV.etat(); if (r) t.push('Qualité ' + ['légère', 'moyenne', 'belle'][r.qualite] + (R ? ' · chaîne de rendu' : '') + (V && V.actif ? ' · vitre' : ''));
@@ -336,36 +196,33 @@ async function monter() {
   sc = new T3.Scene(); sc.background = new T3.Color('#6aa0d0'); cam = new T3.PerspectiveCamera(38, 1.6, 0.05, 2400);
   lampeCiel = new T3.HemisphereLight('#bcd6ff', '#3a2e26', 1.1); lampeSoleil = new T3.DirectionalLight('#fff0d8', 2.4); sc.add(lampeCiel, lampeSoleil);
   const img = await new Promise(ok => new T3.TextureLoader().load('sol-fournaise.jpg', ok, undefined, () => ok(null)));
-  if (img) { img.colorSpace = T3.SRGBColorSpace; img.flipY = false; img.anisotropy = 4; img.needsUpdate = true; } E.sol = img;
+  if (img) { img.colorSpace = T3.SRGBColorSpace; img.flipY = false; img.anisotropy = 4; img.needsUpdate = true; }
   if (window.KwFX_CHAINE && Sky && Q.get('chaine') !== '0') { try { R = KwFX_CHAINE.creer({ THREE: T3, renderer: r3, scene: sc, camera: cam, Sky, heure: lire('heure'), lumieres: [lampeCiel, lampeSoleil], sol: false, ombres: false, brume: [70, 640], nuages: 0.25, exposition: 0.3, adaptation: false, profil: ['bas', 'moyen', 'haut'][qualite()], image: { taa: false, reflets: false, ao: false, aoFin: false, flou: false } }); } catch (e) { console.warn('[labo lave] chaîne de rendu indisponible', e); R = null; } }
   if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 0.76; sc.fog = new T3.Fog(sc.background.getHex(), 70, 640); }
-  let vegetal = null; if (img && img.image) { const cv = document.createElement('canvas'), W = 220, H = 150; cv.width = W; cv.height = H; const x2 = cv.getContext('2d', { willReadFrequently: true }); x2.drawImage(img.image, 0, 0, W, H); const d = x2.getImageData(0, 0, W, H).data; vegetal = (x, y) => { const i = (Math.min(H - 1, Math.max(0, y * H / RL.h | 0)) * W + Math.min(W - 1, Math.max(0, x * W / RL.l | 0))) * 4; return Math.max(0, Math.min(1, (d[i + 1] - Math.max(d[i], d[i + 2])) / 18)); }; }
-  if (Q.get('lave') !== '0') try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'); MOD = (await new GLTFLoader().loadAsync('modeles/pele.glb')).scene; } catch (e) { console.warn('[labo lave] modèles des scories absents', e); }
-  LV = KwFX_LAVE.creer({ THREE: T3, scene: sc, relief: RL, simulation: S, sol: img, qualite: qualite(), vegetal });
-  ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = 0.08; ctrl.maxPolarAngle = Math.PI * 0.487; ctrl.minDistance = 0.35; ctrl.maxDistance = 420; ctrl.zoomSpeed = 0.9;
+  LV = KwFX_LAVE.creer({ THREE: T3, scene: sc, relief: RL, simulation: S, sol: img, qualite: qualite() });
+  ctrl = new OrbitControls(cam, $('scene')); ctrl.enableDamping = true; ctrl.dampingFactor = 0.08; ctrl.maxPolarAngle = Math.PI * 0.487; ctrl.minDistance = 2.5; ctrl.maxDistance = 420; ctrl.zoomSpeed = 0.9;
   taille();
 }
-function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (TU.cam) { TU.cam.aspect = w / h; TU.cam.updateProjectionMatrix(); } PXM = h * r3.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); if (LV) LV.regler({ hauteurEcran: PXM }); if (LO.cam) { LO.cam.aspect = w / h; LO.cam.updateProjectionMatrix(); } PL.taille(w, h); }
-var PXM = 900, TERRE = 0.02;
+function taille() { if (!r3) return; const s = $('scene'), w = s.clientWidth || 640, h = s.clientHeight || 400; r3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (TU.cam) { TU.cam.aspect = w / h; TU.cam.updateProjectionMatrix(); } if (LV) LV.regler({ hauteurEcran: h * r3.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)) }); }
 /* toucher la pente (sans glisser) ouvre une bouche à cet endroit ; quatre bouches au plus, la plus ancienne se ferme */
 let appui = null;
 $('scene').addEventListener('pointerdown', e => { appui = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 $('scene').addEventListener('pointerup', e => {
-  if (!appui || !LV || TU.actif || LO.actif || PL.actif || rejeu()) return; const d = Math.hypot(e.clientX - appui.x, e.clientY - appui.y), dt = performance.now() - appui.t; appui = null; if (d > 7 || dt > 450) return;
+  if (!appui || !LV || TU.actif) return; const d = Math.hypot(e.clientX - appui.x, e.clientY - appui.y), dt = performance.now() - appui.t; appui = null; if (d > 7 || dt > 450) return;
   const r = $('scene').getBoundingClientRect(), ndc = new T3.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)), ray = new T3.Raycaster(); ray.setFromCamera(ndc, cam);
   const p = LV.pointer(ray.ray.origin, ray.ray.direction); if (p) ouvrir(p.x, p.y, p.mer);
 });
 function ouvrir(x, y, enMer) {
   if (enMer) { dire('Ici, c\'est la mer. Touche la pente du volcan.'); return null; }
-  E.histoire = null; const bs = S.bouches(); if (bs.length >= 3) bs[0].actif = false;
+  const bs = S.bouches(); if (bs.length >= 4) bs[0].actif = false;
   if (!lire('debit')) { $('debit').value = 45; ecrire(); S.debit(45); }
-  const b = S.ouvrir({ x, y, debit: lire('debit') }); if (b) { E.bouche = b; planter(b, null); lumiere(); $('aide').classList.add('vu'); E.sc = null; document.querySelectorAll('[data-sc]').forEach(q => q.setAttribute('aria-pressed', 'false')); code(); vitre(); } return b;
+  const b = S.ouvrir({ x, y, debit: lire('debit') }); if (b) { E.bouche = b; $('aide').classList.add('vu'); E.sc = null; document.querySelectorAll('[data-sc]').forEach(q => q.setAttribute('aria-pressed', 'false')); code(); vitre(); } return b;
 }
 let tInfos = 0;
 /* ---- à l'intérieur d'un tunnel : une deuxième scène, sur la même toile ---- */
 const TU = { actif: false, scene: null, I: null, vue: 'coupe', jouer: false };
 async function entrer() {
-  if (!r3 || TU.charge) return; if (LO.actif) fermerLoupe(); PL.fermer(); $('lieux').hidden = $('ecoute').hidden = $('frise').hidden = true; TU.charge = true;
+  if (!r3 || TU.charge) return; TU.charge = true;
   try {
     if (!TU.I) {
       $('bTunnel').textContent = 'Ouverture…'; const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), g = await new GLTFLoader().loadAsync('modeles/tunnel.glb');
@@ -383,7 +240,7 @@ async function entrer() {
   } catch (e) { dire('Le tunnel ne s\'ouvre pas ici (' + (e && e.message || e) + ').'); console.warn('[labo lave] tunnel', e); }
   $('bTunnel').textContent = 'Entrer dans un tunnel'; TU.charge = false;
 }
-function sortir() { $('lieux').hidden = false; $('ecoute').hidden = !$('sismo').checked; $('frise').hidden = !rejeu(); TU.actif = false; TU.jouer = false; $('bJouer').setAttribute('aria-pressed', 'false'); ctrl.enabled = true; if (TU.ctrl) TU.ctrl.enabled = false; $('pVolcan').hidden = false; $('pTunnel').hidden = true; $('scenarios').hidden = false; $('aide').textContent = 'Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.'; vitre(); }
+function sortir() { TU.actif = false; TU.jouer = false; $('bJouer').setAttribute('aria-pressed', 'false'); ctrl.enabled = true; if (TU.ctrl) TU.ctrl.enabled = false; $('pVolcan').hidden = false; $('pTunnel').hidden = true; $('scenarios').hidden = false; $('aide').textContent = 'Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.'; vitre(); }
 function lumiereTunnel() {      /* dehors on voit de jour ; dedans, l'œil s'habitue au noir : lampe au casque, et la lave éclaire */
   const F = TU.I.etat().formes, dedans = TU.vue !== 'coupe'; TU.ciel.intensity = dedans ? 0.05 + 0.03 * F.vide + F.ouvert * 1.1 : 2.6; TU.sol.intensity = dedans ? (F.puits > 0.5 || F.ouvert > 0.4 ? 9 : 0) : 5.5; TU.lampe.intensity = dedans ? 5 + 42 * F.vide : 0; TU.rai.visible = TU.trou.visible = dedans && F.puits > 0.5; TU.rai.material.uniforms.f.value = F.puits; TU.scene.background.set(dedans ? (F.ouvert > 0.4 ? '#8fb4cf' : '#030202') : '#8fb4cf'); TU.scene.fog.color.copy(TU.scene.background); TU.scene.fog.near = dedans ? 10 : 26; TU.scene.fog.far = dedans ? 30 : 60;
 }
@@ -400,99 +257,20 @@ function dessinerTunnel(dt) {
 KwFX_LAVE.ages().forEach((a, i, L) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.age = a.id; b.textContent = a.nom; if (i === L.length - 1) b.style.gridColumn = '1 / 3'; b.addEventListener('click', () => { TU.jouer = false; ageTunnel([0, 0.3, 0.52, 0.72, 1][i]); }); $('ages').append(b); });
 $('bTunnel').addEventListener('click', entrer); $('bRetour').addEventListener('click', sortir); $('age').addEventListener('input', () => { TU.jouer = false; ageTunnel(+$('age').value); }); document.querySelectorAll('[data-vt]').forEach(b => b.addEventListener('click', () => vueTunnel(b.dataset.vt)));
 $('bJouer').addEventListener('click', () => { TU.jouer = !TU.jouer; if (TU.jouer && +$('age').value >= 1) ageTunnel(0); $('bJouer').setAttribute('aria-pressed', TU.jouer); });
-/* ---- l'éruption de 2026, calculée à l'avance (eruption-2026.js) et relue dans les deux sens ---- */
-const J26 = { D: null, buf: null, r: null, h: 0, joue: true, i: -1, ecr: 0 }, MOIS = ['janvier', 'février', 'mars', 'avril', 'mai'];
-const JAL = [[-0.6, 'Crise sismique', 'À 9 h 25, 247 séismes en 35 minutes : le magma monte.'], [0, 'La terre s\'ouvre', 'Quatre fissures s\'ouvrent le 13 février, vers 10 h.'], [24, 'Une seule bouche', 'Dès le 14, un seul site reste actif, à 2 056 m.'], [334, 'Cône de 19 m', 'Le 27 février, l\'OVPF mesure 19 m sur le bord nord-est.'], [456, 'Le cône se ferme', 'Début mars, le flanc se ferme : la lave part en tunnel.'], [672, 'La route', 'Le 13 mars à 8 h 02, la lave atteint la RN2, à plus de 7 km.'], [735, 'L\'océan', 'Le 16 mars vers 0 h 20, elle entre dans la mer.'], [836, 'Le pic', 'Vers le 20 mars, le débit monte à 25 m³/s, les fontaines reviennent.'], [980, 'Première pause', 'Du 25 au 28 mars, plus rien ne sort.'], [1200, 'Seconde pause', 'Du 2 au 8 avril.'], [1406, 'La fin', 'Le 12 avril, vers 23 h, l\'éruption s\'arrête.']];
-const JAL07 = [[-0.6, 'La veille', 'Le cratère Dolomieu est rempli de vieille lave.'], [0, 'Le Grand Brûlé s\'ouvre', 'Le 2 avril, vers 10 h, la lave sort à 590 m d\'altitude, 7 km plus bas que le sommet.'], [5.5, 'La route', 'Vers 15 h 30, la lave coupe la RN2.'], [11, 'L\'océan', 'Onze heures après le début, elle entre dans la mer.'], [86.9, 'Le toit tombe', 'Le 6 avril, à 0 h 48, le fond du Dolomieu descend d\'un coup.'], [101, 'Palier après palier', 'Le 6 avril après-midi, on découvre un trou de 200 à 300 m.'], [104, 'La grande fontaine', 'Au Grand Brûlé, la lave jaillit à 200 m : le toit qui tombe chasse le magma.'], [190, 'Le 10 avril', 'Le trou atteint 330 m de fond. Les derniers replats sont tombés.'], [420, 'Le calme revient', 'Le 19 avril, l\'effondrement est presque fini.'], [690, 'La fin', 'Le 1er mai, l\'éruption s\'arrête.']];
-/* deux éruptions relues : 2026 (l'Enclos) et avril 2007 (le Grand Brûlé, et le Dolomieu qui s'effondre) */
-const REJ = { e2026: { src: () => window.KW_ERUPTION_2026, hist: 'fev2026', d0: Date.UTC(2026, 1, 13, 10), jal: JAL, fin: 1476, note: null }, a2007: { src: () => window.KW_ERUPTION_2007, hist: 'avril2007', d0: Date.UTC(2007, 3, 2, 10), jal: JAL07, fin: 700, vue: 'dolomieu', note: 'Mesures : Michon et al. 2007 ; Derrien et al. 2020 ; L. Michon (Université de La Réunion) ; Fournaise.info. La plateforme en mer est trop grande dans le calcul, parce que le fond marin est supposé. L\'heure de la route a servi au réglage de la coulée ; la taille du trou est réglée sur les mesures, sa forme est un repère.' } };
-const NOTE26 = $('s2026').textContent, tableau = L => { $('t2026').innerHTML = L.map((r, i) => '<tr>' + r.map(c => (i ? '<td>' : '<th>') + c + (i ? '</td>' : '</th>')).join('') + '</tr>').join(''); };
-/* les panneaux du terrain : le Pas de Bellecombe et la route disent s'ils sont ouverts */
-function panneaux(a) { const t = { 'Pas de Bellecombe': a ? (a.enclos === 'ouvert' ? ' : Enclos ouvert' : ' : Enclos fermé') : '', 'Route nationale 2': a ? (a.rn2 === 'ouverte' ? ' : ouverte' : ' : fermée') : '' }; NOMS.forEach(n => { if (t[n.l[0]] == null) return; const v = n.l[0] + t[n.l[0]]; if (n.s.textContent !== v) { n.s.textContent = v; n.lg = 0; } }); }
-const date26 = h => { const d = new Date(J26.r.d0 + h * 36e5); return (d.getUTCDate() === 1 ? '1er' : d.getUTCDate()) + ' ' + MOIS[d.getUTCMonth()] + ', ' + d.getUTCHours() + ' h'; };
-async function preparer26() { const r = J26.r; if (r.buf) { J26.buf = r.buf; J26.D = r.D; return; } const D = r.src(), bin = Uint8Array.from(atob(D.d), c => c.charCodeAt(0)), t = new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))); const b = new Uint8Array(await t.arrayBuffer()), F = D.etats.length, n = D.boite[2] * D.boite[3], N2 = D.n * D.n;
-  for (let p = 0; p < 4; p++) for (let f = 1; f < F; f++) { const a = (p * F + f) * n; for (let i = 0; i < n; i++) b[a + i] = (b[a + i] + b[a + i - n]) & 255; } const c0 = F * n * 4; for (let f = 1; f < F; f++) for (let i = 0; i < N2; i++) b[c0 + f * N2 + i] = (b[c0 + f * N2 + i] + b[c0 + (f - 1) * N2 + i]) & 255; r.buf = J26.buf = b; r.D = J26.D = D; }
-async function ouvrir2026() {
-  const r = J26.r; J26.D = null; E.pret26 = false; try { await preparer26(); } catch (e) { dire('Cette éruption ne peut pas se lire sur cet appareil.'); return; } if (J26.r !== r || !rejeu()) return; $('jour').max = r.fin; $('s2026').textContent = r.note || NOTE26; jalons();
-  const D = J26.D, f = KwFX_LAVE.histoires()[r.hist].fissure; E.bouche = S.ouvrir({ x: D.bouche[0], y: D.bouche[1], debit: 63, fissure: f }); planter(E.bouche, f); J26.i = -1; J26.joue = !E.pause; aller26(0, true); vue(r.vue || E.vue26 || 'cone'); code(); vitre(); infos(); E.pret26 = true;
-}
-/* une vue calculée ; entre deux vues, épaisseur et hauteurs sont fondues */
-function aller26(h, net) {
-  const D = J26.D; if (!D) return; J26.h = h = Math.max(-1, Math.min(J26.r.fin, h)); $('jour').value = h; const t = Math.max(0, h); let i = 0; while (i < D.etats.length - 2 && D.etats[i + 1].h <= t) i++; const a = D.etats[i], b = D.etats[i + 1], k = Math.min(1, (t - a.h) / (b.h - a.h)), [x0, y0, l, hh] = D.boite, n = l * hh, F = D.etats.length, B = J26.buf, EP = D.echelles[0], FG = D.echelles[1], q = KwFX_LAVE.debitA(KwFX_LAVE.histoires()[J26.r.hist], t) * (h < 0 ? 0 : 1);
-  S.charger(C => { C.ep.fill(0); C.fige.fill(0); C.te.fill(0); C.vx.fill(0); C.vy.fill(0); C.croute.fill(1); C.sol.set(C.sol0); if (h >= 0) for (let y = 0; y < hh; y++) for (let x = 0; x < l; x++) { const o = y * l + x, m = (y0 + y) * RL.l + x0 + x, u = (p, f, e) => { const v = B[(p * F + f) * n + o] / 63; return v * v * e; }; const ep = u(0, i, EP) * (1 - k) + u(0, i + 1, EP) * k, fg = u(1, i, FG) * (1 - k) + u(1, i + 1, FG) * k; if (ep + fg < 0.02) continue; C.ep[m] = ep; C.fige[m] = fg; C.sol[m] = C.sol0[m] + fg; C.te[m] = (B[(2 * F + i) * n + o] * (1 - k) + B[(2 * F + i + 1) * n + o] * k) / 63; C.croute[m] = (B[(3 * F + i) * n + o] * (1 - k) + B[(3 * F + i + 1) * n + o] * k) / 31; if (ep > 0.4 && C.te[m] > 0.5 && q > 0) { const gx = C.sol0[m + 1] - C.sol0[m - 1], gy = C.sol0[m + RL.l] - C.sol0[m - RL.l], g = Math.hypot(gx, gy) || 1, v = 0.02 + 0.09 * (1 - C.croute[m]); C.vx[m] = -gx / g * v; C.vy[m] = -gy / g * v; } }
-    return { heures: t, emis: a.emis + (b.emis - a.emis) * k, mer: t >= D.evenements.mer[0], route: t >= D.evenements.route[0], boite: h < 0 ? [RL.l, -1, RL.h, -1] : [x0, x0 + l - 1, y0, y0 + hh - 1], vapeurs: q > 0 ? a.vap : [] }; });
-  const c = cone(), N2 = D.n * D.n, c0 = F * n * 4; if (c) { const H = J26.H || (J26.H = new Float32Array(N2)); for (let j = 0; j < N2; j++) H[j] = h < 0 ? 0 : (B[c0 + i * N2 + j] * (1 - k) + B[c0 + (i + 1) * N2 + j] * k) / 4; const e = {}; for (const z in a.cone) e[z] = a.cone[z] + (b.cone[z] - a.cone[z]) * k; e.debit = q; e.fontaine = KwFX_LAVE.hauteurFontaine(q * (6 > 1 ? 1 / 6 + 5 / 6 * e.concentration : 1)); e.auDessus = Math.max(0, e.fontaine - e.hauteur); if (q > 0) e.repos = 0; c.K.charger(H, e); c.b.debit = q; c.b.actif = q > 0; if (net && c.G) c.G.net(); }
-  if (Math.abs(t - (J26.pel == null ? -99 : J26.pel)) > 10 || net) { J26.pel = t; PE.recommencer(); const v = vent(); for (let f = 0; f < i; f++) { const z = D.etats[f], dq = z.q; if (dq > 0) PE.souffler((D.etats[f + 1].h - z.h) * 0.2, { x: c.x, y: c.y, dessus: Math.max(0, z.cone.fontaine - z.cone.hauteur), debit: dq, vent: v }); } if (LV) LV.retombees(PE); }
-  $('debit').value = q; ecrire(); if (net && LV) lumiere(); $('friseJour').textContent = date26(h); if (J26.r.hist === 'avril2007') { const p = DO.etat(h); if (p.palier > (J26.pal || 0) && !net) { E.poudre = 1; if (p.palier === 1) dire('Le fond du Dolomieu descend d\'un coup.'); } J26.pal = p.palier; creuser(h); } const al = J26.r.hist === 'fev2026' ? KwFX_LAVE.alerte(h) : null; $('friseAlerte').hidden = !al; if (al) { $('friseAlerte').innerHTML = ''; const b = document.createElement('b'); b.textContent = al.nom; $('friseAlerte').append(b, ' (' + al.depuis + ') : Enclos ' + (al.enclos === 'ouvert' ? 'ouvert sur les sentiers' : 'fermé') + ', RN2 ' + (al.rn2 === 'ouverte' ? 'ouverte' : 'fermée') + '.'); } panneaux(al); let m = J26.r.jal[0]; J26.r.jal.forEach(z => { if (h >= z[0] - 0.01) m = z; }); $('friseMot').textContent = m[2]; document.querySelectorAll('#jalons [data-h]').forEach(z => { const v = +z.dataset.h === m[0]; if (v && z.getAttribute('aria-pressed') !== 'true') $('jalons').scrollLeft = z.offsetLeft - $('jalons').clientWidth / 2 + z.offsetWidth / 2; z.setAttribute('aria-pressed', v); }); table26(a, b, k, t);
-}
-function table26(a, b, k, t) {
-  const D = J26.D, ev = D.evenements, m = (x, y) => x + (y - x) * k, vu = (h, tx) => t >= h ? tx : 'pas encore';
-  if (J26.r.hist === 'avril2007') { const p = DO.etat(t); tableau([['', 'Mesuré', 'Calculé'], ['La lave coupe la RN2', '2 avril, vers 15 h 30', vu(ev.route[0], date26(ev.route[0]))], ['Elle entre en mer', '11 h après le début', vu(ev.mer[0], virg(ev.mer[0]) + ' h après')], ['Paliers de l\'effondrement', '48', String(p.palier)], ['Fond du Dolomieu, sous le bord le plus haut', '200 à 300 m le 6 avril, 330 m le 10, 340 m à la fin', p.avant ? 'cratère plein' : Math.round(p.profondeur) + ' m'], ['Roche tombée', '91 millions de m³ le 7 avril, 127 à la fin', virg(p.volume / 1e6, 0) + ' millions'], ['Lave sortie', 'environ 210 millions de m³', virg(m(a.emis, b.emis) / 1e6, 0) + ' millions'], ['Plateforme en mer', 'environ 45 ha', virg(m(a.ha, b.ha), 0) + ' ha']]); return; }
-  const L = [['', 'Mesuré', 'Calculé'], ['La lave coupe la RN2', '13 mars, 8 h 02', vu(ev.route[0], date26(ev.route[0]))], ['Elle entre en mer', '16 mars, 0 h 20', vu(ev.mer[0], date26(ev.mer[0]))], ['Hauteur du cône', '19 m le 27 février, environ 25 m le 22 mars', Math.round(m(a.cone.hauteur, b.cone.hauteur)) + ' m'], ['Lave sortie', '30 à 37 millions de m³ à la fin', virg(m(a.emis, b.emis) / 1e6) + ' millions'], ['Plateforme en mer', 'environ 8,5 ha à la fin', virg(m(a.ha, b.ha)) + ' ha']];
-  tableau(L);
-}
-function jalons() { document.querySelectorAll('#jalons [data-h]').forEach(b => b.remove()); J26.r.jal.forEach(z => { const b = document.createElement('button'); b.type = 'button'; b.dataset.h = z[0]; b.textContent = z[1]; b.addEventListener('click', () => { J26.joue = false; bJ.setAttribute('aria-pressed', 'false'); aller26(z[0], true); if (E.vue === 'cone' || E.vue === 'lac') vue(E.vue); infos(); }); $('jalons').append(b); }); }
-const bJ = document.createElement('button'); bJ.type = 'button'; bJ.textContent = 'Laisser faire'; bJ.id = 'bJour'; bJ.addEventListener('click', () => { J26.joue = !J26.joue; if (J26.joue && J26.h >= J26.r.fin) aller26(-1, true); bJ.setAttribute('aria-pressed', J26.joue); }); $('jalons').prepend(bJ);
-$('jour').addEventListener('input', () => { J26.joue = false; bJ.setAttribute('aria-pressed', 'false'); aller26(+$('jour').value); infos(); });
-
-/* ---- la loupe : cheveux, larmes et olivines, grandeur nature ---- */
-const LO = { actif: false, vue: 'dalle' }, DITL = { dalle: ['Grandeur nature', 'Trente-quatre centimètres de lave, refroidie il y a peu. Les trous sont des bulles de gaz.'], touffe: ['Une touffe', 'Les fils s\'accrochent aux pointes de la roche et s\'emmêlent. Contre le soleil, ils brillent comme de l\'or.'], larme: ['Une larme de Pelé', 'Au bout d\'un fil, la goutte de lave qui l\'a étiré s\'est figée en verre noir.'], olivine: ['Une olivine', 'Ces cristaux verts naissent en profondeur, sous le sommet, et montent avec la lave.'] };
-async function ouvrirLoupe() {
-  if (!r3 || LO.charge || !MOD) return; LO.charge = true; if (TU.actif) sortir(); PL.fermer();
-  if (!LO.L) { const s = LO.scene = new T3.Scene(), { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'), pm = new T3.PMREMGenerator(r3); s.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; s.environmentIntensity = 0.32; { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); [[0, '#5d7f9d'], [.42, '#c9a57c'], [.55, '#8a6a52'], [.75, '#2a211d'], [1, '#15110f']].forEach(v => g.addColorStop(v[0], v[1])); x.fillStyle = g; x.fillRect(0, 0, 4, 256); s.background = new T3.CanvasTexture(c); s.background.colorSpace = T3.SRGBColorSpace; } LO.cam = new T3.PerspectiveCamera(34, 1.6, 0.1, 300);
-    LO.sol = new T3.DirectionalLight('#ffdfb0', 5.2); LO.sol.position.set(-10, 15, -30); LO.sol.castShadow = true; LO.sol.shadow.mapSize.set(2048, 2048); LO.sol.shadow.bias = -0.0008; LO.sol.shadow.normalBias = 0.03; Object.assign(LO.sol.shadow.camera, { left: -20, right: 20, top: 16, bottom: -16, near: 1, far: 70 }); s.add(LO.sol, new T3.HemisphereLight('#a9c4e0', '#2a1d14', 0.75));
-    LO.L = KwFX_LAVE.loupe({ THREE: T3, scene: s, modele: MOD }); LO.ctrl = new (ctrl.constructor)(LO.cam, $('scene')); LO.ctrl.enableDamping = true; LO.ctrl.enablePan = false; LO.ctrl.minDistance = 3; LO.ctrl.maxDistance = 52; LO.ctrl.maxPolarAngle = Math.PI * 0.47; }
-  LO.actif = true; ctrl.enabled = false; LO.ctrl.enabled = true; ['pVolcan', 'scenarios', 'pTunnel', 'frise', 'ecoute', 'lieux'].forEach(i => { $(i).hidden = true; }); $('pLoupe').hidden = false; $('aide').textContent = 'Glisse pour tourner autour de la dalle, pince pour approcher.'; $('aide').classList.remove('vu'); $('aide').style.visibility = ''; if (V) { V.liberer(); V = null; } taille(); vueLoupe(LO.vue); LO.charge = false;
-}
-function vueLoupe(n) { LO.vue = n; document.querySelectorAll('[data-vl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vl === n)); const c = LO.ctrl, k = LO.cam.aspect < 1 ? 1.5 : 1, V3 = { dalle: [[0, 1, 0], [6, 13, 31]], touffe: [[-5, 3.4, 1.5], [-1.5, 5.6, 12.5]], larme: LO.larme || [[0, 2, 0], [2, 4, 7]], olivine: LO.oli || [[0, 1, 0], [1, 5, 6]] }[n]; c.target.set(...V3[0]); LO.cam.position.set(...V3[1]).sub(c.target).multiplyScalar(k).add(c.target); c.update(); $('ditLoupe').innerHTML = ''; const b = document.createElement('b'); b.textContent = DITL[n][0] + '. '; $('ditLoupe').append(b, DITL[n][1]); }
-function fermerLoupe() { LO.actif = false; ctrl.enabled = true; if (LO.ctrl) LO.ctrl.enabled = false; $('pLoupe').hidden = true; ['pVolcan', 'scenarios', 'lieux'].forEach(i => { $(i).hidden = false; }); $('frise').hidden = !rejeu(); $('ecoute').hidden = !$('sismo').checked; $('aide').style.visibility = rejeu() ? 'hidden' : ''; $('aide').textContent = 'Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.'; vitre(); }
-function dessinerLoupe(dt) { LO.ctrl.update(); LO.L.regler({ vent: lire('ventL') }).maj(dt); $('vVentL').textContent = ['calme', 'léger', 'vif', 'fort'][Math.min(3, Math.floor(lire('ventL') / 0.42))]; const m = [r3.toneMapping, r3.toneMappingExposure, r3.shadowMap.enabled, r3.shadowMap.type, r3.autoClear]; r3.toneMapping = T3.ACESFilmicToneMapping; r3.toneMappingExposure = 1; r3.shadowMap.enabled = true; r3.shadowMap.type = T3.PCFShadowMap; r3.autoClear = true; r3.setRenderTarget(null); r3.render(LO.scene, LO.cam); [r3.toneMapping, r3.toneMappingExposure, r3.shadowMap.enabled, r3.shadowMap.type, r3.autoClear] = m; E.images++; }
-$('bLoupe').addEventListener('click', ouvrirLoupe); $('bRetourL').addEventListener('click', fermerLoupe); document.querySelectorAll('[data-vl]').forEach(b => b.addEventListener('click', () => vueLoupe(b.dataset.vl)));
-
-/* ---- coupe, roches, surveillance et niveaux d'alerte : comprendre.js ---- */
-const PL = KwLavePlus({ E, RL, RL0, dire, taille, get T3() { return T3; }, get r3() { return r3; }, get sc() { return sc; }, get ctrl() { return ctrl; }, get LV() { return LV; }, get sol() { return E.sol; }, sansVitre: () => { if (V) { V.liberer(); V = null; } },
-  quitter: n => { if (TU.actif) sortir(); if (LO.actif) fermerLoupe(); if (PL.actif && PL.actif !== n) PL.fermer(); }, revenir: () => { ctrl.enabled = true; ['pVolcan', 'scenarios', 'lieux'].forEach(i => { $(i).hidden = false; }); $('frise').hidden = !rejeu(); $('ecoute').hidden = !$('sismo').checked; $('aide').style.visibility = rejeu() || E.sc === 'surveille' ? 'hidden' : ''; $('aide').textContent = 'Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.'; taille(); vitre(); } });
-
-/* ---- noms des lieux : au plus près d'abord, jamais l'un sur l'autre, cachés derrière le relief ---- */
-const NOMS = LIEUX.map(l => { const s = document.createElement('span'); s.textContent = l[0]; $('lieux').append(s); return { s, l, lg: 0 }; }); let tNoms = 9;
-function nommer(dt) {
-  tNoms += dt; if (tNoms < 0.12 && dt) return; tNoms = 0; const on = $('noms').checked && LV, w = $('scene').clientWidth, h = $('scene').clientHeight, pris = []; if (!$('ecoute').hidden) pris.push([0, 0, 320, 100]);
-  NOMS.map(n => { const p = LV ? LV.monde(n.l[1], n.l[2], 6) : null, d = p ? p.distanceTo(cam.position) : 0; return { n, p, d }; }).sort((a, b) => a.d - b.d).forEach(({ n, p, d }) => { let ok = on && d > 1.2 && d < 330; if (ok) { const q = p.clone().project(cam); ok = q.z < 1 && Math.abs(q.x) < 0.97 && q.y < 0.96 && q.y > -0.9; if (ok) for (let i = 1; i < 14; i++) { const t = i / 14.5, c = cam.position.clone().lerp(p, t), X = c.x / LV.echelle / RL.pas + (RL.l - 1) / 2, Y = c.z / LV.echelle / RL.pas + (RL.h - 1) / 2; if (X > 0 && Y > 0 && X < RL.l - 1 && Y < RL.h - 1 && RL.alt(X, Y) * LV.echelle > c.y + 0.25) { ok = false; break; } }
-      if (ok) { if (!n.lg) { n.s.style.visibility = 'visible'; n.lg = n.s.offsetWidth || n.l[0].length * 7.4 + 16; } const x = (q.x * 0.5 + 0.5) * w - n.lg / 2, y = (0.5 - q.y * 0.5) * h - 36, B = [x, y, x + n.lg, y + 24]; if (x < 4 || B[2] > w - 4 || y < 4 || pris.some(z => B[0] < z[2] + 6 && z[0] < B[2] + 6 && B[1] < z[3] + 14 && z[1] < B[3] + 14)) ok = false; else { pris.push(B); n.s.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; } } } n.s.style.visibility = ok ? 'visible' : 'hidden'; });
-}
-/* ---- le sismogramme ---- */
-let tEc = 0; const TR = new Float32Array(280);
-function ecouter(dt) {
-  if (!$('sismo').checked) return; const c = cone(), k = c && c.K.etat(), q = c && c.b.actif ? c.b.debit : 0, a07 = E.sc === 'a2007', cal = E.sc === 'surveille', h = rejeu() ? J26.h : S.etat().heures, e = cal ? { phase: 'calme', seismes: 0, tremor: 0 } : KwFX_LAVE.ecoute(a07 ? Math.max(0, h) + (h < 0 ? -9 : 0) : h, q, { crete: k ? k.hauteur : 0 }), nb = Math.max(1, Math.round((dt || 0.016) * 60)); for (let i = 0; i < nb; i++) { tEc += 1 / 60; TR.copyWithin(0, 1); TR[279] = KwFX_LAVE.trace(tEc, e); }
-  const cv = $('trace'), x = cv.getContext('2d'); x.clearRect(0, 0, 560, 92); x.strokeStyle = e.phase === 'calme' || e.phase === 'pause' ? '#c2b1a6' : '#ff9a55'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 280; i++) x[i ? 'lineTo' : 'moveTo'](i * 2, 46 - TR[i] * 42); x.stroke();
-  let t = { calme: 'Volcan calme.', crise: e.seismes + ' séismes comptés. Le magma monte, le sol bouge.', eruption: 'Trémor : le sol vibre sans arrêt tant que la lave sort.' + (E.sc === 'e2026' && h < 6 ? ' Le bord du Dolomieu a bougé de ' + e.gonflement + ' cm.' : ''), pause: 'Le trémor s\'est tu. Quelques séismes et des éboulis.' }[e.phase]; if (a07 && h >= 0) { const p = DO.etat(h); if (p.palier && !p.fini) t = 'Palier ' + p.palier + ' sur 48. ' + (p.palier < 20 ? 'Le sol tremble fort toutes les deux heures, puis toutes les trente minutes.' : 'Les secousses s\'espacent.'); } if (ecouter.t !== t) { ecouter.t = t; $('ecouteDit').textContent = t; }
-}
-/* ---- le son : bruitages de la sonothèque du Directeur, jamais de voix ; il part d'un toucher ---- */
-const SO = { ctx: null, g: {} };
-async function sonner() { const on = $('son').checked; if (on && !SO.ctx) { try { SO.ctx = new (window.AudioContext || window.webkitAudioContext)(); for (const [n, f] of [['lave', 'lave-crepite'], ['vent', 'vent-volcan'], ['grondement', 'grondement']]) { const b = await SO.ctx.decodeAudioData(await (await fetch('sons/' + f + '.mp3')).arrayBuffer()), s = SO.ctx.createBufferSource(), g = SO.ctx.createGain(); s.buffer = b; s.loop = true; if (n === 'grondement') s.playbackRate.value = 0.55; g.gain.value = 0; s.connect(g).connect(SO.ctx.destination); s.start(); SO.g[n] = g; } } catch (e) { dire('Le son ne peut pas se lire sur cet appareil.'); $('son').checked = false; return; } } if (SO.ctx) SO.ctx[on ? 'resume' : 'suspend'](); }
-function mixer() { if (!SO.ctx || SO.ctx.state !== 'running') return; const c = cone(), e = c && c.K.etat(), a = e && e.debit > 0 ? Math.min(1, 0.25 + e.fontaine / 60) : 0, d = c && c.G ? cam.position.distanceTo(c.G.point(0, 10, 0)) : 60, p = LO.actif || TU.actif || PL.actif ? 0.05 : 1 / (1 + Math.pow(d / 9, 1.4)), t = SO.ctx.currentTime, m = (n, v) => SO.g[n] && SO.g[n].gain.setTargetAtTime(v, t, 0.25); m('lave', a * p * 0.8); m('grondement', a * p * 0.55 * (0.7 + 0.3 * Math.sin(E.t * 1.9))); m('vent', 0.06 + lire('ventF') / 16 * 0.35); }
-
-/* l'œil ne passe jamais sous le sol */
-function garder() { if (!LV) return; const X = cam.position.x / LV.echelle / RL.pas + (RL.l - 1) / 2, Y = cam.position.z / LV.echelle / RL.pas + (RL.h - 1) / 2; if (X < 1 || Y < 1 || X > RL.l - 2 || Y > RL.h - 2) { if (cam.position.y < 0.3) cam.position.y = 0.3; return; } let y = LV.monde(X, Y, 0).y; const i = Math.round(Y) * RL.l + Math.round(X); y += S.champs.ep[i] * LV.echelle; CO.forEach(c => { if (!c.G) return; const x = (X - c.x) * RL.pas, z = (Y - c.y) * RL.pas; if (Math.hypot(x, z) < 125) y = Math.max(y, c.G.altitudeLocale(x, z)); }); if (cam.position.y < y + TERRE) cam.position.y = y + TERRE; }
-let tRet = 0;
-/* la poussière qui sort du Dolomieu à chaque palier de 2007 */
-function poudrer(dt) { if (E.sc !== 'a2007') { if (E.nuee) E.nuee.visible = false; return; } if (!LV || !LV.nuage) return; if (!E.nuee) E.nuee = LV.nuage(120, 0.42, 620, 260); E.force = Math.max(0, (E.force || 0) - (dt || 0) * 0.16); if (E.poudre) { E.force = 1; E.poudre = 0; } const u = E.nuee.material.uniforms, v = vent(); E.nuee.visible = E.force > 0.02; u.uOrigine.value.copy(LV.monde(135, 152, 20)); u.uTemps.value = E.t; u.uForce.value = E.force * 0.9; u.uHaut.value = PXM; u.uGaz.value = 0; u.uVent.value.set(v[0] * 0.05, 0, v[1] * 0.05); }
-function dessiner(dt) { dt = dt || 0; if (TU.actif) return dessinerTunnel(dt); if (LO.actif) return dessinerLoupe(dt); if (PL.actif) return PL.dessiner(dt); ctrl.update(); garder(); if (LV) { LV.maj(dt); CO.forEach(c => c.G && c.G.maj(dt, cam, PXM)); tRet += dt; if (tRet > 1.5) { tRet = 0; LV.retombees(PE); lumiere(); } } poudrer(dt); PL.tick(dt); nommer(dt); ecouter(dt); mixer(); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); if (V) V.rendre(dt); E.images++; }
+function dessiner(dt) { dt = dt || 0; if (TU.actif) return dessinerTunnel(dt); ctrl.update(); if (LV) LV.maj(dt); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); if (V) V.rendre(dt); E.images++; }
 function boucle(t) {
   requestAnimationFrame(boucle); if (E.pause) { der = 0; return; }      /* ?pause=1 : la boucle attend, un test ou une capture appelle dessiner() */
   const dt = der ? Math.min(0.05, (t - der) / 1000) : 0.016; der = t; E.t += dt;
-  if (TU.actif || LO.actif || PL.actif) { dessiner(dt); return; }
-  if (rejeu()) { if (J26.joue && J26.D) { J26.h += dt * lire('temps') / 60 * 2; if (J26.h > J26.r.fin) { J26.h = J26.r.fin; J26.joue = false; bJ.setAttribute('aria-pressed', 'false'); } J26.t = (J26.t || 0) + dt; if (J26.t > 0.1) { J26.t = 0; aller26(J26.h); } } dessiner(dt); tInfos += dt; if (tInfos > 0.5) { tInfos = 0; infos(); } return; }
-  E.acc += dt * lire('temps'); let n = Math.min(14, Math.floor(E.acc)); if (n > 0) { E.acc -= n; avancer(n); if (E.histoire) { $('debit').value = E.histoire && S.bouches().length ? S.bouches()[0].debit : 0; ecrire(); } } if (E.acc > 20) E.acc = 0;
+  if (TU.actif) { dessiner(dt); return; }
+  E.acc += dt * lire('temps'); let n = Math.min(14, Math.floor(E.acc)); if (n > 0) { E.acc -= n; S.pas(n); } if (E.acc > 20) E.acc = 0;
   dessiner(dt);
   tInfos += dt; if (tInfos > 0.5) { tInfos = 0; infos(); }
 }
-REG.forEach(k => $(k).addEventListener('input', () => { if (k === 'debit') E.histoire = null; regler(); if (rejeu() && /^vent/.test(k)) aller26(J26.h, true); }));
-['vCheveux', 'retombees', 'mire'].forEach(k => $(k).addEventListener('change', () => lumiere())); $('noms').addEventListener('change', () => nommer(0)); $('sismo').addEventListener('change', () => { $('ecoute').hidden = !$('sismo').checked; }); $('son').addEventListener('change', sonner);
+REG.forEach(k => $(k).addEventListener('input', () => regler()));
 document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => scenario(b.dataset.sc)));
 document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => { vue(b.dataset.vue); vitre(); }));
-$('bArreter').addEventListener('click', () => { if (rejeu()) { J26.joue = false; bJ.setAttribute('aria-pressed', 'false'); return; } E.histoire = null; S.fermer(); $('debit').value = 0; ecrire(); vitre(); dire('Les bouches se ferment. La lave continue un peu, puis fige.'); });
-$('bRecommencer').addEventListener('click', () => { if (E.sc) scenario(E.sc); else { S.recommencer(); raser(); E.bouche = null; infos(); } });
+$('bArreter').addEventListener('click', () => { S.fermer(); $('debit').value = 0; ecrire(); vitre(); dire('Les bouches se ferment. La lave continue un peu, puis fige.'); });
+$('bRecommencer').addEventListener('click', () => { if (E.sc) scenario(E.sc); else { S.recommencer(); E.bouche = null; infos(); } });
 $('bCopier').addEventListener('click', () => { const t = $('code').textContent, b = $('bCopier'), ok = () => { b.textContent = 'Code copié'; setTimeout(() => { b.textContent = 'Copier le code'; }, 1600); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok(); });
 $('tunnels').addEventListener('change', () => regler()); $('sousToit').addEventListener('change', () => regler()); $('panache').addEventListener('change', () => lumiere()); $('vitre').addEventListener('change', () => vitre());
 $('qualite').value = E.qualite; $('qualite').addEventListener('change', e => { const u = new URL(location.href); u.searchParams.set('qualite', e.target.value); if (E.sc) u.searchParams.set('sc', E.sc); location.href = u.toString(); });
@@ -501,12 +279,11 @@ new ResizeObserver(taille).observe($('scene'));
   try { await monter(); } catch (e) { E.erreur = String(e && e.message || e); $('etat').textContent = 'La scène 3D ne peut pas s\'ouvrir sur cet appareil (' + E.erreur + ').'; window.KwLaveLabo = { pret: () => false, erreur: () => E.erreur }; return; }
   ecrire(); const d = Q.get('sc') || 'fissure'; if (SC[d]) scenario(d); else { regler(); vue('ensemble'); }
   if (Q.get('vitre') === '1') { $('vitre').checked = true; vitre(); }
-  infos(); if (MOD) { const f = n => { let o = null; MOD.traverse(a => { if (a.name === n) o = a; }); return o; }, pt = (n, i) => { const o = f(n); if (!o) return null; const g = o.geometry.attributes.position; return [g.getX(i), g.getY(i), g.getZ(i)]; }, a = pt('loupe_larmes', 0), b = pt('loupe_olivine', 40); if (a) LO.larme = [a, [a[0] + 1.6, a[1] + 1.9, a[2] + 5.2]]; if (b) LO.oli = [b, [b[0] + .8, b[1] + 3.6, b[2] + 4]]; }
-  if (Q.get('loupe') === '1') await ouvrirLoupe(); if (Q.get('coupe') != null) await PL.ouvrirCoupe({ mode: Q.get('coupe') === '2007' ? 'effondrement' : 'ordinaire', t: Q.get('t') == null ? 0 : +Q.get('t') }); if (Q.get('roches') != null) await PL.ouvrirRoches(Q.get('roches') || 'toutes'); if (Q.get('tunnel') != null) { await entrer(); if (TU.I) ageTunnel(Math.max(0, Math.min(1, +Q.get('tunnel') || 0))); } E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
+  infos(); if (Q.get('tunnel') != null) { await entrer(); if (TU.I) ageTunnel(Math.max(0, Math.min(1, +Q.get('tunnel') || 0))); } E.pause = Q.get('pause') === '1'; if (E.pause) dessiner(0); E.pret = true; requestAnimationFrame(boucle);
 })();
 /* le Directeur d'effets et les tests pilotent le labo par ici */
 window.KwLaveLabo = { pret: () => E.pret, sim: () => S, rendu: () => LV, vitre: () => V, scenario, regler, vue, ouvrir, front, dessiner, pause: v => { E.pause = !!v; },
-  entrer, sortir, age: ageTunnel, vueTunnel, tunnel: () => TU.actif && TU.I ? Object.assign({ vue: TU.vue }, TU.I.etat()) : null, arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { avancer(h * 60); if (LV) LV.retombees(PE); CO.forEach(c => c.G && c.G.net()); infos(); }, cone: () => cone() && Object.assign({}, cone().K.etat(), { image: cone().G && cone().G.etat() }), cheveux: () => PE.etat(), loupe: ouvrirLoupe, vueLoupe, fermerLoupe, enLoupe: () => LO.actif, plus: () => PL, comprendre: () => PL.etat(), dolomieu: () => DO.etat(J26.r && J26.r.hist === 'avril2007' && rejeu() ? J26.h : 1e4), moment: h => { J26.joue = false; aller26(h, true); infos(); }, pret26: () => !!E.pret26, seul: v => { document.body.classList.toggle('seul', !!v); taille(); vue(E.vue); }, cam: () => cam, ctrl: () => ctrl,
+  entrer, sortir, age: ageTunnel, vueTunnel, tunnel: () => TU.actif && TU.I ? Object.assign({ vue: TU.vue }, TU.I.etat()) : null, arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { S.avancer(h); infos(); },
   etat: () => Object.assign({ scenario: E.sc, vue: E.vue, heure: lire('heure'), temps: lire('temps'), chaine: !!R, images: E.images, rendu: LV && LV.etat(), vitre: !!(V && V.actif) }, S.etat()), scenarios: () => Object.keys(SC) };
 </script>
 </body>

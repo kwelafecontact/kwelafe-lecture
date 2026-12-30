@@ -334,3 +334,16 @@ Repères, à faire valider : la peau de chaque feuille (cireuse, veloutée, moui
 Limites : l'eau sur la feuille est un dessin réglé par l'eau calculée, les billes ne sont pas suivies une à une ; les gouttes qui tombent des feuilles sont suivies une à une, mais pas l'eau du tronc ; le mode Paysage garde l'ancien sol et l'ancien vent. L'herbe s'éclaircit d'elle-même si l'appareil ralentit (`?allege=0` l'en empêche). Coût en rendu logiciel, sans pluie : le letchi passe de 1,7 à 1,2 image par seconde. Coût non mesuré sur une vraie carte graphique.
 
 Règles : avec l'anti-crénelage, un brin d'herbe plus fin qu'un point reçoit des valeurs hors de ses bornes (points blancs et noirs) : borner les valeurs interpolées et ne jamais normaliser une normale presque nulle. Charger `plantes-milieu` avant `plantes-rendu` et `fleurs`. Tests : `tests/kwfx-plantes-milieu.test.cjs`, `tests/plantes-milieu-browser.cjs`.
+
+
+## Lot 7 : plantes en pot des kaz (30 décembre 2026)
+Langue de belle-mère (*Dracaena trifasciata* 'Laurentii'), fougère de Boston (*Nephrolepis exaltata* 'Bostoniensis'), bégonia aile d'ange (*Begonia aconitifolia* × *coccinea*), dracaena (*Dracaena fragrans* 'Massangeana'). Demande de KWélafé : de vraies plantes, jamais imaginées ni vectorielles, toujours faites dans Blender. Organes : `modeles/lot7.glb`, sources `outils/plantes-blender/lot7/` (`tex7.py` pour les textures « detail » et « relief », `lot7.py` pour les organes m, a, b, c) et `blend/lot7.blend`. Fiches et sources dans `plantes-fiches.js` (Espace pour la vie, NParks, Truffaut, Wikipedia, UF/IFAS, brevet PP25311, Flowers of India, GardenTags, RHS). Vrai / modèle / écart : 15 mesures sur 15 dans la fourchette (`node outils/plantes-blender/controle.cjs sanseviere fougere-de-boston begonia-aile-d-ange dracaena`).
+
+- **Langue de belle-mère** : modèle touffe, rosettes sur rhizome, bandes transversales dans la clarté de la feuille, liseré jaune par la couleur du bord. Ne fleurit pas en pot (`sansFleur`, `texteSansFleur`).
+- **Fougère de Boston** : modèle stipe en rosette, frondes à 28 paires de pennes qui retombent, crosses au centre.
+- **Bégonia aile d'ange** : modèle buisson, une canne à nœuds, feuilles alternes pendantes, points argentés par la couleur du bord, grappes rose corail à l'aisselle des feuilles.
+- **Dracaena** : modèle stipe, rosette de feuilles arquées à bande centrale jaune (couleur du bord). La canne coupée qui la porte n'est pas faite.
+
+Corrigé dans `kwelafe-fx-plantes-rendu.js` : quand un jeu déplace le groupe d'une plante (`V.groupe.position`), le test « dans l'image » regardait l'ancienne place et ne dessinait presque plus de feuilles ; il suit maintenant le groupe.
+
+Limites : le dessous rouge du bégonia ne se voit pas (les pigments sont les mêmes des deux côtés) ; la fougère est pâle et raide de loin ; une seule canne par pied de bégonia (la kaz en plante trois par pot). Non testé sur iPhone/iPad.

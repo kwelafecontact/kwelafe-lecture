@@ -2564,6 +2564,12 @@ recette.life = 0;                                                              /
   })();
   </script>
 </section>
+<section class="band" id="kazVecue">
+  <h2>La kaz vécue</h2>
+  <p class="sous">Une kaz habitée : les meubles réunionnais changent selon l’âge de ceux qui y vivent (un gramoun de 82 ans, une famille, un jeune de 24 ans), l’usure, le soleil et la fumée suivent leur vie, et les plantes en pot de la varangue et du jardin sont les plantes vivantes du labo Plante 3D : elles poussent, perdent leurs feuilles et bougent au vent. Le mobilier a son propre petit labo.</p>
+  <iframe id="kazVecueCadre" data-src="jeux/kaz-vecue/index.html?recette=gramoun&amp;mode=2&amp;vue=varangue" title="La kaz vécue" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#cfd9e0"></iframe>
+  <p class="sous"><a href="jeux/kaz-vecue/index.html">Ouvrir la kaz en plein écran</a> · <a href="jeux/kaz-vecue/labo-mobilier/index.html">Labo du mobilier</a> · <a href="documentation/KAZ-VECUE.md">Sources et limites</a></p>
+</section>
 
 <section class="band" id="vitre">
   <h2>Vitre de l’écran : gouttes, buée, cendre et fissure de lave</h2>
@@ -2615,16 +2621,8 @@ V.rendre();</pre>
 </section>
 <section class="band" id="lave">
   <h2>Volcan et lave : la coulée sur le vrai relief du Piton de la Fournaise</h2>
-  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. À la bouche, un cône éruptif grandit lambeau après lambeau, à la taille mesurée en 2022 et en 2026, et le vent emporte les cheveux de Pelé. L’éruption du 13 février au 12 avril 2026 se parcourt jour par jour, le calcul à côté des mesures. Touche le relief dans le cadre pour ouvrir une bouche. Les débits et les vitesses sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. Touche le relief dans le cadre pour ouvrir une bouche. Tous les chiffres sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
-    <button class="b" type="button" data-lv="naissance">Naissance d’un cône</button>
-    <button class="b" type="button" data-lv="pele">Cheveux de Pelé</button>
-    <button class="b" type="button" data-lv="e2026">Éruption de 2026</button>
-    <button class="b" type="button" data-lv-l="1">Cheveux à la loupe</button>
-    <button class="b" type="button" data-lv-p="coupe">Le volcan en coupe</button>
-    <button class="b" type="button" data-lv="surveille">Surveiller le volcan</button>
-    <button class="b" type="button" data-lv="a2007">Avril 2007 : le Dolomieu s’effondre</button>
-    <button class="b" type="button" data-lv-p="roches">Cinq roches à comparer</button>
     <button class="b ok" type="button" data-lv="fissure">Fissure dans l’Enclos</button>
     <button class="b" type="button" data-lv="fontaine">Fontaine de lave</button>
     <button class="b" type="button" data-lv="mer">La lave arrive à la mer</button>
@@ -2651,10 +2649,7 @@ S.sur('route', e => ...); S.sur('mer', e => ...); S.sur('fin', e => ...);   // l
 const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });
 // dans la boucle du jeu, avant le dessin :
 S.pas(2);                           // 2 minutes d'éruption par image
-V.soleil(direction, couleur, force); V.maj(dt);
-// le cône bâti par ses projections (modeles/pele.glb : scories, bombes, randonneur)
-const K = KwFX_LAVE.edifice({}), G = KwFX_LAVE.monterCone({ THREE, scene, rendu: V, edifice: K, bouche: { x: 176, y: 152 }, modeles: gltf.scene });
-K.avancer(2 / 60, 45); G.maj(dt, camera, hauteurPx);</pre>
+V.soleil(direction, couleur, force); V.maj(dt);</pre>
   <script>
   (function () {
     var fr = document.getElementById('laveCadre'), et = document.getElementById('laveEtat');
@@ -2662,16 +2657,12 @@ K.avancer(2 / 60, 45); G.maj(dt, camera, hauteurPx);</pre>
     function dire() {
       var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
       var u = L.tunnel(); if (u) { et.textContent = 'Dans un tunnel de lave : ' + KwAges(u.etape); return; }
-      if (L.enLoupe && L.enLoupe()) { et.textContent = 'Une dalle de lave de 34 cm, avec ses cheveux et ses larmes de Pelé.'; return; }
-      var e = L.etat(), co = L.cone && L.cone(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
-      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (co && co.hauteur > 1 ? ' · cône de ' + Math.round(co.hauteur) + ' m' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
+      var e = L.etat(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
+      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
     }
-    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t],#lave [data-lv-l],#lave [data-lv-p]').forEach(function (b) {
+    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
-        if (b.dataset.lvL) { L.loupe().then(dire); return; }
-        if (b.dataset.lvP) { var PL = L.plus(); (b.dataset.lvP === 'coupe' ? PL.ouvrirCoupe({ mode: 'ordinaire', t: 0.62 }) : PL.ouvrirRoches()).then(dire); return; }
-        if (L.enLoupe && L.enLoupe()) L.fermerLoupe();
         if (b.dataset.lvT) { var fin = b.dataset.lvT === '1'; L.entrer().then(function () { L.age(fin ? 1 : 0); L.vueTunnel(fin ? 'regard' : 'coupe'); dire(); }); return; }
         if (L.tunnel()) L.sortir();
         if (b.dataset.lv) { L.scenario(b.dataset.lv); document.querySelectorAll('#lave [data-lv]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }
@@ -2922,6 +2913,13 @@ K.avancer(2 / 60, 45); G.maj(dt, camera, hauteurPx);</pre>
     });
   })();
   </script>
+</section>
+
+<section class="band" id="tournage">
+  <h2>Mode Film : une vraie vidéo, image par image</h2>
+  <p class="sous">Choisis un lieu, une durée et un format, puis touche Filmer. Le décor de tout le trajet se charge avant, puis chaque image attend d’être complète : un ordinateur lent met plus de temps, la vidéo reste fluide. Vidéo sans son ni voix, fabriquée sur ton ordinateur. À ouvrir dans Chrome ou Edge ; pas encore testé sur iPhone ni iPad.</p>
+  <iframe id="tournageCadre" data-src="jeux/film-labo/tournage.html" title="Mode Film" allow="screen-wake-lock" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/film-labo/tournage.html">Ouvrir le Mode Film en plein écran</a> · <a href="documentation/MODE-FILM.md">Mode d’emploi et limites</a></p>
 </section>
 
 <section class="band" id="film">
@@ -14291,7 +14289,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['kazVecueCadre', 'filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
