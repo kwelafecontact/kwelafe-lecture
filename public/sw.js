@@ -94,12 +94,36 @@ async function jeuTelecharge(e, url) {
     for (const nom of await caches.keys()) {
       if (!nom.startsWith(prefixe)) continue;
       const cache = await caches.open(nom);
-      if (!(await cache.match(`/jeux-3d/${id}/__installe.json`))) continue; // téléchargement pas terminé
+      const marque = await cache.match(`/jeux-3d/${id}/__installe.json`);
+      if (!marque) continue; // téléchargement pas terminé
       const rep = await cache.match(url.pathname, { ignoreSearch: true });
-      if (rep) return morceau(e.request, rep);
+      if (!rep) continue;
+      // Avec du réseau, un fichier qui a changé en ligne vient du réseau : une ancienne copie ne cache jamais une mise à jour.
+      const ligne = await empreintesEnLigne(id, e.request.mode === "navigate");
+      if (ligne && ligne.has(url.pathname)) {
+        if (!COPIES.has(nom)) COPIES.set(nom, (await marque.json()).empreintes || {});
+        if (COPIES.get(nom)[url.pathname] !== ligne.get(url.pathname)) {
+          try { const neuf = await fetch(e.request); if (neuf.ok) return neuf; } catch {}
+        }
+      }
+      return morceau(e.request, rep);
     }
   } catch {}
   return fetch(e.request);
+}
+// Les empreintes de la version en ligne, relues à chaque ouverture du jeu puis toutes les cinq minutes.
+// Sans réponse en 4 secondes (pas de réseau), la copie de l'appareil sert seule.
+const COPIES = new Map(), LIGNE = new Map();
+function empreintesEnLigne(id, ouverture) {
+  const l = LIGNE.get(id);
+  if (l && !ouverture && Date.now() - l.t < 300000) return l.p;
+  const stop = new AbortController();
+  const fin = setTimeout(() => stop.abort(), 4000);
+  const p = fetch(`/jeux-3d/${id}/hors-ligne.json`, { cache: "no-store", credentials: "same-origin", signal: stop.signal })
+    .then((r) => (r.ok ? r.json() : null)).then((j) => j && new Map(j.fichiers.map((f) => [f.u, f.h])))
+    .catch(() => null).finally(() => clearTimeout(fin));
+  LIGNE.set(id, { t: Date.now(), p });
+  return p;
 }
 // Safari demande les sons par morceaux (Range) et refuse une réponse entière.
 async function morceau(requete, rep) {
