@@ -137,7 +137,10 @@
     "chien-noir": {"nom":"Chien créole noir (Royal Bourbon)","genre":"animal","labo":"Basse-cour","fichier":"chien-noir.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","brouter"],"tri":9680,"long":0.8,"vitesses":{"marche":0.777,"trotte":1.473}},
     "coq": {"nom":"Coq péi","genre":"animal","labo":"Basse-cour","fichier":"coq.glb","niveaux":["moyen","loin"],"gestes":["marche","trotte","debout","picorer","gratter"],"tri":14964,"long":0.5,"vitesses":{"marche":0.35,"trotte":0.65}},
     "pigeon": {"nom":"Pigeon biset","genre":"animal","labo":"Basse-cour","fichier":"pigeon.glb","niveaux":["moyen","loin"],"gestes":["marche","debout","picorer","battement"],"tri":8104,"envergure":0.65,"long":0.33,"battement":6,"vitesses":{"marche":0.25}},
-    "chat": {"nom":"Chat tigré","genre":"animal","labo":"Bestiaire","fichier":"chat.glb","niveaux":["moyen","loin"],"gestes":["marche","assis","toilette","dormir","repos"],"tri":12943,"long":0.5,"vitesses":{"marche":0.36}}
+    "chat": {"nom":"Chat tigré","genre":"animal","labo":"Bestiaire","fichier":"chat.glb","niveaux":["moyen","loin"],"gestes":["marche","assis","toilette","dormir","repos"],"tri":12943,"long":0.5,"vitesses":{"marche":0.36}},
+    "moineau-male": {"nom":"Moineau (mâle)","genre":"animal","labo":"Bestiaire","fichier":"moineau-male.glb","niveaux":["loin"],"gestes":["battement","debout","picorer","saut","pose"],"tri":1674,"envergure":0.24,"long":0.15,"battement":13},
+    "moineau-femelle": {"nom":"Moineau (femelle)","genre":"animal","labo":"Bestiaire","fichier":"moineau-femelle.glb","niveaux":["loin"],"gestes":["battement","debout","picorer","saut","pose"],"tri":1674,"envergure":0.24,"long":0.15,"battement":13},
+    "ramier": {"nom":"Ramier (tourterelle malgache)","genre":"animal","labo":"Bestiaire","fichier":"ramier.glb","niveaux":["moyen","loin"],"gestes":["battement","debout","picorer","marche","pose"],"tri":6464,"envergure":0.43,"long":0.28,"battement":7,"vitesses":{"marche":0.16}}
   },
   dedans: {
     "ail": {"fichier":"ail-dedans.glb","de":"8c94068db32e","o":[-0.000066,-0.009952,0.007331],"n":[0,1,0],"tige":[-1,0]},
@@ -243,6 +246,9 @@
     "bestiaire-reunion/modeles/vierge-male.glb": "194a4d14f75bf46d",
     "bestiaire-reunion/modeles/merle-pei.glb": "bb2ab98272cb8608",
     "bestiaire-reunion/modeles/merle-maurice.glb": "c50feec1bda95071",
+    "bestiaire-reunion/modeles/moineau-male.glb": "d1a23ac46d51c6f9",
+    "bestiaire-reunion/modeles/moineau-femelle.glb": "7e5f92c43d59b360",
+    "bestiaire-reunion/modeles/ramier.glb": "4a860e7a7d30a607",
     "basse-cour-labo/modeles/poule-rousse.glb": "cf7bd86c89f4beb8",
     "paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js": "7a1efae411a6f840",
     "basse-cour-labo/modeles/kanar-male.glb": "732e743502adf8ff",
