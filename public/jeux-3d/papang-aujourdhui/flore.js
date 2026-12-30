@@ -23,7 +23,7 @@ export async function creerFlore({cannes=null,gabarit=null,vrai=null,cache=null,
   const OCT=(o,n,C,s)=>new C(G.buffer,G.byteOffset+o,n);
   function geo([o,n,oi,ni]){const P=new Int16Array(n*3),N=new Int8Array(n*3),Q=new Uint16Array(n*2),C=new Uint8Array(n*4);for(let i=0,p=o;i<n;i++,p+=20){for(let k=0;k<3;k++){P[i*3+k]=G.getInt16(p+k*2,true);N[i*3+k]=G.getInt8(p+16+k)}Q[i*2]=G.getUint16(p+8,true);Q[i*2+1]=G.getUint16(p+10,true);for(let k=0;k<4;k++)C[i*4+k]=G.getUint8(p+12+k)}const I=new Uint16Array(ni);for(let i=0;i<ni;i++)I[i]=G.getUint16(oi+i*2,true);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3,true));g.setAttribute('normal',new T.BufferAttribute(N,3,true));g.setAttribute('uv',new T.BufferAttribute(Q,2,true));g.setAttribute('aC',new T.BufferAttribute(C,4,true));g.setIndex(new T.BufferAttribute(I,1));return g}
-  const KM=40*32767/32000,NA=petit?22:44,NB=petit?110:260;
+  const KM=40*32767/32000,NA=petit?22:44,NB=petit?110:260*3,NB0=petit?110:260; // NB : les arbres de taille moyenne, aussi ceux vus de la cabine
   const mk=(p,n,ni)=>{const m=new T.InstancedMesh(geo(p[n]),mPres,ni);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));sc.add(m);return m};
   for(const p of PL){p.ma=mk(p,'a',NA);p.mb=mk(p,'b',NB)}
   // ---------- de loin : deux triangles par plante
@@ -78,12 +78,14 @@ export async function creerFlore({cannes=null,gabarit=null,vrai=null,cache=null,
   const loinG=(k,tard)=>lot(k,AR[k][1],arbre,tard),jardinG=(k,tard)=>lot(k,JA[k][1],plante,tard),loin=k=>tout(loinG(k)),jardin=k=>tout(jardinG(k)),ranger=m=>{if(m){sc.remove(m);const g=m.geometry;for(const n of['position','normal','uv'])g.deleteAttribute(n);g.index=null;g.dispose()}};
   // ---------- ce qui est près du joueur
   let jx=1e9,jz=1e9,jb=null;const M=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color(),RM=uR.value,RAa=petit?.011:.019;
-  function proches(x,z,haut){const bas=haut<RM*1.4;if(bas===jb&&(!bas||Math.hypot(x-jx,z-jz)<.0035))return;jb=bas;jx=x;jz=z;if(!bas){uR.value=0;for(const p of PL)p.ma.visible=p.mb.visible=false;return}
-    const L=[],R=RM+.004,i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);
+  let jc=false; // en cabine du téléphérique (30 déc. 2026) : on regarde de 30 à 80 m de haut, les arbres en feuilles montent à 60 m (42 m sur petit écran) au lieu de 34 m et restent actifs jusqu'à 120 m de hauteur. ?cabinegrand=0 le retire.
+  const CABG=typeof location==='undefined'||!/[?&]cabinegrand=0/.test(location.search);
+  function proches(x,z,haut,cab=false){cab=cab&&CABG;const RMx=cab?(petit?.042:.06):RM,bas=haut<(cab?.12:RM*1.4);if(bas===jb&&cab===jc&&(!bas||Math.hypot(x-jx,z-jz)<.0035))return;jb=bas;jc=cab;jx=x;jz=z;if(!bas){uR.value=0;for(const p of PL)p.ma.visible=p.mb.visible=false;return}
+    const L=[],R=RMx+.004,i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const ox=X0+ii*LX,oz=Z0+jj*LZ;if(Math.hypot(clamp(x,ox,ox+LX)-x,clamp(z,oz,oz+LZ)-z)>R)continue;const k=jj*DX+ii,ux=(x-ox)/LX*65535,uz=(z-oz)/LZ*65535,dr=R/LX*65535,dz=R/LZ*65535;
       for(const[D,T0,pas,lire]of[[DA,AR,10,arbre],[DJ,JA,6,plante]]){const[p0,n]=T0[k];for(let q=0;q<n;q++){const p=p0+q*pas;if(Math.abs(D.getUint16(p,true)-ux)>dr||Math.abs(D.getUint16(p+2,true)-uz)>dz)continue;if(DEN<1&&hash(q,k)>DEN)continue;const t=lire(k,q),d=Math.hypot(t.x-x,t.z-z);if(d<R)L.push({...t,d})}}}
-    if(API.plus)API.plus(x,z,R,L);L.sort((a,b)=>a.d-b.d);for(const p of PL)p.na=p.nb=0;let lim=RM;const g=[0,0,0];
-    for(const a of L){const p=PL[a.e];let m,n;if(a.d<RAa*(.5+.5*Math.min(2.2,a.ky*p.h/4))&&p.na<NA){m=p.ma;n=p.na++}else if(p.nb<NB){m=p.mb;n=p.nb++}else{lim=Math.min(lim,a.d);break}
+    if(API.plus)API.plus(x,z,R,L);L.sort((a,b)=>a.d-b.d);for(const p of PL)p.na=p.nb=0;let lim=RMx;const g=[0,0,0];
+    for(const a of L){const p=PL[a.e];let m,n;if(a.d<RAa*(.5+.5*Math.min(2.2,a.ky*p.h/4))&&p.na<NA){m=p.ma;n=p.na++}else if(p.nb<(cab?NB:NB0)){m=p.mb;n=p.nb++}else{lim=Math.min(lim,a.d);break}
       Q4.setFromAxisAngle(AY,rot(a));const s=KM*.001;M.compose(v3.set(a.x,sol(a.x,a.z)-.0001-PIED[a.e]*a.ky*.001,a.z),Q4,s3.set(a.kx*s,a.ky*s,a.kx*s));m.setMatrixAt(n,M);teinte(a,g);m.setColorAt(n,kc.setRGB(g[0],g[1],g[2]))}
     uR.value=lim;for(const p of PL)for(const[m,n]of[[p.ma,p.na],[p.mb,p.nb]]){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}
   return Object.assign(API,{cimes:f=>AR.forEach(([p0,n],k)=>{for(let q=0;q<n;q++){const p=p0+q*10;f(X0+(k%DX+DA.getUint16(p,true)/65535)*LX,Z0+((k/DX|0)+DA.getUint16(p+2,true)/65535)*LZ,DA.getUint8(p+4)/6,DA.getUint8(p+5)/20)}}),arbre,haut:o=>o.ky*PL[o.e].h,loin,jardin,loinG,jardinG,ranger,proches,ID,nA:k=>AR[k][1],nJ:k=>JA[k][1],etat:()=>({pres:PL.reduce((a,p)=>a+(p.na||0),0),moyen:PL.reduce((a,p)=>a+(p.nb||0),0)})});

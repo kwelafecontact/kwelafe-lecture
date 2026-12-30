@@ -24,7 +24,7 @@ export function creerCommunes({liste,ren,sc,cam,ile,petit,tablette,pc,ville,spor
   ville.terreA=(x,z)=>{const c=en(x,z);return c?c.terreA(x,z):A.terreA(x,z)};
   ville.passerelle=(x,z,y)=>{const c=en(x,z);return c?c.tablier(x,z,y):A.passerelle(x,z,y)};
   ville.circuler=(dt,x,z,h)=>{if(!en(x,z))A.circuler(dt,x,z,h)};
-  ville.arbresProches=(x,z,h)=>{const c=en(x,z);if(c)c.proches(x,z,h);else A.arbresProches(x,z,h)};
+  ville.arbresProches=(x,z,h,cab)=>{const c=en(x,z);if(c)c.proches(x,z,h);else A.arbresProches(x,z,h,cab)};
   ville.nuit=n=>{A.nuit(n);for(const c of L)if(c.C)c.C.nuit(n)};
   let im=0;ville.dalles=(x,z,y,b,ex=x,ez=z,kx=ex,kz=ez)=>{const c=L.find(q=>q.C&&loin(q,ex,ez)<4.5);im++;
     // une commune quittée rend ses quartiers petit à petit ; Saint-Denis fait de même quand on est ici
