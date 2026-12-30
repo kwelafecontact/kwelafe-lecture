@@ -6,7 +6,7 @@ const TEMPS_MER=[ // beau, pluie, averse, grand vent, cyclone : hauteur signific
   [1,9,18],[1.6,8,25],[2.4,9,45],[3.8,10,90],[7,12,130]];
 // mer : repère au bord de la ville, coin et taille de la carte du fond (mètres), d'où vient la houle ; sans lui, Saint-Denis
 // une mer par ville : la commune où l'on arrive (communes.js) reçoit la sienne par ajouter()
-function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[601,521],direction:335},fondVille=null,carteMer=null}){
+function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[801,521],direction:335} /* 801 : jusqu’à Sainte-Suzanne ; à 601, la mer vue du ciel finissait en triangle d’écume grise */,fondVille=null,carteMer=null}){
   const[DX,DZ]=M.origine;
   const H=window.KwFX_HOULE,K=ile.K.uniforms;
   // la carte du fond autour de la ville, en mètres : un point tous les 30 m. fondVille : barrière, lagon et port lus sur la photo aérienne (outils/papang-aujourdhui/fond_ville.py)
