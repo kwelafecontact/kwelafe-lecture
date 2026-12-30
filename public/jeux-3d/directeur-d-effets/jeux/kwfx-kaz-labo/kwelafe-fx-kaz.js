@@ -489,6 +489,7 @@
     g.name = 'dedans'; meubles.name = 'meubles'; cour.name = 'cloture'; g.add(meubles); g.add(cour);
     var et = graine * 7919 % 2147483647 || 1; function hasard() { et = (et * 16807) % 2147483647; return (et - 1) / 2147483646; }
     var H = P.H, L = P.L, fh = P.fh, E = P.e, W = P.W, D = P.D, lontan = !P.win;
+    if (lontan) racine.traverse(function (m) { if (m.isMesh && m.material && m.material.name === 'kw_plafond') m.visible = false; }); // la paillote montre son chaume : pas de plafond de bois à 1,60 m
     var solY = function (l) { return fh + l * H + (l ? 0.092 : 0.024); }, plafY = function (l) { return fh + (l + 1) * H - (l === L - 1 ? 0.155 : 0.045); };
 
     function copie(nom) { var src = kit.getObjectByName(nom); if (!src) return new T.Group(); var c = src.clone(true); c.position.set(0, 0, 0); c.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); return c; }
@@ -557,6 +558,7 @@
     function meubler(piece) {
       var A = atelier(piece), n = piece.n, cx = (piece.x0 + piece.x1) / 2, cz = (piece.z0 + piece.z1) / 2, w = piece.x1 - piece.x0, d = piece.z1 - piece.z0, m, t, i;
       if (L > 1 && piece.l === 0 && n === 'salon') { m = copie('escalier'); m.scale.set(1, H / 3, Math.min(1, (d - 0.3) / 3.9)); A.contre('escalier', ['g', 'd'], { objet: m, fixe: true }); }
+      if (o.meubler && o.meubler(piece, A, { copie: copie, lampe: lampe, labo: labo, pose: pose, poser: poser, boite: boite, plan: P })) return A; /* la kaz habitée (30 déc. 2026) : les habitants choisissent leurs meubles ; sans cette option rien ne change */
       if (n === 'piece' && lontan) {                     // la paillote : le foyer sur trois roches, la natte, pas d'électricité
         m = A.libreAu('foyer', cx + w * 0.22, cz - d * 0.18, 0); if (m) { lampe(n, m, 0.25, 3.2, 5, 0xff7a2a, true); pose(A, m, 'marmite', 0, 0, 0.8); if (m.parent) meubles.children[meubles.children.length - 1].position.y = y0(A) + 0.14; }
         A.contre('natte', ['g'], { fixe: true }); A.contre('coffre', ['ar', 'd']); A.contre('banc', ['d', 'ar', 'av']);
@@ -619,7 +621,7 @@
     if (P.vd > 1) {
       var vy = fh + 0.07, vz = D / 2 + P.vd * 0.42;
       var gu = copie('gueridon'); poser(gu, -W * 0.14 - 0.55, vy, vz, 0);
-      var ba = copie('fauteuil'); ba.scale.setScalar(Math.min(1, P.vd / 1.9)); poser(ba, Math.min(W * 0.4, 3.2), vy, D / 2 + 0.45, 0);
+      var ba = copie(o.fauteuil || 'fauteuil'); ba.scale.setScalar(Math.min(1, P.vd / 1.9)); poser(ba, Math.min(W * 0.4, 3.2), vy, D / 2 + 0.45, 0);
       if (R) libre.push(R.piece('letchi').then(function (p) { [0, 1, 2, 3, 4].forEach(function (k) { var m = p.maille({}); m.position.set(gu.position.x + Math.cos(k * OR) * 0.04 * Math.sqrt(k), vy + 0.76, gu.position.z + Math.sin(k * OR) * 0.04 * Math.sqrt(k)); meubles.add(m); }); }).catch(function () {}));
     }
 
