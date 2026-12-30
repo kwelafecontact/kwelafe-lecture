@@ -12,21 +12,29 @@ const commun = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
 export function choisir(age) { const n = AN - age, r = { heritages: [] }; for (const o of CATALOGUE) { const sien = commun(n + 20, n + 45, o.de, o.a), parents = o.famille ? .6 * commun(n - 10, n + 15, o.de, o.a) : 0, vieux = o.famille ? .3 * commun(n - 38, n - 13, o.de, o.a) : 0, s = sien + parents + vieux * .5; (r.scores = r.scores || {})[o.id] = +s.toFixed(1); if (!r[o.role] || s > r[o.role].s) r[o.role] = { id: o.id, s }; if (o.famille && !sien && parents + vieux > 4) r.heritages.push(o.id); } for (const k in r) if (r[k].id) r[k] = r[k].id; return r; }
 export const FOYERS = { gramoun: { nom: 'Gramoun, 82 ans', ages: [82] }, famille: { nom: 'Famille, 46, 44, 12 et 8 ans', ages: [46, 44, 12, 8] }, jeune: { nom: 'Jeune, 24 ans', ages: [24] } };
 
+/* Les places ont été réglées sur la case à lambrequins (10 x 7,5 m) ; repere() les porte sur le plan de n'importe quelle kaz, sans étirer les meubles ni les plantes. */
+const REF = { sx: 2.35, X: 4.86, W: 5, ar: -3.61, mi: -.6, av: 3.61, D: 3.75, F: 6.15, H: 3.4, fh: .8 };
+const suite = (v, a, b) => { for (let i = 1; i < a.length; i++) if (v <= a[i]) return a[i] === a[i - 1] ? b[i] : b[i - 1] + (v - a[i - 1]) / (a[i] - a[i - 1]) * (b[i] - b[i - 1]); return b[b.length - 1] + v - a[a.length - 1]; };
+export function repere(P) { const s = P.pieces.find(p => p.n === 'salon') || P.pieces[0], six = P.pieces.some(p => p.n === 'salle') && Math.abs(s.x0 + s.x1) < .1, X = P.W / 2 - P.e, sx = six ? s.x1 : X * .48, Z = P.D / 2 - P.e, mi = six ? s.z0 : -.166 * Z;
+  const x = v => Math.sign(v) * suite(Math.abs(v), [0, REF.sx, REF.X, REF.W], [0, sx, X, P.W / 2]), z = v => v < REF.ar ? v - REF.ar - Z : suite(v, [REF.ar, REF.mi, REF.av, REF.D, REF.F], [-Z, mi, Z, P.D / 2, P.D / 2 + P.vd]), y = v => v < .5 ? v : v - REF.fh <= 1 ? P.fh + v - REF.fh : P.fh + 1 + (v - REF.fh - 1) * (P.H - 1) / (REF.H - 1);
+  return { x, y, z, six, varangue: P.vd > 1, salon: s }; }
+
 export function amenager(foyer) { const f = FOYERS[foyer], age = Math.max(...f.ages), c = choisir(age), vieux = age > 65; let nCh = 0; const heritage = c.heritages.includes('fauteuil-creole');
-  return function (p, A, h) { const { copie, lampe, labo, pose, poser } = h, n = p.n, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, y = A.y; let m, t;
-    const la = (nom, x, z, ry, o) => A.libreAu(nom, x, z, ry || 0, o), photo = (i, x, hh, z, ry) => poser(copie('photo' + i), x, y + hh, z, ry);
+  return function (p, A, h) { const { copie, lampe, labo, pose, poser, plan } = h, n = p.n, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, y = A.y; let m, t;
+    const hw = (p.x1 - p.x0) / 2, s = n === 'salon', bas = plan.H < 2.8 ? plan.H - 2.8 : 0, /* un meuble près d'un mur garde sa distance au mur */ px = x => !s ? x : Math.abs(x) > 1.2 ? cx + Math.sign(x) * (hw - (2.35 - Math.abs(x))) : cx + x * hw / 2.35, pz = z => !s ? z : z > 1.5 ? p.z1 - (3.61 - z) : p.z0 + (z + .6) * Math.min(1, (p.z1 - p.z0) / 4.21);
+    const la = (nom, x, z, ry, o) => A.libreAu(nom, px(x), pz(z), ry || 0, o), photo = (i, x, hh, z, ry) => { const u = px(x), w = Math.abs(z - p.z0) < .1 ? z : pz(z), cote = Math.abs(ry || 0) > 1 ? 'g' : 'ar', mur = cote === 'g' ? [p.x0, -(plan.W / 2 - plan.e)] : [p.z0, -(plan.D / 2 - plan.e)]; if (Math.abs(mur[0] - mur[1]) < .05 && plan.ouvertures.some(q => q.f === cote && q.l === p.l && Math.abs((cote === 'g' ? q.z - w : q.x - u)) < q.w / 2 + .25)) return; if (plan.cloisons.some(c => c.l === p.l && c.porte != null && c.axe === (cote === 'g' ? 'x' : 'z') && Math.abs(c.p - mur[0]) < .05 && Math.abs(c.porte - (cote === 'g' ? w : u)) < .65)) return; return poser(copie('photo' + i), u, y + hh + bas, w, ry); };
     if (n === 'salon') { const mur = p.z0 + .07;
       if (c.siege === 'fauteuil-creole') {
-        m = la('armoire-natte', -1.68, p.z0 + .33, 0); if (m) { m.userData.plateau = 1.315; A.dessus(m, copie('napperon'), 0, .02); A.dessus(m, copie('radio'), -.22, 0); pose(A, m, 'pot:begonia', .3, 0, .9); }
-        la('fauteuil-creole', -.55, p.z0 + .48, .18); la('fauteuil-creole', 1.78, 2.05, -Math.PI / 2 + .2); la('bascule', -1.72, 2.35, Math.PI / 2 - .3); la('tapis', .1, 1.35, 0, { tapis: true });
+        m = la('armoire-natte', -1.68, -.27, 0); if (m) { m.userData.plateau = 1.315; A.dessus(m, copie('napperon'), 0, .02); A.dessus(m, copie('radio'), -.22, 0); pose(A, m, 'pot:begonia', .3, 0, .9); }
+        la('fauteuil-creole', -.55, -.12, .18); la('fauteuil-creole', 1.78, 2.05, -Math.PI / 2 + .2); la('bascule', -1.72, 2.35, Math.PI / 2 - .3); la('tapis', .1, 1.35, 0, { tapis: true });
         t = la('gueridon', .05, 1.4, 0); if (t) { t.userData.plateau = .752; A.dessus(t, copie('napperon'), 0, 0); A.dessus(t, copie('vase-fleurs'), 0, 0); }
         m = la('console', 1.95, .02, -Math.PI / 2); if (m) { A.dessus(m, copie('napperon'), 0, 0); const l = A.dessus(m, copie('lampe'), -.33, 0); lampe(n, l, .26, 1.4, 3.5); A.dessus(m, copie('photo2'), .3, .02).position.y += .0; }
-        la('ventilateur', -2.02, 3.25, 2.5); photo(1, -1.95, 1.75, mur); photo(2, -1.5, 1.82, mur); photo(1, -.62, 1.62, mur); poser(copie('horloge'), -1.05, y + 1.86, mur - .02, 0);
+        la('ventilateur', -2.02, 3.25, 2.5); photo(1, -1.95, 1.75, mur); photo(2, -1.5, 1.82, mur); photo(1, -.62, 1.62, mur); if (!plan.ouvertures.some(q => q.f === 'ar' && Math.abs(p.z0 + plan.D / 2 - plan.e) < .05 && Math.abs(q.x - px(-1.05)) < q.w / 2 + .2)) poser(copie('horloge'), px(-1.05), y + 1.86 + bas, mur - .02, 0);
       } else { const n3 = f.ages.length > 2; la('tapis', -1.05, 2.5, Math.PI / 2, { tapis: true });
-        la(n3 ? 'canape3' : 'canape2', p.x0 + .47, n3 ? 2.5 : 2.6, Math.PI / 2); t = la('table-basse', -1.12, 2.5, Math.PI / 2); if (t) { t.userData.plateau = .402; if (vieux || n3) A.dessus(t, copie('vase-fleurs'), .2, 0); else A.dessus(t, copie('ordinateur'), .05, .02); }
-        m = la('meuble-tele', p.x1 - .25, 2.5, -Math.PI / 2); if (m) { m.userData.plateau = .455; A.dessus(m, copie('tele'), 0, 0); }
-        if (heritage || n3) la('fauteuil-creole', -1.55, p.z0 + .45, .3); la('etagere-livres', .1, p.z0 + .2, 0); la('ventilateur', -2.05, .1, .6);
-        if (n3) { photo(3, -2.33, 1.72, 2.1, Math.PI / 2); photo(4, -2.33, 1.75, 2.6, Math.PI / 2); photo(1, -2.33, 1.62, 3.05, Math.PI / 2); } else { poser(copie('kayamb'), -2.33, y + 1.72, 2.6, Math.PI / 2); photo(4, -1.0, 1.68, p.z0 + .07); } }
+        la(n3 ? 'canape3' : 'canape2', -1.88, n3 ? 2.5 : 2.6, Math.PI / 2); t = la('table-basse', -1.12, 2.5, Math.PI / 2); if (t) { t.userData.plateau = .402; if (vieux || n3) A.dessus(t, copie('vase-fleurs'), .2, 0); else A.dessus(t, copie('ordinateur'), .05, .02); }
+        m = la('meuble-tele', 2.1, 2.5, -Math.PI / 2); if (m) { m.userData.plateau = .455; A.dessus(m, copie('tele'), 0, 0); }
+        if (heritage || n3) la('fauteuil-creole', -1.55, -.15, .3); la('etagere-livres', .1, -.4, 0); la('ventilateur', -2.05, .1, .6);
+        if (n3) { photo(3, -2.33, 1.72, 2.1, Math.PI / 2); photo(4, -2.33, 1.75, 2.6, Math.PI / 2); photo(1, -2.33, 1.62, 3.05, Math.PI / 2); } else { poser(copie('kayamb'), p.x0 + .02, y + 1.72 + bas, pz(2.6), Math.PI / 2); photo(4, -1.0, 1.68, p.z0 + .07); } }
       return true; }
     if (n === 'salle') { t = la('table', cx, cz, 0); if (t) { t.userData.plateau = .797; if (vieux) { A.dessus(t, copie('napperon'), 0, 0); A.dessus(t, copie('vase-fleurs'), 0, 0); } else pose(A, t, 'pot:begonia', 0, 0, .9); }
       const ch = c.chaise; for (const [dx, dz, r] of [[-.36, .74, Math.PI], [.36, .74, Math.PI], [-.36, -.74, 0], [.36, -.74, 0]]) la(ch, cx + dx, cz + dz, r); m = A.contre('buffet', ['g', 'd', 'ar'], { haut: true }); if (vieux) A.contre('coffre', ['g', 'd']); return true; }
@@ -43,7 +51,7 @@ export function amenager(foyer) { const f = FOYERS[foyer], age = Math.max(...f.a
    fouillis très organisé, bordure de galets, du plus bas au bord de l'allée au plus haut vers la clôture ; pots partout sous la varangue. */
 const V = .872, S = .824, OR = 2.39996323;
 const PAR = { gramoun: { garni: 1, hors: [], recup: 1 }, famille: { garni: .8, hors: [], recup: .4 }, jeune: { garni: .5, hors: ['rose-edouard', 'begonia'], recup: 0 } };
-export function planter(foyer) { const L = [], G = PAR[foyer], a = (p, pot, x, y, z, e = 1, r = 0, loin = 0) => { if (!p || !G.hors.includes(p)) L.push({ p, pot, x, y, z, e, r, loin }); };
+export function planter(foyer, plan) { const K = repere(plan), L = [], G = PAR[foyer], a = (p, pot, x, y, z, e = 1, r = 0, loin = 0) => { if (!p || !G.hors.includes(p)) L.push({ p, pot, x, y, z, e, r, loin }); };
   let g = { gramoun: 5, famille: 9, jeune: 14 }[foyer]; const h = () => (g = (g * 16807 + 11) % 2147483647) / 2147483647; for (let i = 0; i < 6; i++) h();
   /* la varangue : une rangée serrée derrière la balustrade, une autre contre le mur, des cocos et des fougères suspendus */
   const FAM = { gramoun: ['begonia', 'anthurium', 'geranium-rosat', 'sanseviere', 'rose-edouard', 'begonia', 'hortensia', 'anthurium'], famille: ['anthurium', 'begonia', 'bougainvillier', 'sanseviere', 'agapanthe', 'hortensia'], jeune: ['sanseviere', 'latanier-rouge', 'anthurium'] }[foyer];
@@ -67,4 +75,6 @@ export function planter(foyer) { const L = [], G = PAR[foyer], a = (p, pot, x, y
   for (const c of [-1, 1]) for (let x = 1.5; x < 5.4; x += .52 / G.garni) { const p = ['begonia', 'geranium-rosat', 'anthurium', 'agapanthe'][i++ % 4]; a(p, null, c * x, .0, 6.55, { begonia: 1.1, 'geranium-rosat': .5, anthurium: 1.05, agapanthe: .8 }[p], h() * 6.3); }
   /* la kour sur les côtés */
   for (const [p, x, z, e] of [['bananier', 8.4, -2.2, 1.1], ['bananier', 9.3, -.8, .95], ['bananier', 8.9, -3.7, 1.2], ['vacoa', 9.8, 6.4, .95], ['latanier-rouge', -9.2, 5.2, 1], ['bougainvillier', -7.6, 8.0, .75], ['bougainvillier', 7.5, 8.8, .7], ['latanier-rouge', 8.6, 11.8, .9], ['fanjan', -8.3, 10.8, 1.3], ['fanjan', 6.6, 6.7, 1.1]]) poserAuSol(p, x, z, e, x * 3 + z, 1);
-  return L; }
+  /* portées sur le plan de la kaz : pas de varangue, pas de pots suspendus ; dedans, seulement là où le salon le permet */
+  const X = plan.W / 2, sortie = []; for (const p of L) { const dehors = p.y < .5, haut = p.y > .8 && p.z > 3.75, dedans = !dehors && !haut; if (haut && !K.varangue) continue; if (dedans && !K.six) continue; const z = K.z(p.z), x = dehors ? p.x + Math.sign(p.x) * (Math.abs(p.x) > 6 ? Math.max(0, X - 5) : 0) : K.x(p.x); if (haut && Math.abs(x) > X - .15) continue; sortie.push({ ...p, x, y: K.y(p.y), z }); }
+  return sortie; }

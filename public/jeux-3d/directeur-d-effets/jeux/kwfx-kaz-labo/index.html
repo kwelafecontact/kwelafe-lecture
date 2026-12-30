@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Générateur de kaz créoles · Labo KwFX Kaz</title>
+<title>Kaz créoles de La Réunion · Labo KwFX Kaz</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#cfe8f3;font-family:system-ui,-apple-system,sans-serif;color:#1d2b36;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #pan{position:fixed;left:10px;top:10px;bottom:10px;width:310px;max-width:calc(100% - 20px);background:rgba(255,255,255,.93);border-radius:16px;padding:14px;overflow:auto;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:5}
-#pan.min{bottom:auto;width:190px;height:60px;overflow:hidden}
+#pan.min{bottom:auto;width:215px;height:60px;overflow:hidden}#pan.min h1{font-size:15px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{font-size:17px;margin:0 0 2px;padding-right:96px}.sub{font-size:12px;color:#51606b;margin-bottom:10px}
 label{display:block;font-size:12px;font-weight:600;margin:9px 0 3px}
 select,input[type=range]{width:100%;min-height:44px}select{padding:7px;border-radius:8px;border:1px solid #b9c5cd;font-size:15px}
@@ -19,14 +19,20 @@ fieldset{border:1px solid #c9d5dc;border-radius:12px;padding:6px 8px 10px;margin
 #ft{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:rgba(20,40,60,.8);color:#fff;font-size:12px;padding:5px 14px;border-radius:12px;z-index:4;white-space:nowrap}
 #ft b{color:#ffd23f;font-weight:700}
 @media(max-width:700px){#pan{width:calc(100% - 20px);bottom:auto;max-height:52%}#ft{display:none}}
+#hab{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:3;background:#cfd9e0}#hab[hidden],.sans[hidden],#avh[hidden],#attend[hidden]{display:none!important}
+#attend{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(20,40,60,.88);color:#fff;font-size:15px;font-weight:600;padding:14px 20px;border-radius:14px;text-align:center;max-width:80vw}
 </style>
 <script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
 </head><body>
 <canvas id="c" aria-label="Kaz créole en 3D"></canvas>
 <div id="pan"><button id="min">Réduire</button>
-<h1>Générateur de kaz créoles</h1><div class="sub">Modèles d'après l'architecture réelle de La Réunion</div>
+<h1>Kaz créoles de La Réunion</h1><div class="sub">Modèles d'après l'architecture réelle de La Réunion</div>
 <label for="type">Type de kaz</label><select id="type"></select>
-<fieldset id="dd"><legend>Dedans, lumières et ouvertures</legend>
+<label for="qui">Qui y habite ?</label><select id="qui"><option value="">Personne (kaz à construire)</option><option value="gramoun">Gramoun, 82 ans</option><option value="famille">Famille, 46, 44, 12 et 8 ans</option><option value="jeune">Jeune, 24 ans</option></select>
+<div id="avh" hidden><label for="vh">Regarder</label><select id="vh"></select><label for="hh">Moment de la journée</label><select id="hh"><option value="7.1">Matin</option><option value="10.5">Milieu de matinée</option><option value="16.6">Fin d'après-midi</option></select>
+<button id="mob" class="alt">🪑 Les meubles un par un</button>
+<div class="sub" style="margin-top:8px">Meubles, décoration, usure et jardin suivent l'âge de ceux qui vivent là. Les plantes grandissent et bougent au vent. Tu marches où tu veux : pouce gauche pour avancer, pouce droit pour regarder ; au clavier, ZQSD ou les flèches et la souris. « Voler » passe partout.</div></div>
+<div class="sans"><fieldset id="dd"><legend>Dedans, lumières et ouvertures</legend>
 <label for="vue">Regarder</label><select id="vue"></select>
 <button id="lum" class="alt">💡 Allumer</button><button id="meu">🛋️ Autre intérieur</button>
 <label for="wo">Fenêtres</label><select id="wo"><option value="0">Fermées</option><option value="1">Ouvertes</option><option value="2">Quelques-unes ouvertes</option></select>
@@ -41,13 +47,13 @@ fieldset{border:1px solid #c9d5dc;border-radius:12px;padding:6px 8px 10px;margin
 <label for="W">Largeur : <span id="vW"></span> m</label><input type="range" id="W" min="3" max="14" step=".5">
 <label for="D">Profondeur : <span id="vD"></span> m</label><input type="range" id="D" min="3" max="10" step=".5">
 <label for="H">Hauteur des murs : <span id="vH"></span> m</label><input type="range" id="H" min="1.8" max="4.2" step=".1">
-<label>Murs</label><div class="row" id="cw"></div>
+</div><label>Murs</label><div class="row" id="cw"></div>
 <label>Toit</label><div class="row" id="cr"></div>
 <label>Décor et volets</label><div class="row" id="ct"></div>
-<label for="sv">Volets</label><select id="sv"><option value="0">Persiennes</option><option value="1">Volets en Z</option><option value="2">Volets à panneaux</option></select>
-<div class="row" id="cs" style="margin-top:6px"></div>
+<div class="sans"><label for="sv">Volets</label><select id="sv"><option value="0">Persiennes</option><option value="1">Volets en Z</option><option value="2">Volets à panneaux</option></select>
+</div><label>Couleur des volets</label><div class="row" id="cs" style="margin-top:6px"></div>
 <label>Croix et cadres des volets</label><div class="row" id="cz"></div>
-<label for="lamb">Dentelle de lambrequins</label><select id="lamb"><option value="0">Aucune</option><option value="1">Festons</option><option value="2">Dents de scie</option><option value="3">Fleurs de lys</option></select>
+<div class="sans"><label for="lamb">Dentelle de lambrequins</label><select id="lamb"><option value="0">Aucune</option><option value="1">Festons</option><option value="2">Dents de scie</option><option value="3">Fleurs de lys</option></select>
 <label for="rm">Matière du toit</label><select id="rm"><option value="tole">Tôle ondulée</option><option value="bardeau">Bardeaux de bois</option><option value="vacoa">Vacoa (paille)</option></select>
 <label class="chk"><input type="checkbox" id="varangue"><span>Varangue</span></label>
 <label class="chk"><input type="checkbox" id="vol"><span>Volets aux fenêtres</span></label>
@@ -67,15 +73,15 @@ fieldset{border:1px solid #c9d5dc;border-radius:12px;padding:6px 8px 10px;margin
 <label class="chk"><input type="checkbox" id="oar"><span>Arrosoir en zinc</span></label>
 <label class="chk"><input type="checkbox" id="ope"><span>Pelle plantée dans le potager</span></label>
 <label class="chk"><input type="checkbox" id="ora"><span>Râteau appuyé contre la clôture</span></label>
-<div class="row"><button id="rnd" class="alt">🎲 Au hasard</button><button id="png" class="gr">📷 Image</button><button id="glb">📦 Modèle 3D</button><button id="jsn">📝 Recette</button></div>
+</div><div class="row sans"><button id="rnd" class="alt">🎲 Au hasard</button><button id="png" class="gr">📷 Image</button><button id="glb">📦 Modèle 3D</button><button id="jsn">📝 Recette</button></div>
 <div id="info"></div></div>
-<div id="ft">Glisser pour tourner · <b>kwelafeproduction.com</b></div>
+<iframe id="hab" title="La kaz habitée" hidden></iframe><div id="attend" hidden role="status">La kaz se meuble, le jardin pousse…</div><div id="ft"><b>kwelafeproduction.com</b></div>
 <script src="kwelafe-fx-ciel.js"></script><script src="kwelafe-fx-cinema.js"></script><script src="kwelafe-fx-textures.js"></script><script src="kwelafe-fx-kaz.js"></script>
 <script src="../commun/reserve/catalogue.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-plateau.js"></script><script src="../paille-en-queue/lib/commun/kwelafe-fx-allege.js"></script>
 <script src="../paille-en-queue/lib/commun/kwelafe-fx-chaine.js"></script>
 <script type="module">
-import*as T from 'three';import{OrbitControls}from 'three/addons/controls/OrbitControls.js';import{GLTFExporter}from 'three/addons/exporters/GLTFExporter.js';import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';import{Sky}from 'three/addons/objects/Sky.js';
+import*as T from 'three';import{OrbitControls}from 'three/addons/controls/OrbitControls.js';import{GLTFExporter}from 'three/addons/exporters/GLTFExporter.js';import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';import{Sky}from 'three/addons/objects/Sky.js';import{marcheur}from '../kaz-vecue/marche.js';
 const $=id=>document.getElementById(id);
 const KZ=window.KwFX_KAZ,TYPES=KZ.TYPES,[PW,PR,PT,PS,PZ]=[KZ.palettes.murs,KZ.palettes.toit,KZ.palettes.decor,KZ.palettes.volets,KZ.palettes.croix];
 const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
@@ -84,7 +90,7 @@ const cam=new T.PerspectiveCamera(38,1,.1,200);cam.position.set(13,6.5,17);
 const oc=new OrbitControls(cam,$('c'));oc.target.set(0,2,0);oc.enableDamping=true;oc.maxPolarAngle=1.5;oc.minDistance=6;oc.maxDistance=38;oc.autoRotate=true;oc.autoRotateSpeed=.8;
 const hemi=new T.HemisphereLight(0xdff2ff,0x6a8a4a,1.05);sc.add(hemi);
 const sun=new T.DirectionalLight(0xfff3d6,2.6);sun.position.set(12,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sh=sun.shadow.camera;sh.left=-16;sh.right=16;sh.top=16;sh.bottom=-16;sh.near=1;sh.far=60;sun.shadow.bias=-.0004;sc.add(sun);
-function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+function resize(){if(window.__habite)return;ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 let P={},cur=null,seed=1;const rn=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
 // le module du Cœur fabrique la kaz ; les objets de Blender (objets/objets-data.js) sont facultatifs
 const K=KZ.creer(T,{GLTFLoader,textures:window.KwFX_TEXTURES,onObjet:()=>{if(P&&(P.obr||P.oar||P.ope||P.ora))rebuild()}});
@@ -152,13 +158,17 @@ function poserDedans(){const root=cur;return kit().then(k=>{if(cur!==root||!BL)r
  majVues();majBoutons();voir(VUE,true);return DD.pret}).catch(e=>console.warn('KwFX Kaz : intérieur indisponible',e))}
 function allume(){return !!DD&&DD.lampes.some(l=>l.allumee&&!l.braise)}
 function majBoutons(){$('lum').textContent=allume()?'💡 Éteindre':'💡 Allumer';$('portail').textContent=OUV.portail==='ouvert'?'Fermer le portail':'Ouvrir le portail';$('portail').disabled=CLOTURE==='aucune';$('dd').disabled=!BL}
-function majVues(){const v=$('vue');v.innerHTML='';const add=(k,t)=>{const o=document.createElement('option');o.value=k;o.textContent=t;v.appendChild(o)};add('dehors','La kaz de dehors');add('maquette','En maquette (toit enlevé)');if(DD&&DD.plan.L>1)add('maquette1','En maquette (avec l\'étage)');
+function majVues(){const v=$('vue');v.innerHTML='';const add=(k,t)=>{const o=document.createElement('option');o.value=k;o.textContent=t;v.appendChild(o)};add('dehors','La kaz de dehors');if(DD)add('libre','🚶 Marcher librement');add('maquette','En maquette (toit enlevé)');if(DD&&DD.plan.L>1)add('maquette1','En maquette (avec l\'étage)');
  const noms={salon:'le salon',salle:'la salle à manger',chambre:'la chambre',chambre2:'la chambre des enfants',cuisine:'la cuisine',piece:'la pièce',bureau:'le bureau'};if(DD)DD.pieces.forEach((p,i)=>add('p'+i,'Visiter '+(noms[p.type]||p.type)+(p.l?' (étage)':'')+(DD.pieces.findIndex(q=>q.type===p.type&&q.l===p.l)<i?' 2':'')));
  if(![...v.options].some(o=>o.value===VUE))VUE='dehors';v.value=VUE}
 const COUPE=new T.Plane(new T.Vector3(0,-1,0),99);
 function couper(y){const lim=y==null?null:[COUPE];if(y!=null)COUPE.constant=y;ren.localClippingEnabled=true;if(cur)cur.traverse(o=>{if(!o.isMesh||o.userData.reserve)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!!m.clippingPlanes!==!!lim){m.clippingPlanes=lim;m.clipShadows=false;m.needsUpdate=true}}})}
 const DEDANS_JOUR=new T.AmbientLight(0xfff0dc,0);sc.add(DEDANS_JOUR);
-function voir(v,garder){const change=v!==VUE;VUE=v;const p=DD&&v[0]==='p'?DD.pieces[+v.slice(1)]:null;
+let MA=null,maType='',murets=[];
+function marcher(){if(maType!==P.type){MA=marcheur({cam,el:$('c'),plan:DD.plan,meubles:()=>murets,actif:()=>VUE==='libre'&&!QUI&&maType===P.type});maType=P.type}
+ murets=DD.meubles.children.filter(m=>!/tapis|natte|ampoule|applique|photo|cadre|horloge|napperon|suspension|rideau|etagere$/.test(m.name||'')).map(m=>{const b=new T.Box3().setFromObject(m);return[...b.min.toArray(),...b.max.toArray()]}).filter(b=>b[1]<DD.plan.fh+DD.plan.H&&b[4]-b[1]>.25)}
+function voir(v,garder){const change=v!==VUE;VUE=v;oc.enabled=v!=='libre';if(v==='libre'&&DD){couper(null);marcher();cam.near=.05;cam.fov=cam.aspect<1?78:62;cam.updateProjectionMatrix();if(change||!garder){const z=DD.plan.D/2+DD.plan.vd;MA.poser([.2,1.6,z+6.5],[0,1.7,0])}if($('vue').value!==v)$('vue').value=v;return}
+ cam.rotation.order='XYZ';const p=DD&&v[0]==='p'?DD.pieces[+v.slice(1)]:null;
  DEDANS_JOUR.intensity=p&&(P.tod|0)!==2?1.5:0; // de jour, la lumière entre aussi par réflexion sur les murs
  if(p){couper(null);oc.autoRotate=false;oc.minDistance=.05;oc.maxDistance=1.2;oc.maxPolarAngle=2.4;cam.near=.05;cam.fov=cam.aspect<1?88:68;const oy=p.y+1.6,dx=p.x1-p.x0,dz=p.z1-p.z0;
   if(change||!garder){cam.position.set(p.x+dx*.36,oy+.12,p.z+dz*.38);const d=new T.Vector3(p.x-dx*.2,p.y+.85,p.z-dz*.25).sub(cam.position).normalize();oc.target.copy(cam.position).addScaledVector(d,.5)}}
@@ -174,8 +184,26 @@ $('c').addEventListener('pointerup',e=>{if(!tap||!DD||Math.hypot(e.clientX-tap[0
 function blRetirer(){oterDedans();couper(null);VUE='dehors';if(cur&&cur.userData.bl){sc.remove(cur);cur=null}}
 function rebuildBlender(){const t=P.type;blPret=false;blCharger(t).then(root=>{if(!BL||P.type!==t)return;if(cur&&cur!==root){sc.remove(cur);if(!cur.userData.bl)cur.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
  cur=root;blAppliquer(root);if(!root.userData.anim){root.userData.anim=blAnimer(root);root.userData.bl=1}sc.add(cur);const neuf=cadre!==t;cadre=t;poserDedans().then(()=>{if(neuf&&VUE==='dehors'){cadrer();cam.updateProjectionMatrix()}blPret=true})}).catch(e=>{console.warn('Blender : repli sur le modèle procédural',e);BL=false;blEtat();rebuild()})}
-function rebuild(){atmo();if(!BL){oterDedans();$('dd').disabled=true}if(BL){rebuildBlender();return}if(cur){sc.remove(cur);if(!cur.userData.bl)cur.traverse(o=>{if(o.geometry)o.geometry.dispose()})}cur=buildKaz(P);sc.add(cur);blPret=true;oc.target.set(0,2+P.lv*.4,0)}
+// ── la kaz habitée (30 déc. 2026) : ../kaz-vecue/ joue dans un cadre, sans horloge à elle ; ce panneau commande et la boucle d'en bas lui donne le rythme, une seule scène dessine à la fois
+let QUI='',HAB=null,habPret=false,habVue='',habT=0;const hab=$('hab');
+function kv(){try{return QUI&&habPret?hab.contentWindow.KV:null}catch(e){return null}}
+function habiter(k){if(!['','gramoun','famille','jeune'].includes(k))return false;const avant=QUI;QUI=k;window.__habite=!!k;$('qui').value=k;document.querySelectorAll('.sans').forEach(e=>e.hidden=!!k);$('avh').hidden=!k;
+ if(!k){habPret=false;HAB=null;hab.hidden=true;$('attend').hidden=true;hab.removeAttribute('src');hab.src='about:blank';resize();if(avant)rebuild();return true}
+ if(!BL){BL=true;blEtat()}
+ if(HAB===P.type&&kv()){attendre(()=>{kv().habitant(k);kv().couleurs(P)});return true}
+ oterDedans();if(cur){sc.remove(cur);cur=null}ren.setSize(1,1,false);                      // la scène vide rend sa place
+ for(const r of Object.values(blCache))r.then(g=>g.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of[].concat(o.material))for(const c of['map','normalMap','roughnessMap'])if(m[c])m[c].dispose()})).catch(()=>{});
+ HAB=P.type;habPret=false;$('attend').hidden=false;hab.hidden=false;habT=performance.now();hab.src='../kaz-vecue/index.html?integre=1&t='+P.type+'&recette='+k+'&vue='+(habVue||'jardin')+'&heure='+$('hh').value;return true}
+function attendre(f){$('attend').hidden=false;setTimeout(()=>{try{f()}finally{$('attend').hidden=true}},40)}
+function habTic(){let w=null;try{w=hab.contentWindow}catch(e){}if(!w||!HAB)return;if(!habPret){let ok=false;try{ok=!!w.pret&&!!w.KV&&w.KV.type===HAB}catch(e){}if(!ok){if(performance.now()-habT>90000)$('attend').textContent='La kaz habitée ne se charge pas. Choisis « Personne » puis réessaie.';return}
+  habPret=true;$('attend').hidden=true;w.KV.couleurs(P);const v=$('vh');v.innerHTML='';for(const[c,n]of w.KV.vuesNoms()){const o=document.createElement('option');o.value=c;o.textContent=n;v.appendChild(o)}v.value=w.KV.etat.vue}
+ w.KV.tic()}
+function rebuild(){if(QUI){if(HAB!==P.type)habiter(QUI);else if(kv())kv().couleurs(P);return}atmo();if(!BL){oterDedans();$('dd').disabled=true}if(BL){rebuildBlender();return}if(cur){sc.remove(cur);if(!cur.userData.bl)cur.traverse(o=>{if(o.geometry)o.geometry.dispose()})}cur=buildKaz(P);sc.add(cur);blPret=true;oc.target.set(0,2+P.lv*.4,0)}
 function setType(t,keep){VUE='dehors';const o={tod:P.tod|0,life:P.life===0?0:1,jar:P.jar,obr:P.obr,oar:P.oar,ope:P.ope,ora:P.ora,gue:keep?P.gue:0};P=KZ.parametres(t,o);Object.assign(P,(RECETTES[t]||{}));P.lv=P.lv||1;sync();rebuild()}
+for(const n of['keydown','keyup'])addEventListener(n,e=>{if(kv()&&!/^(INPUT|SELECT)$/.test(e.target.tagName)&&!e.ctrlKey&&!e.metaKey&&kv().marche.touche(e.code,n==='keydown'))e.preventDefault()});$('qui').onchange=e=>{habiter(e.target.value);e.target.blur();plier()};
+/* sur tablette et téléphone, le panneau se replie : la moitié gauche sert à avancer */
+function plier(){if(!matchMedia('(pointer:coarse)').matches)return;$('pan').classList.add('min');$('min').textContent='Ouvrir'}
+$('vh').onchange=e=>{habVue=e.target.value;if(kv())kv().voir(habVue);e.target.blur();plier()};$('hh').onchange=e=>{const h=+e.target.value;if(kv())attendre(()=>kv().heure(h))};$('mob').onclick=()=>window.open('../kaz-vecue/labo-mobilier/index.html','_blank','noopener');
 for(const k in TYPES){const o=document.createElement('option');o.value=k;o.textContent=TYPES[k].n;$('type').appendChild(o)}
 swatches('cw',PW,'wc');swatches('cr',PR,'rc');swatches('ct',PT,'tc');swatches('cs',PS,'sc');swatches('cz',PZ,'zc');
 $('type').onchange=e=>setType(e.target.value,true);
@@ -183,7 +211,7 @@ for(const k of['W','D','H'])$(k).oninput=e=>{P[k]=+e.target.value;$('v'+k).textC
 for(const[id,k]of[['obr','obr'],['oar','oar'],['ope','ope'],['ora','ora'],['life','life'],['jar','jar']])$(id).onchange=e=>{P[k]=e.target.checked?1:0;rebuild()};
 $('wo').onchange=e=>{P.wo=+e.target.value;OUV.fenetres=['fermees','ouvertes','quelques'][P.wo];if(DD)DD.ouvrir(OUV);else rebuild()};
 for(const[id,k]of[['sv','sv'],['tod','tod'],['gd','gd'],['lamb','lamb']])$(id).onchange=e=>{P[k]=+e.target.value;rebuild()};
-$('vue').onchange=e=>voir(e.target.value);$('lum').onclick=()=>lumieres(!allume());$('meu').onclick=()=>{GRAINE++;if(BL&&cur)poserDedans()};
+$('vue').onchange=e=>{voir(e.target.value);e.target.blur();if(VUE==='libre')plier()};$('lum').onclick=()=>lumieres(!allume());$('meu').onclick=()=>{GRAINE++;if(BL&&cur)poserDedans()};
 $('vo').onchange=e=>{OUV.volets=e.target.value;if(DD)DD.ouvrir(OUV)};$('po').onchange=e=>{OUV.porte=e.target.checked?'ouverte':'fermee';if(DD)DD.ouvrir(OUV)};
 $('gt').onchange=e=>{GUETALI=e.target.value;if(DD)DD.jardin({guetali:GUETALI})};$('ks').onchange=e=>{KIOSQUE=e.target.checked;if(DD)DD.jardin({kiosque:KIOSQUE})};
 $('cl').value=CLOTURE;$('cl').onchange=e=>{CLOTURE=e.target.value;if(DD){DD.cloture(CLOTURE);if(VUE.startsWith('maquette'))voir(VUE,true)}majBoutons()};$('portail').onclick=()=>{OUV.portail=OUV.portail==='ouvert'?'ferme':'ouvert';if(DD)DD.ouvrir(OUV);majBoutons()};
@@ -191,13 +219,13 @@ $('rm').onchange=e=>{P.rm=e.target.value;rebuild()};
 for(const[id,k]of[['varangue','varangue'],['vol','vol'],['door','door'],['gf','gf'],['terr','terr'],['bonnet','bonnet'],['vit','vit'],['luc','luc']])$(id).onchange=e=>{P[k]=e.target.checked?1:0;if(k=='varangue'&&P.varangue&&!P.vd)P.vd=2;rebuild()};
 $('rnd').onclick=()=>{seed=(Date.now()%100000)+7;const ks=Object.keys(TYPES);const t=ks[Math.floor(rn()*ks.length)];setType(t,true);const b=TYPES[t].p;P.W=Math.max(3,Math.min(14,+(b.W+(rn()-.5)*2.5).toFixed(1)));P.D=Math.max(3,Math.min(10,+(b.D+(rn()-.5)*1.6).toFixed(1)));P.wc=PW[Math.floor(rn()*PW.length)];P.rc=PR[Math.floor(rn()*PR.length)];P.tc=PT[Math.floor(rn()*PT.length)];if(P.varangue)P.lamb=Math.floor(rn()*4);P.gue=rn()<.3?1:0;P.sc=PS[Math.floor(rn()*PS.length)];P.zc=PZ[Math.floor(rn()*PZ.length)];P.sv=Math.floor(rn()*3);P.wo=Math.floor(rn()*3);P.gd=Math.floor(rn()*3);$('type').value=t;sync();rebuild()};
 function save(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click()}
-$('png').onclick=()=>{oc.update();fxRender();$('c').toBlob(b=>save('kaz-'+P.type+'.png',b))};
+$('png').onclick=()=>{if(VUE!=='libre')oc.update();fxRender();$('c').toBlob(b=>save('kaz-'+P.type+'.png',b))};
 $('glb').onclick=()=>{if(BL){const a=document.createElement('a');a.href='blender/kaz-'+P.type+'.glb';a.download='kaz-'+P.type+'.glb';a.click();return}new GLTFExporter().parse(cur,r=>save('kaz-'+P.type+'.glb',new Blob([r],{type:'model/gltf-binary'})),e=>{},{binary:true,maxTextureSize:512})};
 $('jsn').onclick=()=>save('kaz-'+P.type+'.json',new Blob([JSON.stringify(P,null,1)],{type:'application/json'}));
 $('min').onclick=()=>{const m=$('pan').classList.toggle('min');$('min').textContent=m?'Ouvrir':'Réduire'};
 $('c').addEventListener('pointerdown',()=>{oc.autoRotate=false});
-P={jar:1};fxInit();$('pluie').checked=PLUIE;$('pluie').disabled=!RC;$('pluie').onchange=e=>{PLUIE=e.target.checked;if(RC)RC.mouiller(PLUIE?.7:0,{solY:-.07})};$('bl').onchange=e=>{BL=e.target.checked;if(!BL)blRetirer();blEtat();rebuild()};const q0=new URLSearchParams(location.search);setType(q0.get('t')&&TYPES[q0.get('t')]?q0.get('t'):'lambrequins');$('type').value=P.type;blEtat();
+P={jar:1};fxInit();$('pluie').checked=PLUIE;$('pluie').disabled=!RC;$('pluie').onchange=e=>{PLUIE=e.target.checked;if(RC)RC.mouiller(PLUIE?.7:0,{solY:-.07})};$('bl').onchange=e=>{BL=e.target.checked;if(!BL)blRetirer();blEtat();rebuild()};const q0=new URLSearchParams(location.search);setType(q0.get('t')&&TYPES[q0.get('t')]?q0.get('t'):'lambrequins');$('type').value=P.type;blEtat();if(q0.get('habitants')){plier();habVue=q0.get('vue')||'';habiter(q0.get('habitants'))}
 // pilotage pour le Directeur d'effets et pour les tests (même origine)
-window.KwKazLabo={pluie:b=>{$('pluie').checked=!!b;$('pluie').onchange({target:$('pluie')})},etat:()=>({chaine:RC?RC.etat():null,type:P.type,params:JSON.parse(JSON.stringify(P)),meshes:(()=>{let n=0;cur&&cur.traverse(o=>{if(o.isMesh)n++});return n})(),anime:!!(cur&&cur.userData.anim),objets:Object.keys(K.objets),pret:BL?blPret:!!cur,blender:BL}),type:t=>{if(!TYPES[t])return false;$('type').value=t;setType(t,true);return true},regler:(k,v)=>{P[k]=v;sync();rebuild();return true},hasard:()=>$('rnd').click(),blender:v=>{if(v===undefined)return BL;BL=!!v;if(!BL)blRetirer();blEtat();rebuild();return BL},recette:()=>JSON.parse(JSON.stringify(P)),dedans:()=>DD?{pieces:DD.pieces.map(p=>p.type),lampes:DD.lampes.length,allumees:DD.lampes.filter(l=>l.allumee).length,etat:DD.etat(),meubles:DD.meubles.children.length,ouvrants:DD.interactifs.filter(o=>/^ouv_/.test(o.name)).length}:null,voir:v=>voir(v),lumieres:b=>lumieres(b),ouvrir:q=>{Object.assign(OUV,q);if(q.guetali){GUETALI=q.guetali;$('gt').value=GUETALI;if(DD)DD.jardin({guetali:GUETALI})}if(DD){DD.ouvrir(OUV,true);if(q.cloture){CLOTURE=q.cloture;$('cl').value=CLOTURE;DD.cloture(CLOTURE)}}majBoutons()},graine:g=>{GRAINE=g;return poserDedans()},camera:(p,c)=>{oc.autoRotate=false;cam.position.set(...p);oc.target.set(...c)},controle:()=>KZ.controler(P)};
-(function loop(){requestAnimationFrame(loop);const tt=performance.now()/1000;if(cur&&cur.userData.anim)for(const f of cur.userData.anim)f(tt);if(DD)DD.maj(Math.min(.1,tt-tBet));if(cur){betes(cur);if(cur.userData.betes)cur.userData.betes.maj(Math.min(.1,tt-tBet))}tBet=tt;oc.update();fxRender()})();
+window.KwKazLabo={habiter:(k,v)=>{if(v){habVue=v;if(kv()&&HAB===P.type){kv().voir(v);$('vh').value=v}}return habiter(k||'')},habite:()=>({qui:QUI,pret:!!kv(),type:HAB,vue:kv()?kv().etat.vue:null,marche:kv()?kv().marche.etat():MA?MA.etat():null,vues:kv()?kv().vuesNoms().map(v=>v[0]):[],triangles:kv()?kv().mesures.triangles:0}),pluie:b=>{$('pluie').checked=!!b;$('pluie').onchange({target:$('pluie')})},etat:()=>({chaine:RC?RC.etat():null,type:P.type,params:JSON.parse(JSON.stringify(P)),meshes:(()=>{let n=0;cur&&cur.traverse(o=>{if(o.isMesh)n++});return n})(),anime:!!(cur&&cur.userData.anim),objets:Object.keys(K.objets),pret:BL?blPret:!!cur,blender:BL}),type:t=>{if(!TYPES[t])return false;$('type').value=t;setType(t,true);return true},regler:(k,v)=>{P[k]=v;sync();rebuild();return true},hasard:()=>$('rnd').click(),blender:v=>{if(v===undefined)return BL;BL=!!v;if(!BL)blRetirer();blEtat();rebuild();return BL},recette:()=>JSON.parse(JSON.stringify(P)),dedans:()=>DD?{pieces:DD.pieces.map(p=>p.type),lampes:DD.lampes.length,allumees:DD.lampes.filter(l=>l.allumee).length,etat:DD.etat(),meubles:DD.meubles.children.length,ouvrants:DD.interactifs.filter(o=>/^ouv_/.test(o.name)).length}:null,voir:v=>voir(v),lumieres:b=>lumieres(b),ouvrir:q=>{Object.assign(OUV,q);if(q.guetali){GUETALI=q.guetali;$('gt').value=GUETALI;if(DD)DD.jardin({guetali:GUETALI})}if(DD){DD.ouvrir(OUV,true);if(q.cloture){CLOTURE=q.cloture;$('cl').value=CLOTURE;DD.cloture(CLOTURE)}}majBoutons()},graine:g=>{GRAINE=g;return poserDedans()},camera:(p,c)=>{oc.autoRotate=false;cam.position.set(...p);oc.target.set(...c)},controle:()=>KZ.controler(P)};
+(function loop(){requestAnimationFrame(loop);if(QUI){habTic();return}const tt=performance.now()/1000;if(cur&&cur.userData.anim)for(const f of cur.userData.anim)f(tt);if(DD)DD.maj(Math.min(.1,tt-tBet));if(cur){betes(cur);if(cur.userData.betes)cur.userData.betes.maj(Math.min(.1,tt-tBet))}const dl=Math.min(.05,tt-tBet);if(MA){MA.maj(dl);if(VUE==='libre'){const q=cam.position,i=DD&&Math.abs(q.x)<P.W/2&&Math.abs(q.z)<P.D/2;DEDANS_JOUR.intensity=i&&(P.tod|0)!==2?1.5:0}}tBet=tt;if(VUE!=='libre')oc.update();fxRender()})();
 </script></body></html>

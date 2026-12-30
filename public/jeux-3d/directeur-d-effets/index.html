@@ -2526,8 +2526,14 @@ KwFX_OBJETS.comparer(masqueModele, masqueReference);   // note de silhouette sur
 </section>
 
 <section class="band" id="kaz">
-  <h2>Kaz créoles : le générateur de maisons de La Réunion</h2>
-  <p class="sous">Le module <code>KwFX_KAZ</code> fabrique une kaz en 3D à partir d’une recette : dix types (paillote, kaz bois sous tôle, case à lambrequins, case Tomi, tapenac, pignon à volets en Z, villa à arcades, façade-écran…), varangue, volets, toit, jardin et cour qui vit. Les dimensions sont des repères à faire valider. Les objets de jardin de Blender (brouette, arrosoir, pelle, râteau) sont facultatifs.</p>
+  <h2>Kaz créoles : construire, puis habiter les maisons de La Réunion</h2>
+  <p class="sous">Le module <code>KwFX_KAZ</code> fabrique une kaz en 3D à partir d’une recette : dix types (paillote, kaz bois sous tôle, case à lambrequins, case Tomi, tapenac, pignon à volets en Z, villa à arcades, façade-écran…), varangue, volets, toit, jardin et cour qui vit. Les dimensions sont des repères à faire valider. Les objets de jardin de Blender (brouette, arrosoir, pelle, râteau) sont facultatifs. Choisis ensuite qui y habite (gramoun, famille ou jeune) : les meubles, l’usure, la lumière et le jardin fleuri suivent leur âge, avec les plantes vivantes du labo Plante 3D.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-kz-q="gramoun">Chez gramoun</button>
+    <button class="b" type="button" data-kz-q="famille">Chez la famille</button>
+    <button class="b" type="button" data-kz-q="jeune">Chez le jeune</button>
+    <button class="b" type="button" data-kz-q="">Kaz vide</button>
+  </div>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-kz-t="lambrequins">Case à lambrequins</button>
     <button class="b" type="button" data-kz-t="paillote">Paillote</button>
@@ -2540,7 +2546,7 @@ KwFX_OBJETS.comparer(masqueModele, masqueReference);   // note de silhouette sur
     <span id="kzEtat" class="note" aria-live="polite"></span>
   </div>
   <iframe id="kazCadre" data-src="jeux/kwfx-kaz-labo/index.html" title="Générateur de kaz créoles" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#bfe3f2"></iframe>
-  <p class="sous"><a href="jeux/kwfx-kaz-labo/index.html">Ouvrir le générateur en plein écran</a> · <a href="documentation/KWFX-KAZ.md">Mode d’emploi et limites</a></p>
+  <p class="sous"><a href="jeux/kwfx-kaz-labo/index.html">Ouvrir le générateur en plein écran</a> · <a href="documentation/KWFX-KAZ.md">Mode d’emploi et limites</a> · <a href="documentation/KAZ-VECUE.md">La kaz habitée</a> · <a href="jeux/kaz-vecue/labo-mobilier/index.html">Les meubles un par un</a></p>
   <pre id="kazCode">// kwelafe-fx-kaz.js chargé avant (option « kaz » du Cœur), three.js déjà importé
 const K = KwFX_KAZ.creer(THREE, { textures: KwFX_TEXTURES, GLTFLoader });
 const recette = KwFX_KAZ.parametres('lambrequins', { W: 10, wc: '#f6d27a' });   // copiable en JSON
@@ -2552,9 +2558,11 @@ recette.life = 0;                                                              /
     var fr = document.getElementById('kazCadre'), et = document.getElementById('kzEtat');
     function labo() { try { return fr.contentWindow && fr.contentWindow.KwKazLabo; } catch (e) { return null; } }
     function dire() { var L = labo(); if (!L) { et.textContent = 'Le générateur se charge : fais défiler jusqu’au cadre.'; return; } var e = L.etat(); et.textContent = e.type + ' · ' + e.meshes + ' formes'; }
-    document.querySelectorAll('#kaz [data-kz-t],#kaz [data-kz-h]').forEach(function (b) {
+    document.querySelectorAll('#kaz [data-kz-t],#kaz [data-kz-h],#kaz [data-kz-q]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.kzQ != null) { L.habiter(b.dataset.kzQ); et.textContent = b.dataset.kzQ ? 'La kaz se meuble…' : 'Kaz vide'; return; }
+        if (b.dataset.kzH && L.habite().qui) L.habiter('');
         if (b.dataset.kzT) L.type(b.dataset.kzT);
         if (b.dataset.kzH === 'hasard') L.hasard(); else if (b.dataset.kzH) L.regler('tod', +b.dataset.kzH);
         dire();
@@ -2564,13 +2572,6 @@ recette.life = 0;                                                              /
   })();
   </script>
 </section>
-<section class="band" id="kazVecue">
-  <h2>La kaz vécue</h2>
-  <p class="sous">Une kaz habitée : les meubles réunionnais changent selon l’âge de ceux qui y vivent (un gramoun de 82 ans, une famille, un jeune de 24 ans), l’usure, le soleil et la fumée suivent leur vie, et les plantes en pot de la varangue et du jardin sont les plantes vivantes du labo Plante 3D : elles poussent, perdent leurs feuilles et bougent au vent. Le mobilier a son propre petit labo.</p>
-  <iframe id="kazVecueCadre" data-src="jeux/kaz-vecue/index.html?recette=gramoun&amp;mode=2&amp;vue=varangue" title="La kaz vécue" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#cfd9e0"></iframe>
-  <p class="sous"><a href="jeux/kaz-vecue/index.html">Ouvrir la kaz en plein écran</a> · <a href="jeux/kaz-vecue/labo-mobilier/index.html">Labo du mobilier</a> · <a href="documentation/KAZ-VECUE.md">Sources et limites</a></p>
-</section>
-
 <section class="band" id="vitre">
   <h2>Vitre de l’écran : gouttes, buée, cendre et fissure de lave</h2>
   <p class="sous">Le module <code>KwFX_VITRE</code> fait de l’écran une vitre entre le joueur et l’île. Quand il pleut dans le jeu, les gouttes se posent sur la vitre, font loupe sur le décor, coulent et se rejoignent. La buée se perce du doigt, la cendre du volcan se dépose, un choc fêle le verre, la lave fissure l’écran, rougeoie puis fige en basalte. Un effet d’écran a toujours une cause dans le jeu, et il passe sous les boutons. Glisse le doigt dans le cadre pour essuyer la vitre. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14289,7 +14290,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['kazVecueCadre', 'filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

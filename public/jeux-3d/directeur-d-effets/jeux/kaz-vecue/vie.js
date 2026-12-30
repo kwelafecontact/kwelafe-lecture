@@ -20,8 +20,8 @@ export function soleil(rec, jour, heure) { // direction vers le soleil dans le r
 function alea(g) { let s = g * 7919 % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
 
 export function maison(P, meubles) {
-  const X = P.W / 2 - P.e, Z = P.D / 2 - P.e, y0 = P.fh + .024, y1 = P.fh + P.H - .155, hp = y0 + 2.08, toitY = 4.25, toit = [-5.5, 5.5, -4.35, P.D / 2 + P.vd + .25];
-  const cl = P.cloisons.filter(c => c.l === 0), ouv = P.ouvertures.filter(o => o.l === 0), boites = meubles.filter(m => m.b[4] - m.b[1] > .15).map(m => m.b);
+  const X = P.W / 2 - P.e, Z = P.D / 2 - P.e, y0 = P.fh + .024, y1 = P.fh + P.H - .155, hp = y0 + 2.08, toitY = P.fh + P.H + .05, toit = [-P.W / 2 - .5, P.W / 2 + .5, -P.D / 2 - .6, P.D / 2 + Math.max(P.vd, .35) + .25];
+  const cl = P.cloisons.filter(c => c.l === 0), ouv = P.ouvertures.filter(o => o.l === 0), boites = meubles.filter(m => m.b[1] < y1 && m.b[4] - m.b[1] > .15).map(m => m.b);
   const NUL = { t: 1e9, s: 'rien' };
   /* un rayon parti du dedans : ce qu'il touche en premier */
   function rayon(o, d, avecMeubles) {
@@ -34,7 +34,7 @@ export function maison(P, meubles) {
         if (d[1] > 0) { const k = (toitY - o[1]) / d[1], x = o[0] + d[0] * k, z = o[2] + d[2] * k; if (x > toit[0] && x < toit[1] && z > toit[2] && z < toit[3]) return { t, s: 'auvent' }; return { t, s: 'ciel' }; } return { t, s: 'dehors' }; } }
     return { t, s };
   }
-  return { X, Z, y0, y1, hp, cl, ouv, boites, rayon };
+  return { toitY, toit, X, Z, y0, y1, hp, cl, ouv, boites, rayon };
 }
 
 const ALB = { sol: [.36, .19, .1], plafond: [.8, .76, .67], cloison: [.72, .62, .42], meuble: [.25, .14, .08], av: [.5, .66, .6], ar: [.5, .66, .6], g: [.5, .66, .6], d: [.5, .66, .6] };
@@ -89,7 +89,7 @@ export function vivre(M, rec, meubles) {
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) { const c = C[i]; let f = 0; if (x < nx - 1) f += Tx[i] * (C[i + 1] - c); if (x) f += Tx[i - 1] * (C[i - 1] - c); if (z < nz - 1) f += Tz[i] * (C[i + nx * ny] - c); if (z) f += Tz[i - nx * ny] * (C[i - nx * ny] - c); f *= .15; if (y) f += .28 * C[i - nx]; if (y < ny - 1) f -= .28 * c; if (y < ny - 1) f += .06 * C[i + nx]; if (y) f -= .06 * c; B[i] = (c + f) * (1 - fuite[i]) * .998; } C = B; }
   const mains = []; for (const [c, n] of contacts) for (const s of [-1, 1]) mains.push([c.axe === 'x' ? c.p : c.porte + s * .47, M.y0 + 1.08, c.axe === 'x' ? c.porte + s * .47 : c.p, n]);
   for (const m of meubles) if (/chaise|fauteuil|bascule|table|armoire|coffre/.test(m.nom)) mains.push([(m.b[0] + m.b[3]) / 2, Math.min(m.b[4], M.y0 + 1.1), (m.b[2] + m.b[5]) / 2, parJour * (m.nom === 'table' ? .45 : .22)]);
-  let i = 0; const K = rec.feu * rec.ans / 40;
+  let i = 0; const K = rec.feu * rec.ans / 40 * Math.min(1, M.X * M.Z / 17) ** 2 /* une petite paillote laisse filer sa fumée par le chaume */;
   for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) { const o = [px(x), py(y), pz(z)]; let s = 0; for (const [d, w] of rais) if (M.rayon(o, d, false).s === 'ciel') s += w;
     let h = 0; for (const m of mains) { const d2 = (o[0] - m[0]) ** 2 + ((o[1] - m[1]) / 1.5) ** 2 + (o[2] - m[2]) ** 2; if (d2 < .3) h += m[3] * Math.exp(-d2 / .035); }
     vol[i * 4] = 255 * (1 - Math.exp(-s * rec.ans / 90)); vol[i * 4 + 1] = 255 * (1 - Math.exp(-C[i] * K * .5)); vol[i * 4 + 2] = 255 * (1 - Math.exp(-h * rec.ans / 170)); vol[i * 4 + 3] = 255 * Math.min(1, rec.humide * Math.min(1.4, rec.ans / 30) * Math.exp(-(o[1] - M.y0) / .42)); }

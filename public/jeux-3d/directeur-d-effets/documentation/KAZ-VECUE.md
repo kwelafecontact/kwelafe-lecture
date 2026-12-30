@@ -1,4 +1,12 @@
-# La kaz vécue (30 décembre 2026)
+# La kaz habitée (30 décembre 2026)
+
+**Réunie au labo « Kaz créoles » le 30 décembre 2026** (demande de KWélafé). Un seul labo : `jeux/kwfx-kaz-labo/index.html`. On choisit la kaz (dix modèles, couleurs), puis « Qui y habite ? » : personne (kaz à construire), gramoun, famille ou jeune. Le panneau du labo commande ; `jeux/kaz-vecue/index.html?integre=1` joue la kaz habitée dans un cadre, sans horloge à elle (`KV.tic()` appelé par le labo) : une seule scène dessine à la fois.
+
+## Marcher librement (`marche.js`)
+Pouce gauche pour avancer, pouce droit pour tourner la caméra, ZQSD, WASD ou flèches et souris sur ordinateur, « Voler » pour passer partout. Murs, cloisons, balustrade et meubles arrêtent ; portes et marches laissent passer. Même code pour la kaz vide (« Regarder », « Marcher librement ») et la kaz habitée. L'exposition et les reflets suivent la pièce où l'on est. L'étage ne se visite pas à pied, l'escalier n'est pas praticable.
+
+## Les dix kaz
+`repere(plan)` (`habitants.js`) porte sur le plan de chaque kaz les places réglées sur la case à lambrequins : un meuble garde sa distance au mur, le jardin garde ses vraies mesures. Sans varangue, pas de pots suspendus ; les kaz de une à trois pièces n'ont pas de plantes au salon ; la paillote garde l'intérieur du générateur (natte, foyer). La vie et la lumière ne sont calculées qu'au rez-de-chaussée, le matin ou l'après-midi, pas la nuit (elle reste dans la kaz vide). `KwFX_KAZ.dedans` a gagné les options `meubler` et `fauteuil`, sans effet si on ne les donne pas ; la copie du module est supprimée.
 
 Labo, pas un jeu : ni score, ni niveau, ni récompense. Une kaz créole habitée, vue de la varangue, du jardin, des pièces et de la rue.
 
@@ -10,12 +18,12 @@ Labo, pas un jeu : ni score, ni niveau, ni récompense. Une kaz créole habitée
 - **Vue de la rue** : la même recette remplit de petites images de chaque pièce, redressées derrière les fenêtres.
 
 ## Fichiers
-- `index.html`, `scene.js`, `vie.js`, `habitants.js`, `kwelafe-fx-kaz-vecue.js` (copie de `KwFX_KAZ` avec l'accroche `meubler` : le module du labo Kaz n'est pas modifié).
+- `index.html`, `scene.js`, `vie.js`, `habitants.js`, `marche.js`. Le module est celui du labo Kaz.
 - `modeles/meubles.glb`, `pots.glb`, `vase-anthuriums.glb` : faits dans Blender (`outils/kaz-vecue-blender/`, `.blend` gardés, nombre d'or). Les autres modèles sont lus dans leurs labos (Kaz, Objets 3D, Marché, Pêche, Réserve) : aucun n'est copié.
 - `labo-mobilier/` : 35 fiches (nom, créole à valider, matières, époque, source) et une visionneuse.
 
 ## Adresse
-`index.html?recette=gramoun|famille|jeune&mode=0|1|2&vue=varangue|jardin|cour|salon|chambre|cuisine|tele|seuil|rue` (mode 2 = kaz vécue).
+`jeux/kwfx-kaz-labo/index.html?t=<type>&habitants=gramoun|famille|jeune&vue=jardin|varangue|cour|salon|salle|cuisine|chambre|seuil|rue`. Pilotage : `KwKazLabo.habiter(qui, vue)`, `KwKazLabo.habite()`.
 
 ## Mesures (Chromium, rendu logiciel, 1100 x 700)
 Calcul de la vie 1 à 1,9 s, de la lumière 1,7 à 2,9 s. Jardin du gramoun avec les plantes vivantes : environ 640 000 triangles et 500 appels de dessin. Les plantes vivantes arrivent une à une après l'ouverture (calcul de leur vie, puis rendu). Aucune fluidité mesurée.
