@@ -1,0 +1,52 @@
+{
+ "etat": "ebauche",
+ "id": "banc-lattes",
+ "nom": "Banc à lames, cadre blanc",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Benoît",
+ "matieres": "bois composite, acier laqué",
+ "description": "Trois lames brunes sur un cadre d’acier blanc, sans dossier. Il est sous les abribus de Saint-Benoît et à côté.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f4808315-91a4-42c5-a7df-789f5c3b0aae",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f4808315-91a4-42c5-a7df-789f5c3b0aae, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=8e1a99dc-f0d3-4325-9d0b-4e2a5dd10af9",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 8e1a99dc-f0d3-4325-9d0b-4e2a5dd10af9, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b6a74bdb-4f0f-482b-bb7c-3b38bd4ae337",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b6a74bdb-4f0f-482b-bb7c-3b38bd4ae337, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f4808315-91a4-42c5-a7df-789f5c3b0aae",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f4808315-91a4-42c5-a7df-789f5c3b0aae, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Longueur de 1,90 m retrouvée sur les photos, hauteur de 46 cm et largeur de 42 cm : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 194.5,
+  "hauteur": 46.2,
+  "profondeur": 44.0
+ }
+}

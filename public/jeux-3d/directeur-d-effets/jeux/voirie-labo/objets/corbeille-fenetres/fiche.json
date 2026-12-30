@@ -1,0 +1,52 @@
+{
+ "etat": "ebauche",
+ "id": "corbeille-fenetres",
+ "nom": "Corbeille à fenêtres",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Benoît",
+ "matieres": "acier laqué",
+ "description": "Un cylindre d’acier gris percé de deux rangées de fenêtres arrondies, un peu penchées : le sac jaune se voit au travers. Le dessus a deux ouvertures en demi-lune.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f10fa090-4ecd-43da-b279-3bc4085933f0",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f10fa090-4ecd-43da-b279-3bc4085933f0, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=9effafb2-79ef-4be1-b0b8-31b13551a5ba",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 9effafb2-79ef-4be1-b0b8-31b13551a5ba, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f22dd8ca-086d-440d-bd52-ffcb5b955ee1",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f22dd8ca-086d-440d-bd52-ffcb5b955ee1, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=91575ad7-e94c-4645-8de8-c330a2bb5f37",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 91575ad7-e94c-4645-8de8-c330a2bb5f37, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Hauteur de 94 cm et diamètre de 50 cm retrouvés en croisant distance et angle sur les photos : repères. Le nombre de fenêtres derrière est supposé.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 52.6,
+  "hauteur": 94.2,
+  "profondeur": 52.6
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "etat": "ebauche",
+ "id": "banc-cannele",
+ "nom": "Banc aux pieds cannelés",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Benoît",
+ "matieres": "béton",
+ "description": "Une dalle claire aux bouts taillés, posée sur deux pieds de béton cannelés.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=cc70a4db-b47f-43d8-b1be-22c3f16765f2",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax cc70a4db-b47f-43d8-b1be-22c3f16765f2, gds, 2 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=cc70a4db-b47f-43d8-b1be-22c3f16765f2",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax cc70a4db-b47f-43d8-b1be-22c3f16765f2, gds, 2 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=302d90e9-6c93-4641-80dd-1ff255d49196",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 302d90e9-6c93-4641-80dd-1ff255d49196, gds, 2 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos, prises à dix mètres. Longueur de 1,72 m et hauteur de 49 cm : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 172.0,
+  "hauteur": 49.0,
+  "profondeur": 46.0
+ }
+}

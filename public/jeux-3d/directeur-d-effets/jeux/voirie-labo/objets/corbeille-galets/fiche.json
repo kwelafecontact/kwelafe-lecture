@@ -1,0 +1,52 @@
+{
+ "etat": "ebauche",
+ "id": "corbeille-galets",
+ "nom": "Corbeille aux galets",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Benoît",
+ "matieres": "acier laqué",
+ "description": "Quatre panneaux d’acier brun découpés comme un tas de galets, un sac clair rabattu, un pied plus étroit.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d7edbf45-a2c6-4bd7-8ec6-573fa9e6492d",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax d7edbf45-a2c6-4bd7-8ec6-573fa9e6492d, gds, 2 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=0a4dcd64-4a10-4a37-80f6-9188ced3c8d3",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 0a4dcd64-4a10-4a37-80f6-9188ced3c8d3, gds, 25 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=a444c2b0-6f8a-42a9-87a1-e0e75ac811b2",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax a444c2b0-6f8a-42a9-87a1-e0e75ac811b2, gds, 2 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=0a54590b-7c40-47c1-a4b4-749ec6a0deb4",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 0a54590b-7c40-47c1-a4b4-749ec6a0deb4, gds, 2 mars 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Hauteur de 85 cm et diamètre de 38 cm : repères. Chaque galet est dessiné par nous, aucun n’est relevé.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 41.5,
+  "hauteur": 87.6,
+  "profondeur": 41.5
+ }
+}
