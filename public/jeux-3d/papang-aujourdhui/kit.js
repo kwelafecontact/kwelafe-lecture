@@ -7,12 +7,14 @@ const VOLETS=[0x5f8fb8,0x3f7a5a,0x7a4a34,0xe8e4d8,0xa8443a,0x6c8a98,0xc9a060],GA
 export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit}){
   const D=await donnees,tete=JSON.parse(new TextDecoder().decode(new Uint8Array(D.buffer,D.byteOffset+4,D.getUint32(0,true))));let o=D.byteOffset+4+D.getUint32(0,true);
   const lire=(Type,n)=>{const v=new Type(D.buffer.slice(o,o+n*Type.BYTES_PER_ELEMENT));o+=Math.ceil(n*Type.BYTES_PER_ELEMENT/4)*4;return v};
-  const c=new T.Color(),RAYON=petit?.055:.075,uK=U.uKit;
+  const c=new T.Color(),RAYON0=petit?.055:.075,uK=U.uKit;
+  /* en cabine du téléphérique (28 déc. 2026, demande de KWélafé : améliorer bâtiments et paysage sous la ligne) : on regarde de 30 à 80 m de haut, donc le cercle des murs en volume passe à 150 m (petit écran : 90 m) et reste actif jusqu'à 160 m de hauteur. ?cabinegrand=0 le retire. */
+  const GRAND=typeof location==='undefined'||!/[?&]cabinegrand=0/.test(location.search),RAYONG=petit?.09:.15;let RAYON=RAYON0,grandVu=false;
   // tout ce qui est modelé n'existe que dans le cercle ; au-delà, le mur peint du jeu reprend exactement là
   const coupe='if(distance(vPw.xz,uKit.xy)>uKit.z)discard;';
   const mk=(cle,m)=>{m.userData.u={uKit:uK};return air(m,'kit'+cle,{},{tete:'uniform vec3 uKit;\n',couleur:coupe})};
   const mPeint=mk('p',new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})),mVerre=mk('v',new T.MeshPhongMaterial({color:0x7c93a8,transparent:true,opacity:.28,shininess:140,specular:0xffffff,side:T.DoubleSide,depthWrite:false}));
-  const CAP={fenetre:1800,baie:1500,persiennes:1400,voletsFermes:700,porte:400,rideau:500,vitrineMode:350,vitrine:220,gardeFer:2200,gardeCreole:600,auvent:300,clim:250,dalle:2600};
+  const CAP0={fenetre:1800,baie:1500,persiennes:1400,voletsFermes:700,porte:400,rideau:500,vitrineMode:350,vitrine:220,gardeFer:2200,gardeCreole:600,auvent:300,clim:250,dalle:2600},CAP={};for(const n in CAP0)CAP[n]=GRAND&&!petit?CAP0[n]*3:CAP0[n]; // tampons plus grands pour le cercle de la cabine : s'il en manque, les plus loin sont laissés au mur peint
   const PIECES={};
   for(const t of tete){const parts=[];
     for(const cle of['f','t','v']){const[n,ni]=t[cle],P=lire(Int16Array,n*3),C=lire(Uint8Array,n*3),I=lire(Uint16Array,ni);if(!ni)continue;
@@ -73,8 +75,9 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
     const y=1/1000;for(let i=1;i<P.length;i+=3)P[i]*=y;for(const p of pieces)p[2]*=y;
     return{P:new Float32Array(P),C:new Float32Array(C),N:new Float32Array(N),pieces}}
   let CAPM=0,murs=null,cx=1e9,cz=1e9,actif=false;const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),S=new T.Vector3(),V=new T.Vector3();
-  function voir(x,z,alt,budget=0){
-    if(alt>.09){if(actif){actif=false;uK.value.z=0;for(const p of Object.values(PIECES))for(const q of p.parts)q.im.visible=false;if(murs)murs.visible=false}return}
+  function voir(x,z,alt,budget=0,grand=false){
+    grand=grand&&GRAND;const R=grand?RAYONG:RAYON0;if(R!==RAYON){RAYON=R;cx=1e9} // le cercle change : tout se refait
+    if(alt>(grand?.16:.09)){if(actif){actif=false;uK.value.z=0;for(const p of Object.values(PIECES))for(const q of p.parts)q.im.visible=false;if(murs)murs.visible=false}return}
     if(actif&&Math.hypot(x-cx,z-cz)<.012)return;
     const L=[];for(let a=Math.floor((x-RAYON-.04)/CASE);a<=Math.floor((x+RAYON+.04)/CASE);a++)for(let g=Math.floor((z-RAYON-.04)/CASE);g<=Math.floor((z+RAYON+.04)/CASE);g++)for(const e of GR.get(a*4096+g)||[]){if(e.b.absent)continue;const d=Math.hypot(e.x-x,e.z-z)-e.r;if(d<RAYON+.012)L.push([d,e])}
     L.sort((p,q)=>p[0]-q[0]);// quelques millisecondes de fabrication par image ; tant qu'il en manque, on garde ce qui est déjà affiché (plus d'à-coups)
