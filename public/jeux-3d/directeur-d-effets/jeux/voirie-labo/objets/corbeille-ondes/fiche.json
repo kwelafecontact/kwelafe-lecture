@@ -1,0 +1,52 @@
+{
+ "etat": "ebauche",
+ "id": "corbeille-ondes",
+ "nom": "Corbeille aux vagues",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Benoît",
+ "matieres": "acier laqué",
+ "description": "Un cylindre d’acier gris-vert où de courtes fentes dessinent de longues vagues. Le dessus a deux ouvertures en demi-lune.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=5ca69ba5-1c4b-4bb5-900a-1b1d26e38f59",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 5ca69ba5-1c4b-4bb5-900a-1b1d26e38f59, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=4faee0e3-256d-4079-845a-0d35a8471a44",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 4faee0e3-256d-4079-845a-0d35a8471a44, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=bd257140-5708-4e22-8962-3df6f368aa65",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax bd257140-5708-4e22-8962-3df6f368aa65, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b7403509-0890-4f68-8bbb-e696c92ec3fd",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b7403509-0890-4f68-8bbb-e696c92ec3fd, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Hauteur de 89 cm et diamètre de 44 cm : repères. Le dessin exact des vagues est supposé.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 47.0,
+  "hauteur": 89.2,
+  "profondeur": 47.0
+ }
+}

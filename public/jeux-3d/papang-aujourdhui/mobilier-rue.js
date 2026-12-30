@@ -10,6 +10,15 @@ import { defiltrer } from './lib/defiltrer.js';
 
 // Couleur de la cuve et du couvercle d'un bac, lue sur sa photo : le modèle est gris à couvercle jaune, chaque exemplaire porte ses deux teintes.
 const TEINTES = { gris: '#4b4f52', noir: '#2b2d30', clair: '#a9b3a0', argent: '#83898c', brun: '#6d4630', jaune: '#f1c71d', vert: '#1d4a3a', bleu: '#27508c', bordeaux: '#6b2030' };
+// Ce qu'une photo prouve : entre elle et l'objet qu'elle montre, il n'y a ni mur ni plante. Les clôtures et les jardins du jeu sont imaginés : ils s'effacent dans ce couloir (29 déc. 2026, Saint-Benoît).
+// Rend (x, z, marge en km) => vrai si le point est dans un couloir. Les données d'une ville qui n'a pas de `vues` ne changent rien.
+export async function couloirsVus(base) {
+  if (new URLSearchParams(location.search).get('mobilier') === '0') return () => false;
+  const D = await fetch(base + 'mobilier-rue.json').then(r => r.json()).catch(() => null); if (!D || !D.vues) return () => false;
+  const C = new Map(), P = .01; D.objets.forEach(([t, x, z], i) => { const [a, b] = D.vues[i], n = Math.hypot(x - a, z - b) || 1e-9, s = [a, b, x + (x - a) / n * .0006, z + (z - b) / n * .0006, D.modeles[t].l / 2000];
+    for (let u = Math.floor((Math.min(s[0], s[2]) - .002) / P); u <= (Math.max(s[0], s[2]) + .002) / P; u++) for (let v = Math.floor((Math.min(s[1], s[3]) - .002) / P); v <= (Math.max(s[1], s[3]) + .002) / P; v++) { const k = u + ',' + v; (C.get(k) || C.set(k, []).get(k)).push(s); } });
+  return (x, z, m) => { const L = C.get(Math.floor(x / P) + ',' + Math.floor(z / P)); if (L) for (const [a, b, c, d, l] of L) { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); if (Math.hypot(a + u * t - x, b + v * t - z) < l + m) return true; } return false; };
+}
 const MAX = 64; // exemplaires d'un même modèle dessinés à la fois : les plus proches
 export async function creerMobilierRue({ sc, sol, libre, petit = false, tablette = false, base = 'donnees/' }) {
   if (new URLSearchParams(location.search).get('mobilier') === '0') return null;
@@ -26,7 +35,7 @@ export async function creerMobilierRue({ sc, sol, libre, petit = false, tablette
   // barrières du front de mer : les photos les montrent entre la promenade et la chaussée ; le GPS les met jusqu'à 8 m trop loin, on les recule vers la promenade (leur avant) jusqu'au bord de la rue
   const reculer = o => { const u = Math.sin(o.r), v = Math.cos(o.r); for (let d = 0; d <= .009; d += .0001) { const q = { ...o, x: o.x + u * d, z: o.z + v * d }; if (place(q)) return poser([q]); } };
   let rang = [], num = 0; const vider = () => { if (rang.length) poser(rang); rang = []; };
-  for (const [t, X, Z, r, c, couv] of D.objets) { const m = D.modeles[t]; if (!m) continue; const o = { t, x: X, z: Z, r: r * Math.PI / 180, y: null, l: m.l / 2000, p: m.p / 2000, h: m.h, long: t.startsWith('barriere'), c: typeof c === 'string' ? [new T.Color(TEINTES[c]), new T.Color(TEINTES[couv])] : null }; // c : une teinte de cuve, ou le numéro d'une rangée, ou 0 : à reculer vers la promenade
+  for (const [t, X, Z, r, c, couv] of D.objets) { const m = D.modeles[t]; if (!m) continue; const o = { t, x: X, z: Z, r: r * Math.PI / 180, y: null, l: m.l / 2000, p: m.p / 2000, h: m.h, long: t.startsWith('barriere') || !!(D.bouts && m.l > 1.3), c: typeof c === 'string' ? [new T.Color(TEINTES[c]), new T.Color(TEINTES[couv])] : null }; // c : une teinte de cuve, ou le numéro d'une rangée, ou 0 : à reculer vers la promenade
     if (c === 0) { vider(); num = 0; reculer(o); } else if (typeof c === 'number') { if (c !== num) { vider(); num = c; } rang.push(o); } else { vider(); num = 0; poser([o]); } }
   vider();
   async function modele(t) {

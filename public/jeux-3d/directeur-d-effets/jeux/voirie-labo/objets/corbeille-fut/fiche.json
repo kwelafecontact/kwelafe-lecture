@@ -1,0 +1,52 @@
+{
+ "etat": "ebauche",
+ "id": "corbeille-fut",
+ "nom": "Fût bleu à sac orange",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Benoît",
+ "matieres": "plastique",
+ "description": "Un fût bleu cannelé devenu poubelle sur les pelouses, avec son sac orange rabattu et son couvercle à trou rond.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=1897e002-7d12-45ad-8278-941e82fa33ce",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 1897e002-7d12-45ad-8278-941e82fa33ce, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=273131a2-9d62-44d6-bc92-d9d040624829",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 273131a2-9d62-44d6-bc92-d9d040624829, gds, 28 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=2b3faf09-5547-4b20-b38e-360f15f7fdd0",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 2b3faf09-5547-4b20-b38e-360f15f7fdd0, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=25630f42-35f6-45e9-abba-a6222d270bc5",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 25630f42-35f6-45e9-abba-a6222d270bc5, gds, 26 février 2026, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme lue sur les photos. Hauteur de 78 cm et diamètre de 45 cm : repères.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-29",
+ "dimensions": {
+  "largeur": 49.5,
+  "hauteur": 78.0,
+  "profondeur": 50.7
+ }
+}
