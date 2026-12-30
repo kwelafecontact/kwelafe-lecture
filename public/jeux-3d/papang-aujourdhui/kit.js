@@ -3,8 +3,9 @@
 // (outils/papang-aujourdhui/quartiers/kit3d.py). L'emplacement des ouvertures est placé par règle, pas relevé ;
 // seule la couleur est mesurée sur les photos quand la façade a été vue.
 import * as T from 'three';
+import {ACTIF,NU_,ouverture,seuil} from './assise.js';
 const VOLETS=[0x5f8fb8,0x3f7a5a,0x7a4a34,0xe8e4d8,0xa8443a,0x6c8a98,0xc9a060],GARDES=[0xe8e6de,0x3a3c42,0x6a4636,0xd8d4c4],TOILES=[0xb83c34,0x2f7a6c,0x35588a,0xd9a441,0xe6e0d0],ALU=[0x3a3e44,0xe6e4dc,0x5a6068];
-export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit}){
+export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,toitEn,chaussee,decrire,petit}){
   const D=await donnees,tete=JSON.parse(new TextDecoder().decode(new Uint8Array(D.buffer,D.byteOffset+4,D.getUint32(0,true))));let o=D.byteOffset+4+D.getUint32(0,true);
   const lire=(Type,n)=>{const v=new Type(D.buffer.slice(o,o+n*Type.BYTES_PER_ELEMENT));o+=Math.ceil(n*Type.BYTES_PER_ELEMENT/4)*4;return v};
   const c=new T.Color(),RAYON=petit?.055:.075,uK=U.uKit;
@@ -37,28 +38,29 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,sol,toitEn,c
       const dehors=[.2,.5,.8].every(f=>!(toitEn(...monde(D*f,.7))>0));let rue=false;if(dehors)for(const d of[2,4,6.5,9,12])if(chaussee(...monde(D/2,d))){rue=true;break}
       const trous=[];
       const piece=(nom,u,z,sxp=1,syp=1,col=0xffffff,d=nom==='persiennes'?-.2:0)=>{const[x,w]=monde(u,d);pieces.push([nom,x,y0+z,w,Math.atan2(-tz,tx),sxp,syp,col,nx,nz])};
-      const ouvrir=(nom,u,z,l,h,lp,hp,col)=>{trous.push([u-l/2,u+l/2,z,z+h]);piece(nom,u,z,l/lp,h/hp,col)};
+      const te=(u,l)=>{if(!ACTIF||!solNu)return NU_;let g=-90;for(const q of[-l/2,0,l/2])g=Math.max(g,solNu(...monde(u+q,.05))*1000-y0);return g}; // terrain au pied du mur, au-dessus de la base
+      const ouvrir=(nom,u,z,l,h,lp,hp,col)=>{if(z>.3){const o=ouverture(z,h,te(u,l));if(!o)return;if(o[0]>z&&(nom==='baie'||nom==='voletsFermes'||nom==='fenetre')){z=o[0];h=o[1]}}else{const g=te(u,l);if(g>z){z+=g;h-=g}}trous.push([u-l/2,u+l/2,z,z+h]);piece(nom,u,z,l/lp,h/hp,col)};
       if(dehors&&D>2.2&&H>2.3){
         const bw=(st===0?2.5:st===1?2.8:st===2?2.7:3.6)+hash(se,3)*.7,n=Math.max(1,Math.floor((D-.5)/bw)),pas=D/n;
         for(let f=0;f<Math.min(fl,9);f++){const base=f*fh;
-          for(let q=0;q<n;q++){const u=(q+.5)*pas,r=hash(se+q*13.1+f*7.7,i+ib*.31),l=Math.min(pas-.45,2.4);if(l<.8)continue;
+          for(let q=0;q<n;q++){const u=(q+.5)*pas,r0=hash(se+q*13.1+f*7.7,i+ib*.31),ok=f>0||seuil(te(u,1.2)),r=!ok&&r0<(n>2?.22:.34)?.5:r0,l=Math.min(pas-.45,2.4);if(l<.8)continue;
             if(f===0){
-              if(rue&&(st===2||st===3||(st===1&&se%3<2)||(st===0&&se%7===0))&&l>1.3){
+              if(rue&&ok&&(st===2||st===3||(st===1&&se%3<2)||(st===0&&se%7===0))&&l>1.3){
                 if(r<.3)ouvrir('vitrineMode',u,.04,l,Math.min(2.5,fh-.45),2.4,2.5,alu);else if(r<.55)ouvrir('vitrine',u,.04,l,Math.min(2.5,fh-.45),2.4,2.5,alu);else if(r<.85)ouvrir('rideau',u,0,l,Math.min(2.4,fh-.35),1,2.4,[0xa8acb0,0x8a929c,0xc8c6be,0x74808c][(se+q)%4]);else ouvrir('porte',u,.02,1,2.2,1,2.2,volet)}
               else if(r<(n>2?.22:.34))ouvrir('porte',u,.02,.95,Math.min(2.2,fh-.3),1,2.2,volet);
-              else if(r<.85){ouvrir('fenetre',u,.95,Math.min(1.05,l),Math.min(1.25,fh-1.3),1,1.3);if(st!==1&&pas>2.3)piece(r<.6?'persiennes':'voletsFermes',u,.95,Math.min(1.05,l),Math.min(1.25,fh-1.3)/1.3,volet)}}
+              else if(r<.85){ouvrir('fenetre',u,.95,Math.min(1.05,l),Math.min(1.25,fh-1.3),1,1.3);if(st!==1&&pas>2.3&&te(u,l)<.7)piece(r<.6?'persiennes':'voletsFermes',u,.95,Math.min(1.05,l),Math.min(1.25,fh-1.3)/1.3,volet)}}
             else{const zf=base+.85,hw=Math.min(1.35,fh-1.15);if(hw<.7)continue;
               if(st===3){if(r<.55)ouvrir('baie',u,zf,Math.min(1.6,l),hw,1.6,1.4)}
-              else if(st===1&&r<.7)ouvrir(balc&&rue?'baie':(r<.35?'baie':'fenetre'),u,balc&&rue?base+.06:zf,Math.min(1.6,l),balc&&rue?Math.min(2.2,fh-.45):hw,r<.35||(balc&&rue)?1.6:1,r<.35||(balc&&rue)?1.4:1.3);
-              else{const lf=Math.min(1.05,l),vf=(st===0||st===2)&&r>.72;if(vf)ouvrir('voletsFermes',u,zf,lf,hw,1,1.3,volet);else{ouvrir('fenetre',u,zf,lf,hw,1,1.3);if(st!==1&&pas>2.25)piece('persiennes',u,zf,lf,hw/1.3,volet)}}
-              if(hash(q+f*3,se+i)<.07&&pas>2.7)piece('clim',u+pas*.36,zf-.1)}}
+              else if(st===1&&r<.7)ouvrir(balc&&rue?'baie':(r<.35?'baie':'fenetre'),u,balc&&rue&&te(u,l)<base-.3?base+.06:zf,Math.min(1.6,l),balc&&rue?Math.min(2.2,fh-.45):hw,r<.35||(balc&&rue)?1.6:1,r<.35||(balc&&rue)?1.4:1.3);
+              else{const lf=Math.min(1.05,l),vf=(st===0||st===2)&&r>.72;if(vf)ouvrir('voletsFermes',u,zf,lf,hw,1,1.3,volet);else{ouvrir('fenetre',u,zf,lf,hw,1,1.3);if(st!==1&&pas>2.25&&te(u,l)<zf-.2)piece('persiennes',u,zf,lf,hw/1.3,volet)}}
+              if(hash(q+f*3,se+i)<.07&&pas>2.7&&te(u,1)<zf-.4)piece('clim',u+pas*.36,zf-.1)}}
           // balcons filants sur la façade de la rue
-          if(f>0&&balc&&D>(rue?4:5.5)){const nb=Math.floor(D-.3),dec=(D-nb)/2;for(let q=0;q<nb;q++){piece('dalle',dec+q+.5,base,1,1,0xcfccc2);piece(se%5<2?'gardeCreole':'gardeFer',dec+q+.5,base,1,1,garde,.86)}}}
-        if(rue&&fh>2.6&&((st===0&&se%4===1)||(st===2&&se%3<2)))piece('auvent',D/2,Math.min(fh+.05,2.95),D-.2,1,toile)}
+          if(f>0&&balc&&D>(rue?4:5.5)&&te(D/2,D-.3)<base-.3){const nb=Math.floor(D-.3),dec=(D-nb)/2;for(let q=0;q<nb;q++){piece('dalle',dec+q+.5,base,1,1,0xcfccc2);piece(se%5<2?'gardeCreole':'gardeFer',dec+q+.5,base,1,1,garde,.86)}}}
+        if(rue&&fh>2.6&&te(D/2,D-.2)<.7&&((st===0&&se%4===1)||(st===2&&se%3<2)))piece('auvent',D/2,Math.min(fh+.05,2.95),D-.2,1,toile)}
       // ---------- le mur, découpé autour des ouvertures, avec ses quatre joues
       const som=(p,nn,col,kk)=>{P.push(p[0],p[1],p[2]);N.push(nn[0],nn[1],nn[2]);C.push(col[0]*kk,col[1]*kk,col[2]*kk)},quad=(pa,pb,pc,pd,nn,col,k4)=>{som(pa,nn,col,k4[0]);som(pb,nn,col,k4[1]);som(pc,nn,col,k4[2]);som(pa,nn,col,k4[0]);som(pc,nn,col,k4[2]);som(pd,nn,col,k4[3])}; // sans tableaux temporaires : 1,2 Go de déchets en 300 pas de marche avant
       const pt=(u,z,d)=>{const[x,w]=monde(u,d);return[x,y0+z,w]};
-      const teinte=(u,z)=>(z<.7?.72+z*.3:1)*(.89+.14*hash(Math.round(u*.7)+se,Math.round(z*.9)+i))*(hash(Math.round(u*2.3)+i,Math.round(z*.35)+se)>.88?.84:1);
+      const teinte=(u,z)=>(z<.7?Math.max(.6,.72+z*.3):1)*(.89+.14*hash(Math.round(u*.7)+se,Math.round(z*.9)+i))*(hash(Math.round(u*2.3)+i,Math.round(z*.35)+se)>.88?.84:1);
       const bande=(u0,u1,z0,z1)=>{const nu=Math.max(1,Math.ceil((u1-u0)/1.6)),nz2=Math.max(1,Math.ceil((z1-z0)/1.4));for(let a=0;a<nu;a++)for(let g=0;g<nz2;g++){const ua=u0+(u1-u0)*a/nu,ub=u0+(u1-u0)*(a+1)/nu,za=z0+(z1-z0)*g/nz2,zb=z0+(z1-z0)*(g+1)/nz2;quad(pt(ua,za,0),pt(ub,za,0),pt(ub,zb,0),pt(ua,zb,0),[nx,0,nz],mur,[teinte(ua,za),teinte(ub,za),teinte(ub,zb),teinte(ua,zb)])}};
       const zs=[-(b.pied||1.2),0,haut];for(const t of trous){zs.push(t[2],t[3])}const Z=[...new Set(zs.map(v=>Math.round(v*100)/100))].sort((p,q)=>p-q);
       for(let g=0;g+1<Z.length;g++){const za=Z[g],zb=Z[g+1],zm=(za+zb)/2,coup=trous.filter(t=>t[2]<zm&&t[3]>zm).sort((p,q)=>p[0]-q[0]);let u=0;for(const t of coup){if(t[0]>u+.01)bande(u,t[0],za,zb);u=Math.max(u,t[1])}if(D>u+.01)bande(u,D,za,zb)}
