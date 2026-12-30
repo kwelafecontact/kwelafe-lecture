@@ -24,7 +24,7 @@ export default async function PageProfil() {
         <header className="entete-editorial"><div className="eyebrow">Kwélafé Studio</div><h1>Mon profil</h1><p>Choisis ton pseudo et ton avatar. Connecte-toi avec ton compte Kwélafé pour les garder dans les jeux.</p></header>
         <ProfilStudio pseudo="" avatar="paille-en-queue" invite />
         <section className="arcade-abo">
-          <div><h2>Tout est gratuit</h2><p>Défis du jour, badges, carnet de l'île et jeux en famille. Connecte-toi pour garder ta progression.</p></div>
+          <div><h2>{config.studioVente ? "Garde ta progression" : "Tout est gratuit"}</h2><p>Défis du jour, badges, carnet de l'île et jeux en famille. Connecte-toi pour garder ta progression.</p></div>
           <div className="arcade-abo-boutons">
             <a className="pastille-jouer" href="/auth/login">Me connecter</a>
           </div>

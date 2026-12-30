@@ -7,13 +7,15 @@ import AfficheV3 from "./AfficheV3";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-export type JeuV3 = { id: string; titre: string; accroche: string; carte: string | null; grande: string | null; lien?: string };
+export type JeuV3 = { id: string; titre: string; accroche: string; carte: string | null; grande: string | null; lien?: string; etiquette?: "Gratuit" | "Pass" };
+/** Ce que l'accueil dit du Pass. Absent : vente fermée, tout est offert. */
+export type OffrePass = { prix: string; gratuits: number; grands: number; possede: boolean; suffixe: string };
 export type RayonV3 = { id: string; titre: string; accroche: string; ton: "nuit" | "jaune"; jeux: JeuV3[] };
 export type ChantierV3 = { id: string; titre: string; fusion: string | null; image: string | null };
 
 const Ico = ({ d }: { d: string }) => <svg className="sv3-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-function Rayon({ r }: { r: RayonV3 }) {
+function Rayon({ r, suffixe }: { r: RayonV3; suffixe: string }) {
   const etag = useRef<HTMLDivElement>(null);
   const [bords, setBords] = useState([true, false]);
   const regarde = () => {
@@ -38,14 +40,14 @@ function Rayon({ r }: { r: RayonV3 }) {
         </div>
       </div>
       <div className="sv3-etag" ref={etag} onScroll={regarde}>
-        {r.jeux.map((j, k) => <AfficheV3 key={j.id} id={j.id} titre={j.titre} carte={j.carte} lien={j.lien} gros={k === 0 || r.jeux.length < 3} />)}
+        {r.jeux.map((j, k) => <AfficheV3 key={j.id} id={j.id} titre={j.titre} carte={j.carte} lien={j.lien} etiquette={j.etiquette} suffixe={suffixe} gros={k === 0 || r.jeux.length < 3} />)}
       </div>
     </section>
   );
 }
 
-export default function AccueilV3({ unes, rayons, bientot, total, admin, chantier }:
-  { unes: JeuV3[]; rayons: RayonV3[]; bientot: string[]; total: number; admin: boolean; chantier: ChantierV3[] }) {
+export default function AccueilV3({ unes, rayons, bientot, total, admin, chantier, offre }:
+  { unes: JeuV3[]; rayons: RayonV3[]; bientot: string[]; total: number; admin: boolean; chantier: ChantierV3[]; offre: OffrePass | null }) {
   const router = useRouter();
   const piste = useRef<HTMLDivElement>(null);
   const [n, setN] = useState(0);
@@ -118,7 +120,7 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
               <div className="txt">
                 <h2>{j.titre}</h2>
                 <p>{j.accroche}</p>
-                <Link href={`/studio/jeu/${j.id}`} className="sv3-go">Voir le jeu</Link>
+                <Link href={`/studio/jeu/${j.id}${offre?.suffixe ?? ""}`} className="sv3-go">Voir le jeu</Link>
               </div>
             </article>
           ))}
@@ -135,15 +137,18 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
       <div className="sv3-intro">
         <div>
           <h1>{total} jeux nés à La&nbsp;Réunion</h1>
-          <p>Tout est offert, sans compte.</p>
+          {!offre ? <p>Tout est offert, sans compte.</p>
+            : offre.possede ? <p>Ton Pass est ouvert : tous les jeux sont à toi.</p>
+            : <p>{offre.gratuits} jeux gratuits. Les {offre.grands} grands jeux s&apos;ouvrent avec le Pass : {offre.prix}, une seule fois.</p>}
         </div>
+        {offre && !offre.possede && <Link className="sv3-go nuit" href={`/studio/pass${offre.suffixe}`}>Voir le Pass</Link>}
         <button className="sv3-go nuit" onClick={hasard}>Choisis pour moi</button>
       </div>
 
       <div>
         <div>{rayons.map((r, i) => (
           <div key={r.id} style={{ background: `var(--${i ? rayons[i - 1].ton : "jaune"})` }}>
-            <Rayon r={r} />
+            <Rayon r={r} suffixe={offre?.suffixe ?? ""} />
           </div>
         ))}</div>
 

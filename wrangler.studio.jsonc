@@ -17,6 +17,7 @@
     "run_worker_first": [
       "/hors-ligne",
       "/studio-hors-ligne",
+      "/jeux-3d/*/index.html",
       "/jeux-3d/apres-cyclone*",
       "/jeux-3d/baleines-de-l-hiver*",
       "/jeux-3d/banc-appareil*",
@@ -134,6 +135,8 @@
   // SESSION_SECRET (le même que Kwélafé), SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_SECRET, SHOPIFY_ADMIN_* si utilisés.
   "vars": {
     "APP_MODE": "studio",
+    // Vente du Pass Studio (lib/studio-prix.ts) : "0" fermée, tout est offert ; "1" ouverte.
+    "STUDIO_VENTE": "0",
     "APP_URL": "https://kwelafe-studio.kwelafe-contact.workers.dev",
     "STUDIO_MOT": "studio",
     "STUDIO_ABONNEMENT_URL": "https://kwelafeproduction.com/pages/kwelafe-studio",

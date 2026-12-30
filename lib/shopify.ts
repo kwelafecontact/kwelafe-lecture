@@ -1,5 +1,6 @@
 // Tout ce qui parle à Shopify : connexion client (Customer Account API) et API Admin.
 import { config } from "./config";
+import { PASS } from "./studio-prix";
 
 /* ---------- Connexion client (OAuth 2.0 + PKCE) ---------- */
 
@@ -114,6 +115,8 @@ export type DroitsClient = {
   /** Abonnement Kwélafé Studio actif (contrat dont le produit contient le mot Studio). */
   studio?: boolean;
   cadeaux: { commande: string; sku: string; quantite: number }[];
+  /** Commandes qui contiennent le Pass Studio. */
+  pass: { commande: string; skus: string[]; etat: "payee" | "retiree" }[];
 };
 
 /** La requête du compte client. `lastPaymentStatus` n'est pas servi par toutes les versions
@@ -146,7 +149,14 @@ export async function droitsDepuisCompteClient(accessToken: string): Promise<Dro
   if (!c?.id) throw new Error("Lecture du compte client impossible : " + JSON.stringify(j?.errors || j));
   const achats = new Set<string>();
   const cadeaux: DroitsClient["cadeaux"] = [];
+  const pass: DroitsClient["pass"] = [];
   for (const o of c.orders?.nodes || []) {
+    // Filet de sécurité si le webhook n'est pas passé. Remboursement partiel : c'est le webhook qui sait quelle ligne.
+    const skus = (o.lineItems?.nodes || []).map((l: { sku?: string }) => l.sku || "").filter((s: string) => s === PASS.sku);
+    if (skus.length) {
+      if (o.cancelledAt || o.financialStatus === "REFUNDED") pass.push({ commande: o.id, skus, etat: "retiree" });
+      else if (o.financialStatus === "PAID") pass.push({ commande: o.id, skus, etat: "payee" });
+    }
     if (o.cancelledAt || !["PAID", "PARTIALLY_REFUNDED"].includes(o.financialStatus)) continue;
     for (const l of o.lineItems?.nodes || []) {
       if (l.productId) achats.add(l.productId);
@@ -163,7 +173,7 @@ export async function droitsDepuisCompteClient(accessToken: string): Promise<Dro
     (s.lines?.nodes || []).some((l) => (l.name || "").toLowerCase().includes(config.studioMot));
   const abonne = actifs.some((s: any) => !estStudio(s));
   const studio = actifs.some((s: any) => estStudio(s));
-  return { id: c.id, email: c.emailAddress?.emailAddress, prenom: c.firstName || "", achats: [...achats], abonne, studio, cadeaux };
+  return { id: c.id, email: c.emailAddress?.emailAddress, prenom: c.firstName || "", achats: [...achats], abonne, studio, cadeaux, pass };
 }
 
 /* ---------- API Admin (facultative) ---------- */

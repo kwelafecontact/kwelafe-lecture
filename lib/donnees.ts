@@ -1,4 +1,5 @@
 // Accès aux données : livres, droits, progression.
+import { appliquerCommandePass } from "./pass-studio";
 import { tous, premier, executer } from "./cf";
 import { config } from "./config";
 import { adminConfigure, droitsDepuisShopify, droitsDepuisCompteClient, renouvelerJeton, type DroitsClient } from "./shopify";
@@ -84,6 +85,7 @@ export async function enregistrerDroitsClient(d: DroitsClient, refreshToken?: st
   const parCommande = new Map<string, { sku: string; quantite: number }[]>();
   for (const c of d.cadeaux) parCommande.set(c.commande, [...(parCommande.get(c.commande) || []), c]);
   for (const [commande, lignes] of parCommande) await creerCodesPourCommande(commande, lignes, d.id, d.email);
+  for (const j of d.pass) await appliquerCommandePass(j, d.id, d.email);
 }
 
 /** Récupère le client et rafraîchit ses droits depuis Shopify si besoin. */

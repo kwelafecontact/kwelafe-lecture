@@ -4,6 +4,7 @@ import { config } from "@/lib/config";
 import { modeAcces } from "@/lib/jeux/gratuits";
 import { jeuGratuitDuJour } from "@/lib/studio-defis";
 import { jeuPublie } from "@/lib/jeux/publies";
+import { peutJouer } from "@/lib/pass-studio";
 import { jeu3d } from "@/lib/jeux/jeux3d";
 import CadreJeu3D from "@/components/jeux/CadreJeu3D";
 
@@ -18,5 +19,6 @@ export default async function PageJeu3D({ params }: { params: Promise<{ jeu: str
   if (!session.admin && !jeuPublie(j.id, true)) redirect("/studio");
   const acces = modeAcces(j.id, true, { abonne, admin: !!session.admin, demo: !!config.demo, studio: config.studio, jeuDuJour: jeuGratuitDuJour() });
   if (acces === "ferme") redirect("/studio");
+  if (!(await peutJouer(session, j.id))) redirect(`/studio/jeu/${j.id}`);
   return <CadreJeu3D src={`/jeux-3d/${j.id}/index.html`} titre={j.titre} jeu={j.id} essai={acces === "essai"} />;
 }

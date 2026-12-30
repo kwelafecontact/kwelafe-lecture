@@ -5,6 +5,8 @@ import { config } from "@/lib/config";
 import { creerCodesPourCommande } from "@/lib/cadeaux";
 import { executer } from "@/lib/cf";
 import { accorderPourCommande, retirerPourCommande } from "@/lib/extras";
+import { appliquerCommandePass } from "@/lib/pass-studio";
+import { verifier } from "@/lib/session";
 
 function signatureValide(corps: string, signature: string | null) {
   if (!signature || !config.webhookSecret) return false;
@@ -33,6 +35,11 @@ export async function POST(req: NextRequest) {
     await creerCodesPourCommande(`gid://shopify/Order/${data.id}`, lignes, acheteur, data.email || null);
     // Extras payants des jeux (lib/extras-catalogue.ts) : un droit par extra acheté, par compte ou par courriel
     await accorderPourCommande(`gid://shopify/Order/${data.id}`, lignes, acheteur, data.email || data.customer?.email || null);
+    // Pass Studio : le compte qui a cliqué est noté, signé, dans la commande (app/api/studio/acheter)
+    const jeton = (data.note_attributes || []).find((a: any) => a.name === "kw_compte")?.value;
+    const compte = jeton ? (await verifier<{ achat?: string }>(String(jeton)))?.achat : null;
+    await appliquerCommandePass({ commande: `gid://shopify/Order/${data.id}`, skus: lignes.map((l: any) => l.sku), etat: "payee" },
+      compte || acheteur, data.email || data.customer?.email || null);
     await invaliderClient(data.customer?.id);
   } else if (sujet?.startsWith("subscription_contracts/")) {
     await invaliderClient(data.customer_id ?? data.admin_graphql_api_customer_id?.split("/").pop());
@@ -44,7 +51,10 @@ export async function POST(req: NextRequest) {
   } else if (sujet === "refunds/create") {
     // Remboursement : on retire seulement les extras des lignes remboursées
     const skus = (data.refund_line_items || []).map((r: any) => r.line_item?.sku).filter(Boolean);
-    if (data.order_id && skus.length) await retirerPourCommande(`gid://shopify/Order/${data.order_id}`, skus);
+    if (data.order_id && skus.length) {
+      await retirerPourCommande(`gid://shopify/Order/${data.order_id}`, skus);
+      await appliquerCommandePass({ commande: `gid://shopify/Order/${data.order_id}`, skus, etat: "retiree" }, null, null);
+    }
     await invaliderClient(data.customer?.id);
   }
   return NextResponse.json({ ok: true });

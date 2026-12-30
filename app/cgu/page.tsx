@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import PageLegale from "@/components/PageLegale";
 
 export const metadata = { title: "Conditions d'utilisation · Kwélafé" };
@@ -36,6 +37,13 @@ export default function CGU() {
         Les livres numériques sont accessibles immédiatement. En commençant la lecture, vous acceptez que l'accès soit fourni tout de suite
         et vous renoncez à votre droit de rétractation de 14 jours pour ce contenu, conformément à l'article L221-28 du Code de la consommation.
       </p>
+      {config.studioVente && (
+        <p>
+          Kwélafé Studio propose des jeux gratuits et un Pass, payé une seule fois sur la boutique, qui ouvre les grands jeux de l&apos;application
+          pour le compte de l&apos;acheteur. Ce n&apos;est pas un abonnement. L&apos;accès est ouvert dès le paiement : avant de payer, vous demandez cet accès immédiat et
+          renoncez expressément à votre droit de rétractation de 14 jours. Un remboursement ferme l&apos;accès.
+        </p>
+      )}
       <h2>6. Usage personnel et protection des livres</h2>
       <p>
         Les livres et jeux sont réservés à un usage personnel, familial ou, pour les établissements, pédagogique dans le cadre de leur contrat.

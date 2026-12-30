@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { JEUX_3D } from "../lib/jeux/jeux3d";
 import { JEUX_STUDIO_OUVERTS } from "../lib/jeux/publies";
+import { JEUX_DU_PASS } from "../lib/studio-prix";
 
 const ids = JEUX_3D.map((j) => j.id);
 // Décision du 13/12/2026 : sur Kwélafé Lecture, tous les jeux sont fermés au public (éditeur seul). Studio garde ses jeux ouverts.
@@ -19,7 +20,8 @@ const MAX_REGLES = 100; // limite de Cloudflare pour run_worker_first
 const FIXES = ["/hors-ligne", "/studio-hors-ligne"];
 // Wrangler refuse les règles redondantes : « kar-pei-tour* » couvre déjà « kar-pei-tour-3d* ».
 const sansRedondance = (liste: string[]) => liste.filter((id) => !liste.some((autre) => autre !== id && id.startsWith(autre)));
-const regles = (liste: string[], tout = false) => [...FIXES, ...(tout ? ["/jeux-3d/*"] : sansRedondance(liste).map((id) => `/jeux-3d/${id}*`))];
+// La page de chaque jeu 3D de Studio passe aussi par le worker, pour le Pass (les autres fichiers du jeu restent servis directement).
+const regles = (liste: string[], tout = false) => [...FIXES, ...(tout ? ["/jeux-3d/*"] : ["/jeux-3d/*/index.html", ...sansRedondance(liste).map((id) => `/jeux-3d/${id}*`)])];
 
 const DEBUT = "// CHANTIER-DEBUT (généré par scripts/chantier.ts, ne pas modifier à la main)";
 const FIN = "// CHANTIER-FIN";
@@ -34,7 +36,7 @@ for (const [chemin, liste] of [["wrangler.jsonc", app], ["wrangler.studio.jsonc"
   if (!motif.test(texte)) throw new Error(`${chemin} : zone CHANTIER-DEBUT / CHANTIER-FIN introuvable.`);
   fichiers.push({ chemin, contenu: texte.replace(motif, bloc(liste, tout)) });
 }
-fichiers.push({ chemin: "chantier.json", contenu: JSON.stringify({ app, studio }, null, 2) + "\n" });
+fichiers.push({ chemin: "chantier.json", contenu: JSON.stringify({ app, studio, pass: [...JEUX_DU_PASS].sort() }, null, 2) + "\n" });
 
 const verifier = process.argv.includes("--verifier");
 let perime = false;

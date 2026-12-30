@@ -29,6 +29,15 @@ export default {
           return new Response("Ce jeu n'est pas encore ouvert.", { status: 403, headers: { "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" } });
         }
       }
+      // Vente ouverte : la page d'un grand jeu ne s'ouvre qu'avec le Pass, même à son adresse directe.
+      if (env.APP_MODE === "studio" && env.STUDIO_VENTE === "1" && url.pathname.endsWith("/index.html") && chantier.pass.includes(id)) {
+        const verif = await ouvreNext.fetch(
+          new Request(new URL(`/api/acces-jeu?id=${encodeURIComponent(id)}`, url.origin), { headers: { cookie: request.headers.get("cookie") || "" } }),
+          env, ctx);
+        if (verif.status !== 200) {
+          return new Response(null, { status: 302, headers: { location: `/studio/jeu/${encodeURIComponent(id)}`, "cache-control": "no-store" } });
+        }
+      }
       // Jeu ouvert (ou éditeur reconnu) : on sert le fichier tel quel, sans suivre les redirections (ex. ajout du « / » final).
       return env.ASSETS.fetch(request, { redirect: "manual" });
     }

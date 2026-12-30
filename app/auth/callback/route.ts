@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { config } from "@/lib/config";
 import { echangerCode, droitsDepuisCompteClient } from "@/lib/shopify";
 import { ouvrirSession } from "@/lib/session";
+import { cheminSur } from "@/lib/chemin-sur";
 import { enregistrerDroitsClient } from "@/lib/donnees";
 
 export async function GET(req: NextRequest) {
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   const erreur = (raison: string) => NextResponse.redirect(`${config.appUrl}/bienvenue?erreur=${encodeURIComponent(raison)}`);
 
   if (!code || !state || !brut) return erreur("connexion");
-  const { verifier, state: attendu } = JSON.parse(brut);
+  const { verifier, state: attendu, suite } = JSON.parse(brut);
   if (state !== attendu) return erreur("connexion");
 
   try {
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     if (jetons.id_token) {
       jar.set("kw_idt", jetons.id_token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
     }
-    return NextResponse.redirect(`${config.appUrl}${config.studio ? "/studio" : "/"}`);
+    return NextResponse.redirect(`${config.appUrl}${cheminSur(suite) || (config.studio ? "/studio" : "/")}`);
   } catch (e) {
     console.error(e);
     return erreur("connexion");

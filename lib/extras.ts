@@ -6,7 +6,7 @@ import { EXTRAS, extraParSku, extrasDuJeu, type Extra } from "./extras-catalogue
 
 let tablePrete = false;
 /** Comme pour les letchis : la table est créée à la première utilisation, aucune manipulation au déploiement. */
-async function preparer() {
+export async function preparerExtras() {
   if (tablePrete) return;
   await executer(`CREATE TABLE IF NOT EXISTS extras_achetes (
     id INTEGER PRIMARY KEY AUTOINCREMENT, extra_id TEXT NOT NULL, commande TEXT NOT NULL,
@@ -25,7 +25,7 @@ export function peutAcheter(s: Session): boolean {
 export async function extrasPossedes(s: Session): Promise<Set<string>> {
   if (s.admin || s.testeur) return new Set(EXTRAS.map((e) => e.id));
   if (s.visiteur || s.eleve) return new Set();
-  await preparer();
+  await preparerExtras();
   const email = (s.email || "").trim().toLowerCase();
   const lignes = await tous<{ extra_id: string }>(
     "SELECT DISTINCT extra_id FROM extras_achetes WHERE client_id = ? OR (? != '' AND email = ?)",
@@ -59,7 +59,7 @@ export async function accorderPourCommande(commande: string, lignes: Ligne[], cl
   for (const l of lignes) {
     const e = l.sku ? extraParSku(l.sku) : undefined;
     if (!e || e.etat !== "pret") continue;
-    await preparer();
+    await preparerExtras();
     const n = await executer(
       "INSERT OR IGNORE INTO extras_achetes (extra_id, commande, client_id, email, date) VALUES (?, ?, ?, ?, ?)",
       e.id, commande, clientId, email ? email.trim().toLowerCase() : null, new Date().toISOString()
@@ -71,7 +71,7 @@ export async function accorderPourCommande(commande: string, lignes: Ligne[], cl
 
 /** Commande annulée ou remboursée : on retire les droits de cette commande (ou seulement de certains SKU). */
 export async function retirerPourCommande(commande: string, skus?: string[]) {
-  await preparer();
+  await preparerExtras();
   if (!skus) return executer("DELETE FROM extras_achetes WHERE commande = ?", commande);
   let n = 0;
   for (const sku of skus) {
@@ -83,7 +83,7 @@ export async function retirerPourCommande(commande: string, skus?: string[]) {
 
 /** Pour l'administration : combien de joueurs ont chaque extra. */
 export async function comptesExtras() {
-  await preparer();
+  await preparerExtras();
   return tous<{ extra_id: string; n: number }>("SELECT extra_id, COUNT(*) AS n FROM extras_achetes GROUP BY extra_id");
 }
 

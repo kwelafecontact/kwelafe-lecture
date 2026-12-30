@@ -5,6 +5,7 @@ import { config } from "@/lib/config";
 import { modeAcces } from "@/lib/jeux/gratuits";
 import { jeuGratuitDuJour } from "@/lib/studio-defis";
 import { jeuPublie } from "@/lib/jeux/publies";
+import { peutJouer } from "@/lib/pass-studio";
 import { premier } from "@/lib/cf";
 import { fiche } from "@/lib/jeux/catalogue";
 
@@ -18,6 +19,7 @@ export default async function PageJeu({ params }: { params: Promise<{ jeu: strin
   if (!session.admin && !jeuPublie(jeu)) redirect("/studio");
   const acces = modeAcces(jeu, false, { abonne, admin: !!session.admin, demo: !!config.demo, studio: config.studio, jeuDuJour: jeuGratuitDuJour() });
   if (acces === "ferme") redirect("/studio");
+  if (!(await peutJouer(session, jeu))) redirect(`/studio/jeu/${jeu}`);
   const r = await premier<{ record: number; donnees: string }>(
     "SELECT record, donnees FROM scores_jeux WHERE client_id = ? AND jeu = ?", session.cid, jeu
   ).catch(() => null);

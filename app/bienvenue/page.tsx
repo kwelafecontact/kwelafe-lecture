@@ -15,7 +15,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
           <h1>Kwélafé Studio</h1>
           <p className="devise">Les jeux péi de La Réunion : anti-stress, stratégie, quiz famille et coin des enfants.</p>
           <div className="actions">
-            <a className="btn large" href="/studio">Jouer gratuitement</a>
+            <a className="btn large" href="/studio">{config.studioVente ? "Entrer dans Studio" : "Jouer gratuitement"}</a>
             <a className="btn secondaire large" href="/auth/login">J'ai un compte Kwélafé</a>
             <p className="texte-doux" style={{ fontSize: 15, margin: "4px 0 0" }}>
               Utilise la même adresse e-mail que sur la boutique Kwélafé. Tu recevras un code pour te connecter.

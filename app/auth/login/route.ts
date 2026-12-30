@@ -1,10 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { config } from "@/lib/config";
 import { aleatoire, decouverte, defiPkce, urlRetour } from "@/lib/shopify";
 import { ouvrirSession } from "@/lib/session";
+import { cheminSur } from "@/lib/chemin-sur";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // ?suite=/chemin : page où revenir après la connexion (chemin du site uniquement)
+  const suite = cheminSur(req.nextUrl.searchParams.get("suite"));
   // Mode démo : connexion immédiate, sans Shopify, pour tester l'application.
   if (config.demo) {
     await ouvrirSession({
@@ -12,7 +15,7 @@ export async function GET() {
       email: config.adminEmails[0] || "demo@kwelafeproduction.com",
       prenom: "Kwélafé",
     });
-    return NextResponse.redirect(`${config.appUrl}${config.studio ? "/studio" : "/"}`);
+    return NextResponse.redirect(`${config.appUrl}${suite || (config.studio ? "/studio" : "/")}`);
   }
 
   const d = await decouverte();
@@ -20,7 +23,7 @@ export async function GET() {
   const state = aleatoire(16);
   const nonce = aleatoire(16);
   const jar = await cookies();
-  jar.set("kw_oauth", JSON.stringify({ verifier, state, nonce }), {
+  jar.set("kw_oauth", JSON.stringify({ verifier, state, nonce, suite }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",

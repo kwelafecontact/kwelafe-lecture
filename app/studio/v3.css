@@ -207,3 +207,22 @@
   .sv3-marque b { display: none; }
   .sv3-fiche-hero .txt { min-height: calc(100svh - 64px); padding-top: 24px; padding-bottom: 22px; }
 }
+
+/* Le Pass Studio */
+.sv3-aff .etq { position: absolute; z-index: 1; left: 12px; top: 12px; padding: 7px 13px; border-radius: 99px; background: #fff; color: var(--nuit); font: 800 15px/1 Gabarito, sans-serif; }
+.sv3-aff .etq.pass { background: var(--nuit); color: #fff; }
+.sv3-pass-haut { background: var(--nuit); color: #fff; border-radius: 0 0 36px 36px; padding: 40px var(--g) 44px; display: grid; gap: 30px 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: center; }
+.sv3-pass-haut h1 { font-size: clamp(40px, 6.4vw, 72px); }
+.sv3-pass-haut .prix { margin: 18px 0 0; font-size: 20px; font-weight: 600; }
+.sv3-pass-haut .prix b { display: block; color: var(--jaune); font: 900 clamp(52px, 8vw, 84px)/1 Gabarito, sans-serif; margin-bottom: 8px; }
+.sv3-pass-haut .prix + .sv3-go { margin-top: 24px; }
+.sv3-achat { background: var(--jaune); color: var(--nuit); border-radius: 30px; padding: 26px 24px; display: grid; gap: 16px; justify-items: start; }
+.sv3-achat h2 { font-size: 28px; }
+.sv3-achat p { margin: 0; font-weight: 600; }
+.sv3-achat .calcul { display: flex; align-items: center; gap: 12px; font: 900 28px/1 Gabarito, sans-serif; }
+.sv3-achat .calcul input { width: 96px; min-height: 54px; border: 0; border-radius: 16px; background: #fff; color: var(--nuit); font: inherit; text-align: center; }
+.sv3-achat .accord { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; }
+.sv3-achat .accord input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--nuit); }
+.sv3-achat button[disabled] { opacity: 0.4; cursor: default; }
+.sv3 .sv3-achat .lien { min-height: 44px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.sv3-achat .etat:empty { display: none; }

@@ -4,6 +4,8 @@ import { lireSession } from "@/lib/session";
 import { config } from "@/lib/config";
 import { ficheStudio, ficheParDefaut, imageStudio, aCaptures } from "@/lib/studio-fiches";
 import { urlVideo } from "@/lib/studio-videos";
+import { peutJouer } from "@/lib/pass-studio";
+import { PASS, jeuDuPass } from "@/lib/studio-prix";
 import { afficheV3 } from "@/lib/studio-v3";
 import LienJouer from "@/components/studio/LienJouer";
 import AfficheV3 from "@/components/studio/AfficheV3";
@@ -17,13 +19,15 @@ export async function generateMetadata({ params }: { params: Promise<{ jeu: stri
 }
 
 /** La fiche d'un jeu, refonte de décembre 2026 : grande image, bouton Jouer, règles. Jaune, bleu nuit, blanc. */
-export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu: string }> }) {
+export default async function FicheJeuStudio({ params, searchParams }: { params: Promise<{ jeu: string }>; searchParams: Promise<{ apercu?: string }> }) {
   if (!config.studio) redirect("/jeux");
   const { jeu } = await params;
   const session = await lireSession();
   const admin = !!session?.admin;
   const j = jeuStudio(jeu, admin);
   if (!j || (j.verrouille && !admin)) notFound();
+  const apercu = admin && (await searchParams).apercu === "1";
+  const ferme = apercu ? jeuDuPass(j.id) : !(await peutJouer(session, j.id));
   const f = ficheStudio(jeu) ?? ficheParDefaut(j.id, j.troisD, j.accroche);
   const captures = aCaptures(j.id);
   const cats = categoriesDe(j.id);
@@ -41,10 +45,12 @@ export default async function FicheJeuStudio({ params }: { params: Promise<{ jeu
         <div className="txt">
           <h1>{j.titre}</h1>
           <p>{j.accroche}</p>
-          {session
+          {ferme
+            ? <Link className="sv3-go grand" href={`/studio/pass${apercu ? "?apercu=1" : ""}`}>Ouvrir avec le Pass</Link>
+            : session
             ? <LienJouer className="sv3-go grand" href={j.lien} jeu={j.id} titre={j.titre}>Jouer</LienJouer>
             : <a className="sv3-go grand" href={`/auth/visiteur?suite=${encodeURIComponent(j.lien)}`}>Jouer</a>}
-          <small>Offert, sans compte.</small>
+          <small>{ferme ? `${PASS.prix} une seule fois, pour tous les grands jeux.` : config.studioVente && jeuDuPass(j.id) ? "Dans ton Pass." : "Gratuit, sans compte."}</small>
         </div>
       </section>
 
