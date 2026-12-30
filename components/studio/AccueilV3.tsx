@@ -135,7 +135,7 @@ export default function AccueilV3({ unes, rayons, bientot, total, admin, chantie
       <div className="sv3-intro">
         <div>
           <h1>{total} jeux nés à La&nbsp;Réunion</h1>
-          <p>Tout est offert, sans compte.</p>
+          <p>Tous les jeux sont offerts jusqu&apos;au 15&nbsp;janvier, sans compte.</p>
         </div>
         <button className="sv3-go nuit" onClick={hasard}>Choisis pour moi</button>
       </div>
