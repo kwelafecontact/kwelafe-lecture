@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e9e2d0">
+<link rel="icon" href="data:,">
+<title>De garde à l'observatoire · Kwélafé Production</title>
+<style>
+/* le papier millimétré du sismographe, l'encre bleu nuit, la plume rouge : trois couleurs, plus le vert des sentiers ouverts */
+:root { color-scheme: light; --papier: #f1ebdc; --clair: #fbf8f0; --trame: rgba(176, 92, 58, .13); --encre: #1c2733; --doux: #56606a; --trait: #cfc4ab; --plume: #b93a1c; --ouvert: #2b6e4f; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #14100e; color: var(--encre); font: 16px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+h1, h2 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 700; line-height: 1.12; margin: 0; text-wrap: balance; }
+#app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 36vw, 460px); }
+#decor { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #14100e; }
+#labo { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; opacity: 0; transition: opacity .8s; } #labo.pret { opacity: 1; }
+#attente { position: absolute; inset: 0; display: grid; place-items: center; color: #d9cdb8; text-align: center; padding: 20px; }
+#carnet { position: relative; min-height: 0; display: flex; flex-direction: column; background-color: var(--papier); background-image: linear-gradient(var(--trame) 1px, transparent 1px), linear-gradient(90deg, var(--trame) 1px, transparent 1px); background-size: 14px 14px; padding-right: env(safe-area-inset-right); }
+#tete { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--trait); }
+#tete b { flex: 1; min-width: 0; font-size: 14px; line-height: 1.2; } #tete b small { display: block; font-weight: 500; color: var(--doux); font-size: 13px; }
+#pas { display: flex; gap: 5px; padding: 8px 16px 0; } #pas i { flex: 1; height: 4px; border-radius: 2px; background: var(--trait); } #pas i.fait { background: var(--encre); } #pas i.ici { background: var(--plume); }
+#page { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px 16px; }
+#pied { flex: 0 0 auto; padding: 8px 16px max(14px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+button { font: inherit; font-weight: 600; color: var(--encre); background: var(--clair); border: 1.5px solid var(--encre); border-radius: 10px; min-height: 46px; padding: 8px 14px; cursor: pointer; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--plume); outline-offset: 2px; }
+button.fort { background: var(--encre); color: var(--clair); min-height: 52px; font-size: 17px; } button.petit { min-height: 44px; min-width: 44px; padding: 6px 10px; font-size: 14px; border-color: var(--trait); } button:disabled { opacity: .4; }
+#page h2 { font-size: 27px; margin: 2px 0 8px; } #page p { margin: 0 0 10px; max-width: 60ch; }
+.quand { font-size: 15px; font-weight: 700; color: var(--plume); font-variant-numeric: tabular-nums; }
+.note { font-size: 13.5px; color: var(--doux); }
+.retour { border-left: 4px solid var(--plume); background: var(--clair); padding: 10px 12px; margin: 10px 0 0; border-radius: 0 10px 10px 0; } .retour.oui { border-color: var(--ouvert); } .retour b { display: block; } .retour p { margin: 0 !important; } .retour p + p { margin-top: 6px !important; font-weight: 600; }
+/* instruments */
+.instr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .instr button { text-align: left; padding: 8px 10px; border-color: var(--trait); display: grid; gap: 2px; align-content: start; } .instr button[aria-pressed=true] { border-color: var(--encre); background: #fff; } .instr span { font-size: 14px; color: var(--doux); font-weight: 600; } .instr b { font-size: 15.5px; line-height: 1.2; } .instr canvas { width: 100%; height: 34px; display: block; }
+.vu::after { content: ' ✓'; color: var(--ouvert); }
+/* cartes et bandes dessinées : on y glisse */
+.glisse { position: relative; touch-action: none; border: 1.5px solid var(--encre); border-radius: 10px; overflow: hidden; background: var(--clair); cursor: grab; } .glisse canvas { display: block; width: 100%; height: auto; }
+/* tri */
+.tri { display: grid; gap: 8px; } .piste { position: relative; border: 1.5px solid var(--trait); border-radius: 10px; background: var(--clair); padding: 4px; } .piste canvas { width: 100%; height: 58px; display: block; } .piste .place { min-height: 40px; border-top: 1.5px dashed var(--trait); display: grid; place-items: center; font-size: 14px; color: var(--doux); } .piste.sur { border-color: var(--plume); } .piste.ok { border-color: var(--ouvert); } .piste.ok .place { color: var(--encre); font-weight: 700; border-top-style: solid; }
+.jetons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; min-height: 46px; } .jetons button { touch-action: none; cursor: grab; } .jetons button.vole { position: relative; z-index: 9; box-shadow: 0 6px 18px rgba(28, 39, 51, .35); background: #fff; }
+/* échelle des niveaux */
+#echelle { position: relative; border: 1.5px solid var(--encre); border-radius: 12px; overflow: hidden; touch-action: none; background: var(--clair); } #echelle div { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px; min-height: 46px; padding: 4px 10px 4px 6px; border-top: 1px solid var(--trait); cursor: grab; } #echelle div:first-child { border-top: 0; } #echelle i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--doux); justify-self: center; } #echelle b { font-size: 15.5px; } #echelle small { font-size: 13px; color: var(--doux); text-align: right; line-height: 1.2; } #echelle .ici { background: var(--encre); color: var(--clair); } #echelle .ici small { color: #d6d9dc; } #echelle .ici i { background: var(--plume); border-color: var(--clair); width: 22px; height: 22px; } #echelle .avant b::after { content: ' (en ce moment)'; font-weight: 500; font-size: 13px; }
+#ditNiveau { margin: 8px 0 0; min-height: 44px; }
+/* accueil */
+#accueil { position: fixed; inset: 0; z-index: 10; overflow: auto; -webkit-overflow-scrolling: touch; background: linear-gradient(90deg, rgba(20, 16, 14, .82), rgba(20, 16, 14, .28) 62%, rgba(20, 16, 14, .05)); color: #fbf4e6; padding: max(22px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); display: flex; }
+#accueil [data-kw-drapeau] { margin: 0 0 6px !important; } #accueil > div { margin: auto 0; width: min(560px, 100%); } #accueil h1 { font-size: clamp(34px, 5.2vw, 56px); margin: 10px 0 8px; } #accueil p { margin: 0 0 14px; max-width: 46ch; font-size: 17px; }
+#listeGardes { display: grid; gap: 6px; margin: 0 0 14px; } #listeGardes button { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; background: rgba(251, 248, 240, .95); border-color: transparent; padding: 8px 14px; } #listeGardes span { font-weight: 500; font-size: 14px; color: var(--doux); } #listeGardes em { font-style: normal; font-size: 13.5px; color: var(--ouvert); grid-row: 1 / 3; grid-column: 2; align-self: center; font-weight: 700; text-align: right; }
+#accueil .liens { display: flex; flex-wrap: wrap; gap: 8px; } #accueil .liens button { background: rgba(20, 16, 14, .5); color: #fbf4e6; border-color: rgba(251, 244, 230, .5); } #accueil a { color: #ffd9a0; display: inline-block; padding: 12px 0; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; } th, td { text-align: left; vertical-align: top; padding: 8px 6px 8px 0; border-top: 1px solid var(--trait); } th { font-size: 13.5px; color: var(--doux); }
+#barre { display: flex; align-items: center; gap: 12px; background: var(--papier); padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); font-weight: 600; }
+.titre #app { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; } .titre #carnet { display: none; }
+.libre #app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .libre #carnet, .libre #accueil { display: none; }
+@media (orientation: portrait), (max-width: 720px) {
+  #app { grid-template-columns: 1fr; grid-template-rows: 36% minmax(0, 1fr); } #page h2 { font-size: 24px; } #tete { padding-top: 8px; } .libre #app { grid-template-rows: auto minmax(0, 1fr); }
+  #accueil { background: linear-gradient(rgba(20, 16, 14, .35), rgba(20, 16, 14, .86) 45%); padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } #accueil > div { margin: auto 0 0; width: 100%; }
+}
+@media (max-height: 480px) and (orientation: landscape) { #page { padding: 8px 14px; } #page h2 { font-size: 21px; margin-bottom: 4px; } body { font-size: 15px; } #pied { padding-top: 4px; } #pied button.fort { min-height: 46px; } #tete { padding-top: 6px; padding-bottom: 4px; } #echelle div { min-height: 44px; } }
+</style>
+</head>
+<body class="titre">
+<div id="app">
+  <div id="barre" hidden><button type="button" class="petit" id="bRentrer">Revenir aux gardes</button><span>Exploration libre</span></div>
+  <div id="decor"><div id="attente" aria-live="polite">Le volcan se prépare…</div><iframe id="labo" title="Le Piton de la Fournaise en 3D"></iframe></div>
+  <main id="carnet">
+    <div id="tete"><button type="button" class="petit" id="bMenu">Menu</button><b><span id="tGarde"></span><small id="tDate"></small></b><button type="button" class="petit" id="bSon" aria-pressed="false">Son</button></div>
+    <div id="pas" aria-hidden="true"></div>
+    <div id="page"></div>
+    <div id="pied"></div>
+  </main>
+</div>
+<div id="accueil" data-kw-menu><div>
+  <h1>De garde à l'observatoire</h1>
+  <p>Cinq gardes au Piton de la Fournaise, d'après ce qui s'est vraiment passé en 2026. Lis les instruments, propose un niveau d'alerte, puis compare avec la décision du préfet.</p>
+  <div id="listeGardes"></div>
+  <div class="liens"><button type="button" id="bRapport">Mon carnet</button><button type="button" id="bLibre">Explorer le volcan</button></div>
+  <a href="https://kwelafeproduction.com" target="_blank" rel="noopener">Kwélafé Production · kwelafeproduction.com</a>
+</div></div>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-drapeau.js"></script>
+<script src="gardes.js"></script>
+<script src="sons.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
