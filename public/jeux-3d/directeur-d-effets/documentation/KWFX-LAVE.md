@@ -76,6 +76,27 @@ Sources de la 2.0 : bulletins mensuels de l'OVPF-IPGP de février et d'avril 202
 
 Limites de la 2.0 : pente sous-marine, érosion, chute des cheveux, forme des touffes et sismogramme sont des repères ; trois cônes au plus ; effondrement de tunnel non montré ; coût mesuré en calcul seulement (10 ms par heure d'éruption, 6 ms par vue relue, sur la machine de travail), jamais sur tablette ; son non écouté ; à faire relire par l'OVPF.
 
+## Version 2.1 (30 décembre 2026) : comprendre le volcan
+
+Demande de KWélafé : compléter le labo avant d'en tirer une expérience éducative. L'interface de ces ajouts est dans `jeux/kwfx-lave-labo/comprendre.js`.
+
+- **Le volcan en coupe** (`KwFX_LAVE.coupe`, `dessous(t, mode)`, `agesCoupe`) : le vrai relief coupé du nord au sud, la poche, les anciennes fissures, le magma qui monte et sort à 2 056 m, ou le piston de 2007. Hauteurs non exagérées, fissures grossies.
+- **Avril 2007** (`dolomieu(R)`, scénario `a2007`, `eruption-2007.js` fait par `node outils/kwfx-lave/eruption2026.cjs 2007`) : 48 paliers, à la bonne heure, au-dessus et en coupe. **Le relief des tuiles date d'avant l'effondrement** : le labo creuse le cratère d'aujourd'hui à l'ouverture.
+- **Surveiller** (`stations`, `ondes`, `onde`, `localiser`, scénario `surveille`) : vingt stations à leur place, une secousse ralentie cinq fois, les tracés, et la recherche du lieu avec dix heures d'arrivée.
+- **Alertes** (`niveaux`, `alerte(h)`) : les six niveaux et leur suite réelle en 2026, sur la frise, avec l'Enclos et la RN2.
+- **Cinq roches** (`roches`, `outils/kwfx-lave/roches.py`, `.blend` gardé, `modeles/roches-volcan.glb`) : lave cordée, gratons, scorie, bombe, océanite, avec une règle de 10 cm.
+
+| Avril 2007 | Mesuré | Calculé |
+|---|---|---|
+| La lave coupe la RN2 | 5,5 h après le début | 5,4 h |
+| Elle entre en mer | 11 h | 9,8 h |
+| Lave sortie | 210 millions de m³ | 200 |
+| Trou du Dolomieu, 30 h après | 90,8 millions de m³ | 83 |
+| Trou du Dolomieu, à la fin | 126,6 millions de m³ | 129,6 |
+| Plateforme en mer | 45 ha | 115 ha |
+
+L'heure de la route a servi au réglage et la forme du trou est réglée sur ses volumes : ce ne sont pas des contrôles à l'aveugle. La plateforme est deux fois et demie trop grande (fond marin supposé), l'écran le montre. Supposés : forme de la poche, trajet du magma, vitesse des ondes (3,5 km/s), profondeur comptée depuis le bord le plus haut. La scorie est faite d'après un échantillon américain, faute de photo réunionnaise libre. Pas fait : toit de tunnel qui s'effondre, lave sous l'eau.
+
 ## Le labo
 
 Dix scénarios : naissance d'un cône, cheveux de Pelé, éruption de 2026, tunnels, fissure dans l'Enclos, fontaine de lave, jusqu'à la mer, nuit rouge, sous la pluie (les gouttes se posent sur la vitre de l'écran, KwFX Vitre), après l'éruption (la coulée figée). Cinq réglages : débit, fluidité, pluie, heure, vitesse du temps. Trois vues : le volcan, la bouche, le front de la coulée. Un toucher sur la pente ouvre une bouche (quatre au plus). Le panneau dit en toutes lettres que les chiffres sont des repères et qu'en cas d'éruption seules comptent les consignes de la préfecture et de l'Observatoire volcanologique.
@@ -114,7 +135,7 @@ Principes seulement, aucun code ni ressource repris.
 
 ## Ce qui est mesuré
 
-- `tests/kwfx-lave.test.cjs` (11 tests Node) : relief, volcan inventé, volume émis conservé à 1 % près, la lave descend, plus de débit ou de fluidité donne une coulée plus longue, la pluie refroidit, l'arrêt mène à la fin, route coupée puis mer atteinte dans cet ordre, même graine même coulée, repli hors navigateur, ligne du Cœur.
+- `tests/kwfx-lave.test.cjs` (23 tests Node) : relief, volcan inventé, volume émis conservé à 1 % près, la lave descend, plus de débit ou de fluidité donne une coulée plus longue, la pluie refroidit, l'arrêt mène à la fin, route coupée puis mer atteinte dans cet ordre, même graine même coulée, repli hors navigateur, ligne du Cœur.
 - `tests/kwfx-lave-labo-browser.cjs` (Chromium, rendu logiciel, boucle arrêtée) : paysage 1180 × 720 et portrait 390 × 844, les six scénarios, lave visible à l'image, relief plus sombre la nuit, toucher qui ouvre une bouche, arrêt et fin, `?lave=0` sans erreur, boutons sans chevauchement, un passage avec la chaîne de rendu. `--vite` saute ce dernier passage. Captures dans `tests/captures-lave/`.
 - `tests/directeur-lave-browser.py` : le labo dans le Directeur (page du dépôt et copie de Studio, paysage et portrait).
 - Sous Node, sur le relief réel : un pas de simulation prend environ 0,05 ms (mesure sur cette machine, pas sur une tablette).

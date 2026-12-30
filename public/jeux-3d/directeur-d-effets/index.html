@@ -2621,6 +2621,10 @@ V.rendre();</pre>
     <button class="b" type="button" data-lv="pele">Cheveux de Pelé</button>
     <button class="b" type="button" data-lv="e2026">Éruption de 2026</button>
     <button class="b" type="button" data-lv-l="1">Cheveux à la loupe</button>
+    <button class="b" type="button" data-lv-p="coupe">Le volcan en coupe</button>
+    <button class="b" type="button" data-lv="surveille">Surveiller le volcan</button>
+    <button class="b" type="button" data-lv="a2007">Avril 2007 : le Dolomieu s’effondre</button>
+    <button class="b" type="button" data-lv-p="roches">Cinq roches à comparer</button>
     <button class="b ok" type="button" data-lv="fissure">Fissure dans l’Enclos</button>
     <button class="b" type="button" data-lv="fontaine">Fontaine de lave</button>
     <button class="b" type="button" data-lv="mer">La lave arrive à la mer</button>
@@ -2662,10 +2666,11 @@ K.avancer(2 / 60, 45); G.maj(dt, camera, hauteurPx);</pre>
       var e = L.etat(), co = L.cone && L.cone(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
       et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (co && co.hauteur > 1 ? ' · cône de ' + Math.round(co.hauteur) + ' m' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
     }
-    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t],#lave [data-lv-l]').forEach(function (b) {
+    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t],#lave [data-lv-l],#lave [data-lv-p]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
         if (b.dataset.lvL) { L.loupe().then(dire); return; }
+        if (b.dataset.lvP) { var PL = L.plus(); (b.dataset.lvP === 'coupe' ? PL.ouvrirCoupe({ mode: 'ordinaire', t: 0.62 }) : PL.ouvrirRoches()).then(dire); return; }
         if (L.enLoupe && L.enLoupe()) L.fermerLoupe();
         if (b.dataset.lvT) { var fin = b.dataset.lvT === '1'; L.entrer().then(function () { L.age(fin ? 1 : 0); L.vueTunnel(fin ? 'regard' : 'coupe'); dire(); }); return; }
         if (L.tunnel()) L.sortir();
