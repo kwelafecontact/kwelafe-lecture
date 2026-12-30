@@ -175,7 +175,6 @@ function infos() {
   const e = S.etat(), ha = e.surface / 1e4, t = [];
   t.push(e.pas ? (e.heures < 48 ? Math.round(e.heures) + ' heures' : (e.heures / 24).toFixed(1).replace('.', ',') + ' jours') + ' d\'éruption' : 'Touche la pente pour ouvrir une bouche.');
   if (e.pas) t.push('Coulée : ' + (e.longueur / 1000).toFixed(1).replace('.', ',') + ' km de long, ' + Math.round(ha) + ' hectares, ' + (e.emis / 1e6).toFixed(1).replace('.', ',') + ' millions de m³ sortis');
-  if (e.pas && e.cone > 0.5) t.push('Cône éruptif : ' + Math.round(e.cone) + ' m de haut, bâti par les projections autour de la bouche');
   if (e.pas) t.push((e.bouches ? e.bouches + (e.bouches > 1 ? ' bouches actives' : ' bouche active') : 'Bouches fermées') + (e.route ? ' · route nationale coupée' : '') + (e.mer ? ' · lave à la mer' : ''));
   if (e.tunnel > 0) t.push('Tunnels : la lave passe ou est passée sous un toit sur ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km' + (e.resurgences ? ', et ressort à l\'air libre plus bas' : ''));
   if (!LV) t.push('Rendu de la lave coupé (?lave=0) : la simulation tourne, sans image.');

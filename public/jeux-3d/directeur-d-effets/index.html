@@ -2909,6 +2909,13 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   </script>
 </section>
 
+<section class="band" id="tournage">
+  <h2>Mode Film : une vraie vidéo, image par image</h2>
+  <p class="sous">Choisis un lieu, une durée et un format, puis touche Filmer. Le décor de tout le trajet se charge avant, puis chaque image attend d’être complète : un ordinateur lent met plus de temps, la vidéo reste fluide. Vidéo sans son ni voix, fabriquée sur ton ordinateur. À ouvrir dans Chrome ou Edge ; pas encore testé sur iPhone ni iPad.</p>
+  <iframe id="tournageCadre" data-src="jeux/film-labo/tournage.html" title="Mode Film" allow="screen-wake-lock" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
+  <p class="sous"><a href="jeux/film-labo/tournage.html">Ouvrir le Mode Film en plein écran</a> · <a href="documentation/MODE-FILM.md">Mode d’emploi et limites</a></p>
+</section>
+
 <section class="band" id="film">
   <h2>Du carton au film : douze étapes pour une belle image</h2>
   <p class="sous">La même kour, les mêmes modèles, et douze étapes de rendu posées une par une. Chaque étape s’enlève et se remet, un trait compare l’avant et l’après. Les étapes 4, 10, 11 et 12 sont dans <code>KwFX_CINEMA</code> 1.5, branché aussi dans Papang et dans cinq scènes de vie. La kour est imaginée. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14276,7 +14283,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
