@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Aéronefs péi : secours en montagne</title>
+<meta name="claude:search" content="Labo des aéronefs de La Réunion en 3D : hélicoptère de secours en montagne, treuil, civière, Mafate, Cilaos, Piton des Neiges, volcan, hélistation du CHU, Écureuil.">
+<style>
+  :root { color-scheme: dark; --encre: #f4f7f6; --doux: #bcd0d4; --nuit: rgba(9, 24, 34, .84); --trait: rgba(190, 220, 228, .26); --orange: #ff9a3c; --vert: #63d9a0; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2230; color: var(--encre); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas#c3 { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; color: var(--encre); background: var(--nuit); border: 1px solid var(--trait); border-radius: 12px; min-height: 48px; padding: 8px 13px; cursor: pointer; touch-action: manipulation; }
+  button[aria-pressed="true"] { background: #7a430c; border-color: var(--orange); } button.fort { background: #c25e08; border-color: #ffb879; font-weight: 700; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #haut { position: fixed; z-index: 5; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
+  #haut > * { pointer-events: auto; }
+  #mission { width: min(350px, 100%); background: var(--nuit); border: 1px solid var(--trait); border-radius: 14px; padding: 10px 14px 11px; }
+  #mission b { display: block; font-size: 17px; } #mission p { margin: 3px 0 0; font-size: 15px; color: var(--encre); min-height: 40px; }
+  #pas { display: flex; gap: 4px; margin: 9px 0 0; } #pas i { flex: 1; height: 5px; border-radius: 3px; background: rgba(200, 225, 232, .22); } #pas i.f { background: var(--vert); } #pas i.c { background: var(--orange); }
+  #outils { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 520px; }
+  #vol { position: fixed; z-index: 4; width: max-content; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 7px; align-items: stretch; font-variant-numeric: tabular-nums; }
+  #vol div { background: var(--nuit); border: 1px solid var(--trait); border-radius: 11px; padding: 5px 11px; min-width: 84px; text-align: center; font-size: 17px; font-weight: 650; } #vol small { display: block; font-size: 12px; font-weight: 400; color: var(--doux); }
+  .manche { position: fixed; z-index: 4; bottom: calc(18px + env(safe-area-inset-bottom)); width: 136px; height: 136px; border-radius: 50%; border: 2px solid var(--trait); background: rgba(9, 24, 34, .38); touch-action: none; }
+  #mG { left: calc(18px + env(safe-area-inset-left)); } #mD { right: calc(18px + env(safe-area-inset-right)); }
+  #alt { position: fixed; z-index: 5; right: calc(18px + env(safe-area-inset-right)); bottom: calc(184px + env(safe-area-inset-bottom)); width: 136px; display: flex; flex-direction: column; gap: 8px; } #alt[hidden] { display: none; } #alt button { min-height: 46px; padding: 0 6px; touch-action: none; user-select: none; -webkit-user-select: none; } #alt button:active { background: #ff9a3c; color: #081019; }
+  .manche i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: rgba(240, 248, 250, .82); pointer-events: none; }
+  .manche span { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 5px; text-align: center; font-size: 13px; color: #fff; text-shadow: 0 1px 4px #000, 0 0 2px #000; pointer-events: none; }
+  #gestes { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 340px); }
+  #fleche { position: fixed; z-index: 3; left: 0; top: 0; pointer-events: none; text-align: center; font-size: 14px; font-weight: 650; text-shadow: 0 1px 4px #000, 0 0 3px #000; white-space: nowrap; } #fleche i { display: block; width: 26px; height: 26px; margin: 0 auto 2px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, .45), inset 0 0 0 2px rgba(0, 0, 0, .3); } #fleche.bord i { border-radius: 4px; transform: rotate(45deg); background: var(--orange); }
+  #voile { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: #dfe7ea; opacity: 0; }
+  #accueil { position: fixed; inset: 0; z-index: 10; overflow: auto; display: grid; place-items: center; padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(8, 26, 38, .45), rgba(8, 26, 38, .72)); }
+  #carte { width: min(860px, 100%); background: rgba(9, 24, 34, .93); border: 1px solid var(--trait); border-radius: 18px; padding: 18px 20px; }
+  h1 { margin: 0 0 3px; font-size: 25px; } h2 { font-size: 16px; margin: 15px 0 7px; } #carte p { margin: 0 0 6px; color: var(--doux); }
+  .choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; } .choix button { text-align: left; min-height: 60px; line-height: 1.22; } .choix small { display: block; color: var(--doux); font-size: 13px; margin-top: 2px; }
+  .ligne { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 15px; } .ligne .fort { flex: 1 1 220px; min-height: 56px; font-size: 18px; }
+  #carte details { margin-top: 10px; color: var(--doux); font-size: 14px; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--encre); } #carte li { margin-bottom: 5px; } a { color: #ffc58f; }
+  #barre { height: 7px; border-radius: 4px; background: rgba(200, 225, 232, .2); margin-top: 12px; overflow: hidden; } #barre i { display: block; height: 100%; width: 4%; background: var(--orange); }
+  #bilan { display: grid; gap: 7px; margin: 12px 0; } #bilan div { display: grid; grid-template-columns: 150px 1fr 44px; gap: 10px; align-items: center; font-size: 15px; } #bilan i { height: 9px; border-radius: 5px; background: rgba(200, 225, 232, .2); overflow: hidden; } #bilan i b { display: block; height: 100%; background: var(--vert); }
+  @media (orientation: portrait) and (max-width: 860px) { #haut { flex-direction: column; } #mission { width: 100%; } #mission p { min-height: 20px; } #outils { max-width: none; justify-content: flex-start; } #outils button { padding: 8px 11px; font-size: 15px; } #alt { flex-direction: row; width: auto; bottom: calc(186px + env(safe-area-inset-bottom)); } #alt button { width: 122px; } #vol { bottom: calc(244px + env(safe-area-inset-bottom)); } #gestes { bottom: calc(306px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); } }
+  @media (orientation: landscape) and (max-height: 480px) { #mission { width: 290px; padding: 7px 12px 9px; } #mission b { font-size: 15px; } #mission p { font-size: 14px; min-height: 36px; } #outils button { padding: 6px 10px; font-size: 14px; min-height: 44px; } .manche { width: 116px; height: 116px; } #vol div { min-width: 70px; font-size: 15px; padding: 3px 8px; } #gestes { bottom: calc(68px + env(safe-area-inset-bottom)); max-width: calc(100% - 320px); } #alt { bottom: calc(166px + env(safe-area-inset-bottom)); width: 116px; gap: 6px; } #alt button { min-height: 44px; font-size: 14px; } h1 { font-size: 21px; } }
+</style>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+</head>
+<body>
+<canvas id="c3" aria-label="Vue 3D"></canvas><div id="voile"></div>
+<div id="fleche" hidden><i></i><span></span></div>
+<div id="haut" hidden>
+  <section id="mission" aria-live="polite"><b></b><p></p><div id="pas" aria-hidden="true"></div></section>
+  <div id="outils"><button id="bVue">Vue : derrière</button><button id="bTemps">Alizé</button><button id="bHeure">Midi</button><button id="bSon" aria-pressed="false">Son</button><button id="bMenu">Menu</button></div>
+</div>
+<div id="gestes" hidden></div>
+<div id="vol" hidden><div><span id="vKmh">0</span><small>km/h</small></div><div><span id="vHaut">0</span><small>m du sol</small></div><div id="vCable" hidden><span></span><small>m de câble</small></div></div>
+<div class="manche" id="mG" hidden><span>Avancer, tourner</span><i></i></div><div id="alt" hidden><button type="button" id="bHaut">▲ Monter</button><button type="button" id="bBas">▼ Descendre</button></div>
+<div class="manche" id="mD" hidden><span>Monter, glisser</span><i></i></div>
+<div id="accueil"><div id="carte"><h1>Aéronefs péi</h1><p id="etat">L'île se prépare…</p><div id="barre"><i></i></div></div></div>
+<script src="../commun/reserve/catalogue.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-textures.js"></script>
+<script src="../papang-aujourdhui/lib/kwelafe-fx-paysages.js"></script>
+<script src="../papang-aujourdhui/lib/kwelafe-fx-sols.js"></script>
+<script src="../paille-en-queue/lib/commun/kwelafe-fx-aeronefs.js"></script>
+<script type="module" src="labo.js"></script>
+</body>
+</html>
