@@ -1,4 +1,4 @@
-/* KwFX Lave 1.2 : la coulée de lave qui descend un vrai relief, se couvre d'une croûte, fige et construit le sol.
+/* KwFX Lave 2.0 : la coulée de lave qui descend un vrai relief, se couvre d'une croûte, fige et construit le sol.
  *
  * Deux parties. La simulation est du calcul pur (elle se teste sans navigateur) ; le rendu se pose dans une scène three.js.
  *
@@ -17,6 +17,13 @@
  *   simulation({ relief: R, tunnels: 1 })                  // v1.2 : la croûte devient un toit, la lave passe dessous, ressort plus bas, le tunnel se vide
  *   S.etat().tunnel, .resurgences ; S.resurgences() ; V.regler({ sousToit: 1 })   // longueur en mètres, points de sortie, vue sous le toit
  *   KwFX_LAVE.interieur({ THREE, scene, modele })          // v1.2 : une coupe de tunnel (modèle Blender), du chenal ouvert au tunnel vide : .regler({ age: 0 à 1 }), .maj(dt)
+ *   const K = KwFX_LAVE.edifice({ fissure }); K.avancer(heures, debit)            // v2.0 : le cône éruptif bâti par ses projections, calé sur 2022 et 2026
+ *   const G = KwFX_LAVE.monterCone({ THREE, scene, rendu: V, edifice: K, bouche, modeles }); G.maj(dt, camera, hauteurPx)
+ *   const P = KwFX_LAVE.cheveux({ relief: R }); P.souffler(heures, { x, y, dessus, debit, vent })   // v2.0 : cheveux de Pelé, où ils retombent ; V.retombees(P)
+ *   KwFX_LAVE.loupe({ THREE, scene, modele })              // v2.0 : cheveux, larmes et olivines de tout près (modeles/pele.glb)
+ *   KwFX_LAVE.ecoute(heures, debit), .trace(x, e)          // v2.0 : séismes, gonflement, trémor
+ *   KwFX_LAVE.fonds(relief) ; simulation({ houle: 1 })     // v2.0 : la mer devient profonde, la houle ronge la plateforme
+ *   V.regler({ laves: 1, gaz: 1 }) ; creer({ vegetal })    // v2.0 : lave cordée et gratons, panache bleuté, branles qui brûlent au front
  *   V.pointer(rayon) -> { x, y }                            // où le doigt touche le relief
  *
  * Modèle (automate cellulaire, principes des simulateurs de coulées) : la lave passe vers les points voisins plus bas, d'autant
@@ -28,7 +35,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.2';
+  var VERSION = '2.0';
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function alea(g) { var s = (g >>> 0) || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -54,6 +61,14 @@
     x = borne(x, 0, l - 1.001); y = borne(y, 0, h - 1.001); var x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * l + x0;
     return (z[i] * (1 - fx) + z[i + 1] * fx) * (1 - fy) + (z[i + l] * (1 - fx) + z[i + l + 1] * fx) * fy;
   }
+  /* la mer devient profonde (v2.0) : le relief s'arrête à zéro ; chaque point de mer descend selon sa distance à la côte. pente 0,45 : REPÈRE, les flancs sous-marins sont raides */
+  function fonds(R, q) {
+    q = q || {}; var l = R.l, h = R.h, n = l * h, d = new Float32Array(n), i, x, y, p = q.pente || 0.45, z = new Float32Array(R.z), D2 = 1.4142; for (y = 0; y < h; y++) for (x = 0; x < l; x++) { i = y * l + x; var terre = R.z[i] > 0.5, a, b; if (terre && R.z[i] < 3.5) { terre = false; for (b = -2; b <= 2 && !terre; b++) for (a = -2; a <= 2; a++) if (x + a >= 0 && x + a < l && y + b >= 0 && y + b < h && R.z[i + a + b * l] > 3.5) { terre = true; break; } } d[i] = terre ? 0 : 1e6; }      /* un banc de moins de 3 m loin de toute terre est un défaut des tuiles */
+    for (y = 1; y < h; y++) for (x = 1; x < l - 1; x++) { i = y * l + x; d[i] = Math.min(d[i], d[i - 1] + 1, d[i - l] + 1, d[i - l - 1] + D2, d[i - l + 1] + D2); }
+    for (y = h - 2; y >= 0; y--) for (x = l - 2; x > 0; x--) { i = y * l + x; d[i] = Math.min(d[i], d[i + 1] + 1, d[i + l] + 1, d[i + l + 1] + D2, d[i + l - 1] + D2); }
+    for (i = 0; i < n; i++) if (d[i] > 0) z[i] = -Math.min(d[i], 60) * R.pas * p;
+    return relief({ nom: R.nom, l: l, h: h, pas: R.pas, z: z, sommet: R.sommet, route: R.route, sources: R.sources });
+  }
   /* un volcan inventé, pour les jeux sans relief réel et pour les tests : cône, cratère, pente vers la mer à l'est */
   function cone(o) {
     o = o || {}; var l = o.l || 160, h = o.h || 120, pas = o.pas || 40, haut = o.hauteur || 900, rnd = alea(o.graine == null ? 7 : o.graine), z = new Float32Array(l * h), x, y;
@@ -69,16 +84,15 @@
   }
 
   /* ---- simulation ---- */
-  var FIGE_MAX = 38;
   var DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1], DI = [1, 0.7071, 1, 0.7071, 1, 0.7071, 1, 0.7071];
-  var REGLAGES = { dt: 60, debit: 25, fluidite: 0.7, epMin: 1, epFroid: 5, tSolide: 0.3, refroid: 0.0012, croute: 0.03, pluie: 0, mer: 0.22, figeage: 0.2, tunnels: 0, toitH: 0.078, cone: 1, coneH: 30, coneV: 150000, conePart: 0.15 };
+  var REGLAGES = { dt: 60, debit: 25, fluidite: 0.7, epMin: 1, epFroid: 5, tSolide: 0.3, refroid: 0.0012, croute: 0.03, pluie: 0, mer: 0.22, figeage: 0.2, tunnels: 0, toitH: 0.078, houle: 0 };
   function simulation(o) {
     o = o || {};
     var R = o.relief || cone(), l = R.l, h = R.h, n = l * h, d = R.pas, aire = d * d, P = {}, k;
     for (k in REGLAGES) P[k] = o[k] != null ? +o[k] : REGLAGES[k];
     var sol0 = R.z, sol = new Float32Array(sol0), ep = new Float32Array(n), te = new Float32Array(n), fige = new Float32Array(n), cr = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n),
-        dE = new Float32Array(n), dC = new Float32Array(n), fx = new Float32Array(n), fy = new Float32Array(n), mer = new Uint8Array(n), route = new Uint8Array(n), toit = new Float32Array(n), vide = new Float32Array(n), agT = new Float32Array(n), pic = new Float32Array(n), pas_ = new Float32Array(n), cn = new Float32Array(n),
-        bouches = [], ecoute = {}, B = [l, -1, h, -1], E = { pas: 0, emis: 0, mer: false, route: false, fin: false }, vap = [], res = [], rnd = alea(o.graine == null ? 3 : o.graine), w = new Float32Array(8), i;
+        dE = new Float32Array(n), dC = new Float32Array(n), fx = new Float32Array(n), fy = new Float32Array(n), mer = new Uint8Array(n), route = new Uint8Array(n), toit = new Float32Array(n), vide = new Float32Array(n), agT = new Float32Array(n), pic = new Float32Array(n), pas_ = new Float32Array(n),
+        bouches = [], ecoute = {}, B = [l, -1, h, -1], E = { pas: 0, emis: 0, ronge: 0, mer: false, route: false, fin: false }, vap = [], res = [], rnd = alea(o.graine == null ? 3 : o.graine), w = new Float32Array(8), i;
     for (i = 0; i < n; i++) mer[i] = sol0[i] <= 0.5 ? 1 : 0;
     (R.route || []).forEach(function (seg) { for (var s = 1; s < seg.length; s++) { var a = seg[s - 1], b = seg[s], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2)), t; for (t = 0; t <= m; t++) { var x = Math.round(a[0] + (b[0] - a[0]) * t / m), y = Math.round(a[1] + (b[1] - a[1]) * t / m); if (x >= 0 && y >= 0 && x < l && y < h) route[y * l + x] = 1; } } });
     function emettre(nom, e) { (ecoute[nom] || []).forEach(function (f) { try { f(e); } catch (x) {} }); }
@@ -89,21 +103,6 @@
       if (!pts.length) return null;
       var b = { x: x, y: y, points: pts, debit: q.debit == null ? P.debit : +q.debit, actif: true, fissure: !!f }; bouches.push(b); E.fin = false; return b;
     }
-    /* le cône éruptif : les projections (scories, lave en fusion retombée) s'empilent autour de la bouche. Une part du volume émis sert à le bâtir : il apparaît dès que la lave sort, grandit vite puis ralentit, et se creuse d'un cratère au sommet, d'où la lave déborde sur le flanc. Hauteur maximale, volume et part sont des repères, pas des mesures. */
-    function cone_(bo, vol) {
-      bo.vc = (bo.vc || 0) + vol * P.cone; var np = bo.points.length, k = 1 - Math.exp(-bo.vc / (P.coneV * np)), H = P.coneH * P.cone * k, Rc = (40 + 90 * k) / d, rm = Math.ceil(Rc) + 1, j, x, y, ii, r, t, rr, dp, hs;
-      if (H < 0.02) return;
-      for (j = 0; j < np; j++) {
-        var cx = bo.points[j] % l, cy = (bo.points[j] / l) | 0;
-        for (y = Math.max(1, cy - rm); y <= Math.min(h - 2, cy + rm); y++) for (x = Math.max(1, cx - rm); x <= Math.min(l - 2, cx + rm); x++) {
-          ii = y * l + x; if (mer[ii]) continue; r = Math.hypot(x - cx, y - cy) / Rc; if (r >= 1) continue;
-          t = H * Math.pow(1 - r, 1.15);                                                         /* flanc du cône : pente régulière */
-          rr = r / 0.28; t -= H * 0.42 * Math.exp(-rr * rr);                                      /* cratère : un creux au centre, une lèvre autour */
-          if (t < 0) t = 0; dp = t - cn[ii]; if (dp <= 0) continue; dp = Math.min(dp, 0.35 + dp * 0.25); hs = Math.min(dp, FIGE_MAX - fige[ii]); if (hs <= 0) continue;
-          cn[ii] += hs; sol[ii] += hs; fige[ii] += hs;
-        }
-      }
-    }
     function unPas() {
       var tun = P.tunnels > 0 ? borne(P.tunnels, 0, 1) : 0, dtH = P.dt / 3600; res.length = 0;
       var x, y, j, ii, q, T, z, dz, som, mx, crit, mob, f, e, ch, x0, x1, y0, y1, b;
@@ -111,7 +110,6 @@
         var bo = bouches[b]; if (!bo.actif || bo.debit <= 0) continue; var part = bo.debit * P.dt / aire / bo.points.length;
         for (j = 0; j < bo.points.length; j++) { ii = bo.points[j]; e = ep[ii] + part; te[ii] = (ep[ii] * te[ii] + part) / e; ep[ii] = e; boite(ii % l, (ii / l) | 0); }
         E.emis += bo.debit * P.dt;
-        if (P.cone > 0) cone_(bo, bo.debit * P.dt * P.conePart);
       }
       if (B[1] < 0) { E.pas++; return; }
       x0 = Math.max(1, B[0] - 1); x1 = Math.min(l - 2, B[1] + 1); y0 = Math.max(1, B[2] - 1); y1 = Math.min(h - 2, B[3] + 1);
@@ -153,8 +151,15 @@
         ep[ii] = e; te[ii] = T;
         if (e > 0 || T > 0) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
       }
-      B[0] = bx0; B[1] = bx1; B[2] = by0; B[3] = by1; E.pas++;
+      B[0] = bx0; B[1] = bx1; B[2] = by0; B[3] = by1; E.pas++; if (P.houle > 0 && E.mer && E.pas % 60 === 0) ronger();
     }
+    /* la houle ronge le bord de la plateforme ; parfois un pan entier part d'un coup */
+    var J = [l, -1, h, -1];
+    function ronger() {
+      var x, y, i2, j, v, q; for (y = B[2]; y <= B[3]; y++) for (x = B[0]; x <= B[1]; x++) { i2 = y * l + x; if (mer[i2] && fige[i2] > 0) { if (x < J[0]) J[0] = x; if (x > J[1]) J[1] = x; if (y < J[2]) J[2] = y; if (y > J[3]) J[3] = y; } }
+      for (y = J[2]; y <= J[3]; y++) for (x = J[0]; x <= J[1]; x++) { i2 = y * l + x; if (!mer[i2] || sol[i2] <= -1 || fige[i2] <= 0) continue; v = 0; for (j = 0; j < 8; j += 2) if (sol[i2 + DX[j] + DY[j] * l] + ep[i2 + DX[j] + DY[j] * l] < -3) v++; if (!v) continue; q = 0.012 * v * P.houle; if (rnd() < 0.0016 * v * P.houle) { q = 6 + 9 * rnd(); emettre('ecroulement', { x: x, y: y, heures: E.pas * P.dt / 3600 }); } q = Math.min(q, fige[i2]); sol[i2] -= q; fige[i2] -= q; E.ronge += q * aire; }
+    }
+    function plateforme() { var a = 0, i2; for (i2 = 0; i2 < n; i2++) if (mer[i2] && sol[i2] + ep[i2] > 0.5) a++; return a * aire; }
     function coulant() { var t = 0, i2; if (B[1] < 0) return 0; for (var y = B[2]; y <= B[3]; y++) for (var x = B[0]; x <= B[1]; x++) { i2 = y * l + x; t += ep[i2]; } return t * aire; }
     function pas(nb) {
       nb = Math.max(1, nb | 0 || 1); for (var j = 0; j < nb; j++) unPas();
@@ -168,8 +173,7 @@
     function etat() {
       var tl = longueurTunnel(), surf = 0, vol = 0, tmax = 0, lon = 0, x, y, i2, b0 = bouches[0];
       if (B[1] >= 0) for (y = B[2]; y <= B[3]; y++) for (x = B[0]; x <= B[1]; x++) { i2 = y * l + x; var c = ep[i2] + fige[i2]; if (c > 0.05) { surf++; if (b0) { var dd = Math.hypot(x - b0.x, y - b0.y); if (dd > lon) lon = dd; } } vol += ep[i2]; if (ep[i2] > 0.05 && te[i2] > tmax) tmax = te[i2]; }
-      var hc = 0; bouches.forEach(function (b) { if (b.vc) { var q = P.coneH * P.cone * (1 - Math.exp(-b.vc / (P.coneV * b.points.length))); if (q > hc) hc = q; } });
-      return { version: VERSION, cone: hc, pas: E.pas, heures: E.pas * P.dt / 3600, emis: E.emis, coulant: vol * aire, surface: surf * aire, longueur: lon * d, temperature: tmax, bouches: bouches.filter(function (b) { return b.actif; }).length, mer: E.mer, route: E.route, tunnel: tl * d, resurgences: tl ? nbRes() : 0, fin: E.fin, boite: B.slice(), pluie: P.pluie, fluidite: P.fluidite };
+      return { version: VERSION, pas: E.pas, heures: E.pas * P.dt / 3600, emis: E.emis, ronge: E.ronge, coulant: vol * aire, surface: surf * aire, longueur: lon * d, temperature: tmax, bouches: bouches.filter(function (b) { return b.actif; }).length, mer: E.mer, route: E.route, tunnel: tl * d, resurgences: tl ? nbRes() : 0, fin: E.fin, boite: B.slice(), pluie: P.pluie, fluidite: P.fluidite };
     }
     var S = {
       relief: R, l: l, h: h, pasM: d, reglages: P,
@@ -180,13 +184,130 @@
       regler: function (r) { r = r || {}; for (var c in r) if (c in P && isFinite(+r[c])) P[c] = +r[c]; return S; },
       bouches: function () { return bouches.filter(function (b) { return b.actif; }); },
       sousToit: function (x, y) { return sousToit(Math.round(y) * l + Math.round(x)); },
+      plateforme: plateforme,
+      /* reprendre une image calculée à l'avance : f(champs, etat) remplit les champs, etat { heures, emis, mer, route, boite } */
+      charger: function (f) { var q = f(S.champs) || {}; if (q.heures != null) E.pas = Math.round(q.heures * 3600 / P.dt); if (q.emis != null) E.emis = q.emis; if (q.mer != null) E.mer = !!q.mer; if (q.route != null) E.route = !!q.route; if (q.boite) { B[0] = q.boite[0]; B[1] = q.boite[1]; B[2] = q.boite[2]; B[3] = q.boite[3]; } E.vue = (E.vue || 0) + 1; vap = q.vapeurs || []; return S; }, vue: function () { return E.vue || 0; },
       resurgences: function (nb) { var a = [], j2; for (j2 = 0; j2 < res.length; j2 += 2) a.push({ x: res[j2] % l, y: (res[j2] / l) | 0, debit: res[j2 + 1] }); return a.sort(function (p, q) { return q.debit - p.debit; }).slice(0, nb || 6); },
       vapeurs: function () { return vap.slice(0, 6); },
       avancer: function (heures) { return pas(Math.max(1, Math.round((+heures || 1) * 3600 / P.dt))); },
       sur: function (nom, f) { (ecoute[nom] = ecoute[nom] || []).push(f); return function () { ecoute[nom] = (ecoute[nom] || []).filter(function (g) { return g !== f; }); }; },
-      recommencer: function () { sol.set(sol0); ep.fill(0); te.fill(0); fige.fill(0); cr.fill(0); vx.fill(0); vy.fill(0); dE.fill(0); dC.fill(0); fx.fill(0); fy.fill(0); toit.fill(0); vide.fill(0); agT.fill(0); pic.fill(0); pas_.fill(0); cn.fill(0); res.length = 0; bouches.length = 0; vap.length = 0; B[0] = l; B[1] = -1; B[2] = h; B[3] = -1; E.pas = 0; E.emis = 0; E.mer = E.route = E.fin = false; return S; }
+      recommencer: function () { sol.set(sol0); ep.fill(0); te.fill(0); fige.fill(0); cr.fill(0); vx.fill(0); vy.fill(0); dE.fill(0); dC.fill(0); fx.fill(0); fy.fill(0); toit.fill(0); vide.fill(0); agT.fill(0); pic.fill(0); pas_.fill(0); res.length = 0; bouches.length = 0; vap.length = 0; B[0] = l; B[1] = -1; B[2] = h; B[3] = -1; E.pas = 0; E.emis = 0; E.ronge = 0; J[0] = l; J[1] = -1; J[2] = h; J[3] = -1; E.mer = E.route = E.fin = false; return S; }
     };
     return S;
+  }
+
+  /* ---- le cône éruptif qui grandit (v2.0), calcul pur : les projections retombent, se soudent, glissent ; la bouche reste ouverte par la lave ----
+   * const K = KwFX_LAVE.edifice({ fissure: { dx, dy, n }, breche: angle });  K.avancer(heures, debit, { vent: [x, z] });  K.etat() ; K.champs.H (mètres au-dessus du sol)
+   * Part projetée : 2 % de la lave émise (L. Leduc, Futura). Ce qui en reste sur le cône est calé sur quatre hauteurs mesurées :
+   * 2022, 19 m le 5e jour et près de 40 m le 14e ; 2026, 19 m le 14e jour et environ 25 m le 37e. Le reste est REPÈRE. */
+  var EDIF = { n: 128, maille: 2, projete: 0.02, tient: 0.7, hautK: 5.2, hautP: 0.85, talus: 0.8, soude: 1.5 };
+  function hauteurFontaine(q) { return q > 0 ? EDIF.hautK * Math.pow(q, EDIF.hautP) : 0; }
+  function edifice(o) {
+    o = o || {}; var N = o.n || EDIF.n, m = o.maille || EDIF.maille, nn = N * N, H = new Float32Array(nn), F = new Float32Array(nn), G = new Float32Array(nn), rnd, demi = (N - 1) / 2, ecoute = {}, A, bases, tient = o.tient || EDIF.tient, K;
+    var fi = o.fissure || null, nb = fi ? Math.max(2, fi.n | 0 || 6) : 1, pm = o.pas || 35.656, prin = fi ? (o.principale == null ? nb - 1 : o.principale) : 0;
+    function normale() { return Math.sqrt(-2 * Math.log(1 - rnd() * 0.9999)) * Math.cos(6.28318 * rnd()); }
+    function zero() {
+      rnd = alea(o.graine == null ? 11 : o.graine); H.fill(0); F.fill(0); var j; bases = [];
+      A = { heures: 0, emis: 0, projete: 0, rendu: 0, emporte: 0, hors: 0, lateral: 0, fontaine: 0, bouche: 4, lac: 0, haut: 0, crete: 0, bas: 0, rayon: 0, conc: 0, breche: o.breche == null ? 0 : +o.breche, debit: 0, repos: 0, pans: 0, trop: 0, resteH: 0, ouvert: 0 };
+      for (j = 0; j < nb; j++) bases.push(fi ? [(fi.dx || 0) * (j - prin) * pm, (fi.dy || 0) * (j - prin) * pm] : [0, 0]);
+    }
+    function emettre(nom, e) { (ecoute[nom] || []).forEach(function (f) { try { f(e); } catch (x) {} }); }
+    function poser(x, z, v, r) {      /* un paquet de lambeaux : une petite bosse de volume v */
+      var cx = x / m + demi, cz = z / m + demi, R2 = Math.ceil(r / m * 2), i, j, s = 0, w = [], ix = Math.round(cx), iz = Math.round(cz), a, k;
+      for (j = -R2; j <= R2; j++) for (i = -R2; i <= R2; i++) { a = ix + i; k = iz + j; if (a < 1 || k < 1 || a > N - 2 || k > N - 2) continue; var d = ((a - cx) * (a - cx) + (k - cz) * (k - cz)) * m * m / (r * r), g = Math.exp(-d * 1.6); s += g; w.push(k * N + a, g); }
+      if (!w.length || s < 0.05) { A.hors += v; return; }
+      for (i = 0; i < w.length; i += 2) { H[w[i]] += v * w[i + 1] / s / (m * m); F[w[i]] = Math.min(1, F[w[i]] + w[i + 1] * 0.75); }
+    }
+    function talus(tours) {           /* ce qui est trop raide glisse ; près de la bouche les lambeaux chauds se soudent et tiennent debout */
+      var t, x, z, i, j, k, dh, lim, q; for (t = 0; t < tours; t++) for (z = 1; z < N - 1; z++) for (x = 1; x < N - 1; x++) {
+        i = z * N + x; if (H[i] < 0.05) continue; var r = Math.hypot(x - demi, z - demi) * m, rr = Math.max(3, A.rayon); lim = EDIF.talus + (EDIF.soude - EDIF.talus) * (1 - lisse(rr * 0.75, rr * 1.35, r)); lim *= 0.9 + 0.2 * G[i];
+        for (j = 0; j < 8; j += 1) { k = i + DX[j] + DY[j] * N; dh = H[i] - H[k] - lim * m * (j & 1 ? 1.414 : 1); if (dh > 0) { q = dh * 0.22; H[i] -= q; H[k] += q; } }
+      }
+    }
+    function ecart(a, b) { var d = (a - b) % 6.28318; if (d > 3.14159) d -= 6.28318; if (d < -3.14159) d += 6.28318; return d; }
+    function creuser() {              /* la lave garde son conduit ouvert et, tant que le flanc n'est pas fermé, un couloir vers l'aval */
+      var x, z, i, rb = A.bouche, fond = A.lac, ouv = 1 - A.lateral, dem = rb * 0.9 + 2, cap0 = A.haut * A.lateral * A.lateral * 1.15 + 0.4;
+      for (z = 0; z < N; z++) for (x = 0; x < N; x++) {
+        i = z * N + x; if (H[i] <= 0) continue; var X = (x - demi) * m, Z = (z - demi) * m, r = Math.hypot(X, Z), cap = 1e9, v;
+        if (A.debit > 0 && r < rb * 2.4) cap = Math.max(0.2, fond - 1) + Math.max(0, r - rb) * EDIF.soude * 1.25;
+        if (A.debit > 0 && ouv > 0.001) { var c = Math.cos(A.breche), s = Math.sin(A.breche), le = X * c + Z * s, tr = Math.abs(-X * s + Z * c); if (le > 0) cap = Math.min(cap, cap0 + Math.max(0, tr - dem * (0.55 + 0.45 * ouv) - le * 0.10) * 1.15); }
+        if (H[i] > cap) { v = (H[i] - cap) * Math.min(1, 0.6) * m * m; H[i] -= v / (m * m); if (r < rb * 2.4) A.rendu += v; else A.emporte += v; F[i] = Math.max(F[i], 0.35); }
+      }
+    }
+    function mesurer() {              /* hauteur de la crête et diamètre de la bouche, lus direction par direction, hors du couloir */
+      var a, r, k, som = 0, nd = 0, hm = 0, L = [], bas = 1e9; for (k = 0; k < 48; k++) { a = k / 48 * 6.28318; var mx = 0, rm = 0; for (r = 2; r < demi * m - 3; r += 1.5) { var h2 = K.hauteur(Math.cos(a) * r, Math.sin(a) * r); if (h2 > mx) { mx = h2; rm = r; } } if (mx < bas) bas = mx; if (A.lateral < 0.95 && Math.abs(ecart(a, A.breche)) < 0.75) continue; if (mx > 0.5) { som += rm; nd++; L.push(mx); } if (mx > hm) hm = mx; }
+      A.haut = hm; A.bas = bas; L.sort(function (p, q) { return p - q; }); A.crete = L.length ? L[L.length >> 1] : 0; A.rayon = nd ? som / nd : 0;
+    }
+    function pan() {                  /* un pan de paroi trop chargé s'effondre : la crête s'ébrèche, l'intérieur se rallume */
+      var a = rnd() * 6.28318, z, x, i, v = 0; for (z = 0; z < N; z++) for (x = 0; x < N; x++) { i = z * N + x; var X = (x - demi) * m, Z = (z - demi) * m, r = Math.hypot(X, Z); if (H[i] < A.haut * 0.45 || r > A.rayon * 1.5) continue; var d = Math.abs(ecart(Math.atan2(Z, X), a)); if (d > 0.42) continue; var q = (H[i] - A.haut * 0.45) * 0.55 * (1 - d / 0.42); H[i] -= q; v += q * m * m; F[i] = 1; }
+      A.rendu += v; A.pans++; emettre('pan', { angle: a, volume: v, heures: A.heures });
+    }
+    function unPas(dt, q, vent) {
+      A.heures += dt; A.debit = q; var i, j, dep, hf;
+      for (i = 0; i < nn; i++) if (F[i] > 0) F[i] *= Math.pow(0.5, dt / 0.35);      /* un lambeau noircit vite */
+      if (q <= 0) { A.fontaine = 0; A.repos += dt; if (A.lac > 0) { var cible = A.haut * 0.22; A.lac += (Math.min(A.lac, cible) - A.lac) * Math.min(1, dt / 9); } return; }
+      A.repos = 0; A.conc = lisse(5, 34, A.heures); A.emis += q * 3600 * dt; dep = q * 3600 * dt * EDIF.projete; A.projete += dep; var reste = tient * (1 - 0.72 * A.lateral * A.lateral); A.rendu += dep * (1 - reste); dep *= reste;      /* cône refermé : l'essentiel retombe dans la bouche */
+      var parB = nb > 1 ? 1 / nb + (1 - 1 / nb) * A.conc : 1; hf = hauteurFontaine(q * parB); A.fontaine = hf; A.bouche += (borne(1.8 + 0.115 * hf, 2, 16) - A.bouche) * Math.min(1, dt / 10);
+      /* le flanc aval se ferme quand le débit reste faible ; un fort débit le garde ouvert */
+      if (A.conc > 0.9) A.lateral = borne(A.lateral + dt * (q < 12 ? 1 / 420 : q > 18 ? -1 / 1500 : 1 / 1100), 0, 1);
+      var nc = Math.max(10, Math.min(70, Math.round(26 * Math.sqrt(dt / 0.5) * Math.sqrt(q / 8)))), v = dep / nc, bv = vent || [0, 0];
+      for (i = 0; i < nc; i++) {
+        var b = prin; if (nb > 1 && rnd() > parB) b = (rnd() * nb) | 0; if (nb > 1 && b !== prin && A.conc > 0.98) b = prin;
+        var th = Math.abs(normale()) * 0.17 + 0.02, hz = hf * (0.45 + 0.6 * rnd()), port = 2 * hz * Math.sin(2 * th), a = rnd() * 6.28318, tv = Math.sqrt(hz * 8 / 9.81), B = bases[b];
+        if (b === prin && A.lac * 0.35 + hz < A.crete * 1.02) { A.rendu += v; continue; }      /* le jet ne passe plus la crête : les lambeaux retombent dans la bouche et refondent */
+        poser(B[0] + Math.cos(a) * (port + A.bouche * 0.5) + bv[0] * tv * 0.22, B[1] + Math.sin(a) * (port + A.bouche * 0.5) + bv[1] * tv * 0.22, v, 3.2 + 2.6 * rnd());
+      }
+      var niv = A.lateral < 0.5 ? 0.12 * A.crete : (0.12 + 0.62 * lisse(0.5, 1, A.lateral) * borne(0.55 + q / 30, 0, 1.15)) * A.crete; if (A.lateral >= 0.5) niv = Math.min(niv, Math.max(0.5, A.bas - 1.2));      /* le lac ne dépasse jamais le point le plus bas de la crête */ A.lac += (niv - A.lac) * Math.min(1, dt / 5);
+      talus(3); creuser(); mesurer();
+      if (A.lateral > 0.8 && A.crete > 10) { var seuil = q > 15 ? 34 : 130; A.trop += dt; if (A.trop > seuil * (0.7 + 0.6 * rnd())) { A.trop = 0; if (rnd() < 0.4) pan(); else emettre('debordement', { heures: A.heures, angle: A.breche + (rnd() - 0.5) * 2 }); } }
+    }
+    K = {
+      n: N, maille: m, champs: { H: H, F: F, grain: G }, bases: function () { return bases; }, principale: prin,
+      hauteur: function (x, z) { var a = x / m + demi, b = z / m + demi; if (a < 0 || b < 0 || a > N - 1.01 || b > N - 1.01) return 0; return altitude(H, N, N, a, b); },
+      avancer: function (heures, debit, q) { q = q || {}; A.resteH += Math.max(0, +heures || 0); while (A.resteH >= 0.5) { unPas(0.5, Math.max(0, +debit || 0), q.vent); A.resteH -= 0.5; } return K; },
+      breche: function (a) { A.breche = +a || 0; return K; },
+      etat: function () { var v = 0, i; for (i = 0; i < nn; i++) v += H[i]; return { heures: A.heures, hauteur: A.crete || 0, sommet: A.haut, bouche: A.rayon * 2, conduit: A.bouche, lac: A.lac, fontaine: A.fontaine, auDessus: Math.max(0, A.fontaine - (A.crete || 0)), lateral: A.lateral, concentration: A.conc, breche: A.breche, volume: v * m * m, projete: A.projete, rendu: A.rendu, emporte: A.emporte, hors: A.hors, emis: A.emis, pans: A.pans, repos: A.repos, debit: A.debit, etape: A.heures <= 0 ? 'rien' : A.debit <= 0 ? 'repos' : A.conc < 0.35 ? 'rideau' : A.conc < 0.9 ? 'bouches' : A.lateral < 0.9 ? 'ouvert' : 'ferme' }; },
+      charger: function (h, e) { for (var c = 0; c < nn; c++) { H[c] = h[c]; F[c] = 0; } A.heures = e.heures; A.crete = e.hauteur; A.haut = e.sommet; A.rayon = e.bouche / 2; A.bouche = e.conduit; A.lac = e.lac; A.lateral = e.lateral; A.conc = e.concentration; A.fontaine = e.fontaine; A.debit = e.debit; A.breche = e.breche; A.repos = e.repos; A.projete = e.projete; if (e.debit > 0) { var hr = alea((e.heures * 10) | 0); for (c = 0; c < 260; c++) { var an = hr() * 6.28318, ra = A.rayon * (0.55 + 0.9 * hr()), ix = Math.round(Math.cos(an) * ra / m + demi), iz = Math.round(Math.sin(an) * ra / m + demi); if (ix > 0 && iz > 0 && ix < N && iz < N && ra + 2 < e.auDessus * 2 + A.rayon) F[iz * N + ix] = 0.4 + 0.6 * hr(); } } return K; },
+      sur: function (nom, f) { (ecoute[nom] = ecoute[nom] || []).push(f); return K; }, recommencer: function () { zero(); return K; }
+    };
+    zero(); var g0 = alea(97), i0; for (i0 = 0; i0 < nn; i0++) G[i0] = g0(); return K;
+  }
+  /* l'histoire de deux éruptions réelles : débits répartis dans le temps à la main entre les fourchettes publiées (REPÈRE), hauteurs mesurées (SOURCE) */
+  var HISTOIRES = {
+    sept2022: { tient: 1, nom: 'Septembre 2022', debits: [[0, 24], [12, 14], [36, 9], [120, 13], [168, 21], [240, 27], [300, 30], [384, 30], [386, 0]], fin: 386, cone: [[120, 19], [336, 40]], bouche: [[120, 25], [336, 75]], fissure: { dx: 0.7, dy: 0.8, n: 6 } },
+    fev2026: { nom: 'Février 2026', debits: [[0, 63], [4, 45], [12, 20], [24, 12], [72, 6], [240, 4], [480, 6], [528, 9], [600, 14], [670, 15], [740, 14], [765, 8], [805, 10], [822, 25], [845, 25], [880, 9], [962, 6], [962.5, 0], [1032, 0], [1033, 4], [1170, 2.5], [1170.2, 0], [1299, 0], [1299.2, 3], [1356, 3], [1366, 15], [1374, 3], [1405, 2], [1405.2, 0]], fin: 1405, cone: [[334, 19], [888, 25]], fissure: { dx: 1.2, dy: 1, n: 6 } }
+  };
+  function debitA(h, t) { var q = h.debits, i; if (t < 0) return 0; for (i = 1; i < q.length; i++) if (t <= q[i][0]) { var a = q[i - 1], b = q[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0] || 1); } return 0; }
+
+  /* ---- cheveux de Pelé (v2.0), calcul pur : naissance dans les fontaines, transport par le vent, retombées ----
+   * const P = KwFX_LAVE.cheveux({ relief: R });  P.souffler(heures, { x, y, dessus, debit, vent: [vx, vy] en m/s });  P.champ : densité relative, 0 à 1 et plus
+   * dessus : hauteur des fontaines au-dessus de la crête. Cône refermé : presque plus de cheveux. Chute : 1,2 m/s (REPÈRE). */
+  function cheveux(o) {
+    o = o || {}; var R = o.relief, l = R.l, h = R.h, D = new Float32Array(l * h), A = { nes: 0, dehors: 0, loin: 0, max: 0, bord: false }, rnd = alea(23), CHUTE = 1.2;
+    return { champ: D, relief: R,
+      souffler: function (heures, q) {
+        var f = Math.max(0, q.dessus || 0), v = q.vent || [0, 0], vit = Math.hypot(v[0], v[1]); if (f <= 0.5 || !(q.debit > 0) || !(heures > 0)) return this;
+        var prod = heures * Math.pow(f / 20, 1.5) * (0.35 + 0.65 * lisse(1, 9, vit)), nb = 90, i, part = prod / nb, x, y; A.nes += prod;
+        for (i = 0; i < nb; i++) { var haut = f * (0.5 + rnd()) + (150 + 500 * rnd() * rnd()) * lisse(0.3, 3, f / 8), t = haut / (CHUTE * (0.55 + 0.9 * rnd())), et = 25 + t * 0.7;
+          x = q.x + (v[0] * t + (rnd() + rnd() - 1) * et * 1.5) / R.pas; y = q.y + (v[1] * t + (rnd() + rnd() - 1) * et * 1.5) / R.pas; var ix = Math.round(x), iy = Math.round(y), dd = Math.hypot(x - q.x, y - q.y) * R.pas; if (dd > A.loin) A.loin = dd;
+          if (ix < 1 || iy < 1 || ix > l - 2 || iy > h - 2) { A.dehors += part; A.bord = true; continue; }
+          for (var b = -1; b <= 1; b++) for (var a = -1; a <= 1; a++) { var k = (iy + b) * l + ix + a; D[k] += part * (a || b ? 0.075 : 0.4); if (D[k] > A.max) A.max = D[k]; } }
+        return this;
+      },
+      etat: function () { return { nes: A.nes, dehors: A.dehors, loin: A.loin, max: A.max, bord: A.bord }; }, recommencer: function () { D.fill(0); A.nes = A.dehors = A.loin = A.max = 0; A.bord = false; return this; } };
+  }
+
+  /* ---- le volcan écouté (v2.0) : ce que dessine un sismomètre, avant, pendant et après ----
+   * t : heures depuis l'ouverture des fissures. 13 février 2026 (OVPF) : crise à 9 h 25, 247 séismes en 35 minutes, sol qui bouge dès 9 h 40, trémor vers 10 h. */
+  var AVANT = { crise: -0.583, sol: -0.333, seismes: 247, depl: 30 };
+  function ecoute(t, debit, o) {
+    o = o || {}; var g = o.crete || 0, tr = debit > 0 ? Math.min(1, 0.13 + 0.16 * Math.pow(debit / 10, 0.8) + 0.006 * g) : 0, s = t < 0 ? borne((t - AVANT.crise) / (0 - AVANT.crise), 0, 1) : 1;
+    return { phase: t < AVANT.crise ? 'calme' : t < 0 ? 'crise' : debit > 0 ? 'eruption' : 'pause', seismes: t < AVANT.crise ? 0 : Math.round(AVANT.seismes * s), gonflement: Math.round(AVANT.depl * lisse(AVANT.sol, 0.4, t)), tremor: t < 0 ? 0 : tr };
+  }
+  function trace(x, e) {               /* le trait du sismogramme à l'instant x (secondes) : bruit de fond, secousses isolées, vibration continue */
+    var a = Math.sin(x * 37.1) * 0.5 + Math.sin(x * 61.7 + 1.3) * 0.3 + Math.sin(x * 23.3 + 0.7) * 0.4, y = a * 0.03 + a * e.tremor * (0.75 + 0.25 * Math.sin(x * 1.7) * Math.sin(x * 0.61)), k = Math.floor(x / 0.55), r = Math.abs(Math.sin(k * 127.1) * 43758.5) % 1;
+    if (e.phase === 'crise' && r > 0.35) { var u = x / 0.55 - k; y += Math.sin(x * 48) * Math.exp(-u * 5) * (0.3 + 0.7 * r); } else if (e.phase === 'pause' && r > 0.93) { y += Math.sin(x * 48) * Math.exp(-(x / 0.55 - k) * 5) * 0.25; }
+    return borne(y, -1, 1);
   }
 
   /* ---- rendu three.js (WebGLRenderer) ---- */
@@ -207,7 +328,7 @@
     '  #include <fog_vertex>', '}'
   ].join('\n');
   var FS_SOL = [
-    'uniform sampler2D tDyn, tVit, tNor, tSol; uniform vec2 uTexel, uTaille; uniform float uEpMax, uFigeMax, uTemps, uLueur, uPas, uEchelle, uExag, uMouille, uGain, uPosee, uAvecNuages, uEmis, uSous; uniform sampler2D tNua; uniform vec2 uVise;',
+    'uniform sampler2D tDyn, tVit, tNor, tSol; uniform vec2 uTexel, uTaille; uniform float uEpMax, uFigeMax, uTemps, uLueur, uPas, uEchelle, uExag, uMouille, uGain, uPosee, uAvecNuages, uEmis, uSous, uLaves, uRet; uniform sampler2D tNua, tRet; uniform vec2 uVise;',
     'uniform vec3 uSoleilDir, uSoleilCol, uCiel, uRebond; uniform vec2 uDemi; varying vec2 vUv; varying vec3 vMonde; varying vec3 vLocal; varying float vLave;',
     '#include <common>', '#include <fog_pars_fragment>', BRUIT,
     'float epais(vec2 u){ vec4 d = texture2D(tDyn, u); return d.r*d.r*uEpMax + d.b*d.b*uFigeMax; }',
@@ -247,7 +368,13 @@
     '  float cordee = kwB(m/3. + vec2(g2*6., 0.));',
     '  vec3 frais = vec3(.013, .012, .0125) * (.7 + .6*cordee) + vec3(.006)*g1;',
     '  frais *= mix(1., .72 + .6*pl.x, fin) * (1. - .55*(1. - smoothstep(0., .12, bord))*fin);          /* dalles et gratons : chaque plaque a sa teinte, les joints sont sombres */',
+    '  if (uLaves > .5 && couvert > .01) {      /* deux laves : cordée et lisse sur les replats, gratons sur les pentes et quand le courant est vif */',
+    '    vec2 pe = texture2D(tNor, vUv).xz*2. - 1.; float raide = smoothstep(.14, .34, length(pe)), grat = clamp(raide*.85 + smoothstep(.22, .55, allure)*.4 + (kwB(m/70. + 3.) - .5)*.55, 0., 1.), px = 1. - smoothstep(220., 1100., dist);',
+    '    vec2 dv = normalize(pe + vec2(.001, .002)); float le = dot(m, dv), tr = dot(m, vec2(-dv.y, dv.x)), lob = kwB(vec2(tr/6.5, le/11.))*7., arc = le*1.35 + lob + 1.4*sin(tr*.9 + kwB(m/5.)*5.), co = sin(arc*2.1), co2 = cos(arc*2.1); float rug = kwF(m/1.05) + .6*kwF(m/.42);',
+    '    vec2 bo = dv*co2*.75*(1. - grat) - (vec2(kwF(m/1.05 + vec2(.2, 0.)) + .6*kwF(m/.42 + vec2(.5, 0.)), kwF(m/1.05 + vec2(0., .2)) + .6*kwF(m/.42 + vec2(0., .5))) - rug)*3.6*grat; n = normalize(n + vec3(bo.x, 0., bo.y)*px*couvert);',
+    '    frais = mix(vec3(.030, .031, .036)*(.75 + .35*co), vec3(.017, .0145, .0135)*(.45 + 1.1*rug), grat); cordee = 1. - grat; emis *= mix(1., .82 + .36*rug, grat*px); }',
     '  alb = mix(alb, frais, couvert);',
+    '  vec3 codeRet = vec3(0.); float ret = texture2D(tRet, vUv).r; if (uRet > .001 && ret > .002) { float br = kwF(vec2(m.x/2.1 + m.y*.2, m.y/.5)), dr = clamp(ret*1.6, 0., 1.); alb = mix(alb, vec3(.36, .235, .07)*(.7 + .7*br), dr*smoothstep(.32, .62, br + dr*.25)*.20*pres); float ba = ceil(clamp(ret, 0., 1.)*4. - .12)/4.; codeRet = mix(vec3(.55, .30, .10), vec3(1., .80, .22), ba)*step(.12, ba)*(.72 + .28*step(.35, fract((m.x + m.y)/46.))); }',
     '  alb *= 1. - .35*uMouille;                                              /* sol mouillé par la pluie */',
     '  float ndl = max(dot(n, uSoleilDir), 0.);',
     '  vec3 dif = uSoleilCol * ndl + mix(uRebond, uCiel, n.y*.5 + .5);',
@@ -259,7 +386,7 @@
     '  float halo = fl.g * fl.g * (.4 + fl.r) * uLueur, loin = fl2.g * (.3 + fl2.r) * uLueur * uLueur;     /* près : net ; loin : la lueur rouge que la nuit laisse voir */',
     '  vec3 rouge = (alb + .02) * vec3(1., .33, .07) * (halo * 9. + loin * 5.) * (1. - coule*.7); if (uPosee > .5) { vec2 be = min(vUv, 1. - vUv)*uTaille; rouge *= smoothstep(1., 26., min(be.x, be.y)); } c += rouge;',
     '  if (uSous > .001) { float file = smoothstep(.25, .6, tt), vif = smoothstep(.3, .5, T) * smoothstep(.25, .6, ep), onde = .8 + .2*sin((length(m - uTaille*uPas*vec2(.3, .5)))/26. - uTemps*3.2); vec3 sous = mix(vec3(.10, .36, .62), vec3(2.4, .62, .07) * onde, vif); float vis = file * max(vif, smoothstep(.1, .3, vt.a)); c = mix(c, c*.3, uSous*.7*(1. - vis)); c = mix(c, sous*.55/max(uGain, .05), uSous*vis*.9); }      /* « voir sous le toit » : orange = la lave passe, bleu = tunnel vide */',
-    '  c += emis*uEmis; c *= uGain;',
+    '  c += emis*uEmis; if (uRet > 1.5) c = mix(c, codeRet/max(uGain, .05)*.62, clamp(codeRet.r*2., 0., .62)*(1. - coule)); c *= uGain;      /* retombées de cheveux : code de couleurs, pas ce que l\'œil verrait */',
     '  if (uPosee > .5 && couvert + max(rouge.r, 0.)*uGain < .004) discard;',
     '  gl_FragColor = vec4(c, 1.);',
     '  #include <tonemapping_fragment>', '  #include <colorspace_fragment>', '  #include <fog_fragment>',
@@ -290,10 +417,11 @@
     '  gl_PointSize = min(380., uLarge * (1.6 + 5.5*t) * (.7 + .6*graine.y) * uEchelle * uHaut / -mv.z) * step(.001, uForce); }'
   ].join('\n');
   var FS_FUM = [
-    'uniform vec3 uTeinte, uDessous; uniform float uForce; varying float vAge; varying float vG;',
-    'void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d, d)*4.; if (r > 1.) discard; float a = (1. - r); a = a*a*(.55 + .45*vG);',
+    'uniform vec3 uTeinte, uDessous; uniform float uForce, uGaz; varying float vAge; varying float vG;', BRUIT,
+    'void main(){ vec2 d = gl_PointCoord - .5; if (uGaz > .01) { vec2 w = gl_PointCoord*2.6 + vG*17.; d += (vec2(kwF(w + vAge*3.), kwF(w + 7.3 - vAge*2.)) - .5)*.42*uGaz; } float r = dot(d, d)*4.; if (r > 1.) discard; float a = (1. - r); a = a*a*(.55 + .45*vG);',
     '  a *= smoothstep(0., .08, vAge) * (1. - smoothstep(.4, 1., vAge)) * .2 * uForce;',
     '  vec3 c = uTeinte * (.72 + .5*vG) * (.75 + .35*(.5 - d.y)) + uDessous * (1. - smoothstep(0., .3, vAge)) * (.5 + d.y);',
+    '  if (uGaz > .01) { c = mix(c, c*vec3(.80, .95, 1.22), .75*uGaz*(1. - .5*vAge)); a *= mix(1., .55 + .9*kwF(gl_PointCoord*4.3 + vG*31. + vAge*2.), uGaz); }      /* gaz soufrés : voile bleuté près de la bouche */',
     '  gl_FragColor = vec4(c, a);', '  #include <tonemapping_fragment>', '  #include <colorspace_fragment>', '}'
   ].join('\n');
 
@@ -304,12 +432,12 @@
         qual = o.qualite == null ? 2 : o.qualite, grp = new T3.Group(), libere = [], temps = 0, derPas = -1, hautPx = 800;
     grp.scale.setScalar(ech); o.scene.add(grp);
     /* le terrain : un point de maillage par point du relief (un sur deux en qualité légère) */
-    var saut = qual < 1 ? 2 : 1, gl2 = Math.floor((l - 1) / saut), gh2 = Math.floor((h - 1) / saut), geo = new T3.PlaneGeometry(1, 1, gl2 + 2, gh2 + 2), pos = geo.attributes.position, uv = geo.attributes.uv, k = 0, loin = o.posee ? 0 : Math.max(l, h) * pas * 5, voile = o.voile || null;
+    var saut = qual < 1 ? 2 : 1, gl2 = Math.floor((l - 1) / saut), gh2 = Math.floor((h - 1) / saut), geo = new T3.PlaneGeometry(1, 1, gl2 + 2, gh2 + 2), pos = geo.attributes.position, uv = geo.attributes.uv, k = 0, profond = C.sol0.some(function (v) { return v < -5; }), loin = o.posee ? 0 : Math.max(l, h) * pas * 5, voile = o.voile || null;
     /* un rang de plus tout autour : le bord du relief est prolongé très loin à la même altitude, pour que l'île ne s'arrête pas au bord de la découpe */
     for (y = 0; y <= gh2 + 2; y++) for (x = 0; x <= gl2 + 2; x++, k++) {
       var cx = Math.min(gl2, Math.max(0, x - 1)) * saut, cy = Math.min(gh2, Math.max(0, y - 1)) * saut;
-      var dehors = x === 0 || y === 0 || x === gl2 + 2 || y === gh2 + 2;
-      pos.setXYZ(k, (cx - (l - 1) / 2) * pas + (x === 0 ? -loin : x === gl2 + 2 ? loin : 0), C.sol0[cy * l + cx] * (dehors && loin ? 0.55 : 1), (cy - (h - 1) / 2) * pas + (y === 0 ? -loin : y === gh2 + 2 ? loin : 0)); uv.setXY(k, (cx + 0.5) / l, (cy + 0.5) / h);
+      var dehors = x === 0 || y === 0 || x === gl2 + 2 || y === gh2 + 2, large = profond && x === gl2 + 2;      /* mer profonde : à l'est, le bord plonge au lieu de se prolonger */
+      pos.setXYZ(k, (cx - (l - 1) / 2) * pas + (x === 0 ? -loin : x === gl2 + 2 ? (large ? 300 : loin) : 0), large ? -90 : C.sol0[cy * l + cx] * (dehors && loin ? 0.55 : 1), (cy - (h - 1) / 2) * pas + (y === 0 ? -loin : y === gh2 + 2 ? loin : 0)); uv.setXY(k, (cx + 0.5) / l, (cy + 0.5) / h);
     }
     pos.needsUpdate = true; uv.needsUpdate = true; geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.2;
     var bDyn = new Uint8Array(n * 4), bVit = new Uint8Array(n * 4), bNor = new Uint8Array(n * 4);
@@ -319,11 +447,11 @@
     var tDyn = tex(bDyn, true), tVit = tex(bVit, false), tNor = tex(bNor, false), tSol = o.sol || null;
     if (!tSol) { var gris = new Uint8Array([70, 64, 60, 255]); tSol = new T3.DataTexture(gris, 1, 1, T3.RGBAFormat, T3.UnsignedByteType); tSol.colorSpace = T3.SRGBColorSpace; tSol.needsUpdate = true; libere.push(tSol); }
     var U = T3.UniformsUtils.merge([T3.UniformsLib.fog, {
-      uEpMax: { value: EPMAX }, uFigeMax: { value: FIGEMAX }, uExag: { value: exag }, uTemps: { value: 0 }, uLueur: { value: 1 }, uPas: { value: pas }, uEchelle: { value: ech }, uMouille: { value: 0 }, uGain: { value: 1 }, uPosee: { value: o.posee ? 1 : 0 }, uAvecNuages: { value: 0 }, uEmis: { value: 1 }, uSous: { value: 0 }, uVise: { value: new T3.Vector2(1, 1) },
+      uEpMax: { value: EPMAX }, uFigeMax: { value: FIGEMAX }, uExag: { value: exag }, uTemps: { value: 0 }, uLueur: { value: 1 }, uPas: { value: pas }, uEchelle: { value: ech }, uMouille: { value: 0 }, uGain: { value: 1 }, uPosee: { value: o.posee ? 1 : 0 }, uAvecNuages: { value: 0 }, uEmis: { value: 1 }, uSous: { value: 0 }, uLaves: { value: 0 }, uRet: { value: 0 }, uVise: { value: new T3.Vector2(1, 1) },
       uTexel: { value: new T3.Vector2(1 / l, 1 / h) }, uTaille: { value: new T3.Vector2(l, h) }, uDemi: { value: new T3.Vector2((l - 1) / 2 * pas, (h - 1) / 2 * pas) },
       uSoleilDir: { value: new T3.Vector3(0.5, 0.7, 0.3).normalize() }, uSoleilCol: { value: new T3.Color(2.6, 2.4, 2.1) }, uCiel: { value: new T3.Color(0.5, 0.62, 0.8) }, uRebond: { value: new T3.Color(0.16, 0.13, 0.1) }
     }]);
-    U.tDyn = { value: tDyn }; U.tVit = { value: tVit }; U.tNor = { value: tNor }; U.tSol = { value: tSol }; U.tNua = voile ? voile.tNua : { value: null }; if (voile) { U.uVise = voile.uEcran; U.uAvecNuages = voile.uAvecNuages; }
+    U.tDyn = { value: tDyn }; U.tVit = { value: tVit }; U.tNor = { value: tNor }; U.tSol = { value: tSol }; var tRet = new T3.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, T3.RGBAFormat, T3.UnsignedByteType), bRet = null; tRet.needsUpdate = true; libere.push(tRet); U.tRet = { value: tRet }; var UG = { value: 0 }; U.tNua = voile ? voile.tNua : { value: null }; if (voile) { U.uVise = voile.uEcran; U.uAvecNuages = voile.uAvecNuages; }
     var mat = new T3.ShaderMaterial({ uniforms: U, vertexShader: VS_SOL, fragmentShader: FS_SOL, fog: true, transparent: !!o.posee, depthWrite: !o.posee, premultipliedAlpha: !!o.posee }), sol = new T3.Mesh(geo, mat);
     sol.frustumCulled = false; if (o.posee) sol.renderOrder = 3; grp.add(sol); libere.push(geo, mat);
     /* la mer : un grand plan à l'altitude zéro, éclairé par les lumières de la scène */
@@ -340,19 +468,25 @@
     var NJ = [0, 260, 520, 900][Math.min(3, Math.max(0, qual + 1))] || 520, NF = [0, 70, 130, 200][Math.min(3, Math.max(0, qual + 1))] || 130, jets = [], fumees = [], vapeurs = [], j;
     for (j = 0; j < 4; j++) {
       jets.push(nuage(NJ, VS_JET, FS_JET, { uOrigine: { value: new T3.Vector3() }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uTaille: { value: 1 } }, true));
-      fumees.push(nuage(NF, VS_FUM, FS_FUM, { uOrigine: { value: new T3.Vector3() }, uVent: { value: new T3.Vector3(0.25, 0, 0.1) }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uHauteur: { value: 900 }, uLarge: { value: 90 }, uTeinte: { value: new T3.Color(0.5, 0.48, 0.46) }, uDessous: { value: new T3.Color(0, 0, 0) } }, false));
+      fumees.push(nuage(NF, VS_FUM, FS_FUM, { uOrigine: { value: new T3.Vector3() }, uVent: { value: new T3.Vector3(0.25, 0, 0.1) }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uHauteur: { value: 900 }, uLarge: { value: 90 }, uGaz: UG, uTeinte: { value: new T3.Color(0.5, 0.48, 0.46) }, uDessous: { value: new T3.Color(0, 0, 0) } }, false));
     }
-    for (j = 0; j < 3; j++) vapeurs.push(nuage(NF, VS_FUM, FS_FUM, { uOrigine: { value: new T3.Vector3() }, uVent: { value: new T3.Vector3(0.25, 0, 0.1) }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uHauteur: { value: 420 }, uLarge: { value: 46 }, uTeinte: { value: new T3.Color(0.82, 0.83, 0.84) }, uDessous: { value: new T3.Color(0, 0, 0) } }, false));
+    for (j = 0; j < 3; j++) vapeurs.push(nuage(NF, VS_FUM, FS_FUM, { uOrigine: { value: new T3.Vector3() }, uVent: { value: new T3.Vector3(0.25, 0, 0.1) }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uHauteur: { value: 420 }, uLarge: { value: 46 }, uGaz: UG, uTeinte: { value: new T3.Color(0.82, 0.83, 0.84) }, uDessous: { value: new T3.Color(0, 0, 0) } }, false));
+    /* les branles et les fougères brûlent au front : trois foyers au plus, petites flammes et fumée grise */
+    var feux = [], tFeu = 9; if (o.vegetal) for (j = 0; j < 3; j++) feux.push({ f: nuage([50, 90, 140][Math.max(0, Math.min(2, qual))], VS_JET, FS_JET, { uOrigine: { value: new T3.Vector3() }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech * 0.22 }, uHaut: { value: 800 }, uTaille: { value: 1.6 } }, true), s: nuage(60, VS_FUM, FS_FUM, { uGaz: { value: 0 }, uOrigine: { value: new T3.Vector3() }, uVent: { value: new T3.Vector3() }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uHauteur: { value: 190 }, uLarge: { value: 20 }, uTeinte: { value: new T3.Color(0.5, 0.49, 0.47) }, uDessous: { value: new T3.Color(0.3, 0.08, 0.01) } }, false), p: null });
+    function chercherFeux() { var b = S.etat().boite, L = [], a, c, k2, jj; if (b[1] >= 0) for (a = b[2]; a <= b[3]; a++) for (c = b[0]; c <= b[1]; c++) { k2 = a * l + c; if (C.ep[k2] < 0.35 || C.te[k2] < 0.5 || C.mer[k2]) continue; for (jj = 0; jj < 8; jj++) { var kk = k2 + DX[jj] + DY[jj] * l; if (C.ep[kk] + C.fige[kk] < 0.05 && o.vegetal(c + DX[jj], a + DY[jj]) > 0.3) { L.push([c + DX[jj] * 0.75, a + DY[jj] * 0.75]); break; } } } feux.forEach(function (q, z) { q.p = L.length ? L[Math.floor((z + 0.5) / 3 * L.length)] : null; }); }
     function monde(cx, cy, dy) { return new T3.Vector3((cx - (l - 1) / 2) * pas * ech, (altitude(C.sol, l, h, cx, cy) + (dy || 0)) * exag * ech, (cy - (h - 1) / 2) * pas * ech); }
     function empaqueter() {
-      var e = S.etat(); if (e.pas === derPas) return; derPas = e.pas;
+      var e = S.etat(); var cle = e.pas + S.vue() * 1e7; if (cle === derPas) return; derPas = cle;
       var avecT = !!(C.toit && C.vide), ep = C.ep, te = C.te, fg = C.fige, cro = C.croute, vx = C.vx, vy = C.vy, q;
       for (q = 0; q < n; q++) { var a = q * 4, v = ep[q]; bDyn[a] = v > 0 ? Math.min(255, Math.sqrt(v / EPMAX) * 255 + 0.5) : 0; bDyn[a + 1] = te[q] * 255; v = fg[q]; bDyn[a + 2] = v > 0 ? Math.min(255, Math.sqrt(v / FIGEMAX) * 255 + 0.5) : 0; bDyn[a + 3] = cro[q] * 255; bVit[a] = borne(128 + vx[q] * 320, 0, 255); bVit[a + 1] = borne(128 + vy[q] * 320, 0, 255); if (avecT) { bVit[a + 2] = Math.min(255, C.toit[q] * 100); bVit[a + 3] = Math.min(255, C.vide[q] * 60); } }
       tDyn.needsUpdate = true; tVit.needsUpdate = true;
     }
     var lum = { nuit: 0, panache: 1, vent: [0.25, 0, 0.1], fontaine: 1 };
     var V = {
-      actif: true, version: VERSION, groupe: grp, sol: sol, mer: mer, echelle: ech,
+      actif: true, version: VERSION, groupe: grp, sol: sol, mer: mer, echelle: ech, uniformes: U, simulation: S,
+      nuage: function (nb, clarte, hauteur, large) { return nuage(nb, VS_FUM, FS_FUM, { uGaz: { value: 0.6 }, uOrigine: { value: new T3.Vector3() }, uVent: { value: new T3.Vector3() }, uTemps: { value: 0 }, uForce: { value: 0 }, uEchelle: { value: ech }, uHaut: { value: 800 }, uHauteur: { value: hauteur }, uLarge: { value: large }, uTeinte: { value: new T3.Color(clarte, clarte, clarte) }, uDessous: { value: new T3.Color(0, 0, 0) } }, false); },
+      /* v2.0 : les cheveux de Pelé retombés, lus sur KwFX_LAVE.cheveux() ; V.regler({ retombees: 1 }) les montre, 2 les code en couleur */
+      retombees: function (P) { if (!P) { U.uRet.value = 0; return V; } if (!bRet) { bRet = new Uint8Array(n * 4); tRet = tex(bRet, false); U.tRet.value = tRet; } var mx = Math.max(0.02, P.etat().max * 0.35), q; for (q = 0; q < n; q++) bRet[q * 4] = Math.min(255, Math.pow(P.champ[q] / mx, 0.6) * 200); tRet.needsUpdate = true; return V; },
       monde: monde,
       /* où un rayon (origine et direction en unités de la scène) touche le relief : { x, y } en points, ou null */
       pointer: function (orig, dir) {
@@ -362,25 +496,157 @@
       },
       soleil: function (dir, couleur, force) { U.uSoleilDir.value.set(dir[0], dir[1], dir[2]).normalize(); var f = force == null ? 1 : force; U.uSoleilCol.value.setRGB(couleur[0] * f, couleur[1] * f, couleur[2] * f); return V; },
       ambiance: function (ciel, rebond) { U.uCiel.value.setRGB(ciel[0], ciel[1], ciel[2]); if (rebond) U.uRebond.value.setRGB(rebond[0], rebond[1], rebond[2]); return V; },
-      regler: function (r) { r = r || {}; if (r.lueur != null) U.uLueur.value = +r.lueur; if (r.emission != null) U.uEmis.value = Math.max(0, +r.emission); if (r.sousToit != null) U.uSous.value = borne(+r.sousToit, 0, 1); if (r.gain != null) U.uGain.value = Math.max(0.05, +r.gain); if (r.mouille != null) U.uMouille.value = borne(+r.mouille, 0, 1); if (r.nuit != null) lum.nuit = borne(+r.nuit, 0, 1); if (r.panache != null) lum.panache = borne(+r.panache, 0, 1); if (r.fontaine != null) lum.fontaine = borne(+r.fontaine, 0, 1.5); if (r.vent) lum.vent = r.vent; if (r.hauteurEcran) hautPx = +r.hauteurEcran; if (r.fumee) fumees.forEach(function (f) { f.material.uniforms.uTeinte.value.setRGB(r.fumee[0], r.fumee[1], r.fumee[2]); }); return V; },
+      regler: function (r) { r = r || {}; if (r.lueur != null) U.uLueur.value = +r.lueur; if (r.emission != null) U.uEmis.value = Math.max(0, +r.emission); if (r.sousToit != null) U.uSous.value = borne(+r.sousToit, 0, 1); if (r.gain != null) U.uGain.value = Math.max(0.05, +r.gain); if (r.mouille != null) U.uMouille.value = borne(+r.mouille, 0, 1); if (r.laves != null) U.uLaves.value = +r.laves; if (r.gaz != null) UG.value = borne(+r.gaz, 0, 1); if (r.retombees != null) U.uRet.value = +r.retombees; if (r.nuit != null) lum.nuit = borne(+r.nuit, 0, 1); if (r.panache != null) lum.panache = borne(+r.panache, 0, 1); if (r.fontaine != null) lum.fontaine = borne(+r.fontaine, 0, 1.5); if (r.vent) lum.vent = r.vent; if (r.hauteurEcran) hautPx = +r.hauteurEcran; if (r.fumee) fumees.forEach(function (f) { f.material.uniforms.uTeinte.value.setRGB(r.fumee[0], r.fumee[1], r.fumee[2]); }); return V; },
       maj: function (dt) {
         temps += Math.min(0.1, dt || 0.016); U.uTemps.value = temps; empaqueter();
         var bs = S.bouches(), q, vp = S.vapeurs();
         for (q = 0; q < 4; q++) {
           var b = bs[q], jt = jets[q], fu = fumees[q], on = !!b && b.debit > 0;
-          jt.visible = on && lum.fontaine > 0; fu.visible = on && lum.panache > 0;
-          if (!on) continue; var force = borne(b.debit / 40, 0.15, 1.3), o3 = monde(b.x, b.y, 2);
+          jt.visible = on && lum.fontaine > 0 && !b.cone; fu.visible = on && lum.panache > 0;
+          if (!on) continue; var force = borne(b.debit / 40, 0.15, 1.3), o3 = monde(b.x, b.y, 2 + (b.cone ? b.cone.etat().hauteur : 0));
           jt.material.uniforms.uOrigine.value.copy(o3); jt.material.uniforms.uTemps.value = temps; jt.material.uniforms.uForce.value = force * lum.fontaine; jt.material.uniforms.uHaut.value = hautPx; jt.material.uniforms.uTaille.value = b.fissure ? 1.25 : 1;
           var uf = fu.material.uniforms; uf.uOrigine.value.copy(o3); uf.uTemps.value = temps; uf.uForce.value = lum.panache * (0.6 + 0.4 * force); uf.uHaut.value = hautPx; uf.uHauteur.value = 700 + 900 * force; uf.uVent.value.set(lum.vent[0], lum.vent[1], lum.vent[2]); uf.uDessous.value.setRGB(1.5 * (0.25 + lum.nuit), 0.42 * (0.25 + lum.nuit), 0.08 * (0.25 + lum.nuit));
         }
         for (q = 0; q < 3; q++) { var p = vp[q * 2] || vp[q], va = vapeurs[q]; va.visible = !!p && lum.panache > 0; if (!p) continue; var uv2 = va.material.uniforms; uv2.uOrigine.value.copy(monde(p[0], p[1], 3)); uv2.uTemps.value = temps + q * 3.3; uv2.uForce.value = lum.panache; uv2.uHaut.value = hautPx; uv2.uVent.value.set(lum.vent[0], lum.vent[1], lum.vent[2]); }
+        if (feux.length) { tFeu += dt || 0; if (tFeu > 1.5 || !dt) { chercherFeux(); tFeu = 0; } feux.forEach(function (q2, z) { var a = !!q2.p; q2.f.visible = q2.s.visible = a; if (!a) return; var oo = monde(q2.p[0], q2.p[1], 1); [q2.f, q2.s].forEach(function (w) { var u2 = w.material.uniforms; u2.uOrigine.value.copy(oo); u2.uTemps.value = temps + z * 3.7; u2.uForce.value = w === q2.f ? 0.75 : 0.9; u2.uHaut.value = hautPx; }); q2.s.material.uniforms.uVent.value.set(lum.vent[0], lum.vent[1], lum.vent[2]); }); }
         return V;
       },
-      etat: function () { return { actif: true, version: VERSION, points: [l, h], maillage: [gl2 + 1, gh2 + 1], qualite: qual, jets: jets.filter(function (z) { return z.visible; }).length, panaches: fumees.filter(function (z) { return z.visible; }).length, vapeurs: vapeurs.filter(function (z) { return z.visible; }).length, particules: NJ, temps: temps }; },
-      liberer: function () { jets.concat(fumees, vapeurs).forEach(function (p) { o.scene.remove(p); }); o.scene.remove(grp); libere.forEach(function (z) { try { z.dispose(); } catch (e) {} }); V.actif = false; }
+      etat: function () { return { feux: feux.filter(function (z) { return z.p; }).length, actif: true, version: VERSION, points: [l, h], maillage: [gl2 + 1, gh2 + 1], qualite: qual, jets: jets.filter(function (z) { return z.visible; }).length, panaches: fumees.filter(function (z) { return z.visible; }).length, vapeurs: vapeurs.filter(function (z) { return z.visible; }).length, particules: NJ, temps: temps }; },
+      liberer: function () { jets.concat(fumees, vapeurs, feux.map(function (z) { return z.f; }), feux.map(function (z) { return z.s; })).forEach(function (p) { o.scene.remove(p); }); o.scene.remove(grp); libere.forEach(function (z) { try { z.dispose(); } catch (e) {} }); V.actif = false; }
     };
     empaqueter();
     return V;
+  }
+
+  /* ---- le cône et ses projections, rendu three.js (v2.0) ----
+   * const G = KwFX_LAVE.monterCone({ THREE, scene, rendu: V, edifice: K, bouche: { x, y }, modeles: gltf.scene, qualite });  G.maj(dt) ; G.regler({ vent: [x, z], cheveux, mire, soufre, fumerolles, nuit }) ; G.liberer()
+   * Le relief n'a qu'un point tous les 36 m : le cône a son propre maillage (2 m), posé sur le terrain et sur la lave de la simulation. Mêmes lumières que V. */
+  var VS_CONE = ['attribute float chaud; attribute float inter; attribute float haut; varying vec3 vP; varying vec3 vN; varying vec3 vMonde; varying float vC; varying float vI; varying float vH;', '#include <common>', '#include <fog_pars_vertex>',
+    'void main(){ vP = position; vP.y = haut; vN = normal; vC = chaud; vI = inter; vH = haut; vec4 w = modelMatrix*vec4(position, 1.); vMonde = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;', '#include <fog_vertex>', '}'].join('\n');
+  var TETE = 'uniform vec3 uSoleilDir, uSoleilCol, uCiel, uRebond; uniform float uGain, uMouille, uTemps, uFeu, uLueur;\n';
+  var FS_CONE = [TETE + 'uniform float uLac, uCrete, uRayon, uDem, uLat, uActif, uSoufre, uBraise; uniform vec2 uBr; varying vec3 vP; varying vec3 vN; varying vec3 vMonde; varying float vC; varying float vI; varying float vH;', '#include <common>', '#include <fog_pars_fragment>', BRUIT,
+    'float rel(vec3 p){ vec2 q = p.xz + p.y*vec2(.37, -.51); vec2 w = vec2(kwB(q/1.7), kwB(q/1.7 + 5.2))*2.4; vec2 b = kwPlaques((q + w)/3.4); return kwF(q/1.3)*.85 + kwF(q/6.7 + 4.)*1.7 + smoothstep(0., .55, b.y)*b.x*.5 + kwF(q*2.3)*.34; }',
+    'void main(){ float g = kwF(vP.xz/5. + 2.); if (vH < .25 + .7*g) discard; vec3 n = normalize(vN); float h0 = rel(vP), e = .22;',
+    '  vec3 gr = vec3(rel(vP + vec3(e, 0., 0.)) - h0, rel(vP + vec3(0., e, 0.)) - h0, rel(vP + vec3(0., 0., e)) - h0)/e; float loin = length(cameraPosition - vMonde)*100.; n = normalize(n - gr*.34*(1. - smoothstep(300., 1500., loin)));',
+    '  float r = length(vP.xz), cre = smoothstep(.45, 1., vP.y/max(uCrete, 1.)), ox = smoothstep(.50, .74, kwF(vP.xz/8. + vP.y*.09 + 3.))*(.22 + .78*cre);',
+    '  vec3 alb = mix(vec3(.014, .0145, .018), vec3(.034, .033, .037), smoothstep(.6, 2.2, h0)); alb = mix(alb, vec3(.075, .024, .014), ox*.7); alb *= .75 + .5*kwB(vP.xz*1.7 + vP.y);',
+    '  float sf = uSoufre*smoothstep(.52, .72, kwF(vP.xz/2.1 + vP.y*.31 + 9.))*(.25 + .75*cre)*(.4 + .6*vI); alb = mix(alb, vec3(.52, .43, .12), sf*.42); alb = mix(alb, vec3(.34, .33, .31), uSoufre*.22*smoothstep(.55, .8, kwF(vP.xz/6. + 21.))*cre); alb *= 1. - .35*uMouille;',
+    '  float ndl = max(dot(n, uSoleilDir), 0.); vec3 c = alb*(uSoleilCol*ndl + mix(uRebond, uCiel, n.y*.5 + .5)*(1. - .55*vI));',
+    '  /* la fontaine et le lac éclairent les parois, puis le dos de la crête */',
+    '  vec3 L = vec3(0., uLac + 9. + uFeu*8., 0.) - vP; float d2 = dot(L, L); float lam = max(dot(n, L)/sqrt(d2), 0.); c += alb*vec3(1., .30, .055)*uFeu*uLueur*lam*2600./(120. + d2); float bas = exp(-max(0., vP.y - uLac)*.22)*vI*uActif; c += (alb + .015)*vec3(1., .26, .04)*bas*uLueur*5.;',
+    '  /* les lambeaux qui viennent de retomber rougeoient, puis noircissent un à un */',
+    '  vec2 qh = vP.xz + vP.y*vec2(.4, -.3); vec2 pl = kwPlaques((qh + (vec2(kwB(qh*.9), kwB(qh*.9 + 4.)) - .5)*2.2)/1.7); float tire = clamp(kwF(qh/1.1 + 6.)*1.5 - .28 + (pl.x - .5)*.35, 0., 1.), ch = smoothstep(0., .42, vC*.98 - tire); vec3 em = kwCorpsNoir(ch*(.42 + .4*vC))*.75;',
+    '  em += kwCorpsNoir(.50*uBraise)*(1. - smoothstep(.0, .05, pl.y))*smoothstep(.55, .75, kwF(vP.xz/7. + 30.))*cre*.8;      /* fissures encore rouges après la fin */',
+    '  /* le couloir de lave, tant que le flanc aval n\'est pas fermé */',
+    '  float le = dot(vP.xz, uBr), tr = abs(dot(vP.xz, vec2(-uBr.y, uBr.x))), lw = uDem*.72; float cou = (1. - smoothstep(lw*.75, lw*1.08, tr + 1.6*(g - .5)))*smoothstep(-2., 2., le)*uActif*(1. - smoothstep(.35, .8, uLat));',
+    '  if (cou > .01) { vec2 q = vec2(le - uTemps*3.2, tr*sign(dot(vP.xz, vec2(-uBr.y, uBr.x)))); vec2 p2 = kwPlaques(q/3.1); float T = .98 - .16*smoothstep(0., lw, tr) - .22*p2.x*smoothstep(.04, .2, p2.y); em = mix(em, kwCorpsNoir(T*(.86 + .2*kwF(q/1.7))), cou); alb *= 1. - cou; c *= 1. - .7*cou; }',
+    '  c += em; c *= uGain; gl_FragColor = vec4(c, 1.);', '#include <tonemapping_fragment>', '#include <colorspace_fragment>', '#include <fog_fragment>', '}'].join('\n');
+  var FS_LAC = [TETE + 'uniform float uActif, uBord; varying vec2 vQ;', BRUIT, 'void main(){ float r = length(vQ); vec2 der = vec2(uTemps*.5, sin(uTemps*.23)*.6), q = vQ/2.9 - der + (vec2(kwB(vQ/3. + uTemps*.3), kwB(vQ/3. + 9. - uTemps*.24)) - .5)*.9; vec2 p = kwPlaques(q); float remous = exp(-dot(vQ - vec2(sin(uTemps*.4)*2.2, cos(uTemps*.31)*1.8), vQ - vec2(sin(uTemps*.4)*2.2, cos(uTemps*.31)*1.8))/7.);',
+    '  float f = 1. - smoothstep(0., .13, p.y), cr = clamp(.62 + (p.x - .5)*.8 - remous*1.4, 0., 1.), T = mix(1.04, .40, cr) + f*.55*cr; T = mix(T, max(T, .97), uActif*smoothstep(uBord*.72, uBord, r)); gl_FragColor = vec4(kwCorpsNoir(T*mix(.42, 1., uActif)*(.88 + .2*kwF(vQ*.8 + uTemps*.2)))*uGain, 1.);', '#include <tonemapping_fragment>', '#include <colorspace_fragment>', '}'].join('\n');
+  /* projections : chaque lambeau est un trait de lumière étiré par sa vitesse (temps de pose d'une photo), sur une vraie trajectoire de chute */
+  var VS_LAMB = ['attribute vec4 graine; uniform float uTemps, uV, uEch, uEv, uPxM, uPart, uPose, uSombre; uniform vec3 uVent; uniform vec4 uBases[8]; varying float vT; varying vec2 vK; varying float vS;',
+    'float h1(float x){ return fract(sin(x*127.1)*43758.5453); }',
+    'void main(){ vK = position.xy; float base = uV*sqrt(.32 + .72*graine.x), vie = 2.*base/9.81*1.45, cyc = uTemps/vie + graine.w*13.7, k = floor(cyc), t = fract(cyc)*vie; float s1 = h1(k + graine.y*91.), s2 = h1(k*1.7 + graine.z*57.), s3 = h1(k*2.3 + graine.x*31.);',
+    '  float nais = uTemps - t, bouf = .62 + .38*sin(nais*1.9 + sin(nais*.73)*2.2)*sin(nais*.61 + 1.); float v0 = base*sqrt(max(.12, bouf)); float th = .03 + .30*s1*s1 + .05*s3, a = s2*6.2832; int ib = 0; if (s3 > uPart) ib = int(floor(h1(k*3.1 + graine.w*77.)*7.99)); vec4 B = uBases[ib];',
+    '  vec3 dir = vec3(cos(a)*sin(th), cos(th), sin(a)*sin(th)); vec3 vit = dir*v0 + vec3(0., -9.81*t, 0.) + uVent*.35; vec3 p = B.xyz + vec3(cos(a), 0., sin(a))*B.w*s1 + dir*v0*t + vec3(0., -4.905*t*t, 0.) + uVent*.35*t;',
+    '  float ta = (.14 + .85*pow(graine.y, 5.))*mix(1., 1.5, uSombre); vS = s2; vT = 1.16 - t*(.20 - .09*graine.y) - .10*s3;',
+    '  vec4 c0 = modelViewMatrix*vec4(p*uEch, 1.), c1 = modelViewMatrix*vec4((p - vit*uPose)*uEch, 1.); vec2 ax = c0.xy - c1.xy; float lg = length(ax); ax = lg > 1e-6 ? ax/lg : vec2(0., 1.); vec2 pe = vec2(-ax.y, ax.x); float px = max(ta*uEv, 1.15*(-c0.z)/uPxM); vec4 c = mix(c1, c0, step(0., position.y)); c.xy += (pe*position.x + ax*sign(position.y)*.5)*px; if (vT < .12 || c0.z > -.05) c = vec4(2e5); gl_Position = projectionMatrix*c; }'].join('\n');
+  var FS_LAMB = ['uniform float uGain, uSombre; varying float vT; varying vec2 vK; varying float vS;', BRUIT, 'void main(){ vec2 k = vK*2.; k.x *= 1. + .55*max(0., -k.y) + .22*sin(vS*40. + k.y*3.); float r = length(k); float a = 1. - smoothstep(.55, 1., r); if (a < .02) discard; vec3 c = kwCorpsNoir(clamp(vT, 0., 1.15))*(.55 + .25*(1. - r)); if (uSombre > .5) c = mix(vec3(.018), c*.5, step(.78, vS)); gl_FragColor = vec4(c*uGain, a);', '#include <tonemapping_fragment>', '#include <colorspace_fragment>', '}'].join('\n');
+  /* cheveux de Pelé en vol : longueur et épaisseur grossies pour être vus (dit à l'écran) ; ils brillent surtout à contre-jour */
+  var VS_FIL = ['attribute vec4 graine; uniform float uTemps, uEch, uEv, uPxM, uDessus, uGros; uniform vec3 uVent; varying float vY; varying float vB; varying vec3 vTg; varying vec3 vVue;',
+    'vec3 forme(float s, float ta){ float a = graine.z*6.2832 + uTemps*(.3 + graine.y)*.5, b = graine.x*9. + uTemps*.23; vec3 d = normalize(vec3(cos(a), .35*sin(b), sin(a))), n = normalize(cross(d, vec3(.2, 1., .1))), u = cross(n, d); return (d*s + n*sin(s*2.6 + graine.w*6.)*.09 + u*(s*s*.22*(graine.w - .5)*2. + sin(s*4. + b)*.022))*ta; }',
+    'void main(){ float vit = length(uVent), vie = 16. + 16.*graine.x, t = fract(uTemps/vie + graine.w)*vie, s = position.y; float haut0 = uDessus*(.35 + .9*graine.y); vec3 p = vec3((graine.z - .5)*16., haut0 + 6.*sin(t*.35 + graine.x*6.) - .9*t, (graine.y - .5)*16.) + uVent*t*(.55 + .35*graine.y) + vec3(sin(t*.7 + graine.w*9.), 0., cos(t*.6 + graine.x*8.))*(2. + t*.35);',
+    '  float ta = uGros*(.5 + 1.1*graine.x); vec3 q = p + forme(s, ta), q2 = p + forme(s + .04, ta); vec4 a = modelViewMatrix*vec4(q*uEch, 1.), b = modelViewMatrix*vec4(q2*uEch, 1.); vec2 ax = normalize(b.xy - a.xy + 1e-7); float w = max(.003*uGros*uEv, .50*(-a.z)/uPxM)*(1. - .55*s); a.xy += vec2(-ax.y, ax.x)*position.x*w; vTg = normalize(b.xyz - a.xyz); vVue = normalize(-a.xyz); vY = s; vB = smoothstep(0., .08, t/vie)*(1. - smoothstep(.75, 1., t/vie)); gl_Position = projectionMatrix*a; }'].join('\n');
+  var FS_FIL = ['uniform vec3 uSoleilVue, uSoleilCol, uCiel; uniform float uGain, uFeu; varying float vY; varying float vB; varying vec3 vTg; varying vec3 vVue;', 'void main(){ vec3 T = normalize(vTg), H = normalize(uSoleilVue + normalize(vVue)); float th = dot(T, H), sp = pow(max(0., 1. - th*th), 40.), con = pow(max(0., dot(-uSoleilVue, normalize(vVue))), 3.); vec3 or_ = mix(vec3(.34, .18, .045), vec3(.62, .42, .13), vY); vec3 c = or_*(uCiel*.9 + uSoleilCol*(.22 + 1.1*con)) + uSoleilCol*vec3(1., .82, .45)*sp*.75 + or_*vec3(1., .4, .1)*uFeu*.5; gl_FragColor = vec4(c*uGain, vB*(.75 - .35*vY));', '#include <tonemapping_fragment>', '#include <colorspace_fragment>', '}'].join('\n');
+  /* scories, bombes, blocs du front, randonneur : la même roche, éclairée comme le terrain */
+  var VS_BLOC = ['attribute vec3 color; attribute float feu; varying vec3 vCol; varying vec3 vNb; varying vec3 vL; varying float vF; varying vec3 vMonde;', '#include <common>', '#include <fog_pars_vertex>', 'void main(){ vCol = color; vL = position; vF = feu; vec4 w = modelMatrix*instanceMatrix*vec4(position, 1.); vNb = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vMonde = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;', '#include <fog_vertex>', '}'].join('\n');
+  var FS_BLOC = [TETE + 'varying vec3 vCol; varying vec3 vNb; varying vec3 vL; varying float vF; varying vec3 vMonde;', '#include <common>', '#include <fog_pars_fragment>', BRUIT, 'void main(){ vec3 n = normalize(vNb); float g = kwF(vL.xz*9. + vL.y*5.); vec3 alb = vCol*(.7 + .7*g)*(1. - .35*uMouille); float ndl = max(dot(n, uSoleilDir), 0.); vec3 c = alb*(uSoleilCol*ndl + mix(uRebond, uCiel, n.y*.5 + .5)); vec2 p = kwPlaques(vL.xz*3.1 + vL.y*2.3); c += kwCorpsNoir(vF*(.35 + .6*(1. - smoothstep(0., .22, p.y))))*smoothstep(.05, .3, vF)*.8; gl_FragColor = vec4(c*uGain, 1.);', '#include <tonemapping_fragment>', '#include <colorspace_fragment>', '#include <fog_fragment>', '}'].join('\n');
+
+  function monterCone(o) {
+    o = o || {}; var T3 = o.THREE, V = o.rendu, K = o.edifice; if (!voulu() || !T3 || !V || !V.actif || !K || !o.scene) return null;
+    var S = V.simulation, R = S.relief, C = S.champs, ech = V.echelle, U = V.uniformes, qual = o.qualite == null ? 2 : o.qualite, N = K.n, m = K.maille, demi = (N - 1) / 2, nn = N * N, H = K.champs.H, F = K.champs.F, vu = new Float32Array(nn), B = { x: o.bouche.x, y: o.bouche.y }, g = new T3.Group(), libere = [], temps = 0, vent = [2, 0], P = { cheveux: 1, mire: 0, soufre: 0, fumerolles: 0, nuit: 0, braise: 0 }, base0 = 0, lacY = 0, chg = true, tMaille = 9, tScor = 9, i, x, z;
+    g.scale.setScalar(ech); o.scene.add(g);
+    function partage(q) { ['uSoleilDir', 'uSoleilCol', 'uCiel', 'uRebond', 'uGain', 'uMouille', 'uLueur'].forEach(function (k) { q[k] = U[k]; }); q.uTemps = UT; q.uFeu = UF; return q; }
+    var UT = { value: 0 }, UF = { value: 0 }, UA = { value: 1 }, fog = function () { return T3.UniformsUtils.clone(T3.UniformsLib.fog); };
+    /* le cône */
+    var geo = new T3.BufferGeometry(), pos = new Float32Array(nn * 3), nor = new Float32Array(nn * 3), cha = new Float32Array(nn), int_ = new Float32Array(nn), hau = new Float32Array(nn), idx = new Uint32Array((N - 1) * (N - 1) * 6), q = 0;
+    for (z = 0; z < N - 1; z++) for (x = 0; x < N - 1; x++) { i = z * N + x; if ((x + z) & 1) { idx[q++] = i; idx[q++] = i + N; idx[q++] = i + 1; idx[q++] = i + 1; idx[q++] = i + N; idx[q++] = i + N + 1; } else { idx[q++] = i; idx[q++] = i + N; idx[q++] = i + N + 1; idx[q++] = i; idx[q++] = i + N + 1; idx[q++] = i + 1; } }
+    geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T3.BufferAttribute(nor, 3)); geo.setAttribute('chaud', new T3.BufferAttribute(cha, 1)); geo.setAttribute('inter', new T3.BufferAttribute(int_, 1)); geo.setAttribute('haut', new T3.BufferAttribute(hau, 1)); geo.setIndex(new T3.BufferAttribute(idx, 1));
+    var UC = partage(fog()); Object.assign(UC, { uLac: { value: 0 }, uCrete: { value: 1 }, uRayon: { value: 5 }, uDem: { value: 5 }, uLat: { value: 0 }, uActif: UA, uSoufre: { value: 0 }, uBraise: { value: 0 }, uBr: { value: new T3.Vector2(1, 0) } });
+    var mc = new T3.ShaderMaterial({ uniforms: UC, vertexShader: VS_CONE, fragmentShader: FS_CONE, fog: true }), cone_ = new T3.Mesh(geo, mc); cone_.frustumCulled = false; g.add(cone_); libere.push(geo, mc);
+    var gl = new T3.CircleGeometry(1, 40), UL = partage({ uActif: UA, uBord: { value: 5 } }), ml = new T3.ShaderMaterial({ uniforms: UL, vertexShader: 'varying vec2 vQ; void main(){ vec4 w = modelMatrix*vec4(position, 1.); vQ = position.xy*length(modelMatrix[0].xyz)*' + (1 / ech).toFixed(4) + '; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: FS_LAC }), lac = new T3.Mesh(gl, ml); lac.rotation.x = -Math.PI / 2; lac.visible = false; g.add(lac); libere.push(gl, ml);
+    /* projections */
+    function lambeaux(nb, sombre) { var ge = new T3.InstancedBufferGeometry(), a = new Float32Array(nb * 4), rnd = alea(nb + 5), j; for (j = 0; j < nb * 4; j++) a[j] = rnd(); ge.setAttribute('position', new T3.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); ge.setIndex([0, 1, 2, 0, 2, 3]); ge.setAttribute('graine', new T3.InstancedBufferAttribute(a, 4)); ge.instanceCount = nb;
+      var bs = [], u; for (j = 0; j < 8; j++) bs.push(new T3.Vector4(0, 0, 0, 2)); u = { uTemps: UT, uV: { value: 10 }, uEch: { value: 1 }, uEv: { value: ech }, uPxM: { value: 900 }, uPart: { value: 1 }, uPose: { value: 0.045 }, uSombre: { value: sombre ? 1 : 0 }, uVent: { value: new T3.Vector3() }, uBases: { value: bs }, uGain: U.uGain };
+      var mt = new T3.ShaderMaterial({ uniforms: u, vertexShader: VS_LAMB, fragmentShader: FS_LAMB, transparent: true, depthWrite: false, side: T3.DoubleSide }), me = new T3.Mesh(ge, mt); me.frustumCulled = false; me.visible = false; me.renderOrder = 6; libere.push(ge, mt); return me; }
+    var jet = lambeaux([900, 2200, 3800][qual], false), eclat = lambeaux([90, 160, 260][qual], true); g.add(jet, eclat);
+    /* cheveux en vol */
+    var NS = 9, nf = [90, 200, 340][qual], gf = new T3.InstancedBufferGeometry(), pf = [], idf = [], af = new Float32Array(nf * 4), r0 = alea(31); for (i = 0; i <= NS; i++) pf.push(-1, i / NS, 0, 1, i / NS, 0); for (i = 0; i < NS; i++) idf.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); for (i = 0; i < nf * 4; i++) af[i] = r0();
+    gf.setAttribute('position', new T3.BufferAttribute(new Float32Array(pf), 3)); gf.setIndex(idf); gf.setAttribute('graine', new T3.InstancedBufferAttribute(af, 4)); gf.instanceCount = nf;
+    var UFi = { uTemps: UT, uEch: { value: 1 }, uEv: { value: ech }, uPxM: { value: 900 }, uDessus: { value: 20 }, uGros: { value: 8 }, uVent: { value: new T3.Vector3() }, uSoleilVue: { value: new T3.Vector3(0, 1, 0) }, uSoleilCol: U.uSoleilCol, uCiel: U.uCiel, uGain: U.uGain, uFeu: UF }, mf = new T3.ShaderMaterial({ uniforms: UFi, vertexShader: VS_FIL, fragmentShader: FS_FIL, transparent: true, depthWrite: false, side: T3.DoubleSide }), fils = new T3.Mesh(gf, mf); fils.frustumCulled = false; fils.visible = false; fils.renderOrder = 7; g.add(fils); libere.push(gf, mf);
+    /* blocs : scories et bombes du cône, blocs qui roulent au front, randonneur */
+    var mb = new T3.ShaderMaterial({ uniforms: partage(fog()), vertexShader: VS_BLOC, fragmentShader: FS_BLOC, fog: true }), tas = [], parNom = {}, front = [], perso = null; libere.push(mb);
+    function paquet(ms, nb) { var ge = ms.geometry.clone(); ge.setAttribute('feu', new T3.InstancedBufferAttribute(new Float32Array(nb), 1)); if (ge.attributes.color && ge.attributes.color.itemSize === 4) { var c4 = ge.attributes.color, c3 = new Float32Array(c4.count * 3), j; for (j = 0; j < c4.count; j++) { c3[j * 3] = c4.getX(j); c3[j * 3 + 1] = c4.getY(j); c3[j * 3 + 2] = c4.getZ(j); } ge.setAttribute('color', new T3.BufferAttribute(c3, 3)); } var im = new T3.InstancedMesh(ge, mb, nb); im.frustumCulled = false; im.count = 0; libere.push(ge); return im; }
+    if (o.modeles) { o.modeles.traverse(function (a) { if (a.isMesh) parNom[a.name] = a; }); ['scorie_0', 'scorie_1', 'scorie_2', 'bombe'].forEach(function (n, k) { if (parNom[n]) { var t = paquet(parNom[n], [60, 130, 220][qual] >> (k === 3 ? 2 : 0)); g.add(t); tas.push(t); } }); [0, 2].forEach(function (k) { if (parNom['scorie_' + k]) { var t = paquet(parNom['scorie_' + k], [30, 70, 130][qual]); g.add(t); front.push(t); } }); if (parNom.randonneur) { perso = paquet(parNom.randonneur, 1); perso.count = 1; g.add(perso); } }
+    /* la mire : une règle de 10 m en 10 m, repère de lecture */
+    var mire = new T3.Group(), gm = new T3.CylinderGeometry(0.35, 0.35, 10, 8), mr = new T3.MeshBasicMaterial({ color: '#d8402a', fog: false }), mw = new T3.MeshBasicMaterial({ color: '#f4efe8', fog: false }); for (i = 0; i < 5; i++) { var tr = new T3.Mesh(gm, i & 1 ? mw : mr); tr.position.y = i * 10 + 5; mire.add(tr); } mire.visible = false; g.add(mire); libere.push(gm, mr, mw);
+    var fumer = []; for (i = 0; i < 3; i++) fumer.push(V.nuage(40, 0.86, 26, 5));
+
+    function sol(X, Z) { var a = B.x + X / R.pas, b = B.y + Z / R.pas; return altitude(C.sol, R.l, R.h, a, b) + altitude(C.ep, R.l, R.h, a, b); }
+    var socle = new Float32Array(nn);
+    function socler() { for (var z2 = 0; z2 < N; z2++) for (var x2 = 0; x2 < N; x2++) socle[z2 * N + x2] = sol((x2 - demi) * m, (z2 - demi) * m); base0 = sol(0, 0); }
+    function mailler() {
+      var e = K.etat(), a, k; for (k = 0; k < nn; k++) { pos[k * 3] = (k % N - demi) * m; pos[k * 3 + 1] = socle[k] - base0 + vu[k]; pos[k * 3 + 2] = (((k / N) | 0) - demi) * m; hau[k] = vu[k]; cha[k] = F[k]; }
+      for (var z2 = 1; z2 < N - 1; z2++) for (var x2 = 1; x2 < N - 1; x2++) { k = z2 * N + x2; var nx = -(pos[k * 3 + 4] - pos[k * 3 - 2]) / (2 * m), nz = -(pos[(k + N) * 3 + 1] - pos[(k - N) * 3 + 1]) / (2 * m), l2 = 1 / Math.sqrt(nx * nx + 1 + nz * nz); nor[k * 3] = nx * l2; nor[k * 3 + 1] = l2; nor[k * 3 + 2] = nz * l2; var X = pos[k * 3], Z = pos[k * 3 + 2], r = Math.hypot(X, Z) || 1; a = -(nx * X + nz * Z) / r * l2; int_[k] = r < e.bouche * 0.5 + 8 ? borne(a * 2.2, 0, 1) : 0; }
+      ['position', 'normal', 'chaud', 'inter', 'haut'].forEach(function (n) { geo.attributes[n].needsUpdate = true; });
+      UC.uLac.value = e.lac; UC.uCrete.value = Math.max(1, e.hauteur); UC.uRayon.value = e.bouche / 2; UC.uDem.value = e.conduit * 0.9 + 2; UC.uLat.value = e.lateral; UC.uBr.value.set(Math.cos(e.breche), Math.sin(e.breche));
+      lac.visible = e.hauteur > 2 && (e.debit > 0 || e.repos < (e.lateral < 0.5 ? 2 : 60)); lacY = e.lac + 0.05; if (e.lateral > 0.3) { var bas = 1e9; for (a = 0; a < 32; a++) { var an = a / 32 * 6.28318, hm = -1e9; for (k = 4; k < 70; k += 3) hm = Math.max(hm, auSol(Math.cos(an) * k, Math.sin(an) * k)); if (hm < bas) bas = hm; } lacY = Math.min(lacY, Math.max(0.3, bas - 1.5)); }      /* le terrain penche : le lac s'arrête sous le point le plus bas de la crête */
+      UC.uLac.value = lacY; lac.position.y = lacY; UL.uBord.value = Math.max(2, Math.min(e.bouche * 0.5 + 1, e.conduit * (0.92 + 0.23 * e.lateral) + Math.max(0, e.lac) * 0.35 * e.lateral)); if (e.lateral > 0.3) for (a = 0; a < 32; a++) { var a2 = a / 32 * 6.28318, dedans2 = true; for (k = 2; k < 60; k += 1.5) { var y3 = auSol(Math.cos(a2) * k, Math.sin(a2) * k); if (dedans2 && y3 > lacY) dedans2 = false; else if (!dedans2 && y3 < lacY + 0.4) { UL.uBord.value = Math.max(3, Math.min(UL.uBord.value, k - 1.5)); break; } } } lac.scale.setScalar(UL.uBord.value);
+      g.position.copy(V.monde(B.x, B.y, 0)); g.position.y = base0 * ech;
+    }
+    var mt4 = new T3.Matrix4(), qt = new T3.Quaternion(), eu = new T3.Euler(), v3 = new T3.Vector3(), s3 = new T3.Vector3();
+    function auSol(X, Z) { return sol(X, Z) - base0 + K.hauteur(X, Z); }
+    function semer() {      /* bombes et scories tombées autour du cône : d'autant plus nombreuses que le cône a projeté */
+      var e = K.etat(), r = alea(77), pr = lisse(0, 40000, e.projete); tas.forEach(function (t, k) { var nb = Math.floor(t.instanceMatrix.count * pr), j, f = t.geometry.attributes.feu; for (j = 0; j < t.instanceMatrix.count; j++) { var a = j * 2.39996 + k * 1.3, d = e.bouche * 0.5 + 4 + Math.pow(r(), 1.5) * (26 + e.hauteur * 3.4), X = Math.cos(a) * d + vent[0] * 1.5 * r(), Z = Math.sin(a) * d + vent[1] * 1.5 * r(), ta = (0.35 + 1.9 * Math.pow(r(), 4)) * (k === 3 ? 0.8 : 1); eu.set(r() * 6.3, r() * 6.3, r() * 6.3); qt.setFromEuler(eu); mt4.compose(v3.set(X, auSol(X, Z) + ta * 0.12, Z), qt, s3.setScalar(ta)); var kc = Math.round(B.y + Z / R.pas) * R.l + Math.round(B.x + X / R.pas); if (C.ep[kc] > 0.3 && C.te[kc] > 0.5 && K.hauteur(X, Z) < 1) mt4.makeScale(0, 0, 0); t.setMatrixAt(j, mt4); f.array[j] = e.debit > 0 && r() < 0.13 ? 0.35 + 0.5 * r() : 0; } t.count = nb; t.instanceMatrix.needsUpdate = true; f.needsUpdate = true; });
+      if (perso) { var ap, dp, X1, Z1, libre = false, es; for (es = 0; es < 40 && !libre; es++) { ap = e.breche + 1.28 + (es % 8) * 0.22; dp = e.bouche * 0.5 + e.hauteur * 1.45 + 20 + ((es / 8) | 0) * 14; X1 = Math.cos(ap) * dp; Z1 = Math.sin(ap) * dp; var kx = Math.round(B.x + X1 / R.pas), ky = Math.round(B.y + Z1 / R.pas), chaudP = 0, u1, u2; for (u1 = -1; u1 < 2; u1++) for (u2 = -1; u2 < 2; u2++) { var kp = (ky + u1) * R.l + kx + u2; if (C.ep[kp] > 0.05 || C.te[kp] > 0.15) chaudP = 1; } libre = !chaudP; }      /* jamais sur la lave ni à côté */
+        perso.visible = libre; eu.set(0, -ap - 1.57, 0); qt.setFromEuler(eu); mt4.compose(v3.set(X1, auSol(X1, Z1), Z1), qt, s3.setScalar(1)); perso.setMatrixAt(0, mt4); perso.instanceMatrix.needsUpdate = true; mire.position.set(X1 + 4, auSol(X1 + 4, Z1), Z1 + 1); G.place = [X1, Z1]; }
+    }
+    /* au front de la coulée, des blocs de croûte basculent et roulent */
+    var fr = [], tFront = 9;
+    function chercherFront() { fr = []; var b = S.etat().boite, r = alea(5 + (temps | 0)), l = R.l; if (b[1] < 0) return; for (var y = b[2]; y <= b[3]; y++) for (var x2 = b[0]; x2 <= b[1]; x2++) { var k = y * l + x2; if (C.ep[k] < 0.5 || C.te[k] < 0.4 || C.mer[k]) continue; for (var j = 0; j < 8; j++) { var kk = k + DX[j] + DY[j] * l; if (C.ep[kk] + C.fige[kk] < 0.05 && C.sol[kk] < C.sol[k]) { fr.push([x2, y, DX[j], DY[j], C.ep[k] + C.fige[k], C.te[k]]); break; } } } for (var a = fr.length - 1; a > 0; a--) { var c = (r() * (a + 1)) | 0, t = fr[a]; fr[a] = fr[c]; fr[c] = t; } }
+    function rouler() { front.forEach(function (t, k) { var nb = t.instanceMatrix.count, f = t.geometry.attributes.feu, j, r = alea(9 + k); for (j = 0; j < nb; j++) { var a = r(), b = r(), c = r(), d = r(), cel = fr.length ? fr[j % fr.length] : null; if (!cel) { mt4.makeScale(0, 0, 0); t.setMatrixAt(j, mt4); continue; } var vie = 7 + 9 * a, ph = (temps / vie + b) % 1, ro = lisse(0.5, 1, ph), ta = 1 + 2.6 * c * c, xx = cel[0] + cel[2] * (0.30 + 0.5 * ro) + (d - 0.5) * 0.95 * (cel[3] ? 1 : 0.3), yy = cel[1] + cel[3] * (0.30 + 0.5 * ro) + (b - 0.5) * 0.95 * (cel[2] ? 1 : 0.3), h = altitude(C.sol, R.l, R.h, xx, yy) + altitude(C.ep, R.l, R.h, xx, yy) + ta * 0.2; eu.set(a * 6 + ro * 5, b * 6, c * 6 + ro * 4); qt.setFromEuler(eu); mt4.compose(v3.set((xx - B.x) * R.pas, h - base0, (yy - B.y) * R.pas), qt, s3.setScalar(ta)); t.setMatrixAt(j, mt4); f.array[j] = cel[5] * (0.35 + 0.65 * d) * (1 - 0.4 * ro); } t.count = nb; t.instanceMatrix.needsUpdate = true; f.needsUpdate = true; }); }
+    var G = { actif: true, groupe: g, edifice: K, bouche: B, place: [60, 0],
+      hauteur: function () { return base0; }, altitudeLocale: function (X, Z) { return (base0 + auSol(X, Z)) * ech; }, point: function (X, y, Z) { return new T3.Vector3(X * ech + g.position.x, (base0 + y) * ech, Z * ech + g.position.z); },
+      regler: function (r) { r = r || {}; for (var k in r) if (k in P) P[k] = +r[k]; if (r.vent) vent = r.vent; mire.visible = P.mire > 0; return G; },
+      net: function () { for (var k = 0; k < nn; k++) vu[k] = H[k]; chg = true; tMaille = tScor = tFront = 9; return G; },
+      maj: function (dt, cam, hautPx) {
+        dt = Math.min(0.1, dt || 0); temps += dt; UT.value = temps; var e = K.etat(), k, d, mx = 0, act = e.debit > 0; tMaille += dt; tScor += dt; tFront += dt;
+        UA.value += ((act ? 1 : 0) - UA.value) * Math.min(1, dt * 1.5 + (dt ? 0 : 1)); UF.value = act ? borne(0.35 + e.auDessus / 45, 0.3, 1.5) * (0.88 + 0.12 * Math.sin(temps * 7.3) * Math.sin(temps * 3.1)) : 0; UC.uSoufre.value = P.soufre; UC.uBraise.value = P.braise;
+        for (k = 0; k < nn; k++) { d = H[k] - vu[k]; if (d > 0.01 || d < -0.01) { vu[k] += d * Math.min(1, dt * 4); if (Math.abs(d) > mx) mx = Math.abs(d); } }
+        if (chg || (tMaille > 0.12 && (mx > 0.02 || tMaille > 0.6))) { socler(); mailler(); tMaille = 0; chg = false; } if (tScor > 2.5) { semer(); tScor = 0; } if (tFront > 3) { chercherFront(); tFront = 0; } if (front.length) rouler();
+        var hf = e.fontaine, u = jet.material.uniforms, bs = K.bases(), pr = K.principale; hautPx = hautPx || 900; jet.visible = act && hf > 1; u.uV.value = Math.sqrt(2 * 9.81 * Math.max(1, hf + 2)); u.uPxM.value = hautPx; u.uPart.value = bs.length > 1 ? 1 / bs.length + (1 - 1 / bs.length) * e.concentration : 1; u.uVent.value.set(vent[0], 0, vent[1]);
+        for (k = 0; k < 8; k++) { var b = k === 0 ? bs[pr] : bs[k % bs.length]; u.uBases.value[k].set(b[0], (k === 0 ? lacY : sol(b[0], b[1]) - base0) + (k === 0 ? 0 : 0.5), b[1], k === 0 ? e.conduit * 0.55 : 7); }
+        var v = S.vapeurs()[0], ue = eclat.material.uniforms; eclat.visible = !!v; if (v) { ue.uV.value = 13 + 9 * Math.max(0, Math.sin(temps * 0.7)); ue.uPxM.value = hautPx; for (k = 0; k < 8; k++) ue.uBases.value[k].set((v[0] - B.x) * R.pas, altitude(C.sol, R.l, R.h, v[0], v[1]) - base0 + 2, (v[1] - B.y) * R.pas, 14); }
+        fils.visible = act && P.cheveux > 0 && e.auDessus > 1; if (fils.visible) { gf.instanceCount = Math.round(nf * borne(e.auDessus / 22, 0.12, 1) * P.cheveux); UFi.uPxM.value = hautPx; UFi.uDessus.value = e.hauteur + e.auDessus; UFi.uVent.value.set(vent[0], 0, vent[1]); if (cam) UFi.uSoleilVue.value.copy(U.uSoleilDir.value).transformDirection(cam.matrixWorldInverse); }
+        fumer.forEach(function (f, j) { var on = P.fumerolles > 0 && e.hauteur > 3; f.visible = on; if (!on) return; var a = e.breche + 2.2 + j * 1.35, rr = e.bouche * 0.5 + 1, X = Math.cos(a) * rr, Z = Math.sin(a) * rr, w = f.material.uniforms; w.uOrigine.value.copy(G.point(X, auSol(X, Z), Z)); w.uTemps.value = temps + j * 5; w.uForce.value = P.fumerolles * 0.8; w.uHaut.value = hautPx; w.uVent.value.set(vent[0] * 0.12, 0, vent[1] * 0.12); });
+        return G;
+      },
+      etat: function () { return { lambeaux: jet.visible ? jet.geometry.instanceCount : 0, cheveux: fils.visible ? gf.instanceCount : 0, scories: tas.reduce(function (a, t) { return a + t.count; }, 0), front: fr.length, eclats: eclat.visible, lac: lac.visible, fumerolles: fumer[0].visible, mire: mire.visible, randonneur: !!perso && perso.visible }; },
+      liberer: function () { o.scene.remove(g); fumer.forEach(function (f) { o.scene.remove(f); }); libere.forEach(function (a) { a.dispose(); }); G.actif = false; } };
+    G.net(); return G;
+  }
+  /* la loupe : une dalle de 34 cm où le vent a accroché des cheveux et des larmes de Pelé (modèle Blender, 1 unité = 1 cm). Le vent fait frémir les bouts libres. */
+  function loupe(o) {
+    o = o || {}; var T3 = o.THREE; if (!voulu() || !T3 || !o.scene || !o.modele) return null; var g = new T3.Group(), libere = [], Ut = { value: 0 }, Uv = { value: 0.5 }, parNom = {};
+    (o.modele.scene || o.modele).traverse(function (a) { if (a.isMesh && a.name.indexOf('loupe_') === 0) parNom[a.name] = a; });
+    Object.keys(parNom).forEach(function (n) { var a = parNom[n], me = new T3.Mesh(a.geometry), mt;
+      if (n === 'loupe_cheveux') { mt = new T3.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.2, metalness: 0, specularIntensity: 1, transparent: true, opacity: 0.93, side: T3.DoubleSide, envMapIntensity: 1.2 }); mt.onBeforeCompile = function (s) { s.uniforms.uT = Ut; s.uniforms.uW = Uv; s.vertexShader = 'uniform float uT, uW; varying vec3 vLm;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float k = uv.x*uv.x*uW, f = uv.y*40.; transformed += vec3(sin(uT*(5. + 3.*uv.y) + f), .6*sin(uT*(6.3 + 2.*uv.y) + f*1.7), cos(uT*(4.4 + 3.*uv.y) + f*1.3))*k*.16; vLm = transformed; }');
+          s.fragmentShader = 'varying vec3 vLm;\n' + s.fragmentShader.replace('#include <opaque_fragment>', '#if NUM_DIR_LIGHTS > 0\n { vec3 l0 = directionalLights[0].direction; float tr = pow(max(0., dot(-l0, normalize(vViewPosition))), 2.); outgoingLight += diffuseColor.rgb*directionalLights[0].color*(.05 + .55*tr); }\n#endif\n#include <opaque_fragment>'); }; }
+      else if (n === 'loupe_larmes') mt = new T3.MeshPhysicalMaterial({ color: '#14100c', roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.6 });
+      else if (n === 'loupe_olivine') mt = new T3.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, opacity: 0.9, envMapIntensity: 1.3, emissive: new T3.Color('#1a2404'), emissiveIntensity: 0.25 });
+      else { mt = new T3.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }); mt.onBeforeCompile = function (s) { s.vertexShader = 'varying vec3 vLr; varying vec3 vNr;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLr = position; vNr = normal;'); s.fragmentShader = 'varying vec3 vLr;\n' + BRUIT + '\nvarying vec3 vNr;\nfloat k3(vec3 p){ vec3 w = pow(abs(normalize(vNr)), vec3(4.)); w /= w.x + w.y + w.z; return kwF(p.zy)*w.x + kwF(p.xz)*w.y + kwF(p.xy)*w.z; } float kr(vec3 p){ return k3(p*1.9)*.55 + k3(p*6.3)*.45 - .30*smoothstep(.60, .72, k3(p*3.7 + 9.)); }\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float kg = kr(vLr); diffuseColor.rgb *= .55 + .95*kg;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float de = dot(dx, r1); vec3 gd = sign(de)*(dFdx(kg)*r1 + dFdy(kg)*r2); normal = normalize(abs(de)*normal - gd*.13); }').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor - (kg - .5)*.5, .3, 1.);'); }; }
+      me.material = mt; me.castShadow = me.receiveShadow = true; libere.push(mt); g.add(me); });
+    o.scene.add(g); return { actif: true, groupe: g, noms: Object.keys(parNom), regler: function (r) { if (r && r.vent != null) Uv.value = borne(+r.vent, 0, 1.6); return this; }, maj: function (dt) { Ut.value += Math.min(0.1, dt || 0); return this; }, liberer: function () { o.scene.remove(g); libere.forEach(function (a) { a.dispose(); }); this.actif = false; } };
   }
 
   /* ---- l'intérieur d'un tunnel : cinq âges sur un modèle Blender (modeles/tunnel.glb) ---- */
@@ -437,9 +703,9 @@
   }
 
   var SAVOIR = {
-    sujet: 'lave : coulée sur un vrai relief, croûte, fontaine, panache', version: VERSION, date: '2026-12-23', moduleNom: 'kwelafe-fx-lave.js',
-    resume: 'La coulée de lave en deux parties : une simulation pure (la lave descend le relief, refroidit, fige et devient du sol, atteint la route ou la mer) et un rendu three.js (terrain déplacé, plaques de croûte emportées par le courant, fentes qui rougeoient, fontaine, panache, vapeur en mer, lueur sur les alentours).',
-    quand: ['jeu ou atelier sur le volcan', 'montrer où irait une coulée', 'nuit d\'éruption', 'lave qui arrive à la mer'],
+    sujet: 'lave : coulée sur un vrai relief, croûte, fontaine, panache', version: VERSION, date: '2026-12-30', moduleNom: 'kwelafe-fx-lave.js',
+    resume: 'La coulée de lave en deux parties : une simulation pure (la lave descend le relief, refroidit, fige et devient du sol, atteint la route ou la mer) et un rendu three.js (terrain déplacé, plaques de croûte emportées par le courant, fentes qui rougeoient, fontaine, panache, vapeur en mer, lueur sur les alentours). Depuis la 2.0 : cône éruptif bâti par ses projections, cheveux et larmes de Pelé, lave cordée et gratons, gaz, trémor, plateforme en mer rongée par la houle.',
+    quand: ['cône éruptif qui grandit', 'cheveux de Pelé', 'jeu ou atelier sur le volcan', 'montrer où irait une coulée', 'nuit d\'éruption', 'lave qui arrive à la mer'],
     regles: [
       'Tout est repère : débits, vitesses, refroidissement et épaisseurs ne sont calés sur aucune éruption réelle. Le dire à l\'écran dès qu\'un chiffre s\'affiche. Ce n\'est pas un outil de prévision.',
       'La simulation est pure et rejouable : la tester sous Node avant de toucher au rendu. Le rendu ne change jamais la simulation.',
@@ -450,12 +716,15 @@
       'Ton doux : pas de maison détruite ni de panique à l\'écran. On montre le phénomène, la route coupée et la mer atteinte, et ce que font les gardiens de l\'île.',
       'Pour poser une coulée sur le terrain d\'un autre module : posee: true, mer: false, et donner des altitudes (champs.sol0) un peu au-dessus de ce terrain.',
       'Tunnels : option tunnels (0 à 1, zéro par défaut, rien ne change sans elle). Le toit naît quand la croûte tient des heures sur un débit régulier ; il isole, la lave va plus loin et ressort plus bas (résurgences). « Voir sous le toit » se dit à l\'écran : la couleur est un code, pas ce que l\'œil verrait.',
+      'Le cône grandit par ses projections : jamais en agrandissant un modèle. Environ 2 % de la lave émise est projetée ; quatre hauteurs réelles (2022, 2026) règlent ce qui reste, les débits de 2022 sont supposés.',
+      'Cheveux de Pelé : en vol ils sont grossis pour être vus, le dire à l\'écran ; de tout près (la loupe) ils sont à l\'échelle. Toujours donner la consigne : ne pas toucher à main nue, laver fruits et légumes, surveiller les pâturages.',
+      'Une éruption longue se calcule à l\'avance (outils/kwfx-lave/eruption2026.cjs) et se relit dans les deux sens par S.charger().',
       'Pas de son dans le module : le jeu joue ses bruitages (sonothèque du Directeur ou ElevenLabs, jamais de voix) sur les événements mer, route et fin.'
     ],
-    sources: ['Tunnels : OVPF-IPGP, communiqués des 27 février, 4, 11, 14, 22 et 25 mars et 1er avril 2026 ; L. Michon, « Tunnel de lave du Brûlé des Citrons Galets », Université de La Réunion (hal-01583115) : 1,5 m de haut en moyenne, jusqu\'à 4 m de diamètre, banquettes, stalactites, regards. Épaisseur de croûte 0,078 m par racine d\'heure : Hon et al. 1994 (Hawaï).', 'Température d\'émission du basalte d\'environ 1 150 °C, lave lisse (pāhoehoe) ou en gratons (ʻaʻā) selon le relief et le débit : article de L. Leduc, Futura, 24 décembre 2024.', 'Arrivée en mer : panaches de vapeur et de gaz acides (NASA Earth Observatory, d\'après l\'OVPF).', 'Principe des automates cellulaires de coulées de lave (épaisseur critique, refroidissement, figeage) : principes seulement, aucun code repris.', 'Relief : tuiles Terrarium ; route : OpenStreetMap (ODbL).'],
+    sources: ['Cône : 19 m le 24 septembre et près de 40 m le 3 octobre 2022 (Futura) ; 19 m le 27 février 2026 (OVPF-IPGP, bulletin de février) ; environ 25 m le 22 mars 2026 (Objectif Volcans). Part projetée, environ 2 % (L. Leduc, Futura ; Ph. Mairine, académie de La Réunion : 1 à 2 %). Forme observée sur la photo de D. Smittarello, 18 juillet 2017 (imaggeo, CC BY 3.0).', 'Éruption du 13 février au 12 avril 2026 : bulletins mensuels de l\'OVPF-IPGP de février et d\'avril 2026.', 'Cheveux de Pelé : 1 à 300 micromètres de diamètre, verre brun (Duffield et al. 1977, USGS) ; consignes de la préfecture et de l\'ARS de La Réunion ; retombées d\'avril 2020 au Tampon et à la Plaine des Cafres (La 1ère).', 'Olivine : océanite d\'avril 2007 (L. Michon, hal-01583061).', 'Tunnels : OVPF-IPGP, communiqués des 27 février, 4, 11, 14, 22 et 25 mars et 1er avril 2026 ; L. Michon, « Tunnel de lave du Brûlé des Citrons Galets », Université de La Réunion (hal-01583115) : 1,5 m de haut en moyenne, jusqu\'à 4 m de diamètre, banquettes, stalactites, regards. Épaisseur de croûte 0,078 m par racine d\'heure : Hon et al. 1994 (Hawaï).', 'Température d\'émission du basalte d\'environ 1 150 °C, lave lisse (pāhoehoe) ou en gratons (ʻaʻā) selon le relief et le débit : article de L. Leduc, Futura, 24 décembre 2024.', 'Arrivée en mer : panaches de vapeur et de gaz acides (NASA Earth Observatory, d\'après l\'OVPF).', 'Principe des automates cellulaires de coulées de lave (épaisseur critique, refroidissement, figeage) : principes seulement, aucun code repris.', 'Relief : tuiles Terrarium ; route : OpenStreetMap (ODbL).'],
     limites: ['Repères non calés sur une éruption réelle.', 'Tunnels : le toit suit une loi mesurée à Hawaï, son pouvoir isolant est un repère ; la largeur réelle d\'un tunnel (1,5 à 4 m) est bien plus fine que la maille du relief (36 m).', 'Mesuré dans Chromium (rendu logiciel) seulement.', 'Non testé sur iPhone ni iPad.', 'Aucun jeu branché.']
   };
-  var API = { version: VERSION, voulu: voulu, relief: relief, cone: cone, simulation: simulation, creer: creer, interieur: interieur, formes: formes, ages: function () { return AGES.slice(); }, age: age, reglages: function () { var r = {}; for (var k in REGLAGES) r[k] = REGLAGES[k]; return r; }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
+  var API = { version: VERSION, voulu: voulu, relief: relief, cone: cone, simulation: simulation, creer: creer, fonds: fonds, edifice: edifice, monterCone: monterCone, hauteurFontaine: hauteurFontaine, histoires: function () { return HISTOIRES; }, debitA: debitA, cheveux: cheveux, loupe: loupe, ecoute: ecoute, trace: trace, avant: function () { return AVANT; }, interieur: interieur, formes: formes, ages: function () { return AGES.slice(); }, age: age, reglages: function () { var r = {}; for (var k in REGLAGES) r[k] = REGLAGES[k]; return r; }, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_LAVE = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
