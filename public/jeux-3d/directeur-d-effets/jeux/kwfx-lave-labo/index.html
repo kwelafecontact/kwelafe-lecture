@@ -45,9 +45,12 @@
   @media (max-width: 760px), (orientation: portrait) { #ecoute { width: 170px; padding: 5px 8px; } #ecoute canvas { height: 30px; } #ecouteDit { display: none; } #ecoute:not([hidden]) ~ #bandeau { top: 58px; } #frise { left: 6px; right: 6px; bottom: 6px; padding: 6px 10px 0; } #friseDit { font-size: 12.5px; } #frise input { min-height: 34px; } #friseAlerte { font-size: 11.5px; } #etiq span { font-size: 11.5px; max-width: 132px; padding: 3px 7px; } .jalons { padding-bottom: 4px; } .jalons button { padding: 4px 9px; min-height: 40px; } }
   .consigne { padding: 10px 12px; border-radius: 11px; background: #241a10; border: 1px solid #6b4a1e; font-size: 13.5px; margin: 10px 0; }
   @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 54vh) auto; height: auto; min-height: 100%; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+  /* ?scene=1 : le labo sert de décor à une autre page (volcan-alerte-observatoire), sans panneau ni frise */
+  body.seul #app { display: block; height: 100%; } body.seul #scene { height: 100%; } body.seul #panneau, body.seul #frise, body.seul #aide, body.seul #ecoute, body.seul #bandeau { display: none !important; } body.invite a[href*="reverdir"] { display: none; }
 </style>
 </head>
 <body>
+<script>if (new URLSearchParams(location.search).get('scene') === '1') document.body.classList.add('seul', 'invite');</script>
 <div id="app">
   <div id="scene"><canvas id="c3"></canvas><div id="lieux"></div><div id="etiq" hidden></div><div id="ecoute" hidden><canvas id="trace" width="560" height="92"></canvas><div id="ecouteDit"></div></div><div id="bandeau" aria-live="polite"></div><div id="aide">Glisse pour tourner autour du volcan. Touche la pente pour ouvrir une bouche.</div>
     <div id="frise" hidden><div class="jalons" id="jalons"></div><div id="friseDit"><b id="friseJour"></b><span id="friseMot"></span></div><div id="friseAlerte" hidden></div><input id="jour" type="range" min="-1" max="1476" step="0.5" value="0" aria-label="Moment de l'éruption"></div></div>
@@ -84,6 +87,7 @@
       <button type="button" id="bCoupe" style="grid-column: 1 / 3">Le volcan en coupe</button>
       <button type="button" data-sc="surveille">Surveiller le volcan</button>
       <button type="button" id="bRoches">Cinq roches à comparer</button>
+      <button type="button" data-sc="janvier" style="grid-column: 1 / 3">18 janvier 2026 : le flanc nord</button>
       <button type="button" data-sc="a2007" style="grid-column: 1 / 3">Avril 2007 : le Dolomieu s'effondre</button>
     </div>
     <div id="pCoupe" hidden>
@@ -203,6 +207,8 @@ const SC = {
   pele:     { x: 133, y: 204, fissure: { dx: 0.7, dy: 0.8, n: 5 }, debit: 26, fluidite: 0.75, pluie: 0, heure: 7.2, temps: 40, vue: 'cone', avance: 60, ventF: 9, ventD: 300, retombees: true },
   e2026:    { x: 133, y: 204, rejeu: true, debit: 63, fluidite: 1, pluie: 0, heure: 17.35, temps: 300, vue: 'bouche' },
   a2007:    { x: 306, y: 262, rejeu: true, debit: 60, fluidite: 1, pluie: 0, heure: 16.6, temps: 240, vue: 'dolomieu' },
+  /* 18 janvier 2026 : fissures sur le flanc nord, dans l'Enclos, de plus en plus bas (OVPF) ; leur place exacte est un repère */
+  janvier: { x: 129, y: 124, fissure: { dx: 0.25, dy: -1, n: 5 }, debit: 14, fluidite: 0.42, pluie: 0, heure: 19.3, temps: 12, vue: 'nord', avance: 4 },
   surveille: { calme: true, x: 133, y: 204, debit: 0, fluidite: 0.7, pluie: 0, heure: 16, temps: 90, vue: 'stations', surveille: true }
 };
 /* lieux du relief : OpenStreetMap (carte 3D du Studio), Wikipédia (Formica Leo), PeakVisor (Kalla et Pélé), KwFX_PAYSAGES (Bellecombe) */
@@ -271,6 +277,7 @@ function vue(n, recul) {
   else if (n === 'lac') { c.G.net(); c.G.maj(0); const a = e.breche + 0.25, d = e.bouche * 0.5 + 26 + e.hauteur; cible = c.G.point(0, e.lac, 0); oeil = c.G.point(Math.cos(a) * d, e.sommet + 24 + e.hauteur * 0.7, Math.sin(a) * d); }
   else if (n === 'mer') { const v = S.vapeurs()[0], D = rejeu() && J26.D, p = v || (D ? [D.evenements.mer[1], D.evenements.mer[2]] : [392, 170]); cible = LV.monde(p[0], p[1], 6); oeil = cible.clone(); oeil.x += 7.5; oeil.z += 5; oeil.y = 1.9; }
   else if (n === 'dolomieu') { cible = LV.monde(132, 152, 0); cible.y = 23.4; const k = cam.aspect < 1 ? 1.5 : 1; oeil = cible.clone(); oeil.x += 12.5 * k; oeil.y += 6.4 * k; oeil.z += 6.5 * k; }
+  else if (n === 'nord') { cible = LV.monde(132, 118, 0); const k = cam.aspect < 1 ? 1.4 : 1; oeil = cible.clone(); oeil.x += 11 * k; oeil.y += 6.5 * k; oeil.z -= 17 * k; }
   else if (n === 'stations') { cible = LV.monde(165, 150, 0); cible.y = 15; const k = cam.aspect < 1 ? 1.45 : 1; oeil = cible.clone(); oeil.x += 52 * k; oeil.y += 44 * k; oeil.z += 50 * k; }
   else if (n === 'bert' || n === 'bellecombe') { const L = n === 'bert' ? [82.6, 255.9] : [52.7, 72.5]; oeil = LV.monde(L[0], L[1], n === 'bert' ? 14 : 22); cible = n === 'bert' && c ? LV.monde(c.x, c.y, 45) : LV.monde(110, 150, -60); fov = n === 'bert' ? 10 : 40; }
   else
@@ -499,7 +506,7 @@ new ResizeObserver(taille).observe($('scene'));
 })();
 /* le Directeur d'effets et les tests pilotent le labo par ici */
 window.KwLaveLabo = { pret: () => E.pret, sim: () => S, rendu: () => LV, vitre: () => V, scenario, regler, vue, ouvrir, front, dessiner, pause: v => { E.pause = !!v; },
-  entrer, sortir, age: ageTunnel, vueTunnel, tunnel: () => TU.actif && TU.I ? Object.assign({ vue: TU.vue }, TU.I.etat()) : null, arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { avancer(h * 60); if (LV) LV.retombees(PE); CO.forEach(c => c.G && c.G.net()); infos(); }, cone: () => cone() && Object.assign({}, cone().K.etat(), { image: cone().G && cone().G.etat() }), cheveux: () => PE.etat(), loupe: ouvrirLoupe, vueLoupe, fermerLoupe, enLoupe: () => LO.actif, plus: () => PL, comprendre: () => PL.etat(), dolomieu: () => DO.etat(J26.r && J26.r.hist === 'avril2007' && rejeu() ? J26.h : 1e4), moment: h => { J26.joue = false; aller26(h, true); infos(); }, pret26: () => !!E.pret26, cam: () => cam, ctrl: () => ctrl,
+  entrer, sortir, age: ageTunnel, vueTunnel, tunnel: () => TU.actif && TU.I ? Object.assign({ vue: TU.vue }, TU.I.etat()) : null, arreter: () => $('bArreter').click(), recommencer: () => $('bRecommencer').click(), avancer: h => { avancer(h * 60); if (LV) LV.retombees(PE); CO.forEach(c => c.G && c.G.net()); infos(); }, cone: () => cone() && Object.assign({}, cone().K.etat(), { image: cone().G && cone().G.etat() }), cheveux: () => PE.etat(), loupe: ouvrirLoupe, vueLoupe, fermerLoupe, enLoupe: () => LO.actif, plus: () => PL, comprendre: () => PL.etat(), dolomieu: () => DO.etat(J26.r && J26.r.hist === 'avril2007' && rejeu() ? J26.h : 1e4), moment: h => { J26.joue = false; aller26(h, true); infos(); }, pret26: () => !!E.pret26, seul: v => { document.body.classList.toggle('seul', !!v); taille(); vue(E.vue); }, cam: () => cam, ctrl: () => ctrl,
   etat: () => Object.assign({ scenario: E.sc, vue: E.vue, heure: lire('heure'), temps: lire('temps'), chaine: !!R, images: E.images, rendu: LV && LV.etat(), vitre: !!(V && V.actif) }, S.etat()), scenarios: () => Object.keys(SC) };
 </script>
 </body>

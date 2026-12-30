@@ -1,0 +1,17 @@
+/* Les bruits de la garde : un seul fichier, une table de places (outils/observatoire-sons/ranger.py). Aucune voix. Rien ne se charge ni ne joue avant un toucher.
+ * Un bruit part toujours d'un geste ou de ce qu'on voit : le séisme avec la secousse, la coulée avec la vue du front, le tampon avec la proposition acceptée. */
+(function (g) {
+  const P = /*<places>*/{"seisme":[0.1,1.4638],"eboulis":[1.6838,5.2],"alarme":[7.0038,0.96],"tampon":[8.0838,0.35],"page":[8.5538,0.8],"crayon":[9.4738,0.3],"coulee":[10.0438,10.2164,1],"mer":[20.6802,10.1847,1],"fontaine":[31.2849,11.5087,1],"salle":[43.2137,9.4719,1],"tremor":[53.1056,2.8072,1]}/*</places>*/, CLE = 'kw_garde_son', NIV = { salle: 0.3, fontaine: 0.5, coulee: 0.6, mer: 0.6 };
+  let ctx = null, tout = null, buf = null, charge = null, actif = true, veut = {}, B = {}, joues = {}, der = null; try { actif = localStorage.getItem(CLE) !== '0'; } catch (e) { /* navigation privée */ }
+  function ouvrir() {      /* à appeler dans un toucher */
+    if (!actif) return; if (!ctx) { const A = g.AudioContext || g.webkitAudioContext; if (!A) return; ctx = new A(); tout = ctx.createGain(); tout.gain.value = 0.9; tout.connect(ctx.destination); }
+    if (ctx.state !== 'running') ctx.resume(); if (!charge) charge = fetch('sons/observatoire.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((o, n) => ctx.decodeAudioData(a, o, n))).then(b => { buf = b; fonds(veut); }).catch(() => { charge = null; });
+  }
+  function jouer(n, o) { joues[n] = (joues[n] || 0) + 1; o = o || {}; if (!buf || !actif || ctx.state !== 'running' || document.hidden || !P[n]) return; const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = buf; s.playbackRate.value = o.ton || 1; v.gain.value = o.v == null ? 1 : o.v; s.connect(v).connect(tout); s.start(ctx.currentTime + (o.dans || 0), P[n][0], P[n][1]); return { s, v }; }
+  /* écouter un tracé : un seul à la fois, il s'arrête de lui-même */
+  function ecouter(n) { if (der) { try { der.v.gain.setTargetAtTime(0, ctx.currentTime, 0.05); der.s.stop(ctx.currentTime + 0.3); } catch (e) { /* déjà fini */ } der = null; } const d = jouer(n, { v: n === 'tremor' ? 0.9 : 1 }); if (d && P[n][2]) { const t = ctx.currentTime; d.v.gain.setValueAtTime(0.0001, t); d.v.gain.linearRampToValueAtTime(0.9, t + 0.3); d.v.gain.setValueAtTime(0.9, t + 3); d.v.gain.linearRampToValueAtTime(0.0001, t + 4); d.s.stop(t + 4.1); } der = d; }
+  function fonds(v) { veut = v || {}; if (!buf) return; const t = ctx.currentTime; Object.keys(NIV).forEach(n => { const k = actif ? (veut[n] || 0) * NIV[n] : 0; if (!B[n]) { if (!k) return; const s = ctx.createBufferSource(), q = ctx.createGain(); s.buffer = buf; s.loop = true; s.loopStart = P[n][0]; s.loopEnd = P[n][0] + P[n][1]; q.gain.value = 0; s.connect(q).connect(tout); s.start(t, P[n][0]); B[n] = { s, q }; } B[n].q.gain.setTargetAtTime(k, t, k ? 0.9 : 0.5); }); }
+  function regler(v) { actif = !!v; try { localStorage.setItem(CLE, actif ? '1' : '0'); } catch (e) { /* navigation privée */ } if (actif) { ouvrir(); fonds(veut); } else if (ctx) ctx.suspend(); return actif; }
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden || !actif ? ctx.suspend() : ctx.resume(); });
+  g.KwGardeSons = { ouvrir, jouer, ecouter, fonds, regler, actif: () => actif, etat: () => ({ pret: !!buf, etat: ctx && ctx.state, veut, joues, boucles: Object.keys(B) }), places: P, sortie: () => ({ ctx, tout }) };
+})(window);
