@@ -2,7 +2,7 @@
 // quand une nouvelle version est en ligne. Les fichiers sont ensuite servis par /sw.js.
 //   <script src="../commun/telecharger-jeu.js" data-jeu="papang-news" defer></script>
 (() => {
-  const jeu = document.currentScript && document.currentScript.dataset.jeu;
+  const jeu = document.currentScript && document.currentScript.dataset.jeu, cote = jeu && document.currentScript.dataset.cote; // data-cote="droite" : le bouton laisse libre le milieu du haut (drapeau)
   if (!jeu || !window.caches || !('serviceWorker' in navigator) || !location.pathname.startsWith('/jeux-3d/')) return;
   const PREFIXE = `kwelafe-jeu-${jeu}--`;
   const MARQUE = `/jeux-3d/${jeu}/__installe.json`;
@@ -75,6 +75,7 @@
     racine.innerHTML = `<style>
       .puce,.carte{position:fixed;z-index:2147483000;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:rgba(10,20,45,.92);border:1px solid rgba(255,216,77,.8)}
       .puce{left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+      .puce.droite{left:auto;right:max(12px,env(safe-area-inset-right));transform:none}
       .carte{left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));box-sizing:border-box;border-radius:18px;padding:18px;text-align:center;font-size:15px;line-height:1.45}
       .carte button{font:inherit;font-weight:800;border-radius:999px;border:0;padding:11px 18px;margin:6px 4px 0;cursor:pointer;background:#ffc400;color:#16264a}
       .carte button.doux{background:transparent;color:#fff;border:1px solid #fff8}
@@ -84,6 +85,7 @@
     for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'wheel']) hote.addEventListener(t, (e) => e.stopPropagation());
     document.body.appendChild(hote);
     const puce = racine.querySelector('.puce');
+    if (cote) puce.classList.add(cote);
     const carte = racine.querySelector('.carte');
     let enCours = false;
     const nouvelle = () => !!(la && liste && la.version !== liste.version);
