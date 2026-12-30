@@ -14,7 +14,7 @@ import {creerKit} from './kit.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {octets,paquet} from './lib/octets.js';
 import{defiltrer}from'./lib/defiltrer.js';
-import {dresser} from './chaussees.js';import {lireSouterrains,creerSouterrains} from './souterrains.js';import {lireRalentisseurs,poserRalentisseurs,creerCanaux,matiereCanal} from './ralentisseurs.js';
+import {dresser} from './chaussees.js';import {allonger,creerTabliers} from './tabliers.js';import {lireSouterrains,creerSouterrains} from './souterrains.js';import {lireRalentisseurs,poserRalentisseurs,creerCanaux,matiereCanal} from './ralentisseurs.js';
 const RUES26=typeof location==='undefined'||!/[?&]rues26=0/.test(location.search); // ?rues26=0 : les rues d'avant le contrôle du 26 déc. 2026, pour comparer
 const CH29=typeof location==='undefined'||!/[?&]chaussees29=0/.test(location.search); // ?chaussees29=0 : les rues, ponts et tunnels d'avant le 29 déc. 2026
 const CM5=5e-5, clamp=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -206,6 +206,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
      sur ce relief : le tablier commençait en l'air, ou sous la rue. Le tablier rejoint donc la rue dessinée à chacune de ses extrémités. S'il enjambe une
      route, il ne descend que jusqu'à garder le passage dessous (4,50 m, ou moins si le relevé donne moins) ; ce qui reste se rattrape par la chaussée
      d'approche, relevée en remblai (elle descend du tablier à 7 % au plus, et le remblai perd 7 cm par mètre, d'une rue à la suivante, murs dessinés avec le pont). Aucune altitude n'est inventée. */
+  const TAB26=!/[?&]tabliers=0/.test(location.search),ALLONGE=TAB26&&CH29?allonger(RU):null; // un pont va jusqu'après la rue qu'il enjambe (tabliers.js, 30 déc. 2026)
   const RAMPES=[],PENTE=.07,PASSAGE=.0045,TALUS=.003,PENTE_TALUS=1.5; // talus du remblai : 1 de haut pour 1,5 de large, 3 m au plus (25 déc. 2026)
   {const pres=(a,b,c,d,e=.0015)=>Math.abs(a-c)<e&&Math.abs(b-d)<e,PT=[],SO=[];
     for(let k=0;k<RU.length;k++)for(const r of RU[k]){if(r.t>=8)continue;if(r.pos>0)PT.push([r,k]);else SO.push(r)}
@@ -431,16 +432,22 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     if(CHA)for(const r of RU[k])if(r.pos>0&&r.t<5)yield*rub(r,echant(r,leger?.008:.004),r.w/2,1,.00014,0,true); // l'enrobé continue sur les tabliers
     yield;const G=new T.BufferGeometry(),PF=yield*copie(Float32Array,P,tard);G.setAttribute('position',new T.BufferAttribute(PF,3));G.setAttribute('normal',new T.BufferAttribute(yield*copie(Int8Array,N,tard,v=>v*127),3,true));G.setAttribute('aR',new T.BufferAttribute(yield*copie(Float32Array,R,tard),4));G.setAttribute('aE',new T.BufferAttribute(yield*copie(Float32Array,Ee,tard),3));G.setIndex(new T.BufferAttribute(yield*copie(grand(I,n),I,tard),1));G.boundingSphere=yield*sphere(T,PF,tard);return G}
   /* bord d'une chaussée plus haut que le relief : talus de 1 pour 1,5 jusqu'à 60 cm, muret de basalte au-delà ; mur de culée au bout, sous un tablier */
+  // sous un pont, la rue d'en bas reste libre (30 déc. 2026) : une culée, un mur ou une pile qui tombait sur sa chaussée la barrait (avenue Roland-Garros)
+  const barre=(x,z,y)=>{if(!CHA||!chaussee(x,z,-.3))return false;const c=CHA.surface(x,z);return c>0&&y-c>.0016};
   function bordsChaussee(Q,v,q4,tb,be){let av=null;const W=Q.H-.0003;for(let q=0;q<Q.n;q++){if(Q.fx&&Q.fx[q]){av=null;continue}const a=Math.max(0,q-1),b=Math.min(Q.n-1,q+1);let tx=Q.X[b]-Q.X[a],tz=Q.Z[b]-Q.Z[a];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const F=[],O=[];
       for(const sg of[-1,1]){const ex=Q.X[q]-tz*sg*W,ez=Q.Z[q]+tx*sg*W,h=Q.Y[q]+Q.D[q]*sg*W+.00012,ge=solNu(ex,ez),f=h-ge;F.push(f);const tt=f>.0006?.0003:Math.max(.0006,f*1.5); /* sous 60 cm : un accotement en pente douce */O.push([ex,h,ez,ex-tz*sg*tt,ez+tx*sg*tt,sg])}
-      if(av){for(const s of[0,1])if(Math.max(F[s],av.F[s])>.00020){const A=av.O[s],B=O[s],m=[A,B].map(o=>[v(o[0],o[1],o[2],tb),v(o[3],Math.min(o[1]-.0001,solNu(o[3],o[4])-.0004),o[4],tb)]);if(s)q4(m[0][0],m[1][0],m[1][1],m[0][1]);else q4(m[0][1],m[1][1],m[1][0],m[0][0])}}
-      if((q===0||q===Q.n-1)&&Math.max(...F)>.0005){const[A,B]=O;q4(v(A[0],A[1],A[2],be),v(B[0],B[1],B[2],be),v(B[0],solNu(B[0],B[2])-.0006,B[2],be),v(A[0],solNu(A[0],A[2])-.0006,A[2],be))}
+      if(av){for(const s of[0,1])if(Math.max(F[s],av.F[s])>.00020&&!(F[s]>.0016&&(barre(O[s][3],O[s][4],O[s][1])||barre(av.O[s][3],av.O[s][4],av.O[s][1])))){const A=av.O[s],B=O[s],m=[A,B].map(o=>[v(o[0],o[1],o[2],tb),v(o[3],Math.min(o[1]-.0001,solNu(o[3],o[4])-.0004),o[4],tb)]);if(s)q4(m[0][0],m[1][0],m[1][1],m[0][1]);else q4(m[0][1],m[1][1],m[1][0],m[0][0])}}
+      if((q===0||q===Q.n-1)&&Math.max(...F)>.0005){const[A,B]=O,N=Math.max(1,Math.ceil(Math.hypot(A[0]-B[0],A[2]-B[2])/.001)),p=f=>[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f];for(let i=0;i<N;i++){const a=p(i/N),b=p((i+1)/N);if(barre(a[0],a[2],a[1])||barre(b[0],b[2],b[1]))continue;q4(v(a[0],a[1],a[2],be),v(b[0],b[1],b[2],be),v(b[0],solNu(b[0],b[2])-.0006,b[2],be),v(a[0],solNu(a[0],a[2])-.0006,a[2],be))}}
       av={F,O}}}
-  function geoPont(k){const i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ,P=[],C2=[],I=[];let n=0;const v=(x,y,z,c)=>{P.push(x-ox,y,z-oz);C2.push(c[0],c[1],c[2]);return n++},q4=(a,b,c,d)=>I.push(a,b,c,a,c,d);
+  // ce que portent les ponts et leurs garde-corps (tabliers.js, 30 déc. 2026) : véhicules, marcheur et dessin s'en servent ; calculé une fois les ouvrages relevés lus
+  let TAB_=null,TABK=null;function tabliers(){if(!TAB_&&TAB26&&CHA){TAB_=creerTabliers({RU,OUV:OUV?OUV.groupes.map(g=>({X:g.o.X,Z:g.o.Z,Y:g.Y,hw:g.hw,haut:OUV.dessus,h:[g.o.gL.h,g.o.gR.h]})):[],sol,rue:(x,z)=>CHA.surface(x,z),couvre:(x,z)=>!!OUV&&!!OUV.couvre(x,z)});TABK=new Map();for(const m of TAB_.R)if(!m.vu){const q=Math.floor((m.az-Z0)/LZ)*DX+Math.floor((m.ax-X0)/LX);(TABK.get(q)||TABK.set(q,[]).get(q)).push(m)}}return TAB_}
+  function geoPont(k){const TB=tabliers();const i0=k%DX,j0=k/DX|0,ox=X0+i0*LX,oz=Z0+j0*LZ,P=[],C2=[],I=[];let n=0;const v=(x,y,z,c)=>{P.push(x-ox,y,z-oz);C2.push(c[0],c[1],c[2]);return n++},q4=(a,b,c,d)=>I.push(a,b,c,a,c,d);
     const be=[.52,.51,.48],bi=[.085,.086,.09],bl=[.66,.66,.63];
-    for(const r of RU[k])if(r.pos>0&&r.t<8){const E=echant(r,.01),hw=r.w/2+(r.t>=6?.0002:.0006),c=E.X.length,FS=[-hw-.0002,-hw,0,hw,hw+.0002],BD=bordsRue(E,FS);let av=null,dp=0;let avc=false;for(let q=0;q<c;q++){const o=cote(E,q),x=E.X[q],z=E.Z[q],cv=OUV?OUV.couvre(x,z):null,y=(CHA?E.Y[q]:Math.max(E.Y[q],sol(x,z)+.00004))+.00012,a=(f,h,co)=>{const B=BD[FS.indexOf(f)];return v(B.X[q],y+h,B.Z[q],co)},l=[a(-hw,0,bi),a(hw,0,bi),a(-hw,.0009,bl),a(hw,.0009,bl),a(-hw-.0002,.0009,be),a(hw+.0002,.0009,be),a(-hw-.0002,-.0011,be),a(hw+.0002,-.0011,be),a(-hw,0,be),a(hw,0,be)];
+    for(const r of RU[k])if(r.pos>0&&r.t<8){const E=echant(r,.01),hw=r.w/2+(r.t>=6?.0002:.0006),c=E.X.length,FS=[-hw-.0002,-hw,0,hw,hw+.0002],BD=bordsRue(E,FS);let av=null,dp=0;let avc=false;for(let q=0;q<c;q++){const o=cote(E,q),x=E.X[q],z=E.Z[q],cv=OUV?OUV.couvre(x,z):null,y=(CHA?E.Y[q]:Math.max(E.Y[q],sol(x,z)+.00004))+.00012,a=(f,h,co)=>{const B=BD[FS.indexOf(f)];return v(B.X[q],y+h,B.Z[q],co)},/* pas de muret en travers d'une autre chaussée du pont */hm=sg=>TB&&!cv&&!TB.garde(x+o[0]*sg*hw,z+o[1]*sg*hw,o[0]*sg,o[1]*sg,y)||TB&&TB.creve(x+o[0]*sg*(hw-.0001),z+o[1]*sg*(hw-.0001),y)?(TB&&!cv?-.0004:0):.0009,hg=hm(-1),hd=hm(1),l=[a(-hw,0,bi),a(hw,0,bi),a(-hw,hg,bl),a(hw,hd,bl),a(-hw-.0002,hg,be),a(hw+.0002,hd,be),a(-hw-.0002,-.0011,be),a(hw+.0002,-.0011,be),a(-hw,0,be),a(hw,0,be)];
         if(av){q4(av[0],av[1],l[1],l[0]);if(!(cv&&avc)){q4(av[8],l[8],l[2],av[2]);q4(av[9],av[3],l[3],l[9]);q4(av[2],l[2],l[4],av[4]);q4(av[3],av[5],l[5],l[3]);q4(av[4],l[4],l[6],av[6]);q4(av[5],av[7],l[7],l[5]);q4(av[6],l[6],l[7],av[7])}}av=l;avc=!!cv; /* ouvrage relevé (ponts.js) : geoPont ne dessine plus que la chaussée ; ses piles estimées restent là où le laser n'en a vu aucune */
-        dp+=q?E.S[q]-E.S[q-1]:0;const g=CHA?solNu(x,z):sol(x,z);if(dp>.028&&y-g>.0045&&q<c-1&&!(cv&&cv.piles.length)){dp=0;const t=Math.min(hw*.7,.004),d=.0007,cs=[[-t,-d],[t,-d],[t,d],[-t,d]].map(([f,e])=>[x+o[0]*f+o[1]*e,z+o[1]*f-o[0]*e]),b=cs.map(p=>v(p[0],g-.001,p[1],be)),h=cs.map(p=>v(p[0],y-.001,p[1],be));for(let i=0;i<4;i++)q4(b[i],b[(i+1)%4],h[(i+1)%4],h[i])}}}
+        dp+=q?E.S[q]-E.S[q-1]:0;const g=CHA?solNu(x,z):sol(x,z);if(dp>.028&&y-g>.0045&&q<c-1&&!(cv&&cv.piles.length)){const t=Math.min(hw*.7,.004),d=.0007,cs=[[-t,-d],[t,-d],[t,d],[-t,d]].map(([f,e])=>[x+o[0]*f+o[1]*e,z+o[1]*f-o[0]*e]);if(barre(x,z,y)||cs.some(p=>barre(p[0],p[1],y)))continue; /* la pile se pose un peu plus loin */dp=0;const b=cs.map(p=>v(p[0],g-.001,p[1],be)),h=cs.map(p=>v(p[0],y-.001,p[1],be));for(let i=0;i<4;i++)q4(b[i],b[(i+1)%4],h[(i+1)%4],h[i])}}}
+    // garde-corps que le laser n'a pas vus au bord d'un vide : muret simple, posé par règle et non relevé (30 déc. 2026)
+    if(TB)for(const m of TABK.get(k)||[]){const dx=m.bx-m.ax,dz=m.bz-m.az,l=Math.hypot(dx,dz)||1,ex=-dz/l*.0001,ez=dx/l*.0001,p=[[m.ax,m.ya,m.az],[m.bx,m.yb,m.bz]].map(([x,y,z])=>[v(x-ex,y-.0002,z-ez,be),v(x-ex,y+.0009,z-ez,bl),v(x+ex,y+.0009,z+ez,bl),v(x+ex,y-.0002,z+ez,be)]);for(let i=0;i<3;i++)q4(p[0][i],p[1][i],p[1][i+1],p[0][i+1])}
     // remblai d'approche (25 déc. 2026, KWélafé le trouvait raide rue Moka) : la chaussée est relevée de la hauteur du creux à combler en suivant la pente
     // du relief en travers ; de chaque côté, un talus empierré (perré, couleur du basalte) de 1 de haut pour 1,5 de large, 3 m au plus ; sous le bout du tablier, un mur de culée
     const te=[.27,.26,.24];
@@ -551,11 +558,11 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   PLANCHERS.forEach(poserPont);
   function tablier(x,z,y){let h=0;for(const k of GP.get(cP(x,z))||[]){const s=PONTS[k],u=s[3]-s[0],w=s[4]-s[1],t=clamp(((x-s[0])*u+(z-s[1])*w)/(u*u+w*w||1),0,1);if(Math.hypot(s[0]+u*t-x,s[1]+w*t-z)>s[6])continue;const v=s[2]+(s[5]-s[2])*t+.00012;if(y>v-.0012&&v>h)h=v}return h}
   const dans=(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1;
-  return{id,V,cadre:C,dans,sol,solNu,toitEn,rue,terreA,dalles,rafraichir,carteIm,MER,VX,VZ,tablier,voirPoses,
+  return{id,V,cadre:C,dans,sol,solNu,toitEn,rue,terreA,dalles,rafraichir,carteIm,MER,VX,VZ,tablier,gardeCorps:(x,z,y)=>!!tabliers()&&TAB_.bute(x,z,y),surPont:(x,z,y)=>tablier(x,z,y)>sol(x,z)+.0018,voirPoses,
     // sur un tablier, les murs et clôtures qui passent loin dessous n'arrêtent pas
     bute:(x,z)=>buteMonu(x,z)||(SIG.bute(x,z)||BO.bute(x,z))&&!(tablier(x,z,1)>sol(x,z)+.0018),
     proches:(x,z,h)=>FL.proches(x,z,h),
     nuit(n){mFl.opacity=n*.42;mTe.opacity=Math.min(1,n*1.6);mHa.opacity=Math.min(.9,n*1.1)},
-    interne:{CHA,TUN,TU,BORDS,CANX,RAL,BAT,RU,GR,BO,FL,KIT,SIG,DAL,SOLS,PAS,RACC,PLAT,PROF,RAMPES,RH,POSES,PONTS,DX,DZ,LX,LZ,X0,Z0,FH,VX,VZ,PX,PZ,chaussee,toitVu},
+    interne:{get TAB(){return tabliers()},ALLONGE,solDecor:sol,CHA,TUN,TU,BORDS,CANX,RAL,BAT,RU,GR,BO,FL,KIT,SIG,DAL,SOLS,PAS,RACC,PLAT,PROF,RAMPES,RH,POSES,PONTS,DX,DZ,LX,LZ,X0,Z0,FH,VX,VZ,PX,PZ,chaussee,toitVu},
     etat:()=>({bat:DAL.filter(d=>d.bat).length,rues:DAL.filter(d=>d.rue).length,photo:DAL.filter(d=>d.tex&&d.tex.pret).length,batiments:BAT.reduce((a,l)=>a+l.length,0),troncons:RU.reduce((a,l)=>a+l.length,0)})};
 }
