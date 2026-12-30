@@ -6,7 +6,7 @@ const hasard=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;retur
 const doux=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
 // Options pour un autre jeu (Papang) : exclu(x,z) là où le jeu a déjà mieux, trous (rectangles [x0,z0,x1,z1], 40 au plus) où le sol s'efface,
 // routes (et leurs largeurs) à laisser libres, herbe: true pour semer aussi l'herbe.
-export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',exclu=()=>false,trous=[],routes=null,largeurs=[],herbe=false,photos=null}){
+export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',exclu=()=>false,trous=[],routes=null,largeurs=[],herbe=false,photos=null,souffle=null,cretes=false,sombre={value:0}}){
   const rangs=(await(await fetch(base+'index.json')).json()).carres,liste=new Set(Object.keys(rangs)),SX=WK/NI,SZ=HK/NJ;
   const carres=new Map(),G=new T.Group();G.visible=false;sc.add(G);
   // les carrés sont rangés par blocs de quatre ; on garde les derniers lus
@@ -43,7 +43,7 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
     return v===9&&!volcan(x,z)?3:v}; // hors du massif du volcan, le très sombre est de l'ombre sous les arbres
   const dansPoly=(B,x,z)=>{let r=false;const P=B.P;for(let i=0,j=B.n-1;i<B.n;j=i++){const xi=P[i*2],zi=P[i*2+1],xj=P[j*2],zj=P[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)r=!r}return r};
   const maison=(x,z,marge=0)=>{const c=carre(x,z);if(!c)return false;const L=c.grille.get(Math.floor(x/.05)+','+Math.floor(z/.05));if(!L)return false;
-    for(const B of L){if(exclu(B.mx,B.mz))continue;const b=B.boite;if(x<b[0]-marge||x>b[2]+marge||z<b[1]-marge||z>b[3]+marge)continue;if(dansPoly(B,x,z)||(marge&&(dansPoly(B,x+marge,z)||dansPoly(B,x-marge,z)||dansPoly(B,x,z+marge)||dansPoly(B,x,z-marge))))return true}return false};
+    for(const B of L){if(exclu(B.mx,B.mz))continue;const b=B.boite;if(x<b[0]-marge||x>b[2]+marge||z<b[1]-marge||z>b[3]+marge)continue;if(dansPoly(B,x,z)||(marge&&(dansPoly(B,x+marge,z)||dansPoly(B,x-marge,z)||dansPoly(B,x,z+marge)||dansPoly(B,x,z-marge))))return B}return false};
 
   // les chaussées rangées par carrés de 200 m : ni herbe, ni arbre, ni canne dessus
   let VOIES=null;function surVoie(x,z){if(!routes)return false;if(!VOIES){VOIES=new Map();for(let ci=0;ci<routes.length;ci++)for(const w of routes[ci])for(let i=0;i+3<w.length;i+=2){const s=[(w[i]-.5)*WK,(w[i+1]-.5)*HK,(w[i+2]-.5)*WK,(w[i+3]-.5)*HK,largeurs[ci][0]/2+.0009];
@@ -57,31 +57,35 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
   const lum={value:1},NR=Math.max(6,Math.min(40,trous.length)),ici={value:new T.Vector2()},rects={value:Array.from({length:NR},(_,i)=>new T.Vector4(...(trous[i]||[1e9,1e9,1e9,1e9])))};
   //           herbe, terre, roche, litière (le reste : béton)
   const POIDS={0:[0,1,0,0],1:[1,0,0,0],2:[.6,0,0,.4],3:[.25,0,0,.75],4:[0,.55,0,.45],5:[.3,.7,0,0],6:[0,0,0,0],7:[0,0,0,0],8:[0,1,0,0],9:[0,0,1,0],10:[0,.4,0,.6]};
+  /* en montagne, une arête du relief passe entre deux points de la nappe et perce la photo : on relève les deux points de ce qui dépasse (29 déc. 2026, aéronefs) */
+  function enjamber(p,n,X,Z,e,haut){const Y=new Float32Array(p.count),A=new Float32Array(p.count);for(let k=0;k<p.count;k++)Y[k]=p.getY(k);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=X+p.getX(k),z=Z+p.getZ(k);for(const[a,b]of[[1,0],[0,1],[1,1],[-1,1]]){if(i+a>=n||i+a<0||j+b>=n)continue;const q=k+a+b*n;for(const f of[.25,.5,.75]){const d=sol(x+a*e*f,z+b*e*f)+haut*.00001-(Y[k]*(1-f)+Y[q]*f);if(d>A[k])A[k]=d;if(d>A[q])A[q]=d}}}for(let k=0;k<p.count;k++)p.setY(k,Y[k]+A[k])}
   function nappe(taille,pas,res,grain,haut){const n=Math.round(taille/pas)+1,g=new T.PlaneGeometry(taille/1000,taille/1000,n-1,n-1);g.rotateX(-Math.PI/2);
     const cv=document.createElement('canvas');cv.width=cv.height=res;const cx=cv.getContext('2d'),tO=new T.CanvasTexture(cv);tO.anisotropy=8;
     const P=new Uint8Array(128*128*4),tP=new T.DataTexture(P,128,128);tP.magFilter=tP.minFilter=T.LinearFilter;tP.flipY=false;
     const m=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
-      uniforms:{ici,rects,trou:{value:grain?0:105},tO:{value:tO},tP:{value:tP},tH:{value:tex[0]},tT:{value:tex[1]},tR:{value:tex[2]},tL:{value:tex[3]},tB:{value:tex[4]},moy:{value:moy},lum,demi:{value:taille/2000},grain:{value:grain},o:{value:new T.Vector2()}},
+      uniforms:{ici,rects,trou:{value:grain?0:105},tO:{value:tO},tP:{value:tP},tH:{value:tex[0]},tT:{value:tex[1]},tR:{value:tex[2]},tL:{value:tex[3]},tB:{value:tex[4]},sombre,moy:{value:moy},lum,demi:{value:taille/2000},grain:{value:grain},o:{value:new T.Vector2()}},
       vertexShader:'uniform vec2 o,ici;uniform float demi;varying vec2 vQ,vM,vW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);vQ=position.xz/(2.*demi)+.5;vM=(w.xz-o)*1000.;vW=w.xz;vD=distance(w.xz,ici)*1000.;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:`uniform sampler2D tO,tP,tH,tT,tR,tL,tB;uniform float moy[5],lum,grain,trou;uniform vec4 rects[${NR}];varying vec2 vQ,vM,vW;varying float vD;
+      fragmentShader:`uniform sampler2D tO,tP,tH,tT,tR,tL,tB;uniform float sombre,moy[5],lum,grain,trou;uniform vec4 rects[${NR}];varying vec2 vQ,vM,vW;varying float vD;
         float l(vec3 c){return dot(c,vec3(.3,.59,.11));}
         vec3 mat5(vec4 w,float reste,vec2 q){return texture2D(tH,q).rgb/moy[0]*w.r+texture2D(tT,q).rgb/moy[1]*w.g+texture2D(tR,q).rgb/moy[2]*w.b+texture2D(tL,q).rgb/moy[3]*w.a+texture2D(tB,q).rgb/moy[4]*reste;}
         void main(){for(int i=0;i<${NR};i++){vec4 r=rects[i];if(vW.x>r.x&&vW.y>r.y&&vW.x<r.z&&vW.y<r.w)discard;}vec2 q=vec2(vQ.x,1.-vQ.y);vec3 c=texture2D(tO,q).rgb;vec4 w=texture2D(tP,vQ);float reste=max(0.,1.-w.r-w.g-w.b-w.a);
           // les ombres de la photo aérienne sont bleues et bouchées : on les relève
           float ombre=1.-smoothstep(.12,.45,l(c));c.b=mix(c.b,min(c.b,c.g*.85),ombre);c=mix(c,pow(c,vec3(.62))*.95,ombre);
+          // photo prise à l'ombre d'un rempart (option sombre, 0 sinon) : un vert de sous-bois à la place du noir
+          c=mix(c,mix(vec3(.33,.37,.19),vec3(.43,.41,.35),w.b)*(.75+l(c)),sombre*(1.-smoothstep(.18,.55,l(c))));
           if(grain>0.){vec3 m1=mat5(w,reste,vM/2.3),m2=mat5(w,reste,vM.yx/11.7+.37),m3=mat5(w,reste,vM/.62);float d=length(vQ-.5)*2.;
             float detail=mix(1.,l(m1),.75)*mix(1.,l(m2),.45)*mix(1.,l(m3),.35*(1.-smoothstep(.0,.3,d)));
             float bosse=clamp((l(mat5(w,reste,vM/2.3+vec2(.012,.008)))-l(m1))*.55,-.22,.22);
             vec3 teinte=m1/max(.05,l(m1));c=mix(c,l(c)*teinte,grain*(.42*(w.r+w.a)+.14*(w.g+w.b)));
             // sous les arbres la photo montre les cimes, pas le sol : on y met la litière
-            c=mix(c,l(m1)*.22*vec3(.95,.9,.62),.75*grain*smoothstep(.45,.75,w.a))*mix(1.,detail*(1.-bosse),grain);}
-          float a=1.-smoothstep(.72,1.,max(abs(vQ.x-.5),abs(vQ.y-.5))*2.);if(trou>0.)a*=smoothstep(trou-25.,trou,vD); // le sol moyen s'efface sous le sol proche, sinon il passe par-dessus le marcheur
+            c=mix(c,l(m1)*.22*vec3(.95,.9,.62),.75*grain*(1.-.82*sombre)*smoothstep(.45,.75,w.a))*mix(1.,detail*(1.-bosse),grain);}
+          float a=1.-smoothstep(.72,1.,max(abs(vQ.x-.5),abs(vQ.y-.5))*2.);if(trou>0.)a*=smoothstep(trou-25.,trou,vD)*(1.-sombre); // le sol moyen s'efface sous le sol proche, sinon il passe par-dessus le marcheur
           gl_FragColor=vec4(c*lum,a);}`});
     g.attributes.position.garde=true; // ce sol est remodelé à chaque pas : la mémoire de Papang (memoire.js) ne doit pas effacer ses points
     const me=new T.Mesh(g,m);me.renderOrder=haut;me.frustumCulled=false;G.add(me);
     let cx0=1e9,cz0=1e9;
     return{taille,poser(x,z,force){const t=taille/1000,sn=pas*4/1000,X=Math.round(x/sn)*sn,Z=Math.round(z/sn)*sn;if(!force&&X===cx0&&Z===cz0)return;cx0=X;cz0=Z;
-        const p=g.attributes.position;me.position.set(X,0,Z);for(let k=0;k<p.count;k++)p.setY(k,sol(X+p.getX(k),Z+p.getZ(k))+haut*.00001);p.needsUpdate=true;
+        const p=g.attributes.position;me.position.set(X,0,Z);for(let k=0;k<p.count;k++)p.setY(k,sol(X+p.getX(k),Z+p.getZ(k))+haut*.00001);if(cretes)enjamber(p,n,X,Z,pas/1000,haut);p.needsUpdate=true;
         const x0=X-t/2,z0=Z-t/2;cx.clearRect(0,0,res,res);for(const C of carres.values()){if(!C.pret)continue;const k=C.ph.width;cx.drawImage(C.ph,(C.x0-x0)/t*res,(C.z0-z0)/t*res,SX/t*res*(1+1/k),SZ/t*res*(1+1/k))}tO.needsUpdate=true;
         for(let v=0;v<128;v++)for(let u=0;u<128;u++){const c=classe(x0+(u+.5)/128*t,z0+(v+.5)/128*t),w=POIDS[c]||[0,0,0,0],q=(v*128+u)*4;P[q]=w[0]*255;P[q+1]=w[1]*255;P[q+2]=w[2]*255;P[q+3]=w[3]*255}tP.needsUpdate=true;
         m.uniforms.o.value.set(Math.floor(X/.0713)*.0713,Math.floor(Z/.0713)*.0713)}}}
@@ -115,15 +119,18 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
 
   // ---------- les arbres et la canne, à leur place
   const TYPES={bas:['filao','cocotier','filao','badamier','cocotier'],pentes:['manguier','letchi','tan-rouge','badamier','manguier','tan-rouge'],moyen:['tan-rouge','petit-mahot','fanjan','tamarin-des-hauts','tan-rouge'],haut:['tamarin-des-hauts','fanjan','tamarin-des-hauts','petit-mahot'],sommet:['branle-vert']};
+  /* le souffle d'un rotor couche l'herbe et secoue les branches (29 déc. 2026, aéronefs) : souffle = { ou: { value: Vector4(x, z, portée en km, force) }, t: { value: s } } ; sans cette option, rien ne change */
+  const VENT='uniform vec4 kwSou;uniform float kwSt;vec3 kwPousse(vec3 b,float h){vec2 d=b.xz-kwSou.xy;float l=length(d);float f=kwSou.w*(1.-smoothstep(kwSou.z*.15,kwSou.z,l));float o=.6+.4*sin(kwSt*13.+b.x*9100.+b.z*7300.)+.25*sin(kwSt*23.+b.z*15100.);return vec3(d.x,0.,d.y)/max(l,1e-6)*f*o*h;}\n';
+  function remuer(f){const m=f.matiere;m.uniforms.kwSou=souffle.ou;m.uniforms.kwSt=souffle.t;m.vertexShader=VENT+m.vertexShader.replace('vU = vec2(','w += kwPousse(b, position.y * position.y * c * .22); vU = vec2(');m.needsUpdate=true}
   let foret=null,cannes=null,troncs=new Map(),nArbres=0,nCannes=0;
-  reserve&&Promise.all([reserve.foret(11000),reserve.foret(6000)]).then(([a,b])=>{foret=a;cannes=b;G.add(a.objet,b.objet);change=true}).catch(e=>console.warn(e));
+  reserve&&Promise.all([reserve.foret(11000),reserve.foret(6000)]).then(([a,b])=>{foret=a;cannes=b;if(souffle)[a,b].forEach(remuer);G.add(a.objet,b.objet);change=true}).catch(e=>console.warn(e));
   const connu=(n)=>foret.noms.includes(n),taillePlante=n=>window.KwReserveCatalogue.loin.plantes[n].haut;
   function arbres(x,z){const P=[];troncs=new Map();const R=.42;
     for(const C of carres.values()){if(!C.pret)continue;const cx=SX/512,cz=SZ/512,a=Math.max(0,Math.floor((x-R-C.x0)/cx)),b=Math.min(511,Math.ceil((x+R-C.x0)/cx)),c=Math.max(0,Math.floor((z-R-C.z0)/cz)),d=Math.min(511,Math.ceil((z+R-C.z0)/cz));
       for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const h=C.o[(N+j)*N+i]/4;if(!h)continue;const pl=C.o[(N+j)*N+512+i],X=C.x0+(i+((pl>>4)+1)/4)*cx,Z=C.z0+(j+((pl&15)+1)/4)*cz,dist=Math.hypot(X-x,Z-z);if(dist>R||dist<.0065||exclu(X,Z)||surVoie(X,Z))continue;
         const y=sol(X,Z),alt=y*1000,u=hasard(C.i*512+i,C.j*512+j,4),t=alt<60?'bas':alt<650?'pentes':alt<1300?'moyen':alt<2000?'haut':'sommet';
         let n=TYPES[t][u*TYPES[t].length|0];if(!connu(n))n=foret.noms[0];const k=Math.max(.22,Math.min(1.7,h/taillePlante(n)));
-        P.push([dist,[X-x,y,Z-z,n,k,u*6.28]]);if(h>4){const c2=Math.floor(X/.02)+','+Math.floor(Z/.02);(troncs.get(c2)||troncs.set(c2,[]).get(c2)).push([X,Z])}}}
+        P.push([dist,[X-x,y,Z-z,n,k,u*6.28]]);if(h>4){const c2=Math.floor(X/.02)+','+Math.floor(Z/.02);(troncs.get(c2)||troncs.set(c2,[]).get(c2)).push([X,Z,h,k])}}}
     P.sort((a,b)=>a[0]-b[0]);nArbres=foret.poser(P.map(p=>p[1]),.001);foret.objet.position.set(x,0,z);
     // la canne : une touffe tous les 1,5 m dans les champs déclarés, à moins de 60 m
     const Q=[],pc=.0015,i0=Math.round(x/pc),j0=Math.round(z/pc),n=40;
@@ -137,7 +144,7 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
       P.push(bx-px,0,bz-pz,bx+px,0,bz+pz,bx+cx*.35+px*.7,h*.6,bz+cz*.35+pz*.7,bx-px,0,bz-pz,bx+cx*.35+px*.7,h*.6,bz+cz*.35+pz*.7,bx+cx*.35-px*.7,h*.6,bz+cz*.35-pz*.7,bx+cx*.35-px*.7,h*.6,bz+cz*.35-pz*.7,bx+cx*.35+px*.7,h*.6,bz+cz*.35+pz*.7,bx+cx,h,bz+cz);
       for(const v of[.45,.45,.85,.45,.85,.85,.85,.85,1.15])C.push(v,v,v)}
     for(let i=0;i<P.length/3;i++)N_.push(0,1,0);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setAttribute('normal',new T.Float32BufferAttribute(N_,3));
-    touffes=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),6561);touffes.frustumCulled=false;touffes.count=0;G.add(touffes)}
+    touffes=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),6561);if(souffle)touffes.material.onBeforeCompile=s=>{s.uniforms.kwSou=souffle.ou;s.uniforms.kwSt=souffle.t;s.vertexShader=VENT+s.vertexShader.replace('#include <project_vertex>','vec4 kwM=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);vec3 kwP=kwPousse(kwM.xyz,transformed.y*transformed.y*.0022);vec4 mvPosition=viewMatrix*(modelMatrix*instanceMatrix*vec4(transformed,1.)+vec4(kwP.x,-length(kwP)*.45,kwP.z,0.));gl_Position=projectionMatrix*mvPosition;')};touffes.frustumCulled=false;touffes.count=0;G.add(touffes)}
   const mt=new T.Matrix4(),qt=new T.Quaternion(),axe=new T.Vector3(0,1,0),vp=new T.Vector3(),vs=new T.Vector3(),tc=new T.Color();
   function semer(x,z){let n=0;const pm=.00055,i0=Math.round(x/pm),j0=Math.round(z/pm),R=40;
     for(let i=i0-R;i<=i0+R;i++)for(let j=j0-R;j<=j0+R;j++){const X=(i+hasard(i,j,11)-.5)*pm,Z=(j+hasard(i,j,12)-.5)*pm,d=Math.hypot(i-i0,j-j0)/R;if(d>1||hasard(i,j,13)<d*.55)continue;const c=classe(X,Z);if(c!==1&&c!==2&&!((c===3||c===0)&&hasard(i,j,17)<.3))continue;
@@ -149,6 +156,9 @@ export async function creerPres({T,sc,sol,WK,HK,reserve,matieres,base='pres/',ex
     charger,classe,couleur,maison,
     pret:(x,z)=>!!carre(x,z),
     gene:(x,z)=>{if(maison(x,z,.0004))return true;const i=Math.floor(x/.02),j=Math.floor(z/.02);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const t of troncs.get((i+a)+','+(j+b))||[])if(Math.hypot(x-t[0],z-t[1])<.0007)return true;return false},
+    /* le sommet (km) des arbres autour d'un point, pour ce qui vole bas (29 déc. 2026, aéronefs) ; 0 s'il n'y en a pas ou si le carré n'est pas lu */
+    cime:(x,z,r=.0032)=>{let m=0;const i=Math.floor(x/.02),j=Math.floor(z/.02);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const t of troncs.get((i+a)+','+(j+b))||[])if(Math.hypot(x-t[0],z-t[1])<r)m=Math.max(m,sol(t[0],t[1])+t[2]*.00092);return m},
+    rafraichir(){change=true},
     // à appeler à chaque image : ne refait que ce qui doit l'être. Rend vrai quand il vient de changer quelque chose
     maj(x,z,jour){G.visible=true;lum.value=jour;ici.value.set(x,z);if(foret){foret.matiere.uniforms.L.value.setScalar(jour);cannes.matiere.uniforms.L.value.setScalar(jour)}charger(x,z,.75);if(!carre(x,z))return false;let fait=false;
       const c=change;change=false;loin.poser(x,z,c);pres.poser(x,z,c);

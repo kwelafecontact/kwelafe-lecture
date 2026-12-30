@@ -1950,6 +1950,29 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   </script>
 </section>
 
+<section class="band" id="aeronefs">
+  <h2>Aéronefs péi : le secours en montagne</h2>
+  <p class="sous">Un hélicoptère de secours et un Écureuil faits dans Blender d’après des photos libres, aux vraies dimensions, avec leur équipage, leur poste de pilotage, leurs portes et leurs feux. Le vol est calculé : l’appareil penche pour avancer, le vent et les remparts le secouent, la civière se balance au bout du câble. La mission va de l’alerte à l’hôpital, sans minuteur. Les accidents sont imaginés, les hélistations sont à leur vraie place. Module <code>KwFX_AERONEFS</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-an="mafate">Mafate</button>
+    <button class="b" type="button" data-an="cilaos">Cilaos</button>
+    <button class="b" type="button" data-an="neiges">Piton des Neiges</button>
+    <button class="b" type="button" data-an="volcan">Volcan</button>
+    <button class="b" type="button" data-an="demo">Regarder une mission</button>
+    <button class="b" type="button" data-an="ecureuil">L’Écureuil, vol libre</button>
+  </div>
+  <iframe id="aeronefsCadre" data-src="jeux/aeronefs-labo/index.html" title="Labo des aéronefs" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0a1c27"></iframe>
+  <p class="sous"><a href="jeux/aeronefs-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-AERONEFS.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('aeronefsCadre');
+    document.querySelectorAll('#aeronefs [data-an]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-an'); try { var L = fr.contentWindow && fr.contentWindow.KwAeronefsLabo; if (!L || !L.prets) return; L.commencer(k === 'demo' ? { site: 'mafate', demo: true } : k === 'ecureuil' ? { site: 'cilaos', type: 'ecureuil' } : { site: k, type: 'ec145' }); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="gare">
   <h2>La gare et le port, d’hier à aujourd’hui</h2>
   <p class="sous">Sept pages, une par lieu et par époque. La gare de 2026 va dans Papang ; les lieux d’autrefois sont gardés pour « L’île lontan » et n’entrent jamais dans Papang. Les photos anciennes sont regardées et mesurées, jamais copiées, et chaque page dit ce qui est supposé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14253,7 +14276,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['filmCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
