@@ -137,7 +137,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
     const lit = L.find(l => l.lit); let loin = null, creux = null, creuse = false;
     if (lit) { degager({ ile, l: lit, S, dansVille }); loin = creerLoin({ sc, l: lit, S }); }
     function relayer() {
-      if (!lit) return; const pres = !!(lit.pret && lit.vu); loin.visible = !pres; if (lit.lignes) lit.lignes.visible = lit.proche(cam.position);
+      if (!lit) return; if (!lit.vu) lit.net = false; const pres = !!(lit.pret && lit.vu && lit.net); loin.visible = !pres; /* net : plus rien n'attend son shader dans le sas (sas.js) */ if (lit.lignes) lit.lignes.visible = lit.proche(cam.position);
       if (creux && creuse !== pres) { creuse = pres; const { pos } = ile; for (const [k, avant, apres] of creux) pos.setY(k, pres ? apres : avant); pos.needsUpdate = true; }
     }
     // la recherche du bord de la Route du Littoral à 1,8 km coûte 2,5 ms : refaite tous les 15 m de chemin seulement
@@ -168,15 +168,15 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
       async chauffer() {
         this.maj(0, 0);
         for (const l of L) if (l.pret) { await ren.compileAsync(l.scene, zc); const M = []; l.scene.traverseVisible(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; M.push(o); } });
-          const a = ren.autoClear; ren.autoClear = false; ren.setScissorTest(true); ren.setScissor(0, 0, 1, 1); try { ren.render(l.scene, zc); } finally { ren.setScissorTest(false); ren.autoClear = a; for (const o of M) o.frustumCulled = true; } }
+          const a = ren.autoClear; ren.autoClear = false; ren.setScissorTest(true); ren.setScissor(0, 0, 1, 1); try { (ren.dansFilm || (f => f()))(() => ren.render(l.scene, zc)); } finally { ren.setScissorTest(false); ren.autoClear = a; for (const o of M) o.frustumCulled = true; } }
       },
-      dessiner(t) {
+      dessiner(t, sas) {
         const auto = ren.autoClear; ren.autoClear = false;
         for (const l of L) if (l.pret && l.vu) {
           const [x, z] = l.loc(cam.position.x, cam.position.z); zc.position.set(x, (cam.position.y - l.y0) * 1000 / S, z); qz.setFromAxisAngle(Y, l.th); zc.quaternion.copy(qz).multiply(cam.quaternion);
           zc.fov = cam.fov; zc.aspect = cam.aspect; zc.near = cam.near * 1000 / S; zc.far = cam.far * 1000 / S; zc.updateProjectionMatrix(); zc.updateMatrixWorld();
           if (l.boite && !champ.setFromProjectionMatrix(PV.multiplyMatrices(zc.projectionMatrix, zc.matrixWorldInverse)).intersectsBox(l.boite)) continue; // tout le quartier est hors de l'image
-          if (l.V.maj) l.V.maj(zc, t); ren.render(l.scene, zc);
+          if (l.V.maj) l.V.maj(zc, t); const retenus = sas ? sas.avant(l.scene, zc) : 0; if (l.lit && !retenus) l.net = true; ren.render(l.scene, zc);
         }
         ren.autoClear = auto;
       }
