@@ -8,7 +8,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 export const PERSOS=[{id:'heroine',nom:'L’héroïne',fichier:'modele'},{id:'porteur',nom:'Le porteur de Mafate',fichier:'porteur'},{id:'marchande',nom:'La marchande',fichier:'marchande'},
   {id:'gramoun',nom:'Le gramoun',fichier:'gramoun'},{id:'jeune',nom:'La jeune d’aujourd’hui',fichier:'jeune'}];
 const CHARGE=/^(vacoa|tresse|panier|bois|letchi\d|feuille)(\.\d+)?$/; // bertel, panier, bâton : posés avant de s'asseoir
-export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
+export function creerHeroine({T,HM,sol,vu,libre,info,choix,mur=()=>null}){
   const H={ok:false,posture:'debout',passe:null,haut:1};
   const porte=new T.Group();porte.scale.setScalar(.001);porte.position.y=-.000064; // humain.js soulève son groupe de la semelle de l'ancienne silhouette
   let mix=null,A={},cour=null,pente=0;
@@ -18,11 +18,38 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
   function jouer(n,fondu=.18){const a=A[n];if(!a||a===cour)return a;a.reset().setEffectiveWeight(1).play();if(cour)cour.crossFadeTo(a,fondu,false);cour=a;return a}
   function passer(n,apres){const a=jouer(n,.15);if(!a)return;a.timeScale=UNE[n];H.passe={n,apres,t:0,duree:a.getClip().duration/UNE[n]}}
   const place=(cap,x,z)=>{for(const d of[-.00095,-.0005,.0005,.00095])if(!libre(x+Math.sin(cap)*d,z+Math.cos(cap)*d,x,z))return false;return true};
-  H.sauter=()=>{if(!H.ok||H.passe)return;if(H.posture!=='debout'){H.lever();return}passer('Saut',null)};
+  // le muret devant soi (mis à jour à chaque image par jeu.js) : « Sauter » devient « Escalader »
+  H.muret=(E)=>{if(!H.ok||H.passe||H.escalade||H.voiture||H.posture!=='debout')return null;const M=mur(E.x,E.z,HM.cap);return M&&preparerMur(M,E,{sol:vu_,libre,autre:(x,z,c,d)=>mur(x,z,c,d)})};
+  const vu_=(x,z)=>vu(x,z,HM.y);
+  H.escalade=null;
+  H.sauter=E=>{if(!H.ok||H.passe||H.escalade)return;if(H.posture!=='debout'){H.lever();return}const P=E&&H.muret(E);if(P){H.escalade=P;HM.vit=0;jouer('AccroupiRepos',.28);return}passer('Saut',null)};
+  // pendant l'escalade : le corps avance, le bassin passe au-dessus du mur, les mains restent posées sur le dessus
+  const BRAS=['spine_01','thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r'],brut=[];
+  const rendre=()=>{for(const[n,q]of brut)os[n].quaternion.copy(q);brut.length=0};
+  function epingler(P,force){porte.updateWorldMatrix(true,true);const M=P.M,tx=-M.nz,tz=M.nx;
+    for(const n of BRAS)brut.push([n,os[n].quaternion.clone()]);
+    // le buste se penche par-dessus le mur et les jambes se replient pour passer
+    const g=P.groupe;if(g>0){const axe=new T.Vector3(M.nz,0,-M.nx),piedQ={};tourner('spine_01',new T.Quaternion().setFromAxisAngle(axe,.55*g));
+      for(const s of['l','r']){const h=ou('thigh_'+s),k=ou('calf_'+s),f=ou('foot_'+s),but=f.clone().lerp(new T.Vector3(h.x+M.nx*.00012,h.y-.00034-(s==='l'?.00006:0),h.z+M.nz*.00012),g);
+        const l1=h.distanceTo(k),l2=k.distanceTo(f),u=but.clone().sub(h),d=Math.min(Math.max(u.length(),Math.abs(l1-l2)*1.01),(l1+l2)*.998);u.normalize();
+        const c=new T.Vector3(M.nx,.6,M.nz);c.addScaledVector(u,-c.dot(u)).normalize();const x=(l1*l1-l2*l2+d*d)/(2*d),genou=h.clone().addScaledVector(u,x).addScaledVector(c,Math.sqrt(Math.max(0,l1*l1-x*x)));
+        viser('thigh_'+s,'calf_'+s,genou.clone().sub(h));viser('calf_'+s,'foot_'+s,h.clone().addScaledVector(u,d).sub(genou))}}
+    if(force<=0)return;
+    for(const s of['l','r']){const ep=ou('upperarm_'+s),co=ou('lowerarm_'+s),ma=ou('hand_'+s),sens=(ep.x-porte.getWorldPosition(v1).x)*tx+(ep.z-v1.z)*tz>0?1:-1;
+      const but=new T.Vector3(M.x+tx*sens*.00022,P.haut+.00004,M.z+tz*sens*.00022);but.lerpVectors(ma,but,force);
+      const l1=ep.distanceTo(co),l2=co.distanceTo(ma),u=but.clone().sub(ep),d=Math.min(Math.max(u.length(),Math.abs(l1-l2)*1.01),(l1+l2)*.998);u.normalize();
+      const c=co.clone().addScaledVector(new T.Vector3(tx*sens-M.nx,0,tz*sens-M.nz),.0002).sub(ep);c.addScaledVector(u,-c.dot(u)).normalize();
+      const x=(l1*l1-l2*l2+d*d)/(2*d),coude=ep.clone().addScaledVector(u,x).addScaledVector(c,Math.sqrt(Math.max(0,l1*l1-x*x)));
+      viser('upperarm_'+s,'lowerarm_'+s,coude.clone().sub(ep));viser('lowerarm_'+s,'hand_'+s,ep.clone().addScaledVector(u,d).sub(coude));
+      if(os['middle_01_'+s])viser('hand_'+s,'middle_01_'+s,new T.Vector3().copy(ou('hand_'+s)).lerp(new T.Vector3(ou('hand_'+s).x+M.nx,ou('hand_'+s).y,ou('hand_'+s).z+M.nz),1).sub(ou('hand_'+s)))}}
+  function grimper(dt,E){const P=H.escalade,r=pasMur(P,dt,vu_);let d=Math.atan2(Math.sin(P.cap-HM.cap),Math.cos(P.cap-HM.cap));HM.cap+=d*Math.min(1,dt*10);
+    E.x=r.x;E.z=r.z;HM.y+=(r.sol-HM.y)*Math.min(1,dt*16);E.y=HM.y;E.cap=HM.cap;HM.vit=0;HM.ex=E.x;HM.ez=E.z;HM.maj();
+    if(r.u>.72)jouer('Repos',.35);mix.update(dt);porte.rotation.x=0;porte.position.y=-.000052+r.leve;H.haut=1-.3*(r.u<.8?1:(1-r.u)*5);
+    P.groupe=r.groupe;if(r.mains>0||r.groupe>0)epingler(P,r.mains);if(r.fini){H.escalade=null;jouer('Repos',.2)}}
   H.accroupir=()=>{if(!H.ok||H.passe)return;if(H.posture==='accroupie')H.lever();else if(H.posture==='couchee')H.lever();else passer('Accroupir','accroupie')};
   H.coucher=E=>{if(!H.ok||H.passe)return;if(H.posture==='couchee'){H.lever();return}if(!place(HM.cap,E.x,E.z)){info('Pas assez de place pour s’allonger ici.');return}H.posture='couchee';passer('SeCoucher','couchee')};
   H.lever=()=>{if(!H.ok||H.passe||H.posture==='debout')return;passer(H.posture==='couchee'?'SeRedresser':'Relever','debout')};
-  H.debout=()=>{H.descendue&&H.descendue();H.posture='debout';H.passe=null;if(H.ok)jouer('Repos',.1)};
+  H.debout=()=>{rendre();H.escalade=null;H.descendue&&H.descendue();H.posture='debout';H.passe=null;if(H.ok)jouer('Repos',.1)};
   // ce que le manche demande, traduit pour HM.avancer (qui compte en parts de 6,5 m/s)
   H.commande=(E,ix,iy,vite,chez)=>{let avant=-iy,vire=-ix*(chez?.7:.9),m=0;
     if(H.passe&&H.passe.n!=='Saut'){avant=0;vire=0}
@@ -34,7 +61,7 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
   let leveSol=0;
   // le sol ne se traverse pas : elle se pose sur la surface dessinée (chaussées, trottoirs, ponts), pas sur le relief nu
   H.poser=(dt,x,z,y)=>{const d=Math.max(0,vu(x,z,y)-y);leveSol+=(d-leveSol)*Math.min(1,d>leveSol?dt*25:dt*12);HM.mesh.position.y+=leveSol};
-  H.maj=(dt,E,v)=>{if(!H.ok)return;H.descendue();HM.maj();H.poser(dt,E.x,E.z,HM.y);const a=Math.abs(v);
+  H.maj=(dt,E,v)=>{if(!H.ok)return;rendre();H.descendue();if(H.escalade){grimper(dt,E);return}HM.maj();H.poser(dt,E.x,E.z,HM.y);const a=Math.abs(v);
     if(H.passe){const p=H.passe;p.t+=dt;if(p.t>=p.duree-.12){H.passe=null;if(p.apres)H.posture=p.apres}}
     if(!H.passe){const n=H.posture==='couchee'?(a>.08?'Ramper':'Couchee'):H.posture==='accroupie'?(a>.12?'AccroupiMarche':'AccroupiRepos'):a<.2?'Repos':v<0?'MarcheArriere':v<2.3?'Marche':'Course';
       const act=jouer(n,.22);if(act)act.timeScale=PAS[n]?Math.min(1.9,Math.max(n==='Course'?1.1:.5,a/PAS[n])) /* sous 1,1 la course paraît au ralenti */*(v<0&&n!=='MarcheArriere'?-1:1):1}
@@ -85,9 +112,9 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
       if(m.transparent&&!/high-poly/.test(m.name)){m.transparent=false;m.alphaTest=.35;m.depthWrite=true;m.side=T.DoubleSide}});
     mix=new T.AnimationMixer(sc);for(const c of g.animations){const n=c.name.replace(/\.\d+$/,''),a=mix.clipAction(c);if(n in UNE){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}A[n]=a}
     if(!anciens){anciens=true;for(const o of HM.mesh.children)if(!(o.isMesh&&o.geometry.type==='CircleGeometry'))o.visible=false} // l'ancienne silhouette s'efface, l'ombre ronde reste
-    porte.add(sc);
     // la pose de départ (debout) et des doigts refermés, pour tenir le volant
-    sc.traverse(o=>{if(o.isBone)os[o.name]=o});const prise=A.Course;prise.play();mix.setTime(0);for(const n in os)if(/^(index|middle|ring|pinky|thumb)/.test(n))doigts.push([os[n],os[n].quaternion.clone()]);
+    sc.traverse(o=>{if(o.isBone)os[o.name]=o});if(new URLSearchParams(location.search).get('posture')!=='0')redresser(T,mix,sc,os,A,UNE);
+    porte.add(sc);const prise=A.Course;prise.play();mix.setTime(0);for(const n in os)if(/^(index|middle|ring|pinky|thumb)/.test(n))doigts.push([os[n],os[n].quaternion.clone()]);
     mix.stopAllAction();const r=A.Repos;r.play();mix.setTime(0);for(const n in os)base.push([os[n],os[n].position.clone(),os[n].quaternion.clone()]);mix.stopAllAction();mix.setTime(0);
     if(porte.parent!==HM.mesh&&!H.voiture)HM.mesh.add(porte);H.ok=true;HM.heroine=true;H.actions=A;H.porte=porte;jouer('Repos',0)}
   // on ne change pas de personnage au volant : le choix attend d'être redescendu
@@ -96,3 +123,74 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
   H.charge=H.changer(choix);
   return H;
 }
+
+// ================ la posture (réunie ici : le paquet de l'artefact compte ses fichiers) ================
+// Posture des personnages jouables (31 déc. 2026, demande de KWélafé : la tête penchait sans arrêt).
+// La capture de repos penchait la tête de côté (jusqu'à 50°) et se déhanchait ; la marche poussait le cou en avant.
+// On refait, à l'installation du modèle : une station droite, puis sur chaque mouvement debout ou accroupi une tête d'aplomb et un cou redressé.
+// sc est encore détaché : on compte en mètres, dans le repère du modèle.
+const DROITS=['Repos','Marche','Course','MarcheArriere','AccroupiRepos','AccroupiMarche','Saut','Accroupir','Relever'];
+function redresser(T,mix,sc,os,A,UNE){
+  if(!os.head||!os.neck_01||!os.pelvis)return;
+  const V=()=>new T.Vector3(),Q=()=>new T.Quaternion(),Y=new T.Vector3(0,1,0),maj=()=>sc.updateMatrixWorld(true),ou=n=>os[n].getWorldPosition(V()),monde=n=>os[n].getWorldQuaternion(Q());
+  const tourner=(n,dq)=>{const b=os[n],q=monde(n),p=b.parent.getWorldQuaternion(Q());b.quaternion.copy(p.invert().multiply(dq.clone().multiply(q)));b.updateWorldMatrix(false,true)};
+  const poser=(n,q)=>{const b=os[n];b.quaternion.copy(b.parent.getWorldQuaternion(Q()).invert().multiply(q));b.updateWorldMatrix(false,true)};
+  const axes=(n,x,y,z)=>tourner(n,Q().setFromEuler(new T.Euler(x,y,z,'YXZ')));
+  const viser=(n,fils,dir)=>tourner(n,Q().setFromUnitVectors(ou(fils).sub(ou(n)).normalize(),dir.clone().normalize()));
+  function membre(a,b,c,cible,cote){const pa=ou(a),l1=pa.distanceTo(ou(b)),l2=ou(b).distanceTo(ou(c)),u=cible.clone().sub(pa),d=Math.min(Math.max(u.length(),Math.abs(l1-l2)+.001),(l1+l2)*.997);u.normalize();
+    const p=cote.clone().sub(pa);p.addScaledVector(u,-p.dot(u)).normalize();const x=(l1*l1-l2*l2+d*d)/(2*d),m=pa.clone().addScaledVector(u,x).addScaledVector(p,Math.sqrt(Math.max(0,l1*l1-x*x)));
+    viser(a,b,m.clone().sub(pa));viser(b,c,pa.clone().addScaledVector(u,d).sub(ou(b)))}
+  // l'angle du cou par rapport au buste (positif : le cou part en avant)
+  const penche=(de,a)=>{const v=ou(a).sub(ou(de));return Math.atan2(v.z,v.y)},cou=()=>penche('neck_01','head')-penche('pelvis','neck_01');
+  mix.stopAllAction();maj();
+  const tete0=monde('head'),cou0=cou(),os_=Object.values(os);
+  // ---------- la station : le corps moyen de la marche, bassin d'aplomb, deux pieds à plat, genoux presque tendus, les bras le long du corps
+  if(A.Marche&&A.Repos){const a=A.Marche,d=a.getClip().duration,N=36,som=new Map(os_.map(b=>[b,new T.Vector4()])),pb=V(),g=new T.Vector4(),rc=A.Repos,dr=rc.getClip().duration;
+    a.reset().setEffectiveWeight(1).play();for(let i=0;i<N;i++){mix.setTime(d*i/N);for(const[b,v]of som){g.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);if(v.dot(g)<0)g.negate();v.add(g)}pb.addScaledVector(os.pelvis.position,1/N)}
+    mix.stopAllAction();rc.reset().setEffectiveWeight(1).play();mix.setTime(0);maj();
+    const plat={};for(const c of['l','r']){const f=ou('foot_'+c),b=ou('ball_'+c);plat[c]={q:monde('foot_'+c),y:f.y,a:Math.atan2(b.x-f.x,b.z-f.z),bout:os['ball_'+c].quaternion.clone()}}
+    const main=/^(index|middle|ring|pinky|thumb)/,doigts=os_.filter(b=>main.test(b.name)).map(b=>[b,b.quaternion.clone()]);
+    mix.stopAllAction();for(const[b,v]of som){v.normalize();b.quaternion.set(v.x,v.y,v.z,v.w)}for(const[b,q]of doigts)b.quaternion.copy(q);for(const c of['l','r'])os['ball_'+c].quaternion.copy(plat[c].bout);os.pelvis.position.copy(pb);maj();
+    const ecart=(g_,d_)=>{const x=ou(g_).sub(ou(d_));return[Math.atan2(-x.z,x.x),Math.atan2(x.y,Math.hypot(x.x,x.z))]};
+    for(let i=0;i<3;i++){let e=ecart('thigh_l','thigh_r');axes('pelvis',0,-e[0],-e[1]);const n=ou('neck_01').sub(ou('pelvis'));axes('spine_01',.03-Math.atan2(n.z,n.y),0,Math.atan2(n.x,n.y));e=ecart('upperarm_l','upperarm_r');axes('spine_03',0,-e[0],-e[1])}
+    const k=(ou('head').y-Math.min(ou('foot_l').y,ou('foot_r').y))/1.55,h=ou('thigh_l').add(ou('thigh_r')).multiplyScalar(.5),L1=ou('thigh_l').distanceTo(ou('calf_l')),L2=ou('calf_l').distanceTo(ou('foot_l'));
+    const D=Math.sqrt(L1*L1+L2*L2+2*L1*L2*Math.cos(6*Math.PI/180)),yb=Math.min(plat.l.y,plat.r.y),p=ou('pelvis'),ec=.17*k,zc=h.z-.025*k,dx=ec/2-Math.abs(ou('thigh_l').x-h.x);
+    os.pelvis.position.copy(os.pelvis.parent.worldToLocal(V().set(p.x-h.x,p.y+yb+Math.sqrt(D*D-dx*dx)-h.y,p.z)));os.pelvis.updateWorldMatrix(false,true);
+    for(const c of['l','r']){const s=c==='l'?1:-1,g_=ou('thigh_'+c);membre('thigh_'+c,'calf_'+c,'foot_'+c,V().set(s*ec/2,plat[c].y,zc),V().set(g_.x+s*.06,g_.y-.4,g_.z+.6));poser('foot_'+c,Q().setFromAxisAngle(Y,s*.12-plat[c].a).multiply(plat[c].q))}
+    for(const c of['l','r']){const s=c==='l'?1:-1,x=ou('hand_'+c).sub(ou('upperarm_'+c)),l=Math.hypot(x.x,x.y);axes('upperarm_'+c,0,0,s*(Math.asin(Math.max(-1,Math.min(1,.085*k/l)))-Math.atan2(s*x.x,-x.y)))}
+    // il ne reste de la capture qu'un frémissement dans le haut du corps
+    const base=os_.map(b=>b.quaternion.clone()),pos0=os.pelvis.position.toArray(),haut=/^(spine|clavicle|upperarm|lowerarm|hand)/,n=Math.max(12,Math.round(dr*12)),temps=[],pris=os_.map(()=>[]);
+    rc.reset().play();for(let i=0;i<=n;i++){mix.setTime(dr*i/n*.99999);temps.push(dr*i/n);os_.forEach((b,j)=>{if(haut.test(b.name))pris[j].push(b.quaternion.clone())})}mix.stopAllAction();
+    const pistes=os_.map((b,j)=>{const nom=b.name+'.quaternion';if(!pris[j].length){const x=base[j].toArray();return new T.QuaternionKeyframeTrack(nom,[0,dr],[...x,...x])}
+      const m=new T.Vector4();for(const x of pris[j]){g.set(x.x,x.y,x.z,x.w);if(m.dot(g)<0)g.negate();m.add(g)}m.normalize();const mi=Q().set(m.x,m.y,m.z,m.w).invert(),v=[];for(const x of pris[j])v.push(...base[j].clone().multiply(Q().slerp(mi.clone().multiply(x),.08)).toArray());v.splice(-4,4,...v.slice(0,4));return new T.QuaternionKeyframeTrack(nom,temps,v)});
+    pistes.push(new T.VectorKeyframeTrack('pelvis.position',[0,dr],[...pos0,...pos0]));A.Repos=mix.clipAction(new T.AnimationClip('Debout',dr,pistes))}
+  // ---------- la tête d'aplomb, le cou redressé
+  for(const nom of DROITS){const a=A[nom];if(!a)continue;const c=a.getClip(),d=c.duration,n=Math.max(2,Math.round(d*30)),temps=[],qc=[],qh=[],bas=/^Accroup|^Relever/.test(nom);
+    mix.stopAllAction();a.reset().setEffectiveWeight(1).play();
+    for(let i=0;i<=n;i++){const t=d*i/n;mix.setTime(Math.min(t,d*.99999));maj();
+      const trop=cou()-cou0-.05;if(trop>0)axes('neck_01',-trop,0,0);
+      const dq=monde('head').multiply(tete0.clone().invert()),av=V().set(0,0,1).applyQuaternion(dq),lacet=Math.atan2(av.x,av.z)*.35,pique=Math.max(.06,Math.min(bas?.24:.13,Math.asin(Math.max(-1,Math.min(1,-av.y)))));
+      poser('head',Q().setFromEuler(new T.Euler(pique,lacet,0,'YXZ')).multiply(tete0));
+      temps.push(t);for(const[l,o]of[[qc,os.neck_01],[qh,os.head]]){const q=o.quaternion.clone();if(l.length){const p=l.length-4;if(l[p]*q.x+l[p+1]*q.y+l[p+2]*q.z+l[p+3]*q.w<0)q.set(-q.x,-q.y,-q.z,-q.w)}l.push(q.x,q.y,q.z,q.w)}}
+    mix.stopAllAction();mix.uncacheAction(c);
+    const c2=c.clone();c2.name=c.name+' droit';c2.tracks=c.tracks.filter(t=>t.name!=='neck_01.quaternion'&&t.name!=='head.quaternion').concat(new T.QuaternionKeyframeTrack('neck_01.quaternion',temps,qc),new T.QuaternionKeyframeTrack('head.quaternion',temps,qh));
+    const b=mix.clipAction(c2);if(nom in UNE){b.setLoop(T.LoopOnce,1);b.clampWhenFinished=true}A[nom]=b}
+  mix.stopAllAction();
+}
+
+// ================ escalader un muret ================
+// Escalader un muret (31 déc. 2026, demande de KWélafé). Aucun mouvement capturé n'existe pour cela : le corps part de la pose accroupie,
+// les mains vont chercher le dessus du mur, le bassin monte par-dessus et la personne se reçoit de l'autre côté. Distances en kilomètres, comme la scène.
+const lisseMur=(a,b,u)=>{const t=Math.max(0,Math.min(1,(u-a)/(b-a)));return t*t*(3-2*t)};
+const DUREE=1.5;
+/** M : le mur (clotures.muretDevant) ; rend le trajet, ou null si l'autre côté n'est pas libre */
+function preparerMur(M,E,{sol,libre,autre}){
+  const A={x:M.x-M.nx*(M.e/2+.00042),z:M.z-M.nz*(M.e/2+.00042)},B={x:M.x+M.nx*(M.e/2+.00058),z:M.z+M.nz*(M.e/2+.00058)};
+  if(!libre(B.x,B.z,B.x,B.z)||autre(M.x+M.nx*(M.e/2+.00005),M.z+M.nz*(M.e/2+.00005),Math.atan2(M.nx,M.nz),.0006))return null;
+  const haut=sol(M.x,M.z)+M.h*.001;if(haut-sol(B.x,B.z)>.0022||haut-sol(A.x,A.z)>.0019)return null; // ni à-pic derrière, ni mur trop haut vu d'ici
+  return{M,A,B,D:{x:E.x,z:E.z},haut,cap:Math.atan2(M.nx,M.nz),t:0}}
+/** où en est la personne : place au sol, hauteur gagnée sous les pieds, force des mains sur le mur */
+function pasMur(P,dt,sol){P.t=Math.min(DUREE,P.t+dt);const u=P.t/DUREE,{A,B,D}=P;
+  const a=lisseMur(0,.18,u),f=lisseMur(.24,.82,u),x=(D.x+(A.x-D.x)*a)*(1-f)+B.x*f,z=(D.z+(A.z-D.z)*a)*(1-f)+B.z*f,s=sol(x,z);
+  const monte=lisseMur(.14,.42,u)*(1-lisseMur(.64,.88,u));
+  return{x,z,u,sol:s,leve:Math.max(0,P.haut+.00006-s)*monte,mains:lisseMur(.04,.18,u)*(1-lisseMur(.6,.76,u)),groupe:lisseMur(.16,.38,u)*(1-lisseMur(.66,.86,u)),fini:P.t>=DUREE}}
