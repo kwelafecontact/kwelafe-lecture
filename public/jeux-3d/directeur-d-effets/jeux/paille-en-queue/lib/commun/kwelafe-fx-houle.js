@@ -27,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.1', G = 9.81, PI2 = Math.PI * 2, RAD = Math.PI / 180;
+  var VERSION = '1.2', G = 9.81, PI2 = Math.PI * 2, RAD = Math.PI / 180;
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function alea(g) { var s = (g >>> 0) || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function param(n) { try { return new URLSearchParams(global.location.search).get(n); } catch (e) { return null; } }
@@ -134,10 +134,11 @@
   /* sur un petit fond la houle ralentit et ses crêtes se resserrent : son nombre d'onde sur place (formule d'Eckart, à 5 % près) */
   function ondeLocale(k0, d) { return k0 / Math.sqrt(Math.tanh(Math.max(k0 * Math.max(d, 0.25), 1e-4))); }
   var PORTEE = 45;                                                               /* mètres pour que l'écume perde les deux tiers de sa force : repère */
-  function abri(fond, direction, periode, hauteur) {
-    var l = fond.l, h = fond.h, n = l * h, loc = new Float32Array(n), ecu = new Float32Array(n), v = vers(direction), k0 = nombreOnde(periode), Hs = hauteur == null ? 1 : Math.max(0, +hauteur),
-        MAXP = Math.ceil(Math.hypot(l, h)) + 2, prof = new Float32Array(MAXP), att = Math.exp(-fond.pas / PORTEE), ret = new Float32Array(n), i, j, s, np, px, py, ix, iy, d, terre, e, H, max, F, ks, R;
-    for (j = 0; j < h; j++) for (i = 0; i < l; i++) {
+  /* j0, j1 et vers_ (facultatifs) : seulement ces lignes, rangées dans un résultat déjà commencé (chaque ligne est indépendante) */
+  function abri(fond, direction, periode, hauteur, j0, j1, vers_) {
+    var l = fond.l, h = fond.h, n = l * h, loc = vers_ ? vers_.hauteur : new Float32Array(n), ecu = vers_ ? vers_.ecume : new Float32Array(n), v = vers(direction), k0 = nombreOnde(periode), Hs = hauteur == null ? 1 : Math.max(0, +hauteur),
+        MAXP = Math.ceil(Math.hypot(l, h)) + 2, prof = new Float32Array(MAXP), att = Math.exp(-fond.pas / PORTEE), ret = vers_ ? vers_.retard : new Float32Array(n), i, j, s, np, px, py, ix, iy, d, terre, e, H, max, F, ks, R;
+    for (j = j0 || 0; j < (j1 == null ? h : Math.min(h, j1)); j++) for (i = 0; i < l; i++) {
       np = 0; terre = false; px = i; py = j;
       for (s = 0; s < MAXP; s++) { ix = Math.round(px); iy = Math.round(py); if (ix < 0 || iy < 0 || ix >= l || iy >= h) break;
         d = -fond.z[iy * l + ix]; if (d <= 0.02) { if (s > 0) { terre = true; break; } d = 0.02; }
@@ -147,6 +148,26 @@
       loc[j * l + i] = fond.z[j * l + i] > -0.02 ? 0 : H; ecu[j * l + i] = F; ret[j * l + i] = R;
     }
     return { hauteur: loc, ecume: ecu, retard: ret, periode: periode, direction: direction, houle: Hs };
+  }
+  /* par petites tranches : fait(pas) rend vrai quand c'est fini ; jamais plus de quelques millisecondes d'affilée */
+  function tranches(fait, fini) { var arret = false; (function suite() { var t = Date.now(), f = false; if (arret) return; while (!(f = fait()) && Date.now() - t < 4); if (f) fini(); else setTimeout(suite, 0); })(); return function () { arret = true; }; }
+  /* le même calcul que abri(), sans arrêter l'image : dans un fil à part (Worker), sinon par tranches entre deux images. Rend de quoi l'annuler. */
+  function abriDoux(fond, direction, periode, hauteur, fini) {
+    var W = null, url = null, stop = null, clos = false;
+    function ranger() { if (W) { W.terminate(); W = null; } if (url) { global.URL.revokeObjectURL(url); url = null; } }
+    function parTranches() { var n = fond.l * fond.h, A = { hauteur: new Float32Array(n), ecume: new Float32Array(n), retard: new Float32Array(n), periode: periode, direction: direction, houle: hauteur }, j = 0;
+      stop = tranches(function () { abri(fond, direction, periode, hauteur, j, j + 1, A); return ++j >= fond.h; }, function () { if (!clos) { clos = true; fini(A, 'tranches'); } }); }
+    function secours() { ranger(); if (!clos && !stop) parTranches(); }
+    try {
+      if (param('houlefil') === '0' || !global.Worker || !global.Blob || !global.URL) throw 0;
+      url = global.URL.createObjectURL(new global.Blob(['var G=' + G + ',PI2=' + PI2 + ',RAD=' + RAD + ',INDICE=' + INDICE + ',PORTEE=' + PORTEE + ';' + [borne, nombreOnde, vers, gonfleVite, ondeLocale, abri].join(';') +
+        ';onmessage=function(e){var m=e.data,A=abri(m.f,m.d,m.p,m.h);postMessage(A,[A.hauteur.buffer,A.ecume.buffer,A.retard.buffer])}'], { type: 'text/javascript' }));
+      W = new global.Worker(url);
+      W.onmessage = function (e) { ranger(); if (!clos) { clos = true; fini(e.data, 'fil'); } };
+      W.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); secours(); };
+      W.postMessage({ f: { l: fond.l, h: fond.h, pas: fond.pas, z: fond.z }, d: direction, p: periode, h: hauteur });
+    } catch (e) { secours(); }
+    return function () { clos = true; ranger(); if (stop) stop(); };
   }
 
   /* ---- rendu three.js (WebGLRenderer) ---- */
@@ -306,7 +327,7 @@
     var mer = new T3.Mesh(geo, mat); mer.frustumCulled = false; mer.renderOrder = 2; grp.add(mer);
     /* la terre : le même fond, vu au-dessus de l'eau */
     var terre = null, UT = null;
-    if (F) {
+    if (F && o.terre !== false) {
       var gl = new T3.PlaneGeometry((F.l - 1) * F.pas, (F.h - 1) * F.pas, F.l - 1, F.h - 1); gl.rotateX(-Math.PI / 2); var pp = gl.attributes.position, nat = new Float32Array(F.l * F.h);
       var LOIN = o.prolonge == null ? 9000 : +o.prolonge, ci, cj;                 /* le bord de la carte se prolonge : la côte continue tout droit jusqu'à l'horizon */
       for (i = 0; i < F.l * F.h; i++) { ci = i % F.l; cj = Math.floor(i / F.l); pp.setY(i, F.z[i]); pp.setX(i, F.origine[0] + ci * F.pas + (ci === 0 ? -LOIN : ci === F.l - 1 ? LOIN : 0)); pp.setZ(i, F.origine[1] + cj * F.pas + (cj === 0 ? -LOIN : cj === F.h - 1 ? LOIN : 0)); nat[i] = (F.nature ? F.nature[i] : 0) / 255; }
@@ -314,6 +335,8 @@
       UT = T3.UniformsUtils.merge([T3.UniformsLib.fog, {}]); UT.uSoleilDir = U.uSoleilDir; UT.uSoleilCol = U.uSoleilCol; UT.uCielHaut = U.uCielHaut; UT.uMouille = { value: 0.3 }; UT.uTemps = U.uTemps; UT.uGain = U.uGain; UT.uNiveau = U.uNiveau;
       var mt = new T3.ShaderMaterial({ uniforms: UT, vertexShader: VS_TERRE, fragmentShader: FS_TERRE, fog: true }); libere.push(mt);
       terre = new T3.Mesh(gl, mt); terre.renderOrder = 1; grp.add(terre);
+    }
+    if (F) {
       donnees = new Uint8Array(F.l * F.h * 4); texFond = new T3.DataTexture(donnees, F.l, F.h, T3.RGBAFormat); texFond.magFilter = texFond.minFilter = T3.LinearFilter; texFond.wrapS = texFond.wrapT = T3.ClampToEdgeWrapping; libere.push(texFond);
       retards = new Uint16Array(F.l * F.h * 4); texRet = new T3.DataTexture(retards, F.l, F.h, T3.RGBAFormat, T3.HalfFloatType); texRet.magFilter = texRet.minFilter = T3.LinearFilter; texRet.wrapS = texRet.wrapT = T3.ClampToEdgeWrapping; libere.push(texRet); U.tRetard.value = texRet;
       U.tFond.value = texFond; U.uFondBoite.value.set(F.origine[0], F.origine[1], (F.l - 1) * F.pas, (F.h - 1) * F.pas); U.uFondActif.value = 1;
@@ -330,6 +353,10 @@
         u = x - ox; v = z - oz; }
       return y + U.uNiveau.value;
     }
+    /* la carte du fond pour la carte graphique : profondeur, nature, hauteur de la houle, écume, retard */
+    var demande = null, annuler = null, parVoie = null;
+    function ecrire(B, de, a, hs) { for (var i = de; i < a; i++) { var d = -F.z[i]; donnees[i * 4] = Math.round(255 * Math.sqrt(borne(d, 0, 64) / 64)); donnees[i * 4 + 1] = F.nature ? F.nature[i] : 0; donnees[i * 4 + 2] = Math.round(255 * Math.sqrt(borne(B ? B.hauteur[i] : d > 0.02 ? hs : 0, 0, 16) / 16)); donnees[i * 4 + 3] = B ? Math.round(255 * Math.sqrt(borne(B.ecume[i], 0, 4) / 4)) : 0; retards[i * 4] = B ? T3.DataUtils.toHalfFloat(Math.min(B.retard[i], 60000)) : 0; } }
+    function montrer() { texFond.needsUpdate = true; texRet.needsUpdate = true; }
     function changer(E2) {
       E = E2 || E; var l = E.pour(NB), c = E.reglages, g; trains = l;
       for (i = 0; i < NB; i++) { g = l[i]; oa[i * 4] = g ? g.dx : 1; oa[i * 4 + 1] = g ? g.dz : 0; oa[i * 4 + 2] = g ? g.k : 1; oa[i * 4 + 3] = g ? g.a : 0; ob[i * 4] = g ? g.w : 1; ob[i * 4 + 1] = g ? g.phase : 0; ob[i * 4 + 2] = g && g.type === 'vent' ? 1 : 0; }
@@ -343,8 +370,11 @@
       for (i = 0; i < l.length; i++) if (l[i].type === 'vent') sv += l[i].a * l[i].a / 2;
       W = borne(3.84e-6 * Math.pow(Uv, 3.41), 0, 0.1); tq = W > 1e-5 ? Math.sqrt(-2 * Math.log(W)) : 9; tq = tq - (2.515517 + 0.802853 * tq + 0.010328 * tq * tq) / (1 + 1.432788 * tq + 0.189269 * tq * tq + 0.001308 * tq * tq * tq);
       U.uSigV.value = Math.max(0.005, Math.sqrt(sv)); U.uSeuilM.value = W > 1e-5 ? 0.5 + 0.123 * tq : 9;      /* le bruit des moutons : moyenne 0,5, écart-type 0,123 */ U.uCouvM.value = W; U.uVentDir.value.set(vd[0], vd[1]);
-      if (F && (!A || A.direction !== c.direction || A.periode !== c.periode || Math.abs(A.houle - E.hs()) > 0.01)) { A = abri(F, c.direction, c.periode, E.hs());
-        for (i = 0; i < F.l * F.h; i++) { var d = -F.z[i]; donnees[i * 4] = Math.round(255 * Math.sqrt(borne(d, 0, 64) / 64)); donnees[i * 4 + 1] = F.nature ? F.nature[i] : 0; donnees[i * 4 + 2] = Math.round(255 * Math.sqrt(borne(A.hauteur[i], 0, 16) / 16)); donnees[i * 4 + 3] = Math.round(255 * Math.sqrt(borne(A.ecume[i], 0, 4) / 4)); retards[i * 4] = T3.DataUtils.toHalfFloat(Math.min(A.retard[i], 60000)); } texFond.needsUpdate = true; texRet.needsUpdate = true; }
+      if (F) { var cle = c.direction + '|' + c.periode, hs = E.hs();
+        if (!demande || demande.cle !== cle || Math.abs(demande.hs - hs) > 0.01) { demande = { cle: cle, hs: hs }; if (annuler) { annuler(); annuler = null; }
+          if (!o.fil) { A = abri(F, c.direction, c.periode, hs); ecrire(A, 0, F.l * F.h); montrer(); }
+          else { if (!A) { ecrire(null, 0, F.l * F.h, hs); montrer(); }                  /* en attendant : la houle du large partout, sur le vrai fond */
+            annuler = abriDoux(F, c.direction, c.periode, hs, function (B, voie) { var k = 0, n = F.l * F.h; annuler = tranches(function () { ecrire(B, k, Math.min(n, k += 4000)); return k >= n; }, function () { A = B; annuler = null; parVoie = voie; montrer(); }); }); } } }
       return V;
     }
     var V = {
@@ -359,8 +389,8 @@
       /* le niveau de l'eau là où le jeu en a besoin : la même mer que celle qui est dessinée, fond compris */
       hauteur: niveau,
       fond: fondSous, facteur: facteur,
-      etat: function () { return { actif: true, version: VERSION, qualite: qual, trains: NB, sommets: nv, fond: !!F, temps: temps, hs: E.hs() }; },
-      liberer: function () { o.scene.remove(grp); libere.forEach(function (x) { if (x.dispose) x.dispose(); }); }
+      etat: function () { return { actif: true, version: VERSION, qualite: qual, trains: NB, sommets: nv, fond: !!F, temps: temps, hs: E.hs(), calcul: annuler ? 'en cours' : A ? parVoie || 'direct' : null }; },
+      liberer: function () { if (annuler) annuler(); o.scene.remove(grp); libere.forEach(function (x) { if (x.dispose) x.dispose(); }); }
     };
     changer(E);
     return V;
@@ -380,6 +410,7 @@
       'Régler la lumière avec le gain et la force du soleil, pas avec les couleurs : un sable trop éclairé devient blanc et passe pour de l\'écume.',
       'WebGLRenderer seulement. Une seule mer par scène ; ne pas l\'empiler avec fx.mer3d, fx.marine ni l\'eau de KwFX_TSL. Avec KwFX Chaîne : sol: false, ombres: false, et pas de reflets d\'écran sur la mer.',
       'Ton doux : la mer se respecte. Pas de noyade ni de bateau brisé à l\'écran ; on montre la houle, la barrière qui protège et les gestes de prudence.',
+      'Dans un jeu où l\'on se déplace, créer la mer avec fil: true : l\'abri du récif (une à quatre secondes de calcul sur une grande carte) se fait dans un fil à part, l\'image ne s\'arrête pas. terre: false si le jeu a déjà son relief.',
       'Pas de son dans le module : le jeu joue ses bruitages de mer (sonothèque du Directeur ou ElevenLabs, jamais de voix).'
     ],
     sources: ['Houle australe : fiches « événements remarquables » de la DEAL Réunion (mai 2007, juillet 2017, juin 2022 : 5,4 m de hauteur significative et 8,5 m au maximum au large de Saint-Louis) et avis de houle de Météo-France du 6 juillet 2020 (4,5 à 5 m, période de 15 à 16 s).', 'Houle cyclonique : supports de formation de Météo-France pour l\'OMM (la houle s\'échappe du cyclone et le précède).', 'Récif frangeant de Saint-Gilles et de La Saline : fiches d\'habitats de la DEAL Réunion (platier et dépression d\'arrière-récif vers 1 m de fond, haut de pente externe de 3 à 5 m, éperons et sillons de 5 à 15 m) ; lagons larges de 100 à 500 m.', 'Théorie linéaire des vagues (dispersion, vitesse de groupe, gonflement), formule d\'Eckart pour le nombre d\'onde sur un petit fond, critère de déferlement de McCowan (0,78), spectre de Pierson et Moskowitz, pente des vaguelettes de Cox et Munk, part de mer blanche de Monahan, échelle de Douglas : littérature publique.', 'Rendu : principes des notes de cours de J. Tessendorf (« Simulating Ocean Water »), du reflet d\'une mer rugueuse d\'E. Bruneton et de l\'écume par le pli de la surface ; aucun code repris.'],
@@ -387,7 +418,7 @@
   };
   var API = { version: VERSION, voulu: voulu, etat: etat, types: function () { var r = {}; for (var k in TYPES) { r[k] = {}; for (var j in TYPES[k]) r[k][j] = TYPES[k][j]; } return r; },
     nombreOnde: nombreOnde, longueur: longueur, celerite: celerite, groupe: groupe, gonflement: gonflement, deferlement: deferlement, douglas: douglas,
-    abri: abri, gonfleVite: gonfleVite, ondeLocale: ondeLocale, creer: creer, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
+    abri: abri, abriDoux: abriDoux, gonfleVite: gonfleVite, ondeLocale: ondeLocale, creer: creer, regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR };
   global.KwFX_HOULE = API;
   if (global.KwFX_SAVOIRS) global.KwFX_SAVOIRS.ajouter(SAVOIR, API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
