@@ -25,8 +25,7 @@ export async function chargerLittoral(S) {
   // sur la chaussée seulement (à pied ou au volant), même là où la ville dessine son propre sol
   l.chaussee = (X, Zz, haut) => {
     const [x, z] = loc(X, Zz), p = Z.proche(x, z, null, 14); if (!p) return null;
-    const r = Z.routes[p.q], lon = (x - r.x[p.i]) * r.tx[p.i] + (z - r.z[p.i]) * r.tz[p.i]; if (p.i === 0 && lon < -.6 || p.i === r.n - 1 && lon > .6) return null; // au-delà de son bout, la route relevée n'existe plus : elle portait encore 14 m plus loin et trouait le giratoire de l'entrée (30 déc. 2026)
-    const off = (x - r.x[p.i]) * -r.tz[p.i] + (z - r.z[p.i]) * r.tx[p.i], b = Z.bords(r, p.i); if (off < b[0] - .4 || off > b[1] + .4) return null;
+    const r = Z.routes[p.q], off = (x - r.x[p.i]) * -r.tz[p.i] + (z - r.z[p.i]) * r.tx[p.i], b = Z.bords(r, p.i); if (off < b[0] - .4 || off > b[1] + .4) return null;
     const y = S * Z.chaussee(p.q, p.i, off)[1] / 1000; return haut != null && haut < y - .006 ? null : y;
   };
   /* la falaise de l'entrée de Saint-Denis (28 déc. 2026) : la ville y garde ses rues et ses maisons, la paroi vient du relevé, bien plus fin que le sol de la ville (6 m).

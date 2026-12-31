@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>KwFX Sols : les sols de La Réunion</title>
+<style>
+  :root { color-scheme: dark; --fond: #14110d; --carte: #1f1a14; --trait: #453a2c; --texte: #f7f2e8; --doux: #c9bba4; --feu: #d98a3a; --braise: #ffcf96; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; }
+  #scene { position: relative; min-height: 0; overflow: hidden; background: #a9c3d8; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #charge { position: absolute; inset: 0; display: grid; place-items: center; background: var(--fond); z-index: 6; font-weight: 600; text-align: center; padding: 20px; }
+  #nomSol { position: absolute; left: 14px; bottom: 14px; padding: 7px 13px; border-radius: 10px; background: rgba(20, 17, 13, .8); font-size: 14px; pointer-events: none; max-width: calc(100% - 28px); }
+  #volet { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; display: none; z-index: 4; } #volet::before { content: ''; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: #fff; } #volet::after { content: '◂ ▸'; position: absolute; top: 50%; left: 0; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: #fff; color: #222; display: grid; place-items: center; font-size: 13px; }
+  .cote { position: absolute; top: 12px; padding: 5px 11px; border-radius: 8px; background: rgba(20, 17, 13, .8); font-size: 13px; display: none; pointer-events: none; } #cA { left: 12px; } #cB { right: 12px; }
+  #panneau { overflow: auto; padding: 16px 16px 26px; background: var(--carte); border-left: 1px solid var(--trait); -webkit-overflow-scrolling: touch; }
+  h1 { font-size: 19px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8px; } p.intro { margin: 0 0 12px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .trois { grid-template-columns: repeat(3, 1fr); }
+  button { font: inherit; color: var(--texte); background: #2e261c; border: 1px solid var(--trait); border-radius: 10px; padding: 8px; min-height: 46px; cursor: pointer; touch-action: manipulation; }
+  button[aria-pressed="true"] { background: #5e3a14; border-color: var(--feu); }
+  #matieres button { display: grid; grid-template-columns: 44px 1fr; gap: 9px; align-items: center; text-align: left; font-size: 13px; line-height: 1.25; padding: 5px; } #matieres canvas { width: 44px; height: 44px; border-radius: 7px; }
+  .reg { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; align-items: center; gap: 8px; font-size: 14px; } .reg output { text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; } input[type=range] { width: 100%; accent-color: var(--feu); min-height: 44px; }
+  .boite { margin: 12px 0; padding: 11px 12px; border-radius: 10px; background: #15110c; border: 1px solid var(--trait); font-size: 13.5px; color: var(--doux); font-variant-numeric: tabular-nums; } .boite b { color: var(--texte); }
+  details { border-top: 1px solid var(--trait); margin-top: 12px; font-size: 14px; color: var(--doux); } summary { min-height: 46px; display: flex; align-items: center; cursor: pointer; color: var(--texte); } details p { margin: 0 0 10px; }
+  a { color: var(--braise); } .site { display: block; text-align: center; margin-top: 12px; padding: 12px; } [hidden] { display: none !important; }
+  @media (max-width: 760px), (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 56vh) auto; height: auto; min-height: 100%; } #scene { position: sticky; top: 0; z-index: 3; } #panneau { border-left: 0; border-top: 1px solid var(--trait); } }
+</style>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
+</head>
+<body>
+<div id="app">
+  <div id="scene"><canvas id="c"></canvas><div id="volet"></div><span class="cote" id="cA">Photo aérienne</span><span class="cote" id="cB">Sols de l'île</span><div id="nomSol"></div><div id="charge">Les sols arrivent…</div></div>
+  <div id="panneau">
+    <h1>Les sols de La Réunion</h1>
+    <p class="intro">Seize matières et douze herbes de l'île, modelées dans Blender, qui remplacent la photo aérienne au sol.</p>
+    <div class="grille" id="modes"><button data-m="terrain" aria-pressed="true">Vrai terrain</button><button data-m="matiere" aria-pressed="false">Une matière</button></div>
+    <div id="pTerrain"><h2>Lieu</h2><div class="grille" id="lieux"></div><h2>Voir</h2><div class="grille trois" id="vues"><button data-v="sols" aria-pressed="true">Sols</button><button data-v="volet" aria-pressed="false">Comparer</button><button data-v="carte" aria-pressed="false">Carte</button></div></div>
+    <div id="pMatiere" hidden><h2>Matière</h2><div class="grille" id="matieres"></div></div>
+    <h2>Réglages</h2>
+    <div class="reg"><label for="rH">Hauteur</label><input type="range" id="rH" min="0" max="100" value="0"><output id="oH"></output></div>
+    <div class="reg"><label for="rS">Soleil</label><input type="range" id="rS" min="8" max="85" value="38"><output id="oS"></output></div>
+    <div class="reg"><label for="rP">Pluie</label><input type="range" id="rP" min="0" max="100" value="0"><output id="oP"></output></div>
+    <div class="reg"><label for="rV">Vent</label><input type="range" id="rV" min="0" max="100" value="25"><output id="oV"></output></div>
+    <div class="grille" style="margin-top:8px"><button id="bHerbe" aria-pressed="true">Herbes</button><button id="bRelief" aria-pressed="true">Relief</button></div>
+    <h2>Appareil</h2><div class="grille trois" id="taille"><button data-t="512">Ordinateur</button><button data-t="384">Tablette</button><button data-t="256">Téléphone</button></div>
+    <div class="boite" id="etat"></div>
+    <details><summary>Ce qui est relevé, ce qui est supposé</summary><p>La végétation, les ravines et le bord de mer sont relevés par l'IGN. Ailleurs, la nature du sol est déduite de la couleur de la photo aérienne, et l'espèce de chaque herbe est supposée d'après le sol et l'altitude.</p><p>Ravine, pentes et hauts : vrai relief et vraie carte des sols de Papang. Les autres photos sont posées à plat. La rue et le mur servent d’essai.</p><p>Modèles faits en regardant de vraies photos (aucune n’est copiée) (iNaturalist, Panoramax), citées dans <a href="../../documentation/KWFX-SOLS.md">la notice</a>. Photos aériennes : IGN, Licence Ouverte 2.0.</p></details>
+    <a class="site" href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a>
+  </div>
+</div>
+<script src="kwelafe-fx-sols.js"></script><script src="kwelafe-fx-herbes.js"></script>
+<script type="module" src="labo.js"></script>
+</body></html>

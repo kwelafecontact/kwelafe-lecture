@@ -17,9 +17,9 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;return t})();
   const tole=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');for(let x=0;x<64;x++){const v=Math.round(228+26*Math.sin(x/64*Math.PI*2*8));g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,0,1,64)}g.fillStyle='rgba(60,50,45,.22)';g.fillRect(0,61,64,3);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;return t})();
   const lam=(o,cle)=>air(new T.MeshLambertMaterial(o),cle);
-  // sols péi (KwFX Sols) : le même grain photographié qu'à Saint-Denis, la nature du sol devinée d'après la photo (niveau C)
+  // sols de l'île (KwFX Sols 2) : les mêmes matières qu'à Saint-Denis, la nature du sol devinée d'après la photo (niveau C)
   const solBourg=t=>{const m=new T.MeshLambertMaterial({map:t});if(!SOLP)return air(m,'bg-sol');m.userData.u=SOLP.uniforms;
-    return air(m,'bg-sol-p',{},{tete:SOLP.glsl,couleur:'{diffuseColor.rgb=kwSolDeplie(diffuseColor.rgb,map,vMapUv,vPw);float ctS=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));diffuseColor.rgb=kwSol(diffuseColor.rgb,vPw,distance(cameraPosition,vPw),ctS);}'})};
+    m.userData.solMat=BOURGS[0].demi*2000/t.userData.dalles;return air(m,'bg-sol-p',{},{tete:SOLP.glsl,couleur:`diffuseColor.rgb=kwSolM(map,vMapUv,${(BOURGS[0].demi*2000/t.userData.dalles).toFixed(2)},vPw,distance(cameraPosition,vPw))*1.05;`,normale:'normal=kwSolBosse(normal);'})};
   const mMur=lam({map:fen,vertexColors:true,side:T.DoubleSide},'bg-mur'),mToit=lam({map:tole,vertexColors:true,side:T.DoubleSide},'bg-toit'),
     mRue=lam({color:0x55585c,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},'bg-rue');
   
@@ -39,7 +39,7 @@ export function creerBourgs({ren,sc,ile,petit,tablette,ville,base}){
     const groupe=new T.Group();sc.add(groupe);
     // sol en photo
     const ND=J.dalles,pt=G/ND;
-    await Promise.all(Array.from({length:ND*ND},(_,k)=>new Promise((ok,non)=>{const a=k%ND,c=k/ND|0;charge.load(d+`sol_${a}_${c}.webp`,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false;
+    await Promise.all(Array.from({length:ND*ND},(_,k)=>new Promise((ok,non)=>{const a=k%ND,c=k/ND|0;charge.load(d+`sol_${a}_${c}.webp`,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;t.flipY=false;t.userData.dalles=ND;
       const M=pt+1,P=new Float32Array(M*M*3),Uv=new Float32Array(M*M*2),I=[];for(let j=0;j<M;j++)for(let i=0;i<M;i++){const q=j*M+i,gi=a*pt+i,gj=c*pt+j;P.set([X0+gi*pas,H[gj*N+gi],Z0+gj*pas],q*3);Uv.set([i/pt,j/pt],q*2)}
       for(let j=0;j<pt;j++)for(let i=0;i<pt;i++){const q=j*M+i;I.push(q,q+M,q+1,q+1,q+M,q+M+1)}
       const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(Uv,2));g.setIndex(I);g.computeVertexNormals();

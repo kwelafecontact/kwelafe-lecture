@@ -1,0 +1,341 @@
+{
+ "version": "1.0",
+ "plantes": [
+  {
+   "id": "trainasse",
+   "nom": "Traînasse",
+   "latin": "Stenotaphrum dimidiatum",
+   "finesses": [
+    {
+     "points": 280,
+     "triangles": 200,
+     "echelle": 0.2968432431096047,
+     "debuts": [
+      0,
+      1680,
+      2800
+     ]
+    },
+    {
+     "points": 39,
+     "triangles": 13,
+     "echelle": 0.2697823894433827,
+     "debuts": [
+      4000,
+      4236,
+      4392
+     ]
+    }
+   ],
+   "hauteur": 0.11
+  },
+  {
+   "id": "kikuyu",
+   "nom": "Kikuyu",
+   "latin": "Cenchrus clandestinus",
+   "finesses": [
+    {
+     "points": 378,
+     "triangles": 270,
+     "echelle": 0.265363302422202,
+     "debuts": [
+      4472,
+      6740,
+      8252
+     ]
+    },
+    {
+     "points": 54,
+     "triangles": 18,
+     "echelle": 0.3266377816117879,
+     "debuts": [
+      9872,
+      10196,
+      10412
+     ]
+    }
+   ],
+   "hauteur": 0.127
+  },
+  {
+   "id": "chiendent",
+   "nom": "Petit chiendent",
+   "latin": "Cynodon dactylon",
+   "finesses": [
+    {
+     "points": 382,
+     "triangles": 254,
+     "echelle": 0.22936022496428782,
+     "debuts": [
+      10520,
+      12812,
+      14340
+     ]
+    },
+    {
+     "points": 45,
+     "triangles": 15,
+     "echelle": 0.20216834362869382,
+     "debuts": [
+      15864,
+      16136,
+      16316
+     ]
+    }
+   ],
+   "hauteur": 0.068
+  },
+  {
+   "id": "fataque",
+   "nom": "Fataque",
+   "latin": "Megathyrsus maximus",
+   "finesses": [
+    {
+     "points": 1200,
+     "triangles": 928,
+     "echelle": 1.6468419026565866,
+     "debuts": [
+      16408,
+      23608,
+      28408
+     ]
+    },
+    {
+     "points": 177,
+     "triangles": 123,
+     "echelle": 1.321333237073886,
+     "debuts": [
+      33976,
+      35040,
+      35748
+     ]
+    }
+   ],
+   "hauteur": 1.5
+  },
+  {
+   "id": "polisson",
+   "nom": "Herbe polisson",
+   "latin": "Heteropogon contortus",
+   "finesses": [
+    {
+     "points": 523,
+     "triangles": 385,
+     "echelle": 0.7454733785098238,
+     "debuts": [
+      36488,
+      39628,
+      41720
+     ]
+    },
+    {
+     "points": 101,
+     "triangles": 59,
+     "echelle": 0.7625011114311525,
+     "debuts": [
+      44032,
+      44640,
+      45044
+     ]
+    }
+   ],
+   "hauteur": 0.62
+  },
+  {
+   "id": "natal",
+   "nom": "Herbe rose du Natal",
+   "latin": "Melinis repens",
+   "finesses": [
+    {
+     "points": 832,
+     "triangles": 616,
+     "echelle": 0.594696206334027,
+     "debuts": [
+      45400,
+      50392,
+      53720
+     ]
+    },
+    {
+     "points": 124,
+     "triangles": 81,
+     "echelle": 0.4694972010956812,
+     "debuts": [
+      57416,
+      58160,
+      58656
+     ]
+    }
+   ],
+   "hauteur": 0.55
+  },
+  {
+   "id": "piquant",
+   "nom": "Piquant",
+   "latin": "Bidens pilosa",
+   "finesses": [
+    {
+     "points": 600,
+     "triangles": 462,
+     "echelle": 0.47631753531697263,
+     "debuts": [
+      59144,
+      62744,
+      65144
+     ]
+    },
+    {
+     "points": 68,
+     "triangles": 42,
+     "echelle": 0.40154140825778933,
+     "debuts": [
+      67916,
+      68324,
+      68596
+     ]
+    }
+   ],
+   "hauteur": 0.5
+  },
+  {
+   "id": "sensitive",
+   "nom": "Sensitive",
+   "latin": "Mimosa pudica",
+   "finesses": [
+    {
+     "points": 5420,
+     "triangles": 1902,
+     "echelle": 0.259055216290997,
+     "debuts": [
+      68848,
+      101368,
+      123048
+     ]
+    },
+    {
+     "points": 160,
+     "triangles": 100,
+     "echelle": 0.24511065541266377,
+     "debuts": [
+      134460,
+      135420,
+      136060
+     ]
+    }
+   ],
+   "hauteur": 0.2
+  },
+  {
+   "id": "tridax",
+   "nom": "Herbe caille",
+   "latin": "Tridax procumbens",
+   "finesses": [
+    {
+     "points": 252,
+     "triangles": 172,
+     "echelle": 0.2477589482121217,
+     "debuts": [
+      136660,
+      138172,
+      139180
+     ]
+    },
+    {
+     "points": 112,
+     "triangles": 64,
+     "echelle": 0.22460900448166213,
+     "debuts": [
+      140212,
+      140884,
+      141332
+     ]
+    }
+   ],
+   "hauteur": 0.24
+  },
+  {
+   "id": "jean-robert",
+   "nom": "Jean-Robert",
+   "latin": "Euphorbia hirta",
+   "finesses": [
+    {
+     "points": 504,
+     "triangles": 408,
+     "echelle": 0.18912384170569602,
+     "debuts": [
+      141716,
+      144740,
+      146756
+     ]
+    },
+    {
+     "points": 208,
+     "triangles": 128,
+     "echelle": 0.18714949480612486,
+     "debuts": [
+      149204,
+      150452,
+      151284
+     ]
+    }
+   ],
+   "hauteur": 0.16
+  },
+  {
+   "id": "parietaire",
+   "nom": "Brède pariétaire",
+   "latin": "Amaranthus viridis",
+   "finesses": [
+    {
+     "points": 242,
+     "triangles": 200,
+     "echelle": 0.48033671880493684,
+     "debuts": [
+      152052,
+      153504,
+      154472
+     ]
+    },
+    {
+     "points": 67,
+     "triangles": 52,
+     "echelle": 0.4623367188049368,
+     "debuts": [
+      155672,
+      156076,
+      156344
+     ]
+    }
+   ],
+   "hauteur": 0.48
+  },
+  {
+   "id": "fougere",
+   "nom": "Fougère",
+   "latin": "Nephrolepis sp.",
+   "finesses": [
+    {
+     "points": 1430,
+     "triangles": 570,
+     "echelle": 0.4876731797102361,
+     "debuts": [
+      156656,
+      165236,
+      170956
+     ]
+    },
+    {
+     "points": 342,
+     "triangles": 138,
+     "echelle": 0.4934206180766775,
+     "debuts": [
+      174376,
+      176428,
+      177796
+     ]
+    }
+   ],
+   "hauteur": 0.5
+  }
+ ]
+}
