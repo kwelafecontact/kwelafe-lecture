@@ -6,14 +6,14 @@ const doux = u => .75 * u + .25 * u * u * (3 - 2 * u);
 const orbite = (cam, o, c, a, k) => { const x = o[0] - c[0], y = o[1] - c[1], z = o[2] - c[2], s = Math.sin(a), q = Math.cos(a); cam.position.set(c[0] + (x * q + z * s) * k, c[1] + y * k, c[2] + (-x * s + z * q) * k); };
 
 /* la circulation de la route du Littoral : les véhicules du labo, chacun dans sa file, avec ses distances ; le car jaune et les camions roulent à droite. Suite du nombre d'or, jamais au hasard. */
-async function trafic(w, s0) {
-  if (w.__trafic) { w.__trafic.vider(); } else {
+async function trafic(w, s0, jeu) {
+  if (w.__trafic) w.__trafic.vider(); else if (!jeu) {
     for (const f of ['vehicules-labo/cotes.js', 'paille-en-queue/lib/commun/kwelafe-fx-vehicules.js']) await new Promise((ok, non) => { const e = w.document.createElement('script'); e.src = '../' + f; e.onload = ok; e.onerror = () => non(new Error('véhicules introuvables')); w.document.head.append(e); });
     const e = w.document.createElement('script'); e.type = 'module'; e.textContent = "import * as T from 'three';import { GLTFLoader as G } from 'three/addons/loaders/GLTFLoader.js';window.__T3={T,G};"; w.document.head.append(e); for (let i = 0; i < 400 && !w.__T3; i++) await new Promise(r => setTimeout(r, 20));
   }
-  const L = w.KwLittoralLabo, K = w.KwFX_VEHICULES, { T, G } = w.__T3, Z = L.Z;
+  const L = jeu || w.KwLittoralLabo, K = w.KwFX_VEHICULES, { T, G } = jeu || w.__T3, Z = L.Z;
   const files = [['citadine', 'compacte', 'suv', 'citadine', 'fourgonnette', 'berline', 'pickup', 'compacte'], ['kar', 'citadine', 'suv', 'porteur', 'compacte', 'fourgon', 'citadine', 'semi', 'pickup', 'kar', 'benne'], ['citadine', 'suv', 'compacte', 'pickup', 'raid', 'fourgon']], ids = [...new Set(files.flat())];
-  if (!w.__parc) { const M = await K.charger({ THREE: T, GLTFLoader: G, base: '../vehicules-labo/modeles/', ids }); w.__parc = K.creer({ THREE: T, scene: L.scene, modeles: M, qualite: 2 }); w.__parc.regler({ poussiere: 0, halos: false }); }
+  if (!w.__parc) { const M = await K.charger({ THREE: T, GLTFLoader: G, base: jeu ? 'donnees/vehicules/' : '../vehicules-labo/modeles/', ids }); w.__parc = K.creer({ THREE: T, scene: L.scene, modeles: M, qualite: 2 }); w.__parc.regler({ poussiere: 0, halos: false }); }
   const P = w.__parc, C = K.circulation({ vitesse: 22 }), a = Z.point(1, s0); P.vider();
   for (const q of [1, 0]) {
     let c = s0; if (q === 0) { const v = Z.proche(a.x, a.z, 0, 300); if (!v) continue; c = Z.routes[0].s[v.i]; }
@@ -22,7 +22,7 @@ async function trafic(w, s0) {
       const F = files[k === 0 ? 1 : k === n - 1 ? 0 : 2], N = 60, liste = []; for (let i = 0; i < N; i++) { const id = F[(i + q * 3) % F.length], t = K.tirer('littoral', 1, { graine: i * 7 + k * 31 + q * 97 })[0]; liste.push({ id, forme: K.tirage(id, i + k * 13 + q * 29), couleur: id === 'kar' ? undefined : t.couleur }); }
       C.remplir(K.voie(pts), liste, { depart: 6 + k * 17 + q * 9, ecart: k === 0 ? 52 : 40, v: 21, voulue: k === 0 ? 21 : 24 + k }); } }
   C.voitures.forEach(u => P.ajouter(u.id, { suit: u, forme: u.forme, couleur: u.couleur }));
-  L.scene.onBeforeRender = (r, s, cam) => { if (cam === L.cam && w.__vue) { const [p, v] = w.__vue; cam.position.set(...p); cam.lookAt(...v); cam.updateMatrixWorld(true); } if (cam === L.cam) P.maj(w.__dtv || 0, cam); w.__dtv = 0; };
+  L.scene.onBeforeRender = (r, s, cam) => { if (!jeu && cam === L.cam && w.__vue) { const [p, v] = w.__vue; cam.position.set(...p); cam.lookAt(...v); cam.updateMatrixWorld(true); } if (jeu || cam === L.cam) P.maj(w.__dtv || 0, cam); w.__dtv = 0; };
   for (let i = 0; i < 120; i++) C.pas(.05); w.__trafic = { vider: () => P.vider(), pas: dt => { C.pas(dt); w.__dtv = dt; }, C };
 }
 /* la route du Littoral : tout est chargé avant le départ */
@@ -36,12 +36,24 @@ const file = (off, h, loin) => (Z, s) => { const p = Z.point(1, s, off), q = Z.p
 const dessus = h => (Z, s) => { const p = Z.point(1, s, -6), q = Z.point(1, s + h * .35, -6); return [[p.x, p.y + h, p.z], [q.x, q.y, q.z]]; };
 const mer = (d, h, av) => (Z, s) => { const p = Z.point(1, s, d), q = Z.point(1, s + av, 0); return [[p.x, h, p.z], [q.x, q.y + 1, q.z]]; };
 
+/* le jeu Papang ouvert pour filmer : rien à l'écran, l'oiseau caché, la caméra du film à la place de celle du jeu */
+const CACHE = '#hud,#noms,#titre,#album,#pause,#bandeau,#mini,#ui,button,#fiche,#letchi,#lieu,#aide,#carte,#manche,#haut,#bas,#corps,header,footer,nav,aside,.voile{display:none!important}';
+function plateauPapang(w) { const P = w.__pap; if (!w.__parti) { w.__parti = 1; w.document.getElementById('bGo').click(); P.reprendre(); P.ville.film && P.ville.film(true); const R = P.ren.render.bind(P.ren); P.ren.render = (s, c) => { const q = w.__cam; if (q && c === P.cam) { c.position.set(q[0], q[1], q[2]); c.up.set(0, 1, 0); c.lookAt(q[3], q[4], q[5]); c.updateMatrixWorld(); } R(s, c); }; } w.__pose = k => { const E = P.E; E.x = k[0]; E.y = k[1]; E.z = k[2]; E.vit = 0; P.pap.o.visible = false; }; }
+const decorPapang = w => { const P = w.__pap, V = P.ville, y = P.E.y - P.sol(P.E.x, P.E.z); let g = 0; while (V.envoyer() && g++ < 40); g = 0; let reste = false; while ((reste = V.dalles(P.E.x, P.E.z, y, 0)) && g++ < 12); return !reste && !(V.attend && V.attend()); };
+/* la même route dans le jeu Papang : vraie mer, écume, ciel et lumière du jeu. On filme là ; l'atelier ne sert plus que de secours. */
+const survol = (haut, lacet = 0) => (Z, s) => { const p = Z.point(1, s), a = Math.atan2(p.tx, p.tz) + lacet; return [[p.x - Math.sin(a) * 120 * haut, p.y + 60 * haut, p.z - Math.cos(a) * 120 * haut], [p.x + Math.sin(a) * 60, p.y, p.z + Math.cos(a) * 60]]; };
+const nrl = (nom, s0, v, vue) => ({ nom, page: 'papang-aujourdhui/index.html?heure=0&film=1&tournage=1&perf=0', pret: w => w.__pret, css: CACHE, max: 14, attente: 24,
+  prep: async w => { const P = w.__pap; plateauPapang(w); P.heure(0); const l = w.__lit = P.RT.L.find(q => q.id === 'littoral'), Z = l.Z, q = Z.point(1, s0), k = l.km(q.x, q.y + 40, q.z); w.__pose(k); await P.ROUTES.preparer({ x: k[0], y: k[1], z: k[2] });
+    if (!l.pret) throw new Error('La route du littoral n’a pas pu se charger.'); await trafic(w, s0, { Z, scene: l.scene, T: await w.eval("import('three')"), G: P.PARC && (await w.eval("import('three/addons/loaders/GLTFLoader.js')")).GLTFLoader }); },
+  image: (w, u, t, D, dt) => { const l = w.__lit; if (dt > .002) w.__trafic.pas(dt); const [p, r] = vue(l.Z, s0 + v * t, w.__trafic, t), a = l.km(...p), b = l.km(...r); w.__pose(a); w.__cam = [...a, ...b]; },
+  decor: w => decorPapang(w) && w.__lit.net !== false });
+
 /* Papang : le papangue reste au centre du lieu, la caméra tourne ; chaque image attend les dalles, les rues, les arbres et les photos du sol */
 const ville = (nom, x, z, a0, a1, d0, d1, h0, h1, v, heure = 1, max = 5) => ({ nom, page: 'papang-aujourdhui/index.html?heure=1&film=1&tournage=1', pret: w => w.__pret, max, attente: 24,
-  css: '#hud,#noms,#titre,#album,#pause,#bandeau,#mini,#ui,button,#fiche,#letchi,#lieu,#aide,#carte,#manche,#haut,#bas,#corps,header,footer,nav,aside,.voile{display:none!important}',
-  prep: w => { const P = w.__pap; if (!w.__parti) { w.__parti = 1; w.document.getElementById('bGo').click(); P.reprendre(); P.ville.film && P.ville.film(true); const R = P.ren.render.bind(P.ren); P.ren.render = (s, c) => { const q = w.__cam; if (q && c === P.cam) { c.position.set(q[0], q[1], q[2]); c.up.set(0, 1, 0); c.lookAt(q[3], q[4], q[5]); c.updateMatrixWorld(); } R(s, c); }; } P.heure(heure); },
+  css: CACHE,
+  prep: w => { const P = w.__pap; plateauPapang(w); P.heure(heure); },
   image: (w, u) => { const P = w.__pap, E = P.E, b = Math.max(0, P.sol(x, z)), k = doux(u), m = (p, q) => p + (q - p) * k, a = m(a0, a1), d = m(d0, d1); E.x = x; E.z = z; E.vit = 0; E.y = b + .1; P.pap.o.visible = false; w.__cam = [x + Math.sin(a) * d, b + m(h0, h1), z + Math.cos(a) * d, x, b + v, z]; },
-  decor: w => { const P = w.__pap, V = P.ville, y = P.E.y - P.sol(P.E.x, P.E.z); let g = 0; while (V.envoyer() && g++ < 40); g = 0; let reste = false; while ((reste = V.dalles(P.E.x, P.E.z, y, 0)) && g++ < 12); return !reste && !(V.attend && V.attend()); } });
+  decor: decorPapang });
 
 /* les bateaux au large : une vraie houle, l'eau bleue du large, un sillage en dentelle, et la caméra à trois quarts. Le labo fait avancer le bateau lui-même dans dessiner(dt) : ne jamais l'avancer deux fois. */
 const SILLAGE = 'float x=q.x,ag=q.y,f=q.z,s=q.w;vec2 p=vec2(x*(1.+.9*ag),s);float n1=ks(p*vec2(3.1,2.2)),n2=ks(p*vec2(7.3,5.9)+4.1),n3=ks(p*vec2(17.,14.)+9.3);float fil=1.-abs(n1-n2)*3.4,fin=1.-abs(n2-n3)*3.;'
@@ -75,7 +87,8 @@ const P = {
   canons: ville('Les canons du Barachois', -8.1405, -28.0065, PI + .15, PI + .75, .055, .045, .012, .009, .003), anse: ville('Le front de mer', -8.1405, -28.0065, PI / 2 + .15, PI / 2 + .5, .055, .05, .010, .013, .004),
   mairie: ville('La mairie de Saint-Denis', -7.9455, -27.4465, PI / 3 - .25, PI / 3 + .1, .08, .07, .022, .018, .010), colonne: ville('La colonne de la Victoire', -7.93485, -27.47987, PI + .1, PI + .45, .06, .05, .016, .02, .012),
   cathedrale: ville('La cathédrale', -7.905, -27.630, 3.6, 4.3, .085, .07, .05, .05, .006), mosquee: ville('La mosquée', -7.5165, -27.389, 3.6, 4.3, .09, .07, .035, .035, .016),
-  viaduc: route('Le viaduc en mer', 'survol', 4250, 14, .5, .35), viaducKar: route('Le car jaune', 'survol', 4330, 21, .5, 0, suivi(15, 8, 2.6)), viaducFile: route('Au milieu des voitures', 'survol', 4300, 30, .5, 0, file(-4.8, 5, 60)), viaducDessus: route('Vu d’en haut', 'survol', 4400, 12, .5, 0, dessus(62)), viaducMer: route('Vu de la mer', 'survol', 4450, 9, .5, 0, mer(72, 40, 60)), viaducCiel: route('Face à l’océan', 'survol', 4350, 17, 1.3), falaise: route('Au pied de la falaise', 'survol', 8950, 16, 1), falaiseKar: route('Le car jaune', 'survol', 9300, 21, .5, 0, suivi(15, 8, 2.6)), falaiseFile: route('Au milieu des voitures', 'survol', 9100, 30, .5, 0, file(-4.8, 5, 60)), falaiseDessus: route('Vu d’en haut', 'survol', 9400, 12, .5, 0, dessus(62)), falaiseLarge: route('Vu de la mer', 'survol', 9600, 9, .5, 0, mer(70, 9, 60)), falaiseMer: route('Au ras de la route', 'survol', 9700, 13, .5, .35),
+  viaduc: nrl('Le viaduc en mer', 4250, 14, survol(.5, .35)), viaducKar: nrl('Le car jaune', 4330, 21, suivi(15, 8, 2.6)), viaducFile: nrl('Au milieu des voitures', 4300, 30, file(-4.8, 5, 60)), viaducDessus: nrl('Vu d’en haut', 4400, 12, dessus(62)), viaducMer: nrl('Vu de la mer', 4450, 9, mer(72, 40, 60)), viaducCiel: nrl('Face à l’océan', 4350, 17, survol(1.3)), falaise: nrl('Au pied de la falaise', 8950, 16, survol(1)), falaiseKar: nrl('Le car jaune', 9300, 21, suivi(15, 8, 2.6)), falaiseFile: nrl('Au milieu des voitures', 9100, 30, file(-6.2, 5, 60)), falaiseDessus: nrl('Vu d’en haut', 9400, 12, dessus(62)), falaiseLarge: nrl('Vu de la mer', 9600, 9, mer(70, 9, 60)), falaiseMer: nrl('Au ras de la route', 9700, 13, survol(.5, .35)),
+  viaducLabo: route('Le viaduc en mer', 'survol', 4250, 14, .5, .35), viaducKarLabo: route('Le car jaune', 'survol', 4330, 21, .5, 0, suivi(15, 8, 2.6)), viaducFileLabo: route('Au milieu des voitures', 'survol', 4300, 30, .5, 0, file(-4.8, 5, 60)), viaducDessusLabo: route('Vu d’en haut', 'survol', 4400, 12, .5, 0, dessus(62)), viaducMerLabo: route('Vu de la mer', 'survol', 4450, 9, .5, 0, mer(72, 40, 60)), viaducCielLabo: route('Face à l’océan', 'survol', 4350, 17, 1.3), falaiseLabo: route('Au pied de la falaise', 'survol', 8950, 16, 1), falaiseKarLabo: route('Le car jaune', 'survol', 9300, 21, .5, 0, suivi(15, 8, 2.6)), falaiseFileLabo: route('Au milieu des voitures', 'survol', 9100, 30, .5, 0, file(-4.8, 5, 60)), falaiseDessusLabo: route('Vu d’en haut', 'survol', 9400, 12, .5, 0, dessus(62)), falaiseLargeLabo: route('Vu de la mer', 'survol', 9600, 9, .5, 0, mer(70, 9, 60)), falaiseMerLabo: route('Au ras de la route', 'survol', 9700, 13, .5, .35),
   corail: lagon('Les coraux', 'jardin', [2.6, -.92, 13.4], .8, .2), herbier: lagon('L’herbier', 'herbier', [-9.2, -.85, -14.6], .6, 0), abri: lagon('Entre les coraux', 'abri', [-9, -1.25, 1.7], .4, 0),
   tortue: bete('La tortue verte', 'tortue-verte', 'femelle', 'nage', .6, 1.6, .1, 2.2), baleine: bete('La baleine à bosse', 'baleine-a-bosse', 'femelle', 'saut', .8, 1.5, .12, 0), dauphin: bete('Le dauphin long bec', 'dauphin-long-bec', 'femelle', null, .7, 1.6, .12, 0), papangue: bete('Le papangue', 'papangue', 'male', 'thermique', .9, 2.2, .18, 1.7), paille: bete('Le paille-en-queue', 'paille-en-queue', 'adulte', null, .8, 1.8, .15, 1.6),
   barque: bateau('barque', 'La barque de pêche', 4, { a: [2.35, 1.95], d: [11.5, 10.5], h: [2.3, 1.9], y: .5, o: -.8 }), vedette: bateau('vedette', 'La vedette', 7.5, { a: [.7, 1.2], d: [20, 18], h: [2.8, 2.4], y: 1.4, o: -.4 }), voilier: bateau('voilier', 'Le voilier', 3, { a: [.95, 1.45], d: [26, 23], h: [3.2, 2.6], y: 4.6 }),
@@ -86,8 +99,8 @@ const P = {
 for (const k in P) P[k].id = k;
 export const PLANS = P;
 export const FILMS = [
-  { id: 'nouvelle-route', nom: 'La nouvelle route du littoral', titre: 'La nouvelle route du littoral', plans: ['viaduc', 'viaducKar', 'viaducDessus', 'viaducFile', 'viaducMer', 'viaducCiel'] },
-  { id: 'ancienne-route', nom: 'L’ancienne route du littoral', titre: 'L’ancienne route du littoral', plans: ['falaiseMer', 'falaiseKar', 'falaiseDessus', 'falaiseFile', 'falaiseLarge', 'falaise'] },
+  { id: 'nouvelle-route', nom: 'La nouvelle route du littoral', titre: 'La nouvelle route du littoral', plans: ['viaduc', 'viaducKar', 'viaducDessus', 'viaducFile', 'viaducMer', 'viaducCiel'], secours: ['viaducLabo', 'viaducKarLabo', 'viaducDessusLabo', 'viaducFileLabo', 'viaducMerLabo', 'viaducCielLabo'] },
+  { id: 'ancienne-route', nom: 'L’ancienne route du littoral', titre: 'L’ancienne route du littoral', plans: ['falaiseMer', 'falaiseKar', 'falaiseDessus', 'falaiseFile', 'falaiseLarge', 'falaise'], secours: ['falaiseMerLabo', 'falaiseKarLabo', 'falaiseDessusLabo', 'falaiseFileLabo', 'falaiseLargeLabo', 'falaiseLabo'] },
   { id: 'saint-denis', nom: 'Saint-Denis', titre: 'Saint-Denis de La Réunion', plans: ['canons', 'mairie', 'anse', 'colonne', 'cathedrale', 'mosquee'] },
   { id: 'lagon', nom: 'Le lagon', titre: 'Le lagon de La Réunion', plans: ['corail', 'herbier', 'tortue', 'abri'] },
   { id: 'bateaux', nom: 'Les bateaux', titre: 'Prends la mer à La Réunion', plans: ['barque', 'vedette', 'voilier'] },

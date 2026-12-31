@@ -9,10 +9,11 @@ export async function creerFlore({loinSeul=false /* seulement les arbres serrés
   const PIED=PL.map(p=>p.id==='manguier'?.41:0);   // le manguier cuit commence 39 cm au-dessus de son pied : on le redescend
   const image=(u,k)=>IMAGES.get(u)||IMAGES.set(u,lire_(u,k)).get(u),lire_=async(u,k)=>{const b=await(await fetch(u)).blob();let im;try{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'};im=await createImageBitmap(b,k<1?{...o,resizeWidth:Math.round(LW*k),resizeHeight:Math.round(LH*k),resizeQuality:'medium'}:o)}catch(e){im=await createImageBitmap(b)}const t=new T.Texture(im);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=Math.min(4,aniso);t.needsUpdate=true;return t};
   const [tF,tL]=await Promise.all([loinSeul?null:image(base+'flore-feuilles.webp',1),image(base+'flore-loin.webp',petit||tablette?.6:1)]);
-  const uR={value:petit?.028:.034},VENT='float vk=uT*1.25+kb.x*620.+kb.z*480.;float vr=sin(vk)+.45*sin(vk*2.3+1.7);';
+  // jusqu'où les plantes sont en vraies feuilles (31 déc. 2026 : 34 m partout, on les voyait changer en roulant)
+  const uR={value:petit?.03:tablette?.045:.07},VENT='float vk=uT*1.25+kb.x*620.+kb.z*480.;float vr=sin(vk)+.45*sin(vk*2.3+1.7);';
   // ---------- de près : les vraies feuilles
   const FE={tete:'varying vec4 vC;varying float vDj;uniform float uR;\n',couleur:`
-    {float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vDj>uR-.0011*n||distance(cameraPosition,vPw)<.0014+.0012*n)discard;
+    {float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vDj>uR-.005*n||distance(cameraPosition,vPw)<.0014+.0012*n)discard;
     vec2 q=fwidth(vMapUv)*2048.;float a=sampledDiffuseColor.a*(1.+.28*max(0.,log2(max(q.x,q.y))));diffuseColor.a=clamp(a,0.,1.);diffuseColor.rgb=diffuse*sampledDiffuseColor.rgb*sampledDiffuseColor.rgb*1.6*vC.rgb*vC.rgb;
     #ifdef USE_INSTANCING_COLOR
     diffuseColor.rgb*=vColor.rgb;
@@ -23,7 +24,7 @@ export async function creerFlore({loinSeul=false /* seulement les arbres serrés
   const OCT=(o,n,C,s)=>new C(G.buffer,G.byteOffset+o,n);
   function geo([o,n,oi,ni]){const P=new Int16Array(n*3),N=new Int8Array(n*3),Q=new Uint16Array(n*2),C=new Uint8Array(n*4);for(let i=0,p=o;i<n;i++,p+=20){for(let k=0;k<3;k++){P[i*3+k]=G.getInt16(p+k*2,true);N[i*3+k]=G.getInt8(p+16+k)}Q[i*2]=G.getUint16(p+8,true);Q[i*2+1]=G.getUint16(p+10,true);for(let k=0;k<4;k++)C[i*4+k]=G.getUint8(p+12+k)}const I=new Uint16Array(ni);for(let i=0;i<ni;i++)I[i]=G.getUint16(oi+i*2,true);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3,true));g.setAttribute('normal',new T.BufferAttribute(N,3,true));g.setAttribute('uv',new T.BufferAttribute(Q,2,true));g.setAttribute('aC',new T.BufferAttribute(C,4,true));g.setIndex(new T.BufferAttribute(I,1));return g}
-  const KM=40*32767/32000,NA=petit?22:44,NB=petit?110:260;
+  const KM=40*32767/32000,NA=petit?22:44,NB=petit?110:tablette?380:800;
   const mk=(p,n,ni)=>{const m=new T.InstancedMesh(geo(p[n]),mPres,ni);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.setColorAt(0,new T.Color(1,1,1));sc.add(m);return m};
   if(!loinSeul)for(const p of PL){p.ma=mk(p,'a',NA);p.mb=mk(p,'b',NB)}
   // ---------- de loin : deux triangles par plante
@@ -34,12 +35,12 @@ export async function creerFlore({loinSeul=false /* seulement les arbres serrés
   const CORPS=ombre=>`{int e=int(iQ.x+.5);vec4 A=uS1[e],B=uS2[e];vec3 kb=(modelMatrix*vec4(iP.xyz,1.)).xyz;vDj=distance(kb.xz,uJ.xz);float ky=iP.w*.001,kx=iQ.z*.001;vec3 ce=iP.xyz+vec3(0.,B.y*.5*ky,0.);
     vec3 d=${ombre?'kSolV':'cameraPosition-(modelMatrix*vec4(ce,1.)).xyz'};float lh=max(1e-6,length(d.xz));float pi=atan(d.y,lh);float ro=step(.475+(iQ.w-.5)*.16,pi),el=mix(.10,.85,ro);vec3 dh=vec3(d.x/lh,0.,d.z/lh);
     float az=(atan(dh.x,dh.z)-iQ.y)/6.2831853*8.;az=mod(az+16.,8.);float a0=floor(az),fa=smoothstep(.28,.72,az-a0),a1=mod(a0+1.,8.);
-    vec3 ri=vec3(dh.z,0.,-dh.x);vec3 up=vec3(0.,cos(el)*ky,0.)-dh*sin(el)*kx;float vis=${ombre?'step(uR-.004,vDj)':'step(uR-.007,vDj)'};${VENT}
+    vec3 ri=vec3(dh.z,0.,-dh.x);vec3 up=vec3(0.,cos(el)*ky,0.)-dh*sin(el)*kx;float vis=${ombre?'step(uR-.008,vDj)':'step(uR-.011,vDj)'};${VENT}
     transformed=ce+(ri*position.x*kx+up*position.y)*B.x*vis+vec3(vr,0.,cos(vk*.83))*.010*(position.y+.5)*B.y*ky;
     vec2 q=vec2(position.x+.5,ro+.5-position.y);vMapUv=A.xy+vec2(a0+q.x,q.y)*A.zw;vB=A.xy+vec2(a1+q.x,q.y)*A.zw;vFa=fa;vTe=iT;vXY=vec2(position.x*B.x/B.z,(position.y+.0)*B.x/B.y*1.5);vBx=ri;vBy=normalize(vec3(0.,cos(el),0.)-dh*sin(el));vBz=normalize(dh*cos(el)+vec3(0.,sin(el),0.));vPw=(modelMatrix*vec4(transformed,1.)).xyz;}`;
   const PLEIN='attribute vec4 iP;attribute vec4 iQ;attribute vec4 iT;\n',uni={uS1:{value:S1},uS2:{value:S2},uR,kSolV:U.kSol};
   const matiereLoin=serre=>{const mLoin=air(new T.MeshLambertMaterial({map:tL,alphaTest:.40,side:T.DoubleSide,alphaToCoverage:true}),serre?'flolc':'flol',{tete:'uniform float uT;uniform vec3 uJ;\n'+(serre?FICHE:PLEIN)+TETE,corps:(serre?DEPLIER:'')+CORPS(false)},{tete:'varying vec2 vB;varying float vFa;varying vec4 vTe;varying vec3 vBx,vBy,vBz;varying vec2 vXY;varying float vDj;uniform float uR;\n',couleur:`
-    {float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vDj<uR-.0011*n||distance(cameraPosition,vPw)<.0014+.0012*n)discard;
+    {float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vDj<uR-.005*n||distance(cameraPosition,vPw)<.0014+.0012*n)discard;
     vec4 b=texture2D(map,vB);float a=mix(sampledDiffuseColor.a,b.a,vFa);vec3 c=mix(sampledDiffuseColor.rgb*sampledDiffuseColor.a,b.rgb*b.a,vFa)/max(a,.02);vec2 q=fwidth(vMapUv)*vec2(${LW*(petit?.75:1)}.,${LH*(petit?.75:1)}.);float lo=max(0.,log2(max(q.x,q.y)));diffuseColor.a=clamp((a-.06)*(1.+.30*lo),0.,1.);diffuseColor.rgb=c*c*vTe.rgb;}`,
     emis:'{vec2 p=clamp(vXY,-1.,1.);normal=normalize((viewMatrix*vec4(vBx*p.x*.9+vBy*(p.y*.75+.12)+vBz*sqrt(max(.05,1.-dot(p,p)*.8))*.62+vec3(0.,.22,0.),0.)).xyz);totalEmissiveRadiance+=diffuseColor.rgb*kLum*.10;}'});mLoin.userData.u=uni;
   {const f=mLoin.onBeforeCompile;mLoin.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\nworldPosition.xyz+=kSolV*uS2[int(iQ.x+.5)].z*iQ.z*.0014;\n#endif\n#include <shadowmap_vertex>');if(serre)s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 hq=projectionMatrix*vec4(mvPosition.xyz*.9988,1.);gl_Position.z=hq.z*gl_Position.w/hq.w;}')}}return mLoin};
@@ -93,7 +94,7 @@ export async function creerFlore({loinSeul=false /* seulement les arbres serrés
   const loinG=(k,tard)=>lot(k,AR[k][1],arbre,tard),jardinG=(k,tard)=>lot(k,JA[k][1],plante,tard),loin=k=>tout(loinG(k)),jardin=k=>tout(jardinG(k)),ranger=m=>{if(m){sc.remove(m);const g=m.geometry;for(const n of['position','normal','uv'])g.deleteAttribute(n);g.index=null;g.dispose()}};
   // ---------- ce qui est près du joueur
   let jx=1e9,jz=1e9,jb=null;const M=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color(),RM=uR.value,RAa=petit?.011:.019;
-  function proches(x,z,haut){const bas=haut<RM*1.4;if(bas===jb&&(!bas||Math.hypot(x-jx,z-jz)<.0035))return;jb=bas;jx=x;jz=z;if(!bas){uR.value=0;for(const p of PL)p.ma.visible=p.mb.visible=false;return}
+  function proches(x,z,haut){const bas=haut<RM*1.4;if(bas===jb&&(!bas||Math.hypot(x-jx,z-jz)<.005))return;jb=bas;jx=x;jz=z;if(!bas){uR.value=0;for(const p of PL)p.ma.visible=p.mb.visible=false;return}
     const L=[],R=RM+.004,i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=DX||jj>=DZ)continue;const ox=X0+ii*LX,oz=Z0+jj*LZ;if(Math.hypot(clamp(x,ox,ox+LX)-x,clamp(z,oz,oz+LZ)-z)>R)continue;const k=jj*DX+ii,ux=(x-ox)/LX*65535,uz=(z-oz)/LZ*65535,dr=R/LX*65535,dz=R/LZ*65535;
       for(const[D,T0,pas,lire]of[[DA,AR,10,arbre],[DJ,JA,6,plante]]){const[p0,n]=T0[k];for(let q=0;q<n;q++){const p=p0+q*pas;if(Math.abs(D.getUint16(p,true)-ux)>dr||Math.abs(D.getUint16(p+2,true)-uz)>dz)continue;if(DEN<1&&hash(q,k)>DEN)continue;const t=lire(k,q),d=Math.hypot(t.x-x,t.z-z);if(d<R)L.push({...t,d})}}}
