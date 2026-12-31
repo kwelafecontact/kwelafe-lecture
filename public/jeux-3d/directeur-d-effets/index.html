@@ -2948,6 +2948,29 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   <p class="sous"><a href="jeux/film-labo/tournage.html">Ouvrir le Mode Film en plein écran</a> · <a href="documentation/MODE-FILM.md">Mode d’emploi et limites</a></p>
 </section>
 
+<section class="band" id="sols">
+  <h2>Les sols de l’île : seize matières et douze herbes</h2>
+  <p class="sous">Chaque sol est modelé en volume dans Blender en regardant de vraies photos (aucune n’est copiée), puis rangé dans une seule image qui porte la couleur et le relief : 22 Mo sur ordinateur, 13 sur tablette, 6 sur téléphone. L’herbe se sème toute seule selon le sol, l’altitude et le pied des murs. Modules <code>KwFX_SOLS</code> 2 et <code>KwFX_HERBES</code>, branchés dans Papang. La nature du sol est déduite de la photo aérienne là où rien ne la relève. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-sol="pentes">Une pente</button>
+    <button class="b" type="button" data-sol="hauts">Les Hauts</button>
+    <button class="b" type="button" data-sol="galets">Galets du Barachois</button>
+    <button class="b" type="button" data-sol="m:friche">Une friche</button>
+    <button class="b" type="button" data-sol="m:savane">La savane</button>
+    <button class="b" type="button" data-sol="m:lave">La lave cordée</button>
+  </div>
+  <iframe id="solsCadre" data-src="jeux/sols-labo/index.html" title="Labo des sols de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#14110d"></iframe>
+  <p class="sous"><a href="jeux/sols-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-SOLS.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('solsCadre');
+    document.querySelectorAll('#sols [data-sol]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwSolsLabo; if (L && L.pret()) L.aller(b.dataset.sol); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="film">
   <h2>Du carton au film : douze étapes pour une belle image</h2>
   <p class="sous">La même kour, les mêmes modèles, et douze étapes de rendu posées une par une. Chaque étape s’enlève et se remet, un trait compare l’avant et l’après. Les étapes 4, 10, 11 et 12 sont dans <code>KwFX_CINEMA</code> 1.5, branché aussi dans Papang et dans cinq scènes de vie. La kour est imaginée. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14315,7 +14338,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['horizonCadre', 'filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['solsCadre', 'horizonCadre', 'filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
