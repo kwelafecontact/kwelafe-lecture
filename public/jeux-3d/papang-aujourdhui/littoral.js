@@ -1,6 +1,6 @@
 // La Route du Littoral dans Papang : le relevé du labo (jeux/littoral-labo), posé sur la carte de l'île comme les autres routes relevées.
 // ?littoral=0 la retire ; ?littoral=sobre (version légère) garde la falaise, ses plantes et ses cascades avec moins de mémoire ; ?littoral=loin (dernier recours) n'en garde que le modèle allégé de littoral-loin.js, où l'on marche et roule. Données et module copiés par outils/papang-aujourdhui/ranger_littoral.cjs.
-import { donnees } from './lib/octets.js';
+import { donnees, paquet } from './lib/octets.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { defiltrer } from './lib/defiltrer.js';
@@ -11,6 +11,24 @@ const B = './littoral/', E0 = 332000, N0 = 7688000;
 const BARA = { E: 338500, N: 7691060, o: [-8.039, -28.021], th: .0097 };
 
 const octets = async n => (await donnees(B + n + '.png')).slice();
+
+// le choca vert cuit du labo des plantes (donnees/flore.*, voir flore.js), sa finesse légère ; rien n'est remodelé ici
+async function chocaVert() {
+  const [J, G, map] = await Promise.all([fetch('./donnees/flore.json').then(r => r.json()), paquet('./donnees/flore.png'), new T.TextureLoader().loadAsync('./donnees/flore-feuilles.webp')]);
+  const [o, n, oi, ni] = J.plantes['choca-vert'].b, P = new Int16Array(n * 3), N = new Int8Array(n * 3), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4), I = new Uint16Array(ni);
+  for (let i = 0, p = o; i < n; i++, p += 20) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = G.getInt16(p + k * 2, true); N[i * 3 + k] = G.getInt8(p + 16 + k); } U[i * 2] = G.getUint16(p + 8, true); U[i * 2 + 1] = G.getUint16(p + 10, true); for (let k = 0; k < 4; k++) C[i * 4 + k] = G.getUint8(p + 12 + k); }
+  for (let i = 0; i < ni; i++) I[i] = G.getUint16(oi + i * 2, true);
+  const geometry = new T.BufferGeometry(); geometry.setIndex(new T.BufferAttribute(I, 1));
+  geometry.setAttribute('position', new T.BufferAttribute(P, 3, true)); geometry.setAttribute('normal', new T.BufferAttribute(N, 3, true)); geometry.setAttribute('uv', new T.BufferAttribute(U, 2, true)); geometry.setAttribute('aC', new T.BufferAttribute(C, 4, true));
+  map.flipY = false; map.anisotropy = 4;
+  const material = new T.MeshLambertMaterial({ map, alphaTest: .42, side: T.DoubleSide });
+  material.onBeforeCompile = s => {
+    s.vertexShader = 'attribute vec4 aC;varying vec4 vC;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=aC;');
+    s.fragmentShader = 'varying vec4 vC;\n' + s.fragmentShader.replace('#include <map_fragment>', '{vec4 t=texture2D(map,vMapUv);diffuseColor.a*=t.a;diffuseColor.rgb*=t.rgb*t.rgb*2.2*vC.rgb*vC.rgb;}').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.10*vC.a;');
+  };
+  material.customProgramCacheKey = () => 'littoral-choca';
+  return { geometry, material, metres: 40 * 32767 / 32000 };
+}
 
 export async function chargerLittoral(S) {
   const choix = new URLSearchParams(location.search).get('littoral'), leger = choix === 'loin', sobre = choix === 'sobre';
@@ -46,6 +64,7 @@ export async function chargerLittoral(S) {
   // à pied sur la paroi : le relevé, dès qu'il est dessiné
   l.paroi = (X, Zz) => { if (!G || !l.pret) return null; const [x, z] = loc(X, Zz); if (!l.dedans(x, z)) return null; const t = Z.terrain(x, z); return t == null ? null : S * t / 1000; };
   l.actif = { value: 0 };
+  if (!leger) l.choca = await chocaVert().catch(e => { console.warn('choca', e); return null; });
   l.sol = (X, Zz, haut) => { const y = l.chaussee(X, Zz, haut); if (y != null) return y; const [x, z] = loc(X, Zz), t = Z.terrain(x, z); return t == null || t < -1 ? null : S * t / 1000; };
   // conduire : la voie de droite du sens qui va vers où l'on regarde
   l.piste = (X, Zz, cap) => {
