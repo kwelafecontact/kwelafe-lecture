@@ -1,0 +1,67 @@
+{
+ "etat": "ebauche",
+ "id": "poteau-carsud",
+ "nom": "Poteau CarSud",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "CASUD",
+ "matieres": "acier laqué",
+ "description": "Tube vert pomme et deux cadres arrondis.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e1dc3213-d66c-4985-9c06-a16b130a7f27",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax e1dc3213-d66c-4985-9c06-a16b130a7f27, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=3535e2ca-d5b1-4955-83c7-7d3ec15d37f2",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 3535e2ca-d5b1-4955-83c7-7d3ec15d37f2, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=8503c364-ef3c-4f34-a1e7-163d2c9859fb",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 8503c364-ef3c-4f34-a1e7-163d2c9859fb, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f8b53c7d-3351-40ca-b19e-2ccae776f059",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f8b53c7d-3351-40ca-b19e-2ccae776f059, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=04def344-57c0-48ab-a876-410d4a999556",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 04def344-57c0-48ab-a876-410d4a999556, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=cf7b03d6-39a1-4193-a44e-e9f44c45c154",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax cf7b03d6-39a1-4193-a44e-e9f44c45c154, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f0876123-7428-49d3-8b72-f62da631ebf1",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f0876123-7428-49d3-8b72-f62da631ebf1, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et couleurs lues sur les photos ; dimensions estimées à l'œil (repères). Ni logo ni publicité.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-30",
+ "dimensions": {
+  "largeur": 38.0,
+  "hauteur": 300,
+  "profondeur": 20.0
+ }
+}

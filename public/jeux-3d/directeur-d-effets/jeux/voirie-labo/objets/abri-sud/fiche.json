@@ -1,0 +1,57 @@
+{
+ "etat": "ebauche",
+ "id": "abri-sud",
+ "nom": "Abribus du Sud",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "CIVIS",
+ "matieres": "acier, tôle, bois",
+ "description": "Auvent courbe sur deux poteaux, deux bancs dos au vent.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=86ae38fc-b6e1-44b9-ac47-b6446ecfae79",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 86ae38fc-b6e1-44b9-ac47-b6446ecfae79, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=14fa5590-dfd3-485f-beaf-c722eb419e75",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 14fa5590-dfd3-485f-beaf-c722eb419e75, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b19c34fb-64ff-4159-b016-a0829388e38a",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b19c34fb-64ff-4159-b016-a0829388e38a, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=66414b76-3541-440b-b113-ee6252031231",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 66414b76-3541-440b-b113-ee6252031231, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=470144b5-9c61-40ce-81ce-a3fb4ebcc398",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 470144b5-9c61-40ce-81ce-a3fb4ebcc398, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et couleurs lues sur les photos ; dimensions estimées à l'œil (repères). Ni logo ni publicité.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-30",
+ "dimensions": {
+  "largeur": 410.0,
+  "hauteur": 262.0,
+  "profondeur": 207.4
+ }
+}
