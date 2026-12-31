@@ -489,7 +489,7 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   // les murs descendent jusqu'au sol le plus bas sous leur contour : sur une pente, 1,20 m ne suffit pas toujours
   BAT.forEach((L,k)=>L.forEach(b=>{const e=b.a[0],m=e.length/2,wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ;let g=b.y-.9;for(let i=0;i<m;i++){const j=(i+1)%m;for(const f of[0,.25,.5,.75])g=Math.min(g,solNu(wx+(e[i*2]+(e[j*2]-e[i*2])*f)/1000,wz+(e[i*2+1]+(e[j*2+1]-e[i*2+1])*f)/1000)*1000)}b.pied=b.y-g+.3}));
   asseoir({BAT,DX,X0,Z0,LX,LZ,solNu}); // plus de maison ni de fenêtre dans la terre (assise.js)
-  const KIT=await creerKit({solNu,sc,air,U,donnees:paquet(racine+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
+  const KIT=await creerKit({solNu,sc,air,U,donnees:paquet(racine+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit,tablette,pc});
   // garde-fous (gardes.js) : rien ne pousse sous l'eau, au ras des vagues ni dans une maison ; un mur de clôture s'arrête au mur de la maison
   const noye=(x,z)=>{const h=solNu(x,z);if(h<.0002)return true;if(h>.0016)return false;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(terreA(x+a*PX,z+b*PZ)<128)return true;return false};
   const FL=await creerFlore({cache:(x,z)=>vide(x,z)||GARDE&&(noye(x,z)||toitEn(x,z)>0),chaussee,sc,base:racine,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});

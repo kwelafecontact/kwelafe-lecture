@@ -7,7 +7,7 @@ APPAREIL.petit=APPAREIL.petit||/iPhone|iPod/.test(ua);
 
 // ---------- cadence : une image par passage de l'écran, ou une sur deux, trois… pour rester vers 60, et 30 bien régulières si l'appareil ne suit pas
 // 60 Hz : 60 ; 75 Hz : 75 ; 120 Hz : 60 ; 144 Hz : 72 ; iPhone en mode économie d'énergie : 30, sans le prendre pour un ralentissement
-export function creerCadence(perf){
+export function creerCadence(perf,plancher=.6){
   const R=perf&&perf.resolution,C={periode:1000/60,div:1,moitie:false,plus:0,tard:0,cpu:0,lent:0,av:performance.now(),mesure:false};
   const diviser=()=>{C.div=Math.max(1,Math.floor(1000/C.periode/58))*(C.moitie?2:1)+(C.moitie?0:C.plus)};diviser();
   C.attendu=()=>C.periode*C.div;
@@ -22,7 +22,7 @@ export function creerCadence(perf){
     // écran rapide (120 à 165 Hz) et calcul qui remplit déjà l'image : baisser la netteté ne rendrait rien ; un passage d'écran de plus donne une cadence régulière (144 Hz : 48 au lieu de 72 manquées une fois sur deux)
     if(!C.moitie&&!C.plus&&C.cpu>C.attendu()*.72&&C.periode*(C.div+1)<=21.5){C.tard=borne(C.tard+(r>1.2?d:-d*.5),0,3000);if(C.tard>=900){C.plus=1;C.tard=0;C.lent=0;diviser()}return}if(C.avant&&C.avant(r,d))return; /* film.js : la finition s'allège avant la netteté */R.image(r<1.2?12:17*r); // à l'heure : la netteté peut remonter ; en retard : elle baisse
     // netteté déjà au plus bas et toujours en retard : mieux vaut 30 images régulières et nettes que 40 qui sautent
-    if(!C.moitie&&R.etat().echelle<=.61){C.lent=borne(C.lent+(r>1.3?d:-d),0,5000);if(C.lent>=4000){C.moitie=true;C.lent=0;diviser()}}};
+    if(!C.moitie&&R.etat().echelle<=plancher+.01){C.lent=borne(C.lent+(r>1.3?d:-d),0,5000);if(C.lent>=4000){C.moitie=true;C.lent=0;diviser()}}};
   return C;
 }
 
