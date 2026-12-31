@@ -8,6 +8,8 @@ export const MISSIONS = [
   { k: 'manger', nom: 'Le premier repas' }, { k: 'abri', nom: 'Vite, à l\'abri' }, { k: 'station', nom: 'La toilette' },
   { k: 'sachet', nom: 'Le sachet qui dérive' }, { k: 'nuit', nom: 'La première nuit' }, { k: 'grandir', nom: 'Devenir grand' }
 ];
+/* ce que l'on dit quand un moment est vécu : la mission suivante vient aussitôt, sans écran */
+export const FINS = { manger: 'Ventre plein : tu grandis un peu.', abri: 'Le danger est passé. Le lagon reprend vie.', station: 'Tout propre ! Te voilà en forme.', sachet: 'Le sachet est ramassé. Le lagon respire mieux.', nuit: 'Tu as bien dormi. Le jour se lève.' };
 export const PROIES = { p: 'plancton', a: 'algues', c: 'polypes de corail', f: 'éponge', v: 'petit ver', t: 'petit crustacé', k: 'crevette', m: 'coquillage', x: 'petit poisson', n: 'parasite' };
 export const COULEURS = { p: '#9fe3ff', a: '#8fe39a', c: '#ffb3a1', f: '#ffd166', v: '#e6b3ff', t: '#ffc88f', k: '#ff9aa8', m: '#f3e3bd', x: '#c8d6ff', n: '#d9d9d9' };
 export const ZONES = { h: [-9, -13.5], s: [5, -3], j: [2, 12], f: [-4, 23] };
