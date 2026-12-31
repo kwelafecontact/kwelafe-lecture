@@ -1973,6 +1973,31 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   </script>
 </section>
 
+<section class="band" id="horizon">
+  <h2>La ville vue du ciel</h2>
+  <p class="sous">Vus de loin, les bâtiments sont ceux que l’on trouve en descendant : même place, même hauteur, même toit, mêmes couleurs. Les arbres relevés par l’IGN sont là aussi, avec les ombres de chacun et celles des nuages. Un bâtiment tient dans 24 octets, un arbre dans 16. Enlève une partie, puis remets-la, pour voir ce qu’elle apporte. Module <code>KwFX_HORIZON</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-hz="saint-denis">Saint-Denis</button>
+    <button class="b" type="button" data-hz="saint-pierre">Saint-Pierre</button>
+    <button class="b" type="button" data-hz="saint-leu">Saint-Leu</button>
+    <button class="b" type="button" data-hz="sans">Tout enlever</button>
+    <button class="b" type="button" data-hz="avec">Tout remettre</button>
+    <button class="b" type="button" data-hz="matin">Matin</button>
+    <button class="b" type="button" data-hz="soir">Fin d’après-midi</button>
+  </div>
+  <iframe id="horizonCadre" data-src="jeux/horizon-labo/index.html" title="La ville vue du ciel" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0a1c27"></iframe>
+  <p class="sous"><a href="jeux/horizon-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-HORIZON.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('horizonCadre');
+    document.querySelectorAll('#horizon [data-hz]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-hz'), L; try { L = fr.contentWindow && fr.contentWindow.KwHorizonLabo; } catch (e) { return; } if (!L) return;
+        if (k === 'sans' || k === 'avec') ['maisons', 'arbres', 'ombres', 'nuages'].forEach(function (p) { L.partie(p, k === 'avec'); }); else if (k === 'matin') L.heure(8.6); else if (k === 'soir') L.heure(17); else L.ville(k); });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="gare">
   <h2>La gare et le port, d’hier à aujourd’hui</h2>
   <p class="sous">Sept pages, une par lieu et par époque. La gare de 2026 va dans Papang ; les lieux d’autrefois sont gardés pour « L’île lontan » et n’entrent jamais dans Papang. Les photos anciennes sont regardées et mesurées, jamais copiées, et chaque page dit ce qui est supposé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -14290,7 +14315,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['horizonCadre', 'filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };
