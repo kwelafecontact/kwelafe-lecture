@@ -7,7 +7,7 @@
 //   3) le relief est taillé ou remblayé sous la chaussée : rien ne la recouvre plus.
 // Calcul pur, sans rendu : tests/papang-chaussees.test.cjs. Hauteurs en km comme dans ville.js. ?chaussees29=0 rend les rues d'avant.
 import { cases, colonnes } from './cases.js';
-import { pente, REGLES, ACTIF } from './gardes.js';
+import { pente, confirmee, raides, REGLES, ACTIF } from './gardes.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const trottoir = r => r.pos === 0 && (r.t === 0 || r.t === 4) && (r.f & 4) && r.im <= 5 && r.w >= .0035;
 const mediane = L => { L.sort((a, b) => a - b); return L[L.length >> 1]; };
@@ -142,10 +142,15 @@ export function dresser(o) {
     // un pont garde le passage de ce qu'il enjambe : la hauteur de la BD TOPO, ou 4,50 m si elle en donne plus
     if (ouv.some(([a]) => P[a] > 0)) for (let tour = 0; tour < 4; tour++) { let change = false; for (const [a, b] of ouv) for (let i = a; i <= b; i++) { if (!(P[i] > 0) || Fx[i] || !(Yi[i] > 0) || Math.min(S[i] - S[a], S[b] - S[i]) < 4) continue; const g = sol(X[i], Z[i]) * 1000, r = Yi[i] - g; if (!(r > 2.5 && r < 30)) continue; const bas = g + Math.min(r, 4.5); if (Y[i] < bas - .02) { Gd[i] = bas + .1 + tour * .15; W[i] = 20; change = true; } } if (!change) break; Y = courbe(); }
     // garde-fou (gardes.js) : une rue au sol reste au sol. Sans mesure sûre, la courbe partait toute seule (une rue de La Possession volait à 100 m) ; elle revient au terrain,
-    // sauf là où la carte confirme la hauteur (digue, ravine franchie)
-    if (ACTIF) for (let t = 0; t < 4; t++) { let ch = false; for (let i = 0; i < n; i++) { if (P[i] !== 0 || Fx[i] === 1 || Sol0[i] == null || Sol0[i] < .5) continue; if (Math.abs(Y[i] - Sol0[i]) <= REGLES.vol || Yi[i] > 0 && De[i].vol == null && Math.abs(Yi[i] + DG - Y[i]) < 4 && t < 1) continue; if (De[i].vol != null && Math.abs(De[i].vol - Y[i]) < 2) continue; Gd[i] = Sol0[i]; W[i] = Math.max(1, Math.min(W[i], 3) * (1 + t * 2)); ch = true; } if (!ch) break; if (!t) ST.volantes = (ST.volantes || 0) + 1; Y = courbe(); }
+    // sauf là où la carte confirme la hauteur (digue, ravine franchie, route au pied d'un rempart : règle 10)
+    const Yc = Y, Gc = Gd.slice(), Wc = W.slice(), sur = new Uint8Array(n), M = c.im <= 5 ? REGLES.pente : REGLES.penteChemin;
+    const auSol = () => { for (let t = 0; t < 4; t++) { let ch = false; for (let i = 0; i < n; i++) { if (sur[i] || P[i] !== 0 || Fx[i] === 1 || Sol0[i] == null || Sol0[i] < .5) continue; if (Math.abs(Y[i] - Sol0[i]) <= REGLES.vol || Yi[i] > 0 && De[i].vol == null && Math.abs(Yi[i] + DG - Y[i]) < 4 && t < 1) continue; if (De[i].vol != null && Math.abs(De[i].vol - Y[i]) < 2) continue; Gd[i] = Sol0[i]; W[i] = Math.max(1, Math.min(W[i], 3) * (1 + t * 2)); ch = true; } if (!ch) break; if (!t) ST.volantes = (ST.volantes || 0) + 1; Y = courbe(); } };
     // garde-fou (gardes.js) : aucune rue plus raide que ce qu'un véhicule peut monter ; carrefours et relevés ne bougent pas
-    if (ACTIF && c.im < 9) { const H = pente(S, Y, c.im <= 5 ? REGLES.pente : REGLES.penteChemin, i => W[i] >= 30 || Fx[i] === 1 || P[i] !== 0); if (H !== Y) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(H[i] - Y[i])); ST.pentes = (ST.pentes || 0) + 1; ST.penteMax = Math.max(ST.penteMax || 0, m); Y = H; } }
+    const adoucir = () => c.im < 9 ? pente(S, Y, M, i => W[i] >= 30 || Fx[i] === 1 || P[i] !== 0) : Y;
+    if (ACTIF) { auSol(); let H = adoucir();
+      // règle 10 : le terrain donne une pente impossible (il lit le rempart, pas la route) et la carte confirmait la hauteur : on garde la carte, à cet endroit seulement
+      if (c.im < 9 && Y !== Yc) { const L = raides(S, H, REGLES.impossible); let nb = 0; for (const s of L) for (let i = 0; i < n; i++) if (!sur[i] && Math.abs(S[i] - s) < 90 && confirmee(Yi[i], De[i].vol, DG, Yc[i], Sol0[i])) { sur[i] = 1; nb++; } if (nb) { for (let i = 0; i < n; i++) { Gd[i] = Gc[i]; W[i] = Wc[i]; } Y = Yc; auSol(); H = adoucir(); ST.carte = (ST.carte || 0) + 1; } }
+      if (H !== Y) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(H[i] - Y[i])); ST.pentes = (ST.pentes || 0) + 1; ST.penteMax = Math.max(ST.penteMax || 0, m); Y = H; } }
     // dévers : celui du relevé, adouci sur 12 m, 6 % au plus, nul sur un ouvrage
     // dans un virage, la route penche vers l'intérieur : 2,5 % pour un rayon de 250 m, 6 % à 50 m et moins (Cerema, ARP 2022 : dévers de 2,5 à 7 % selon 1/R)
     const Cr = new Float64Array(n); for (let i = 0; i < n; i++) { let a = i, b = i; while (a > 0 && S[i] - S[a] < 8) a--; while (b < n - 1 && S[b] - S[i] < 8) b++; if (a === i || b === i) continue; const ux = X[i] - X[a], uz = Z[i] - Z[a], vx = X[b] - X[i], vz = Z[b] - Z[i], lu = Math.hypot(ux, uz) || 1e-9, lv = Math.hypot(vx, vz) || 1e-9; Cr[i] = Math.asin(clamp((ux * vz - uz * vx) / (lu * lv), -1, 1)) / ((S[b] - S[a]) / 2 || 1); }

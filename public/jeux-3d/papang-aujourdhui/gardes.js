@@ -10,12 +10,20 @@
 //   7. une rue s'arrête au bord de la carte fine de la ville : au-delà il n'y a plus de relief relevé sous elle, elle volait (la route de l'île continue) ;
 //   9. l'angle d'un carrefour est dégagé sur 1,60 m : une voiture qui tourne n'accroche plus le mur du coin ;
 //   8. un muret ne traverse ni ne double une maison : au ras d'une façade, c'est elle la limite (clotures.js) ;
+//   10. au bord d'un rempart, le relief lit la falaise et non la route : là où il donne une pente impossible, la hauteur confirmée par la carte fait foi (chaussees.js) ;
 //   4. aucune rue plus raide que ce qu'un véhicule peut monter, et aucune rue au sol qui vole ou s'enterre à plus de 6 m du terrain (chaussees.js).
 // Calcul pur, sans rendu : tests/papang-gardes.test.cjs. ?gardes=0 rend le jeu d'avant. Le bilan se lit dans __pap.ville.interne.GARDES.
 export const ACTIF=typeof location==='undefined'||new URLSearchParams(location.search).get('gardes')!=='0';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 import{besoin}from'./passages.js';
-export const REGLES={recul:4,ecart:12,marge:.15,tolere:.3,appentis:40,vol:6,pente:.28,penteChemin:.32};
+export const REGLES={recul:4,ecart:12,marge:.15,tolere:.3,appentis:40,vol:6,mur:10,impossible:.34,pente:.28,penteChemin:.32};
+
+/* règle 10 : la hauteur Y (m) d'une rue est-elle à moins de 4 m de l'altitude de la carte Yi (0 : inconnue) recalée de DG, ou de cette altitude recalée sur les environs (`vol`) ?
+   Jamais à plus de 10 m au-dessus du terrain `sol` : il faudrait un mur que rien ne montre. La carte n'est écoutée que là où suivre le terrain donne une pente impossible : ailleurs elle se trompe autant que lui (essayé partout le 31 déc. 2026 : bosse de 8 m
+   en pleine rue à Saint-Benoît, tranchée de 19 m à Saint-Joseph). Cas d'origine : un lacet de la route de Cilaos montait de 13 m sur le rempart puis redescendait à 45 %. */
+export function confirmee(Yi,vol,DG,Y,sol){return!(Y>sol+REGLES.mur)&&(Yi>0&&Math.abs(Yi+DG-Y)<4||vol!=null&&Math.abs(vol-Y)<4)}
+/* les endroits (abscisses S) où le profil Y dépasse la pente M sur plus de 12 m de suite */
+export function raides(S,Y,M){const o=[];for(let i=1;i<Y.length;i++){if(!(Math.abs(Y[i]-Y[i-1])>M*(S[i]-S[i-1])))continue;let j=i;while(j+1<Y.length&&Math.abs(Y[j+1]-Y[j])>M*(S[j+1]-S[j]))j++;if(S[j]-S[i-1]>12)for(let q=i-1;q<=j;q++)o.push(S[q]);i=j}return o}
 
 /* la courbe la plus proche de Y (m) qui ne monte jamais plus vite que M ; `tenu(i)` : points qui ne bougent pas (carrefours, relevés) */
 export function pente(S,Y,M,tenu=()=>false){const n=Y.length;let raide=false;for(let i=1;i<n&&!raide;i++)if(Math.abs(Y[i]-Y[i-1])>M*(S[i]-S[i-1])+1e-6)raide=true;if(!raide)return Y;
