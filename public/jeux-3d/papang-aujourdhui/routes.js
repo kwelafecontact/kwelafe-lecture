@@ -157,15 +157,15 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
       async chauffer() {
         this.maj(0, 0);
         for (const l of L) if (l.pret) { await ren.compileAsync(l.scene, zc); const M = []; l.scene.traverseVisible(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; M.push(o); } });
-          const a = ren.autoClear; ren.autoClear = false; ren.setScissorTest(true); ren.setScissor(0, 0, 1, 1); try { ren.render(l.scene, zc); } finally { ren.setScissorTest(false); ren.autoClear = a; for (const o of M) o.frustumCulled = true; } }
+          const a = ren.autoClear; ren.autoClear = false; ren.setScissorTest(true); ren.setScissor(0, 0, 1, 1); try { (ren.dansFilm || (f => f()))(() => ren.render(l.scene, zc)); } finally { ren.setScissorTest(false); ren.autoClear = a; for (const o of M) o.frustumCulled = true; } }
       },
-      dessiner(t) {
+      dessiner(t, sas) {
         const auto = ren.autoClear; ren.autoClear = false;
         for (const l of L) if (l.pret && l.vu) {
           const [x, z] = l.loc(cam.position.x, cam.position.z); zc.position.set(x, (cam.position.y - l.y0) * 1000 / S, z); qz.setFromAxisAngle(Y, l.th); zc.quaternion.copy(qz).multiply(cam.quaternion);
           zc.fov = cam.fov; zc.aspect = cam.aspect; zc.near = cam.near * 1000 / S; zc.far = cam.far * 1000 / S; zc.updateProjectionMatrix(); zc.updateMatrixWorld();
           if (l.boite && !champ.setFromProjectionMatrix(PV.multiplyMatrices(zc.projectionMatrix, zc.matrixWorldInverse)).intersectsBox(l.boite)) continue; // tout le quartier est hors de l'image
-          if (l.V.maj) l.V.maj(zc, t); ren.render(l.scene, zc);
+          if (l.V.maj) l.V.maj(zc, t); if (sas) sas.avant(l.scene, zc); ren.render(l.scene, zc);
         }
         ren.autoClear = auto;
       }
