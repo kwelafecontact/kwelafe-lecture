@@ -1,5 +1,5 @@
 // La Route du Littoral dans Papang : le relevé du labo (jeux/littoral-labo), posé sur la carte de l'île comme les autres routes relevées.
-// ?littoral=0 la retire. Données et module copiés par outils/papang-aujourdhui/ranger_littoral.cjs.
+// ?littoral=0 la retire ; ?littoral=loin (version légère) n'en garde que le modèle allégé de littoral-loin.js, où l'on marche et roule. Données et module copiés par outils/papang-aujourdhui/ranger_littoral.cjs.
 import { donnees } from './lib/octets.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,16 +12,17 @@ const BARA = { E: 338500, N: 7691060, o: [-8.039, -28.021], th: .0097 };
 const octets = async n => (await donnees(B + n + '.png')).slice();
 
 export async function chargerLittoral(S) {
-  if (new URLSearchParams(location.search).get('littoral') === '0' || !window.KwFX_LITTORAL) return null;
+  const choix = new URLSearchParams(location.search).get('littoral'), leger = choix === 'loin';
+  if (choix === '0' || !window.KwFX_LITTORAL) return null;
   const K = window.KwFX_LITTORAL;
   const J = await (await fetch(B + 'route.json')).json();
-  const [rel, veg, tei] = await Promise.all(['relief', 'veg', 'veg-teintes'].map(octets));
-  const Z = K.lire(J, new Int16Array(rel.buffer), new Int16Array(veg.buffer), tei);
+  let Z; if (leger) Z = K.lire({ ...J, dalles: [] }, new Int16Array(0), new Int16Array(0), new Uint8Array(0)); // ni relief, ni plantes, ni photos : 0,5 Mo au lieu de 13
+  else { const [rel, veg, tei] = await Promise.all(['relief', 'veg', 'veg-teintes'].map(octets)); Z = K.lire(J, new Int16Array(rel.buffer), new Int16Array(veg.buffer), tei); }
   const th = BARA.th, c = Math.cos(th), s = Math.sin(th);
   const dx = E0 - BARA.E, dz = BARA.N - N0, o = [BARA.o[0] + S * (dx * c - dz * s) / 1000, BARA.o[1] + S * (dx * s + dz * c) / 1000];
   const loc = (X, Zz) => { const u = (X - o[0]) * 1000 / S, v = (Zz - o[1]) * 1000 / S; return [u * c + v * s, -u * s + v * c]; };
   const km = (x, y, z) => [o[0] + S * (x * c - z * s) / 1000, S * y / 1000, o[1] + S * (x * s + z * c) / 1000];
-  const l = { id: 'littoral', nom: 'Route du Littoral', lit: true, ville: false, o, th, c, s, y0: 0, Z, D: {}, loc, km, portee: 3 };
+  const l = { id: 'littoral', nom: 'Route du Littoral', lit: true, ville: false, o, th, c, s, y0: 0, Z, D: {}, loc, km, portee: 3, leger };
   // sur la chaussée seulement (à pied ou au volant), même là où la ville dessine son propre sol
   l.chaussee = (X, Zz, haut) => {
     const [x, z] = loc(X, Zz), p = Z.proche(x, z, null, 14); if (!p) return null;
@@ -30,7 +31,7 @@ export async function chargerLittoral(S) {
   };
   /* la falaise de l'entrée de Saint-Denis (28 déc. 2026) : la ville y garde ses rues et ses maisons, la paroi vient du relevé, bien plus fin que le sol de la ville (6 m).
      entree.json (outils/kwfx-littoral/entree.py) dit où ; ?entree=0 rend l'ancienne falaise */
-  const EN = new URLSearchParams(location.search).get('entree') === '0' ? null : await (await fetch(B + 'entree.json')).json().catch(() => null), G = EN && EN.d.map(t => Uint8Array.from(t, c => +c));
+  const EN = new URLSearchParams(location.search).get('entree') === '0' || leger ? null : await (await fetch(B + 'entree.json')).json().catch(() => null), G = EN && EN.d.map(t => Uint8Array.from(t, c => +c));
   // mètres à l'intérieur du domaine (0 dehors, 18 au plus)
   l.dedans = (x, z) => { if (!G) return 0; const u = (x - EN.x) / EN.pas, v = (z - EN.z) / EN.pas, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= EN.l - 1 || j >= EN.h - 1) return 0; const a = u - i, b = v - j, d = (G[j][i] * (1 - a) + G[j][i + 1] * a) * (1 - b) + (G[j + 1][i] * (1 - a) + G[j + 1][i + 1] * a) * b; return d < .5 ? 0 : d * 2; };
   const dansCadre = (C, k) => k[0] > C.X0 && k[0] < C.X1 && k[2] > C.Z0 && k[2] < C.Z1, versCadre = (C, k) => Math.hypot(Math.max(C.X0 - k[0], 0, k[0] - C.X1), Math.max(C.Z0 - k[2], 0, k[2] - C.Z1)) * 1000 / S;
@@ -55,7 +56,7 @@ export async function chargerLittoral(S) {
     const off = (x - r.x[p.i]) * -r.tz[p.i] + (z - r.z[p.i]) * r.tx[p.i], bd = Z.bords(r, p.i), bout = p.i < 3 || p.i > r.n - 4;
     return { id: 'littoral', x: k[0], y: k[1], z: k[2], cap: best.axe, dedans: !bout && off > bd[0] && off < bd[1] };
   };
-  l.proche = cam => { const [x, z] = loc(cam.x, cam.z); return cam.y * 1000 / S < 2500 && !!Z.proche(x, z, null, 1800); };
+  l.proche = cam => { const [x, z] = loc(cam.x, cam.z), plus = l.vu ? 150 : 0; return cam.y * 1000 / S < 2500 + plus && !!Z.proche(x, z, null, 1800 + plus); }; // on la quitte un peu plus loin qu'on ne la trouve : rien ne clignote à la limite
   // l'entrée de la route, côté Saint-Denis : la chaussée 1 va vers La Possession
   l.depart = () => { const a = Z.point(1, 260, 2), b = Z.point(1, 290, 2); return [[a.x, a.y, a.z], [b.x, b.y, b.z]]; };
   l.textures = async () => {
@@ -72,7 +73,7 @@ export async function chargerLittoral(S) {
     if (!P.length) return null;
     const F = []; if (G) for (let j = 0; j < EN.h; j++) for (let i = 0; i < EN.l; i++) if (G[j][i]) { const x = EN.x + i * EN.pas, z = EN.z + j * EN.pas, k = km(x, 0, z); if (dansVille(k[0], k[2])) F.push([x, z]); }
     const xs = P.map(([q, i]) => Z.routes[q].x[i]).concat(F.map(p => p[0])), zs = P.map(([q, i]) => Z.routes[q].z[i]).concat(F.map(p => p[1])), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    const D = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 40, N = 2048, pas = 2 * D / N, data = new Uint16Array(N * N * 2), dehors = T.DataUtils.toHalfFloat(2), bas = T.DataUtils.toHalfFloat(-1000), dedans = T.DataUtils.toHalfFloat(-2);
+    const D = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 40, N = leger ? 1024 : 2048, pas = 2 * D / N, data = new Uint16Array(N * N * 2), dehors = T.DataUtils.toHalfFloat(2), bas = T.DataUtils.toHalfFloat(-1000), dedans = T.DataUtils.toHalfFloat(-2);
     for (let k = 0; k < N * N; k++) { data[k * 2] = dehors; data[k * 2 + 1] = bas; }
     for (const [q, i] of P) { const r = Z.routes[q], b = Z.bords(r, i), h = T.DataUtils.toHalfFloat(r.y[i]);
       for (let a = -1.4; a <= 1.4; a += pas * .5) for (let o_ = b[0] - .4; o_ <= b[1] + .4; o_ += pas * .5) {
@@ -88,6 +89,6 @@ export async function chargerLittoral(S) {
     const k = km(cx, 0, cz); return { o: [k[0], k[2]], c, s, y0: 0, raccord: { tex, D, actif: l.actif } };
   };
   // les boîtes où la carte de l'île ne garde ni ses rubans de route ni ses ponts
-  l.trous = J.dalles.map(d => { const k = km(d.x + 100, 0, d.z + 100); return [k[0], k[2], .105]; });
+  l.trous = J.dalles.filter(d => !leger || Z.proche(d.x + 100, d.z + 100, null, 175)).map(d => { const k = km(d.x + 100, 0, d.z + 100); return [k[0], k[2], .105]; });
   return l;
 }
