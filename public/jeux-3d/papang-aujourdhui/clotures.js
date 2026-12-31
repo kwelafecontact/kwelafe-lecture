@@ -84,11 +84,24 @@ export async function creerBords({vues={},cache=null,chaussee=null,maisons=null,
     for(let q=0;q<VO[k][1];q++){const f=PA&&PA.quoi(k,q);if(PA&&!f)continue;const c=garee(k,q),e=f?Math.max(.0004,(f.l/2-f.w/2)*.001):.0013,s=Math.sin(c.a)*e,t=Math.cos(c.a)*e,o=[c.x-s,c.z-t,c.x+s,c.z+t,f?f.w*.0005+.00022:.00105];for(let f=-1;f<=1;f++)for(const a of[-.0011,.0011])for(const b of[-.0011,.0011])ajoute(c.x+s*f+a,c.z+t*f+b,o)}
     if(GO.size>12)GO.delete(GO.keys().next().value);GO.set(k,g);return g}
   function bute(x,z){const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);if(i<0||j<0||i>=DX||j>=DZ)return false;const q=grille(j*DX+i).get(Math.floor(x/.008)+','+Math.floor(z/.008));if(!q)return false;for(const[a,b,c,d,r]of q){const u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);if(Math.hypot(a+u*t-x,b+v*t-z)<r)return true}return false}
+  // ---------- escalader un muret (31 déc. 2026, demande de KWélafé) : le mur plein et bas qui est devant soi ; la hauteur est celle que murs() dessine
+  function hauteurAt(p,f,L){const vu=MV[p/10],sty=DM.getUint8(p+8),fl=DM.getUint8(p+9);if(vu)return vu.t==='pierre'?[vu.h,.32]:vu.t==='mur'||!['haie','tole','grille','rien'].includes(vu.t)?[vu.h,.17]:null;
+    let s=fl;if(fl&1&&L>.0028){const a=(L-Math.min(.0032,L-.0007))/2/L;if(f>a-.00034/L&&f<1-a+.00034/L)return null;s=0}
+    const t=sty%100/100;if(s&2)return t<.22?null:t<.5?[1.35+.3*hash(sty,2),.14]:t<.78?[1.5,.12]:null;
+    return t<.32?[1.45+.4*hash(sty,1),.17]:t<.5?[.95+.3*hash(sty,1),.32]:null}
+  function muretDevant(x,z,cap,portee=.001){const sx=Math.sin(cap),sz=Math.cos(cap),I=Math.floor((x-X0)/LX),J=Math.floor((z-Z0)/LZ);let M=null,d=portee;
+    for(let j=Math.max(0,J-1);j<=Math.min(DZ-1,J+1);j++)for(let i=Math.max(0,I-1);i<=Math.min(DX-1,I+1);i++){const k=j*DX+i,[p0,n]=CL[k],ox=X0+i*LX,oz=Z0+j*LZ;
+      for(let q=0;q<n;q++){const p=p0+q*10,ax=ox+DM.getInt16(p,true)*5e-5,az=oz+DM.getInt16(p+2,true)*5e-5;if(Math.abs(ax-x)>.2||Math.abs(az-z)>.2)continue;
+        const ux=ox+DM.getInt16(p+4,true)*5e-5-ax,uz=oz+DM.getInt16(p+6,true)*5e-5-az,det=uz*sx-ux*sz;if(Math.abs(det)<1e-12)continue;
+        const t=((z-az)*ux-(x-ax)*uz)/det,f=((z-az)*sx-(x-ax)*sz)/det;if(t<0||t>d||f<0||f>1)continue;const L=Math.hypot(ux,uz),h=hauteurAt(p,f,L);
+        let nx=-uz/L,nz=ux/L,c=nx*sx+nz*sz;if(c<0){nx=-nx;nz=-nz;c=-c}if(c<.5)continue; // on arrive à peu près de face
+        d=t;M={x:x+sx*t,z:z+sz*t,nx,nz,d:t,h:h?h[0]:9,e:(h?h[1]:.17)*.001}}}
+    return M&&M.h<=1.55?M:null}
   // ---------- fils entre les poteaux
   function fils(L){if(!L.length)return null;const P=[],N=[],K=[],V=[],I=[];let v=0;const ox=L[0][0],oz=L[0][2];for(const[ax,ay,az,bx,by,bz]of L)for(const[h,e]of[[.0074,-.00035],[.0074,.00035],[.0066,0]]){const l=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/l,nz=(bx-ax)/l;for(let s=0;s<=6;s++){const f=s/6,y=ay+(by-ay)*f+h-.0009*4*f*(1-f),x=ax+(bx-ax)*f+nx*e-ox,z=az+(bz-az)*f+nz*e-oz;for(const g of[-.000012,.000012]){P.push(x,y+g,z);N.push(0,1,0);K.push(.02,.02,.022);V.push(0,0,7);v++}if(s)I.push(v-4,v-3,v-2,v-3,v-1,v-2)}}
     const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setAttribute('aK',new T.Float32BufferAttribute(K,3));G.setAttribute('aV',new T.Float32BufferAttribute(V,3));G.setIndex(I);G.computeBoundingSphere();const o=new T.Mesh(G,m);o.position.set(ox,0,oz);return o}
   const garees=k=>Array.from({length:VO[k][1]},(_,q)=>garee(k,q));
   function gare(x,z){const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);if(i<0||j<0||i>=DX||j>=DZ)return true;const k=j*DX+i;for(let q=0;q<VO[k][1];q++){const g=garee(k,q);if(Math.hypot(g.x-x,g.z-z)<.0022)return true}return false}
   const clot=k=>{const[p0,n]=CL[k],ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,R=[];for(let q=0;q<n;q++){const p=p0+q*10,sty=DM.getUint8(p+8),fl=DM.getUint8(p+9);if(fl&2&&sty%100<22)continue;R.push([ox+DM.getInt16(p,true)*5e-5,oz+DM.getInt16(p+2,true)*5e-5,ox+DM.getInt16(p+4,true)*5e-5,oz+DM.getInt16(p+6,true)*5e-5])}return R};
-  return{bilan,garee,clot,equiper,oublier,garees,gare,murs,autos,autosProches,bute,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
+  return{bilan,garee,clot,equiper,oublier,garees,gare,murs,autos,autosProches,bute,muretDevant,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
 }
