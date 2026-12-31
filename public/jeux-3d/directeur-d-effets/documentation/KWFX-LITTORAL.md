@@ -65,3 +65,14 @@ Demande de KWélafé : la route n'apparaissait pas dans Papang. Deux causes : au
 Là où le laser voit la mer, la carte de l'île (un point tous les 100 m) avait de fausses plages sous le viaduc : elles s'en vont. Le relief creusé sous la version détaillée reprend sa forme quand on s'éloigne, la falaise se voit donc aussi de loin.
 
 Règles : tout relevé dessiné de près seulement a sa version de loin ; ce que la version légère retire se remplace, sinon la carte garde un trou ; `mer.js` lit le rivage dans la carte de l'île, la corriger avant. Test : `tests/papang-littoral-loin-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad ni sur le PC de KWélafé.
+
+## La falaise et les cascades partout (31 décembre 2026)
+
+Demande de KWélafé : la montagne et ses cascades avaient disparu. Rien n'était effacé : la version légère, que Papang choisit seul pendant deux jours après une coupure de la carte graphique, ne gardait que la route allégée. Et depuis la version 2.0, la paroi redécoupée avançait devant l'eau et cachait une partie des cascades.
+
+- Version légère : `?littoral=sobre` garde la vraie falaise, ses plantes et ses cascades. `KwFX_LITTORAL.creer({ sobre: true })` réduit la finesse et les plantes et ne garde rien derrière soi ; photos du sol en 1024 (environ 45 Mo au lieu de 245, calcul), falaise en 2048 ; à plus de 3 km, tout est rendu puis refait au retour.
+- Dernier recours : `?littoral=loin`, seulement si l'appareil a été coupé en version légère (`kw_papang_coupe_legere`, deux jours).
+- Marque de coupure renommée `kw_papang_coupe3` : après les gains de mémoire du 31 décembre, chaque appareil réessaie la version complète.
+- Cascades : l'eau passe devant la roche (`sortie`), débit de base à 0,5 (`eau`, imaginé), plus fort quand la météo du jeu est à la pluie (`ROUTES.pluie`).
+
+Règle : une version légère réduit, elle ne retire pas un paysage. Test : `tests/papang-littoral-loin-browser.py` (`legere`, `secours`, `complete`). Chromium en rendu logiciel seulement, mémoire réelle non mesurée, non testé sur iPhone/iPad.
