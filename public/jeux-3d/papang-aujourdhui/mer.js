@@ -8,7 +8,7 @@ const TEMPS_MER=[ // beau, pluie, averse, grand vent, cyclone : hauteur signific
 // une mer par ville : la commune où l'on arrive (communes.js) reçoit la sienne par ajouter()
 // l'image ne s'arrête jamais (31 déc. 2026) : la carte du fond se lit par tranches de quelques millisecondes et l'abri de la houle se calcule dans un fil à part
 const souffle=()=>{let t=performance.now();return async()=>{if(performance.now()-t<5)return;await new Promise(f=>setTimeout(f,0));t=performance.now()}};
-async function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[801,521],direction:335} /* 801 : jusqu’à Sainte-Suzanne ; à 601, la mer vue du ciel finissait en triangle d’écume grise */,fondVille=null,carteMer=null,ciel=0}){
+async function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-21000,-34500],taille:[1051,521],direction:335} /* de la Route du Littoral à Sainte-Suzanne */,fondVille=null,carteMer=null,ciel=0}){
   const[DX,DZ]=M.origine,pause=souffle();
   const H=window.KwFX_HOULE,K=ile.K.uniforms;
   // la carte du fond autour de la ville, en mètres : un point tous les 30 m. fondVille : barrière, lagon et port lus sur la photo aérienne (outils/papang-aujourdhui/fond_ville.py)
@@ -31,12 +31,12 @@ async function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin
   const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
   const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur:hauteur*(i>2?1:M.force||1),periode,direction:M.direction,vent,ventDir:M.vent||291})}; // houle et vent : ceux de la ville (villes.js) ; force : celle de la météo
   await pause();
-  const V=H.creer({THREE:T,scene:sc,etat:etat(ciel),fond,fil:true,terre:false,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
+  const V=H.creer({THREE:T,scene:sc,etat:etat(ciel),fond,fil:true,terre:false,large:250,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
   if(!V)return{maj(){},temps(){},hauteur:null,pres:()=>false,cacher(){}};
   V.groupe.renderOrder=4; // après les véhicules (3) : le couvercle invisible de la barque est déjà écrit, l'eau n'entre pas dans la coque
   let courant=ciel,lum=null;
   return{
-    // la carte du fond ne dit rien au-delà de ses bords : plus loin, la carte de l'île dessine sa propre mer
+    // la carte du fond ne dit rien au-delà de ses bords (large : l'eau profonde y prend la suite en 250 m, sinon le bord de plage se prolongeait en pleine mer, en nappe grise) : plus loin, la carte de l'île dessine sa propre mer
     pres:(x,y)=>x*1000>ox-1500&&y*1000>oz-1500&&x*1000<ox+l*pas+1500&&y*1000<oz+h*pas+1500,
     cacher(){V.groupe.visible=false},
     temps(i){if(i!==courant){courant=i;V.changer(etat(i))}lum=null},
