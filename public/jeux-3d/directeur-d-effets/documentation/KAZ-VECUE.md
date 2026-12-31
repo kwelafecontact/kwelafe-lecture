@@ -17,13 +17,16 @@ Labo, pas un jeu : ni score, ni niveau, ni récompense. Une kaz créole habitée
 - **Le jardin créole** d'après les sources (Maison Folio de Hell-Bourg, étude des jardins de la Ravine des Cabris) : allée centrale dallée, deux côtés en miroir, bordure de galets, du plus bas près de l'allée au plus haut vers la clôture, pots sans soucoupe sous la varangue, plantes dans des cocos secs et des pots de fanjan (idée de KWélafé).
 - **Vue de la rue** : la même recette remplit de petites images de chaque pièce, redressées derrière les fenêtres.
 
+- **L'étage** (31 décembre 2026) : la grande case à double varangue et la villa se montent à pied. Trou d'escalier, garde-corps, palier, cloisons percées et porte du balcon faits dans Blender (`outils/kaz-blender/`, `plan.esc` donne la place exacte de l'escalier) ; chambres, bureau et palier meublés selon les habitants, usure et lumière calculées pour chaque étage (les deux volumes se suivent dans la même texture 3D). On ne tombe ni du palier ni du balcon. Disposition de l'étage et de l'escalier imaginée, non relevée.
+- **La nuit** : « Nuit, lampes allumées ». Chaque lampe éclaire sa pièce (18 au plus), les murs renvoient sa lumière, une seule porte de vraies ombres, celle de la pièce où l'on est ; clair de lune et étoiles dehors, fenêtres allumées vues du jardin. Force des lampes réglée à l'œil, étoiles non placées comme au vrai ciel.
+
 ## Fichiers
 - `index.html`, `scene.js`, `vie.js`, `habitants.js`, `marche.js`. Le module est celui du labo Kaz.
 - `modeles/meubles.glb`, `pots.glb`, `vase-anthuriums.glb` : faits dans Blender (`outils/kaz-vecue-blender/`, `.blend` gardés, nombre d'or). Les autres modèles sont lus dans leurs labos (Kaz, Objets 3D, Marché, Pêche, Réserve) : aucun n'est copié.
 - `labo-mobilier/` : 35 fiches (nom, créole à valider, matières, époque, source) et une visionneuse.
 
 ## Adresse
-`jeux/kwfx-kaz-labo/index.html?t=<type>&habitants=gramoun|famille|jeune&vue=jardin|varangue|cour|salon|salle|cuisine|chambre|seuil|rue`. Pilotage : `KwKazLabo.habiter(qui, vue)`, `KwKazLabo.habite()`.
+`jeux/kwfx-kaz-labo/index.html?t=<type>&habitants=gramoun|famille|jeune&vue=jardin|varangue|cour|salon|salle|cuisine|chambre|escalier|palier|bureau|chambreHaut|chambreHaut2|balcon|seuil|rue` (vues de l'étage : `etage` et `villa`). Pilotage : `KwKazLabo.habiter(qui, vue)`, `KwKazLabo.habite()`.
 
 ## Mesures (Chromium, rendu logiciel, 1100 x 700)
 Calcul de la vie 1 à 1,9 s, de la lumière 1,7 à 2,9 s. Jardin du gramoun avec les plantes vivantes : environ 640 000 triangles et 500 appels de dessin. Les plantes vivantes arrivent une à une après l'ouverture (calcul de leur vie, puis rendu). Aucune fluidité mesurée.

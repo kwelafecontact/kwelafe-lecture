@@ -29,7 +29,7 @@ fieldset{border:1px solid #c9d5dc;border-radius:12px;padding:6px 8px 10px;margin
 <h1>Kaz créoles de La Réunion</h1><div class="sub">Modèles d'après l'architecture réelle de La Réunion</div>
 <label for="type">Type de kaz</label><select id="type"></select>
 <label for="qui">Qui y habite ?</label><select id="qui"><option value="">Personne (kaz à construire)</option><option value="gramoun">Gramoun, 82 ans</option><option value="famille">Famille, 46, 44, 12 et 8 ans</option><option value="jeune">Jeune, 24 ans</option></select>
-<div id="avh" hidden><label for="vh">Regarder</label><select id="vh"></select><label for="hh">Moment de la journée</label><select id="hh"><option value="7.1">Matin</option><option value="10.5">Milieu de matinée</option><option value="16.6">Fin d'après-midi</option></select>
+<div id="avh" hidden><label for="vh">Regarder</label><select id="vh"></select><label for="hh">Moment de la journée</label><select id="hh"><option value="7.1">Matin</option><option value="10.5">Milieu de matinée</option><option value="16.6">Fin d'après-midi</option><option value="20.5">Nuit, lampes allumées</option></select>
 <button id="mob" class="alt">🪑 Les meubles un par un</button>
 <div class="sub" style="margin-top:8px">Meubles, décoration, usure et jardin suivent l'âge de ceux qui vivent là. Les plantes grandissent et bougent au vent. Tu marches où tu veux : pouce gauche pour avancer, pouce droit pour regarder ; au clavier, ZQSD ou les flèches et la souris. « Voler » passe partout.</div></div>
 <div class="sans"><fieldset id="dd"><legend>Dedans, lumières et ouvertures</legend>
@@ -159,14 +159,14 @@ function poserDedans(){const root=cur;return kit().then(k=>{if(cur!==root||!BL)r
 function allume(){return !!DD&&DD.lampes.some(l=>l.allumee&&!l.braise)}
 function majBoutons(){$('lum').textContent=allume()?'💡 Éteindre':'💡 Allumer';$('portail').textContent=OUV.portail==='ouvert'?'Fermer le portail':'Ouvrir le portail';$('portail').disabled=CLOTURE==='aucune';$('dd').disabled=!BL}
 function majVues(){const v=$('vue');v.innerHTML='';const add=(k,t)=>{const o=document.createElement('option');o.value=k;o.textContent=t;v.appendChild(o)};add('dehors','La kaz de dehors');if(DD)add('libre','🚶 Marcher librement');add('maquette','En maquette (toit enlevé)');if(DD&&DD.plan.L>1)add('maquette1','En maquette (avec l\'étage)');
- const noms={salon:'le salon',salle:'la salle à manger',chambre:'la chambre',chambre2:'la chambre des enfants',cuisine:'la cuisine',piece:'la pièce',bureau:'le bureau'};if(DD)DD.pieces.forEach((p,i)=>add('p'+i,'Visiter '+(noms[p.type]||p.type)+(p.l?' (étage)':'')+(DD.pieces.findIndex(q=>q.type===p.type&&q.l===p.l)<i?' 2':'')));
+ const noms={salon:'le salon',salle:'la salle à manger',chambre:'la chambre',chambre2:'la chambre des enfants',cuisine:'la cuisine',piece:'la pièce',bureau:'le bureau',palier:'le palier'};if(DD)DD.pieces.forEach((p,i)=>add('p'+i,'Visiter '+(noms[p.type]||p.type)+(p.l?' (étage)':'')+(DD.pieces.findIndex(q=>q.type===p.type&&q.l===p.l)<i?' 2':'')));
  if(![...v.options].some(o=>o.value===VUE))VUE='dehors';v.value=VUE}
 const COUPE=new T.Plane(new T.Vector3(0,-1,0),99);
 function couper(y){const lim=y==null?null:[COUPE];if(y!=null)COUPE.constant=y;ren.localClippingEnabled=true;if(cur)cur.traverse(o=>{if(!o.isMesh||o.userData.reserve)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!!m.clippingPlanes!==!!lim){m.clippingPlanes=lim;m.clipShadows=false;m.needsUpdate=true}}})}
 const DEDANS_JOUR=new T.AmbientLight(0xfff0dc,0);sc.add(DEDANS_JOUR);
 let MA=null,maType='',murets=[];
 function marcher(){if(maType!==P.type){MA=marcheur({cam,el:$('c'),plan:DD.plan,meubles:()=>murets,actif:()=>VUE==='libre'&&!QUI&&maType===P.type});maType=P.type}
- murets=DD.meubles.children.filter(m=>!/tapis|natte|ampoule|applique|photo|cadre|horloge|napperon|suspension|rideau|etagere$/.test(m.name||'')).map(m=>{const b=new T.Box3().setFromObject(m);return[...b.min.toArray(),...b.max.toArray()]}).filter(b=>b[1]<DD.plan.fh+DD.plan.H&&b[4]-b[1]>.25)}
+ murets=DD.meubles.children.filter(m=>!/tapis|natte|ampoule|applique|photo|cadre|horloge|napperon|suspension|rideau|escalier|etagere$/.test(m.name||'')).map(m=>{const b=new T.Box3().setFromObject(m);return[...b.min.toArray(),...b.max.toArray()]}).filter(b=>b[1]<DD.plan.fh+DD.plan.H*DD.plan.L&&b[4]-b[1]>.25)}
 function voir(v,garder){const change=v!==VUE;VUE=v;oc.enabled=v!=='libre';if(v==='libre'&&DD){couper(null);marcher();cam.near=.05;cam.fov=cam.aspect<1?78:62;cam.updateProjectionMatrix();if(change||!garder){const z=DD.plan.D/2+DD.plan.vd;MA.poser([.2,1.6,z+6.5],[0,1.7,0])}if($('vue').value!==v)$('vue').value=v;return}
  cam.rotation.order='XYZ';const p=DD&&v[0]==='p'?DD.pieces[+v.slice(1)]:null;
  DEDANS_JOUR.intensity=p&&(P.tod|0)!==2?1.5:0; // de jour, la lumière entre aussi par réflexion sur les murs
