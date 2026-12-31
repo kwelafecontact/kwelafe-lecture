@@ -4,6 +4,7 @@
 // seule la couleur est mesurée sur les photos quand la façade a été vue.
 import * as T from 'three';
 import {ACTIF,NU_,ouverture,seuil} from './assise.js';
+import {trous as porches} from './passages.js';
 const VOLETS=[0x5f8fb8,0x3f7a5a,0x7a4a34,0xe8e4d8,0xa8443a,0x6c8a98,0xc9a060],GARDES=[0xe8e6de,0x3a3c42,0x6a4636,0xd8d4c4],TOILES=[0xb83c34,0x2f7a6c,0x35588a,0xd9a441,0xe6e0d0],ALU=[0x3a3e44,0xe6e4dc,0x5a6068];
 export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,toitEn,chaussee,decrire,petit}){
   const D=await donnees,tete=JSON.parse(new TextDecoder().decode(new Uint8Array(D.buffer,D.byteOffset+4,D.getUint32(0,true))));let o=D.byteOffset+4+D.getUint32(0,true);
@@ -36,10 +37,11 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,to
       if(tx*nz-tz*nx<0){tx=-tx;tz=-tz;sx=bx;sz=bz} // u croît vers la droite vu de la rue, comme dans Blender
       const monde=(u,d)=>[ox+(sx+tx*u+nx*d)*.001,oz+(sz+tz*u+nz*d)*.001];
       const dehors=[.2,.5,.8].every(f=>!(toitEn(...monde(D*f,.7))>0));let rue=false;if(dehors)for(const d of[2,4,6.5,9,12])if(chaussee(...monde(D/2,d))){rue=true;break}
-      const trous=[];
-      const piece=(nom,u,z,sxp=1,syp=1,col=0xffffff,d=nom==='persiennes'?-.2:0)=>{const[x,w]=monde(u,d);pieces.push([nom,x,y0+z,w,Math.atan2(-tz,tx),sxp,syp,col,nx,nz])};
+      const trous=[],PO=b.passe?porches(b,sx,sz,sx+tx*D,sz+tz*D).map(t=>[t[0],t[1],Math.max(t[2]-y0,-(b.pied||1.2)),Math.min(t[3]-y0,haut)]):[];for(const t of PO)trous.push(t); // le porche d'un passage (passages.js) : ni fenêtre, ni volet, ni balcon devant
+      const pris=(u,l,z,h)=>PO.some(t=>u+l/2>t[0]-.35&&u-l/2<t[1]+.35&&z<t[3]+.35&&z+h>t[2]);
+      const piece=(nom,u,z,sxp=1,syp=1,col=0xffffff,d=nom==='persiennes'?-.2:0)=>{if(PO.length&&pris(u,nom==='auvent'?D:nom==='persiennes'||nom==='voletsFermes'?2.2:1.2,nom==='auvent'?z-.6:z,nom==='dalle'?.1:1))return;const[x,w]=monde(u,d);pieces.push([nom,x,y0+z,w,Math.atan2(-tz,tx),sxp,syp,col,nx,nz])};
       const te=(u,l)=>{if(!ACTIF||!solNu)return NU_;let g=-90;for(const q of[-l/2,0,l/2])g=Math.max(g,solNu(...monde(u+q,.05))*1000-y0);return g}; // terrain au pied du mur, au-dessus de la base
-      const ouvrir=(nom,u,z,l,h,lp,hp,col)=>{if(z>.3){const o=ouverture(z,h,te(u,l));if(!o)return;if(o[0]>z&&(nom==='baie'||nom==='voletsFermes'||nom==='fenetre')){z=o[0];h=o[1]}}else{const g=te(u,l);if(g>z){z+=g;h-=g}}trous.push([u-l/2,u+l/2,z,z+h]);piece(nom,u,z,l/lp,h/hp,col)};
+      const ouvrir=(nom,u,z,l,h,lp,hp,col)=>{if(PO.length&&pris(u,l,z,h))return;if(z>.3){const o=ouverture(z,h,te(u,l));if(!o)return;if(o[0]>z&&(nom==='baie'||nom==='voletsFermes'||nom==='fenetre')){z=o[0];h=o[1]}}else{const g=te(u,l);if(g>z){z+=g;h-=g}}trous.push([u-l/2,u+l/2,z,z+h]);piece(nom,u,z,l/lp,h/hp,col)};
       if(dehors&&D>2.2&&H>2.3){
         const bw=(st===0?2.5:st===1?2.8:st===2?2.7:3.6)+hash(se,3)*.7,n=Math.max(1,Math.floor((D-.5)/bw)),pas=D/n;
         for(let f=0;f<Math.min(fl,9);f++){const base=f*fh;

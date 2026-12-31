@@ -17,6 +17,7 @@ export function creerCommunes({liste,ren,sc,cam,ile,petit,tablette,pc,ville,spor
   const A={...ville};
   ville.dans=(x,z)=>A.dans(x,z)||!!en(x,z);
   ville.sol=(x,z)=>{const c=en(x,z);return c?c.sol(x,z):A.sol(x,z)};
+  ville.plafond=(x,z)=>{const c=en(x,z),q=c||A;return q.plafond?q.plafond(x,z):null};
   ville.toitEn=(x,z)=>{const c=en(x,z);return c?c.toitEn(x,z):A.toitEn(x,z)};
   ville.bute=(x,z)=>{const c=en(x,z);return c?c.bute(x,z):A.bute(x,z)};
   if(A.commune)ville.commune=(x,z)=>{const c=L.find(q=>q.C&&q.C.dans(x,z));return c?c.nom:A.commune(x,z)};
