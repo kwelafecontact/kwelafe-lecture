@@ -5,7 +5,7 @@ export const VILLES={
   'saint-denis':{id:'saint-denis',nom:'Saint-Denis',base:'donnees/',cadre:[-10.2675,-29.3408,5.1084,-16.4127],
     vol:[-7.95,-27.75,.12,.05]},
   'saint-paul':{id:'saint-paul',nom:'Saint-Paul',base:'donnees/villes/saint-paul/',cadre:[-28.8805,-19.1397,-22.4064,-9.4436],
-    fond:0,plein:1,marches:1, // fond:0 : pas de lagon relevé, la profondeur de la baie est supposée ; tous les relevés de Saint-Denis existent ici aussi : matières et relief fin du sol, ravines et étang, panneaux, passages, places, bords de parcelle, couleurs
+    fond:0,plein:1,marches:1,arrets:1, // fond:0 : pas de lagon relevé, la profondeur de la baie est supposée ; tous les relevés de Saint-Denis existent ici aussi : matières et relief fin du sol, ravines et étang, panneaux, passages, places, bords de parcelle, couleurs
     vol:[-27.031,-13.460,.105,.05],pied:[-26.515798, -13.049992, -2.4626],centre:[-26.4212, -12.91, 0.6],
     mer:{origine:[-27500,-13500],coin:[-37000,-21500],taille:[601,521],direction:318}, // la houle entre dans la baie par le nord-ouest (repère)
     texte:'Survole Saint-Paul, sa baie, son étang et ses vraies rues. Pose-toi quand tu veux pour marcher en ville et sur le débarcadère, ou prends le volant.',
@@ -16,7 +16,7 @@ export const VILLES={
   'saint-pierre':{id:'saint-pierre',nom:'Saint-Pierre',base:'donnees/villes/saint-pierre/',cadre:[-8.8513,19.8467,-1.5679,26.3108],
     // départs [x, z, hauteur (km), cap] : en vol au-dessus du lagon, à pied devant l'hôtel de ville
     vol:[-4.93,24.98,.13,Math.PI],pied:[-4.9168,24.0935,1.412],centre:[-4.86,24.02,1.15],
-    port:1,marches:1, // marches : perrons, halle du marché et terrasse du temple, relevés sur les modèles ; port : bateaux et pontons (port.json, outils/papang-aujourdhui/bateaux_port.py)
+    port:1,marches:1,arrets:1, // marches : perrons, halle du marché et terrasse du temple, relevés sur les modèles ; port : bateaux et pontons (port.json, outils/papang-aujourdhui/bateaux_port.py)
     // la mer : repère et carte du fond supposé (mètres), houle du sud-ouest
     mer:{origine:[-5000,25000],coin:[-11000,19500],taille:[401,401],direction:205},
     texte:'Survole Saint-Pierre, son port, son lagon et ses vraies rues. Pose-toi quand tu veux pour marcher en ville, ou prends le volant.',
@@ -59,7 +59,7 @@ export const VILLES={
     garage:'Il t’attend dans la rue la plus proche.',quartiers:/./,
     credits:'Sainte-Suzanne : relief, bâtiments, rues, champs de canne, arbres, toits, clôtures et photo du sol © IGN (LiDAR HD, BD TOPO, BD ORTHO, Parcellaire Express, données de décembre 2026), rivières BD Topage (OFB, IGN), arrêts de bus Citalis, Licence Ouverte 2.0 ; monuments et façades modelés d’après des photos libres regardées et non copiées. Les autres façades, la largeur des cascades et l’espèce des arbres sont supposées.'},
   'saint-leu':{id:'saint-leu',nom:'Saint-Leu',base:'donnees/villes/saint-leu/',cadre:[-26.25039,1.56552,-22.20408,9.64561],photos:'avif',
-    plein:1,marches:1,bancs:1,lampes:1,fond:0,labo:1, // labo : ses monuments viennent du labo Monuments péi, leur grain suit le nom de la matière
+    plein:1,arrets:1,marches:1,bancs:1,lampes:1,fond:0,labo:1, // labo : ses monuments viennent du labo Monuments péi, leur grain suit le nom de la matière
     lieux:[['Plage de Saint-Leu',1,-24.804,4.86,.006]],
     vol:[-25.35,4.75,.11,1.75],pied:[-24.6336,4.6389,1.75],centre:[-24.66,4.60,.4],
     adresses:[['La plage',-24.804,4.86,-1.35],['La chapelle de la Salette',-24.4308,4.5837,1.963],['La mairie',-24.6968,4.5307,-1.43],['Le Musée du Sel',-25.2115,8.6309,.44]],
@@ -79,7 +79,7 @@ export const VILLES={
     garage:'Il t’attend dans la rue la plus proche.',quartiers:{test:n=>!/^(r[ée]sid|cit[ée]|les alizés|lotis|ancienne|cef|domaine|village|kaz|les jardins|le clos)/i.test(n)},
     credits:'Saint-Joseph : © IGN (LiDAR HD, BD TOPO, BD ORTHO, Parcellaire Express, décembre 2026), rivières BD Topage (OFB, IGN), arrêts du réseau CarSud (CASUD), Licence Ouverte 2.0 ; monuments modelés d’après des photos libres de Wikimedia Commons, regardées et non copiées ; autres façades, côtés cachés, clôtures, jardins et espèces d’arbres imaginés.'},
   'saint-philippe':{id:'saint-philippe',nom:'Saint-Philippe',base:'donnees/villes/saint-philippe/',cadre:[17.8543,18.1297,29.1840,28.6338],
-    relief:1,sols:1,ravines:1,marches:1,bancs:1,passages:1,fond:0,fiche:1,
+    relief:1,sols:1,ravines:1,marches:1,bancs:1,passages:1,fond:0,fiche:1,arrets:1,
     vol:[25.55,26.95,.16,3.35],pied:[25.3458,25.9511,3.48],centre:[25.3,25.97,.3],
     adresses:[['La mairie',25.2091,26.0328,.22],['Le Baril',20.9268,27.0671,1.4],['Basse Vallée',19.1165,27.6181,1.3],['Mare Longue',22.9983,26.9391,1.2],['Le Tremblet',28.6832,20.6632,3.1],['Puits Arabe',28.8723,23.8872,3.14],['Chapelle de Basse Vallée',20.0140,27.4205,3.35],['Chapelle du Tremblet',28.6735,20.6440,-.08],['Chapelle Saint-Expédit',22.1880,27.0300,1.81]],
     // côte ouverte au sud et à l'alizé : houle plus forte qu'au nord de l'île (repère, pas une mesure)
@@ -89,7 +89,7 @@ export const VILLES={
     faits:{'Église Saint-Philippe':'L’église de la commune, refaite d’après le relevé laser de l’IGN et des photos de rue : pignon de 14 m, clocher de bois à horloge, escalier et haie sur la rue. Le portail, les flancs et le dessin du vitrail sont devinés.','Mairie de Saint-Philippe':'L’hôtel de ville, refait d’après le relevé laser de l’IGN et des photos de rue : toit à quatre pans, galerie à l’étage, porche vitré. L’arrière est deviné. Les drapeaux sont ajoutés à leur place de 2025.','Chapelle de Basse Vallée':'Un pignon de béton gris sur une terrasse de basalte, collé à une longue bâtisse de planches. Refaite d’après le relevé laser de l’IGN et des photos de rue. Le chevet et l’arrière sont devinés, la statue est simplifiée.','Chapelle du Tremblet':'Notre-Dame-de-la-Route, la chapelle blanche du Tremblet, avec sa grande croix et son clocher-mur. Refaite d’après le laser et des photos prises de la route. La porte, cachée par une haie, et l’arrière sont devinés.','Chapelle Saint-Expédit':'Au Souffleur d’Arbonne, une chapelle rouge, la couleur du saint. L’intérieur, la grille et l’arrière sont devinés.','Chapelle du Sacré-Cœur':'Une chapelle de planches minuscule, au toit de tôle rouillée, cachée sous les arbres. Ses hauteurs sont estimées.','Petit oratoire bleu':'Un oratoire bleu au toit rouge, au coin du chemin du Jardin des Parfums et des Épices. Ses hauteurs sont estimées.','Puits Arabe':'Un escalier taillé dans la lave descend vers une galerie, puis vers un puits d’environ 8,70 m couvert d’une grille. On l’appelait autrefois le puits de Takamaka ; son nom d’aujourd’hui date des années 1970, et rien ne prouve qu’il soit l’œuvre de marins arabes. L’escalier est relevé au laser, le socle est estimé d’après une photo ; la galerie et le fond sont imaginés, on s’arrête à son entrée.','Jardins des Volcans':'À côté, le Puits Arabe. Au sud, la pointe de la Table est née de l’éruption de 1986 : la lave a agrandi l’île.'},
     credits:'Saint-Philippe : © IGN, BD TOPO, LiDAR HD, BD ORTHO, Parcellaire Express et BD Topage, Licence Ouverte ; toits et arbres relevés au laser ; façades, clôtures, trottoirs, lampadaires et espèces d’arbres imaginés ; église, mairie, chapelles et Puits Arabe modelés d’après le laser et des photos regardées, jamais copiées.'},
   'possession':{id:'possession',nom:'La Possession',base:'donnees/villes/possession/',cadre:[-21.6983,-23.0788,-15.2242,-15.8067],
-    fond:0,plein:1, // comme Saint-Paul : profondeur de la mer supposée, tous les relevés du sol et des rues
+    fond:0,plein:1,arrets:1, // comme Saint-Paul : profondeur de la mer supposée, tous les relevés du sol et des rues
     vol:[-19.85,-22.75,.11,.35],pied:[-19.478,-22.118,-1.1999],centre:[-19.5600,-22.1200,.55],
     mer:{origine:[-19500,-23500],coin:[-27000,-31500],taille:[601,421],direction:330}, // houle du nord-ouest (repère)
     texte:'Survole La Possession, son front de mer, ses vraies rues et ses pentes jusqu’au Moulin Joli. Pose-toi quand tu veux pour marcher en ville, ou prends le volant.',

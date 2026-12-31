@@ -1,0 +1,67 @@
+{
+ "etat": "ebauche",
+ "id": "abri-bois",
+ "nom": "Abribus de bois et basalte",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Région Réunion",
+ "matieres": "acier, tôle, bois",
+ "description": "Muret de basalte qui sert de banc, bois sombre, lambrequin jaune : l'abri de la Région.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=520a3163-b20d-456e-b66b-ba7c4c4944c5",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 520a3163-b20d-456e-b66b-ba7c4c4944c5, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=132eb7ee-eba1-4625-9c44-82f6b0aae07d",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 132eb7ee-eba1-4625-9c44-82f6b0aae07d, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=4980c539-3514-4556-b6db-fe57f5890ea6",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 4980c539-3514-4556-b6db-fe57f5890ea6, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=a6cdf854-be0b-424c-af0e-94f363e12bdd",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax a6cdf854-be0b-424c-af0e-94f363e12bdd, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=222e820e-995f-439c-abaf-8fe69a1cb87a",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 222e820e-995f-439c-abaf-8fe69a1cb87a, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=133e1fc1-2eb3-428e-ae76-e7283b869206",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 133e1fc1-2eb3-428e-ae76-e7283b869206, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=6e65aebf-56e5-4775-b2d9-c6581387d2ed",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 6e65aebf-56e5-4775-b2d9-c6581387d2ed, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et couleurs lues sur les photos ; dimensions estimées à l'œil (repères). Ni logo ni publicité.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-30",
+ "dimensions": {
+  "largeur": 460.0,
+  "hauteur": 301.3,
+  "profondeur": 273.4
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "etat": "ebauche",
+ "id": "abri-voute",
+ "nom": "Abribus à voûte",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "TCO",
+ "matieres": "acier, tôle, bois",
+ "description": "Voûte claire sur cadre gris, banc à dossier. Vu à Cambaie.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=689d03bf-93be-4e86-900a-0406a917feca",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 689d03bf-93be-4e86-900a-0406a917feca, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e9b0cb85-50a5-4e6b-a94f-ec1e0366f094",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax e9b0cb85-50a5-4e6b-a94f-ec1e0366f094, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=cb07dd70-7c31-4b2f-b216-38af40766431",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax cb07dd70-7c31-4b2f-b216-38af40766431, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=34587e0e-7d17-4ae0-98be-89f99cae3b0d",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 34587e0e-7d17-4ae0-98be-89f99cae3b0d, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e8892509-46a6-454e-af52-54bc05195137",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax e8892509-46a6-454e-af52-54bc05195137, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=11adc95a-c061-4f44-a6bb-2e4fd305f567",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 11adc95a-c061-4f44-a6bb-2e4fd305f567, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=737bac1d-4b06-44bb-8841-4b1029130546",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 737bac1d-4b06-44bb-8841-4b1029130546, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=ffd2d1b2-63e7-4f9f-bc9f-ca228d8bb7bb",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax ffd2d1b2-63e7-4f9f-bc9f-ca228d8bb7bb, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et couleurs lues sur les photos ; dimensions estimées à l'œil (repères). Ni logo ni publicité.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-30",
+ "dimensions": {
+  "largeur": 444.0,
+  "hauteur": 294.0,
+  "profondeur": 189.0
+ }
+}

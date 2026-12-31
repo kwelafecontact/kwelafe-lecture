@@ -55,3 +55,13 @@ Terre-plein : le sol de la ville s'efface aussi entre les deux chaussées, là o
 Le module gagne l'option `domaine(x, z)` : un jeu qui a déjà son sol ne prend qu'une partie d'une dalle. Les photos très claires (éboulis, béton) ne deviennent plus blanches au soleil.
 
 À relancer si le relief, les rues ou les bâtiments de cette partie de la ville changent. Mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, non testé sur iPhone/iPad.
+
+## Dans Papang, de loin et en version légère (31 décembre 2026)
+
+Demande de KWélafé : la route n'apparaissait pas dans Papang. Deux causes : au-delà de 1,8 km rien ne la dessinait (et la carte de l'île y a ôté ses propres rubans), et la version légère, que le jeu choisit seul pendant deux jours après une coupure de la carte graphique, la retirait.
+
+`jeux/papang-aujourdhui/littoral-loin.js` en tire un modèle allégé du même `route.json` (chaussées, murets, caisson, piles ; ni photo ni modèle). Il est là dès le départ, à toute distance, et s'efface quand la version détaillée est dessinée. En version légère (`?littoral=loin`), il est la route : on y marche et on y roule, avec les lignes de rive et d'axe ; barrières, panneaux et falaise relevée n'y sont pas. Bouton « Route du Littoral » sur l'écran titre (Saint-Denis et La Possession).
+
+Là où le laser voit la mer, la carte de l'île (un point tous les 100 m) avait de fausses plages sous le viaduc : elles s'en vont. Le relief creusé sous la version détaillée reprend sa forme quand on s'éloigne, la falaise se voit donc aussi de loin.
+
+Règles : tout relevé dessiné de près seulement a sa version de loin ; ce que la version légère retire se remplace, sinon la carte garde un trou ; `mer.js` lit le rivage dans la carte de l'île, la corriger avant. Test : `tests/papang-littoral-loin-browser.py`. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad ni sur le PC de KWélafé.
