@@ -54,7 +54,7 @@ async function plateau(P) {
   const [l, h] = L(), dpr = window.devicePixelRatio || 1; fr.style.width = l / dpr + 'px'; fr.style.height = h / dpr + 'px';
   if (ouverte !== P.page) {
     fr.hidden = false; ouverte = null; fr.src = 'plateau.html?page=' + encodeURIComponent(P.page); await new Promise(r => { fr.onload = r; });
-    const fin = performance.now() + 240000; for (;;) { veille(); const w = fr.contentWindow; if (w.__absent) throw new Error('Cette scène n’est pas dans cette version du Directeur.'); let ok = false; try { ok = w.__pas && P.pret(w); } catch (e) { /* elle arrive */ } if (ok) break; if (performance.now() > fin) throw new Error('La scène met trop de temps à charger.'); await pause(150); }
+    const fin = performance.now() + 600000; for (;;) { veille(); const w = fr.contentWindow; if (w.__absent) { const e = new Error('Cette scène n’est pas dans cette version du Directeur.'); e.absente = true; throw e; } let ok = false; try { ok = w.__pas && P.pret(w); } catch (e) { /* elle arrive */ } if (ok) break; if (performance.now() > fin) throw new Error('La scène met trop de temps à charger.'); await pause(150); }
     const w = fr.contentWindow; const s = w.document.createElement('style'); s.textContent = P.css; w.document.head.append(s); w.dispatchEvent(new w.Event('resize')); await pause(900); ouverte = P.page;
   }
   const w = fr.contentWindow; w.__fige(false); if (P.prep) await P.prep(w); await pause(400); w.__fige(true); return w;
@@ -73,7 +73,11 @@ function habiller(film, t, total) {
   g.restore();
 }
 async function filmer(id, secondes) {
-  const film = FILMS.find(f => f.id === id), liste = T.durees(film.plans.map(i => PLANS[i]), secondes), total = T.total(liste), N = Math.round(total * IPS), F = Math.round(T.FONDU * IPS), [l, h] = L();
+  const f0 = FILMS.find(f => f.id === id);
+  try { return await filmerPlans(f0, secondes); } catch (e) { if (!e.absente || !f0.secours) throw e; const r = await filmerPlans({ ...f0, plans: f0.secours }, secondes); r.atelier = true; return r; } /* le jeu n'est pas là : la même route dans l'atelier */
+}
+async function filmerPlans(film, secondes) {
+  const liste = T.durees(film.plans.map(i => PLANS[i]), secondes), total = T.total(liste), N = Math.round(total * IPS), F = Math.round(T.FONDU * IPS), [l, h] = L();
   taille(); J.plans = []; J.images = 0; J.attentes = 0;
   const cam = await T.camera({ largeur: l, hauteur: h, ips: IPS, Muxer, ArrayBufferTarget }); J.codec = cam.codec; let queue = [], debut = null;
   try {
@@ -101,7 +105,7 @@ $('go').onclick = async () => {
   let veilleur = null; try { veilleur = await navigator.wakeLock.request('screen'); } catch (e) { /* pas ici */ }
   try {
     const r = await filmer($('lieu').value, choix.duree); if (dernier) URL.revokeObjectURL(dernier.url); dernier = { ...r, url: URL.createObjectURL(r.blob) }; const nom = `Kwelafe-Studio-${r.film.id}-${Math.round(r.total)}s-${choix.format === 'v' ? 'vertical' : 'youtube'}.mp4`;
-    $('film').src = dernier.url; $('film').hidden = false; sortie.hidden = true; $('garder').href = dernier.url; $('garder').download = nom; $('garder').hidden = false; dit(`C’est prêt : ${Math.round(r.total)} secondes, ${(r.blob.size / 1e6).toFixed(0)} Mo.`); J.etat = 'pret';
+    $('film').src = dernier.url; $('film').hidden = false; sortie.hidden = true; $('garder').href = dernier.url; $('garder').download = nom; $('garder').hidden = false; dit(`C’est prêt : ${Math.round(r.total)} secondes, ${(r.blob.size / 1e6).toFixed(0)} Mo.${r.atelier ? " Filmé dans l’atelier : ouvre le Mode Film depuis Studio pour avoir la route du jeu." : ""}`); J.etat = 'pret';
   } catch (e) { dit(e instanceof Arret ? 'Tournage arrêté.' : 'Le tournage s’est arrêté : ' + e.message); J.etat = 'erreur'; J.erreur = e.message + ' ' + (e.stack || ''); }
   if (veilleur) veilleur.release(); fr.src = 'about:blank'; fr.hidden = true; ouverte = null; tourne = false; $('barre').hidden = true; $('stop').hidden = true; $('go').hidden = false; for (const e of document.querySelectorAll('#panneau select,#panneau button,#panneau input')) e.disabled = false;
 };
