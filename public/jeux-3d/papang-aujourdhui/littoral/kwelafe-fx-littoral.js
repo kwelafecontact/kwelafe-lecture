@@ -144,10 +144,14 @@
         float vertP=smoothstep(.0,.035,c.g-c.r*.98),repl=smoothstep(.22,.62,n.y),tache=lb(vP.xz*.11+vP.y*.13)*.6+lb(vP.xz*.37-vP.y*.41)*.4;
         float herbe=smoothstep(.47,.57,tache*.8+gros*.25+repl*.55+vertP*.20-.10+(g1.b-.5)*.45+(g0.b-.5)*.4);vec3 vert=mix(vec3(.020,.036,.012),vec3(.066,.092,.026),lb(vP.xz*.8+vP.y*.7)*.5+tache*.4)*(.35+1.3*g1.b);
         float ouest=1.-smoothstep(-40.,40.,dot(vP.xz-uOu.xy,uOu.zw));roc=mix(roc,gris(roc),ouest);roc=mix(roc,vert,herbe*(.92-.30*ouest*pente*(1.-repl)));
-        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(-.25,.15,dot(n.xz,vF.zw));cov*=face;v=v*1.30+.006;v=max(mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.22),0.);v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.2,.7,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.2,.7,cov));}
+        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(-.25,.15,dot(n.xz,vF.zw));cov*=face;/* 31 déc. 2026, d'après des vidéos de la route : roche rousse et ocre, verdure vive */v=v*1.62+.006;v=max(mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.34),0.);v*=mix(vec3(1.06,1.,.95),vec3(.96,1.16,.86),smoothstep(-.004,.012,v.g-max(v.r,v.b)));v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.2,.7,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.2,.7,cov));}
         float p1=1.-smoothstep(120.,520.,dc),p2=1.-smoothstep(18.,90.,dc);
-        roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe))*mix(1.,.70+.60*g2.b,p2*.8);
-        kGrain=vec3((g1.rg-.5)*p1*1.5+(g2.rg-.5)*p2,pente);
+        float net=1.-.72*smoothstep(.2,.7,kFace);roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe)*net)*mix(1.,.70+.60*g2.b,p2*.8*net);
+        /* de près, la photo (environ 30 cm par point) est molle : on y ajoute les fines couches horizontales et les cailloux vus sur les photos (dessin calculé, niveau C) */
+        { float pres=1.-smoothstep(70.,430.,dc);float lit=lb(vec2((vP.x+vP.z)*.09,vP.y*.9+lb(vP.xz*.07)*2.2)),fin=lb(vec2((vP.x-vP.z)*.4,vP.y*2.4+lit)),caill=lb(vec2((vP.x+vP.z)*.85,vP.y*1.25));
+          float det=(lit-.5)*.62+(fin-.5)*.42+(caill-.5)*.34,feuil=lb(vec2((vP.x+vP.z)*1.1,vP.y*1.5))-.5+(lb(vec2((vP.x-vP.z)*2.6,vP.y*3.1))-.5)*.6;
+          float vertv=smoothstep(.0,.012,roc.g-max(roc.r,roc.b)*.99);roc*=1.+mix(det,feuil*1.25,max(vertv,herbe*.8))*pres; }
+        kGrain=vec3((g1.rg-.5)*p1*1.5+(g2.rg-.5)*p2,pente*(.35+.65*net));
         // le sol moins raide : la photo aérienne, sa lumière ramenée à celle des photos prises d'en bas, et du grain d'herbe
         float fv=lb(vP.xz*.9)*.5+lb(vP.xz*2.7)*.5;vec3 sol=c*mix(1.,.62,vertP)*mix(vec3(1.),vec3(.86,.98,.80),vertP);sol*=mix(1.,.70+.60*fv,(1.-smoothstep(60.,420.,dc)))*(.86+.28*lb(vP.xz*.07));
         /* une photo aérienne très claire (éboulis, béton) devenait blanche au soleil */
@@ -155,7 +159,7 @@
         float lr=dot(roc,vec3(.3,.6,.1));roc*=min(1.,(.20+max(0.,lr-.20)*.22)/max(lr,.001));
         diffuseColor.rgb=mix(sol,roc,pente);}`;
     const NORM_ROC = `#include <normal_fragment_maps>
-        {vec3 nw=normalize(vNm),t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
+        {vec3 nw=normalize(vNm);/* le relief à 2 m fait sur les parois de minces rainures noires : la lumière suit un peu l'orientation d'ensemble de la falaise */if(vF.y>0.)nw=normalize(mix(nw,normalize(vec3(vF.z,.22,vF.w)),.68*kGrain.z/(.35+.65)));vec3 t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
     const matT = o.planches.map(t => { if (!vraie) return habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), 'kwl-sol', [], '',
       `{float pente=1.-smoothstep(.55,.78,normalize(vNm).y);if(pente>0.){float a=(vP.x+vP.z)*.7;float pli=lb(vec2(a*.22,vP.y*.018))*.6+lb(vec2(a*.9,vP.y*.05))*.4;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.045,.040),vec3(.175,.150,.128),pli),pente);}}`);
       const m = habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), o.domaine ? 'kwl-montagne-d' : 'kwl-montagne', o.domaine ? ['attribute vec4 aF;attribute float aE;varying vec4 vF;varying float vE;\n', 'vF=aF;vE=aE;'] : ['attribute vec4 aF;varying vec4 vF;\n', 'vF=aF;'], o.domaine ? 'varying float vE;\n' + TETE_ROC : TETE_ROC, o.domaine ? '/* bord du relevé posé sur le sol du jeu : irrégulier, comme une lisière */if(vE<.25+2.6*(lb(vP.xz*.55)*.6+lb(vP.xz*2.1)*.4))discard;\n' + CORPS_ROC : CORPS_ROC), av = m.onBeforeCompile;
@@ -170,7 +174,7 @@
       /* 31 déc. 2026, d'après les photos libres prises depuis le viaduc : la paroi est faite de coulées empilées. Chaque couche d'environ 7 m avance
          ou recule à sa façon ; les fentes et piliers verticaux, qui masquaient les strates, sont réduits (formes calculées, niveau C) */
       const q = (y + b3(x * .015, 0, z * .015) * 5) / 7.5, c = Math.floor(q), t = Math.max(0, (q - c - .7) / .3), r0 = h3(7, c, 3), strate = r0 + (h3(7, c + 1, 3) - r0) * t * t * (3 - 2 * t);
-      return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * 1.2 - fente * .6 + (fin - .5) * .7;
+      return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * 1.2 - fente * .15 + (fin - .5) * .7;
     }
     function redecouper(P, UV, I, seuil, d) {
       const n0 = P.length / 3, Px = Array.from(P), Ux = Array.from(UV), H = new Float32Array(n0 * 3), Hx = [];
