@@ -8,7 +8,7 @@ import{defiltrer}from'./lib/defiltrer.js';
 import {reduire,compacter} from './memoire.js';
 import * as T from 'three';
 import{tout,copie,sphere,grand}from'./tranches.js';
-import {HZU,HZ_GLSL,ombrer,PORTEE,OMBRES_LOIN} from './horizon.js';
+import {HZU,HZ_GLSL,ombrer,PORTEE,PORTEE_ARBRES,OMBRES_LOIN} from './horizon.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {creerFlore} from './flore.js';import {creerCannes} from './cannes.js';import {creuserPlans} from './plans-eau.js';
 import {creerBords} from './clotures.js';
@@ -944,7 +944,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const EAU={...(EAU0||{}),pluie(f){if(EAU0)EAU0.pluie(f);U.uMou.value=MOUIL?f:0}}; // flaques (eau-route.js) et chaussée mouillée // l'eau sur la chaussée par forte pluie (eau-route.js)
   const CI=creerCirculation({sc,MOD,mMod,RU,sol,petit,arret:BO.gare,temps:()=>U.uT.value,...(autre?{places:autre.places||{}}:{})}),AUT=CI.AUT;
   // ---------- dalles : ce qui existe autour du joueur
-  const aDalle=new Set(V.dalles),DAL=[];const RBP=petit?2.0:tablette?2.7:3.4,RB=PORTEE(RBP) /* bâtiments détaillés ; au-delà, les fiches d'horizon.js prennent la suite au même endroit. RBP : les ponts, eux, restent dessinés d'aussi loin qu'avant */,RA=petit?1.0:tablette?1.5:pc?2.6:2.0,RJ=petit?.18:tablette?.3:pc?.6:.4,RC=petit?.22:tablette?.35:pc?.75:.5,RG=petit?.3:pc?.8:.55,RD=petit?.2:pc?.6:.38,RR=.80,RL=petit?.4:pc?.9:.62,RT=petit?1.3:2.0;
+  const aDalle=new Set(V.dalles),DAL=[];const RBP=petit?2.0:tablette?2.7:3.4,RB=PORTEE(RBP) /* bâtiments détaillés ; au-delà, les fiches d'horizon.js prennent la suite au même endroit. RBP : les ponts, eux, restent dessinés d'aussi loin qu'avant */,RA=PORTEE_ARBRES(petit?1.0:tablette?1.5:pc?2.6:2.0,petit),RJ=petit?.18:tablette?.3:pc?.6:.4,RC=petit?.22:tablette?.35:pc?.75:.5,RG=petit?.3:pc?.8:.55,RD=petit?.2:pc?.6:.38,RR=.80,RL=petit?.4:pc?.9:.62,RT=petit?1.3:2.0;
   for(let j=0;j<DZ;j++)for(let i=0;i<DX;i++){const k=j*DX+i,mer=(()=>{for(let b=0;b<=128;b+=4)for(let a=0;a<=128;a+=4)if(MER[(j*128+b)*VX+i*128+a]>0)return false;return true})(),bord=(()=>{for(let b=0;b<=128;b+=2)for(let a=0;a<=128;a+=2)if(MER[(j*128+b)*VX+i*128+a]<255)return true;return false})();DAL.push({k,i,j,mer:mer||ABS.has(i+'_'+j),bord,x:X0+i*LX,z:Z0+j*LZ,pas:0,sol:null})}
   const repU=(m,d)=>{m.map=ensemble.clone();m.map.repeat.set(1/DX,1/DZ);m.map.offset.set(d.i/DX,d.j/DZ);m.map.needsUpdate=true};
   progres(.84,'Ville');
