@@ -2,6 +2,7 @@
 // Les modules KwFX_VEHICULES, KwFX_CONDUITE et KwFX_OCCUPANTS travaillent en mètres ; la ville est en kilomètres. Tout ce fichier compte en mètres
 // depuis le milieu de la ville ; km() et m() font le passage. Paramètre d'essai : ?vehicules=0 rend les deux anciens modèles.
 // Celui qui laisse son véhicule descend de lui-même et s'en va ; personne n'est tiré dehors, frappé ni blessé.
+import {solides} from './passages.js';
 import{cases,colonnes}from'./cases.js';
 import {UNIF} from './souterrains.js';
 import * as T from 'three';
@@ -67,7 +68,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   const RUEP=[];if(N.MRU)for(const o of N.MRU.objets){const x=mx(o.x),z=mz(o.z),h=ville.sol(o.x,o.z)*1000+o.h;if(o.l<.00016&&Math.abs(o.l-o.p)<.00002){RUEP.push({x,z,r:o.l*1000+.1,haut:h+.6});continue}/* potelets, plots, balises : ronds comme un poteau, une boîte aussi mince se laissait traverser */const l=o.l*1000+.08,c=Math.cos(o.r)*l,s=Math.sin(o.r)*l;RUEP.push({...pan(x-c,z+s,x+c,z-s,o.p*1000+.08,Math.max(h,ville.sol(o.x,o.z)*1000+.9)),mur:false})}
   function statiques(i,j){const c=cle(i,j);let L=ST.get(c);if(L)return L;L=[];const x0=i*CEL,z0=j*CEL,x1=x0+CEL,z1=z0+CEL;
     for(let b=0;b<DZ;b++)for(let a=0;a<DX;a++){const ox=mx(X0+a*LX),oz=mz(Z0+b*LZ);if(x1<ox-90||z1<oz-90||x0>ox+LX*1000+90||z0>oz+LZ*1000+90)continue;const k=b*DX+a,G=N.GR[k],vu=new Set();
-      for(let u=Math.floor((x0-ox)/30);u<=Math.floor((x1-ox)/30);u++)for(let v=Math.floor((z0-oz)/30);v<=Math.floor((z1-oz)/30);v++)for(const q of G.get(u*1000+v)||[]){if(vu.has(q))continue;vu.add(q);const B=N.BAT[k][q],e=B.a[0],n=e.length/2;for(let t=0,p=n-1;t<n;p=t++){const ax=e[p*2]+ox,az=e[p*2+1]+oz,cx=e[t*2]+ox,cz=e[t*2+1]+oz;if(Math.max(ax,cx)<x0-.5||Math.min(ax,cx)>x1+.5||Math.max(az,cz)<z0-.5||Math.min(az,cz)>z1+.5||Math.hypot(ax-cx,az-cz)<.12)continue;L.push(pan(ax,az,cx,cz,.10,B.y+B.h+B.re))}}
+      for(let u=Math.floor((x0-ox)/30);u<=Math.floor((x1-ox)/30);u++)for(let v=Math.floor((z0-oz)/30);v<=Math.floor((z1-oz)/30);v++)for(const q of G.get(u*1000+v)||[]){if(vu.has(q))continue;vu.add(q);const B=N.BAT[k][q];let e=B.a[0],n=e.length/2;if(B.passe){if(!B.solides){const S=solides(B);B.solides=[Float32Array.from(S.flatMap(s=>[s[2],s[3]])),Float32Array.from(S.flatMap(s=>[s[0],s[1]]))]}e=B.solides[0];n=e.length/2} /* un porche : le contour s'ouvre, ses côtés arrêtent */for(let t=0,p=n-1;t<n;p=t++){const a0=B.passe?B.solides[1][t*2]:e[p*2],a1=B.passe?B.solides[1][t*2+1]:e[p*2+1],ax=a0+ox,az=a1+oz,cx=e[t*2]+ox,cz=e[t*2+1]+oz;if(Math.max(ax,cx)<x0-.5||Math.min(ax,cx)>x1+.5||Math.max(az,cz)<z0-.5||Math.min(az,cz)>z1+.5||Math.hypot(ax-cx,az-cz)<.12)continue;L.push(pan(ax,az,cx,cz,.10,B.y+B.h+B.re))}}
       if(x1<ox-4||z1<oz-4||x0>ox+LX*1000+4||z0>oz+LZ*1000+4)continue;
       for(const G2 of[murs(k),troncs(k)])for(const m of G2.get(c)||[])L.push(m);
       if(N.SIG)for(const p of N.SIG.mats(k)){const x=mx(p.x),z=mz(p.z);if(x>x0-1&&x<x1+1&&z>z0-1&&z<z1+1)L.push({x,z,r:.07,haut:sol(p.x,p.z)*1000+3})}
