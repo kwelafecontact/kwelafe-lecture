@@ -9,6 +9,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { defiltrer } from './lib/defiltrer.js';
 import { preparer as preparerRaccord, creerMasque, jonction } from './raccord.js';
+import { outilsSerres } from './memoire.js';
 const S = 1.001, B = 'routes/';
 // o : origine du relevé sur la carte (km) ; th : écart entre le nord du relevé (EPSG 2975) et celui de la carte ; calculés par pyproj
 export const LIEUX = [
@@ -103,7 +104,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         const mob = C.mob.clone(true); if (plus) plus.children.slice().forEach(o => mob.add(o));
         if (JA) C.pal.children.forEach(o => { if (o.name !== 'troncs') pal.add(o.clone()); });
         mob.traverse(o => { if (o.isMesh) { const m = o.material = o.material.clone(); if (m.name === 'gris-anthracite') { m.metalness = 0; if (JA) m.color.setRGB(.42, .43, .43); else m.color.multiplyScalar(.62); } if (m.name === 'ocre') m.color.multiplyScalar(.80); } });
-        V = K.creer({ THREE: T, scene, renderer: ren, zone: l.Z, nuage, mobilier: mob, facades: fac, palmiers: pal, arbres: arb, clotures: clo, images: { ortho, loin, rameaux: C.rameaux, enrobe: C.enrobe, enrobeN: C.enrobeN, pavage: C.pavage, pavageN: C.pavageN, dalle: C.dalle, dalleN: C.dalleN }, qualite });
+        V = K.creer({ THREE: outilsSerres(T), scene, renderer: ren, zone: l.Z, nuage, mobilier: mob, facades: fac, palmiers: pal, arbres: arb, clotures: clo, images: { ortho, loin, rameaux: C.rameaux, enrobe: C.enrobe, enrobeN: C.enrobeN, pavage: C.pavage, pavageN: C.pavageN, dalle: C.dalle, dalleN: C.dalleN }, qualite });
         if (V && V.calques.decor) V.calque('decor', false); // le terrain de la ville reste celui du jeu
       } else {
         const tn = l.id === 'troisbassins' ? 'viaduc-troisbassins' : 'tunnel-peterboth';

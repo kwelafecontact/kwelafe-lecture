@@ -12,7 +12,7 @@ export function etatFeu(F,t){if(F.eteint)return 'eteint';const s=(t+F.off)%CYCLE
 
 const PANNEAUX=['stop','cedez','interdit','pieton','giratoire','v30','v50','v70','v90','zone30','nonstat','nonarret','parking'];
 export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache=null,toitEn,DX,DZ,LX,LZ,X0,Z0,releve=null}){
-  const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],giratoire:[],v30:[],v50:[],v70:[],v90:[],zone30:[],nonstat:[],nonarret:[],parking:[],lignes:[],bandes:new Lignes(['x','z','y','a','lg','la','pe','k'])}));
+  const par=Array.from({length:DX*DZ},()=>({mats:[],feux:[],stop:[],cedez:[],interdit:[],pieton:[],giratoire:[],v30:[],v50:[],v70:[],v90:[],zone30:[],nonstat:[],nonarret:[],parking:[],lignes:[],bandes:new Lignes(['x','z','y','a','lg','la','pe','k'],2)}));
   const dalle=(x,z)=>{const i=clamp(Math.floor((x-X0)/LX),0,DX-1),j=clamp(Math.floor((z-Z0)/LZ),0,DZ-1);return par[j*DX+i]};
   const COMPTE={carrefours:0,feux:0,stop:0,cedez:0,interdit:0,pieton:0,giratoire:0,v30:0,v50:0,v70:0,v90:0,zone30:0,nonstat:0,nonarret:0,parking:0};
   // ---------- les relevés : chaque panneau est à la place que montrent les photos
@@ -82,7 +82,7 @@ export function creerSignalisation({bordures=null,sc,air,U,sol,RU,chaussee,cache
     MQ.places=0;for(const p0 of releve&&releve.places||[]){const sur=(f)=>chaussee(p0[0]+(p0[2]-p0[0])*f,p0[1]+(p0[3]-p0[1])*f,-1.65);let f0=0;while(f0<1&&sur(f0))f0+=.05;let f1=1;while(f1>f0&&sur(f1))f1-=.05;if(f1-f0<.3)continue;
       const p=[p0[0]+(p0[2]-p0[0])*f0,p0[1]+(p0[3]-p0[1])*f0,p0[0]+(p0[2]-p0[0])*f1,p0[1]+(p0[3]-p0[1])*f1],x=(p[0]+p[2])/2,z=(p[1]+p[3])/2;if(cache&&cache(x,z))continue;if(toitEn(x,z)>0||toitEn(p[0],p[1])>0||toitEn(p[2],p[3])>0)continue;
       const lg=Math.hypot(p[2]-p[0],p[3]-p[1]);if(lg<1e-6)continue;const y1=sol(p[0],p[1]),y2=sol(p[2],p[3]);dalle(x,z).bandes.push({x,z,y:(y1+y2)/2,a:Math.atan2(p[2]-p[0],p[3]-p[1]),lg,la:.0001,pe:-Math.atan2(y2-y1,lg),k:11});MQ.places++}
-    res.compte.places=MQ.places;COMPTE.marquage=res.compte;MQ.ms=Math.round(performance.now()-t0)}
+    for(const D of par)D.bandes.finir();res.compte.places=MQ.places;COMPTE.marquage=res.compte;MQ.ms=Math.round(performance.now()-t0)}
   // ---------- les plots : dans les vides de la ligne blanche, là où elle est peinte (mêmes règles que la chaussée dans ville.js)
   function plots(k){return[]; /* pas de plots : aucun relevé ne les montre (25 décembre 2026) */const L=[];for(const r of RU[k]){if(r.pos!==0||r.t>3)continue;const hw=r.w*500,sg=(r.t<=3&&r.im<=4?1:0)*((r.f&3)===0&&r.t===0?1:0)+(r.t>=1?2:0),axe=sg%2===1&&hw>2.4,large=sg>1&&hw>4.5;if(!axe&&!large)continue;
       const pas=large?13:8,dec=large?4.5:2.2,t0=r.f>>3&1,t1=r.f>>4&1;let i=1;for(let s=dec;s<r.L*1000;s+=pas){const u=s/1000,loin=Math.min(t0?s:99,t1?r.L*1000-s:99);if(loin<9)continue;while(i<r.S.length-1&&r.S[i]<u)i++;const f=(u-r.S[i-1])/Math.max(1e-7,r.S[i]-r.S[i-1]),x=r.X[i-1]+(r.X[i]-r.X[i-1])*f,z=r.Z[i-1]+(r.Z[i]-r.Z[i-1])*f;if(cache&&cache(x,z))continue;
