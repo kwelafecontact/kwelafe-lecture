@@ -389,6 +389,21 @@
     const touffes = [0, 1, 2].map(k => piece('arbuste' + k).geometry.clone());
     const alleger = g => { const P = g.attributes.position, C = g.attributes.color, p = [], c = [], I = []; let n = 0; for (let f = 0; f < P.count / 4; f += 11) { let cx = 0, cy = 0, cz = 0; for (let k = 0; k < 4; k++) { cx += P.getX(f * 4 + k) / 4; cy += P.getY(f * 4 + k) / 4; cz += P.getZ(f * 4 + k) / 4; } for (let k = 0; k < 4; k++) { p.push(cx + (P.getX(f * 4 + k) - cx) * 2.7, cy + (P.getY(f * 4 + k) - cy) * 2.7, cz + (P.getZ(f * 4 + k) - cz) * 2.7); c.push(C.getX(f * 4 + k), C.getY(f * 4 + k), C.getZ(f * 4 + k)); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; } const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(c, 3)); q.setIndex(I); q.computeVertexNormals(); return q; };
     const lointaines = touffes.map(alleger).map((g, e) => habillerFeuilles(g, e)); touffes.forEach((g, e) => habillerFeuilles(g, e)); const teinte = new T.Color();
+    // le choca vert (Furcraea foetida) des remparts : la plante faite dans Blender au labo des plantes (o.choca), accrochée aux parois
+    function chocas(n, k0) {
+      const M = [], T_ = Z.terrain, part = sobre ? .1 : .22;
+      for (let k = 0; k < n; k++) { const q = k0 + k; if ((q * .7548776662) % 1 > part) continue; const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4;
+        if (o.domaine && o.domaine(px, pz) <= 7) continue;
+        const xa = T_(px - 2, pz), xb = T_(px + 2, pz), za = T_(px, pz - 2), zb = T_(px, pz + 2); if (xa == null || xb == null || za == null || zb == null) continue;
+        const gx = (xb - xa) / 4, gz = (zb - za) / 4, p = Math.hypot(gx, gz); if (p < .9) continue;
+        const dx = -gx / p, dz = -gz / p, x = px + dx * 1.2, z = pz + dz * 1.2, y = T_(x, z); if (y == null || y < 3 || Z.proche(x, z, null, 14)) continue;
+        M.push([x, Math.max(y, Z.veg[q * 4 + 2] / 20 - 2.5), z, dx, dz, q]); }
+      if (!M.length) return null;
+      const m = new T.InstancedMesh(o.choca.geometry, o.choca.material, M.length), axe = new T.Vector3(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), H = new T.Vector3(0, 1, 0);
+      M.forEach(([x, y, z, dx, dz, q], i) => { const g = (q * .6180339887) % 1, l = o.choca.metres * (1.4 + .8 * g);
+        axe.set(dz, 0, -dx); Q1.setFromAxisAngle(axe, .55 + .4 * g); Q2.setFromAxisAngle(H, q * 2.39996); D.position.set(x, y - .2, z); D.quaternion.multiplyQuaternions(Q1, Q2); D.scale.setScalar(l); D.updateMatrix(); m.setMatrixAt(i, D.matrix); });
+      D.quaternion.identity(); m.computeBoundingSphere(); return m;
+    }
     function plants(x, pres) {
       const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? (sobre ? 2 : 1) : (ql ? 2 : sobre ? 5 : 3), res = [];
       for (let e = 0; e < 3; e++) {
@@ -404,6 +419,7 @@
           m.setColorAt(i, (RAM ? teinte.setRGB(Math.min(rr, rv * .92) / 255, rv / 255, Math.min(rb, rv * .62) / 255, T.SRGBColorSpace) : teinte.setRGB(rr / 255, rv / 255, rb / 255, T.SRGBColorSpace)).multiplyScalar(RAM ? 1.12 + .5 * (((q * .7548776662) % 1)) : 1.45)); });
         m.computeBoundingSphere(); res.push(m); groupe.add(m);
       }
+      if (pres && o.choca && vraie) { const c = chocas(x.d.veg, k0); if (c) { res.push(c); groupe.add(c); } }
       return res;
     }
     // ---- cascades : l'eau suit la ravine ; forte après la pluie, un filet sinon (positions : BD TOPO ; débit : repère)

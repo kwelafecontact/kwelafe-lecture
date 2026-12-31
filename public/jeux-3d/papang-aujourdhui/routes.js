@@ -97,7 +97,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         // sauf la paroi de l'entrée, prise au relevé (entree.json)
         const domaine = cadre && solNu && l.dedans ? l.domaine(cadre) : null; if (domaine) l.raccorder(cadre, solNu);
         const sansDalle = d => { if (!dansVille) return false; let dehors = true; for (const [a, b] of [[20, 20], [180, 20], [20, 180], [180, 180]]) { const k = l.km(d.x + a, 0, d.z + b); if (dansVille(k[0], k[2])) dehors = false; } if (dehors) return false; if (domaine) for (let b = 0; b <= 200; b += 8) for (let a = 0; a <= 200; a += 8) if (domaine(d.x + a, d.z + b) > 0) return false; return true; };
-        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, qualite: l.sobre ? 0 : qualite, sobre: l.sobre, sansDalle, domaine, mer: false });
+        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, choca: l.choca, qualite: l.sobre ? 0 : qualite, sobre: l.sobre, sansDalle, domaine, mer: false });
       } else if (l.ville) {
         const JA = l.id === 'jaures', C = await textures(), n = x => modele(x);
         const [ortho, loin, fac, pal, arb, clo, plus, nuage] = await Promise.all([tex(B + 'zone/' + (JA ? 'jaures.jpg' : 'ortho.jpg')), JA ? tex(B + 'zone/jaures-loin.jpg') : null, n(JA ? 'facades-jaures' : 'facades'), n(JA ? 'palmiers-jaures' : 'palmiers'), n(JA ? 'arbres-jaures' : 'arbres'), n(JA ? 'murs-jaures' : 'clotures'), JA ? n('mobilier-jaures') : null, json(B + 'zone/' + (JA ? 'jaures-nuage' : 'nuage') + '.json')]);
