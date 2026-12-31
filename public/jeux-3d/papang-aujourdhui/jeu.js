@@ -182,7 +182,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){touches.cl
 // à quelle distance est la mer : 1 sur le rivage, 0 au-delà de 300 m ou très haut (regardé deux fois par seconde)
 let merT=0,merV=0;function auBord(){if(performance.now()-merT<500)return merV;merT=performance.now();let d=1;for(const r of [0,.06,.14,.22,.3]){for(let a=0;a<6.28;a+=.785)if(ile.hMesh(E.x+Math.cos(a)*r,E.z+Math.sin(a)*r)<=0){d=r/.34;break}if(d<1)break}return merV=(1-d)*Math.max(0,1-Math.max(0,E.y)/.25)}
 // ---------- le temps qu'il fait
-METEO=creerMeteo({T,sc,cam,E,sonOui:()=>sonOui,info:m=>info(m),bouton:$('bTemps'),changer:()=>{heure(hi);FILM.heure(hi,METEO.couvert());if(ville.eau)ville.eau.pluie(METEO.mouille());TEMPS_ROUTE.allure=METEO.allure();MER.houle=METEO.houle();LAMER.temps(METEO.temps);{const S=ville.outils.sols;if(S&&S.mouiller)S.mouiller(METEO.mouille())}if(HB)HB.vent(.12+METEO.vent()/90)},
+METEO=creerMeteo({T,sc,cam,E,sonOui:()=>sonOui,info:m=>info(m),bouton:$('bTemps'),changer:()=>{heure(hi);FILM.heure(hi,METEO.couvert());if(ville.eau)ville.eau.pluie(METEO.mouille());if(ROUTES)ROUTES.pluie(METEO.mouille());TEMPS_ROUTE.allure=METEO.allure();MER.houle=METEO.houle();LAMER.temps(METEO.temps);{const S=ville.outils.sols;if(S&&S.mouiller)S.mouiller(METEO.mouille())}if(HB)HB.vent(.12+METEO.vent()/90)},
   bord:()=>enKaz()?0:auBord(),
   abri:()=>enKaz()||chezMoi||humain&&!!PARC&&!!PARC.abri&&PARC.abri()?'toit':null});
 // ---------- la mer du labo « Mer et houle », autour de l'œil

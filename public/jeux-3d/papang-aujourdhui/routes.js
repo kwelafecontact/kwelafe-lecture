@@ -26,7 +26,7 @@ const dedans = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i
 
 export async function chargerRoutes(avecVille = true) { // avecVille : les deux relevés du centre de Saint-Denis
   const Q = new URLSearchParams(location.search), sans = Q.get('routes') === '0'; // version légère : la Route du Littoral allégée reste, seule
-  if (sans && Q.get('littoral') !== 'loin' || !window.KwFX_VOIRIE) return null;
+  if (sans && !['loin', 'sobre'].includes(Q.get('littoral')) || !window.KwFX_VOIRIE) return null;
   const K = window.KwFX_VOIRIE, L = [];
   for (const l of sans ? [] : LIEUX.filter(l => avecVille || !l.ville)) {
     const D = await json(B + 'zone/' + l.id + '.json');
@@ -97,7 +97,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         // sauf la paroi de l'entrée, prise au relevé (entree.json)
         const domaine = cadre && solNu && l.dedans ? l.domaine(cadre) : null; if (domaine) l.raccorder(cadre, solNu);
         const sansDalle = d => { if (!dansVille) return false; let dehors = true; for (const [a, b] of [[20, 20], [180, 20], [20, 180], [180, 180]]) { const k = l.km(d.x + a, 0, d.z + b); if (dansVille(k[0], k[2])) dehors = false; } if (dehors) return false; if (domaine) for (let b = 0; b <= 200; b += 8) for (let a = 0; a <= 200; a += 8) if (domaine(d.x + a, d.z + b) > 0) return false; return true; };
-        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, qualite, sansDalle, domaine, mer: false });
+        V = window.KwFX_LITTORAL.creer({ THREE: T, scene, zone: l.Z, modele: C.gl, planches: C.planches, falaise: C.falaise, roche: C.roche, rameaux: C.rameaux, qualite: l.sobre ? 0 : qualite, sobre: l.sobre, sansDalle, domaine, mer: false });
       } else if (l.ville) {
         const JA = l.id === 'jaures', C = await textures(), n = x => modele(x);
         const [ortho, loin, fac, pal, arb, clo, plus, nuage] = await Promise.all([tex(B + 'zone/' + (JA ? 'jaures.jpg' : 'ortho.jpg')), JA ? tex(B + 'zone/jaures-loin.jpg') : null, n(JA ? 'facades-jaures' : 'facades'), n(JA ? 'palmiers-jaures' : 'palmiers'), n(JA ? 'arbres-jaures' : 'arbres'), n(JA ? 'murs-jaures' : 'clotures'), JA ? n('mobilier-jaures') : null, json(B + 'zone/' + (JA ? 'jaures-nuage' : 'nuage') + '.json')]);
@@ -117,7 +117,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
       if (l.ville) { l.boite = new T.Box3().setFromObject(scene).expandByScalar(40); if (l.boite.max.x - l.boite.min.x > 4000) l.boite = null; }
       // la mer plate du relevé (9 km, 60 cm au-dessus de zéro) perçait les creux de la vraie mer du jeu : elle reste sous le relevé, plus basse
       if (!l.ville && !l.lit) scene.traverse(o => { const g = o.geometry && o.geometry.parameters; if (g && g.radius === 9000) { o.scale.set(.24, 1, .24); o.position.y -= 2.2; } });
-      l.V = V; l.scene = scene; l.sun = sun; l.hemi = hemi; l.pret = true; if (l.lit) creuserLit(l); else if (!l.ville) creuser(l);
+      l.V = V; if (l.lit && mouille) V.regler({ pluie: mouille }); l.scene = scene; l.sun = sun; l.hemi = hemi; l.pret = true; if (l.lit) creuserLit(l); else if (!l.ville) creuser(l);
     }
     // loin de la ville, la carte de l'île (un point tous les 100 m) est abaissée sous le relevé, qui est au mètre
     function creuser(l) {
@@ -135,7 +135,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         const y = (bas - 8) * S / 1000; if (y < pos.getY(k)) creux.push([k, pos.getY(k), y]); }
     }
     // la Route du Littoral de loin : là dès le départ, elle s'efface quand la version détaillée est dessinée ; le relief de l'île reprend alors sa vraie forme
-    const lit = L.find(l => l.lit); let loin = null, creux = null, creuse = false;
+    const lit = L.find(l => l.lit); let loin = null, creux = null, creuse = false, mouille = 0;
     if (lit) { degager({ ile, l: lit, S, dansVille }); loin = creerLoin({ sc, l: lit, S }); }
     function relayer() {
       if (!lit) return; if (!lit.vu) lit.net = false; const pres = !!(lit.pret && lit.vu && lit.net); loin.visible = !pres; /* net : plus rien n'attend son shader dans le sas (sas.js) */ if (lit.lignes) lit.lignes.visible = lit.proche(cam.position);
@@ -146,18 +146,19 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
     const proche = (l, p) => l.lit ? litProche(l, p) : Math.hypot(p.x - l.o[0], p.z - l.o[1]) < l.portee && p.y - l.y0 < l.portee * .7;
     // comme les secteurs d'un monde ouvert : un quartier relevé quitté est rendu en entier, il sera refait au retour
     function rendre(l) {
-      l.V.liberer(); l.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture && !partages.has(m[k])) m[k].dispose(); m.dispose(); } if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
+      if (l.V.liberer) l.V.liberer(); l.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture && !partages.has(m[k])) m[k].dispose(); m.dispose(); } if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
       l.V = l.scene = l.sun = l.hemi = l.demande = null; l.pret = l.vu = false;
     }
     return {
       L, rendre,
       async preparer(p) { await Promise.all(L.filter(l => !l.leger && !l.demande && proche(l, p)).map(l => (l.demande = construire(l).catch(e => console.warn('route ' + l.id, e))))); },
       loin: () => loin,
+      pluie(k) { mouille = k; if (lit && lit.V) lit.V.regler({ pluie: k }); }, // les cascades de la falaise grossissent quand il pleut
       maj(t, nuit) {
         for (const l of L) {
           if (l.leger) continue;
           if (!l.demande && proche(l, cam.position)) l.demande = construire(l).catch(e => console.warn('route ' + l.id, e));
-          if (!l.pret) continue; l.vu = proche(l, cam.position); if (l.actif) l.actif.value = l.vu ? 1 : 0; if (!l.vu) { if (l.ville && l.V.liberer && Math.hypot(cam.position.x - l.o[0], cam.position.z - l.o[1]) > l.portee + .6) rendre(l); continue; }
+          if (!l.pret) continue; l.vu = proche(l, cam.position); if (l.actif) l.actif.value = l.vu ? 1 : 0; if (!l.vu) { if (l.sobre && (l.guet = (l.guet || 0) + 1) % 60 === 0 && !l.proche(cam.position, 1200)) { relayer(); rendre(l); } else if (l.ville && l.V.liberer && Math.hypot(cam.position.x - l.o[0], cam.position.z - l.o[1]) > l.portee + .6) rendre(l); continue; }
           l.sun.color.copy(soleil.color); l.sun.intensity = soleil.intensity; v.copy(soleil.position).sub(soleil.target.position).applyAxisAngle(Y, l.th).multiplyScalar(100); l.sun.position.copy(v);
           l.hemi.color.copy(ciel.color); l.hemi.groundColor.copy(ciel.groundColor); l.hemi.intensity = ciel.intensity; if (l.lit) { l.scene.fog = sc.fog ? (l.scene.fog || sc.fog.clone()) : null; if (l.scene.fog) { l.scene.fog.color.copy(sc.fog.color); if (sc.fog.isFog) { l.scene.fog.near = sc.fog.near * 1000 / S; l.scene.fog.far = sc.fog.far * 1000 / S; } else l.scene.fog.density = sc.fog.density * S / 1000; } continue; } if (l.ville) l.scene.environmentIntensity = nuit === 1 ? .08 : .7;
           if (l.ville) l.V.regler({ nuit: nuit === 1 ? 1 : 0, mouille: 0, eau: 0, pluie: 0, loin: 1 });

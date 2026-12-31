@@ -99,7 +99,8 @@
 
   function creer(o) {
     const T = o.THREE, Z = o.zone, J = Z.J, N = Z.N, ql = o.qualite == null ? 1 : o.qualite, groupe = new T.Group(); o.scene.add(groupe);
-    const U = { uT: { value: 0 }, uPluie: { value: 0 } };
+    const sobre = !!o.sobre; // o.sobre : la même montagne pour un appareil à petite mémoire (finesse et plantes réduites, et rien n'est gardé derrière soi)
+    const U = { uT: { value: 0 }, uPluie: { value: 0 }, uEau: { value: o.eau == null ? .5 : o.eau } };
     const BRUIT = '\nfloat lh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float lb(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}\n';
     const habille = (m, cle, sommet, tete, corps) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vP,vNm;\n' + (sommet[0] || '') + s.vertexShader.replace('#include <project_vertex>', 'vec4 kI=vec4(transformed,1.);vec3 kM=objectNormal;\n#ifdef USE_INSTANCING\nkI=instanceMatrix*kI;kM=mat3(instanceMatrix)*(kM/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));\n#endif\nvP=(modelMatrix*kI).xyz;vNm=normalize(mat3(modelMatrix)*kM);' + (sommet[1] || '') + '\n#include <project_vertex>'); s.fragmentShader = 'uniform float uT,uPluie;varying vec3 vP,vNm;\n' + BRUIT + tete + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + corps); }; m.customProgramCacheKey = () => cle; return m; };
     // ---- relief
@@ -208,6 +209,7 @@
     const dalles = J.dalles.map((d, k) => ({ d, k, cx: d.x + 100, cz: d.z + 100, mesh: null, pas: 0, veg: null, loin: null })).filter(x => !(o.sansDalle && o.sansDalle(x.d)));
     function poser(x, pas) {
       if (x.pas === pas) return; if (!x.geo) x.geo = {}; const g = x.geo[pas] || (x.geo[pas] = geoDalle(x.k, pas));
+      if (sobre) for (const k in x.geo) if (+k !== pas && +k !== 10) { x.geo[k].dispose(); delete x.geo[k]; }
       if (!x.mesh) { x.mesh = new T.Mesh(g, matT[x.d.planche]); x.mesh.position.set(x.d.x, 0, x.d.z); x.mesh.receiveShadow = true; groupe.add(x.mesh); } else x.mesh.geometry = g; x.pas = pas;
     }
     dalles.forEach(x => poser(x, 10));
@@ -377,11 +379,11 @@
     const alleger = g => { const P = g.attributes.position, C = g.attributes.color, p = [], c = [], I = []; let n = 0; for (let f = 0; f < P.count / 4; f += 11) { let cx = 0, cy = 0, cz = 0; for (let k = 0; k < 4; k++) { cx += P.getX(f * 4 + k) / 4; cy += P.getY(f * 4 + k) / 4; cz += P.getZ(f * 4 + k) / 4; } for (let k = 0; k < 4; k++) { p.push(cx + (P.getX(f * 4 + k) - cx) * 2.7, cy + (P.getY(f * 4 + k) - cy) * 2.7, cz + (P.getZ(f * 4 + k) - cz) * 2.7); c.push(C.getX(f * 4 + k), C.getY(f * 4 + k), C.getZ(f * 4 + k)); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; } const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(c, 3)); q.setIndex(I); q.computeVertexNormals(); return q; };
     const lointaines = touffes.map(alleger).map((g, e) => habillerFeuilles(g, e)); touffes.forEach((g, e) => habillerFeuilles(g, e)); const teinte = new T.Color();
     function plants(x, pres) {
-      const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? 1 : (ql ? 2 : 3), res = [];
+      const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? (sobre ? 2 : 1) : (ql ? 2 : sobre ? 5 : 3), res = [];
       for (let e = 0; e < 3; e++) {
         const ids = []; for (let k = e; k < n; k += 3 * pas) if (!o.domaine || o.domaine(Z.veg[(k0 + k) * 4] / 4, Z.veg[(k0 + k) * 4 + 1] / 4) > 7) ids.push(k0 + k); if (!ids.length) continue;
         const m = new T.InstancedMesh(pres ? touffes[e] : lointaines[e], feuil, ids.length);
-        ids.forEach((q, i) => { const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4, py = Z.veg[q * 4 + 2] / 20, h = Z.veg[q * 4 + 3] / 8, g = (q * .6180339887) % 1, l = Math.min(4, 1.5 + h * .4) * (.8 + .4 * g) * (pres ? 1 : Math.sqrt(pas));
+        ids.forEach((q, i) => { const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4, py = Z.veg[q * 4 + 2] / 20, h = Z.veg[q * 4 + 3] / 8, g = (q * .6180339887) % 1, l = Math.min(4, 1.5 + h * .4) * (.8 + .4 * g) * (pres && !sobre ? 1 : Math.sqrt(Math.min(3, pas)));
           // sur une paroi, un arbuste s'accroche : plus petit, enfoncé dans la pente, étalé vers le bas ; ce n'est pas une boule posée dans le vide
           let ex = 0, ez = 0, tenu = 1; if (vraie) { const T_ = Z.terrain, xa = T_(px - 2, pz), xb = T_(px + 2, pz), za = T_(px, pz - 2), zb = T_(px, pz + 2); if (xa != null && xb != null && za != null && zb != null) { const gx = (xb - xa) / 4, gz = (zb - za) / 4, p_ = Math.hypot(gx, gz), k = Math.min(1, Math.max(0, (p_ - 1.1) / 1.6)); if (k > 0) { ex = gx / p_ * k; ez = gz / p_ * k; tenu = 1 - .5 * k; } } }
           D.position.set(px + (g - .5) * 2 + ex * 1.3, py - .35 - (1 - tenu) * 1.2, pz + (((q * .381966) % 1) - .5) * 2 + ez * 1.3); D.rotation.set(0, q * 2.39996, 0); D.scale.set(l * tenu, Math.max(.9, h * 1.05) * tenu, l * tenu); D.updateMatrix(); m.setMatrixAt(i, D.matrix);
@@ -396,11 +398,11 @@
     // ---- cascades : l'eau suit la ravine ; forte après la pluie, un filet sinon (positions : BD TOPO ; débit : repère)
     const matC = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float uT,uPluie;varying vec2 v;' + BRUIT + 'void main(){float f=lb(vec2(v.x*7.,v.y*.22-uT*3.4))*.6+lb(vec2(v.x*17.,v.y*.7-uT*7.))*.4;float large=mix(.28,1.,uPluie);float bord=1.-smoothstep(large*.55,large,abs(v.x*2.-1.));float a=bord*smoothstep(.22,.75,f)*mix(.55,.95,uPluie);if(a<.02)discard;gl_FragColor=vec4(vec3(.80,.86,.88)+f*.14,a);}' });
+      fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){float f=lb(vec2(v.x*7.,v.y*.22-uT*3.4))*.6+lb(vec2(v.x*17.,v.y*.7-uT*7.))*.4;float large=mix(.28,1.,uEau);float bord=1.-smoothstep(large*.55,large,abs(v.x*2.-1.));float a=bord*smoothstep(.22,.75,f)*mix(.55,.95,uEau);if(a<.02)discard;gl_FragColor=vec4(vec3(.80,.86,.88)+f*.14,a);}' });
     (J.cascades || []).forEach(c => {
-      const P = [], UV = [], I = []; let s = 0;
+      const P = [], UV = [], I = []; let s = 0; const sortie = c.p.map((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)]; return monte ? 2.8 * Math.min(1, Math.abs(a[2] - b[2]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)) : 0; }); // la paroi redécoupée avance de 2,5 m au plus : l'eau passe devant elle, sinon la roche la cache (31 déc. 2026)
       c.p.forEach((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * 3.2, nz = dx / L * 3.2; if (i) s += Math.hypot(p[0] - c.p[i - 1][0], p[1] - c.p[i - 1][1], p[2] - c.p[i - 1][2]);
-        const ax = -dx / L * 1.6, az = -dz / L * 1.6; P.push(p[0] + nx + ax * 0 + dx / L * 1.4, p[2] + 1.3, p[1] + nz + dz / L * 1.4, p[0] - nx + dx / L * 1.4, p[2] + 1.3, p[1] - nz + dz / L * 1.4); UV.push(0, s, 1, s); if (i) { const n = i * 2; I.push(n - 2, n - 1, n, n - 1, n + 1, n); } });
+        const e = 1.4 + sortie[i], X = p[0] + dx / L * e, Y = p[2] + 1.3 + sortie[i] * .3, Z_ = p[1] + dz / L * e; P.push(X + nx, Y, Z_ + nz, X - nx, Y, Z_ - nz); UV.push(0, s, 1, s); if (i) { const n = i * 2; I.push(n - 2, n - 1, n, n - 1, n + 1, n); } });
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); const m = new T.Mesh(g, matC); m.renderOrder = 3; groupe.add(m);
     });
     // ---- la mer
@@ -412,21 +414,23 @@
     let tour = 0;
     return {
       groupe, mer,
-      regler(r) { if (r.pluie != null) U.uPluie.value = r.pluie; },
+      regler(r) { if (r.pluie != null) { U.uPluie.value = r.pluie; U.uEau.value = Math.max(r.pluie, o.eau == null ? .5 : o.eau); } if (r.eau != null) U.uEau.value = r.eau; },
       maj(camera, t, tout) {
         U.uT.value = t || 0; const p = camera.position; mer.position.x = p.x; mer.position.z = p.z; let poses = 0;
-        const P = ql ? [350, 1000, 2600] : [250, 700, 1800];
+        const P = ql ? [350, 1000, 2600] : sobre ? [130, 480, 1400] : [250, 700, 1800], V1 = ql ? 320 : sobre ? 160 : 220, V2 = ql ? 1600 : sobre ? 650 : 1000;
         const tri = dalles.map(x => [Math.hypot(x.cx - p.x, x.cz - p.z), x]).sort((a, b) => a[0] - b[0]);
         for (const [d, x] of tri) {
           const pas = d < P[0] ? 1 : d < P[1] ? 2 : d < P[2] ? 5 : 10;
           if (x.pas !== pas && (tout || poses < 3 || (x.geo && x.geo[pas]))) { if (!(x.geo && x.geo[pas])) poses++; poser(x, pas); }
-          const pres = d < (ql ? 320 : 220), moyen = d < (ql ? 1600 : 1000);
+          const pres = d < V1, moyen = d < V2;
+          if (sobre) for (const [n, l] of [['veg', V1 + 200], ['loin', V2 + 250]]) if (x[n] && d > l) { x[n].forEach(m => { groupe.remove(m); m.dispose(); }); x[n] = null; }
           if (pres && !x.veg && (tout || poses < 5)) { x.veg = plants(x, true); poses++; }
           if (!pres && moyen && !x.loin && (tout || poses < 6)) { x.loin = plants(x, false); poses++; }
           if (x.veg) x.veg.forEach(m => m.visible = pres); if (x.loin) x.loin.forEach(m => m.visible = !pres && moyen || (pres && !x.veg));
         }
         tour++;
       },
+      liberer() { for (const k of ['uFal', 'uCov', 'uRoc', 'uLoN']) if (U[k]) U[k].value.dispose(); for (const x of dalles) for (const k in x.geo) x.geo[k].dispose(); },
       total: dalles.length
     };
   }

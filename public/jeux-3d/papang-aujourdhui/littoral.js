@@ -1,9 +1,10 @@
 // La Route du Littoral dans Papang : le relevé du labo (jeux/littoral-labo), posé sur la carte de l'île comme les autres routes relevées.
-// ?littoral=0 la retire ; ?littoral=loin (version légère) n'en garde que le modèle allégé de littoral-loin.js, où l'on marche et roule. Données et module copiés par outils/papang-aujourdhui/ranger_littoral.cjs.
+// ?littoral=0 la retire ; ?littoral=sobre (version légère) garde la falaise, ses plantes et ses cascades avec moins de mémoire ; ?littoral=loin (dernier recours) n'en garde que le modèle allégé de littoral-loin.js, où l'on marche et roule. Données et module copiés par outils/papang-aujourdhui/ranger_littoral.cjs.
 import { donnees } from './lib/octets.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { defiltrer } from './lib/defiltrer.js';
+import { reduire } from './memoire.js';
 
 const B = './littoral/', E0 = 332000, N0 = 7688000;
 // repère de la carte : celui du relevé du Barachois (E 338500, N 7691060), dans le même sens et à la même échelle
@@ -12,7 +13,7 @@ const BARA = { E: 338500, N: 7691060, o: [-8.039, -28.021], th: .0097 };
 const octets = async n => (await donnees(B + n + '.png')).slice();
 
 export async function chargerLittoral(S) {
-  const choix = new URLSearchParams(location.search).get('littoral'), leger = choix === 'loin';
+  const choix = new URLSearchParams(location.search).get('littoral'), leger = choix === 'loin', sobre = choix === 'sobre';
   if (choix === '0' || !window.KwFX_LITTORAL) return null;
   const K = window.KwFX_LITTORAL;
   const J = await (await fetch(B + 'route.json')).json();
@@ -22,7 +23,7 @@ export async function chargerLittoral(S) {
   const dx = E0 - BARA.E, dz = BARA.N - N0, o = [BARA.o[0] + S * (dx * c - dz * s) / 1000, BARA.o[1] + S * (dx * s + dz * c) / 1000];
   const loc = (X, Zz) => { const u = (X - o[0]) * 1000 / S, v = (Zz - o[1]) * 1000 / S; return [u * c + v * s, -u * s + v * c]; };
   const km = (x, y, z) => [o[0] + S * (x * c - z * s) / 1000, S * y / 1000, o[1] + S * (x * s + z * c) / 1000];
-  const l = { id: 'littoral', nom: 'Route du Littoral', lit: true, ville: false, o, th, c, s, y0: 0, Z, D: {}, loc, km, portee: 3, leger };
+  const l = { id: 'littoral', nom: 'Route du Littoral', lit: true, ville: false, o, th, c, s, y0: 0, Z, D: {}, loc, km, portee: 3, leger, sobre };
   // sur la chaussée seulement (à pied ou au volant), même là où la ville dessine son propre sol
   l.chaussee = (X, Zz, haut) => {
     const [x, z] = loc(X, Zz), p = Z.proche(x, z, null, 14); if (!p) return null;
@@ -57,7 +58,7 @@ export async function chargerLittoral(S) {
     const off = (x - r.x[p.i]) * -r.tz[p.i] + (z - r.z[p.i]) * r.tx[p.i], bd = Z.bords(r, p.i), bout = p.i < 3 || p.i > r.n - 4;
     return { id: 'littoral', x: k[0], y: k[1], z: k[2], cap: best.axe, dedans: !bout && off > bd[0] && off < bd[1] };
   };
-  l.proche = cam => { const [x, z] = loc(cam.x, cam.z), plus = l.vu ? 150 : 0; return cam.y * 1000 / S < 2500 + plus && !!Z.proche(x, z, null, 1800 + plus); }; // on la quitte un peu plus loin qu'on ne la trouve : rien ne clignote à la limite
+  l.proche = (cam, marge = 0) => { const [x, z] = loc(cam.x, cam.z), plus = marge || (l.vu ? 150 : 0); return cam.y * 1000 / S < 2500 + plus && !!Z.proche(x, z, null, 1800 + plus); }; // on la quitte un peu plus loin qu'on ne la trouve : rien ne clignote à la limite
   // l'entrée de la route, côté Saint-Denis : la chaussée 1 va vers La Possession
   l.depart = () => { const a = Z.point(1, 260, 2), b = Z.point(1, 290, 2); return [[a.x, a.y, a.z], [b.x, b.y, b.z]]; };
   l.textures = async () => {
@@ -65,6 +66,7 @@ export async function chargerLittoral(S) {
     const gl = (await new GLTFLoader().parseAsync(m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength), '')).scene;
     const planches = await Promise.all(Array.from({ length: J.planches }, (_, k) => new T.TextureLoader().loadAsync(B + 'ortho' + String(k).padStart(2, '0') + '.webp')));
     const [falaise, roche, rameaux] = await Promise.all([B + 'falaise.webp', B + 'roche.webp', './routes/modeles/rameaux.webp'].map(u => new T.TextureLoader().loadAsync(u))); rameaux.colorSpace = T.SRGBColorSpace;
+    if (sobre) { for (const t of [...planches, falaise]) { t.flipY = false; await reduire(t, t === falaise ? .5 : .43); } } // huit photos du sol : 45 Mo au lieu de 245 ; la falaise garde 2048
     planches.forEach(t => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; });
     return { gl, planches, falaise, roche, rameaux };
   };
@@ -74,7 +76,7 @@ export async function chargerLittoral(S) {
     if (!P.length) return null;
     const F = []; if (G) for (let j = 0; j < EN.h; j++) for (let i = 0; i < EN.l; i++) if (G[j][i]) { const x = EN.x + i * EN.pas, z = EN.z + j * EN.pas, k = km(x, 0, z); if (dansVille(k[0], k[2])) F.push([x, z]); }
     const xs = P.map(([q, i]) => Z.routes[q].x[i]).concat(F.map(p => p[0])), zs = P.map(([q, i]) => Z.routes[q].z[i]).concat(F.map(p => p[1])), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    const D = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 40, N = leger ? 1024 : 2048, pas = 2 * D / N, data = new Uint16Array(N * N * 2), dehors = T.DataUtils.toHalfFloat(2), bas = T.DataUtils.toHalfFloat(-1000), dedans = T.DataUtils.toHalfFloat(-2);
+    const D = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 40, N = leger || sobre ? 1024 : 2048, pas = 2 * D / N, data = new Uint16Array(N * N * 2), dehors = T.DataUtils.toHalfFloat(2), bas = T.DataUtils.toHalfFloat(-1000), dedans = T.DataUtils.toHalfFloat(-2);
     for (let k = 0; k < N * N; k++) { data[k * 2] = dehors; data[k * 2 + 1] = bas; }
     for (const [q, i] of P) { const r = Z.routes[q], b = Z.bords(r, i), h = T.DataUtils.toHalfFloat(r.y[i]);
       for (let a = -1.4; a <= 1.4; a += pas * .5) for (let o_ = b[0] - .4; o_ <= b[1] + .4; o_ += pas * .5) {
