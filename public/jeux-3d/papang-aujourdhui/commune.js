@@ -12,6 +12,7 @@ import {PORTEE} from './horizon.js';
 import {creerBords} from './clotures.js';
 import {creerSignalisation} from './signalisation.js';
 import {creerKit} from './kit.js';
+import {ACTIF as GARDE,indexer,ecarter} from './gardes.js';
 import {asseoir,piedMur,coder} from './assise.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {octets,paquet} from './lib/octets.js';
@@ -404,9 +405,12 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   const BORDS=new Map();
   if(CH29&&PRT){await new Promise(f=>setTimeout(f,0));const RHr=new Set(RH.P.map(P=>P.r)),C=dresser({RU,TU,FH,MER,VX,VZ,X0,Z0,PX,PZ,solNu,sol,releve:(x,z)=>routes?routes.surVille(x,z):null,fin:r=>RHr.has(r),dur:PRT.dur,toitEn,basePres});CHA=C;RH.abaisses=RH.abaisses||1; /* les murs descendent avec le déblai (geoBat) */
     const KR_=new Map();RU.forEach((L,k)=>L.forEach(r=>KR_.set(r,k)));for(const b of C.BORDS){const k=KR_.get(b.r);(BORDS.get(k)||BORDS.set(k,[]).get(k)).push(b)}}
+  // les garde-fous (gardes.js, 31 déc. 2026) : aucune maison sur la chaussée, dans aucune ville ; puis la grille de collision suit
+  const enRue=GARDE&&CHA?indexer(CHA.BORDS):null;
+  const GARDES=enRue?ecarter({BAT,DX,X0,Z0,LX,LZ,route:enRue,toucher:k=>{const g=GR[k];g.clear();BAT[k].forEach((b,ib)=>{if(!b.a[0]||!b.a[0].length)return;for(let u=Math.floor(b.bb[0]/30);u<=Math.floor(b.bb[2]/30);u++)for(let v=Math.floor(b.bb[1]/30);v<=Math.floor(b.bb[3]/30);v++){const c=u*1000+v;let q=g.get(c);if(!q)g.set(c,q=[]);q.push(ib)}})}}):{};
   // la chaussée des rues au sol : rien de ce qui borde les rues ne doit s'y trouver (24 déc. 2026 : lampadaires, murs et arbres y étaient plantés)
   let CHG=null,CHS=null;
-  function chaussee(x,z,m=0){if(!CHG){const K=cases(),V=colonnes(5,16384);for(const L of RU)for(const r of L){if(r.pos!==0||r.t>4||r.im>5||r.w<.0036)continue;for(let i=1;i<r.X.length;i++){const x0=r.X[i-1],z0=r.Z[i-1],x1=r.X[i],z1=r.Z[i],s=V.ajouter(x0,z0,x1,z1,r.w/2),p=r.w/2+.001;for(let a=Math.floor((Math.min(x0,x1)-p)/.02);a<=Math.floor((Math.max(x0,x1)+p)/.02);a++)for(let b=Math.floor((Math.min(z0,z1)-p)/.02);b<=Math.floor((Math.max(z0,z1)+p)/.02);b++)K.ajouter(a*4096+b,s)}}CHG=K.finir();CHS=V.finir()}
+  function chaussee(x,z,m=0){if(!CHG){const K=cases(),V=colonnes(5,16384);for(const L of RU)for(const r of L){if(r.pos!==0||r.t>4||!GARDE&&(r.im>5||r.w<.0036))continue;for(let i=1;i<r.X.length;i++){const x0=r.X[i-1],z0=r.Z[i-1],x1=r.X[i],z1=r.Z[i],s=V.ajouter(x0,z0,x1,z1,r.w/2),p=r.w/2+.001;for(let a=Math.floor((Math.min(x0,x1)-p)/.02);a<=Math.floor((Math.max(x0,x1)+p)/.02);a++)for(let b=Math.floor((Math.min(z0,z1)-p)/.02);b<=Math.floor((Math.max(z0,z1)+p)/.02);b++)K.ajouter(a*4096+b,s)}}CHG=K.finir();CHS=V.finir()}
     const q=CHG.chercher(Math.floor(x/.02)*4096+Math.floor(z/.02));if(q<0)return false;for(let k=CHG.D[q],fin=CHG.D[q+1];k<fin;k++){const o=CHG.L[k]*5,a=CHS[o],b=CHS[o+1],c=CHS[o+2],d=CHS[o+3],h=CHS[o+4],u=c-a,w=d-b,t=clamp(((x-a)*u+(z-b)*w)/(u*u+w*w||1),0,1);if(Math.hypot(a+u*t-x,b+w*t-z)<h-m*.001)return true}return false}
   function adoucir(r){const n=r.X.length;if(n<3||r.t>4)return;r.o=[r.X,r.Z,r.Y];const X=[r.X[0]],Z=[r.Z[0]],Y=[r.Y[0]];for(let i=1;i<n-1;i++){const la=r.S[i]-r.S[i-1],lb=r.S[i+1]-r.S[i],fa=Math.min(.42,.006/la),fb=Math.min(.42,.006/lb),p=(A,f,j)=>A[i]+(A[j]-A[i])*f,ax=p(r.X,fa,i-1),az=p(r.Z,fa,i-1),ay=p(r.Y,fa,i-1),bx=p(r.X,fb,i+1),bz=p(r.Z,fb,i+1),by=p(r.Y,fb,i+1),co=((r.X[i]-r.X[i-1])*(r.X[i+1]-r.X[i])+(r.Z[i]-r.Z[i-1])*(r.Z[i+1]-r.Z[i]))/(la*lb||1);if(co>.995){X.push(r.X[i]);Z.push(r.Z[i]);Y.push(r.Y[i]);continue}for(const t of[0,.25,.5,.75,1]){const u=(1-t)*(1-t),v=2*t*(1-t),w=t*t;X.push(u*ax+v*r.X[i]+w*bx);Z.push(u*az+v*r.Z[i]+w*bz);Y.push(u*ay+v*r.Y[i]+w*by)}}X.push(r.X[n-1]);Z.push(r.Z[n-1]);Y.push(r.Y[n-1]);r.X=X;r.Z=Z;r.Y=Y;r.S=[0];for(let i=1;i<X.length;i++)r.S.push(r.S[i-1]+Math.max(1e-7,Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1])))}
   const RAL=CHA?poserRalentisseurs(await lireRalentisseurs(base),BORDS):null,CANX=CHA?creerCanaux({BORDS,solNu,surface:CHA.surface,toitEn,trottoir:r=>(r.t===0||r.t===4)&&(r.f&4)&&r.im<=5&&r.w>=.0035}):null,mCanal=CANX?matiereCanal(air,bru):null;
@@ -473,11 +477,13 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   BAT.forEach((L,k)=>L.forEach(b=>{const e=b.a[0],m=e.length/2,wx=X0+(k%DX)*LX,wz=Z0+(k/DX|0)*LZ;let g=b.y-.9;for(let i=0;i<m;i++){const j=(i+1)%m;for(const f of[0,.25,.5,.75])g=Math.min(g,solNu(wx+(e[i*2]+(e[j*2]-e[i*2])*f)/1000,wz+(e[i*2+1]+(e[j*2+1]-e[i*2+1])*f)/1000)*1000)}b.pied=b.y-g+.3}));
   asseoir({BAT,DX,X0,Z0,LX,LZ,solNu}); // plus de maison ni de fenêtre dans la terre (assise.js)
   const KIT=await creerKit({solNu,sc,air,U,donnees:paquet(racine+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
-  const FL=await creerFlore({cache:vide,chaussee,sc,base:racine,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
+  // garde-fous (gardes.js) : rien ne pousse sous l'eau, au ras des vagues ni dans une maison ; un mur de clôture s'arrête au mur de la maison
+  const noye=(x,z)=>{const h=solNu(x,z);if(h<.0002)return true;if(h>.0016)return false;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(terreA(x+a*PX,z+b*PZ)<128)return true;return false},dansMaison=(x,z)=>toitEn(x,z)>0&&toitEn(x+.0004,z)>0&&toitEn(x-.0004,z)>0&&toitEn(x,z+.0004)>0&&toitEn(x,z-.0004)>0;
+  const FL=await creerFlore({cache:(x,z)=>vide(x,z)||GARDE&&(noye(x,z)||toitEn(x,z)>0),chaussee,sc,base:racine,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
   // murets, grilles, haies : ce que montrent les photos de rue libres (bords_photos.py), rien n'est posé là où elles montrent un passage ouvert
   const VUES=await fetch(base+'bords.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
-  const BO=await creerBords({vues:VUES,cache:vide,chaussee,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MODV['voiture'],mMod,toitEn});
+  const BO=await creerBords({vues:VUES,cache:vide,chaussee:(x,z,m)=>chaussee(x,z,m)||GARDE&&dansMaison(x,z),sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MODV['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);

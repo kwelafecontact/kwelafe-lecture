@@ -29,8 +29,8 @@ export function creerHorizon({ren,sc,cam,ile,ville,VI,CT,CM,petit,tablette}){
     const I=vraie(v),autres=ouvertes().filter(o=>o!==v),D=await paquet('donnees/horizon/'+v.id+'.png'),u=new Uint8Array(D.buffer,D.byteOffset,D.byteLength),nd=v.DX*v.DZ,n=v.n,W=H.TAILLE,LX=(v.X1-v.X0)/v.DX,LZ=(v.Z1-v.Z0)/v.DZ,o=new Uint8Array(W),dalles=[],G=new Map();let i=0;
     const sous=(x,z)=>autres.some(a=>x>a.X0&&x<a.X1&&z>a.Z0&&z<a.Z1&&!(vraie(a).DAL[Math.floor((z-a.Z0)/((a.Z1-a.Z0)/a.DZ))*a.DX+Math.floor((x-a.X0)/((a.X1-a.X0)/a.DX))]||{}).mer);
     for(let k=0;k<nd;k++){const m=D.getUint16(k*2,true),R=[],x0=v.X0+(k%v.DX)*LX,z0=v.Z0+(k/v.DX|0)*LZ,B=I&&I.BAT[k];
-      for(let j=0;j<m;j++,i++){for(let c=0;c<W;c++)o[c]=u[nd*2+c*n+i];H.lire(o,0,.02,f);if(!I&&f.double)continue;if(B&&B[f.n]&&B[f.n].cache)continue; // redessiné par un modèle fait main
-        const X=x0+f.x*.001,Z=z0+f.z*.001;if(autres.length&&sous(X,Z))continue;const vb=B&&B[f.n]||{};let Y=(f.y+(vb.leve||0))*.001,bas=Math.max(2.5,vb.pied||0); // même assise que la maison détaillée (assise.js)
+      for(let j=0;j<m;j++,i++){for(let c=0;c<W;c++)o[c]=u[nd*2+c*n+i];H.lire(o,0,.02,f);if(!I&&f.double)continue;if(B&&B[f.n]&&(B[f.n].cache||B[f.n].a&&!(B[f.n].a[0]||[]).length))continue; // redessiné par un modèle fait main
+        const X=x0+(f.x+(B&&B[f.n]&&B[f.n].gx||0))*.001,Z=z0+(f.z+(B&&B[f.n]&&B[f.n].gz||0))*.001; /* même recul que la maison détaillée (gardes.js) */if(autres.length&&sous(X,Z))continue;const vb=B&&B[f.n]||{};let Y=(f.y+(vb.leve||0))*.001,bas=Math.max(2.5,vb.pied||0); // même assise que la maison détaillée (assise.js)
         
         if(!I){const e=Math.max(f.l,f.t)*.0007,h=ile.hMesh(X,Z);if(h<-.0002)continue;Y=Math.max(.0004,h);bas=2+Math.min(14,Math.max(0,h-Math.min(ile.hMesh(X+e,Z+e),ile.hMesh(X-e,Z-e),ile.hMesh(X+e,Z-e),ile.hMesh(X-e,Z+e)))*1000)}
         R.push({X,Y,Z,h:f.h,l:f.l,t:f.t,an:f.an,re:f.re,genre:f.genre,mur:f.mur,toit:f.toit,bas,g:H.grandeur(f)})}

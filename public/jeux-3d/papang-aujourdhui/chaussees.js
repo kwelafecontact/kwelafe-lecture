@@ -7,6 +7,7 @@
 //   3) le relief est taillé ou remblayé sous la chaussée : rien ne la recouvre plus.
 // Calcul pur, sans rendu : tests/papang-chaussees.test.cjs. Hauteurs en km comme dans ville.js. ?chaussees29=0 rend les rues d'avant.
 import { cases, colonnes } from './cases.js';
+import { pente, REGLES, ACTIF } from './gardes.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const trottoir = r => r.pos === 0 && (r.t === 0 || r.t === 4) && (r.f & 4) && r.im <= 5 && r.w >= .0035;
 const mediane = L => { L.sort((a, b) => a - b); return L[L.length >> 1]; };
@@ -90,6 +91,7 @@ export function dresser(o) {
       if ((i & 1) && i < n - 1 && P[i + 1] === 0 && P[i - 1] === 0 && !Fx[i - 1] && releve(X[i + 1], Z[i + 1]) == null) { Gd.push(null); Fx[i] = 2; continue; } // un point sur deux se lit sur le relief, l'autre est au milieu
       const g = sol(X[i], Z[i]) * 1000, h = HW[i] * .9, g1 = sol(X[i] + nx * h, Z[i] + nz * h) * 1000, g2 = sol(X[i] - nx * h, Z[i] - nz * h) * 1000; Gd.push(Math.abs(g1 - g2) < 6 ? (g * 2 + g1 + g2) / 4 : g); Dv[i] = clamp((g1 - g2) / (2000 * h), -.4, .4); }
     for (let i = 1; i < n - 1; i++) if (Fx[i] === 2) { Fx[i] = 0; Gd[i] = (Gd[i - 1] + Gd[i + 1]) / 2; Dv[i] = (Dv[i - 1] + Dv[i + 1]) / 2; }
+    const Sol0 = Gd.slice(); // le terrain tel qu'il est lu, avant toute correction : le garde-fou des rues volantes s'y réfère
     // altitudes de la BD TOPO inutilisables : elles plongent de plus de 35 % sur quelques mètres (point sans altitude)
     { const mv = new Uint8Array(n); for (let i = 1; i < n; i++) if (Math.abs(Yi[i] - Yi[i - 1]) > .35 * Math.max(.5, S[i] - S[i - 1])) mv[i] = mv[i - 1] = 1; for (let i = 0; i < n; i++) if (P[i] !== 0 && mv[i]) { let j = i; while (j + 1 < n && P[j + 1] !== 0) j++; let k = i; while (k > 0 && P[k - 1] !== 0) k--; let tous = true; for (let q = k; q <= j; q++) if (!mv[q] && Yi[q] > 0) tous = false; if (tous) for (let q = k; q <= j; q++) mv[q] = 0; i = j; } /* une passerelle raide d'un bout à l'autre garde son altitude, sinon plus rien ne la tient */ for (let i = 0; i < n; i++) if (mv[i]) Yi[i] = 0; }
     // digue, jetée, pont que la BD TOPO dit « au sol » : le laser voit la mer ou la ravine, très loin sous la route
@@ -126,6 +128,11 @@ export function dresser(o) {
         const ub = h - .6 - ht; if (Y[i] > ub + .02) { Gd[i] = ub - .05; W[i] = 20; change = true; } } if (!change) break; Y = courbe(); }
     // un pont garde le passage de ce qu'il enjambe : la hauteur de la BD TOPO, ou 4,50 m si elle en donne plus
     if (ouv.some(([a]) => P[a] > 0)) for (let tour = 0; tour < 4; tour++) { let change = false; for (const [a, b] of ouv) for (let i = a; i <= b; i++) { if (!(P[i] > 0) || Fx[i] || !(Yi[i] > 0) || Math.min(S[i] - S[a], S[b] - S[i]) < 4) continue; const g = sol(X[i], Z[i]) * 1000, r = Yi[i] - g; if (!(r > 2.5 && r < 30)) continue; const bas = g + Math.min(r, 4.5); if (Y[i] < bas - .02) { Gd[i] = bas + .1 + tour * .15; W[i] = 20; change = true; } } if (!change) break; Y = courbe(); }
+    // garde-fou (gardes.js) : une rue au sol reste au sol. Sans mesure sûre, la courbe partait toute seule (une rue de La Possession volait à 100 m) ; elle revient au terrain,
+    // sauf là où la carte confirme la hauteur (digue, ravine franchie)
+    if (ACTIF) for (let t = 0; t < 4; t++) { let ch = false; for (let i = 0; i < n; i++) { if (P[i] !== 0 || Fx[i] === 1 || Sol0[i] == null || Sol0[i] < .5) continue; if (Math.abs(Y[i] - Sol0[i]) <= REGLES.vol || Yi[i] > 0 && De[i].vol == null && Math.abs(Yi[i] + DG - Y[i]) < 4 && t < 1) continue; if (De[i].vol != null && Math.abs(De[i].vol - Y[i]) < 2) continue; Gd[i] = Sol0[i]; W[i] = Math.max(1, Math.min(W[i], 3) * (1 + t * 2)); ch = true; } if (!ch) break; if (!t) ST.volantes = (ST.volantes || 0) + 1; Y = courbe(); }
+    // garde-fou (gardes.js) : aucune rue plus raide que ce qu'un véhicule peut monter ; carrefours et relevés ne bougent pas
+    if (ACTIF && c.im < 9) { const H = pente(S, Y, c.im <= 5 ? REGLES.pente : REGLES.penteChemin, i => W[i] >= 30 || Fx[i] === 1 || P[i] !== 0); if (H !== Y) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(H[i] - Y[i])); ST.pentes = (ST.pentes || 0) + 1; ST.penteMax = Math.max(ST.penteMax || 0, m); Y = H; } }
     // dévers : celui du relevé, adouci sur 12 m, 6 % au plus, nul sur un ouvrage
     // dans un virage, la route penche vers l'intérieur : 2,5 % pour un rayon de 250 m, 6 % à 50 m et moins (Cerema, ARP 2022 : dévers de 2,5 à 7 % selon 1/R)
     const Cr = new Float64Array(n); for (let i = 0; i < n; i++) { let a = i, b = i; while (a > 0 && S[i] - S[a] < 8) a--; while (b < n - 1 && S[b] - S[i] < 8) b++; if (a === i || b === i) continue; const ux = X[i] - X[a], uz = Z[i] - Z[a], vx = X[b] - X[i], vz = Z[b] - Z[i], lu = Math.hypot(ux, uz) || 1e-9, lv = Math.hypot(vx, vz) || 1e-9; Cr[i] = Math.asin(clamp((ux * vz - uz * vx) / (lu * lv), -1, 1)) / ((S[b] - S[a]) / 2 || 1); }
