@@ -12,6 +12,7 @@ import {defiltrer} from './lib/defiltrer.js';
 import {creerLontan,RAMES} from './lontan.js';
 import {creerBateaux,FLOTTE,PECHEURS,SANS} from './port-bateaux.js';
 import {monterPeche,DCP_KM} from './peche.js';
+import {creerCote} from './bateaux-cote.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,angle=d=>Math.atan2(Math.sin(d),Math.cos(d)),PHI=(1+Math.sqrt(5))/2,or=n=>(n/PHI)%1;
 export const COUPE=/[?&]vehicules=0/.test(location.search);
 // les modèles : des .glb rangés dans des PNG sans perte (outils/papang-aujourdhui/ranger_vehicules.cjs)
@@ -169,7 +170,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   function servir(){return chargerServices().then(()=>{if(services)return;services=true;relayer()})}
   let rallye=false;function courir(){return chargerRallye().then(()=>{rallye=true})}
   function direct(id){const ge=genre(id);
-    if(ge!=='sol'){if(!L_){info('Le Ti train et les barques arrivent, encore un instant.');return false}if(J.v){const av=J.v;laisser(av);O.retirer(J.p);J.p=null;if(av.offert){LIB.splice(LIB.indexOf(av),1);oter(av)}J.v=J.c=null}moi();const gt=ge==='rail'&&GA();if(gt&&id==='autorail'){info('L\'autorail roule sur la voie du bord de mer : reviens d\'abord à la gare d\'aujourd\'hui.');return false}if(gt)gt.remettre();const v=gt?gt.vs[0]:ge==='rail'?L_.rame(id==='autorail'?id:'locomotive'):L_.barqueLibre(mx(E.x),mz(E.z));if(ge==='mer'){(v.gens||[]).slice().forEach(p=>O.retirer(p));[v.x,v.z,v.cap]=v.chez}if(ge==='rail'&&!gt&&!J.ditV){J.ditV=1;info('Voie imaginée pour le jeu, au bord de mer. Le vrai Ti train a roulé jusqu\'en 1976.')}O.asseoir(v,K.habitacle(v.id).places.findIndex(p=>p[4]),J.p);HM.mesh.visible=false;auVolant(v);suivreE();camK.couper();return true}
+    if(ge!=='sol'){if(!L_){info('Le Ti train et les barques arrivent, encore un instant.');return false}if(J.v){const av=J.v;laisser(av);O.retirer(J.p);J.p=null;if(av.offert){LIB.splice(LIB.indexOf(av),1);oter(av)}J.v=J.c=null}moi();const gt=ge==='rail'&&GA();if(gt&&id==='autorail'){info('L\'autorail roule sur la voie du bord de mer : reviens d\'abord à la gare d\'aujourd\'hui.');return false}if(gt)gt.remettre();const v=gt?gt.vs[0]:ge==='rail'?L_.rame(id==='autorail'?id:'locomotive'):L_.barqueLibre(mx(E.x),mz(E.z),id);if(ge==='mer'){(v.gens||[]).slice().forEach(p=>O.retirer(p));[v.x,v.z,v.cap]=v.chez}if(ge==='rail'&&!gt&&!J.ditV){J.ditV=1;info('Voie imaginée pour le jeu, au bord de mer. Le vrai Ti train a roulé jusqu\'en 1976.')}O.asseoir(v,K.habitacle(v.id).places.findIndex(p=>p[4]),J.p);HM.mesh.visible=false;auVolant(v);suivreE();camK.couper();return true}
     const manque=SERVICE(K,id)&&!services?servir:RALLYE(K,id)&&!rallye?courir:null;if(manque){info('Ce véhicule arrive, encore un instant.');J.attendu=id;manque().then(()=>{if(J.attendu===id){J.attendu=null;direct(id)}}).catch(()=>info('Ce véhicule n\'a pas pu arriver.'));return false}J.attendu=null;
     const R=releve&&releve.piste(E.x,E.z,E.cap),c_=K.cotes(id);if(R&&R.id==='peterboth'&&(GROS.has(id)||V[id].remorque||c_.hauteur>3||c_.largeur>2.3)){info('Ce véhicule est trop grand pour le tunnel : hauteur limitée à 3 m.');return false}
     const q=R?{x:mx(R.x),z:mz(R.z),cap:R.cap}:placeRue(mx(E.x),mz(E.z),id,E.cap);if(!q){info('Pas de rue assez large ici pour ce véhicule : avance un peu et réessaie.');return false}
@@ -254,6 +255,8 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
   const ui={etat(){},voir(){}};
   // le Ti train et les barques, dès que leurs modèles sont là
   function lontan([voie,halte]){L_=creerLontan({K,Cd,P,O,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,surface,petit,halte,voie,front:FRONT,dansBat});ST.clear();L_.lumiere(nuit);L_.surBouffee((t,d)=>{if(!beauTrain(t)&&J.t-(J.tB||0)>.085&&J.etat==='volant'&&J.c&&J.c.rail){J.tB=J.t;coup('bouffee',.16+.5*t.etat.charge,.92+.12*((J.t*5)%1)+.012*t.etat.v)}});if(ville.port&&!SANS){BP=creerBateaux({K,Cd,P,J,port:ville.port,mx,mz,eauY:L_.eauY,charger:()=>K.charger({THREE:T,GLTFLoader:Modele,base:'donnees/vehicules/',ids:[...new Set([...FLOTTE,...PECHEURS])]})});L_.brancherPort(BP)}return L_}
+  // les bateaux de pêche d'une autre ville que Saint-Denis (bateaux-cote.js) : rive = le bord où ils attendent, large = la bouée (km)
+  let mCote=null;function cote({rive,large}){if(L_||SANS)return Promise.resolve(BP);return mCote||(mCote=(async()=>{DCP_KM[0]=large[0];DCP_KM[1]=large[1];const q=creerCote({K,Cd,P,J,sc,bx,bz,mx,mz,kx,kz,ville,sol,corps,dansBat,rive,charger:ids=>K.charger({THREE:T,GLTFLoader:Modele,base:'donnees/vehicules/',ids})});await q.BP.charge();if(!q.BP.B.length)throw new Error('aucune place au mouillage');L_=q.L;BP=q.BP;ST.clear();return BP})().catch(e=>{mCote=null;console.warn('bateaux',e);return null}))}
   if(CI.AUT.length)setTimeout(()=>servir().catch(e=>console.warn('services',e)),petit?9000:6000);
   N.CI.equiper({donner,cacher,poser,arrets,ligne});BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);
   // une autre ville entière (cites.js) : ses rues, ses murs, ses arbres et ses voitures garées remplacent ceux de Saint-Denis ; le véhicule que l'on conduit reste
@@ -263,7 +266,7 @@ export function creerParc({sports=null,releve=null,ren,sc,cam,ville,ile,sol,peti
     let e=VILLES.get(M);const neuf=!e;if(!e){const[a,b]=reseau(M);e={RI:a,RS:b,pris:new Set(),FI:new Map(),EC:new Map()};VILLES.set(M,e)}
     N=M;({CI,X0,Z0,LX,LZ,DX,DZ,BO}=N);({RI,RS,pris,FI,EC}=e);ST.clear();MU.clear();TR.clear();if(neuf)BO.equiper({quoi,montrer,rayon:petit?.055:.075},N.DAL);CI.equiper({donner,cacher,poser,arrets,ligne})}
   function oublier(M){if(N===M)changer(null);VILLES.delete(M)}
-  return{Modele,changer,oublier,servir,courir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,pecher,preparerPeche,auLarge,garderPoisson,aPecher,phasePeche,get peche(){return PE},get L(){return L_},get bateaux(){return BP},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
+  return{Modele,changer,oublier,servir,courir,get services(){return services},abri,pietons:f=>{PIET=f},mou:(x,z)=>surface(mx(x),mz(z),null).mou,J,I,K,P,O,ui,LIB,GAR,toitVeh,lontan,cote,pecher,preparerPeche,auLarge,garderPoisson,aPecher,phasePeche,get peche(){return PE},get L(){return L_},get bateaux(){return BP},RAMES,lumiere,marcher,piloter,camera,maj,occupe,bute,agir,vue,klaxon,regarder,direct,remettre,lacherTout,audio,prendre,surface,fixes,placeRue,libre,corps,mx,mz,kx,kz,
     genre:id=>V[id].genre,sorte:genre,aide(){J.aide=J.aide>.8?.7:J.aide>.3?0:.95;if(J.c)J.c.aide=J.aide;return J.aide},
     etat:()=>({etat:J.etat,vehicule:J.v&&J.v.id,kmh:J.c?Math.round(J.c.etat.kmh*10)/10:0,gares:GAR.size,roulent:CI.AUT.filter(c=>c.r).length,libres:LIB.length,...P.etat(),gens:O.etat(),fait:{...J.fait}})};
 }

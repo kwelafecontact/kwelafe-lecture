@@ -40,6 +40,7 @@
   #bilan { display: grid; gap: 7px; margin: 12px 0; } #bilan div { display: grid; grid-template-columns: 150px 1fr 44px; gap: 10px; align-items: center; font-size: 15px; } #bilan i { height: 9px; border-radius: 5px; background: rgba(200, 225, 232, .2); overflow: hidden; } #bilan i b { display: block; height: 100%; background: var(--vert); }
   @media (orientation: portrait) and (max-width: 860px) { #haut { flex-direction: column; } #mission { width: 100%; } #mission p { min-height: 20px; } #outils { max-width: none; justify-content: flex-start; } #outils button { padding: 8px 11px; font-size: 15px; } #alt { flex-direction: row; width: auto; bottom: calc(186px + env(safe-area-inset-bottom)); } #alt button { width: 122px; } #vol { bottom: calc(244px + env(safe-area-inset-bottom)); } #gestes { bottom: calc(306px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); } }
   @media (orientation: landscape) and (max-height: 480px) { #mission { width: 290px; padding: 7px 12px 9px; } #mission b { font-size: 15px; } #mission p { font-size: 14px; min-height: 36px; } #outils button { padding: 6px 10px; font-size: 14px; min-height: 44px; } .manche { width: 116px; height: 116px; } #vol div { min-width: 70px; font-size: 15px; padding: 3px 8px; } #gestes { bottom: calc(68px + env(safe-area-inset-bottom)); max-width: calc(100% - 320px); } #alt { bottom: calc(166px + env(safe-area-inset-bottom)); width: 116px; gap: 6px; } #alt button { min-height: 44px; font-size: 14px; } h1 { font-size: 21px; } }
+  .versDelta { color: var(--encre); background: var(--nuit); border: 1px solid var(--trait); border-radius: 12px; min-height: 48px; padding: 12px 13px; text-decoration: none; }
 </style>
 <script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script>
 </head>
@@ -48,7 +49,7 @@
 <div id="fleche" hidden><i></i><span></span></div>
 <div id="haut" hidden>
   <section id="mission" aria-live="polite"><b></b><p></p><div id="pas" aria-hidden="true"></div></section>
-  <div id="outils"><button id="bVue">Vue : derrière</button><button id="bTemps">Alizé</button><button id="bHeure">Midi</button><button id="bSon" aria-pressed="false">Son</button><button id="bMenu">Menu</button></div>
+  <div id="outils"><button id="bVue">Vue : derrière</button><button id="bTemps">Alizé</button><button id="bHeure">Midi</button><button id="bSon" aria-pressed="false">Son</button><button id="bMenu">Menu</button><a class="versDelta" href="deltaplane.html">Deltaplane</a></div>
 </div>
 <div id="gestes" hidden></div>
 <div id="vol" hidden><div><span id="vKmh">0</span><small>km/h</small></div><div><span id="vHaut">0</span><small>m du sol</small></div><div id="vCable" hidden><span></span><small>m de câble</small></div></div>
