@@ -51,9 +51,55 @@ Coupe-circuit : `?lave=0` (le rendu rend `null`, la simulation tourne toujours, 
 
 Mesures : tunnel du Brûlé des Citrons Galets (L. Michon, Université de La Réunion, hal-01583115) : 1,5 m de haut en moyenne, jusqu'à 4 m de diamètre, banquettes, stalactites, regards. Largeur des marches, longueur des gouttes, épaisseur du toit de la coupe : repères. La maille du relief (36 m) est bien plus large qu'un vrai tunnel : la vue « sous le toit » est un code de couleurs, pas ce que l'œil verrait.
 
+## Version 2.0 (30 décembre 2026) : le cône, les cheveux de Pelé, l'éruption de 2026
+
+Demande de KWélafé : il manquait les cheveux de Pelé et le cône éruptif qui grandit ; se concentrer sur le volcan réunionnais, avec de vraies données.
+
+**Le cône** (`KwFX_LAVE.edifice`, calcul pur, maille de 2 m ; `monterCone`, rendu). Il n'est jamais agrandi : des paquets de lambeaux retombent, se soudent près de la bouche, glissent plus loin. Rideau de feu le long de la fissure, puis une seule bouche en moins de 36 h, flanc aval ouvert par la lave, puis fermé, lac de lave, débordements, pans qui s'effondrent. Compte exact de la lave projetée (2 % de la lave émise).
+
+| | Mesuré | Calculé |
+|---|---|---|
+| 24 septembre 2022 | 19 m | 19 m |
+| 3 octobre 2022 | près de 40 m, bouche de 75 m | crête la plus haute 37 à 40 m, bouche de 70 m |
+| 27 février 2026 | 19 m (bord nord-est) | 18 m |
+| 22 mars 2026 | environ 25 m | 28 m |
+
+Ces quatre hauteurs ont servi au réglage : ce n'est pas une preuve. Les débits de 2022 sont supposés, et la part de lave qui reste sur le cône n'est pas la même en 2022 (`tient: 1`) et en 2026 (0,7).
+
+**Les cheveux de Pelé** (`cheveux`, calcul pur ; `loupe`, modèle Blender `outils/kwfx-lave/pele.py`). Ils naissent si le jet passe la crête, partent avec le vent, retombent (carte codée en couleur). En vol ils sont grossis pour être vus, l'écran le dit ; à la loupe, dalle de 34 cm, ils sont à l'échelle. Vitesse de chute et quantités : repères. La consigne de la préfecture et de l'ARS est affichée.
+
+**L'éruption du 13 février au 12 avril 2026**, calculée à l'avance (`node outils/kwfx-lave/eruption2026.cjs`, deux minutes, écrit `eruption-2026.js`), se parcourt dans les deux sens par `S.charger()`. RN2 : 671 h calculées, 670 mesurées. Mer : 733 h, 734 mesurées. Volume : 35,8 millions de m³, 29,9 à 36,7 mesurés. Plateforme : 8,9 ha, environ 8,5 mesurés. Les débits, répartis à la main, ont été retouchés après le 20 mars pour rester dans ces fourchettes ; route et mer ne dépendent pas de cette retouche.
+
+**Aussi** : lave cordée et gratons (`V.regler({ laves: 1 })`), panache bleuté (`gaz`), foyers dans la végétation (`creer({ vegetal })`), blocs qui roulent au front, mer profonde (`fonds`), houle qui ronge la plateforme (`simulation({ houle: 1 })`), soufre, fumerolles et fentes rouges après la fin, sismogramme (`ecoute`, `trace` : dessin, pas un enregistrement), noms des lieux, vues du Piton de Bert et du Pas de Bellecombe, son (trois bruitages de la sonothèque). Sans ces options, rien ne change pour les autres jeux.
+
+Sources de la 2.0 : bulletins mensuels de l'OVPF-IPGP de février et d'avril 2026 ; Futura (2022, et L. Leduc 2024) ; Objectif Volcans, 23 mars 2026 ; Ph. Mairine, académie de La Réunion ; Duffield et al. 1977 (USGS) ; préfecture et ARS de La Réunion ; La 1ère, avril 2020 ; L. Michon (hal-01583061). Forme du cône observée sur la photo de Delphine Smittarello, 18 juillet 2017 (imaggeo.egu.eu, CC BY 3.0) ; aucune photo n'est une texture. Lieux : OpenStreetMap, Wikipédia, PeakVisor.
+
+Limites de la 2.0 : pente sous-marine, érosion, chute des cheveux, forme des touffes et sismogramme sont des repères ; trois cônes au plus ; effondrement de tunnel non montré ; coût mesuré en calcul seulement (10 ms par heure d'éruption, 6 ms par vue relue, sur la machine de travail), jamais sur tablette ; son non écouté ; à faire relire par l'OVPF.
+
+## Version 2.1 (30 décembre 2026) : comprendre le volcan
+
+Demande de KWélafé : compléter le labo avant d'en tirer une expérience éducative. L'interface de ces ajouts est dans `jeux/kwfx-lave-labo/comprendre.js`.
+
+- **Le volcan en coupe** (`KwFX_LAVE.coupe`, `dessous(t, mode)`, `agesCoupe`) : le vrai relief coupé du nord au sud, la poche, les anciennes fissures, le magma qui monte et sort à 2 056 m, ou le piston de 2007. Hauteurs non exagérées, fissures grossies.
+- **Avril 2007** (`dolomieu(R)`, scénario `a2007`, `eruption-2007.js` fait par `node outils/kwfx-lave/eruption2026.cjs 2007`) : 48 paliers, à la bonne heure, au-dessus et en coupe. **Le relief des tuiles date d'avant l'effondrement** : le labo creuse le cratère d'aujourd'hui à l'ouverture.
+- **Surveiller** (`stations`, `ondes`, `onde`, `localiser`, scénario `surveille`) : vingt stations à leur place, une secousse ralentie cinq fois, les tracés, et la recherche du lieu avec dix heures d'arrivée.
+- **Alertes** (`niveaux`, `alerte(h)`) : les six niveaux et leur suite réelle en 2026, sur la frise, avec l'Enclos et la RN2.
+- **Cinq roches** (`roches`, `outils/kwfx-lave/roches.py`, `.blend` gardé, `modeles/roches-volcan.glb`) : lave cordée, gratons, scorie, bombe, océanite, avec une règle de 10 cm.
+
+| Avril 2007 | Mesuré | Calculé |
+|---|---|---|
+| La lave coupe la RN2 | 5,5 h après le début | 5,4 h |
+| Elle entre en mer | 11 h | 9,8 h |
+| Lave sortie | 210 millions de m³ | 200 |
+| Trou du Dolomieu, 30 h après | 90,8 millions de m³ | 83 |
+| Trou du Dolomieu, à la fin | 126,6 millions de m³ | 129,6 |
+| Plateforme en mer | 45 ha | 115 ha |
+
+L'heure de la route a servi au réglage et la forme du trou est réglée sur ses volumes : ce ne sont pas des contrôles à l'aveugle. La plateforme est deux fois et demie trop grande (fond marin supposé), l'écran le montre. Supposés : forme de la poche, trajet du magma, vitesse des ondes (3,5 km/s), profondeur comptée depuis le bord le plus haut. La scorie est faite d'après un échantillon américain, faute de photo réunionnaise libre. Pas fait : toit de tunnel qui s'effondre, lave sous l'eau.
+
 ## Le labo
 
-Six scénarios : fissure dans l'Enclos, fontaine de lave, jusqu'à la mer, nuit rouge, sous la pluie (les gouttes se posent sur la vitre de l'écran, KwFX Vitre), après l'éruption (la coulée figée). Cinq réglages : débit, fluidité, pluie, heure, vitesse du temps. Trois vues : le volcan, la bouche, le front de la coulée. Un toucher sur la pente ouvre une bouche (quatre au plus). Le panneau dit en toutes lettres que les chiffres sont des repères et qu'en cas d'éruption seules comptent les consignes de la préfecture et de l'Observatoire volcanologique.
+Dix scénarios : naissance d'un cône, cheveux de Pelé, éruption de 2026, tunnels, fissure dans l'Enclos, fontaine de lave, jusqu'à la mer, nuit rouge, sous la pluie (les gouttes se posent sur la vitre de l'écran, KwFX Vitre), après l'éruption (la coulée figée). Cinq réglages : débit, fluidité, pluie, heure, vitesse du temps. Trois vues : le volcan, la bouche, le front de la coulée. Un toucher sur la pente ouvre une bouche (quatre au plus). Le panneau dit en toutes lettres que les chiffres sont des repères et qu'en cas d'éruption seules comptent les consignes de la préfecture et de l'Observatoire volcanologique.
 
 Adresse : `?sc=mer` (scénario de départ), `?qualite=0|1|2|auto`, `?chaine=0` (sans KwFX Chaîne), `?vitre=1`, `?pause=1` (la boucle attend ; un test ou une capture appelle `KwLaveLabo.dessiner()`).
 
@@ -89,7 +135,7 @@ Principes seulement, aucun code ni ressource repris.
 
 ## Ce qui est mesuré
 
-- `tests/kwfx-lave.test.cjs` (11 tests Node) : relief, volcan inventé, volume émis conservé à 1 % près, la lave descend, plus de débit ou de fluidité donne une coulée plus longue, la pluie refroidit, l'arrêt mène à la fin, route coupée puis mer atteinte dans cet ordre, même graine même coulée, repli hors navigateur, ligne du Cœur.
+- `tests/kwfx-lave.test.cjs` (23 tests Node) : relief, volcan inventé, volume émis conservé à 1 % près, la lave descend, plus de débit ou de fluidité donne une coulée plus longue, la pluie refroidit, l'arrêt mène à la fin, route coupée puis mer atteinte dans cet ordre, même graine même coulée, repli hors navigateur, ligne du Cœur.
 - `tests/kwfx-lave-labo-browser.cjs` (Chromium, rendu logiciel, boucle arrêtée) : paysage 1180 × 720 et portrait 390 × 844, les six scénarios, lave visible à l'image, relief plus sombre la nuit, toucher qui ouvre une bouche, arrêt et fin, `?lave=0` sans erreur, boutons sans chevauchement, un passage avec la chaîne de rendu. `--vite` saute ce dernier passage. Captures dans `tests/captures-lave/`.
 - `tests/directeur-lave-browser.py` : le labo dans le Directeur (page du dépôt et copie de Studio, paysage et portrait).
 - Sous Node, sur le relief réel : un pas de simulation prend environ 0,05 ms (mesure sur cette machine, pas sur une tablette).
@@ -98,11 +144,11 @@ Le réalisme est jugé à l'œil sur captures. Rien ne mesure la ressemblance av
 
 ## Limites
 
-- **Repères** : aucun chiffre n'est calé sur une éruption réelle. Ce n'est pas un outil de prévision ni d'alerte.
-- Tunnels : voir plus haut ce qui est repère. Pas de gaz ni de retombées de cheveux de Pélé, pas de feu de végétation.
+- **Repères** : seule la taille du cône est réglée sur des mesures. Ce n'est pas un outil de prévision ni d'alerte.
+- Tunnels : voir plus haut ce qui est repère.
 - Le sol est une image fabriquée de 12 m par point : de près, il est flou. Le labo est fait pour être regardé de loin ou à mi-distance.
-- La mer est un plan simple : pas de houle ni de delta visible sous l'eau.
+- La mer est un plan simple : pas de vagues dessinées.
 - Le clair de lune est un repère (KwFX Plateau n'en donne pas).
 - WebGLRenderer seulement ; coût non mesuré sur iPhone ni iPad ; la qualité « belle » avec la chaîne de rendu n'a été vue qu'en rendu logiciel.
-- Pas de son dans le module. Aucun jeu branché : Volkan la pété et Garde de l'île sont les premiers candidats.
+- Pas de son dans le module (le labo a le sien). Aucun jeu branché : Volkan la pété et Garde de l'île sont les premiers candidats.
 - À faire relire par l'OVPF avant tout usage scolaire.
