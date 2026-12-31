@@ -15,7 +15,7 @@ const NX=768,NY=724;const geo=new T.PlaneGeometry(WK,HK,NX-1,NY-1);geo.rotateX(-
 function tex(i){const t=new T.Texture(i);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(16,ren.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t}
 const PAYS=window.KwFX_PAYSAGES;const uvDe=(la,lo)=>[((lo+180)/360*8192-5351)/17,((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*8192-4580)/16]; // carte Web Mercator, zoom 13, 17 x 16 tuiles
 const cf=document.createElement('canvas');cf.width=hw;cf.height=hh;cf.getContext('2d').drawImage(ib,0,0,hw,hh);ib.src='';
-const K=PAYS.carte(T,{relief:{H:HM,l:hw,h:hh,m:WK*1000/hw},km:[WK,HK],fond:tex(cf),rivieres:RIVERS,rues:[...ROADS[5],...ROADS[6]],uv:uvDe,petit,anisotropie:Math.min(8,ren.capabilities.getMaxAnisotropy())});sc.add(K.large,K.ciel);K.uniforms.kOmbre.value.source.garde=true; // refaite à chaque changement d'heure
+const K=PAYS.carte(T,{relief:{H:HM,l:hw,h:hh,m:WK*1000/hw},km:[WK,HK],fond:tex(cf),rivieres:RIVERS,rues:[...ROADS[5],...ROADS[6]],uv:uvDe,petit,anisotropie:Math.min(8,ren.capabilities.getMaxAnisotropy())});K.champs.pix=null; /* l'image des pentes part sur la carte graphique, sa copie ne sert plus */sc.add(K.large,K.ciel);K.uniforms.kOmbre.value.source.garde=true; // refaite à chaque changement d'heure
 
 const PAVE_ERR=new URLSearchParams(location.search).get('relief')!=='plein',PAVE_PX=1; // ?relief=plein : l'ancienne règle (plein détail à moins de 13 km)
 const terre=new T.Group(),BL=[];sc.add(terre); // relief en pavés : on ne dessine que ceux que la caméra voit, plus grossiers au loin

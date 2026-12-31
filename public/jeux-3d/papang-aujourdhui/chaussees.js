@@ -27,6 +27,16 @@ export function tendre(S, G, W, lam) {
 }
 const onde = L => Math.pow(L / 6.283, 4); // les bosses plus courtes que L (m) sont effacées, les plus longues suivent le terrain
 
+/** La hauteur (km) de la chaussée dessinée en un point, ou -1. Écrite ici, hors de dresser : une fonction gardée retient tout ce que sa voisine a sous la main,
+ *  et celle-ci tenait en mémoire toutes les listes du calcul (près de 200 Mo dans Saint-Denis). */
+function lireChaussee(CA, A, B) {
+  const yy = new Float64Array(64), ww = new Float64Array(64);
+  return (x, z) => { const c = CA.chercher(Math.floor(x / .01) * 65536 + Math.floor(z / .01)); if (c < 0) return -1; let n = 0, bd = 1e9, by = 0;
+    for (let k = CA.D[c], f = CA.D[c + 1]; k < f && n < 64; k++) { const s = CA.L[k], o = s * 4, p = s * 8, dx = B[p], dz = B[p + 1], l2 = dx * dx + dz * dz || 1e-14, ex = x - A[o], ez = z - A[o + 1], tb = (ex * dx + ez * dz) / l2, l = Math.sqrt(l2); if (B[p + 6] && tb * l < -.0004 - B[p + 6] || B[p + 7] && (tb - 1) * l > .0004 + B[p + 7]) continue;
+      const t = tb < 0 ? 0 : tb > 1 ? 1 : tb, d = Math.hypot(ex - dx * t, ez - dz * t), H = B[p + 5]; if (d >= H) continue; const h = B[p + 4], y = A[o + 2] + (A[o + 3] - A[o + 2]) * t + (B[p + 2] + (B[p + 3] - B[p + 2]) * t) * (ez * dx - ex * dz) / l, r = d <= h ? d / h * .5 : .5 + .5 * (d - h) / (H - h); if (r < bd) { bd = r; by = y; } yy[n] = y; const g = 1 - d / H; ww[n++] = g * g * g + 1e-5; }
+    if (!n) return -1; let sy = 0, sw = 0; for (let i = 0; i < n; i++) { const e = Math.abs(yy[i] - by); if (e < .0015) { const w = e < .0009 ? ww[i] : ww[i] * (.0015 - e) / .0006; sy += w * yy[i]; sw += w; } } /* 30 déc. 2026 : la coupure nette à 40 cm faisait une marche dans les carrefours */ return sw ? sy / sw : by; };
+}
+
 /** o : { RU, TU, FH, MER, VX, VZ, X0, Z0, PX, PZ, solNu, sol, releve(x,z), fin(rue), dur(k), toitEn, basePres } ; voir ville.js */
 export function dresser(o) {
   const { RU, TU = [], FH, MER, VX, VZ, X0, Z0, PX, PZ, solNu, sol, releve = () => null, fin = () => false, dur = () => false, toitEn, basePres } = o, t0 = Date.now();
@@ -142,17 +152,14 @@ export function dresser(o) {
     for (const [e] of c.C) ranger(e); }
   top('profils');
   // ---------- 4. la surface : colonnes de nombres (cases.js)
-  const K = cases(), V = colonnes(13, 65536); // ax az dx dz y0 y1 d0 d1 h H bout0 bout1 tronçon ; hauteurs en km
+  // Les places et les hauteurs en 64 bits, le reste en 32 : même chaussée au dixième de micron près, deux fois moins de mémoire
+  const K = cases(), VA = colonnes(4, 65536), VB = colonnes(8, 65536, Float32Array); // ax az y0 y1 | dx dz d0 d1 h H bout0 bout1 ; hauteurs en km
   // le bout d'une rue coupe aussi les segments d'à côté (30 déc. 2026) : seul le dernier l'était, et ceux d'avant, larges de 5 m, débordaient au-delà : la N2 barrait la moitié des rues qu'elle enjambe
   const loin = (e, q, b, libre) => { const d = Math.max(0, (b ? e.S[e.n - 1] - e.S[q] : e.S[q - 1]) / 1000); return d < e.H + .001 && libre(b) ? d + 1e-6 : 0; };
-  T.forEach((e, ie) => { if (e.r.pos !== 0) return; for (let q = 1; q < e.n; q++) { if (e.fx[q] && e.fx[q - 1]) continue; const ax = e.X[q - 1], az = e.Z[q - 1], bx = e.X[q], bz = e.Z[q], libre = b => { const N = e.no[b]; return N.L.length === 1 ? 1 : N.L.some(([f]) => f.r.pos !== 0) ? 2 : 0; };
-    const k = V.ajouter(ax, az, bx - ax, bz - az, e.Y[q - 1] / 1000, e.Y[q] / 1000, e.D[q - 1], e.D[q], e.h, e.H, loin(e, q, 0, libre), loin(e, q, 1, libre), ie), m = e.H;
+  T.forEach(e => { if (e.r.pos !== 0) return; for (let q = 1; q < e.n; q++) { if (e.fx[q] && e.fx[q - 1]) continue; const ax = e.X[q - 1], az = e.Z[q - 1], bx = e.X[q], bz = e.Z[q], libre = b => { const N = e.no[b]; return N.L.length === 1 ? 1 : N.L.some(([f]) => f.r.pos !== 0) ? 2 : 0; };
+    const k = VA.ajouter(ax, az, e.Y[q - 1] / 1000, e.Y[q] / 1000), m = e.H; VB.ajouter(bx - ax, bz - az, e.D[q - 1], e.D[q], e.h, e.H, loin(e, q, 0, libre), loin(e, q, 1, libre));
     for (let a = Math.floor((Math.min(ax, bx) - m) / .01); a <= Math.floor((Math.max(ax, bx) + m) / .01); a++) for (let b = Math.floor((Math.min(az, bz) - m) / .01); b <= Math.floor((Math.max(az, bz) + m) / .01); b++) K.ajouter(a * 65536 + b, k); } });
-  const CA = K.finir(), U = V.finir(), yy = new Float64Array(64), ww = new Float64Array(64);
-  function surface(x, z) { const c = CA.chercher(gc(x, z)); if (c < 0) return -1; let n = 0, bd = 1e9, by = 0;
-    for (let k = CA.D[c], f = CA.D[c + 1]; k < f && n < 64; k++) { const o = CA.L[k] * 13, dx = U[o + 2], dz = U[o + 3], l2 = dx * dx + dz * dz || 1e-14, ex = x - U[o], ez = z - U[o + 1], tb = (ex * dx + ez * dz) / l2, l = Math.sqrt(l2); if (U[o + 10] && tb * l < -.0004 - U[o + 10] || U[o + 11] && (tb - 1) * l > .0004 + U[o + 11]) continue;
-      const t = tb < 0 ? 0 : tb > 1 ? 1 : tb, d = Math.hypot(ex - dx * t, ez - dz * t), H = U[o + 9]; if (d >= H) continue; const y = U[o + 4] + (U[o + 5] - U[o + 4]) * t + (U[o + 6] + (U[o + 7] - U[o + 6]) * t) * (ez * dx - ex * dz) / l, r = d <= U[o + 8] ? d / U[o + 8] * .5 : .5 + .5 * (d - U[o + 8]) / (H - U[o + 8]); if (r < bd) { bd = r; by = y; } yy[n] = y; const g = 1 - d / H; ww[n++] = g * g * g + 1e-5; }
-    if (!n) return -1; let sy = 0, sw = 0; for (let i = 0; i < n; i++) { const e = Math.abs(yy[i] - by); if (e < .0015) { const w = e < .0009 ? ww[i] : ww[i] * (.0015 - e) / .0006; sy += w * yy[i]; sw += w; } } /* 30 déc. 2026 : la coupure nette à 40 cm faisait une marche dans les carrefours */ return sw ? sy / sw : by; }
+  const surface = lireChaussee(K.finir(), VA.finir(), VB.finir());
   top('surface');
   // ---------- 5. le relief sous les chaussées
   const N0 = FH.slice(), CI = new Map(), R0 = PX * 1.45;
@@ -173,10 +180,10 @@ export function dresser(o) {
   // les tabliers et les tunnels prennent leur hauteur ; un point tous les 4 m au plus, pour que la pente soit douce
   top('controle');
   // le tracé et la pente définitifs servent à tout ce qui suit la rue : chaussée, marquage, circulation, véhicules
-  for (const e of T) { if (e.r.pos !== 0 || !e.courbe) continue; const r = e.r, X = [], Z = [], Y = [], Sv = []; let s = 0, da = 0, dc = -99; for (let q = 0; q < e.n; q++) { if (q) s += Math.hypot(e.X[q] - e.X[q - 1], e.Z[q] - e.Z[q - 1]); if (q && q < e.n - 1) { const a = Math.atan2(e.X[q + 1] - e.X[q], e.Z[q + 1] - e.Z[q]); if (dc > -9) da += Math.abs(Math.atan2(Math.sin(a - dc), Math.cos(a - dc))); dc = a; if (da < .035 && s - Sv[Sv.length - 1] < .024) continue; da = 0; } X.push(e.X[q]); Z.push(e.Z[q]); Y.push(e.Y[q] / 1000); Sv.push(s); } if (Sv.length > 1 && s > 1e-6) { r.X = X; r.Z = Z; r.S = Sv; r.L = s; r.Yr = r.Yr || null; r.Y = Y; } delete r.o; }
+  for (const e of T) { if (e.r.pos !== 0 || !e.courbe) continue; const r = e.r, X = [], Z = [], Y = [], Sv = []; let s = 0, da = 0, dc = -99; for (let q = 0; q < e.n; q++) { if (q) s += Math.hypot(e.X[q] - e.X[q - 1], e.Z[q] - e.Z[q - 1]); if (q && q < e.n - 1) { const a = Math.atan2(e.X[q + 1] - e.X[q], e.Z[q + 1] - e.Z[q]); if (dc > -9) da += Math.abs(Math.atan2(Math.sin(a - dc), Math.cos(a - dc))); dc = a; if (da < .035 && s - Sv[Sv.length - 1] < .024) continue; da = 0; } X.push(e.X[q]); Z.push(e.Z[q]); Y.push(e.Y[q] / 1000); Sv.push(s); } if (Sv.length > 1 && s > 1e-6) { r.X = X.slice(); r.Z = Z.slice(); r.S = Sv.slice(); /* au plus juste : une liste qui a grandi garde de la place vide */ r.L = s; r.Yr = r.Yr || null; r.Y = Y.slice(); } delete r.o; }
   for (const e of T) { if (e.r.pos === 0) continue; const r = e.r, X = [], Z = [], Y = [], Sv = []; let der = -9; for (let q = 0; q < e.n; q++) if (q === 0 || q === e.n - 1 || e.S[q] - der >= 3.9) { X.push(e.X[q]); Z.push(e.Z[q]); Y.push(e.Y[q] / 1000); Sv.push(e.S[q] / 1000); der = e.S[q]; } r.X = X; r.Z = Z; r.Y = Y; r.S = Sv; r.L = Sv[Sv.length - 1]; }
   // bords des chaussées plus hauts que le relief : talus et murets dessinés avec les ponts (geoPont)
-  const BORDS = []; for (const e of T) { if (e.r.pos !== 0) continue; BORDS.push({ r: e.r, X: Float64Array.from(e.X), Z: Float64Array.from(e.Z), Y: Float64Array.from(e.Y, y => y / 1000), D: e.D, H: e.H, n: e.n, fx: e.fx }); }
+  const BORDS = []; for (const e of T) { if (e.r.pos !== 0) continue; BORDS.push({ r: e.r, X: Float64Array.from(e.X), Z: Float64Array.from(e.Z), Y: Float32Array.from(e.Y, y => y / 1000), D: Float32Array.from(e.D), H: e.H, n: e.n, fx: e.fx }); }
   ST.ms = Date.now() - t0; ST.temps = TPS;
   return { surface, BORDS, ST };
 }
