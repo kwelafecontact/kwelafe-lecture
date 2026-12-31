@@ -12,7 +12,7 @@ import {PORTEE,PORTEE_ARBRES} from './horizon.js';
 import {creerBords} from './clotures.js';
 import {creerSignalisation} from './signalisation.js';
 import {creerKit} from './kit.js';
-import {ACTIF as GARDE,indexer,ecarter} from './gardes.js';
+import {ACTIF as GARDE,indexer,ecarter,rogner,autourDesMaisons,carrefours} from './gardes.js';
 import {croiser,percer,trous,interieur} from './passages.js';
 import {asseoir,piedMur,coder} from './assise.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -413,8 +413,9 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
     if(!/[?&]chaussee26=0/.test(location.search))SOLS.push(PROF.surface);
     PROF.ms=Math.round(performance.now()-t0)}
   /* toutes les chaussées d'un seul tenant (29 déc. 2026, KWélafé : ponts mal reliés, bosses, tunnels fermés, routes transparentes) : voir chaussees.js. ?chaussees29=0 : sans. */
-  const BORDS=new Map();
-  if(CH29&&PRT){await new Promise(f=>setTimeout(f,0));const RHr=new Set(RH.P.map(P=>P.r)),C=dresser({RU,TU,FH,MER,VX,VZ,X0,Z0,PX,PZ,solNu,sol,releve:(x,z)=>routes?routes.surVille(x,z):null,fin:r=>RHr.has(r),dur:PRT.dur,toitEn,basePres});CHA=C;PRT=null; /* les deux cartes des points protégés (10 Mo) ne servent plus */RH.abaisses=RH.abaisses||1; /* les murs descendent avec le déblai (geoBat) */
+  const BORDS=new Map(),ROGNE=GARDE?rogner(RU,[X0,Z0,X0+DX*LX,Z0+DZ*LZ]):null; // règle 7 : une rue s'arrête au bord de la carte fine
+  const auBord=(x,z)=>{const a=X0,b=Z0,c=X0+DX*LX,d=Z0+DZ*LZ,m=.0045;if(x<a-1e-5||x>c+1e-5||z<b-1e-5||z>d+1e-5)return null;const e=[x-a,z-b,c-x,d-z],i=e.indexOf(Math.min(...e));if(e[i]>m||!ile.hMesh)return null;const y=ile.hMesh(i===0?a:i===2?c:x,i===1?b:i===3?d:z);return y>0?y:null};
+  if(CH29&&PRT){await new Promise(f=>setTimeout(f,0));const RHr=new Set(RH.P.map(P=>P.r)),C=dresser({RU,TU,FH,MER,VX,VZ,X0,Z0,PX,PZ,solNu,sol,releve:(x,z)=>routes?routes.surVille(x,z):null,fin:r=>RHr.has(r),dur:PRT.dur,toitEn,basePres,bord:ROGNE?auBord:undefined});CHA=C;PRT=null; /* les deux cartes des points protégés (10 Mo) ne servent plus */RH.abaisses=RH.abaisses||1; /* les murs descendent avec le déblai (geoBat) */
     const KR_=new Map();RU.forEach((L,k)=>L.forEach(r=>KR_.set(r,k)));for(const b of C.BORDS){const k=KR_.get(b.r);(BORDS.get(k)||BORDS.set(k,[]).get(k)).push(b)}}
   // les garde-fous (gardes.js, 31 déc. 2026) : aucune maison sur la chaussée, dans aucune ville ; puis la grille de collision suit
   const enRue=GARDE&&CHA?indexer(CHA.BORDS):null;
@@ -490,12 +491,13 @@ export async function creerCommune({id,ville,pc=false,ren,sc,ile,petit,tablette,
   asseoir({BAT,DX,X0,Z0,LX,LZ,solNu}); // plus de maison ni de fenêtre dans la terre (assise.js)
   const KIT=await creerKit({solNu,sc,air,U,donnees:paquet(racine+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,sol,toitEn,chaussee,decrire,petit});
   // garde-fous (gardes.js) : rien ne pousse sous l'eau, au ras des vagues ni dans une maison ; un mur de clôture s'arrête au mur de la maison
-  const noye=(x,z)=>{const h=solNu(x,z);if(h<.0002)return true;if(h>.0016)return false;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(terreA(x+a*PX,z+b*PZ)<128)return true;return false},dansMaison=(x,z)=>toitEn(x,z)>0&&toitEn(x+.0004,z)>0&&toitEn(x-.0004,z)>0&&toitEn(x,z+.0004)>0&&toitEn(x,z-.0004)>0;
+  const noye=(x,z)=>{const h=solNu(x,z);if(h<.0002)return true;if(h>.0016)return false;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(terreA(x+a*PX,z+b*PZ)<128)return true;return false};
   const FL=await creerFlore({cache:(x,z)=>vide(x,z)||GARDE&&(noye(x,z)||toitEn(x,z)>0),chaussee,sc,base:racine,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
   // murets, grilles, haies : ce que montrent les photos de rue libres (bords_photos.py), rien n'est posé là où elles montrent un passage ouvert
   const VUES=await fetch(base+'bords.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
-  const BO=await creerBords({vues:VUES,cache:vide,chaussee:(x,z,m)=>chaussee(x,z,m)||GARDE&&dansMaison(x,z),sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MODV['voiture'],mMod,toitEn});
+  const COIN=GARDE?carrefours(RU):null; // règle 9 : l'angle des carrefours est dégagé
+  const BO=await creerBords({vues:VUES,cache:vide,chaussee:(x,z,m)=>chaussee(x,z,m)||!!COIN&&COIN(x,z)&&chaussee(x,z,-1.6),maisons:GARDE?autourDesMaisons(toitEn):null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture:MODV['voiture'],mMod,toitEn});
   // ---------- lampadaires
   const flaque=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,130,.85)');r.addColorStop(.45,'rgba(255,180,95,.32)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const mFl=new T.MeshBasicMaterial({map:flaque,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-12}),gFl=new T.PlaneGeometry(.022,.022).rotateX(-Math.PI/2);

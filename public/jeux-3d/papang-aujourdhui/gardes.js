@@ -7,6 +7,9 @@
 //   3. aucun arbre dans la mer ni dans une maison, aucun mur de clôture à l'intérieur d'une maison ;
 //   5. les volumes sont solides : deux maisons ne s'emboîtent pas, la plus petite s'écarte ;
 //   6. une rue n'est jamais coupée par un bâtiment : la maison basse s'écarte ou est taillée, le bâtiment haut reçoit un porche (passages.js) ;
+//   7. une rue s'arrête au bord de la carte fine de la ville : au-delà il n'y a plus de relief relevé sous elle, elle volait (la route de l'île continue) ;
+//   9. l'angle d'un carrefour est dégagé sur 1,60 m : une voiture qui tourne n'accroche plus le mur du coin ;
+//   8. un muret ne traverse ni ne double une maison : au ras d'une façade, c'est elle la limite (clotures.js) ;
 //   4. aucune rue plus raide que ce qu'un véhicule peut monter, et aucune rue au sol qui vole ou s'enterre à plus de 6 m du terrain (chaussees.js).
 // Calcul pur, sans rendu : tests/papang-gardes.test.cjs. ?gardes=0 rend le jeu d'avant. Le bilan se lit dans __pap.ville.interne.GARDES.
 export const ACTIF=typeof location==='undefined'||new URLSearchParams(location.search).get('gardes')!=='0';
@@ -21,6 +24,38 @@ export function pente(S,Y,M,tenu=()=>false){const n=Y.length;let raide=false;for
   const a=env(Y,1),b=env(Y,-1),H=new Float64Array(n);for(let i=0;i<n;i++)H[i]=(a[i]+b[i])/2;
   if(F.length){const T=new Set(F),hi=env(Array.from({length:n},(_,i)=>T.has(i)?Y[i]:1e9),1),lo=env(Array.from({length:n},(_,i)=>T.has(i)?Y[i]:-1e9),-1);for(let i=0;i<n;i++)H[i]=clamp(H[i],Math.min(lo[i],hi[i]),Math.max(lo[i],hi[i]))}
   return H}
+
+/* règle 7 : les bouts de rue qui sortent de la carte fine [x0,z0,x1,z1] (km) sont coupés à son bord. Avant le 31 déc. 2026, 558 rues des onze villes continuaient dehors,
+   jusqu'à 900 m, sur un relief qui n'existe pas : à Saint-Paul, une rue volait à 22 m. Le numéro des rues ne change pas ; r.dec : longueur retirée au début (les arrêts de bus se comptent depuis là). */
+export function rogner(RU,[x0,z0,x1,z1]){const o={rues:0,m:0};if(!ACTIF)return o;const dedans=(x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
+  for(const L of RU)for(const r of L){const n=r.X.length;if(r.t>=8||n<2)continue;let a=0,b=n-1;while(a<n&&!dedans(r.X[a],r.Z[a]))a++;if(a===0&&dedans(r.X[b],r.Z[b]))continue;if(a>=n)continue;while(!dedans(r.X[b],r.Z[b]))b--;
+    // le point du bord, entre un point du dehors (i) et un du dedans (j)
+    const bord=(i,j)=>{let f=0,g=1;for(let t=0;t<24;t++){const m=(f+g)/2;if(dedans(r.X[i]+(r.X[j]-r.X[i])*m,r.Z[i]+(r.Z[j]-r.Z[i])*m))g=m;else f=m}return g};
+    const L0=r.L,cles=['X','Z','Y'].concat(r.Yr?['Yr']:[]),f=a>0?bord(a-1,a):0,g=b<n-1?bord(b+1,b):0;if(a===b&&!a&&!g)continue;
+    const dec=a>0?r.S[a-1]+(r.S[a]-r.S[a-1])*f:0;
+    for(const c of cles){const V=r[c],N=Array.from(V).slice(a,b+1);if(a>0)N.unshift(V[a-1]+(V[a]-V[a-1])*f);if(b<n-1)N.push(V[b+1]+(V[b]-V[b+1])*g);r[c]=N}
+    r.S=[0];for(let i=1;i<r.X.length;i++)r.S.push(r.S[i-1]+Math.max(1e-7,Math.hypot(r.X[i]-r.X[i-1],r.Z[i]-r.Z[i-1])));r.L=r.S[r.S.length-1];r.dec=dec;delete r.o;o.rues++;o.m+=(L0-r.L)*1000}
+  return o}
+
+/* règle 8 : ce qu'on garde d'une clôture. toit(x,z) > 0 dans une maison ; km. Rend une fonction (ax,az,bx,bz) -> [[f,g]...] en parts de la clôture.
+   Dedans, elle est coupée au ras du mur ; à moins de 45 cm d'une façade qu'elle longe sur plus de 1,20 m, la façade est la limite. */
+export function autourDesMaisons(toit){const R=.00045,PAS=.0004,D=R*.7071,N8=[[R,0],[-R,0],[0,R],[0,-R],[D,D],[-D,D],[D,-D],[-D,-D]];const TOUT=[[0,1]];
+  return(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),K=Math.max(1,Math.ceil(L/PAS)),E=[];let vu=false;const X=f=>ax+(bx-ax)*f,Z=f=>az+(bz-az)*f;
+    for(let i=0;i<=K;i++){const x=X(i/K),z=Z(i/K);let e=toit(x,z)>0?2:0;if(!e)for(const[a,b]of N8)if(toit(x+a,z+b)>0){e=1;break}E.push(e);if(e)vu=true}
+    if(!vu)return TOUT;
+    // une clôture qui arrive de face touche le mur : c'est normal. Celle qui le longe est retirée
+    for(let i=0;i<=K;i++){if(E[i]!==1)continue;let j=i;while(j<K&&E[j+1]===1)j++;const long=(j-i+1)*L/K>.0012||L<.0012&&i===0&&j===K;if(!long)for(let q=i;q<=j;q++)E[q]=0;i=j}
+    const O=[];for(let i=0;i<=K;i++){if(E[i])continue;let j=i;while(j<K&&!E[j+1])j++;let f=i/K,g=j/K;
+      const mur=(p,q)=>{for(let t=0;t<7;t++){const m=(p+q)/2;if(toit(X(m),Z(m))>0)p=m;else q=m}return p}; // jusqu'au nu du mur, sans jour
+      if(i&&E[i-1]===2)f=mur((i-1)/K,f);if(j<K&&E[j+1]===2)g=mur((j+1)/K,g);if((g-f)*L>.0006)O.push([f,g]);i=j}
+    return O}}
+
+/* règle 9 : l'angle d'un carrefour reste dégagé. Une vraie rue s'arrondit au coin, l'axe de l'IGN non : la voiture qui tourne mordait sur l'angle du mur.
+   Rend carrefour(x,z) : à moins de 9 m (km) d'un point où deux rues à voitures se touchent. */
+export function carrefours(RU){const N=new Map(),c=(x,z)=>Math.round(x*2e4)+','+Math.round(z*2e4),G=new Map(),D=.009,cl=(x,z)=>Math.floor(x/D)*65536+Math.floor(z/D);
+  for(const L of RU)for(const r of L){if(r.t>4||r.w<.0034)continue;const n=r.X.length-1;for(const i of[0,n]){const k=c(r.X[i],r.Z[i]),q=N.get(k);if(!q)N.set(k,[r.X[i],r.Z[i],1]);else q[2]++}}
+  for(const[x,z,n]of N.values())if(n>2){const k=cl(x,z),q=G.get(k);if(q)q.push(x,z);else G.set(k,[x,z])}
+  return(x,z)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=G.get(cl(x+a*D,z+b*D));if(L)for(let i=0;i<L.length;i+=2)if(Math.hypot(L[i]-x,L[i+1]-z)<D)return true}return false}}
 
 /* les chaussées dessinées, rangées par cases de 10 m. BORDS : { r:{t,w}, X, Z, n } en km */
 export function indexer(BORDS){const G=new Map(),cl=(x,z)=>Math.floor(x/.01)*65536+Math.floor(z/.01);
