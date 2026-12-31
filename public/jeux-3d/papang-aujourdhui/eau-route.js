@@ -55,7 +55,7 @@ export function creerEauRoute({ sc, sol, RU, U, chaussee }) {
     }
   }
   if (!pos.length) return null;
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aFil', new T.Float32BufferAttribute(fil, 1)); g.computeBoundingSphere();
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aFil', new T.Float32BufferAttribute(fil, 1)); g.computeBoundingSphere(); pos.length = fil.length = 0;
   const uM = { value: 0 }, mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10,
     uniforms: { uT: U.uT, uNuit: U.uNuit, uM },
