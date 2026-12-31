@@ -6,12 +6,16 @@ import {creerPeche} from './pecher.js';
 export const DCP_KM=[1.02,-26.72]; // au large de la passe
 // la distance au rivage, digues et quais compris : on regarde autour, de plus en plus loin, et on garde la réponse une demi-seconde
 export function rivage(terre,x,z,max=340){for(let r=10;r<=max;r+=r<80?10:20)for(let a=0,n=Math.max(12,Math.round(r/7));a<n;a++){const u=a/n*2*Math.PI;if(terre(x+Math.cos(u)*r,z+Math.sin(u)*r))return r}return max+1}
-export function monterPeche({K,P,O,J,sc,cam,bx,bz,kx,kz,mx,mz,ville,eauY,fond,Modele,champ,souffler,info,son,nuit,petit,nommer,couper}){
-  const G=new T.Group();G.scale.setScalar(.001);G.position.set(bx,0,bz);sc.add(G);
+/** la matière et la forme de la canne, du leurre et de la bouée ; aussi pour la pêche du bord (peche-bord.js) */
+export function matierePeche(K){
   // la matière de la canne, du leurre et de la bouée : les mêmes couleurs que dans le labo, sans texture
   const MAT=K.MATIERES,C=K.CODES,uN={value:0},mA=C.map(c=>{const q=new T.Color(MAT[c][0]);return new T.Vector4(q.r,q.g,q.b,MAT[c][1])}),mM=C.map(c=>MAT[c][2]),matiere=new T.MeshStandardMaterial({roughness:.6});
   matiere.onBeforeCompile=s=>{s.uniforms.mA={value:mA};s.uniforms.mM={value:mM};s.vertexShader='attribute vec4 kC;attribute float kM;uniform vec4 mA['+C.length+'];uniform float mM['+C.length+'];varying vec4 vC2;varying vec2 vRM;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint ki=int(kM+.5);vC2=vec4(mA[ki].rgb*kC.rgb*1.6,kC.a);vRM=vec2(mA[ki].a,mM[ki]);');s.fragmentShader='varying vec4 vC2;varying vec2 vRM;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vC2.rgb*mix(.45,1.,vC2.a);').replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vRM.y;')};
   function geo(o){const a=o.geometry.attributes,n=a.position.count,B=new T.BufferGeometry(),v=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(o.matrixWorld),p=[],q=[],c=[],m=[];for(let i=0;i<n;i++){v.fromBufferAttribute(a.position,i).applyMatrix4(o.matrixWorld);p.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize();q.push(v.x,v.y,v.z);c.push(a.color.getX(i),a.color.getY(i),a.color.getZ(i),a.color.getW(i));m.push(Math.min(C.length-1,Math.max(0,Math.floor(a.uv.getX(i)*32))))}B.setAttribute('position',new T.Float32BufferAttribute(p,3));B.setAttribute('normal',new T.Float32BufferAttribute(q,3));B.setAttribute('kC',new T.Float32BufferAttribute(c,4));B.setAttribute('kM',new T.Float32BufferAttribute(m,1));B.setIndex(o.geometry.index);return B}
+  return{geo,matiere}}
+export function monterPeche({K,P,O,J,sc,cam,bx,bz,kx,kz,mx,mz,ville,eauY,fond,Modele,champ,souffler,info,son,nuit,petit,nommer,couper}){
+  const G=new T.Group();G.scale.setScalar(.001);G.position.set(bx,0,bz);sc.add(G);
+  const{geo,matiere}=matierePeche(K);
   // l'œil : pecher.js le place en mètres, la carte compte en kilomètres
   const p0=new T.Vector3(),oeil={position:new T.Vector3(),up:new T.Vector3(0,1,0),get aspect(){return cam.aspect},lookAt(c){const p=oeil.position;cam.position.set(kx(p.x),p.y*.001,kz(p.z));cam.up.set(0,1,0);cam.lookAt(p0.set(kx(c.x),c.y*.001,kz(c.z)));oeil.pose=true}};
   // les éclaboussures : de petites gouttes blanches qui retombent (la fumée des roues faisait des paquets de brume)

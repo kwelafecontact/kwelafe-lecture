@@ -42,7 +42,7 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix}){
     const cible=H.posture==='couchee'?.3:H.posture==='accroupie'?.65:1;H.haut+=(cible-H.haut)*Math.min(1,dt*4);
     // couchée, le corps suit la pente : ni la tête ni les pieds ne passent sous le sol
     let t=0,leve=0;if(H.posture==='couchee'){const s=Math.sin(HM.cap),c=Math.cos(HM.cap),d=.0008,av=vu(E.x+s*d,E.z+c*d,HM.y),ar=vu(E.x-s*d,E.z-c*d,HM.y);t=-Math.atan2(av-ar,2*d);leve=Math.max(0,(av+ar)/2-vu(E.x,E.z,HM.y))}
-    pente+=(t-pente)*Math.min(1,dt*6);porte.rotation.x=pente;porte.position.y=-.000052+leve};
+    pente+=(t-pente)*Math.min(1,dt*6);porte.rotation.x=pente;porte.position.y=-.000052+leve;if(H.tenir)H.tenir({ou,viser})}; // H.tenir : les mains sur une canne à pêche (peche-bord.js)
   // ---------- dans un véhicule : le mouvement de la personne du labo (monter, s'asseoir, tenir le volant, descendre) conduit son squelette
   const os={},base=[],doigts=[],assise=new T.Group();assise.scale.setScalar(.001);
   const v1=new T.Vector3(),v2=new T.Vector3(),v3=new T.Vector3(),q1=new T.Quaternion(),q2=new T.Quaternion(),mB=new T.Matrix4(),mC=new T.Matrix4(),M4=new T.Matrix4();

@@ -1,5 +1,6 @@
 /*!
- * KwFX Pêche v1.0 (29 décembre 2026)
+ * KwFX Pêche v1.1 (31 décembre 2026) : la pêche du bord, au lancer (site 'bord', technique 'lancer', E.bord)
+ * v1.0 (29 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * La pêche à bord d'un bateau, en calcul pur (testé sous Node) : où l'on a le droit de pêcher, quel poisson mord, comment il tire sur la ligne, ce qu'on en fait.
@@ -23,15 +24,26 @@
     'dorade-coryphene': { nom: 'Dorade coryphène', sci: 'Coryphaena hippurus', fichier: ['dorade-femelle', 'dorade-male'], a: 1.45e-5, b: 2.87, pPoids: 'repere', maturite: 60, record: 139, min: 48, max: 125, modele: 115, nerf: 1.1, fond: 4, saut: .9, dit: 'Elle saute hors de l\'eau en se tordant.' },
     'marlin-bleu': { nom: 'Marlin bleu', sci: 'Makaira nigricans', fichier: ['marlin-bleu'], a: 3.0e-6, b: 3.24, pPoids: 'repere', maturite: 180, record: 351, min: 150, max: 270, modele: 251, nerf: .62, fond: 14, saut: .8, surpeche: true, dit: 'Il bondit, puis tire longtemps. Il faut lui rendre de la ligne.' }
   };
+  /* du bord (v1.1) : poissons de la côte du labo Lagon ; a et b : ordres de grandeur pour des poissons de même forme (repères) */
+  var COTE = {
+    'carangue-bleue': { nom: 'Carangue bleue', sci: 'Caranx melampygus', fichier: ['caranx-melampygus'], a: 2.0e-5, b: 2.94, pPoids: 'repere', maturite: 35, record: null, min: 24, max: 62, modele: 108, nerf: 1.5, fond: 2.4, saut: .1, dit: 'Elle file droit devant et ne se rend pas vite.' },
+    'carangue-gros-yeux': { nom: 'Carangue gros yeux', sci: 'Caranx sexfasciatus', fichier: ['caranx-sexfasciatus'], a: 2.0e-5, b: 2.93, pPoids: 'repere', maturite: null, record: null, min: 22, max: 55, modele: 108, nerf: 1.4, fond: 2.4, saut: .1, menacee: true, dit: 'Elle tourne en rond et tire par à-coups.' },
+    'mulet': { nom: 'Mulet boxeur', sci: 'Crenimugil crenilabis', fichier: ['crenimugil-crenilabis'], a: 1.4e-5, b: 3.0, pPoids: 'repere', maturite: null, record: null, min: 20, max: 45, modele: 108, nerf: 1.2, fond: 1.2, saut: .7, dit: 'Il saute hors de l\'eau, puis repart en surface.' },
+    'gueule-pavee': { nom: 'Gueule pavée', sci: 'Monotaxis grandoculis', fichier: ['monotaxis-grandoculis'], a: 2.3e-5, b: 3.0, pPoids: 'repere', maturite: null, record: null, min: 20, max: 45, modele: 108, nerf: 1.1, fond: 3, saut: 0, dit: 'Elle cherche à rejoindre les roches du fond.' }
+  };
+  Object.keys(COTE).forEach(function (k) { ESPECES[k] = COTE[k]; Object.defineProperty(ESPECES, k, { value: COTE[k], enumerable: false }); });
   /* qui mord où : parts d'après les débarquements de 2023 (Ifremer) pour le large, repères ailleurs */
   var SITES = {
     cote: { nom: 'La côte', attente: [9, 20], parts: { bonite: 62, 'thazard-batard': 26, 'dorade-coryphene': 12 } },
     dcp: { nom: 'Le DCP', attente: [6, 14], parts: { 'thon-jaune': 42, 'dorade-coryphene': 30, bonite: 22, 'thazard-batard': 6 } },
     large: { nom: 'Le large', attente: [8, 18], parts: { 'thon-jaune': 42, 'dorade-coryphene': 21, 'marlin-bleu': 15, bonite: 14, 'thazard-batard': 8 } }
   };
+  Object.defineProperty(SITES, 'bord', { enumerable: false, value: { nom: 'Le bord de mer', attente: [6, 16], parts: { 'carangue-bleue': 34, mulet: 28, 'gueule-pavee': 22, 'carangue-gros-yeux': 16 } } });
   /* ce que porte chaque bateau : résistance de la ligne (N), vitesse au moulinet (m/s), longueur sortie (m) */
   var BATEAUX = { barque: { ligne: 320, mouline: 1.0, sortie: 34, nom: 'canne et ligne à main' }, vedette: { ligne: 720, mouline: 1.35, sortie: 48, nom: 'canne de pêche au gros' }, palangrier: { ligne: 640, mouline: 1.2, sortie: 42, nom: 'canne à l\'arrière du pont' }, 'kayak-peche': { ligne: 190, mouline: .85, sortie: 26, nom: 'canne légère' } };
+  Object.defineProperty(BATEAUX, 'bord', { enumerable: false, value: { ligne: 130, mouline: 1.25, sortie: 32, nom: 'canne à lancer' } });
   var TECH = { traine: { nom: 'La traîne', v: [1.4, 5.2], dit: 'Le leurre suit le bateau. Il avance seul, tu barres.' }, main: { nom: 'La ligne posée', v: [0, 1.4], dit: 'L\'appât descend doucement. On attend.' } };
+  Object.defineProperty(TECH, 'lancer', { enumerable: false, value: { nom: 'Le lancer', v: [0, 9], prof: 2.2, dit: 'L\'appât est au fond, juste devant les roches. On attend.' } });
 
   function poids(id, cm) { var e = ESPECES[id]; return e.a * Math.pow(cm, e.b); }
   /* où pêcher : port = distance au ponton, cote = distance au rivage, dcp = distance à la bouée */
@@ -44,11 +56,20 @@
   function poisson(site, rang, bateau) {
     var P = SITES[site].parts, ids = Object.keys(P), tot = 0, u, i, id; ids.forEach(function (k) { if (bateau === 'kayak-peche' && k === 'marlin-bleu') return; tot += P[k]; }); u = or(rang, .6180339887498949) * tot; for (i = 0; i < ids.length; i++) { if (bateau === 'kayak-peche' && ids[i] === 'marlin-bleu') continue; id = ids[i]; u -= P[id]; if (u <= 0) break; }
     var e = ESPECES[id], q = or(rang, .7548776662466927), cm = Math.round(vers(e.min, e.max * (bateau === 'kayak-peche' ? .8 : 1), .18 * q + .82 * Math.pow(q, 1.6))), kg = poids(id, cm);
-    return { id: id, nom: e.nom, sci: e.sci, cm: cm, kg: Math.round(kg * 10) / 10, k: cm / e.modele, fichier: e.fichier[Math.floor(or(rang, .5698402909980532) * e.fichier.length)], maturite: e.maturite, adulte: e.maturite == null ? null : cm >= e.maturite, surpeche: !!e.surpeche, dit: e.dit, nerf: e.nerf, fond: e.fond, saut: e.saut, pPoids: e.pPoids };
+    return { id: id, nom: e.nom, sci: e.sci, cm: cm, kg: Math.round(kg * 10) / 10, k: cm / e.modele, fichier: e.fichier[Math.floor(or(rang, .5698402909980532) * e.fichier.length)], maturite: e.maturite, adulte: e.maturite == null ? null : cm >= e.maturite, surpeche: !!e.surpeche, menacee: !!e.menacee, dit: e.dit, nerf: e.nerf, fond: e.fond, saut: e.saut, pPoids: e.pPoids };
+  }
+  /* du bord : reserve = dans la Réserve marine (du Cap La Houssaye à Étang-Salé), lagon, port ; mer = distance à l'eau (m) */
+  function bord(o) {
+    if (o.port) return { ok: false, site: null, dit: 'On ne pêche pas dans un port.' };
+    if (o.reserve) return { ok: false, site: null, dit: 'Ici commence la Réserve marine : la pêche y demande une carte et suit des règles à part. On regarde les poissons.' };
+    if (o.lagon) return { ok: false, site: null, dit: 'Pas de pêche dans le lagon : les petits poissons y grandissent.' };
+    if (o.mer > 16) return { ok: false, site: null, dit: 'Approche-toi de l\'eau.' };
+    return { ok: true, site: 'bord', dit: 'Au bord de la mer' };
   }
   /* ce que dit la règle, au moment de décider */
   function conseil(p) {
     if (p.id === 'marlin-bleu') return { mieux: 'relacher', dit: 'L\'espèce est surpêchée : beaucoup de pêcheurs de loisir le relâchent.' };
+    if (p.menacee) return { mieux: 'relacher', dit: 'L\'espèce est presque menacée à La Réunion (Liste rouge) : mieux vaut la relâcher.' };
     if (p.adulte === false) return { mieux: 'relacher', dit: 'Il n\'a pas encore fait de petits (il lui faut ' + mesure(p.maturite) + '). Laisse-le grandir.' };
     if (p.surpeche) return { mieux: 'libre', dit: 'L\'espèce est surpêchée. Garde seulement ce que la famille va manger.' };
     return { mieux: 'libre', dit: 'Garde seulement ce que la famille va manger.' };
@@ -70,12 +91,12 @@
     S.pas = function (dt, u) {
       u = u || {}; dt = Math.min(dt, .1); E.t += dt; var v = Math.abs(u.v || 0), T, p = E.poisson, e = E;
       if (e.phase === 'range') return e;
-      if (e.phase === 'lance') { var but = e.technique === 'traine' ? B.sortie : 6; e.ligne = Math.min(but, e.ligne + (e.technique === 'traine' ? 11 : 9) * dt); if (e.technique === 'main') e.prof = Math.min(18, e.prof + 6 * dt); if (e.ligne >= but && (e.technique === 'traine' || e.prof >= 18)) phase('attente'); return e; }
+      if (e.phase === 'lance') { var jet = e.technique === 'lancer', but = e.technique === 'traine' || jet ? B.sortie : 6; e.ligne = Math.min(but, e.ligne + (jet ? 21 : e.technique === 'traine' ? 11 : 9) * dt); if (jet && e.ligne >= but) e.prof = Math.min(TECH.lancer.prof, e.prof + 2 * dt); if (e.technique === 'main') e.prof = Math.min(18, e.prof + 6 * dt); if (e.ligne >= but && (e.technique === 'traine' || e.prof >= (jet ? TECH.lancer.prof : 18))) phase('attente'); return e; }
       if (e.phase === 'attente') {
-        T = TECH[e.technique].v; var bu = e.technique === 'traine' ? B.sortie : 6, pr = e.technique === 'traine' ? 0 : 18; e.ligne += borne(bu - e.ligne, -6 * dt, 11 * dt); e.prof += borne(pr - e.prof, -8 * dt, 6 * dt); e.bien = v >= T[0] && v <= T[1]; e.site = u.site || null; if (!e.site) { e.dit = 'Ici, on ne pêche pas'; return e; }
+        T = TECH[e.technique].v; var bu = e.technique === 'main' ? 6 : B.sortie, pr = e.technique === 'traine' ? 0 : e.technique === 'lancer' ? TECH.lancer.prof : 18; e.ligne += borne(bu - e.ligne, -6 * dt, 11 * dt); e.prof += borne(pr - e.prof, -8 * dt, 6 * dt); e.bien = v >= T[0] && v <= T[1]; e.site = u.site || null; if (!e.site) { e.dit = 'Ici, on ne pêche pas'; return e; }
         e.dit = e.bien ? TECH[e.technique].dit : e.technique === 'traine' ? (v < T[0] ? 'Avance un peu : le leurre coule' : 'Trop vite : le leurre saute sur l\'eau') : 'Coupe le moteur : la ligne traîne';
         if (e.attendu == null) { var a = SITES[e.site].attente; e.attendu = vers(a[0], a[1], or(rang, .8191725133961645)); e.patience = 0; } if (e.bien) e.patience += dt; e.tension = e.technique === 'traine' ? borne(v * 9, 0, 60) : 6; e.part = e.tension / B.ligne;
-        if (e.patience >= e.attendu) { e.poisson = poisson(e.site, rang, o.bateau); e.az = (or(rang, .4502) - .5) * .9; e.prof = e.technique === 'traine' ? .4 : 14; e.ligne = Math.max(e.ligne, e.prof + 6); e.attendu = null; phase('touche'); } return e;
+        if (e.patience >= e.attendu) { e.poisson = poisson(e.site, rang, o.bateau); e.az = (or(rang, .4502) - .5) * .9; e.prof = e.technique === 'traine' ? .4 : e.technique === 'lancer' ? 2 : 14; e.ligne = Math.max(e.ligne, e.prof + 6); e.attendu = null; phase('touche'); } return e;
       }
       if (e.phase === 'touche') { /* huit secondes pour prendre la canne ; sinon il s'en va, tant pis */ e.tension = 30 + 28 * Math.abs(Math.sin(e.t * 9)); e.part = e.tension / B.ligne; if (e.t > 8) { S.rang = ++rang; e.poisson = null; phase('attente'); dis('parti'); } return e; }
       if (e.phase === 'combat') {
@@ -99,7 +120,7 @@
   }
   var REGLES = ['Le bateau est immatriculé, et on ne pêche ni dans le lagon, ni dans un port, ni dans une réserve.', 'On ne vend pas son poisson de loisir : c\'est pour la famille.', 'On coupe le bas de la queue du poisson gardé, pour montrer qu\'il n\'est pas à vendre.', 'Autour d\'un DCP, le loisir pêche le samedi, le dimanche et les jours fériés.', 'Certains requins sont interdits de pêche.', 'Les règles changent : relis celles de la Direction de la mer (DMSOI) avant de sortir.'];
 
-  var API = { version: '1.0', ESPECES: ESPECES, SITES: SITES, BATEAUX: BATEAUX, TECHNIQUES: TECH, REGLES: REGLES, zone: zone, poisson: poisson, poids: poids, conseil: conseil, mesure: mesure, pese: pese, seance: seance };
+  var API = { version: '1.1', bord: bord, ESPECES: ESPECES, SITES: SITES, BATEAUX: BATEAUX, TECHNIQUES: TECH, REGLES: REGLES, zone: zone, poisson: poisson, poids: poids, conseil: conseil, mesure: mesure, pese: pese, seance: seance };
   var SAVOIR = {
     sujet: 'pêcher à bord d\'un bateau', version: '1.0', date: '2026-12-29', moduleNom: 'kwelafe-fx-peche.js',
     resume: 'Zones permises, poisson qui mord selon le lieu, force et fatigue du poisson, ligne qui file ou qui casse, poisson relâché ou gardé selon sa taille. Calcul pur, cinq poissons du large du Bestiaire.',
