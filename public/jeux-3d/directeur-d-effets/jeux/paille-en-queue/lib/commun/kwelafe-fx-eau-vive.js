@@ -19,7 +19,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.2', G = 9.81, PI2 = Math.PI * 2, N_EAU = 1.333;
+  var VERSION = '1.3', G = 9.81, PI2 = Math.PI * 2, N_EAU = 1.333;
   function voulu() { try { return !/[?&]eauvive=0/.test(global.location ? global.location.search : ''); } catch (e) { return true; } }
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -257,7 +257,7 @@
   /* ================= le rendu (three.js, WebGLRenderer) ================= */
   var ONDES = 28, PROFS = [0.12, 0.35, 0.8, 1.7];
   var EAU_GLSL = [
-    'uniform sampler2D tEau, tEcume, tVagues, tCaus; uniform vec4 uBoite, uRonds[6], uHoule[4]; uniform vec3 uK, uKv, uDiffus, uSoleilDir, uSoleilEau, uSoleilCol, uCielCol; uniform float uCaustique, uCalme, uTemps, uAmp, uCarreau, uNiveau, uLagon, uDirect, uPasse, uDome, uTrouble, uFondH; uniform vec4 uLames; uniform vec2 uLamesZ;',
+    'uniform sampler2D tEau, tEcume, tVagues, tCaus; uniform vec4 uBoite, uRonds[6], uHoule[4]; uniform vec3 uK, uKv, uDiffus, uSoleilDir, uSoleilEau, uSoleilCol, uCielCol; uniform float uCaustique, uFilets, uCalme, uTemps, uAmp, uCarreau, uNiveau, uLagon, uDirect, uPasse, uDome, uTrouble, uFondH; uniform vec4 uLames; uniform vec2 uLamesZ;',
     'float kwH(vec2 p){ p = fract(p*vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x); }',
     'float kwB(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(mix(kwH(i), kwH(i + vec2(1., 0.)), f.x), mix(kwH(i + vec2(0., 1.)), kwH(i + vec2(1., 1.)), f.x), f.y); }',
     'float kwF(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a*kwB(p); p = mat2(1.6, 1.2, -1.2, 1.6)*p; a *= .5; } return s; }',
@@ -273,7 +273,7 @@
     'vec2 kwRonds(vec2 p){ vec2 s = vec2(0.); for (int i = 0; i < 6; i++) { vec4 r = uRonds[i]; float t = uTemps - r.z; if (r.w <= 0. || t < 0. || t > 4.) continue; vec2 d = p - r.xy; float l = length(d) + 1e-3; float x = l - t*.42; s += d/l*sin(x*38.)*exp(-x*x*26.)*exp(-t*1.1)*r.w*.5; } return s; }',
     'float kwCausProf(vec4 c, float d){ float a = clamp((d - ' + PROFS[0].toFixed(3) + ')/' + (PROFS[1] - PROFS[0]).toFixed(3) + ', 0., 1.), b = clamp((d - ' + PROFS[1].toFixed(3) + ')/' + (PROFS[2] - PROFS[1]).toFixed(3) + ', 0., 1.), e = clamp((d - ' + PROFS[2].toFixed(3) + ')/' + (PROFS[3] - PROFS[2]).toFixed(3) + ', 0., 1.); float r = mix(c.x, c.y, a); r = mix(r, c.z, b); r = mix(r, c.w, e); r = mix(1., r, smoothstep(.0, .06, d)); return mix(r, 1., smoothstep(2.2, 5., d)); }',
     '/* le soleil qui atteint un point sous l\'eau : dévié en surface, concentré par les vagues, filtré par le trajet */',
-    'vec3 kwSoleilSous(vec3 P, float prof, vec4 e, float lod){ float tr = prof/max(uSoleilEau.y, .3); vec2 s = P.xz + uSoleilEau.xz*tr; float f = kwForce(e.zw); vec4 c = kwGlisse(tCaus, s, e.zw, lod); float d = tr*f; vec3 k = vec3(kwCausProf(c, d*.985), kwCausProf(c, d), kwCausProf(c, d*1.014)); k = mix(vec3(1.), k, uDirect*uCaustique); return k*exp(-uK*tr); }',
+    'vec3 kwSoleilSous(vec3 P, float prof, vec4 e, float lod){ float tr = prof/max(uSoleilEau.y, .3); vec2 s = P.xz + uSoleilEau.xz*tr; float f = kwForce(e.zw); vec4 c = kwGlisse(tCaus, s, e.zw, lod); float d = tr*f; vec3 k = vec3(kwCausProf(c, d*.985), kwCausProf(c, d), kwCausProf(c, d*1.014)); if (uFilets > 0.) k = mix(k, pow(max(k, vec3(0.)), vec3(1.9))*.52, uFilets); k = mix(vec3(1.), k, uDirect*uCaustique); return k*exp(-uK*tr); }',
     'vec3 kwVoile(vec3 dir, float prof){ float av = max(dot(dir, uSoleilEau), 0.); vec3 l = (uSoleilCol*max(uSoleilDir.y, .05)*(.55 + 1.5*pow(av, 6.)) + uCielCol)*exp(-min(uK*max(prof, 0.)*.8, vec3(.75))); return uDiffus*l*.3183; }'
   ].join('\n');
   var MESH_DECL = ['varying vec3 vKw; varying vec3 vKwLoc;'].join('\n');
@@ -291,7 +291,7 @@
     /* ---- les réglages communs, partagés par toutes les matières ---- */
     var U = { tEau: { value: null }, tEcume: { value: null }, tVagues: { value: null }, tCaus: { value: null }, uBoite: { value: new T3.Vector4(BOITE.x0, BOITE.z0, BOITE.l, BOITE.p) }, uRonds: { value: [0, 1, 2, 3, 4, 5].map(function () { return new T3.Vector4(0, 0, -99, 0); }) }, uHoule: { value: [0, 1, 2, 3].map(function () { return new T3.Vector4(); }) },
       uK: { value: new T3.Vector3() }, uKv: { value: new T3.Vector3() }, uDiffus: { value: new T3.Vector3() }, uSoleilDir: { value: new T3.Vector3(0.3, 0.8, -0.4).normalize() }, uSoleilEau: { value: new T3.Vector3(0, 1, 0) }, uSoleilCol: { value: new T3.Vector3(3, 2.9, 2.6) }, uCielCol: { value: new T3.Vector3(0.9, 1.1, 1.4) },
-      uTemps: { value: 0 }, uAmp: { value: 1 }, uCarreau: { value: 2.4 }, uNiveau: { value: 0 }, uLagon: { value: lagon ? 1 : 0 }, uDirect: { value: 1 }, uCaustique: { value: o.caustiques == null ? 1 : o.caustiques }, uCalme: { value: o.calme || 0 }, uPasse: { value: 0 }, uDome: { value: 0.1 }, uTrouble: { value: 0 }, uSoleilVue: { value: new T3.Vector3() }, tRoche: { value: null }, tGravier: { value: null }, tVert: { value: null }, tSable: { value: null }, uFondH: { value: 1.25 }, uLames: { value: new T3.Vector4() }, uLamesZ: { value: new T3.Vector2(1e6, 1e6) } }, lamesDe = null;
+      uTemps: { value: 0 }, uAmp: { value: 1 }, uCarreau: { value: 2.4 }, uNiveau: { value: 0 }, uLagon: { value: lagon ? 1 : 0 }, uDirect: { value: 1 }, uCaustique: { value: o.caustiques == null ? 1 : o.caustiques }, uFilets: { value: o.filets || 0 }, uCalme: { value: o.calme || 0 }, uPasse: { value: 0 }, uDome: { value: 0.1 }, uTrouble: { value: 0 }, uSoleilVue: { value: new T3.Vector3() }, tRoche: { value: null }, tGravier: { value: null }, tVert: { value: null }, tSable: { value: null }, uFondH: { value: 1.25 }, uLames: { value: new T3.Vector4() }, uLamesZ: { value: new T3.Vector2(1e6, 1e6) } }, lamesDe = null;
     /* ---- le carreau de vaguelettes et ses caustiques, refaits à chaque image par la carte graphique ---- */
     var V = null, rVagues = garder(new T3.WebGLRenderTarget(NIV, NIV, { type: T3.HalfFloatType, format: T3.RGBAFormat, wrapS: T3.RepeatWrapping, wrapT: T3.RepeatWrapping, magFilter: T3.LinearFilter, minFilter: T3.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: false })), rCaus = garder(rVagues.clone());
     rVagues.texture.anisotropy = 4; U.tVagues.value = rVagues.texture; U.tCaus.value = rCaus.texture;
