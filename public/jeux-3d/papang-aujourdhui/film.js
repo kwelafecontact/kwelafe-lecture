@@ -8,7 +8,7 @@ export const TEINTES=[[8.6,.75],[11.5,.75],[17.4,.4],[20.5,.2]];
 // le flou suit la vitesse : rien à pied ni à l'arrêt, léger en vol, net quand on va vite (vit en km/s)
 export const flouDe=vit=>borne((vit-.018)/.06,0,1)*.65;
 export function creerFilm({T,ren,sc,cam,soleil,apres,pc,Q,garde,force=false}){
-  const F={actif:false,C:null,lent:0,niveau:2,kFilm:{value:0}};let hi=0,cv=0;const la=new T.Vector3(1e9,0,0);
+  const F={actif:false,C:null,lent:0,niveau:2,kFilm:{value:0}};let hi=0,cv=0,DM=null;const la=new T.Vector3(1e9,0,0);
   const possible=()=>!!window.KwFX_CINEMA&&ren.capabilities.isWebGL2;
   const q=Q.get('film');F.voulu=q==='0'?false:q==='1'||force?true:garde.lire('papAuj_film',pc);
   // Un shader fabriqué pour l'écran ne sert pas dans l'image « film » (autre espace de couleur) : tout ce que le jeu prépare d'avance se prépare donc dans une cible pareille.
@@ -24,8 +24,9 @@ export function creerFilm({T,ren,sc,cam,soleil,apres,pc,Q,garde,force=false}){
       reflets:0,refletsObjets:true,refletsF0:.05,refletsSol:.8,refletsY:[-.01,.0014],refletsLoin:2.4,mouvement:0,fxaa:false})};
   F.regler=(v,on)=>{F.voulu=v;if(on)garde.ecrire('papAuj_film',v);if(v)monter();F.actif=v&&!!F.C&&F.C.actif;F.niveau=2;F.lent=0;if(F.C&&F.C.niveau)F.C.niveau(2);F.kFilm.value=F.actif?1:0;F.heure(hi,cv)};
   // la teinte : KwFX Cinéma règle tout d'un coup par « intensite » ; on garde l'occlusion et le reflet entiers en les divisant d'autant
-  F.heure=(i,couvert=0)=>{hi=i;cv=couvert;if(!F.C||!F.C.regler)return;const[h,k]=TEINTES[i],soir=i===2,nuit=i===3;F.C.heure(h);
-    F.C.regler({intensite:k,ao:.95/k,bloom:(nuit?.5:soir?.35:.14)/k,seuil:nuit?.7:soir?1:1.7,rayons:(nuit?0:soir?.95:.5)*(1-couvert)/k,vignette:(nuit?.1:.16)/k,grain:.006/k});F.k=k};
+  // d : { h, soir 0..1, nuit 0..1 }, le mélange du moment quand l'heure avance ; sans lui, les quatre heures d'avant
+  F.heure=(i,couvert=0,d)=>{hi=i;cv=couvert;if(d)DM=d;else if(d===null||!DM||DM.i!==i)DM={i,h:TEINTES[i][0],soir:i===2?1:0,nuit:i===3?1:0};if(!F.C||!F.C.regler)return;const w=DM,v=(j,s,n)=>(j+(s-j)*w.soir)*(1-w.nuit)+n*w.nuit,k=v(.75,.4,.2);F.C.heure(v(borne(w.h,8.6,11.5),17.4,20.5));
+    F.C.regler({intensite:k,ao:.95/k,bloom:v(.14,.35,.5)/k,seuil:v(1.7,1,.7),rayons:v(.5,.95,0)*(1-couvert)/k,vignette:v(.16,.16,.1)/k,grain:.006/k});F.k=k};
   // sujet : distance de la caméra à l'oiseau ou au véhicule ; vit : km/s ; mobile : vrai en vol et au volant
   F.maj=({sujet=.01,vit=0,mobile=false,mer=true})=>{if(!F.actif)return;const h=cam.position.y,bas=mer&&h<.4,saut=la.distanceTo(cam.position)>.012;la.copy(cam.position); /* changer de lieu n'est pas aller vite */
     F.C.regler({mouvement:mobile&&!saut?flouDe(vit):0,mouvementNet:mobile?sujet*1.35:0,reflets:bas?Math.min(1.5,(1-borne((h-.2)/.2,0,1))/(F.k||1)):0})};

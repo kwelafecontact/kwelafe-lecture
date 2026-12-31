@@ -462,7 +462,7 @@
     var dome = new T.Mesh(new T.SphereGeometry(485, 32, 20), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.,cameraPosition.z),1.);}', fragmentShader: 'varying vec3 vD;uniform sampler2D kBruit;' + CARTE_COMMUN + 'void main(){vec3 d=normalize(vD);float h=max(0.,d.y);vec3 c=mix(kHor,kZen,pow(h,.55));float s=max(0.,dot(d,kSol));c+=kLum*(pow(s,900.)*3.+pow(s,14.)*.10)*step(0.,d.y);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' }));
     dome.name = 'paysages-ciel'; dome.renderOrder = -10; dome.frustumCulled = false;
     var etat = { heure: null };
-    /* heure : heure de l'île ; soleil : 0..1 (caché par les nuages) ; gris : 0..1 (ciel couvert) ; teinte : couleur de l'heure, en linéaire */
+    /* heure : heure de l'île ; soleil : 0..1 (caché par les nuages) ; gris : 0..1 (ciel couvert) ; teinte : couleur de l'heure, en linéaire ; ombre : false garde les ombres du relief déjà calculées (l'horloge ne les refait que si le soleil a vraiment tourné) */
     function regler(r) {
       r = r || {}; if (r.t != null) U.kT.value = r.t; if (r.air != null) U.kAir.value = r.air; if (r.houle != null) U.kHoule.value = Math.max(0, Math.min(1, r.houle));
       if (r.heure == null) return API2;
@@ -472,7 +472,7 @@
       U.kNuit.value = 1 - ss(-.12, .06, dir[1]);
       U.kHor.value.setRGB(.50 - .10 * gris, .665 - .20 * gris, .86 - .32 * gris); U.kZen.value.setRGB(.085 + .22 * gris, .215 + .13 * gris, .53 - .10 * gris);
       if (r.teinte) [U.kLum, U.kAmb, U.kHor, U.kZen].forEach(function (x) { x.value.r *= r.teinte[0]; x.value.g *= r.teinte[1]; x.value.b *= r.teinte[2]; });   // lumière de l'heure, en linéaire
-      ombres(C.demi, [D[0] / n, D[1] / n, D[2] / n], O); poserOmbre(); etat.heure = r.heure; etat.dir = dir; return API2;
+      if (r.ombre !== false) { ombres(C.demi, [D[0] / n, D[1] / n, D[2] / n], O); poserOmbre(); } etat.heure = r.heure; etat.dir = dir; return API2;
     }
     /* côte relevée : sur le rectangle [x0, z0, x1, z1] (km), masque (l x h) dit où est la terre (255) et la mer (0).
        La carte y dessine alors la mer jusqu'au vrai rivage, avec son écume, au lieu de sa propre côte à 100 m près. */

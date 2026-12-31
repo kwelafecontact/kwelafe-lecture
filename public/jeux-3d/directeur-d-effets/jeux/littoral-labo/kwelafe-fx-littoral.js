@@ -16,6 +16,17 @@
       const o = k * N * N + j * N + i, h = q => relief[q] / 20;
       return (h(o) * (1 - u) + h(o + 1) * u) * (1 - v) + (h(o + N) * (1 - u) + h(o + N + 1) * u) * v;
     }
+    // l'ancienne route : un profil en long lissé (le laser ne voit pas les tabliers : sans lui la chaussée plongeait dans les ravines)
+    let ancienneSol = () => null, ancienneY = null;
+    if (J.ancienne && J.dalles.length) {
+      const A = J.ancienne, n = A.x.length, h = A.x.map((x, i) => terrain(x, A.z[i]));
+      const med = h.map((_, i) => { const v = h.slice(Math.max(0, i - 8), i + 9).filter(q => q != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length * .6)] : null; });
+      ancienneY = med.map((_, i) => { if (h[i] == null) return null; const v = med.slice(Math.max(0, i - 4), i + 5).filter(q => q != null); return v.reduce((a, b) => a + b, 0) / v.length + .22; });
+      const CASE = new Map(); for (let i = 0; i + 1 < n; i++) { const k = Math.floor(A.x[i] / 50) + ',' + Math.floor(A.z[i] / 50); (CASE.get(k) || CASE.set(k, []).get(k)).push(i); }
+      ancienneSol = (x, z) => { const cx = Math.floor(x / 50), cz = Math.floor(z / 50); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of CASE.get((cx + a) + ',' + (cz + b)) || []) {
+        if (ancienneY[i] == null || ancienneY[i + 1] == null) continue; const dx = A.x[i + 1] - A.x[i], dz = A.z[i + 1] - A.z[i], L2 = dx * dx + dz * dz || 1, t = ((x - A.x[i]) * dx + (z - A.z[i]) * dz) / L2; if (t < 0 || t > 1) continue;
+        if (Math.abs((x - A.x[i]) * dz - (z - A.z[i]) * dx) / Math.sqrt(L2) <= A.larg / 2) return ancienneY[i] * (1 - t) + ancienneY[i + 1] * t; } return null; };
+    }
     // chaussées : dans le sens de circulation ; droite = (-tz, tx)
     const PISTES = J.pistes || [], piste = (q, s) => { let k = 0; for (const [a, b_, c] of PISTES) if (a === q) k = Math.max(k, Math.min(1, (s - b_) / 25 + 1, (c - s) / 25 + 1)); return Math.max(0, k); };
     const routes = J.routes.map((r, q_) => {
@@ -94,7 +105,7 @@
     const vx = []; let n0 = 0; J.dalles.forEach(d => { vx.push(n0); n0 += d.veg; });
     // là où les deux chaussées se touchent presque : les deux bords à relier par le terre-plein, ou rien
     const terrePlein = i => { const r = routes[0], r1 = routes[1]; if (!r1 || r.pont[i]) return null; const a = chaussee(0, i, bords(r, i)[0]), v = proche(a[0], a[2], 1, 24); if (!v || r1.pont[v.i]) return null; const b = chaussee(1, v.i, bords(r1, v.i)[0]); return Math.hypot(a[0] - b[0], a[2] - b[2]) < 7 && Math.abs(a[1] - b[1]) < 1.6 ? [a, b] : null; };
-    return { J, N, routes, ponts, piste, falaise, surPont, terrain, chaussee, bords, terrePlein, proche, sol, point, veg, teintes, debutVeg: vx, plants: n0, relief };
+    return { J, N, routes, ponts, piste, falaise, surPont, terrain, chaussee, bords, terrePlein, proche, sol, point, veg, teintes, debutVeg: vx, plants: n0, relief, ancienneSol, ancienneY };
   }
 
   function creer(o) {
@@ -378,6 +389,21 @@
     const touffes = [0, 1, 2].map(k => piece('arbuste' + k).geometry.clone());
     const alleger = g => { const P = g.attributes.position, C = g.attributes.color, p = [], c = [], I = []; let n = 0; for (let f = 0; f < P.count / 4; f += 11) { let cx = 0, cy = 0, cz = 0; for (let k = 0; k < 4; k++) { cx += P.getX(f * 4 + k) / 4; cy += P.getY(f * 4 + k) / 4; cz += P.getZ(f * 4 + k) / 4; } for (let k = 0; k < 4; k++) { p.push(cx + (P.getX(f * 4 + k) - cx) * 2.7, cy + (P.getY(f * 4 + k) - cy) * 2.7, cz + (P.getZ(f * 4 + k) - cz) * 2.7); c.push(C.getX(f * 4 + k), C.getY(f * 4 + k), C.getZ(f * 4 + k)); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; } const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(c, 3)); q.setIndex(I); q.computeVertexNormals(); return q; };
     const lointaines = touffes.map(alleger).map((g, e) => habillerFeuilles(g, e)); touffes.forEach((g, e) => habillerFeuilles(g, e)); const teinte = new T.Color();
+    // le choca vert (Furcraea foetida) des remparts : la plante faite dans Blender au labo des plantes (o.choca), accrochée aux parois
+    function chocas(n, k0) {
+      const M = [], T_ = Z.terrain, part = sobre ? .1 : .22;
+      for (let k = 0; k < n; k++) { const q = k0 + k; if ((q * .7548776662) % 1 > part) continue; const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4;
+        if (o.domaine && o.domaine(px, pz) <= 7) continue;
+        const xa = T_(px - 2, pz), xb = T_(px + 2, pz), za = T_(px, pz - 2), zb = T_(px, pz + 2); if (xa == null || xb == null || za == null || zb == null) continue;
+        const gx = (xb - xa) / 4, gz = (zb - za) / 4, p = Math.hypot(gx, gz); if (p < .9) continue;
+        const dx = -gx / p, dz = -gz / p, x = px + dx * 1.2, z = pz + dz * 1.2, y = T_(x, z); if (y == null || y < 3 || Z.proche(x, z, null, 14)) continue;
+        M.push([x, Math.max(y, Z.veg[q * 4 + 2] / 20 - 2.5), z, dx, dz, q]); }
+      if (!M.length) return null;
+      const m = new T.InstancedMesh(o.choca.geometry, o.choca.material, M.length), axe = new T.Vector3(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), H = new T.Vector3(0, 1, 0);
+      M.forEach(([x, y, z, dx, dz, q], i) => { const g = (q * .6180339887) % 1, l = o.choca.metres * (1.4 + .8 * g);
+        axe.set(dz, 0, -dx); Q1.setFromAxisAngle(axe, .55 + .4 * g); Q2.setFromAxisAngle(H, q * 2.39996); D.position.set(x, y - .2, z); D.quaternion.multiplyQuaternions(Q1, Q2); D.scale.setScalar(l); D.updateMatrix(); m.setMatrixAt(i, D.matrix); });
+      D.quaternion.identity(); m.computeBoundingSphere(); return m;
+    }
     function plants(x, pres) {
       const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? (sobre ? 2 : 1) : (ql ? 2 : sobre ? 5 : 3), res = [];
       for (let e = 0; e < 3; e++) {
@@ -393,18 +419,51 @@
           m.setColorAt(i, (RAM ? teinte.setRGB(Math.min(rr, rv * .92) / 255, rv / 255, Math.min(rb, rv * .62) / 255, T.SRGBColorSpace) : teinte.setRGB(rr / 255, rv / 255, rb / 255, T.SRGBColorSpace)).multiplyScalar(RAM ? 1.12 + .5 * (((q * .7548776662) % 1)) : 1.45)); });
         m.computeBoundingSphere(); res.push(m); groupe.add(m);
       }
+      if (pres && o.choca && vraie) { const c = chocas(x.d.veg, k0); if (c) { res.push(c); groupe.add(c); } }
       return res;
     }
     // ---- cascades : l'eau suit la ravine ; forte après la pluie, un filet sinon (positions : BD TOPO ; débit : repère)
+    // 31 déc. 2026 : roche mouillée et mousses autour de l'eau, filets qui se séparent, écume, embruns au pied
     const matC = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){float f=lb(vec2(v.x*7.,v.y*.22-uT*3.4))*.6+lb(vec2(v.x*17.,v.y*.7-uT*7.))*.4;float large=mix(.28,1.,uEau);float bord=1.-smoothstep(large*.55,large,abs(v.x*2.-1.));float a=bord*smoothstep(.22,.75,f)*mix(.55,.95,uEau);if(a<.02)discard;gl_FragColor=vec4(vec3(.80,.86,.88)+f*.14,a);}' });
+      fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){float ondule=(lb(vec2(v.y*.06,3.1))-.5)*.5;float u=v.x*2.-1.-ondule;float f=lb(vec2(v.x*9.,v.y*.16-uT*3.2))*.6+lb(vec2(v.x*23.,v.y*.6-uT*7.4))*.4;float large=mix(.3,.92,uEau);float coeur=1.-smoothstep(large*.18,large*.55,abs(u));float filets=(1.-smoothstep(large*.5,large,abs(u)))*smoothstep(.52,.72,lb(vec2(v.x*13.+ondule*4.,v.y*.045)));float a=max(coeur,filets*.85)*smoothstep(.18,.72,f)*mix(.62,.97,uEau);if(a<.02)discard;gl_FragColor=vec4(mix(vec3(.70,.79,.82),vec3(.97,.98,.99),smoothstep(.45,.8,f)),a);}' });
+    const matH = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
+      vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec2 v;' + BRUIT + 'void main(){float n=lb(vec2(v.x*6.,v.y*.11))*.65+lb(vec2(v.x*19.,v.y*.43))*.35;float bord=1.-smoothstep(.35,1.,abs(v.x*2.-1.)+(n-.5)*.9);float a=bord*.82;if(a<.03)discard;vec3 roche=vec3(.055,.062,.055),mousse=vec3(.07,.15,.035),vert=vec3(.14,.25,.05);vec3 c=mix(roche,mousse,smoothstep(.42,.58,n));c=mix(c,vert,smoothstep(.64,.8,n)*smoothstep(.2,.7,abs(v.x*2.-1.)));gl_FragColor=vec4(c,a);}' });
+    const matE = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
+      vertexShader: 'varying vec2 v;void main(){v=uv;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float s=length(instanceMatrix[0].xyz);c.xy+=position.xy*s;gl_Position=projectionMatrix*c;}',
+      fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){vec2 q=v*2.-1.;float n=lb(q*2.6+vec2(0.,-uT*.9))*.6+lb(q*6.+vec2(uT*.4,-uT*1.7))*.4;float a=(1.-smoothstep(.15,1.,length(q)))*smoothstep(.25,.8,n)*mix(.3,.75,uEau);if(a<.02)discard;gl_FragColor=vec4(vec3(.90,.93,.95),a);}' });
+    const pieds = [];
     (J.cascades || []).forEach(c => {
-      const P = [], UV = [], I = []; let s = 0; const sortie = c.p.map((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)]; return monte ? 2.8 * Math.min(1, Math.abs(a[2] - b[2]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)) : 0; }); // la paroi redécoupée avance de 2,5 m au plus : l'eau passe devant elle, sinon la roche la cache (31 déc. 2026)
-      c.p.forEach((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * 3.2, nz = dx / L * 3.2; if (i) s += Math.hypot(p[0] - c.p[i - 1][0], p[1] - c.p[i - 1][1], p[2] - c.p[i - 1][2]);
-        const e = 1.4 + sortie[i], X = p[0] + dx / L * e, Y = p[2] + 1.3 + sortie[i] * .3, Z_ = p[1] + dz / L * e; P.push(X + nx, Y, Z_ + nz, X - nx, Y, Z_ - nz); UV.push(0, s, 1, s); if (i) { const n = i * 2; I.push(n - 2, n - 1, n, n - 1, n + 1, n); } });
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); const m = new T.Mesh(g, matC); m.renderOrder = 3; groupe.add(m);
+      const sortie = c.p.map((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)]; return monte ? 2.8 * Math.min(1, Math.abs(a[2] - b[2]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)) : 0; }); // la paroi redécoupée avance de 2,5 m au plus : l'eau passe devant elle, sinon la roche la cache (31 déc. 2026)
+      const ruban = (demi, retrait, mat, ordre) => { const P = [], UV = [], I = []; let s = 0;
+        c.p.forEach((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * demi, nz = dx / L * demi; if (i) s += Math.hypot(p[0] - c.p[i - 1][0], p[1] - c.p[i - 1][1], p[2] - c.p[i - 1][2]);
+          const e = 1.4 + sortie[i] - retrait, X = p[0] + dx / L * e, Y = p[2] + 1.3 + sortie[i] * .3 - retrait * .4, Z_ = p[1] + dz / L * e; P.push(X + nx, Y, Z_ + nz, X - nx, Y, Z_ - nz); UV.push(0, s, 1, s); if (i) { const n = i * 2; I.push(n - 2, n - 1, n, n - 1, n + 1, n); } });
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); const m = new T.Mesh(g, mat); m.renderOrder = ordre; groupe.add(m); };
+      ruban(9, .6, matH, 2); ruban(4, 0, matC, 3);
+      let bas = c.p[0]; for (const p of c.p) if (p[2] < bas[2]) bas = p;
+      pieds.push(bas);
     });
+    if (pieds.length) { const E = new T.InstancedMesh(new T.PlaneGeometry(1, 1), matE, pieds.length * 3), M = new T.Matrix4(); pieds.forEach((p, i) => [[0, 3, 0, 13], [3, 2, 1, 8], [-3, 6, -1, 9]].forEach(([a, h, b, t], k) => E.setMatrixAt(i * 3 + k, M.makeScale(t, t, t).setPosition(p[0] + a, p[2] + h, p[1] + b)))); E.frustumCulled = false; E.renderOrder = 4; groupe.add(E); }
+    // ---- l'ancienne route au pied de la falaise, fermée depuis le viaduc (axe relevé sur la photo aérienne, outils/kwfx-littoral/ancienne.py) : posée sur le relief laser ; usure et marquages effacés dessinés
+    if (J.ancienne) {
+      const A = J.ancienne, W = A.larg / 2, NT = 9, P = [], UV = [], I = [], PP = [], PI = []; let s = 0, av = false, avP = false;
+      for (let i = 0; i < A.x.length; i++) {
+        const a = Math.max(0, i - 2), b = Math.min(A.x.length - 1, i + 2), dx = A.x[b] - A.x[a], dz = A.z[b] - A.z[a], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L; if (i) s += Math.hypot(A.x[i] - A.x[i - 1], A.z[i] - A.z[i - 1]);
+        const base = Z.ancienneY && Z.ancienneY[i], pts = []; for (let k = 0; k < NT && base != null; k++) { const off = -W + 2 * W * k / (NT - 1), x = A.x[i] - tz * off, z = A.z[i] + tx * off, y = Z.terrain(x, z); if (y == null || Z.proche(x, z, null, 3)) break; pts.push([x, base, z, off]); }
+        if (pts.length < NT) { av = avP = false; continue; }
+        const o0 = P.length / 3; for (const q of pts) { P.push(q[0], q[1], q[2]); UV.push(q[3], s); }
+        if (av) for (let k = 0; k < NT - 1; k++) { const n = o0 - NT + k, m = o0 + k; I.push(n, n + 1, m, n + 1, m + 1, m); } av = true;
+        // muret côté mer (à gauche en allant vers Saint-Denis)
+        const q = pts[0], o1 = PP.length / 3; PP.push(q[0], Math.min(q[1] - .3, (Z.terrain(q[0], q[2]) ?? q[1]) - .2), q[2], q[0], q[1] + .75, q[2]); if (avP) PI.push(o1 - 2, o1, o1 - 1, o1 - 1, o1, o1 + 1); avP = true;
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+      const matA = new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      matA.onBeforeCompile = sh => { sh.vertexShader = 'varying vec2 vA;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=uv;'); sh.fragmentShader = 'varying vec2 vA;\n' + BRUIT + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '{float o=vA.x,s=vA.y,n=lb(vA*.21),g=lb(vA*3.1),W=' + W.toFixed(2) + ';vec3 c=mix(vec3(.085,.083,.082),vec3(.15,.14,.125),n)*(.82+.36*g);float fis=1.-smoothstep(.0,.035,abs(lb(vA*.55)-.5));c*=1.-.5*fis;float l=1.-smoothstep(.07,.11,min(min(abs(abs(o)-(W-1.1)),abs(abs(o)-.25)),abs(abs(o)-3.6)+step(3.,mod(s,9.))));c=mix(c,vec3(.55,.54,.49),l*smoothstep(.3,.72,lb(vA*vec2(1.3,.35))));float bord=smoothstep(W-2.6,W,abs(o)+(n-.5)*2.2);c=mix(c,vec3(.23,.17,.11),bord*.8);float herbe=smoothstep(.62,.74,lb(vA*.8+7.))*max(bord,fis);c=mix(c,vec3(.09,.19,.04)*(.7+.6*g),herbe);diffuseColor.rgb=c;}'); };
+      matA.customProgramCacheKey = () => 'kwl-ancienne';
+      const route = new T.Mesh(g, matA); route.name = 'ancienne-route'; route.receiveShadow = true; groupe.add(route);
+      const gm = new T.BufferGeometry(); gm.setAttribute('position', new T.Float32BufferAttribute(PP, 3)); gm.setIndex(PI); gm.computeVertexNormals(); const muret = new T.Mesh(gm, new T.MeshLambertMaterial({ color: 0x8d877a, side: T.DoubleSide })); muret.name = 'ancienne-muret'; groupe.add(muret);
+    }
     // ---- la mer
     const matM = habille(new T.MeshPhongMaterial({ color: 0x114a63, specular: 0x8fb3c8, shininess: 70 }), 'kwl-mer', [], '',
       '{float h=lb(vP.xz*.045+vec2(uT*.11,uT*.05))+lb(vP.xz*.16-vec2(uT*.19,uT*.12))*.5;diffuseColor.rgb*=.8+.35*h;}');
