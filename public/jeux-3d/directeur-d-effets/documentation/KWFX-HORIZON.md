@@ -67,3 +67,10 @@ Tests : `tests/papang-horizon.test.cjs`, `python3 tests/papang-horizon-browser.p
 
 ## Assise des maisons
 Quand `assise.js` remonte une maison enterrée (`b.leve`, `b.pied`), la fiche lointaine prend la même hauteur. Une ville pas encore ouverte garde le sol de la carte de l'île.
+
+## La ville restait vide au début de la partie (31 décembre 2026)
+Signalé par KWélafé (« énormément de bâtiments ont disparu, dont la préfecture »). Aucun bâtiment n'était perdu dans les données. Les fiches de la ville se lisaient après le début de la partie, dans la file de `lib/octets.js`, derrière la gare, les stades et les routes, avec une attente d'une image par morceau ; une lecture ratée n'était jamais retentée. Mesuré dans Chromium (rendu logiciel, environ 2 images par seconde) : aucune fiche posée après 3 min 30 ; après correction, Saint-Denis est complète dès le premier relevé.
+- `HZ.arrivee(x, z)` : les bâtiments de loin de la ville ouverte se posent pendant le chargement (25 s au plus, sinon la partie commence quand même).
+- `paquetVite` (`lib/octets.js`, copie identique dans `jeux/voirie-labo/`) : lecture hors de la file, en un seul morceau.
+- Une lecture ratée se retente après 2, 4, 8… 60 secondes.
+Reste : depuis la page d'une autre ville, les monuments de Saint-Denis (préfecture, cathédrale…) sont des volumes simples tant qu'on n'a pas touché « Ouvrir Saint-Denis en détail ». Non testé sur iPhone, iPad ni sur le PC de KWélafé.

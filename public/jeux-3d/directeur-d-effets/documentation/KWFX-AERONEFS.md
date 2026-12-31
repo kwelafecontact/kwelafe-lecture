@@ -60,3 +60,6 @@ Contrôles : `node --test tests/kwfx-aeronefs.test.cjs`, `node tests/aeronefs-la
 
 ## Altitude (29 décembre 2026)
 Deux boutons « ▲ Monter » et « ▼ Descendre ». Tenus, la vitesse verticale passe de 8 à environ 20 m/s en montée et de 7 à 18 m/s en descente : plus rapide que la vraie machine (environ 8 m/s en montée), choix de jeu pour passer les remparts. Le pilote d'essai garde les vitesses d'origine. Un arbre ou un toit sous l'appareil bloque la descente : l'écran le dit.
+
+## Version 1.2 : le deltaplane et l'Écureuil de tourisme dans Papang (31 décembre 2026)
+`planeur({ monde })` est un calcul pur : poids déplacé, vitesse, virage, enfoncement, ascendance de pente, thermiques, arrondi et pose à pied (finesse calculée 12,1, 8,5 à grande vitesse). `monterDelta` dessine l'aile et le pilote (`modeles/deltaplane.glb`, `outils/aeronefs-blender/deltaplane.py`, `.blend` gardé). Page d'essai `jeux/aeronefs-labo/deltaplane.html`. L'Écureuil se pilote dans toutes les villes de Papang. Ces vols sont imaginés : ce n'est ni un site officiel ni une consigne. Reste des lots : bombardier d'eau, ULM, parapentes, cerfs-volants.

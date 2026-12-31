@@ -84,7 +84,9 @@ const ABS=new Set(secteur.absentes||[]),SX=(secteur.X1-secteur.X0)/(secteur.NI/8
 const dans=(x,z)=>x>secteur.X0&&x<secteur.X1&&z>secteur.Z0&&z<secteur.Z1&&!(ABS.size&&absente(Math.floor((x-secteur.X0)/SX),Math.floor((z-secteur.Z0)/SZ)));
 // trous : là où un relevé de « Voirie péi » redessine la route (viaduc, tunnel), la carte ne garde ni ses rubans ni ses ponts
 const vide=(x,z)=>dans(x,z)||trous.some(([a,b,d,e=d])=>Math.abs(x-a)<d&&Math.abs(z-b)<e);
-const hors=D=>D.map(c=>{const o=[];for(const w of c){let t=[];for(let k=0;k<w.length;k+=2){if(vide((w[k]-.5)*WK,(w[k+1]-.5)*HK)){if(t.length>2)o.push(t);t=[]}else t.push(w[k],w[k+1])}if(t.length>2)o.push(t)}return o});
+// la route de l'île va jusqu'au bord exact de la ville, où la rue détaillée la prend (31 déc. 2026 : elle s'arrêtait au point d'avant, parfois 200 m plus tôt). a : point dehors, b : point dans la ville
+const bord=(w,a,b)=>{let f=0,g=1;const X=t=>w[a]+(w[b]-w[a])*t,Z=t=>w[a+1]+(w[b+1]-w[a+1])*t;for(let i=0;i<18;i++){const m=(f+g)/2;if(vide((X(m)-.5)*WK,(Z(m)-.5)*HK))g=m;else f=m}return[X(f),Z(f)]};
+const hors=D=>D.map(c=>{const o=[];for(const w of c){let t=[],av=false;for(let k=0;k<w.length;k+=2){const de=vide((w[k]-.5)*WK,(w[k+1]-.5)*HK);if(k&&de!==av)t.push(...bord(w,de?k-2:k,de?k:k-2));av=de;if(de){if(t.length>2)o.push(t);t=[]}else t.push(w[k],w[k+1])}if(t.length>2)o.push(t)}return o});
 ribbons(hors(ROADS),RC.map(r=>r[0]),.026,mkRoad,roadGroup,'r');
 ribbons(hors(RIVERS),[.022,.013,.0065],.03,ci=>new T.Mesh(new T.BufferGeometry(),rivMats[ci]),riverGroup,'v');
 updateRoads();
