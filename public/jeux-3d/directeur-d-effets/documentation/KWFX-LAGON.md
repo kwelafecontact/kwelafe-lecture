@@ -234,3 +234,11 @@ La montée calculée est trop basse d'un cinquième à un tiers.
 - **Repères** : forme du tube, vitesse d'usure dans le labo, séries, irrégularité des crêtes, mousse, embruns. Pas de marée, de courant de sortie, ni d'eau qui monte à l'image ; les poissons ne changent pas de conduite quand la houle grossit.
 - **Source** : Bruch, Cordier, Floc'h et Pearson, « Water Level Modulation of Wave Transformation, Setup and Runup Over La Saline Fringing Reef », JGR Oceans 127, 2022, https://doi.org/10.1029/2022JC018570 (chiffres repris, aucune figure ni donnée copiée).
 - Non Stable, mesuré dans Chromium (rendu logiciel) seulement, fluidité non mesurée, son non écouté, non testé sur iPhone/iPad.
+
+## Le lagon tel qu'on le filme (version 1.8, 31 décembre 2026)
+Demande de KWélafé : regarder des vidéos du lagon de La Réunion pour améliorer l'aspect de « Grandir dans le lagon ». Option `creer({ nature: { fourres, debris, holothuries, brun, gravats }, filets, eauDe })` ; **sans elle, rien ne change** pour le labo, Mayotte, les Éparses et le récif vivant.
+- `fourres` : cornes de cerf serrées en fourrés ; `brun` (0 à 1) : corail brun d'algues, bouts clairs, creux sombres.
+- `debris` : morceaux de corail en volume ; `gravats` (0 à 1) : petits bâtons de corail cassé dans la matière du sable ; `holothuries` : concombres de mer noirs en plus.
+- `filets` (0 à 1, `KwFX_EAU_VIVE` 1.3) : les reflets du soleil au fond deviennent des fils fins.
+
+Vu, image par image, jamais copié : [lagon de l'Hermitage, avril 2016, Reef Check France](https://www.grida.no/resources/8746) (pendant un blanchissement) ; [« Korallenriff Réunion », Fabian Ebi, L'Ermitage-les-Bains, 2012](https://vimeo.com/54431370) ; [vue à 360° sous l'eau à L'Étang-Salé, Jean-Jacques Giordan](https://www.giordan.fr/vv/lieux/sous-l-eau/). YouTube n'a pas pu être ouvert. Une caméra corrige les couleurs toute seule : les teintes et les quantités sont des repères réglés à l'œil, à faire relire par la Réserve marine. Coût non mesuré sur iPhone et iPad.
