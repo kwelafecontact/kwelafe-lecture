@@ -77,6 +77,8 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
     for(const F of FO.values())for(const[q,e]of F.D){if(!e.m)continue;const pr=F.I&&F.I.DAL[q].arb,d=Math.hypot(loin(e,c.x,c.z),c.y*.7),n=pr&&pr!==1?0:d>VA+.8?0:H.nombre(e.paliers,d*k,e.total);e.m.visible=n>0;e.m.geometry.instanceCount=n;arb+=n}}
   // ---------- la grande carte d'ombres
   const CARTE=OMBRES_LOIN?H.ombre(T,{renderer:ren,uniformes:HZU,taille:TAILLE,rayon:RAYON,parImage:petit?5:tablette?7:10,jeteurs}):null;
+  // l'horloge tourne : la grande carte d'ombres garde son soleil tant qu'il n'a pas tourné d'un degré et demi
+  let dir=null;const tenue=s=>dir&&dir[0]*s.x+dir[1]*s.y+dir[2]*s.z>.99966?dir:dir=[s.x,s.y,s.z];
   function jeteurs(x,z,r){const J=[],pr=(a,b,c,d)=>Math.hypot(clamp(x,a,c)-x,clamp(z,b,d)-z)<r,VI_=[ville.interne,...(CT?CT.L.filter(c=>c.pret).map(c=>c.v.interne):[]),...(CM?CM.L.filter(c=>c.C).map(c=>c.C.interne):[])];
     for(const I of VI_){for(const d of I.DAL){if(!pr(d.x,d.z,d.x+I.LX,d.z+I.LZ))continue;if(d.sol)J.push({objet:d.sol,bas:.0035});for(const m of[d.bat,d.pont])if(m)J.push({objet:m});if(d.arb&&d.arb!==1&&d.arb.geometry)J.push({objet:d.arb,matiere:d.arb.customDepthMaterial});}
       for(const o of I.MONUM||[]){const m=o.userData.ombre||o.userData.loin||o;if(Math.hypot(o.position.x-x,o.position.z-z)<r)J.push({objet:m})}}
@@ -88,7 +90,7 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
       HZU.kwHs.value.set(s.x,s.y,s.z,clamp((haut-.012)/.07,0,1)*jour*(1-couvert)*(dehors?1:0));M.imprimee.uniforms.kwHf.value=.46*jour*(1-couvert);HZU.kwHn.value.x=temps*.0045;HZU.kwHn.value.y=temps*.0021;HZU.kwHn.value.z=Q.get('nuages')==='0'||!dehors?0:jour*(1-couvert)*.9;HZU.kwHp.value.set(pres.x,pres.z,pres.demi,pres.allumee?1:0);
       let n=0;for(const I of[ville.interne,...(CT?CT.L.filter(c=>c.pret).map(c=>c.v.interne):[])])for(const d of I.DAL)n+=(d.bat?1:0)+(d.arb?1:0);decor=n+'/'+octets+'/'+moA;
       // au ras du sol ou dans une maison, la carte ne sert pas : rien n'est refait
-      const f_=dehors&&haut>.02?1:dehors?.999:0,a=RAYON*.5;CARTE.maj(E.x+Math.sin(E.cap)*a,Math.max(0,E.y-haut),E.z+Math.cos(E.cap)*a,[s.x,s.y,s.z],decor,f_*jour,performance.now()/1000,tout)},
+      const f_=dehors&&haut>.02?1:dehors?.999:0,a=RAYON*.5;CARTE.maj(E.x+Math.sin(E.cap)*a,Math.max(0,E.y-haut),E.z+Math.cos(E.cap)*a,tenue(s),decor,f_*jour,performance.now()/1000,tout)},
     prete:()=>(!VILLES_LOIN||pret&&!enCours)&&!reste,
     etat:()=>({villes:L.filter(v=>v.dalles).length,sur:L.length,vus,mo:+(octets/1048576).toFixed(1),arbres:arb,moArbres:+(moA/1048576).toFixed(1),carte:CARTE&&CARTE.etat()})};
 }

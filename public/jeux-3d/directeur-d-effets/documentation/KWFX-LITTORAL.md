@@ -34,7 +34,7 @@ puis `node outils/papang-aujourdhui/ranger_littoral.cjs`. Les nuages laser (2,7 
 - Panneaux illisibles : laissés gris ou sans texte (panneaux à messages, un « risque rafale » sans distance).
 - Dans Papang, la falaise au-dessus de l'entrée de Saint-Denis appartient au sol de la ville : elle n'a pas la carte de la falaise.
 - Fluidité sur iPad et iPhone non mesurée ; environ 2 à 5 millions de triangles au pied de la falaise en qualité haute.
-- L'ancienne route au pied de la falaise (fermée) n'est pas dans la BD TOPO : on la voit par la photo aérienne posée sur le relief, sans
+- L'ancienne route au pied de la falaise n'est pas dans la BD TOPO : son axe est relevé sur la BD ORTHO (`ancienne.py`, voir plus bas). Usure, marquages effacés, herbes et muret côté mer sont dessinés (niveau C).
   marquages nets ni glissières. On n'y conduit pas comme sur la RN1.
 - Entre La Grande Chaloupe et La Possession, aucune photo libre prise au pied de la falaise (recherche refaite le 28 déc. 2026 : Panoramax et Wikimedia Commons n'ont là que du CC BY-SA, écarté). Des photos en Licence Ouverte prises à La Possession la montrent de loin : elles donnent la teinte, pas le détail.
 
@@ -76,3 +76,17 @@ Demande de KWélafé : la montagne et ses cascades avaient disparu. Rien n'étai
 - Cascades : l'eau passe devant la roche (`sortie`), débit de base à 0,5 (`eau`, imaginé), plus fort quand la météo du jeu est à la pluie (`ROUTES.pluie`).
 
 Règle : une version légère réduit, elle ne retire pas un paysage. Test : `tests/papang-littoral-loin-browser.py` (`legere`, `secours`, `complete`). Chromium en rendu logiciel seulement, mémoire réelle non mesurée, non testé sur iPhone/iPad.
+
+## L'ancienne route, les cascades et le chargement à l'arrivée (31 décembre 2026)
+
+Demande de KWélafé : un chargement en arrivant sur la route, avec la mer, la montagne, ses cascades, sa végétation et l'ancienne route.
+
+- `ancienne.py` (après `construire.py`, avant le rangement) : 6,4 km d'axe pointés sur la photo aérienne IGN puis recalés sur le bitume. Largeur de 15 m supposée. Le profil en long est lissé dans `lire()` (`Z.ancienneSol`) ; on y marche et roule.
+- Cascades : roche mouillée et mousses, filets, écume, embruns au pied (dessin imaginé, places inchangées).
+- Papang : quand on arrive à moins de 220 m de la route avant qu'elle soit prête, un écran de chargement la prépare (20 s au plus). `?arrivee=0` le retire.
+
+Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad ni sur PC.
+
+### Choca vert sur les parois (31 décembre 2026)
+
+La plante du labo des plantes (Blender, `donnees/flore.*`, finesse légère) est accrochée à une partie des points de végétation en paroi (`o.choca`, Papang seulement). Furcraea foetida est présent sur les remparts ; sa place sur cette falaise est imaginée. Le bois de paille-en-queue, propre à ces falaises mais rare, n'est pas représenté. Non testé sur iPhone/iPad ni PC.
