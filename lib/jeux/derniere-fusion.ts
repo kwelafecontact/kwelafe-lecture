@@ -8,7 +8,7 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:volkan-la-pete": { date: "2026-12-30T00:33:00+01:00", pr: null },
   "3d:ile-lontan": { date: "2026-12-29T05:46:00+01:00", pr: null },
   "3d:chemin-du-sucre": { date: "2026-12-29T05:46:00+01:00", pr: null },
-  "3d:directeur-d-effets": { date: "2026-12-31T02:29:00+01:00", pr: null },
+  "3d:directeur-d-effets": { date: "2026-12-31T07:38:00+01:00", pr: null },
   "3d:bichik-rush-v2": { date: "2026-12-29T06:53:00+01:00", pr: null },
   "3d:petit-train-lontan": { date: "2026-12-28T16:23:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-27T18:07:00+01:00", pr: null },
