@@ -144,7 +144,7 @@
         float vertP=smoothstep(.0,.035,c.g-c.r*.98),repl=smoothstep(.22,.62,n.y),tache=lb(vP.xz*.11+vP.y*.13)*.6+lb(vP.xz*.37-vP.y*.41)*.4;
         float herbe=smoothstep(.47,.57,tache*.8+gros*.25+repl*.55+vertP*.20-.10+(g1.b-.5)*.45+(g0.b-.5)*.4);vec3 vert=mix(vec3(.020,.036,.012),vec3(.066,.092,.026),lb(vP.xz*.8+vP.y*.7)*.5+tache*.4)*(.35+1.3*g1.b);
         float ouest=1.-smoothstep(-40.,40.,dot(vP.xz-uOu.xy,uOu.zw));roc=mix(roc,gris(roc),ouest);roc=mix(roc,vert,herbe*(.92-.30*ouest*pente*(1.-repl)));
-        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(.10,.38,dot(n.xz,vF.zw));cov*=face;v=v*1.30+.006;v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.45,.9,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.45,.9,cov));}
+        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(-.25,.15,dot(n.xz,vF.zw));cov*=face;v=v*1.30+.006;v=max(mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.22),0.);v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.2,.7,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.2,.7,cov));}
         float p1=1.-smoothstep(120.,520.,dc),p2=1.-smoothstep(18.,90.,dc);
         roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe))*mix(1.,.70+.60*g2.b,p2*.8);
         kGrain=vec3((g1.rg-.5)*p1*1.5+(g2.rg-.5)*p2,pente);
@@ -167,7 +167,10 @@
       return L(L(L(h3(i, j, k), h3(i + 1, j, k), u), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w); };
     function creux(x, y, z) { // en mètres, vers l'extérieur
       const banc = b3(x * .012, y * .13 + b3(x * .02, 0, z * .02) * 2.4, z * .012), marche = Math.min(1, Math.max(0, (banc - .42) * 5)), pil = b3(x * .19, y * .022, z * .19), fente = Math.max(0, 1 - Math.abs(b3(x * .09, y * .012, z * .09) - .5) * 14), fin = b3(x * .55, y * .5, z * .55);
-      return (marche - .5) * 1.5 + (pil - .5) * 2.6 - fente * 1.5 + (fin - .5) * .8;
+      /* 31 déc. 2026, d'après les photos libres prises depuis le viaduc : la paroi est faite de coulées empilées. Chaque couche d'environ 7 m avance
+         ou recule à sa façon ; les fentes et piliers verticaux, qui masquaient les strates, sont réduits (formes calculées, niveau C) */
+      const q = (y + b3(x * .015, 0, z * .015) * 5) / 7.5, c = Math.floor(q), t = Math.max(0, (q - c - .7) / .3), r0 = h3(7, c, 3), strate = r0 + (h3(7, c + 1, 3) - r0) * t * t * (3 - 2 * t);
+      return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * 1.2 - fente * .6 + (fin - .5) * .7;
     }
     function redecouper(P, UV, I, seuil, d) {
       const n0 = P.length / 3, Px = Array.from(P), Ux = Array.from(UV), H = new Float32Array(n0 * 3), Hx = [];
