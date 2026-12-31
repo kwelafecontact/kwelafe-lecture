@@ -8,15 +8,19 @@ APPAREIL.petit=APPAREIL.petit||/iPhone|iPod/.test(ua);
 // ---------- cadence : une image par passage de l'écran, ou une sur deux, trois… pour rester vers 60, et 30 bien régulières si l'appareil ne suit pas
 // 60 Hz : 60 ; 75 Hz : 75 ; 120 Hz : 60 ; 144 Hz : 72 ; iPhone en mode économie d'énergie : 30, sans le prendre pour un ralentissement
 export function creerCadence(perf){
-  const R=perf&&perf.resolution,C={periode:1000/60,div:1,moitie:false,lent:0,av:performance.now(),mesure:false};
-  const diviser=()=>{C.div=Math.max(1,Math.floor(1000/C.periode/58))*(C.moitie?2:1)};diviser();
+  const R=perf&&perf.resolution,C={periode:1000/60,div:1,moitie:false,plus:0,tard:0,cpu:0,lent:0,av:performance.now(),mesure:false};
+  const diviser=()=>{C.div=Math.max(1,Math.floor(1000/C.periode/58))*(C.moitie?2:1)+(C.moitie?0:C.plus)};diviser();
   C.attendu=()=>C.periode*C.div;
   // l'écran se mesure sans rien dessiner, pendant qu'un menu est ouvert : une machine lente ne peut pas fausser la mesure
   C.mesurer=()=>{if(C.mesure)return;C.mesure=true;const L=[];let av=0;const pas=t=>{if(av)L.push(t-av);av=t;if(L.length<14&&!document.hidden){requestAnimationFrame(pas);return}
-      C.mesure=false;C.av=performance.now();if(L.length<14)return;L.sort((a,b)=>a-b);const m=L[7];if(m>3&&m<45){C.periode=m;C.moitie=false;C.lent=0;diviser()}};requestAnimationFrame(pas)};
+      C.mesure=false;C.av=performance.now();if(L.length<14)return;L.sort((a,b)=>a-b);const m=L[7];if(m>3&&m<45){C.periode=m;C.moitie=false;C.plus=0;C.tard=0;C.lent=0;diviser()}};requestAnimationFrame(pas)};
   // n : l'heure du passage ; rend 0 s'il faut attendre, sinon le temps écoulé en ms
   C.passer=(n,joue)=>{if(C.mesure)return 0;const d=n-C.av;if(d<C.periode*(C.div-.5))return 0;C.av=n;if(joue)C.noter(d);return d};
-  C.noter=d=>{if(!R||!(d<250))return;const r=d/C.attendu();if(C.avant&&C.avant(r,d))return; /* film.js : la finition s'allège avant la netteté */R.image(r<1.2?12:17*r); // à l'heure : la netteté peut remonter ; en retard : elle baisse
+  // le temps de calcul du jeu, sans la carte graphique (moyenne glissante, un à-coup ne compte pas)
+  C.calcul=ms=>{if(ms<40)C.cpu+=(ms-C.cpu)*.04};
+  C.noter=d=>{if(!R||!(d<250))return;const r=d/C.attendu();
+    // écran rapide (120 à 165 Hz) et calcul qui remplit déjà l'image : baisser la netteté ne rendrait rien ; un passage d'écran de plus donne une cadence régulière (144 Hz : 48 au lieu de 72 manquées une fois sur deux)
+    if(!C.moitie&&!C.plus&&C.cpu>C.attendu()*.72&&C.periode*(C.div+1)<=21.5){C.tard=borne(C.tard+(r>1.2?d:-d*.5),0,3000);if(C.tard>=900){C.plus=1;C.tard=0;C.lent=0;diviser()}return}if(C.avant&&C.avant(r,d))return; /* film.js : la finition s'allège avant la netteté */R.image(r<1.2?12:17*r); // à l'heure : la netteté peut remonter ; en retard : elle baisse
     // netteté déjà au plus bas et toujours en retard : mieux vaut 30 images régulières et nettes que 40 qui sautent
     if(!C.moitie&&R.etat().echelle<=.61){C.lent=borne(C.lent+(r>1.3?d:-d),0,5000);if(C.lent>=4000){C.moitie=true;C.lent=0;diviser()}}};
   return C;
