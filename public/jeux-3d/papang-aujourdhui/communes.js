@@ -23,6 +23,7 @@ export function creerCommunes({liste,ren,sc,cam,ile,petit,tablette,pc,ville,spor
   ville.rue=(x,z,m)=>{const c=en(x,z);return c?c.rue(x,z,m):A.rue(x,z,m)};
   ville.terreA=(x,z)=>{const c=en(x,z);return c?c.terreA(x,z):A.terreA(x,z)};
   ville.passerelle=(x,z,y)=>{const c=en(x,z);return c?c.tablier(x,z,y):A.passerelle(x,z,y)};
+  for(const n of['gardeCorps','surPont'])ville[n]=(x,z,y)=>{const c=en(x,z);return c?c[n](x,z,y):A[n](x,z,y)};
   ville.circuler=(dt,x,z,h)=>{if(!en(x,z))A.circuler(dt,x,z,h)};
   ville.arbresProches=(x,z,h)=>{const c=en(x,z);if(c)c.proches(x,z,h);else A.arbresProches(x,z,h)};
   ville.nuit=n=>{A.nuit(n);for(const c of L)if(c.C)c.C.nuit(n)};
