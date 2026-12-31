@@ -242,3 +242,6 @@ Demande de KWélafé : regarder des vidéos du lagon de La Réunion pour amélio
 - `filets` (0 à 1, `KwFX_EAU_VIVE` 1.3) : les reflets du soleil au fond deviennent des fils fins.
 
 Vu, image par image, jamais copié : [lagon de l'Hermitage, avril 2016, Reef Check France](https://www.grida.no/resources/8746) (pendant un blanchissement) ; [« Korallenriff Réunion », Fabian Ebi, L'Ermitage-les-Bains, 2012](https://vimeo.com/54431370) ; [vue à 360° sous l'eau à L'Étang-Salé, Jean-Jacques Giordan](https://www.giordan.fr/vv/lieux/sous-l-eau/). YouTube n'a pas pu être ouvert. Une caméra corrige les couleurs toute seule : les teintes et les quantités sont des repères réglés à l'œil, à faire relire par la Réserve marine. Coût non mesuré sur iPhone et iPad.
+
+## Version 1.9 : emmener des compagnons (31 décembre 2026)
+`L.vie.accompagner(i, { x, y, z, v, cap, fond })`, à redonner à chaque image : le poisson `i` rejoint cette place (vitesse `v` au plus, en m/s), suit la vitesse `fond` du groupe dans le sens `cap`, et garde ses virages, l'évitement du corail et des voisins. `accompagner(i, null)` lui rend sa vie. Sans appel, rien ne change. Premier usage : « ton banc » de Grandir dans le lagon.

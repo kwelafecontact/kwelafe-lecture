@@ -36,9 +36,10 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 .big,.alt{display:block;width:100%;margin:8px 0 0;font-weight:800;min-height:52px}.big{background:var(--jaune);color:#2a2300;font-size:19px;border-color:transparent}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .vies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.vies button{line-height:1.2;min-height:60px}.vies small{display:block;color:var(--doux);font-size:12px}
+.amis{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:8px 0}.amis span{padding:7px 8px;border-radius:12px;border:1px dashed var(--trait);color:var(--doux);font-size:14px}.amis .la{border:1px solid #8fe39a;background:rgba(143,227,154,.16);color:var(--texte);font-weight:700}.pouvoirs{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.pouvoirs b{color:var(--jaune)}
 button:disabled{opacity:.4}a{color:var(--jaune)}
 @media (min-width:700px) and (min-height:700px){#manette,#repos{width:168px;height:168px}#manette i,#repos i{width:74px;height:74px;margin:-37px 0 0 -37px}#elan{width:104px;height:104px;font-size:19px}.haut-bas{width:82px;height:82px;font-size:30px;right:max(29px,calc(env(safe-area-inset-right) + 11px))}#monter{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 214px)}#descendre{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 120px)}}
-@media (max-height:460px){.card{padding:10px 14px}.card h1{font-size:24px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}#mission b{font-size:13px}#elan{width:70px;height:70px}}
+@media (max-height:460px){.amis{grid-template-columns:repeat(6,1fr);gap:4px;margin:5px 0}.amis span{padding:4px 3px;font-size:13px}.pouvoirs{grid-template-columns:repeat(4,1fr)}.card{padding:10px 14px}.card h1{font-size:24px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}#mission b{font-size:13px}#elan{width:70px;height:70px}}
 </style></head><body>
 <div id="scene"><canvas id="c3" aria-label="Le lagon en 3D"></canvas><div id="voile"></div></div>
 <div id="bulles"><div id="fleche" hidden></div></div>
