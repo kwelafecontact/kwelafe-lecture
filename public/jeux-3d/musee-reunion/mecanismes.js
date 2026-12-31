@@ -20,6 +20,47 @@ export const MECANISMES = {
     noms: { manivelle: 'Manivelle et roue dentée', pignon: 'Axe et pignon', etrier: 'Étrier', couvercle: 'Couvercle', coupe: 'Coupe à grains', caisse: 'Caisse du moulin', 'petit-tiroir': 'Tiroir à café moulu', meuble: 'Meuble', porte: 'Porte', tiroir: 'Grand tiroir' },
     eclat: { manivelle: [.22, 0, .30], pignon: [0, 0, .42], etrier: [-.20, 0, .26], couvercle: [0, 0, .20], coupe: [0, 0, .11], 'petit-tiroir': [0, -.24, .03], caisse: [0, 0, .035], porte: [.12, -.10, 0], tiroir: [0, -.26, 0], meuble: [0, 0, 0] }
   },
+  enfumoir: {
+    duree: 21, tour: .36, tangage: .3, cadre: [0, 0, .135, .2], quoi: 'Calmer les abeilles pour ouvrir la ruche et prendre le miel',
+    deforme: ['cuir', 'ressort'],
+    etapes: [[0, 'On ôte le bec et on glisse dans le foyer un rouleau de jute déjà allumé par le bas.'], [4.4, 'On remet le bec. La grille percée porte le feu et laisse passer l’air.'], [6, 'On presse le soufflet. L’air saute du petit trou au tube du foyer, sans que les deux se touchent.'], [11, 'La braise reprend et le jute fume. Une fumée blanche et froide sort par le bec.'], [16.6, 'On lâche : le ressort rouvre le soufflet. L’air entre seul par le tube, et le feu ne s’éteint pas.']],
+    jouer(t, J) {
+      const o = J.doux(t / 1.1) - J.doux((t - 3.2) / 1.2), d = J.doux((t - 1.0) / 1.5), p = t > 6 && t < 16.6 ? frac((t - 6) / 1.5) : 0, c = p < .42 ? J.doux(p / .42) : 1 - J.doux((p - .42) / .5), a = rad(14) * c, X0 = -.0413, X1 = -.055, Z1 = .004, ca = cos(a), sa = sin(a), souffle = p > .06 && p < .5;
+      J.mv('bec', .015 * o, .11 * o, .115 * o); J.tr('bec', 'x', -.5 * o);
+      J.mv(['x-jute', 'x-braise'], 0, 0, .19 * (1 - d)); J.vu('x-jute', t > .7); J.vu('x-braise', t > .7);
+      J.tr('planche-avant', 'y', a);
+      J.plie('cuir', (x, y, z) => { const h = z - Z1, xo = X1 - Math.max(0, h) * .364, v = J.borne((x - X0) / Math.min(-.004, xo - X0), 0, 1), w = sin(PI * v), dx = x - X1, r = Math.max(0, h) / .19, haut = r > .985 ? 1 : 0; const nx = X1 + dx * ca + h * sa, nz = Z1 - dx * sa + h * ca; return [x + (nx - x) * v, y * (1 - .26 * w * r * c * (haut ? .8 : 1)), z + (nz - z) * v - .020 * w * c * haut]; });
+      J.plie('ressort', (x, y, z) => { const h = Math.max(0, z - .064) / .093; return [X0 + (x - X0) * (1 - .60 * c * Math.min(1, h * 1.6)), y, z + .006 * c * h]; });
+      J.lueur('x-braise', (t < 6 ? .8 : .55) + (souffle ? 1.9 : 0) + .12 * sin(t * 19), '#ff7a2a');
+      if (t > 1.5 && t < 4.2) J.vapeur(.055, 0, .19, .02);
+      if (souffle) { J.vapeur(.128, 0, .25, .03); J.vapeur(.133, 0, .257, .036); if (p < .3) J.etincelle(-.02, 0, .039, .5); J.son('s' + Math.floor((t - 6) / 1.5), S.vapeur, .09, 1.35); } else if (t > 6 && frac(t * 3) < .3) J.vapeur(.126, 0, .249, .016);
+      J.or(t < 5 ? 'bec' : 'planche-avant');
+    },
+    montage: 'Le foyer est attaché au soufflet par du fil de fer. La grille se pose dedans, sur quatre ressorts. Le bouclier de tôle évite de se brûler la main.',
+    noms: { 'planche-avant': 'Planche que l’on presse', cuir: 'Cuir du soufflet', ressort: 'Ressort', 'planche-arriere': 'Planche fixe et trou d’air', attaches: 'Attaches de fil de fer', foyer: 'Foyer et tube d’air', grille: 'Grille percée', bouclier: 'Bouclier de tôle', bec: 'Bec' },
+    eclat: { bec: [.10, 0, .235], grille: [.10, 0, .135], bouclier: [.215, 0, -.01], foyer: [.10, 0, 0], attaches: [.045, 0, 0], 'planche-avant': [-.20, 0, 0], ressort: [-.135, 0, 0], cuir: [-.065, 0, 0], 'planche-arriere': [0, 0, 0] }
+  },
+  vilebrequin: {
+    duree: 24, tour: .34, tangage: .46, cadre: [.075, 0, 0, .27], quoi: 'Percer le bois à la main, bien droit',
+    etapes: [[0, 'On dévisse le manchon : le ressort pousse les deux mors, qui s’ouvrent. On glisse la mèche entre eux.'], [4.2, 'On revisse. Le manchon serre les mors, et les mors serrent la mèche.'], [7, 'Une main tient la tête et appuie dessus. L’autre fait tourner la poignée.'], [12, 'La petite vis au bout de la mèche la tire dans le bois. Les tranchants coupent.'], [16.5, 'Les copeaux remontent le long de la torsade et sortent du trou.']],
+    jouer(t, J) {
+      /* a : l'axe de l'outil, de la tête vers la mèche ; b et c : le plan en travers */
+      const a = [.99836, 0, -.05717], b = [.05717, 0, .99836], O = [.145, 0, .01434], G = [-.03328, -.08844, .01454], le = (n, d) => J.mv(n, a[0] * d, a[1] * d, a[2] * d), pt = (d, x, y) => [O[0] + a[0] * d + b[0] * x, y, O[2] + a[2] * d + b[2] * x];
+      J.tout(0, 0, 0, 'y', 1.51359);
+      const o = J.doux(t / 1.4) - J.doux((t - 4.4) / 2), m = J.doux((t - 1.6) / 1.5), u = Math.max(0, t - 7.4), f = TAU * (u < 1 ? .45 * u * u : .9 * u - .45) * (t < 22.8 ? 1 : 1), fin = 1 - J.doux((t - 22.6) / 1.2), pr = J.borne((t - 8) / 14.6, 0, 1), rot = ['manivelle', 'manchon', 'mors-1', 'mors-2', 'etui', 'ressort', 'x-meche', 'bague'];
+      le('manchon', .0060 * o); J.tr('manchon', a, -TAU * 3 * o, O);
+      le(['mors-1', 'mors-2'], .0030 * o); J.tr('mors-1', [0, 0, 1], .075 * o); J.tr('mors-2', [0, 0, 1], -.075 * o); le('etui', .0030 * o); J.ec('ressort', 1 + .12 * o, 1, 1);
+      J.vu('x-meche', t > 1.4 && t < 23.4); le('x-meche', .07 * (1 - m));
+      J.tr('poignee', a, -f, G); J.tr(rot, a, f, O); J.tr('poignee', a, f, O);
+      J.vu('x-planche', t > 6 && t < 23.4); le('x-planche', .09 * (1 - J.doux((t - 6) / 1.3)) - .029 * pr + .05 * (1 - fin));
+      if (t > 9.5 && t < 23) J.semer('x-copeau', 26, i => { const v = (t - 10 - i * .5) / 1.3; if (v <= 0) return null; const g = i * OR, w = Math.min(1, v), r = .007 + (.009 + .020 * ((i * .618) % 1)) * Math.sqrt(w), z = .1555 - .029 * pr - (v < 1 ? .022 * sin(PI * w) : 0) - .002 * (i % 3), p = pt(z, r * cos(g), r * sin(g)); return [p[0], p[1], p[2], g, g * 2 + 5 * w, 1]; }); else J.vu('x-copeau', false);
+      if (u > 0 && t < 22.6) { const k = Math.floor(f / TAU); J.son('t' + k, S.broie, .09, .8); }
+      J.or(t < 7 ? 'manchon' : 'poignee');
+    },
+    montage: 'Le bout de la manivelle est fendu et fileté. Les deux mors se logent dans la fente, l’étui et le ressort derrière eux, puis le manchon se visse par-dessus.',
+    noms: { tete: 'Tête, tenue dans la main', manivelle: 'Manivelle de fer', poignee: 'Poignée tournante', bague: 'Bague', ressort: 'Ressort', etui: 'Étui du ressort', 'mors-1': 'Les deux mors', manchon: 'Manchon à visser' },
+    eclat: { manchon: [.165, 0, -.0094], 'mors-1': [.098, -.014, -.0056], 'mors-2': [.098, .014, -.0056], etui: [.082, 0, -.0047], ressort: [.060, 0, -.0034], bague: [0, 0, 0], tete: [-.05, 0, .0029], poignee: [0, 0, 0], manivelle: [0, 0, 0] }
+  },
   machine_ecrire: {
     duree: 11, tour: .32, tangage: .55, cadre: [0, -.01, .14, .235], quoi: 'Taper le courrier, les actes et les factures',
     etapes: [[0, 'On enfonce une touche : un levier lance la barre qui porte la lettre.'], [2.8, 'La lettre frappe le ruban encré contre le papier, puis le chariot avance d’un cran.'], [7.6, 'Au bout de la ligne, on pousse le levier : le chariot revient et le papier monte.']],
