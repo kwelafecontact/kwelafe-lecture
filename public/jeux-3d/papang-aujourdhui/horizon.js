@@ -4,7 +4,7 @@
 // Les arbres relevés au laser suivent la même règle (31 déc. 2026) : mêmes places, mêmes photos de plantes, en 16 octets (flore.js, foret). ?foret=0 : les arbres d'avant.
 // ?horizon=0 : l'image d'avant ; ?horizon=ombres ou ?horizon=villes : une seule des deux moitiés, pour comparer ; ?nuages=0 : sans l'ombre des nuages.
 import * as T from 'three';
-import {paquet} from './lib/octets.js';
+import {paquet,paquetVite} from './lib/octets.js';
 const Q=typeof location==='undefined'?new URLSearchParams(''):new URLSearchParams(location.search),q=Q.get('horizon'),H=typeof window==='undefined'?null:window.KwFX_HORIZON,MODE=!H||q==='0'?0:q==='ombres'||window.KW_VILLE?1:q==='villes'?2:3; // KW_VILLE : page d'artefact, sans la place pour les fiches
 export const VILLES_LOIN=!!(MODE&2),OMBRES_LOIN=!!(MODE&1),FORET=!!MODE&&Q.get('foret')!=='0';
 // petit : téléphone ; la carte pèse 6 octets par point et il y en a deux
@@ -29,7 +29,7 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
   function vider(v){for(const d of v.dalles||[])d.lot.liberer();for(const b of v.blocs||[])b.lot.liberer();octets-=v.octets||0;v.dalles=v.blocs=null;v.octets=0;v.faite=null}
   // pose les fiches d'une ville : hauteur du modèle si la ville est ouverte, sinon le sol de la carte de l'île, celui que l'on voit
   async function poser(v){
-    const I=vraie(v),autres=ouvertes().filter(o=>o!==v),D=await paquet(racine+'donnees/horizon/'+v.id+'.png'),u=new Uint8Array(D.buffer,D.byteOffset,D.byteLength),nd=v.DX*v.DZ,n=v.n,W=H.TAILLE,LX=(v.X1-v.X0)/v.DX,LZ=(v.Z1-v.Z0)/v.DZ,o=new Uint8Array(W),dalles=[],G=new Map();let i=0;
+    const I=vraie(v),autres=ouvertes().filter(o=>o!==v),D=await paquetVite(racine+'donnees/horizon/'+v.id+'.png'),u=new Uint8Array(D.buffer,D.byteOffset,D.byteLength),nd=v.DX*v.DZ,n=v.n,W=H.TAILLE,LX=(v.X1-v.X0)/v.DX,LZ=(v.Z1-v.Z0)/v.DZ,o=new Uint8Array(W),dalles=[],G=new Map();let i=0,quand=performance.now();
     const sous=(x,z)=>autres.some(a=>x>a.X0&&x<a.X1&&z>a.Z0&&z<a.Z1&&!(vraie(a).DAL[Math.floor((z-a.Z0)/((a.Z1-a.Z0)/a.DZ))*a.DX+Math.floor((x-a.X0)/((a.X1-a.X0)/a.DX))]||{}).mer);
     for(let k=0;k<nd;k++){const m=D.getUint16(k*2,true),R=[],x0=v.X0+(k%v.DX)*LX,z0=v.Z0+(k/v.DX|0)*LZ,B=I&&I.BAT[k];
       for(let j=0;j<m;j++,i++){for(let c=0;c<W;c++)o[c]=u[nd*2+c*n+i];H.lire(o,0,.02,f);if(!I&&f.double)continue;if(B&&B[f.n]&&(B[f.n].cache||B[f.n].a&&!(B[f.n].a[0]||[]).length))continue; // redessiné par un modèle fait main
@@ -38,15 +38,19 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
         if(!I){const e=Math.max(f.l,f.t)*.0007,h=ile.hMesh(X,Z);if(h<-.0002)continue;Y=Math.max(.0004,h);bas=2+Math.min(14,Math.max(0,h-Math.min(ile.hMesh(X+e,Z+e),ile.hMesh(X-e,Z-e),ile.hMesh(X+e,Z-e),ile.hMesh(X-e,Z+e)))*1000)}
         R.push({X,Y,Z,h:f.h,l:f.l,t:f.t,an:f.an,re:f.re,genre:f.genre,mur:f.mur,toit:f.toit,bas,g:H.grandeur(f)})}
       if(R.length){const lot=M.lot(R,impr);dalles.push({k,lot,x0,z0,x1:x0+LX,z1:z0+LZ,bloc:null});octets+=lot.octets;v.octets=(v.octets||0)+lot.octets;const b=(k%v.DX>>2)+'_'+((k/v.DX|0)>>2);(G.get(b)||G.set(b,{D:[],R:[]}).get(b)).D.push(dalles[dalles.length-1]);const q=G.get(b).R;for(const r of R)if(r.g>=8)q.push(r)}
-      if(k%6===5)await tour()}
+      if(performance.now()-quand>8){await tour();quand=performance.now()}} // selon le temps passé, pas selon le nombre : un appareil chargé n'a qu'un tour par image
     const blocs=[];for(const b of G.values()){if(!b.R.length)continue;const lot=M.lot(b.R,false),B={lot,D:b.D,x0:Math.min(...b.D.map(d=>d.x0)),x1:Math.max(...b.D.map(d=>d.x1)),z0:Math.min(...b.D.map(d=>d.z0)),z1:Math.max(...b.D.map(d=>d.z1))};b.D.forEach(d=>{d.bloc=B});blocs.push(B);octets+=lot.octets;v.octets+=lot.octets;await tour()}
     const vieux={dalles:v.dalles,blocs:v.blocs};for(const e of[...dalles,...blocs])for(const m of[e.lot.murs,e.lot.sol])if(m){m.visible=false;sc.add(m);m.updateMatrixWorld()}
     for(const e of[...vieux.dalles||[],...vieux.blocs||[]])e.lot.liberer();v.dalles=dalles;v.blocs=blocs;v.faite=I;v.sous=autres.length}
   // une ville à la fois, la plus proche d'abord ; refaite quand sa version détaillée arrive ou qu'une voisine s'ouvre
   let enCours=null;// une ville au-delà de VUE est derrière les montagnes ou dans la brume : elle est rendue, et reviendra en s'approchant
-  const VUE=petit?13:tablette?16:20;function charger(x,z){if(enCours||!pret)return;let m=VUE,c=null;const no=ouvertes();for(const v of L){const I=vraie(v),a=no.filter(o=>o!==v).length,d=Math.hypot(clamp(x,v.X0,v.X1)-x,clamp(z,v.Z0,v.Z1)-z)+(I?0:1);if(d>VUE+5&&v.dalles&&!I)vider(v);if(v.panne||v.dalles&&v.faite===I&&v.sous===a)continue;if(d<m){m=d;c=v}}
-    if(c)enCours=poser(c).catch(e=>{console.warn('horizon',c.id,e);c.panne=true}).then(()=>{enCours=null})}
-  if(VILLES_LOIN)fetch(racine+'donnees/horizon/horizon.json').then(r=>r.json()).then(j=>{L.push(...j.villes);pret=true}).catch(e=>console.warn('horizon',e));
+  const VUE=petit?13:tablette?16:20;function charger(x,z){if(enCours||!pret)return;let m=VUE,c=null;const no=ouvertes();for(const v of L){const I=vraie(v),a=no.filter(o=>o!==v).length,d=Math.hypot(clamp(x,v.X0,v.X1)-x,clamp(z,v.Z0,v.Z1)-z)+(I?0:1);if(d>VUE+5&&v.dalles&&!I)vider(v);if(v.reprise>performance.now()||v.dalles&&v.faite===I&&v.sous===a)continue;if(d<m){m=d;c=v}}
+    if(c)enCours=poser(c).catch(e=>{console.warn('horizon',c.id,e);c.essais=(c.essais||0)+1;c.reprise=performance.now()+Math.min(60,2**c.essais)*1000} /* une lecture ratée se retente : avant, la ville restait vide toute la partie */).then(()=>{enCours=null})}
+  const lister=n=>fetch(racine+'donnees/horizon/horizon.json').then(r=>{if(!r.ok)throw new Error('horizon.json : '+r.status);return r.json()}).then(j=>{L.push(...j.villes);pret=true}).catch(e=>{console.warn('horizon',e);setTimeout(()=>lister(n+1),Math.min(60,2**n)*1000)});
+  if(VILLES_LOIN)lister(1);
+  /* pendant le chargement : la ville où l'on arrive a tous ses bâtiments de loin AVANT que la partie commence (31 déc. 2026). `limite` : secondes d'attente au plus. Rend vrai quand elle est posée */
+  async function arrivee(x,z,limite=25){if(!VILLES_LOIN)return true;const fin=performance.now()+limite*1000,la=()=>pret&&!L.some(v=>vraie(v)&&!(v.dalles&&v.faite===vraie(v))&&loin(v,x,z)<VUE);
+    const loin=(v,x,z)=>Math.hypot(clamp(x,v.X0,v.X1)-x,clamp(z,v.Z0,v.Z1)-z);while(!la()&&performance.now()<fin){charger(x,z);if(enCours)await Promise.race([enCours,new Promise(r=>setTimeout(r,500))]);else await new Promise(r=>setTimeout(r,50))}return la()}
   // ---------- quels lots dessiner
   const loin=(b,x,z)=>Math.hypot(clamp(x,b.x0,b.x1)-x,clamp(z,b.z0,b.z1)-z);let vus=0;
   function voir(){vus=0;const c=cam.position,k=2000*Math.tan(cam.fov*Math.PI/360)/Math.max(300,ren.domElement.height)*(petit?1.5:tablette?1.25:1),PRES=petit?3:tablette?3.8:4.6;
@@ -78,7 +82,7 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
       for(const o of I.MONUM||[]){const m=o.userData.ombre||o.userData.loin||o;if(Math.hypot(o.position.x-x,o.position.z-z)<r)J.push({objet:m})}}
     for(const F of FO.values())for(const[q,e]of F.D)if(e.m&&!(F.I&&F.I.DAL[q].arb&&F.I.DAL[q].arb!==1)&&pr(e.x0,e.z0,e.x1,e.z1))J.push({objet:e.m,matiere:e.m.customDepthMaterial});
     for(const v of L)for(const e of v.dalles||[]){if(v.faite&&v.faite.DAL[e.k].bat||!pr(e.x0,e.z0,e.x1,e.z1))continue;J.push({objet:e.lot.murs,matiere:M.ombre})}return J}
-  return{L,M,CARTE,FO,
+  return{L,M,CARTE,FO,arrivee,
     /* E : l'oiseau ; haut : km au-dessus du sol ; dehors : faux dans une maison ; couvert 0..1 ; pres : l'ombre fine du jeu {x,z,demi,allumee} */
     maj({E,haut,dehors,couvert,pres,temps,tout}){charger(E.x,E.z);voir();reste=planter(E.x,E.z,tout);voirArbres();if(!CARTE)return;const s=U.kSol.value,jour=clamp((s.y-.02)/.1,0,1);
       HZU.kwHs.value.set(s.x,s.y,s.z,clamp((haut-.012)/.07,0,1)*jour*(1-couvert)*(dehors?1:0));M.imprimee.uniforms.kwHf.value=.46*jour*(1-couvert);HZU.kwHn.value.x=temps*.0045;HZU.kwHn.value.y=temps*.0021;HZU.kwHn.value.z=Q.get('nuages')==='0'||!dehors?0:jour*(1-couvert)*.9;HZU.kwHp.value.set(pres.x,pres.z,pres.demi,pres.allumee?1:0);
