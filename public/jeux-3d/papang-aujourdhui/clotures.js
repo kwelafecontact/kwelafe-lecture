@@ -5,7 +5,7 @@ import{copie,sphere,grand}from'./tranches.js';
 const T4=T.Matrix4;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]};
-export async function creerBords({vues={},cache=null,chaussee=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
+export async function creerBords({vues={},cache=null,chaussee=null,maisons=null,sc,base,petit,air,paquet,sol,X0,Z0,LX,LZ,DX,DZ,bru,voiture,mMod,toitEn}){
   const [DC,DV]=await Promise.all([paquet(base+'clotures.png'),paquet(base+'garees.png')]),CL=[],VO=[];
   {let p=0;for(let k=0;k<DX*DZ;k++){const n=DC.getUint32(p,true);p+=4;CL.push([p,n]);p+=n*10}p=0;for(let k=0;k<DX*DZ;k++){const n=DV.getUint32(p,true);p+=4;VO.push([p,n]);p+=n*6}}
   for(const t of VO)t[1]=0; // aucune voiture garée : leur place était supposée, pas relevée (25 décembre 2026, demande de KWélafé)
@@ -13,13 +13,16 @@ export async function creerBords({vues={},cache=null,chaussee=null,sc,base,petit
     tasser(DC,CL,10,(p,k)=>{const ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ;return!cache(ox+(DC.getInt16(p,true)+DC.getInt16(p+4,true))*2.5e-5,oz+(DC.getInt16(p+2,true)+DC.getInt16(p+6,true))*2.5e-5)});
     tasser(DV,VO,6,(p,k)=>!cache(X0+(k%DX+DV.getUint16(p,true)/65535)*LX,Z0+((k/DX|0)+DV.getUint16(p+2,true)/65535)*LZ))}
   // un mur ou une haie ne traverse pas une rue : on garde seulement les bouts qui sont hors de la chaussée
-  let DM=DC;const MV=[]; // ce que les photos montrent à chaque limite (bords_photos.py), aligné sur les bouts de DM
-  if(chaussee){const o8=new Uint8Array(DC.buffer,DC.byteOffset,DC.byteLength),R=[];let total=0;CL.forEach((t,k)=>{const[p0,n]=t,ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,d=total;
-      for(let q=0;q<n;q++){const p=p0+q*10,ax=DC.getInt16(p,true),az=DC.getInt16(p+2,true),bx=DC.getInt16(p+4,true),bz=DC.getInt16(p+6,true),L=Math.hypot(bx-ax,bz-az)*5e-5,K=Math.max(1,Math.ceil(L/.0004)),vu=vues[k+'_'+ax+'_'+az+'_'+bx+'_'+bz];if(vu&&vu.t==='rien')continue;let i0=-1,entier=true;const bouts=[],la=(f,m)=>chaussee(ox+(ax+(bx-ax)*f)*5e-5,oz+(az+(bz-az)*f)*5e-5,m);
+  let DM=DC;const MV=[],bilan={coupes:0,m:0}; // ce que les photos montrent à chaque limite (bords_photos.py), aligné sur les bouts de DM
+  if(chaussee||maisons){const o8=new Uint8Array(DC.buffer,DC.byteOffset,DC.byteLength),R=[];let total=0;CL.forEach((t,k)=>{const[p0,n]=t,ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,d=total;
+      for(let q=0;q<n;q++){const p=p0+q*10,ax=DC.getInt16(p,true),az=DC.getInt16(p+2,true),bx=DC.getInt16(p+4,true),bz=DC.getInt16(p+6,true),L=Math.hypot(bx-ax,bz-az)*5e-5,K=Math.max(1,Math.ceil(L/.0004)),vu=vues[k+'_'+ax+'_'+az+'_'+bx+'_'+bz];if(vu&&vu.t==='rien')continue;let i0=-1,entier=true;const bouts=[],la=(f,m)=>!!chaussee&&chaussee(ox+(ax+(bx-ax)*f)*5e-5,oz+(az+(bz-az)*f)*5e-5,m);
         // une clôture qui arrive de travers s'arrête 50 cm avant la chaussée (l'arrière d'un car y passe dans un virage) ; un mur qui longe la rue reste entier
         let ras=0;for(let i=0;i<=K;i++)if(la(i/K,-.5))ras++;ras=ras>0&&ras<=3&&K>=5;
         for(let i=0;i<=K;i++){const f=i/K,dehors=!la(f,ras?-.5:.25);if(dehors){if(i0<0)i0=i}else entier=false;if(i0>=0&&(!dehors||i===K)){const i1=dehors?i:i-1;if((i1-i0)/K*L>.0006||entier)bouts.push([i0/K,i1/K]);i0=-1}}
-        for(const[f,g]of bouts){const r=o8.slice(p,p+10);if(!entier){const D=new DataView(r.buffer);D.setInt16(0,Math.round(ax+(bx-ax)*f),true);D.setInt16(2,Math.round(az+(bz-az)*f),true);D.setInt16(4,Math.round(ax+(bx-ax)*g),true);D.setInt16(6,Math.round(az+(bz-az)*g),true)}MV.push(vu||null);R.push(r);total++}}
+        // règle 8 (gardes.js, 31 déc. 2026) : ni dans une maison, ni en double le long de sa façade
+        if(maisons&&bouts.length){const wx=ox+ax*5e-5,wz=oz+az*5e-5,ux=(bx-ax)*5e-5,uz=(bz-az)*5e-5,M=maisons(wx,wz,wx+ux,wz+uz);if(M.length!==1||M[0][0]>0||M[0][1]<1){bilan.coupes++;const N=[];for(const[f,g]of bouts)for(const[a,b]of M){const i=Math.max(f,a),j=Math.min(g,b);if((j-i)*L>.0006)N.push([i,j])}for(const[f,g]of bouts)bilan.m+=(g-f)*L*1000;for(const[f,g]of N)bilan.m-=(g-f)*L*1000;bouts.length=0;bouts.push(...N);entier=false}}
+        let grand_=0;for(const[f,g]of bouts)grand_=Math.max(grand_,g-f); // un seul portail par clôture : sur son plus long morceau
+        for(const[f,g]of bouts){const r=o8.slice(p,p+10);if(bouts.length>1&&g-f<grand_)r[9]&=254;if(!entier){const D=new DataView(r.buffer);D.setInt16(0,Math.round(ax+(bx-ax)*f),true);D.setInt16(2,Math.round(az+(bz-az)*f),true);D.setInt16(4,Math.round(ax+(bx-ax)*g),true);D.setInt16(6,Math.round(az+(bz-az)*g),true)}MV.push(vu||null);R.push(r);total++}}
       CL[k]=[d*10,total-d]});const B=new Uint8Array(total*10);R.forEach((r,i)=>B.set(r,i*10));DM=new DataView(B.buffer)}
   const m=air(new T.MeshLambertMaterial({side:T.DoubleSide,alphaToCoverage:true}),'clo',{tete:'attribute vec3 aK;attribute vec3 aV;varying vec3 vK;varying vec3 vV;\n',corps:'vK=aK;vV=aV;'},{tete:'varying vec3 vK;varying vec3 vV;uniform sampler2D uBr;\n',couleur:`
     {float x=vV.x,y=vV.y,st=floor(vV.z+.5),px=max(fwidth(x),fwidth(y));float n=texture2D(uBr,vec2(x,y)*.37).r,g=texture2D(uBr,vec2(x,y)*.09).g,f=texture2D(uBr,vec2(x,y)*1.7).b,det=1.-smoothstep(.04,.22,px);vec3 c=vK;float a=1.;
@@ -87,5 +90,5 @@ export async function creerBords({vues={},cache=null,chaussee=null,sc,base,petit
   const garees=k=>Array.from({length:VO[k][1]},(_,q)=>garee(k,q));
   function gare(x,z){const i=Math.floor((x-X0)/LX),j=Math.floor((z-Z0)/LZ);if(i<0||j<0||i>=DX||j>=DZ)return true;const k=j*DX+i;for(let q=0;q<VO[k][1];q++){const g=garee(k,q);if(Math.hypot(g.x-x,g.z-z)<.0022)return true}return false}
   const clot=k=>{const[p0,n]=CL[k],ox=X0+(k%DX)*LX,oz=Z0+(k/DX|0)*LZ,R=[];for(let q=0;q<n;q++){const p=p0+q*10,sty=DM.getUint8(p+8),fl=DM.getUint8(p+9);if(fl&2&&sty%100<22)continue;R.push([ox+DM.getInt16(p,true)*5e-5,oz+DM.getInt16(p+2,true)*5e-5,ox+DM.getInt16(p+4,true)*5e-5,oz+DM.getInt16(p+6,true)*5e-5])}return R};
-  return{garee,clot,equiper,oublier,garees,gare,murs,autos,autosProches,bute,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
+  return{bilan,garee,clot,equiper,oublier,garees,gare,murs,autos,autosProches,bute,fils,nC:k=>CL[k][1],nV:k=>VO[k][1]};
 }

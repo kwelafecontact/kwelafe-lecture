@@ -39,7 +39,7 @@ function lireChaussee(CA, A, B) {
 
 /** o : { RU, TU, FH, MER, VX, VZ, X0, Z0, PX, PZ, solNu, sol, releve(x,z), fin(rue), dur(k), toitEn, basePres } ; voir ville.js */
 export function dresser(o) {
-  const { RU, TU = [], FH, MER, VX, VZ, X0, Z0, PX, PZ, solNu, sol, releve = () => null, fin = () => false, dur = () => false, toitEn, basePres } = o, t0 = Date.now();
+  const { RU, TU = [], FH, MER, VX, VZ, X0, Z0, PX, PZ, solNu, sol, releve = () => null, fin = () => false, dur = () => false, toitEn, basePres, bord = () => null } = o, t0 = Date.now();
   const TPS = [], top = n => TPS.push(n + ' ' + (Date.now() - t0));
   const ST = { rues: 0, chaines: 0, points: 0, deblai: 0, remblai: 0, retenus: 0, tunnels: TU.length };
   // ---------- 1. tronçons échantillonnés tous les 2 m
@@ -97,8 +97,9 @@ export function dresser(o) {
       for (const [i, N] of nd) if (!N.pose) { N.pose = true; N.x = X[i]; N.z = Z[i]; } }
     for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), tx = X[b] - X[a], tz = Z[b] - Z[a], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l; Dv.push(0); W.push(1); Fx.push(0);
       if (P[i] !== 0) { Gd.push(null); continue; }
+      { const y = bord(X[i], Z[i]); if (y != null) { Gd.push(y * 1000); W[i] = 2e5; Fx[i] = 1; De[i].bord = 1; continue; } } // au bord de la ville, la rue est à la hauteur de la route de l'île qui la continue (31 déc. 2026)
       const r = releve(X[i], Z[i]); if (r != null) { Gd.push(r * 1000); W[i] = 200; Fx[i] = 1; continue; } // relevé au centimètre par « Voirie péi » : il fait foi
-      if ((i & 1) && i < n - 1 && P[i + 1] === 0 && P[i - 1] === 0 && !Fx[i - 1] && releve(X[i + 1], Z[i + 1]) == null) { Gd.push(null); Fx[i] = 2; continue; } // un point sur deux se lit sur le relief, l'autre est au milieu
+      if ((i & 1) && i < n - 1 && P[i + 1] === 0 && P[i - 1] === 0 && !Fx[i - 1] && releve(X[i + 1], Z[i + 1]) == null && bord(X[i + 1], Z[i + 1]) == null) { Gd.push(null); Fx[i] = 2; continue; } // un point sur deux se lit sur le relief, l'autre est au milieu
       const g = sol(X[i], Z[i]) * 1000, h = HW[i] * .9, g1 = sol(X[i] + nx * h, Z[i] + nz * h) * 1000, g2 = sol(X[i] - nx * h, Z[i] - nz * h) * 1000; Gd.push(Math.abs(g1 - g2) < 6 ? (g * 2 + g1 + g2) / 4 : g); Dv[i] = clamp((g1 - g2) / (2000 * h), -.4, .4); }
     for (let i = 1; i < n - 1; i++) if (Fx[i] === 2) { Fx[i] = 0; Gd[i] = (Gd[i - 1] + Gd[i + 1]) / 2; Dv[i] = (Dv[i - 1] + Dv[i + 1]) / 2; }
     const Sol0 = Gd.slice(); // le terrain tel qu'il est lu, avant toute correction : le garde-fou des rues volantes s'y réfère
@@ -121,6 +122,8 @@ export function dresser(o) {
     // une altitude du relief qui saute par rapport à la BD TOPO (ravin, mur, toit) ne compte presque plus
     { const E = new Float64Array(n), ok = new Uint8Array(n); for (let i = 0; i < n; i++) if (P[i] === 0 && Yi[i] > 0) { E[i] = Gd[i] - Yi[i]; ok[i] = 1; }
       let m = 0, nb = 0; for (let i = 0; i < n; i++) { if (i % 5 === 0) { const L = []; for (let j = Math.max(0, i - 23); j <= Math.min(n - 1, i + 27); j += 2) if (ok[j]) L.push(E[j]); nb = L.length; m = nb ? mediane(L) : 0; } if (!ok[i] || Fx[i] || nb < 6) continue; const d = Math.abs(E[i] - m), s = fin(De[i][0][0].r) ? 2 : 1.1; if (d > s) { W[i] *= .04; Gd[i] = Yi[i] + m; Dv[i] = 0; } } }
+    // la route de l'île passe parfois 5 à 10 m plus haut ou plus bas que le relief fin : la rue la rejoint en douceur, 15 % au plus, au lieu d'une rampe de 40 % sur le dernier virage (31 déc. 2026)
+    for (let i = 0; i < n; i++) if (De[i].bord) for (const q of [-1, 1]) { const k = i + q; if (k < 0 || k >= n || De[k].bord || Fx[k] || P[k] !== 0) continue; const d = Gd[i] - Gd[k], L = Math.min(170, Math.abs(d) * 10 + 8); if (Math.abs(d) < .8 || Math.abs(d) > 20) continue; for (let j = k; j >= 0 && j < n && P[j] === 0 && !Fx[j] && Math.abs(S[j] - S[i]) < L; j += q) { const u = Math.abs(S[j] - S[i]) / L, f = d * (1 - u) * (1 - u) * (1 + 2 * u); Gd[j] += f; Sol0[j] += f; } }
     // rues déjà dessinées : on prend leur surface dans le carrefour
     const N0 = De[0][0], N1 = De[n - 1][0];
     for (let i = 0; i < n; i++) { if (Fx[i]) continue; const ref = W[i] > 0 ? Gd[i] : null; if (ref == null) continue; let y = dejaLa(X[i], Z[i], ref, 2.5, soi, P[i] ? 1 : 0); if (y == null && !(P[i] < 0) && (P[i] ? ouv.some(([a, b]) => i >= a && i <= b && Math.min(S[i] - S[a], S[b] - S[i]) < 9) : Math.min(S[i], S[n - 1] - S[i]) < 9)) y = dejaLa(X[i], Z[i], ref, 1.6, soi, 2); /* au bout d'un pont, la rue qui le croise a déjà sa hauteur */ if (y != null) { Gd[i] = y; W[i] = 30; Dv[i] *= .3; } }
