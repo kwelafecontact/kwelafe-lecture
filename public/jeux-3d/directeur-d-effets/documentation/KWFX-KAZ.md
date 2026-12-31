@@ -44,3 +44,10 @@ Demande de KWélafé : d'après de vraies photos de La Réunion, des kaz détail
 - Module : `KwFX_KAZ.dedans({ THREE, kaz, kit, objets, reserve, graine, cloture, guetali, kiosque, etat, allumees })` renvoie `ouvrir`, `lumieres`, `lumiere(piece)`, `toucher(objet)`, `cloture`, `jardin`, `maj(dt)`, `pieces`, `liberer`. La même graine donne le même intérieur.
 - Photos regardées, jamais copiées (Wikimedia Commons) : Guétali-rue-Paris-Réunion.JPG, Guétali-Hell-Bourg.JPG, Guétali-de-la-villa-Lucilly.jpg (CC BY-SA 3.0) ; Maison Folio View at Hell Bourg (CC BY-SA 2.0), Villa Folio 2024 (CC BY-SA 4.0), maisons de l'Entre-Deux et du Bois Court (CC BY-SA 4.0). Pièces d'après les sources de La Réunion (salon, salle à manger, chambres, cuisine).
 - Limites : tailles, plan et meubles sont des repères à faire valider ; lumières sans ombres (elles peuvent traverser une cloison) ; au plus 9 lampes éclairent vraiment, les autres brillent seulement ; l'intérieur demande le modèle Blender (pas le modèle réglé à la main) ; la kaz « en bois » (6 m) n'a qu'une pièce. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone ni iPad.
+
+
+## Kaz habitée et marche libre (30 décembre 2026)
+Le labo reprend la kaz vécue : « Qui y habite ? » et marche libre dans les dix kaz. `KwFX_KAZ.dedans` : options `meubler(piece, atelier, outils)` (rend vrai si la pièce est meublée) et `fauteuil`. Voir `documentation/KAZ-VECUE.md`. Test : `tests/kaz-vecue-browser.py`.
+
+## L'étage se visite (31 décembre 2026)
+`plan.esc` (kaz `etage` et `villa`) : `{ axe, pied, haut, a, b, tremie }`, place de l'escalier et du trou du plancher. `KwFX_KAZ.dedans` y pose l'escalier et garde le passage libre ; pièce `palier` en plus, porte vers le balcon. Un jeu qui veut faire monter quelqu'un reprend `solDe(plan)` de `jeux/kaz-vecue/marche.js` (hauteur du sol selon l'étage où l'on est). Après un changement : `python3 outils/kaz-blender/generer_kaz.py etage villa`, puis `python3 tests/kaz-vecue-browser.py etage villa`.

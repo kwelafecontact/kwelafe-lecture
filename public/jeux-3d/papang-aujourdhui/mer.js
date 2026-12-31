@@ -6,19 +6,21 @@ const TEMPS_MER=[ // beau, pluie, averse, grand vent, cyclone : hauteur signific
   [1,9,18],[1.6,8,25],[2.4,9,45],[3.8,10,90],[7,12,130]];
 // mer : repère au bord de la ville, coin et taille de la carte du fond (mètres), d'où vient la houle ; sans lui, Saint-Denis
 // une mer par ville : la commune où l'on arrive (communes.js) reçoit la sienne par ajouter()
-function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-13500,-34500],taille:[601,521],direction:335},fondVille=null,carteMer=null}){
-  const[DX,DZ]=M.origine;
+// l'image ne s'arrête jamais (31 déc. 2026) : la carte du fond se lit par tranches de quelques millisecondes et l'abri de la houle se calcule dans un fil à part
+const souffle=()=>{let t=performance.now();return async()=>{if(performance.now()-t<5)return;await new Promise(f=>setTimeout(f,0));t=performance.now()}};
+async function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-21000,-34500],taille:[1051,521],direction:335} /* de la Route du Littoral à Sainte-Suzanne */,fondVille=null,carteMer=null,ciel=0}){
+  const[DX,DZ]=M.origine,pause=souffle();
   const H=window.KwFX_HOULE,K=ile.K.uniforms;
   // la carte du fond autour de la ville, en mètres : un point tous les 30 m. fondVille : barrière, lagon et port lus sur la photo aérienne (outils/papang-aujourdhui/fond_ville.py)
   const pas=M.pas||30,ox=M.coin[0],oz=M.coin[1],l=M.taille[0],h=M.taille[1],z=new Float32Array(l*h),nature=new Uint8Array(l*h).fill(185),D=new Float32Array(l*h);
-  for(let j=0;j<h;j++)for(let i=0;i<l;i++){const x=(ox+i*pas)*.001,y=(oz+j*pas)*.001,c=j*l+i,mer=ville.dans(x,y)?ville.terreA(x,y)<255&&ville.sol(x,y)<.0008:ile.hMesh(x,y)<=(M.carte?.0012:0);
-    z[c]=mer?0:Math.max(1.5,sol(x,y)*1000);D[c]=mer?1e9:0}
+  for(let j=0;j<h;j++){await pause();for(let i=0;i<l;i++){const x=(ox+i*pas)*.001,y=(oz+j*pas)*.001,c=j*l+i,mer=ville.dans(x,y)?ville.terreA(x,y)<255&&ville.sol(x,y)<.0008:ile.hMesh(x,y)<=(M.carte?.0012:0);
+    z[c]=mer?0:Math.max(1.5,sol(x,y)*1000);D[c]=mer?1e9:0}}
   // un point isolé que la carte de l'île voit au-dessus de l'eau au large n'est pas une terre : il ferait une ombre lisse derrière lui dans la houle
   if(carteMer){const T_=new Uint8Array(l*h),P=[];for(let c=0;c<l*h;c++){if(z[c]<=0||T_[c])continue;const G=[c];T_[c]=1;for(let q=0;q<G.length;q++){const e=G[q],i=e%l;for(const n of[i?e-1:-1,i<l-1?e+1:-1,e-l,e+l])if(n>=0&&n<l*h&&z[n]>0&&!T_[n]){T_[n]=1;G.push(n)}}if(G.length<400)P.push(G)}for(const G of P)for(const c of G){z[c]=0;D[c]=1e9}}
   // distance au rivage (deux passes), puis la profondeur supposée
   const d1=pas,d2=pas*1.414,m=(c,n,d)=>{if(D[n]+d<D[c])D[c]=D[n]+d};
-  for(let j=1;j<h;j++)for(let i=1;i<l-1;i++){const c=j*l+i;m(c,c-1,d1);m(c,c-l,d1);m(c,c-l-1,d2);m(c,c-l+1,d2)}
-  for(let j=h-2;j>=0;j--)for(let i=l-2;i>0;i--){const c=j*l+i;m(c,c+1,d1);m(c,c+l,d1);m(c,c+l+1,d2);m(c,c+l-1,d2)}
+  for(let j=1;j<h;j++){if(j%16===0)await pause();for(let i=1;i<l-1;i++){const c=j*l+i;m(c,c-1,d1);m(c,c-l,d1);m(c,c-l-1,d2);m(c,c-l+1,d2)}}
+  for(let j=h-2;j>=0;j--){if(j%16===0)await pause();for(let i=l-2;i>0;i--){const c=j*l+i;m(c,c+1,d1);m(c,c+l,d1);m(c,c+l+1,d2);m(c,c+l-1,d2)}}
   for(let c=0;c<l*h;c++)if(!z[c])z[c]=-Math.min(60,5+D[c]*.15);
   if(fondVille){const v=fondVille,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength),fl=v.getUint32(0,true),fh=v.getUint32(4,true),fp=v.getFloat32(8,true),fx=v.getFloat32(12,true),fz=v.getFloat32(16,true),n=fl*fh;
     for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i,a=Math.round((ox+i*pas-fx)/fp),e=Math.round((oz+j*pas-fz)/fp);if(z[c]>0||a<0||e<0||a>=fl||e>=fh)continue;const p=b[20+e*fl+a];if(p){z[c]=-p/4;nature[c]=b[20+n+e*fl+a]}}}
@@ -28,13 +30,13 @@ function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-135
   if(ville.port)for(let j=0;j<h;j++)for(let i=0;i<l;i++){const c=j*l+i;if(z[c]<=0&&ville.port.bassin((ox+i*pas)*.001,(oz+j*pas)*.001)){z[c]=-8;nature[c]=255}}
   const fond={l,h,pas,origine:[ox-DX,oz-DZ],z,nature};
   const etat=i=>{const[hauteur,periode,vent]=TEMPS_MER[i];return H.etat({hauteur:hauteur*(i>2?1:M.force||1),periode,direction:M.direction,vent,ventDir:M.vent||291})}; // houle et vent : ceux de la ville (villes.js) ; force : celle de la météo
-  const V=H.creer({THREE:T,scene:sc,etat:etat(0),fond,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
+  await pause();
+  const V=H.creer({THREE:T,scene:sc,etat:etat(ciel),fond,fil:true,terre:false,large:250,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
   if(!V)return{maj(){},temps(){},hauteur:null,pres:()=>false,cacher(){}};
-  if(V.terre)V.terre.visible=false;
   V.groupe.renderOrder=4; // après les véhicules (3) : le couvercle invisible de la barque est déjà écrit, l'eau n'entre pas dans la coque
-  let courant=0,lum=null;
+  let courant=ciel,lum=null;
   return{
-    // la carte du fond ne dit rien au-delà de ses bords : plus loin, la carte de l'île dessine sa propre mer
+    // la carte du fond ne dit rien au-delà de ses bords (large : l'eau profonde y prend la suite en 250 m, sinon le bord de plage se prolongeait en pleine mer, en nappe grise) : plus loin, la carte de l'île dessine sa propre mer
     pres:(x,y)=>x*1000>ox-1500&&y*1000>oz-1500&&x*1000<ox+l*pas+1500&&y*1000<oz+h*pas+1500,
     cacher(){V.groupe.visible=false},
     temps(i){if(i!==courant){courant=i;V.changer(etat(i))}lum=null},
@@ -47,10 +49,11 @@ function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin:[-135
     // le niveau de l'eau sous une barque : X, Z en kilomètres de la carte ; rend des mètres
     hauteur:(X,Z)=>V.hauteur(X*1000-DX,Z*1000-DZ),
     etat:()=>({...V.etat(),visible:V.groupe.visible})}}
-export function creerMer(o){const L=[uneMer(o)];let ici=L[0],ciel=0;const K=o.ile.K.uniforms;
+export async function creerMer(o){const L=[await uneMer(o)];let ici=L[0],ciel=0;const K=o.ile.K.uniforms;
   return{
-    ajouter(q){const m=uneMer({...o,mer:{origine:q.repere,coin:q.coin,taille:q.taille,direction:q.direction,vent:q.vent},fondVille:null,carteMer:null});m.temps(ciel);m.cacher();L.push(m);return m},
-    temps(i){ciel=i;for(const m of L)m.temps(i)},
-    maj(dt){const p=o.cam.position,m=L.find(q=>q.pres(p.x,p.z))||null;if(m!==ici){for(const q of L)if(q!==m)q.cacher();ici=m}if(m)m.maj(dt);else K.kSansMer.value=0},
+    async ajouter(q){const m=await uneMer({...o,mer:{origine:q.repere,coin:q.coin,taille:q.taille,direction:q.direction,vent:q.vent},fondVille:null,carteMer:null,ciel});if(m!==ici)m.cacher();L.push(m);return m},
+    // le temps change : seule la mer où l'on est le calcule, les autres à l'arrivée
+    temps(i){ciel=i;(ici||L[0]).temps(i)},
+    maj(dt){const p=o.cam.position,m=L.find(q=>q.pres(p.x,p.z))||null;if(m!==ici){for(const q of L)if(q!==m)q.cacher();ici=m;if(m)m.temps(ciel)}if(m)m.maj(dt);else K.kSansMer.value=0},
     get hauteur(){return L[0].hauteur?(x,z)=>(ici||L[0]).hauteur(x,z):null},
     etat:()=>({...(ici||L[0]).etat(),mers:L.length})}}

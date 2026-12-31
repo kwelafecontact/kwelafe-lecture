@@ -37,9 +37,22 @@ export function compacter(T, G) {
   if (plat(A.normal)) { const s = A.normal.array, d = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const x = s[i * 3], y = s[i * 3 + 1], z = s[i * 3 + 2], k = 127 / (Math.hypot(x, y, z) || 1); d[i * 4] = Math.round(x * k); d[i * 4 + 1] = Math.round(y * k); d[i * 4 + 2] = Math.round(z * k); } G.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 3, 0, true)); }
   if (plat(A.color) && A.color.itemSize === 3) { const s = A.color.array; let ok = true; for (let i = 0; i < s.length; i++) if (!(s[i] >= 0 && s[i] <= 1)) { ok = false; break; } if (ok) { const d = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.round(s[i * 3 + c] * 65535); G.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(d, 4), 3, 0, true)); } }
   if (plat(A.kwVerre) && A.kwVerre.array.every(v => v === 0)) G.deleteAttribute('kwVerre'); // aucune vitre : la carte graphique lit zéro d'elle-même
+  // un petit nombre entier par point (la matière d'un mur) tient dans la place libre à côté de la normale
+  const F = A.kwFin; if (plat(F) && F.itemSize === 1 && G.attributes.normal?.isInterleavedBufferAttribute && F.array.every(v => v >= 0 && v < 128 && v === (v | 0))) { const b = G.attributes.normal.data, d = b.array; for (let i = 0; i < n; i++) d[i * 4 + 3] = F.array[i]; G.setAttribute('kwFin', new T.InterleavedBufferAttribute(b, 1, 3, false)); }
   const I = G.index; if (I && I.array instanceof Uint32Array && n < 65535) G.setIndex(new T.BufferAttribute(new Uint16Array(I.array), 1));
   return G;
 }
+// Une image peinte par le code et presque vide (les marques d'une chaussée) attend, serrée, qu'on arrive devant : des suites de points égaux, rendues telles quelles au moment du dessin.
+// Deux octets par point. Rien n'est perdu ; 52 Mo tenaient ainsi pour deux lieux que l'on ne voyait peut-être jamais.
+export function serrer(t) {
+  const m = t.image, d = m && m.data; if (!(d instanceof Uint8Array) || d.length < 500000 || d.length !== m.width * m.height * 2) return t;
+  const n = d.length >> 1, V = new Uint16Array(d.buffer, d.byteOffset, n), R = []; for (let i = 0; i < n;) { const v = V[i]; let j = i + 1; while (j < n && V[j] === v) j++; R.push(j, v); if (R.length > n / 4) return t; i = j; }
+  const S = Uint32Array.from(R); let pret = null, autre;
+  const lire = () => { if (pret) return pret; const o = new Uint8Array(n * 2), W = new Uint16Array(o.buffer); for (let k = 0, i = 0; k < S.length; k += 2) { if (S[k + 1]) W.fill(S[k + 1], i, S[k]); i = S[k]; } pret = o; setTimeout(() => { pret = null; }, 0); return o; };
+  Object.defineProperty(m, 'data', { configurable: true, enumerable: true, get() { return autre !== undefined ? autre : lire(); }, set(v) { autre = v; } }); return t;
+}
+/** Les mêmes outils three.js, où les grandes images peintes sur deux octets se serrent d'elles-mêmes. */
+export function outilsSerres(T) { return { ...T, DataTexture: class extends T.DataTexture { constructor(...a) { super(...a); if (a[3] === T.RGFormat) serrer(this); } } }; }
 // Une grande image vue de loin peut partir plus petite sur la carte graphique d'une tablette (l'image d'origine reste intacte)
 export async function reduire(t, f) {
   const i = t.image; try { const b = await createImageBitmap(i, { resizeWidth: Math.round(i.width * f), resizeHeight: Math.round(i.height * f), resizeQuality: 'high', imageOrientation: t.flipY ? 'flipY' : 'none' }); t.image = b; t.needsUpdate = true; } catch (e) { /* on garde la grande */ } return t;
@@ -50,7 +63,7 @@ export function surveillerCoupure(canvas, arreter, detail = () => '') {
   let retour = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) retour = performance.now(); });
   const lire = () => { try { return +sessionStorage.getItem('kw_papang_fond') || 0; } catch (x) { return Date.now(); } };
   canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); if (window.__coupe) return; window.__coupe = true; const fond = (document.hidden || performance.now() - retour < 4000) && Date.now() - lire() > 12e4; try { if (fond) sessionStorage.setItem('kw_papang_fond', Date.now()); else localStorage.setItem('kw_papang_coupe2', Date.now()); } catch (x) { /* rien à retenir */ } try { arreter(); } catch (x) { /* déjà arrêté */ }
+    e.preventDefault(); if (window.__coupe) return; window.__coupe = true; const fond = (document.hidden || performance.now() - retour < 4000) && Date.now() - lire() > 12e4; try { if (fond) sessionStorage.setItem('kw_papang_fond', Date.now()); else { localStorage.setItem('kw_papang_coupe3', Date.now()); if (window.__leger) localStorage.setItem('kw_papang_coupe_legere', Date.now()); } } catch (x) { /* rien à retenir */ } try { arreter(); } catch (x) { /* déjà arrêté */ }
     const leger = window.__leger, d = document.createElement('div'); d.className = 'voile'; d.style.zIndex = 99; d.id = 'coupure';
     d.innerHTML = '<div class="carton"><h1>Petite pause</h1><p>' + (fond ? 'Ton appareil a mis le jeu de côté pendant ton absence. On le relance, tu pourras reprendre où tu étais.' : leger ? 'Cet appareil manque de mémoire, même en version légère. Ferme les autres applications, puis relance.' : 'Ta tablette manquait de mémoire pour toute la ville. Le jeu repart en version légère.') + '</p><button>Relancer</button><small id="coupeDetail"></small></div>';
     try { d.querySelector('#coupeDetail').textContent = 'Détail pour la réparation : ' + detail(); } catch (x) { /* sans détail */ }

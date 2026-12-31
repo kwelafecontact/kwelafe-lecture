@@ -1973,6 +1973,31 @@ V.regler({ mouille: 1, eau: .6, nuit: 0 });  V.maj(camera, temps);   // dans la 
   </script>
 </section>
 
+<section class="band" id="horizon">
+  <h2>La ville vue du ciel</h2>
+  <p class="sous">Vus de loin, les bâtiments sont ceux que l’on trouve en descendant : même place, même hauteur, même toit, mêmes couleurs. Les arbres relevés par l’IGN sont là aussi, avec les ombres de chacun et celles des nuages. Un bâtiment tient dans 24 octets, un arbre dans 16. Enlève une partie, puis remets-la, pour voir ce qu’elle apporte. Module <code>KwFX_HORIZON</code>. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-hz="saint-denis">Saint-Denis</button>
+    <button class="b" type="button" data-hz="saint-pierre">Saint-Pierre</button>
+    <button class="b" type="button" data-hz="saint-leu">Saint-Leu</button>
+    <button class="b" type="button" data-hz="sans">Tout enlever</button>
+    <button class="b" type="button" data-hz="avec">Tout remettre</button>
+    <button class="b" type="button" data-hz="matin">Matin</button>
+    <button class="b" type="button" data-hz="soir">Fin d’après-midi</button>
+  </div>
+  <iframe id="horizonCadre" data-src="jeux/horizon-labo/index.html" title="La ville vue du ciel" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0a1c27"></iframe>
+  <p class="sous"><a href="jeux/horizon-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-HORIZON.md">Mode d’emploi, sources et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('horizonCadre');
+    document.querySelectorAll('#horizon [data-hz]').forEach(function (b) {
+      b.addEventListener('click', function () { var k = b.getAttribute('data-hz'), L; try { L = fr.contentWindow && fr.contentWindow.KwHorizonLabo; } catch (e) { return; } if (!L) return;
+        if (k === 'sans' || k === 'avec') ['maisons', 'arbres', 'ombres', 'nuages'].forEach(function (p) { L.partie(p, k === 'avec'); }); else if (k === 'matin') L.heure(8.6); else if (k === 'soir') L.heure(17); else L.ville(k); });
+    });
+  })();
+  </script>
+</section>
+
 <section class="band" id="gare">
   <h2>La gare et le port, d’hier à aujourd’hui</h2>
   <p class="sous">Sept pages, une par lieu et par époque. La gare de 2026 va dans Papang ; les lieux d’autrefois sont gardés pour « L’île lontan » et n’entrent jamais dans Papang. Les photos anciennes sont regardées et mesurées, jamais copiées, et chaque page dit ce qui est supposé. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -2526,8 +2551,14 @@ KwFX_OBJETS.comparer(masqueModele, masqueReference);   // note de silhouette sur
 </section>
 
 <section class="band" id="kaz">
-  <h2>Kaz créoles : le générateur de maisons de La Réunion</h2>
-  <p class="sous">Le module <code>KwFX_KAZ</code> fabrique une kaz en 3D à partir d’une recette : dix types (paillote, kaz bois sous tôle, case à lambrequins, case Tomi, tapenac, pignon à volets en Z, villa à arcades, façade-écran…), varangue, volets, toit, jardin et cour qui vit. Les dimensions sont des repères à faire valider. Les objets de jardin de Blender (brouette, arrosoir, pelle, râteau) sont facultatifs.</p>
+  <h2>Kaz créoles : construire, puis habiter les maisons de La Réunion</h2>
+  <p class="sous">Le module <code>KwFX_KAZ</code> fabrique une kaz en 3D à partir d’une recette : dix types (paillote, kaz bois sous tôle, case à lambrequins, case Tomi, tapenac, pignon à volets en Z, villa à arcades, façade-écran…), varangue, volets, toit, jardin et cour qui vit. Les dimensions sont des repères à faire valider. Les objets de jardin de Blender (brouette, arrosoir, pelle, râteau) sont facultatifs. Choisis ensuite qui y habite (gramoun, famille ou jeune) : les meubles, l’usure, la lumière et le jardin fleuri suivent leur âge, avec les plantes vivantes du labo Plante 3D.</p>
+  <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-kz-q="gramoun">Chez gramoun</button>
+    <button class="b" type="button" data-kz-q="famille">Chez la famille</button>
+    <button class="b" type="button" data-kz-q="jeune">Chez le jeune</button>
+    <button class="b" type="button" data-kz-q="">Kaz vide</button>
+  </div>
   <div class="pad" style="margin:0 0 8px">
     <button class="b ok" type="button" data-kz-t="lambrequins">Case à lambrequins</button>
     <button class="b" type="button" data-kz-t="paillote">Paillote</button>
@@ -2540,7 +2571,7 @@ KwFX_OBJETS.comparer(masqueModele, masqueReference);   // note de silhouette sur
     <span id="kzEtat" class="note" aria-live="polite"></span>
   </div>
   <iframe id="kazCadre" data-src="jeux/kwfx-kaz-labo/index.html" title="Générateur de kaz créoles" style="display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:14px;background:#bfe3f2"></iframe>
-  <p class="sous"><a href="jeux/kwfx-kaz-labo/index.html">Ouvrir le générateur en plein écran</a> · <a href="documentation/KWFX-KAZ.md">Mode d’emploi et limites</a></p>
+  <p class="sous"><a href="jeux/kwfx-kaz-labo/index.html">Ouvrir le générateur en plein écran</a> · <a href="documentation/KWFX-KAZ.md">Mode d’emploi et limites</a> · <a href="documentation/KAZ-VECUE.md">La kaz habitée</a> · <a href="jeux/kaz-vecue/labo-mobilier/index.html">Les meubles un par un</a></p>
   <pre id="kazCode">// kwelafe-fx-kaz.js chargé avant (option « kaz » du Cœur), three.js déjà importé
 const K = KwFX_KAZ.creer(THREE, { textures: KwFX_TEXTURES, GLTFLoader });
 const recette = KwFX_KAZ.parametres('lambrequins', { W: 10, wc: '#f6d27a' });   // copiable en JSON
@@ -2552,9 +2583,11 @@ recette.life = 0;                                                              /
     var fr = document.getElementById('kazCadre'), et = document.getElementById('kzEtat');
     function labo() { try { return fr.contentWindow && fr.contentWindow.KwKazLabo; } catch (e) { return null; } }
     function dire() { var L = labo(); if (!L) { et.textContent = 'Le générateur se charge : fais défiler jusqu’au cadre.'; return; } var e = L.etat(); et.textContent = e.type + ' · ' + e.meshes + ' formes'; }
-    document.querySelectorAll('#kaz [data-kz-t],#kaz [data-kz-h]').forEach(function (b) {
+    document.querySelectorAll('#kaz [data-kz-t],#kaz [data-kz-h],#kaz [data-kz-q]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.kzQ != null) { L.habiter(b.dataset.kzQ); et.textContent = b.dataset.kzQ ? 'La kaz se meuble…' : 'Kaz vide'; return; }
+        if (b.dataset.kzH && L.habite().qui) L.habiter('');
         if (b.dataset.kzT) L.type(b.dataset.kzT);
         if (b.dataset.kzH === 'hasard') L.hasard(); else if (b.dataset.kzH) L.regler('tod', +b.dataset.kzH);
         dire();
@@ -2564,7 +2597,6 @@ recette.life = 0;                                                              /
   })();
   </script>
 </section>
-
 <section class="band" id="vitre">
   <h2>Vitre de l’écran : gouttes, buée, cendre et fissure de lave</h2>
   <p class="sous">Le module <code>KwFX_VITRE</code> fait de l’écran une vitre entre le joueur et l’île. Quand il pleut dans le jeu, les gouttes se posent sur la vitre, font loupe sur le décor, coulent et se rejoignent. La buée se perce du doigt, la cendre du volcan se dépose, un choc fêle le verre, la lave fissure l’écran, rougeoie puis fige en basalte. Un effet d’écran a toujours une cause dans le jeu, et il passe sous les boutons. Glisse le doigt dans le cadre pour essuyer la vitre. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
@@ -2615,8 +2647,16 @@ V.rendre();</pre>
 </section>
 <section class="band" id="lave">
   <h2>Volcan et lave : la coulée sur le vrai relief du Piton de la Fournaise</h2>
-  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. Touche le relief dans le cadre pour ouvrir une bouche. Tous les chiffres sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <p class="sous">Le module <code>KwFX_LAVE</code> fait couler la lave sur le relief réel du volcan. La coulée suit la pente, se couvre d’une croûte en plaques que le courant emporte, refroidit, fige et devient du sol. Elle coupe la route nationale, entre dans la mer dans un nuage de vapeur, et c’est la nuit qu’elle éclaire les pentes. Quand le débit reste régulier, la croûte devient un toit et la lave passe dessous : entre dans un tunnel, du chenal ouvert à la galerie vide. À la bouche, un cône éruptif grandit lambeau après lambeau, à la taille mesurée en 2022 et en 2026, et le vent emporte les cheveux de Pelé. L’éruption du 13 février au 12 avril 2026 se parcourt jour par jour, le calcul à côté des mesures. Touche le relief dans le cadre pour ouvrir une bouche. Les débits et les vitesses sont des repères, ce n’est pas un outil de prévision. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
   <div class="pad" style="margin:0 0 8px">
+    <button class="b" type="button" data-lv="naissance">Naissance d’un cône</button>
+    <button class="b" type="button" data-lv="pele">Cheveux de Pelé</button>
+    <button class="b" type="button" data-lv="e2026">Éruption de 2026</button>
+    <button class="b" type="button" data-lv-l="1">Cheveux à la loupe</button>
+    <button class="b" type="button" data-lv-p="coupe">Le volcan en coupe</button>
+    <button class="b" type="button" data-lv="surveille">Surveiller le volcan</button>
+    <button class="b" type="button" data-lv="a2007">Avril 2007 : le Dolomieu s’effondre</button>
+    <button class="b" type="button" data-lv-p="roches">Cinq roches à comparer</button>
     <button class="b ok" type="button" data-lv="fissure">Fissure dans l’Enclos</button>
     <button class="b" type="button" data-lv="fontaine">Fontaine de lave</button>
     <button class="b" type="button" data-lv="mer">La lave arrive à la mer</button>
@@ -2643,7 +2683,10 @@ S.sur('route', e => ...); S.sur('mer', e => ...); S.sur('fin', e => ...);   // l
 const V = KwFX_LAVE.creer({ THREE, scene, relief: R, simulation: S, sol: textureDuSol });
 // dans la boucle du jeu, avant le dessin :
 S.pas(2);                           // 2 minutes d'éruption par image
-V.soleil(direction, couleur, force); V.maj(dt);</pre>
+V.soleil(direction, couleur, force); V.maj(dt);
+// le cône bâti par ses projections (modeles/pele.glb : scories, bombes, randonneur)
+const K = KwFX_LAVE.edifice({}), G = KwFX_LAVE.monterCone({ THREE, scene, rendu: V, edifice: K, bouche: { x: 176, y: 152 }, modeles: gltf.scene });
+K.avancer(2 / 60, 45); G.maj(dt, camera, hauteurPx);</pre>
   <script>
   (function () {
     var fr = document.getElementById('laveCadre'), et = document.getElementById('laveEtat');
@@ -2651,12 +2694,16 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
     function dire() {
       var L = labo(); if (!L) { et.textContent = 'Le labo se charge : fais défiler jusqu’au cadre.'; return; }
       var u = L.tunnel(); if (u) { et.textContent = 'Dans un tunnel de lave : ' + KwAges(u.etape); return; }
-      var e = L.etat(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
-      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
+      if (L.enLoupe && L.enLoupe()) { et.textContent = 'Une dalle de lave de 34 cm, avec ses cheveux et ses larmes de Pelé.'; return; }
+      var e = L.etat(), co = L.cone && L.cone(), h = Math.round(e.heures), km = (e.longueur / 1000).toFixed(1).replace('.', ',');
+      et.textContent = (e.rendu && e.rendu.actif ? '' : 'Rendu coupé sur cet appareil · ') + h + ' h d’éruption · coulée de ' + km + ' km' + (e.route ? ' · route coupée' : '') + (e.mer ? ' · lave en mer' : '') + (e.tunnel ? ' · ' + (e.tunnel / 1000).toFixed(1).replace('.', ',') + ' km sous un toit' : '') + (co && co.hauteur > 1 ? ' · cône de ' + Math.round(co.hauteur) + ' m' : '') + (e.fin ? ' · éruption finie' : '') + ' (repères)';
     }
-    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t]').forEach(function (b) {
+    document.querySelectorAll('#lave [data-lv],#lave [data-lv-v],#lave [data-lv-a],#lave [data-lv-t],#lave [data-lv-l],#lave [data-lv-p]').forEach(function (b) {
       b.addEventListener('click', function () {
         var L = labo(); if (!L) { fr.loading = 'eager'; dire(); return; }
+        if (b.dataset.lvL) { L.loupe().then(dire); return; }
+        if (b.dataset.lvP) { var PL = L.plus(); (b.dataset.lvP === 'coupe' ? PL.ouvrirCoupe({ mode: 'ordinaire', t: 0.62 }) : PL.ouvrirRoches()).then(dire); return; }
+        if (L.enLoupe && L.enLoupe()) L.fermerLoupe();
         if (b.dataset.lvT) { var fin = b.dataset.lvT === '1'; L.entrer().then(function () { L.age(fin ? 1 : 0); L.vueTunnel(fin ? 'regard' : 'coupe'); dire(); }); return; }
         if (L.tunnel()) L.sortir();
         if (b.dataset.lv) { L.scenario(b.dataset.lv); document.querySelectorAll('#lave [data-lv]').forEach(function (x) { x.classList.toggle('ok', x === b); }); }
@@ -2914,6 +2961,29 @@ V.soleil(direction, couleur, force); V.maj(dt);</pre>
   <p class="sous">Choisis un lieu, une durée et un format, puis touche Filmer. Le décor de tout le trajet se charge avant, puis chaque image attend d’être complète : un ordinateur lent met plus de temps, la vidéo reste fluide. Vidéo sans son ni voix, fabriquée sur ton ordinateur. À ouvrir dans Chrome ou Edge ; pas encore testé sur iPhone ni iPad.</p>
   <iframe id="tournageCadre" data-src="jeux/film-labo/tournage.html" title="Mode Film" allow="screen-wake-lock" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#0c1512"></iframe>
   <p class="sous"><a href="jeux/film-labo/tournage.html">Ouvrir le Mode Film en plein écran</a> · <a href="documentation/MODE-FILM.md">Mode d’emploi et limites</a></p>
+</section>
+
+<section class="band" id="sols">
+  <h2>Les sols de l’île : seize matières et douze herbes</h2>
+  <p class="sous">Chaque sol est modelé en volume dans Blender en regardant de vraies photos (aucune n’est copiée), puis rangé dans une seule image qui porte la couleur et le relief : 22 Mo sur ordinateur, 13 sur tablette, 6 sur téléphone. L’herbe se sème toute seule selon le sol, l’altitude et le pied des murs. Modules <code>KwFX_SOLS</code> 2 et <code>KwFX_HERBES</code>, branchés dans Papang. La nature du sol est déduite de la photo aérienne là où rien ne la relève. Mesuré dans Chromium seulement, pas encore testé sur iPhone ni iPad.</p>
+  <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <button class="b" type="button" data-sol="pentes">Une pente</button>
+    <button class="b" type="button" data-sol="hauts">Les Hauts</button>
+    <button class="b" type="button" data-sol="galets">Galets du Barachois</button>
+    <button class="b" type="button" data-sol="m:friche">Une friche</button>
+    <button class="b" type="button" data-sol="m:savane">La savane</button>
+    <button class="b" type="button" data-sol="m:lave">La lave cordée</button>
+  </div>
+  <iframe id="solsCadre" data-src="jeux/sols-labo/index.html" title="Labo des sols de La Réunion" style="display:block;width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:14px;background:#14110d"></iframe>
+  <p class="sous"><a href="jeux/sols-labo/index.html">Ouvrir le labo en plein écran</a> · <a href="documentation/KWFX-SOLS.md">Mode d’emploi et limites</a></p>
+  <script>
+  (function () {
+    var fr = document.getElementById('solsCadre');
+    document.querySelectorAll('#sols [data-sol]').forEach(function (b) {
+      b.addEventListener('click', function () { try { var L = fr.contentWindow && fr.contentWindow.KwSolsLabo; if (L && L.pret()) L.aller(b.dataset.sol); } catch (e) { /* le labo n'est pas encore là */ } });
+    });
+  })();
+  </script>
 </section>
 
 <section class="band" id="film">
@@ -14283,7 +14353,7 @@ KwAudio.prototype=A.prototype;window.Audio=KwAudio;window.KwDirecteurSonsPak={cl
    du cadre sont mis en file hors écran (marge 200 px) puis relâchés au retour. Aucun labo ni moteur n'est modifié ; cadre inaccessible : rien ne se passe. */
 (function () {
   if (!('IntersectionObserver' in window)) return;
-  var ids = ['filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
+  var ids = ['solsCadre', 'horizonCadre', 'filmCadre', 'tournageCadre', 'merFondCadre', 'merPecheCadre', 'boutiksCadre', 'fontaineCadre', 'personnagesCadre', 'marcheCadre', 'maloyaCadre', 'bataillesCadre', 'segaCadre', 'piqueNiqueCadre', 'moringueCadre', 'salleVerteCadre', 'plageCadre', 'pluieCadre', 'plante3dCadre', 'fruitsCadre', 'animauxCadre', 'basseCourCadre', 'voirieCadre', 'monumentsCadre', 'rueParisCadre', 'sportsCadre', 'telepheriqueCadre', 'littoralCadre', 'eoliennesCadre', 'aeroportCadre', 'aeronefsCadre', 'gareCadre', 'vehiculesCadre', 'vieCadre', 'bestiaireCadre', 'moteurKourCadre', 'moteurCadre', 'retoucheCadre', 'perfLaboCadre', 'unrealLaboCadre', 'kolamCadre', 'texturesCadre', 'pierreCadre', 'boucanCadre', 'ombresIleCadre', 'ombresCadre', 'meteoCadre', 'objets3dCadre', 'villeleCadre', 'lagonCadre', 'kazCadre', 'tslCadre', 'ileCadre', 'ileSimuCadre', 'vitreCadre', 'laveCadre', 'houleCadre', 'cameraCadre', 'cameraSceneCadre', 'interfaceCadre', 'cuisineCadre', 'eauViveCadre', 'etangCadre', 'potagerCadre', 'imazCadre'], T = {};
   ids.forEach(function (id) {
     var fr = document.getElementById(id); if (!fr) return;
     var G = T[id] = { gele: false, file: [], w: null, orig: null };

@@ -1,12 +1,16 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
-  "3d:papang-aujourdhui": { date: "2026-12-30T10:21:00+01:00", pr: null },
+  "3d:musee-reunion": { date: "2026-12-31T17:35:00+01:00", pr: null },
+  "3d:papang-aujourdhui": { date: "2026-12-31T13:42:00+01:00", pr: null },
+  "3d:banc-appareil": { date: "2026-12-31T12:44:00+01:00", pr: null },
+  "3d:kaz-creoles": { date: "2026-12-31T02:29:00+01:00", pr: null },
+  "3d:volcan-alerte-observatoire": { date: "2026-12-30T18:48:00+01:00", pr: null },
   "3d:carte-3d-reunion": { date: "2026-12-30T01:24:00+01:00", pr: null },
   "3d:volkan-la-pete": { date: "2026-12-30T00:33:00+01:00", pr: null },
   "3d:ile-lontan": { date: "2026-12-29T05:46:00+01:00", pr: null },
   "3d:chemin-du-sucre": { date: "2026-12-29T05:46:00+01:00", pr: null },
-  "3d:directeur-d-effets": { date: "2026-12-30T00:03:00+01:00", pr: null },
+  "3d:directeur-d-effets": { date: "2026-12-31T09:05:00+01:00", pr: null },
   "3d:bichik-rush-v2": { date: "2026-12-29T06:53:00+01:00", pr: null },
   "3d:petit-train-lontan": { date: "2026-12-28T16:23:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-27T18:07:00+01:00", pr: null },
@@ -16,7 +20,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:carte-3d-madagascar": { date: "2026-12-25T11:16:00+01:00", pr: null },
   "3d:grandir-dans-le-lagon": { date: "2026-12-24T21:35:00+01:00", pr: null },
   "3d:carte-3d-mayotte": { date: "2026-12-24T20:57:00+01:00", pr: null },
-  "3d:banc-appareil": { date: "2026-12-24T17:20:00+01:00", pr: null },
   "3d:ferme-pei": { date: "2026-12-24T17:12:00+01:00", pr: null },
   "3d:carte-3d-maurice": { date: "2026-12-24T16:53:00+01:00", pr: null },
   "3d:lagon-mayotte": { date: "2026-12-24T05:35:00+01:00", pr: null },

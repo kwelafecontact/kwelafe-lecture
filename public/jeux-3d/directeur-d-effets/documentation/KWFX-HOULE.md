@@ -117,3 +117,7 @@ Le réalisme est jugé à l'œil sur ces captures. Rien n'est mesuré contre des
 ## Version 1.1 (24 décembre 2026)
 
 Option `niveau` : la mer peut être posée plus bas ou plus haut que zéro dans la scène, la profondeur se compte toujours depuis la mer. Demandée par la route d'essai du labo des véhicules, où un ponton et des barques sont posés sur ce lagon. Sans cette option, rien ne change.
+
+## Version 1.3 : le large prend la suite (31 décembre 2026)
+
+Au-delà des bords de la carte du fond, le module prolonge la côte tout droit. Là où la vraie côte tourne, cela dessinait une plage grise et de l'écume en pleine mer : dans Papang, sous le viaduc de la Route du Littoral. L'option `large` (en mètres) fait passer à l'eau profonde (60 m supposés) sur cette distance, pour l'image comme pour `hauteur`, `fond` et `facteur`. Sans elle, rien ne change. Papang la met à 250 dans toutes ses villes, et la carte de la mer de Saint-Denis va maintenant 7,5 km plus à l'ouest, jusqu'au bout de la Route du Littoral. Contrôlé sur captures avant et après, dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad.

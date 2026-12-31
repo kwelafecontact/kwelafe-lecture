@@ -20,3 +20,7 @@ Directeur d'effets, « Construire un jeu », « Mode Film » (`#tournage`), ou `
 Les labos et les jeux ne sont pas modifiés. Essayé dans Chromium en rendu logiciel, en petite taille : le temps de tournage sur le PC de KWélafé n'est pas mesuré. Pas testé sur iPhone ni iPad. Pas de son. La vidéo est gardée en mémoire jusqu'à l'enregistrement. L'artefact du Directeur n'a pas le Mode Film, il mène à l'application Studio.
 
 Tests : `tests/kwfx-tournage.test.cjs`, `tests/tournage-browser.cjs`.
+
+## Circulation sur la route du Littoral (31 décembre 2026)
+Les plans des deux routes portent les véhicules du labo (`trafic()` dans `jeux/film-labo/plans.js`, `KwFX_VEHICULES.circulation`) : cars jaunes et camions à droite, distances de sécurité, deux sens. Le labo de la route n'est pas modifié. Le temps n'avance que quand `dt` n'est pas nul ; phares sans halo en plein jour.
+Rythme demandé par KWélafé : un plan dure environ 3 secondes et le passage à l'autre 0,17 seconde (`FONDU`, 0,4 avant). Une route a six vues (`suivi` à côté d'un car, `file` au milieu des voitures, `dessus`, `mer`, et deux survols) ; un film de 15 secondes en montre cinq. Un film à deux plans paraît lent : en prévoir au moins cinq. Reste à enrichir : aéroport, téléphérique, volcan, bateaux.

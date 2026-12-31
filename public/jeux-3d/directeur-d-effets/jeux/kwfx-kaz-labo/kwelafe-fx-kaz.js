@@ -489,6 +489,7 @@
     g.name = 'dedans'; meubles.name = 'meubles'; cour.name = 'cloture'; g.add(meubles); g.add(cour);
     var et = graine * 7919 % 2147483647 || 1; function hasard() { et = (et * 16807) % 2147483647; return (et - 1) / 2147483646; }
     var H = P.H, L = P.L, fh = P.fh, E = P.e, W = P.W, D = P.D, lontan = !P.win;
+    if (lontan) racine.traverse(function (m) { if (m.isMesh && m.material && m.material.name === 'kw_plafond') m.visible = false; }); // la paillote montre son chaume : pas de plafond de bois à 1,60 m
     var solY = function (l) { return fh + l * H + (l ? 0.092 : 0.024); }, plafY = function (l) { return fh + (l + 1) * H - (l === L - 1 ? 0.155 : 0.045); };
 
     function copie(nom) { var src = kit.getObjectByName(nom); if (!src) return new T.Group(); var c = src.clone(true); c.position.set(0, 0, 0); c.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); return c; }
@@ -508,12 +509,15 @@
     /* ---- une pièce : les meubles contre les murs, sans boucher une porte ni se chevaucher */
     function atelier(piece) {
       var y = solY(piece.l), occupe = [], portes = [];
-      P.ouvertures.forEach(function (ouv) { if (ouv.porte && piece.l === 0 && ouv.x > piece.x0 - 0.3 && ouv.x < piece.x1 + 0.3 && Math.abs(piece.z1 - (D / 2 - E)) < 0.05) portes.push([ouv.x - 0.75, ouv.x + 0.75, piece.z1 - 1.3, piece.z1]); });
+      P.ouvertures.forEach(function (ouv) { if (ouv.porte && piece.l === ouv.l && ouv.x > piece.x0 - 0.3 && ouv.x < piece.x1 + 0.3 && Math.abs(piece.z1 - (D / 2 - E)) < 0.05) portes.push([ouv.x - 0.75, ouv.x + 0.75, piece.z1 - 1.3, piece.z1]); });
       P.cloisons.forEach(function (c) {
         if (c.l !== piece.l || c.porte == null) return; var a = c.porte - 0.55, b = c.porte + 0.55;
         if (c.axe === 'x') { if (b > piece.z0 && a < piece.z1 && (Math.abs(c.p - piece.x0) < 0.05 || Math.abs(c.p - piece.x1) < 0.05)) portes.push([c.p - 0.85, c.p + 0.85, a, b]); }
         else if (b > piece.x0 && a < piece.x1 && (Math.abs(c.p - piece.z0) < 0.05 || Math.abs(c.p - piece.z1) < 0.05)) portes.push([a, b, c.p - 0.85, c.p + 0.85]);
       });
+      if (P.esc) { var es = P.esc, tr = es.tremie, ex = es.axe === 'x', bas = Math.min(es.pied, es.haut), hau = Math.max(es.pied, es.haut);   // l'escalier en bas, avec de quoi s'y engager ; en haut le trou et son arrivée
+        if (piece.l === 0) occupe.push(ex ? [bas - 0.1, hau, es.a - 0.1, es.b + 0.12] : [es.a - 0.1, es.b + 0.12, bas, hau + 0.2], ex ? [bas - 0.1, bas + 0.8, es.b, es.b + 0.8] : [es.b, es.b + 0.8, hau - 0.8, hau + 0.2]);
+        if (piece.l === 1) occupe.push([tr[0] - 0.1, tr[1] + 0.1, tr[2] - 0.1, tr[3] + 0.1], ex ? [es.haut, es.haut + 0.95, es.a, es.b + 0.95] : [es.a, es.b + 0.95, es.haut - 0.95, es.haut]); }
       function croise(r) { var t = function (q) { return r[0] < q[1] - 0.01 && r[1] > q[0] + 0.01 && r[2] < q[3] - 0.01 && r[3] > q[2] + 0.01; }; return occupe.some(t) || portes.some(t); }
       function devantFenetre(cote, a, b) {
         var f = { ar: 'ar', av: 'av', g: 'g', d: 'd' }[cote], mur = { ar: [piece.z0, -(D / 2 - E)], av: [piece.z1, D / 2 - E], g: [piece.x0, -(W / 2 - E)], d: [piece.x1, W / 2 - E] }[cote];
@@ -556,7 +560,12 @@
 
     function meubler(piece) {
       var A = atelier(piece), n = piece.n, cx = (piece.x0 + piece.x1) / 2, cz = (piece.z0 + piece.z1) / 2, w = piece.x1 - piece.x0, d = piece.z1 - piece.z0, m, t, i;
-      if (L > 1 && piece.l === 0 && n === 'salon') { m = copie('escalier'); m.scale.set(1, H / 3, Math.min(1, (d - 0.3) / 3.9)); A.contre('escalier', ['g', 'd'], { objet: m, fixe: true }); }
+      if (L > 1 && piece.l === 0 && n === 'salon') {
+        m = copie('escalier'); var e = P.esc;
+        if (e) { m.scale.set((e.b - e.a) / 0.89, H * 1.0 / 3 + 0.02, Math.abs(e.haut - e.pied) / 3.71); if (e.axe === 'x') poser(m, e.pied + 0.13, y0(A) - 0.02, (e.a + e.b) / 2, e.haut > e.pied ? -Math.PI / 2 : Math.PI / 2); else poser(m, (e.a + e.b) / 2, y0(A) - 0.02, e.pied - 0.13, 0); }
+        else { m.scale.set(1, H / 3, Math.min(1, (d - 0.3) / 3.9)); A.contre('escalier', ['g', 'd'], { objet: m, fixe: true }); }
+      }
+      if (o.meubler && o.meubler(piece, A, { copie: copie, lampe: lampe, labo: labo, pose: pose, poser: poser, boite: boite, plan: P })) return A; /* la kaz habitée (30 déc. 2026) : les habitants choisissent leurs meubles ; sans cette option rien ne change */
       if (n === 'piece' && lontan) {                     // la paillote : le foyer sur trois roches, la natte, pas d'électricité
         m = A.libreAu('foyer', cx + w * 0.22, cz - d * 0.18, 0); if (m) { lampe(n, m, 0.25, 3.2, 5, 0xff7a2a, true); pose(A, m, 'marmite', 0, 0, 0.8); if (m.parent) meubles.children[meubles.children.length - 1].position.y = y0(A) + 0.14; }
         A.contre('natte', ['g'], { fixe: true }); A.contre('coffre', ['ar', 'd']); A.contre('banc', ['d', 'ar', 'av']);
@@ -596,6 +605,7 @@
         ['pilon-bois', 'moulin-mayi', 'jarre', 'karo'].forEach(function (id) { var x = labo(id, id === 'karo' ? 0.9 : 0); if (x) A.contre(id, TOUS, { objet: x }); });
         A.mur('etagere', 1.55);
       }
+      if (n === 'palier') { A.contre('coffre', ['d', 'g']); A.contre('fauteuil', ['av', 'd', 'g']); A.contre('console', ['d', 'g', 'ar'], { haut: true }); A.libreAu('natte', cx + w * 0.2, cz + d * 0.2, 0, { tapis: true }); A.mur('cadre', 1.6); }
       if (n === 'bureau') { A.contre('console', ['ar', 'g', 'd']); A.contre('chaise', TOUS); A.contre('coffre', TOUS); A.contre('bascule', TOUS, { dos: 0.3 }); A.mur('cadre', 1.6); A.mur('horloge', 1.7); }
       return A;
     }
@@ -619,7 +629,7 @@
     if (P.vd > 1) {
       var vy = fh + 0.07, vz = D / 2 + P.vd * 0.42;
       var gu = copie('gueridon'); poser(gu, -W * 0.14 - 0.55, vy, vz, 0);
-      var ba = copie('fauteuil'); ba.scale.setScalar(Math.min(1, P.vd / 1.9)); poser(ba, Math.min(W * 0.4, 3.2), vy, D / 2 + 0.45, 0);
+      var ba = copie(o.fauteuil || 'fauteuil'); ba.scale.setScalar(Math.min(1, P.vd / 1.9)); poser(ba, Math.min(W * 0.4, 3.2), vy, D / 2 + 0.45, 0);
       if (R) libre.push(R.piece('letchi').then(function (p) { [0, 1, 2, 3, 4].forEach(function (k) { var m = p.maille({}); m.position.set(gu.position.x + Math.cos(k * OR) * 0.04 * Math.sqrt(k), vy + 0.76, gu.position.z + Math.sin(k * OR) * 0.04 * Math.sqrt(k)); meubles.add(m); }); }).catch(function () {}));
     }
 

@@ -7,7 +7,7 @@
    HORLOGE : à poser dans une page avant ses propres scripts (jeux/film-labo/plateau.html). Pas de son, pas de voix. */
 (function (racine) {
   'use strict';
-  const FONDU = .4, MIN = 2.5;
+  const FONDU = .17, MIN = 2.5;
   /* avc1 : profil haut, puis principal, puis de base ; le niveau 5.1 couvre le 1080 et le 1440 verticaux à 60 images */
   const CODECS = [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['avc1.42e033', 'avc'], ['hvc1.1.6.L153.B0', 'hevc'], ['vp09.00.51.08', 'vp9'], ['av01.0.12M.08', 'av1']];
   const debitDe = (l, h, ips) => Math.round(l * h * ips * .2); /* 1080 × 1920 à 30 : 12 Mbit/s */

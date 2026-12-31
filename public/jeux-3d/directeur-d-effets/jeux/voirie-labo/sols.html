@@ -22,7 +22,7 @@ button[aria-pressed=true]{background:#f0b13c;color:#1a1405}p{font-size:14px;colo
 <label for="oeil">Hauteur de l’œil : <b id="oeilv">1,7 m</b></label><input id="oeil" type="range" min="0" max="100" value="0">
 <label for="soleil">Hauteur du soleil</label><input id="soleil" type="range" min="8" max="80" value="40">
 <div id="legende"></div>
-<p>Près de l’œil, la photo aérienne (IGN BD ORTHO, Licence Ouverte) garde les couleurs et la place de chaque chose ; elle reçoit le grain de douze sols photographiés (ambientCG et Poly Haven, CC0). Au loin, la photo reprend la main.</p>
+<p>Près de l’œil, la photo aérienne (IGN BD ORTHO, Licence Ouverte) ne dit plus que la nature du sol ; la couleur et le relief viennent de seize sols de l’île modelés dans Blender. Au loin, la photo reprend la main. Le labo complet, avec les herbes : <a href="../sols-labo/index.html">Les sols de La Réunion</a>.</p>
 <p><b>La nature du sol est devinée d’après la couleur de la photo (niveau C)</b> : ce n’est pas un relevé. Seule exception, le bord de mer : sable, galets de plage et rocher ne sont posés que là où l’IGN relève une zone d’estran (BD TOPO) ; noir ou clair, c’est la photo qui le dit. Dans le jeu, le rocher vient aussi des pentes fortes du relief (falaises) ; ici le sol est plat, seule la zone relevée compte. À Saint-Philippe, l’IGN ne relève que la bande que la marée découvre : la coulée de lave autour garde son sol deviné, et l’écume ne reçoit jamais de rocher. La « Carte des sols » montre ce que le jeu a deviné.</p>
 <a href="index.html">Retour à la route</a></div></div>
 <script src="kwelafe-fx-sols.js"></script>
@@ -35,27 +35,27 @@ const LIEUX = { jaures: { photo: 'zone/jaures.jpg', l: 250, h: 230, oeil: [12, 1
   sable: { photo: 'zone/plage-etang-sale.jpg', l: 360, h: 360, oeil: [16, 1.7, 62], cible: [6, 1.2, 4], alt: 3, lit: 'littoral-etang-sale' },
   galets: { photo: 'zone/plage-barachois.jpg', l: 360, h: 360, oeil: [2, 1.7, 47], cible: [43, 1.2, -39], alt: 3, lit: 'littoral-galets' },
   rocher: { photo: 'zone/cote-saint-philippe.jpg', l: 360, h: 360, oeil: [8, 1.7, 98], cible: [44, 1.2, 128], alt: 3, lit: 'littoral-saint-philippe' } };
-const COUL = ['#3d9a2a', '#a29a46', '#b4472a', '#2d4a22', '#7a7a7a', '#2a2a2c', '#d4d4cf', '#e9c896', '#9aa3ab', '#5b2a86', '#1f6fd1', '#e0701c'];
+const COUL = ['#3d9a2a', '#a29a46', '#b4472a', '#2d4a22', '#7a7a7a', '#2a2a2c', '#d4d4cf', '#e9c896', '#9aa3ab', '#5b2a86', '#1f6fd1', '#e0701c', '#f0d45a', '#0fa68a', '#c01f5b', '#6b3a1e'];
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c3d8); scene.fog = new THREE.Fog(0xb7cad9, 250, 900);
 const cam = new THREE.PerspectiveCamera(55, 1, .1, 3000);
 const soleil = new THREE.DirectionalLight(0xfff0dc, 2.4); scene.add(soleil, new THREE.HemisphereLight(0xdde8f4, 0x6b6152, 1.0));
 const orb = new OrbitControls(cam, $('c')); orb.enableDamping = false; orb.maxPolarAngle = Math.PI * .495; orb.addEventListener('change', dessiner);
 const S = await KwFX_SOLS.charger({ THREE, base: 'textures/', unite: 1, anisotropie: Math.min(8, R.capabilities.getMaxAnisotropy()) });
-const U = { uVue: { value: 1 }, uVolet: { value: .5 }, uTaille: { value: new THREE.Vector2(1, 1) }, uCoul: { value: COUL.map(c => new THREE.Color(c)) } };
+const U = { uLar: { value: 250 }, uVue: { value: 1 }, uVolet: { value: .5 }, uTaille: { value: new THREE.Vector2(1, 1) }, uCoul: { value: COUL.map(c => new THREE.Color(c)) } };
 const mat = new THREE.MeshLambertMaterial();
 mat.onBeforeCompile = s => {
   Object.assign(s.uniforms, U, S ? S.uniforms : {});
   s.vertexShader = 'varying vec3 vPw;\n' + s.vertexShader.replace('#include <project_vertex>', 'vPw=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-  s.fragmentShader = ('varying vec3 vPw;float kwK=-1.;uniform float uVue,uVolet;uniform vec2 uTaille;uniform vec3 uCoul[12];\n' + (S ? S.glsl : '') + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  s.fragmentShader = ('varying vec3 vPw;float kwK=-1.;uniform float uVue,uVolet;uniform vec2 uTaille;uniform float uLar;uniform vec3 uCoul[16];\n' + (S ? S.glsl : '') + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
     ${S ? `
 #ifdef USE_MAP
 {vec3 ph=diffuseColor.rgb;float ct=length(pow(textureLod(map,vMapUv,1.).rgb,vec3(.4545))-pow(textureLod(map,vMapUv,3.).rgb,vec3(.4545)));
       float d=distance(cameraPosition,vPw);bool photo=uVue<.5||(uVue>1.5&&uVue<2.5&&gl_FragCoord.x<uVolet*uTaille.x);
-      if(uVue>2.5){float w[12];kwSolPoids(pow(max(ph,vec3(0.)),vec3(.4545)),ct,vPw.y,kwLit(vPw.xz),0.,w);int k=0;float m=-1.;for(int i=0;i<12;i++)if(w[i]>m){m=w[i];k=i;}kwK=float(k);diffuseColor.rgb=mix(ph,pow(uCoul[k],vec3(2.2)),.85);}
-      else if(!photo)diffuseColor.rgb=kwSol(kwSolDeplie(ph,map,vMapUv,vPw),vPw,d,ct);}
+      if(uVue>2.5){float w[16];kwSolPoids(pow(max(ph,vec3(0.)),vec3(.4545)),ct,vPw.y,kwLit(vPw.xz),0.,w);int k=0;float m=-1.;for(int i=0;i<16;i++)if(w[i]>m){m=w[i];k=i;}kwK=float(k);diffuseColor.rgb=mix(ph,pow(uCoul[k],vec3(2.2)),.85);}
+      else if(!photo)diffuseColor.rgb=kwSolM(map,vMapUv,uLar,vPw,d);}
 #endif
-` : ''}`)).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if(uVue>3.5)gl_FragColor=vec4((kwK+.5)/16.,0.,0.,1.);');
+` : ''}`)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (S ? 'if(uVue>.5&&uVue<2.5)normal=kwSolBosse(normal);' : '')).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if(uVue>3.5)gl_FragColor=vec4((kwK+.5)/16.,0.,0.,1.);');
 };
 mat.customProgramCacheKey = () => 'kw-sols-labo';
 const plan = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); plan.rotation.x = -Math.PI / 2; scene.add(plan);
@@ -63,7 +63,7 @@ let lieu = null;
 async function choisir(id) {
   lieu = LIEUX[id]; const t = await new THREE.TextureLoader().loadAsync(lieu.photo); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(16, R.capabilities.getMaxAnisotropy());
   if (S) { if (lieu.lit) await S.littoral('textures/', lieu.lit); else S.sansLittoral(); }
-  if (mat.map) mat.map.dispose(); mat.map = t; mat.needsUpdate = true; plan.scale.set(lieu.l, lieu.h, 1);
+  if (mat.map) mat.map.dispose(); mat.map = t; mat.needsUpdate = true; plan.scale.set(lieu.l, lieu.h, 1); U.uLar.value = lieu.l;
   cam.position.set(...lieu.oeil); orb.target.set(...lieu.cible); $('oeil').value = 0; orb.update();
   [...$('lieux').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.l === id)); dessiner();
 }

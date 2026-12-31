@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Musée de La Réunion</title>
+<meta name="description" content="Un musée de La Réunion en 3D : on se promène de salle en salle, parmi les objets lontan, les chapeaux, les tapis mendiants, les instruments et les toiles.">
+<style>
+  :root { --papier: #f6efe0; --encre: #2a211b; --doux: #6a5a4a; --brique: #8c3a28; --vert: #1f3c37; --trait: #d9cbb0; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--vert); color: var(--encre); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; } button:focus-visible, input:focus-visible { outline: 3px solid #cb964a; outline-offset: 2px; }
+  #ou { position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); max-width: calc(100% - 28px); padding: 9px 16px; background: var(--papier); border-left: 5px solid var(--brique); font: 700 17px Georgia, serif; pointer-events: none; }
+  #barre { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+  #barre button { min-height: 48px; padding: 0 18px; background: var(--papier); border: 0; border-radius: 4px; font-weight: 600; } #barre button[aria-expanded="true"] { background: var(--brique); color: #fff; }
+  #bulle { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); max-width: min(420px, calc(100% - 28px)); min-height: 46px; padding: 8px 20px; background: var(--vert); color: #f3e6c8; border: 1.5px solid #cb964a; border-radius: 4px; font: 600 17px Georgia, serif; }
+  #aide { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); padding: 10px 18px; background: rgba(31, 60, 55, .9); color: #f3e6c8; text-align: center; border-radius: 4px; pointer-events: none; transition: opacity .6s; } #aide.vu { opacity: 0; }
+  #manche { position: fixed; width: 112px; height: 112px; border-radius: 50%; border: 2px solid rgba(246, 239, 224, .7); background: rgba(31, 60, 55, .25); pointer-events: none; } #bille { position: absolute; left: 31px; top: 31px; width: 46px; height: 46px; border-radius: 50%; background: rgba(246, 239, 224, .85); }
+  #volet { position: fixed; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px); width: 380px; max-width: calc(100% - 28px); background: var(--papier); border-radius: 4px; overflow: hidden; }
+  .vol { height: 100%; display: flex; flex-direction: column; } .vol > header { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 8px 18px; } h2 { margin: 0; font: 700 21px Georgia, serif; } .corps { overflow: auto; padding: 0 18px 18px; -webkit-overflow-scrolling: touch; }
+  .fermer, #fFermer { min-width: 48px; min-height: 48px; border: 0; background: none; font-size: 26px; line-height: 1; }
+  #plan { display: block; width: 100%; cursor: pointer; margin: 6px 0 12px; } #bilan { margin: 0 0 10px; color: var(--doux); font-size: 14.5px; }
+  .liste button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 2px; border: 0; border-top: 1px solid var(--trait); background: none; text-align: left; } .liste i { flex: none; width: 14px; height: 26px; } .liste span { flex: 1; } .liste small { color: var(--doux); text-align: right; }
+  #trouves button { flex-wrap: wrap; } #trouves small { flex-basis: 100%; text-align: left; margin-top: -8px; }
+  input[type=search] { width: 100%; min-height: 48px; padding: 0 14px; font: inherit; border: 1.5px solid var(--doux); border-radius: 4px; background: #fff; color: var(--encre); -webkit-user-select: text; user-select: text; } #cDit { color: var(--doux); font-size: 14.5px; }
+  .deux { display: grid; gap: 8px; } .deux button { min-height: 52px; padding: 8px 14px; text-align: left; border: 1.5px solid var(--trait); border-radius: 4px; background: #fffaf0; } .deux button[aria-pressed="true"] { border-color: var(--brique); box-shadow: inset 5px 0 0 var(--brique); font-weight: 600; } .deux small { display: block; color: var(--doux); font-weight: 400; }
+  h3 { margin: 22px 0 8px; font: 700 17px Georgia, serif; } .corps p { margin: 0 0 10px; } .rg { display: grid; grid-template-columns: 1fr 76px; align-items: center; gap: 10px; } .rg output { text-align: right; font-variant-numeric: tabular-nums; } input[type=range] { width: 100%; min-height: 46px; accent-color: var(--brique); }
+  #fiche { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 360px; max-width: calc(100% - 28px); max-height: calc(100% - 28px); overflow: auto; padding: 18px 20px 20px; background: var(--papier); border-left: 6px solid var(--brique); } #fFermer { position: absolute; top: 4px; right: 4px; }
+  #fNum { margin: 0 44px 4px 0; color: var(--brique); font-weight: 700; font-size: 14.5px; } #fNom { margin: 0 34px 2px 0; font: 700 26px/1.2 Georgia, serif; } #fCreole { margin: 0 0 12px; font-style: italic; color: var(--doux); } dl { margin: 0; } dt { margin-top: 10px; font-weight: 700; font-size: 14.5px; } dd { margin: 0; } #fEtat { margin: 14px 0 0; color: var(--doux); font-size: 14.5px; }
+  .lit #ou, .lit #barre, .lit #volet, .lit #aide { display: none; }
+  .duo { display: flex; gap: 10px; } .duo button { min-height: 50px; padding: 6px 20px; border: 0; border-radius: 4px; font: 700 17px Georgia, serif; background: #cb964a; color: #1d140a; } .duo button + button { background: var(--papier); color: var(--encre); }
+  #gestes { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 122px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); } #fGestes { margin: 14px 0 0; }
+  #mPanneau { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(680px, calc(100% - 28px)); padding: 14px 18px 16px; background: rgba(20, 28, 26, .88); color: #f3e6c8; border-top: 3px solid #cb964a; border-radius: 4px; opacity: 0; pointer-events: none; transition: opacity .5s; } .magie #mPanneau { opacity: 1; pointer-events: auto; }
+  #mNom { margin: 0; font: 700 21px/1.2 Georgia, serif; } #mPourquoi { margin: 2px 0 8px; color: #d8bd88; font-size: 14.5px; } #mDit { margin: 0 0 12px; min-height: 4.4em; font-size: 16px; } #mPanneau .trois { display: flex; gap: 8px; } #mPanneau button { flex: 1; min-height: 48px; padding: 4px 8px; border: 1.5px solid #cb964a; border-radius: 4px; background: none; color: #f3e6c8; font-weight: 600; } #mPanneau button[aria-pressed="true"] { background: #cb964a; color: #1d140a; }
+  #mNoms, #mTraits { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; } #mNoms { visibility: hidden; opacity: 0; } .eclate #mNoms { visibility: visible; transition: opacity .3s; } #mNoms span { position: absolute; left: 0; top: 0; padding: 4px 9px; background: rgba(246, 239, 224, .94); color: var(--encre); border-radius: 3px; font: 600 14px/1.35 system-ui, sans-serif; white-space: nowrap; }
+  .magie #ou, .magie #barre, .magie #volet, .magie #aide, .magie #bulle, .magie #gestes { display: none; }
+  @media (min-width: 760px) { #mDit { min-height: 3em; } } @media (max-width: 420px) { #mNoms span { font-size: 12.5px; padding: 3px 6px; } }
+  @media (orientation: landscape) and (max-height: 519px) { #mPanneau { left: auto; right: max(12px, env(safe-area-inset-right)); top: 12px; bottom: 12px; transform: none; width: min(300px, 38%); display: flex; flex-direction: column; } #mDit { flex: 1; min-height: 0; overflow: auto; } #mPanneau .trois { flex-wrap: wrap; } #mPanneau #mPoser { flex-basis: 100%; }
+    #gestes { left: max(14px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); transform: none; } #bulle { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); transform: none; max-width: 240px; } }
+  #attente { position: fixed; inset: 0; display: grid; place-content: center; padding: 30px; background: var(--vert); color: #f3e6c8; font: 700 24px Georgia, serif; text-align: center; }
+  @media (max-width: 759px) { #volet { left: max(14px, env(safe-area-inset-left)); width: auto; top: 34%; } }
+  @media (orientation: portrait) { #fiche { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); width: auto; max-height: 46%; } }
+</style>
+<script type="importmap">{"imports":{"three":"./voisins/commun/three.module.js","three/addons/":"./voisins/commun/addons/"}}</script>
+</head>
+<body>
+<canvas id="scene" aria-label="Le musée en 3D"></canvas>
+<div id="ou" aria-live="polite">Le jardin</div>
+<div id="aide">Glisse pour regarder, avance avec les flèches ou la molette.</div>
+<div id="manche" hidden><div id="bille"></div></div>
+<button id="bulle" type="button" hidden></button>
+<div id="gestes" class="duo" hidden><button type="button" id="gReveiller">Réveiller</button><button type="button" id="gEclater">Éclater</button></div>
+<canvas id="mTraits" aria-hidden="true"></canvas><div id="mNoms"></div>
+<section id="mPanneau" aria-live="polite"><h2 id="mNom"></h2><p id="mPourquoi"></p><p id="mDit"></p><div class="trois"><button type="button" id="mMarche" aria-pressed="true">En marche</button><button type="button" id="mEclat" aria-pressed="false">Éclater</button><button type="button" id="mPoser">Reposer</button></div></section>
+<nav id="barre" aria-label="Musée"><button type="button" data-v="plan" aria-expanded="false">Plan</button><button type="button" data-v="cherche" aria-expanded="false">Chercher</button><button type="button" data-v="reglages" aria-expanded="false">Le musée</button></nav>
+<aside id="volet" hidden>
+  <section class="vol" id="v-plan" hidden><header><h2>Plan du musée</h2><button type="button" class="fermer" aria-label="Fermer">×</button></header><div class="corps"><p id="bilan"></p><canvas id="plan" aria-label="Plan : touche une salle pour y aller"></canvas><div class="liste"><button type="button" id="bJardin"><i style="background:#6d8a48"></i><span>Le jardin et l’entrée</span></button></div><div class="liste" id="salles"></div><h3>Le jardin vivant</h3><div class="liste" id="vivants"></div></div></section>
+  <section class="vol" id="v-cherche" hidden><header><h2>Chercher une pièce</h2><button type="button" class="fermer" aria-label="Fermer">×</button></header><div class="corps"><input id="cherche" type="search" placeholder="karo, tapis, tambour…" aria-label="Nom de la pièce" autocomplete="off"><p id="cDit"></p><div class="liste" id="trouves"></div></div></section>
+  <section class="vol" id="v-reglages" hidden><header><h2>Le musée</h2><button type="button" class="fermer" aria-label="Fermer">×</button></header><div class="corps">
+    <h3>Ce qui est exposé</h3><div class="deux"><button type="button" id="bPrets" aria-pressed="true">Les pièces prêtes<small>Une salle ouvre quand elle a sa première pièce</small></button><button type="button" id="bTout" aria-pressed="false">Tout l’inventaire<small>Avec les places qui attendent leur pièce</small></button></div>
+    <h3>Voir le musée grandir</h3><p>Ajoute des places vides : les salles s’allongent, puis se dédoublent.</p><div class="rg"><input id="rEssai" type="range" min="0" max="3000" step="25" value="0" aria-label="Places ajoutées"><output id="oEssai">+ 0</output></div>
+  </div></section>
+</aside>
+<article id="fiche" hidden><button type="button" id="fFermer" aria-label="Revenir dans la salle">×</button><p id="fNum"></p><h1 id="fNom"></h1><p id="fCreole"></p><dl id="fListe"></dl><div id="fGestes" class="duo" hidden><button type="button" id="fReveiller">Réveiller</button><button type="button" id="fEclater">Éclater</button></div><p id="fEtat"></p></article>
+<div id="attente">Le musée ouvre ses portes…</div>
+<script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes-loin.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-nettete.js"></script><script src="./voisins/commun/reserve/catalogue.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-reserve.js"></script><script src="./voisins/vehicules-labo/cotes.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-vehicules.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-fleurs.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-plantes-rendu.js"></script><script src="./voisins/paille-en-queue/lib/commun/kwelafe-fx-basse-cour.js"></script><script src="./voisins/flore3d-labo/plantes-fiches.js"></script><script src="./voisins/basse-cour-labo/anatomie.js"></script><script src="./voisins/basse-cour-labo/fiches.js"></script><script src="inventaire.js"></script><script src="vivant.js"></script><script src="parc-plan.js"></script><script src="plan.js"></script><script type="module" src="musee.js"></script>
+</body>
+</html>

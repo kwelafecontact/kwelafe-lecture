@@ -1,0 +1,507 @@
+{
+ "version": "2.0",
+ "tailles": [
+  512,
+  384,
+  256
+ ],
+ "sols": [
+  {
+   "id": "gazon",
+   "nom": "Herbe tondue : traînasse et petit chiendent",
+   "metres": 1.6,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.079,
+   "moyenne": [
+    0.331,
+    0.389,
+    0.212
+   ],
+   "axe": [
+    -0.46466,
+    0.15781,
+    -0.195
+   ],
+   "teinte": [
+    0.80534,
+    1.1253,
+    0.33183
+   ],
+   "clarte": 0.34367,
+   "pente": 1.692,
+   "ecart": 0.33,
+   "clair": [
+    0.11143,
+    0.5486,
+    0.1525
+   ]
+  },
+  {
+   "id": "friche",
+   "nom": "Friche : terre battue et touffes",
+   "metres": 2.4,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.1079,
+   "moyenne": [
+    0.406,
+    0.374,
+    0.222
+   ],
+   "axe": [
+    -0.47353,
+    0.15946,
+    -0.18519
+   ],
+   "teinte": [
+    1.1962,
+    1.0071,
+    0.35184
+   ],
+   "clarte": 0.42171,
+   "pente": 1.625,
+   "ecart": 0.76,
+   "clair": [
+    0.11448,
+    0.5019,
+    0.1398
+   ]
+  },
+  {
+   "id": "terre-rouge",
+   "nom": "Terre rouge des pentes",
+   "metres": 2.0,
+   "relief": 0.9,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0355,
+   "moyenne": [
+    0.393,
+    0.249,
+    0.193
+   ],
+   "axe": [
+    -0.77509,
+    0.20667,
+    0.23515
+   ],
+   "teinte": [
+    1.9548,
+    0.76939,
+    0.47276
+   ],
+   "clarte": 0.18997,
+   "pente": 1.473,
+   "ecart": 0.26,
+   "clair": [
+    0.06545,
+    0.5801,
+    0.0896
+   ]
+  },
+  {
+   "id": "litiere",
+   "nom": "Litière sous les arbres",
+   "metres": 2.0,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0644,
+   "moyenne": [
+    0.31,
+    0.259,
+    0.203
+   ],
+   "axe": [
+    -0.22891,
+    0.051291,
+    0.16597
+   ],
+   "teinte": [
+    1.3464,
+    0.9387,
+    0.58736
+   ],
+   "clarte": 0.20797,
+   "pente": 1.778,
+   "ecart": 1.19,
+   "clair": [
+    0.05796,
+    0.5094,
+    0.1385
+   ]
+  },
+  {
+   "id": "gratons",
+   "nom": "Gratons : scories et gravier de basalte",
+   "metres": 1.2,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.036,
+   "moyenne": [
+    0.226,
+    0.209,
+    0.2
+   ],
+   "axe": [
+    -0.60475,
+    0.15146,
+    0.28038
+   ],
+   "teinte": [
+    1.1271,
+    0.97304,
+    0.89282
+   ],
+   "clarte": 0.17021,
+   "pente": 2.2,
+   "ecart": 0.4,
+   "clair": [
+    0.03704,
+    0.4469,
+    0.1338
+   ]
+  },
+  {
+   "id": "enrobe",
+   "nom": "Enrobé usé",
+   "metres": 1.2,
+   "relief": 0.8,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0053,
+   "moyenne": [
+    0.237,
+    0.236,
+    0.243
+   ],
+   "axe": [
+    -0.027756,
+    -0.0067159,
+    0.14826
+   ],
+   "teinte": [
+    1.0001,
+    0.995,
+    1.0493
+   ],
+   "clarte": 0.17901,
+   "pente": 0.7187,
+   "ecart": 0.1,
+   "clair": [
+    0.04583,
+    0.4952,
+    0.104
+   ]
+  },
+  {
+   "id": "beton",
+   "nom": "Béton de cour",
+   "metres": 2.4,
+   "relief": 0.8,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0028,
+   "moyenne": [
+    0.493,
+    0.483,
+    0.457
+   ],
+   "axe": [
+    -0.0035243,
+    -0.00088607,
+    0.019155
+   ],
+   "teinte": [
+    1.0422,
+    0.99879,
+    0.88786
+   ],
+   "clarte": 0.2365,
+   "pente": 0.2115,
+   "ecart": 0.0,
+   "clair": [
+    0.19903,
+    0.9167,
+    0.0343
+   ]
+  },
+  {
+   "id": "sable",
+   "nom": "Sable de corail",
+   "metres": 2.0,
+   "relief": 0.8,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.016,
+   "moyenne": [
+    0.704,
+    0.638,
+    0.525
+   ],
+   "axe": [
+    -0.075795,
+    0.011871,
+    0.1056
+   ],
+   "teinte": [
+    1.2117,
+    0.97403,
+    0.63391
+   ],
+   "clarte": 0.56824,
+   "pente": 0.4439,
+   "ecart": 0.04,
+   "clair": [
+    0.37492,
+    0.8118,
+    0.027
+   ]
+  },
+  {
+   "id": "galets",
+   "nom": "Galets de rivière",
+   "metres": 2.4,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0882,
+   "moyenne": [
+    0.369,
+    0.365,
+    0.36
+   ],
+   "axe": [
+    -0.050006,
+    0.004638,
+    0.10131
+   ],
+   "teinte": [
+    1.017,
+    0.99812,
+    0.96855
+   ],
+   "clarte": 0.32186,
+   "pente": 2.037,
+   "ecart": 0.32,
+   "clair": [
+    0.11007,
+    0.5707,
+    0.1277
+   ]
+  },
+  {
+   "id": "sable-noir",
+   "nom": "Sable noir volcanique",
+   "metres": 2.0,
+   "relief": 0.8,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0147,
+   "moyenne": [
+    0.251,
+    0.238,
+    0.223
+   ],
+   "axe": [
+    -0.00032452,
+    -0.026994,
+    0.26835
+   ],
+   "teinte": [
+    1.0902,
+    0.98679,
+    0.86529
+   ],
+   "clarte": 0.13962,
+   "pente": 0.2666,
+   "ecart": 0.11,
+   "clair": [
+    0.0468,
+    0.5734,
+    0.0799
+   ]
+  },
+  {
+   "id": "galets-plage",
+   "nom": "Galets de plage",
+   "metres": 2.0,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0698,
+   "moyenne": [
+    0.3,
+    0.299,
+    0.302
+   ],
+   "axe": [
+    -0.022718,
+    -0.0023538,
+    0.090212
+   ],
+   "teinte": [
+    1.0013,
+    0.99771,
+    1.0187
+   ],
+   "clarte": 0.20262,
+   "pente": 2.02,
+   "ecart": 0.26,
+   "clair": [
+    0.07292,
+    0.5785,
+    0.159
+   ]
+  },
+  {
+   "id": "rocher",
+   "nom": "Rocher de basalte",
+   "metres": 3.0,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0602,
+   "moyenne": [
+    0.298,
+    0.284,
+    0.27
+   ],
+   "axe": [
+    -0.20545,
+    0.048077,
+    0.12874
+   ],
+   "teinte": [
+    1.0892,
+    0.98426,
+    0.89333
+   ],
+   "clarte": 0.24817,
+   "pente": 1.406,
+   "ecart": 0.41,
+   "clair": [
+    0.06651,
+    0.5086,
+    0.0967
+   ]
+  },
+  {
+   "id": "savane",
+   "nom": "Savane de l’Ouest : herbe polisson",
+   "metres": 2.4,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.171,
+   "moyenne": [
+    0.541,
+    0.469,
+    0.306
+   ],
+   "axe": [
+    -0.20228,
+    0.050752,
+    0.092901
+   ],
+   "teinte": [
+    1.3153,
+    0.96747,
+    0.39375
+   ],
+   "clarte": 0.54209,
+   "pente": 1.372,
+   "ecart": 1.56,
+   "clair": [
+    0.19302,
+    0.5827,
+    0.1284
+   ]
+  },
+  {
+   "id": "mousse",
+   "nom": "Sous-bois humide des Hauts",
+   "metres": 2.0,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0508,
+   "moyenne": [
+    0.252,
+    0.245,
+    0.125
+   ],
+   "axe": [
+    -0.57388,
+    0.19077,
+    -0.1999
+   ],
+   "teinte": [
+    1.1031,
+    1.0394,
+    0.30597
+   ],
+   "clarte": 0.19798,
+   "pente": 1.691,
+   "ecart": 0.94,
+   "clair": [
+    0.04698,
+    0.4718,
+    0.1213
+   ]
+  },
+  {
+   "id": "lave",
+   "nom": "Lave cordée",
+   "metres": 3.0,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0642,
+   "moyenne": [
+    0.275,
+    0.265,
+    0.271
+   ],
+   "axe": [
+    -0.15701,
+    0.027882,
+    0.18615
+   ],
+   "teinte": [
+    1.056,
+    0.98131,
+    1.0204
+   ],
+   "clarte": 0.091059,
+   "pente": 2.018,
+   "ecart": 0.02,
+   "clair": [
+    0.0583,
+    0.7943,
+    0.0969
+   ]
+  },
+  {
+   "id": "terre-canne",
+   "nom": "Champ de canne : terre et paille",
+   "metres": 2.4,
+   "relief": 1,
+   "source": "Kwélafé, modelé dans Blender (outils/kwfx-sols/matieres.py)",
+   "epaisseur": 0.0656,
+   "moyenne": [
+    0.394,
+    0.312,
+    0.22
+   ],
+   "axe": [
+    -0.30018,
+    0.089295,
+    -0.00063564
+   ],
+   "teinte": [
+    1.4818,
+    0.91172,
+    0.45574
+   ],
+   "clarte": 0.41,
+   "pente": 1.774,
+   "ecart": 0.75,
+   "clair": [
+    0.08676,
+    0.4344,
+    0.1513
+   ]
+  }
+ ],
+ "methode": "seize sols modelés en volume dans Blender en regardant de vraies photos, aucune copiée (outils/kwfx-sols/references.json) ; quatre plans par sol : clarté, teinte, deux pentes ; la nature du sol est déduite de la photo aérienne (niveau C) sauf végétation, ravines et estran, relevés"
+}

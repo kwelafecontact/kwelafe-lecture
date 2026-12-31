@@ -379,3 +379,7 @@ Sur une falaise, toutes les images vues du dessus n'ont qu'un point pour toute l
 Captures : `tests/captures-papang-sols/paroi-cap-bernard-*-avant-apres.jpg` (avant à gauche). Test : `tests/papang-parois-browser.py`.
 
 Limites : les grandes taches de couleur de la photo restent étirées sur la hauteur (la photo ne dit rien de plus) ; une paroi couverte de végétation change peu ; coût : 18 lectures de texture de plus, seulement sur les parois, non mesuré sur iPhone et iPad.
+
+## Sols de l'île, version 2 (31 décembre 2026)
+
+Les carreaux photographiés décrits plus haut (`sols_pei.py`, `sols-couleur.jpg`) sont remplacés par seize matières modelées dans Blender, avec leur relief. Notice : `documentation/KWFX-SOLS.md`.

@@ -204,7 +204,7 @@ pre#rapport{white-space:pre-wrap;word-break:break-word;background:#0a131e;border
         } catch (e) { cw = null; }
         var coeur = null, savoirs = null;
         try { coeur = !!(cw && cw.KwFX_COEUR); savoirs = cw && cw.KwFX_SAVOIRS && cw.KwFX_SAVOIRS.liste ? cw.KwFX_SAVOIRS.liste().length : null; } catch (e) {}
-        res({ ok: true, ms: performance.now() - t0, err: err, coeur: coeur, savoirs: savoirs });
+        res({ ok: true, ms: performance.now() - t0, err: err, coeur: coeur, savoirs: savoirs, fenetre: cw });
       });
       f.addEventListener('error', function () { if (fini) return; fini = true; clearTimeout(tmo); res({ ok: false, raison: 'chargement impossible', err: err }); });
       f.src = '../' + encodeURIComponent(id) + '/index.html';
@@ -229,9 +229,11 @@ pre#rapport{white-space:pre-wrap;word-break:break-word;background:#0a131e;border
   function demanderVeille() { try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (w) { etat.wake = w; }, function () {}); } catch (e) {} }
   function relacherVeille() { try { if (etat.wake) { etat.wake.release(); etat.wake = null; } } catch (e) {} }
 
+  // un jeu peut dire ce qu'il dessine (window.__kwDetail) : le rapport montre alors où passe le temps
+  function detail(c) { try { var f = c.fenetre && c.fenetre.__kwDetail; return f ? String(f()).slice(0, 400) : null; } catch (e) { return null; } }
   function enregistrer(id, c, d, mode) {
     var s = stats(d);
-    etat.resultats[id] = { id: id, nom: nomDe(id), statut: 'mesure', mode: mode, s: s, chargementMs: Math.round(c.ms || 0), err: c.err, coeur: c.coeur, savoirs: c.savoirs, memoireMo: memoireMo(), invalide: etat.masque, orientation: orientation() };
+    etat.resultats[id] = { id: id, nom: nomDe(id), statut: 'mesure', detail: detail(c), mode: mode, s: s, chargementMs: Math.round(c.ms || 0), err: c.err, coeur: c.coeur, savoirs: c.savoirs, memoireMo: memoireMo(), invalide: etat.masque, orientation: orientation() };
     majLigne(id); majBoutons();
   }
 
@@ -313,6 +315,7 @@ pre#rapport{white-space:pre-wrap;word-break:break-word;background:#0a131e;border
       var v = verdict(r.s), cle = r.id + '|' + r.mode + '|' + r.orientation;
       var t = r.nom + ' (' + (r.mode === 'partie' ? 'en jouant' : 'écran de départ') + ', ' + r.orientation + ') : ' + arrondi(r.s.fps, 1) + ' i/s, p95 ' + arrondi(r.s.p95, 1) + ' ms, pire ' + arrondi(r.s.pire, 0) + ' ms, saccades ' + r.s.sacc + '/' + r.s.images +
         ', chargé en ' + arrondi(r.chargementMs / 1000, 1) + ' s, erreurs ' + (r.err.js + r.err.promesses + r.err.console) + (r.memoireMo != null ? ', mémoire JS ' + r.memoireMo + ' Mo' : '') + ' : ' + v.t + (r.invalide ? ' [INVALIDE : page masquée pendant la mesure]' : '');
+      if (r.detail) t += '\n    détail : ' + r.detail;
       if (r.err.msgs && r.err.msgs.length) t += '\n    erreur : ' + r.err.msgs.join(' | ');
       if (fpsAvant[cle] != null) t += '\n    (mesure précédente : ' + fpsAvant[cle] + ' i/s)';
       return { r: r, texte: t };

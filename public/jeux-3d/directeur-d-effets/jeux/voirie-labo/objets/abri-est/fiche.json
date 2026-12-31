@@ -1,0 +1,42 @@
+{
+ "etat": "ebauche",
+ "id": "abri-est",
+ "nom": "Abribus de l'Est",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "CIREST",
+ "matieres": "acier, tôle, bois",
+ "description": "Cadre sombre, claies de bois et toit ondulé en vague.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=1af8255e-36f5-488e-aade-2b0db3da17a3",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 1af8255e-36f5-488e-aade-2b0db3da17a3, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=999a552c-ca34-4ae5-9c4d-d20fc5d5b0b2",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 999a552c-ca34-4ae5-9c4d-d20fc5d5b0b2, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et couleurs lues sur les photos ; dimensions estimées à l'œil (repères). Ni logo ni publicité.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-30",
+ "dimensions": {
+  "largeur": 430.0,
+  "hauteur": 260.3,
+  "profondeur": 210.0
+ }
+}

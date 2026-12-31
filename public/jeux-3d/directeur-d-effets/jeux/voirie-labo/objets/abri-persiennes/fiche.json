@@ -1,0 +1,92 @@
+{
+ "etat": "ebauche",
+ "id": "abri-persiennes",
+ "nom": "Abribus à persiennes",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "CINOR",
+ "matieres": "acier, tôle, bois",
+ "description": "Le blanc de la CINOR : trois côtés à persiennes, banc de lames, toit ondulé courbe.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=a96ef315-435e-4280-84cc-80ce7c0d0c5e",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax a96ef315-435e-4280-84cc-80ce7c0d0c5e, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=64b10057-73c5-4504-b8ac-3bf270b852eb",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 64b10057-73c5-4504-b8ac-3bf270b852eb, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f9a2a47c-0a33-4bae-937c-8aa981eda566",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax f9a2a47c-0a33-4bae-937c-8aa981eda566, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=183490ac-28e8-4a53-ae14-c58f0baef243",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 183490ac-28e8-4a53-ae14-c58f0baef243, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=58e42bf1-5aaf-47f1-b76c-da7167ff2fec",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 58e42bf1-5aaf-47f1-b76c-da7167ff2fec, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=97b384a6-0666-4415-a250-0f5216d9b95a",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 97b384a6-0666-4415-a250-0f5216d9b95a, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=bf28c122-2218-4a27-83c2-a90ae2c8a40a",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax bf28c122-2218-4a27-83c2-a90ae2c8a40a, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d6468d41-f705-4a9b-b0e4-385a48783771",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax d6468d41-f705-4a9b-b0e4-385a48783771, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=976eb7d4-cc65-4fca-8e18-ce31d236efeb",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax 976eb7d4-cc65-4fca-8e18-ce31d236efeb, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b5af547b-ab39-4c8f-91ba-2fd007fbbc1c",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b5af547b-ab39-4c8f-91ba-2fd007fbbc1c, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e77dd182-a37f-4570-9900-b348ce5a7ebe",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax e77dd182-a37f-4570-9900-b348ce5a7ebe, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b744a69d-39f6-435f-a370-46039f8bc2e3",
+   "vue": "trois-quarts",
+   "provenance": "Vue de rue Panoramax b744a69d-39f6-435f-a370-46039f8bc2e3, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  }
+ ],
+ "releve": "Forme et couleurs lues sur les photos ; dimensions estimées à l'œil (repères). Ni logo ni publicité.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2026-12-30",
+ "dimensions": {
+  "largeur": 384.0,
+  "hauteur": 260.1,
+  "profondeur": 206.0
+ }
+}
