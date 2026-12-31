@@ -3,6 +3,7 @@
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
   "3d:grandir-dans-le-lagon": { date: "2026-12-31T17:25:00+01:00", pr: null },
   "3d:musee-reunion": { date: "2026-12-31T16:11:00+01:00", pr: null },
+  "3d:musee-reunion": { date: "2026-12-31T17:35:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2026-12-31T13:42:00+01:00", pr: null },
   "3d:banc-appareil": { date: "2026-12-31T12:44:00+01:00", pr: null },
   "3d:kaz-creoles": { date: "2026-12-31T02:29:00+01:00", pr: null },
