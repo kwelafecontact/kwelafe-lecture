@@ -20,6 +20,19 @@ export const VISITES = {
   raie: { nom: 'raie aigle', fichier: 'raie-aigle-adulte', l: 1.5, large: true, v: 0.38, haut: 0.42, bas: 0.16, rayon: 0.5, pose: 'fouille', voir: 'Une raie aigle ! Elle vole dans l\'eau.', but: 'Rejoins la raie', sillage: 'Glisse à côté de son aile…', avec: 'Tu voles avec elle.', ditPose: 'Son museau retourne le sable : elle cherche des coquillages.', faits: ['Elle bat des ailes comme un grand oiseau.', 'Son aiguillon ne sert qu\'à se défendre : on la regarde sans la poursuivre.', 'Ses dents en plaque écrasent les coquillages.'] },
   banc: { nom: 'banc de capucins', espece: 'mulloidichthys-vanicolensis', v: 0.24, haut: 0.35, rayon: 0.3, voir: 'Un banc de capucins jaunes arrive !', but: 'Rejoins le banc', sillage: 'Nage au milieu d\'eux…', avec: 'Tu fais partie du banc.', faits: ['Ensemble, chacun est plus difficile à attraper.', 'Le jour, le banc se repose au-dessus du corail. La nuit, il fouille le sable.', 'Ici, on l\'appelle aussi le capucin jaune.'] }
 };
+/* « ton banc » : douze petits chromis verts (Chromis viridis, fiche du lagon), nommés d'après des fruits de l'île. Leur attachement au joueur est une règle de jeu, pas de la biologie. */
+export const AMIS = ['Letchi', 'Goyavier', 'Bibasse', 'Combava', 'Zévi', 'Jamrosat', 'Papaye', 'Tamarin', 'Vavangue', 'Bilimbi', 'Longani', 'Carambole'];
+export const POUVOIRS = {
+  guide: { n: 3, nom: 'Montrer où manger', dit: 'À trois, le premier file devant et te montre où manger.' },
+  pousse: { n: 6, nom: 'Pousser avec toi', dit: 'À six, ils poussent le sachet avec toi.' },
+  masse: { n: 9, nom: 'Troubler le requin', dit: 'À neuf, le requin ne sait plus lequel regarder.' },
+  ronde: { n: 12, nom: 'La grande ronde', dit: 'Ton banc est au complet ! Ils dansent autour de toi.' }
+};
+export const AIDES = {
+  perdu: { voir: 'Un petit chromis vert tourne tout seul. Il a perdu son banc.', but: 'Approche doucement, sans élan', pres: 'Reste près de lui…', peur: 'Trop vite ! Il a eu peur. Approche doucement.', fait: 'Le jour, les chromis verts vivent en nuage au-dessus du corail.' },
+  cache: { voir: 'Quelqu\'un tremble dans le corail.', but: 'Va près du corail et ne bouge plus', pres: 'Ne bouge plus… il sort.', fait: 'Au moindre danger, tout le nuage de chromis rentre dans les branches du corail.' },
+  coince: { voir: 'Un petit est coincé sous un sachet !', but: 'Pousse le sachet pour le libérer', pres: 'Pousse encore !', fait: 'Le meilleur sachet est celui qui n\'arrive jamais à la mer.' }
+};
 /* [question, bonne réponse, deux autres, ce qu'il faut retenir] */
 export const QUESTIONS = [
   ['Le corail, c\'est quoi ?', 'Des animaux', ['Des cailloux', 'Des plantes'], 'Un corail est une colonie de tout petits animaux, les polypes. Ils fabriquent le squelette de pierre.'],
