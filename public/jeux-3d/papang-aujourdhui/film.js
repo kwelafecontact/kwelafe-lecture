@@ -11,6 +11,13 @@ export function creerFilm({T,ren,sc,cam,soleil,apres,pc,Q,garde,force=false}){
   const F={actif:false,C:null,lent:0,niveau:2,kFilm:{value:0}};let hi=0,cv=0;const la=new T.Vector3(1e9,0,0);
   const possible=()=>!!window.KwFX_CINEMA&&ren.capabilities.isWebGL2;
   const q=Q.get('film');F.voulu=q==='0'?false:q==='1'||force?true:garde.lire('papAuj_film',pc);
+  // Un shader fabriqué pour l'écran ne sert pas dans l'image « film » (autre espace de couleur) : tout ce que le jeu prépare d'avance se prépare donc dans une cible pareille.
+  // Sans cela, chaque matière était refaite en pleine partie : de 0,1 à 0,9 s d'image figée, une dizaine de fois en 15 s de vol (PC de KWélafé, 31 déc. 2026).
+  const compiler=ren.compile&&ren.compile.bind(ren),mini=compiler&&new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType});
+  F.dans=f=>{if(!F.actif||ren.getRenderTarget())return f();ren.setRenderTarget(mini);try{return f()}finally{ren.setRenderTarget(null)}};
+  if(compiler){ren.compile=(...a)=>F.dans(()=>compiler(...a));ren.dansFilm=F.dans} // compileAsync passe par compile
+  // les réglages de l'image elle-même (reflet près de l'eau, finition allégée) : dessinés une fois pendant le chargement
+  F.chauffer=()=>{if(!F.actif)return;const v=F.niveau;for(const[n,r]of[[1,0],[2,.5],[2,0]]){F.C.niveau(n);F.C.regler({reflets:r});F.C.rendre()}F.C.niveau(v)};
   const monter=()=>{if(F.C||!possible())return;
     F.C=window.KwFX_CINEMA.installer({THREE:T,renderer:ren,scene:sc,camera:cam,soleil,apres,unite:.001,adaptatif:false,niveauMax:2,cielHDR:false,tonalite:'douce',
       heure:TEINTES[hi][0],intensite:1,bloom:.2,seuil:1.7,ao:.95,aoFin:true,aoRayon:.0022,brume:0,rayons:.55,vignette:.16,grain:.006,
@@ -24,6 +31,6 @@ export function creerFilm({T,ren,sc,cam,soleil,apres,pc,Q,garde,force=false}){
     F.C.regler({mouvement:mobile&&!saut?flouDe(vit):0,mouvementNet:mobile?sujet*1.35:0,reflets:bas?Math.min(1.5,(1-borne((h-.2)/.2,0,1))/(F.k||1)):0})};
   F.rendre=()=>{if(F.actif)F.C.rendre();else{ren.render(sc,cam);apres()}};
   // la cadence commande : si l'image ralentit, la finition s'allège avant que la netteté ne baisse. r : durée de l'image rapportée à la durée attendue
-  F.noter=(r,d)=>{if(!F.actif)return false;F.lent=borne(F.lent+(r>1.25?d:-d*.5),0,3000);if(F.lent>=1100){F.lent=0;F.niveau--;if(F.niveau<=0){F.actif=false;F.kFilm.value=0}else F.C.niveau(F.niveau)}return r>1.25};
+  F.noter=(r,d)=>{if(!F.actif)return false;F.lent=borne(F.lent+(r>1.25?d:-d*.5),0,3000);if(F.niveau>1&&F.lent>=1100){F.lent=0;F.niveau--;F.C.niveau(F.niveau)}return r>1.25&&F.niveau>1}; // jamais coupée toute seule en pleine partie : il faudrait refaire tous les shaders, au pire moment
   F.etat=()=>({actif:F.actif,voulu:F.voulu,niveau:F.actif?F.niveau:0,cinema:F.C&&F.C.etat?F.C.etat():null});
   F.regler(F.voulu);return F}
