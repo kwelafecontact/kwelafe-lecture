@@ -48,3 +48,6 @@ Demande de KWélafé : d'après de vraies photos de La Réunion, des kaz détail
 
 ## Kaz habitée et marche libre (30 décembre 2026)
 Le labo reprend la kaz vécue : « Qui y habite ? » et marche libre dans les dix kaz. `KwFX_KAZ.dedans` : options `meubler(piece, atelier, outils)` (rend vrai si la pièce est meublée) et `fauteuil`. Voir `documentation/KAZ-VECUE.md`. Test : `tests/kaz-vecue-browser.py`.
+
+## L'étage se visite (31 décembre 2026)
+`plan.esc` (kaz `etage` et `villa`) : `{ axe, pied, haut, a, b, tremie }`, place de l'escalier et du trou du plancher. `KwFX_KAZ.dedans` y pose l'escalier et garde le passage libre ; pièce `palier` en plus, porte vers le balcon. Un jeu qui veut faire monter quelqu'un reprend `solDe(plan)` de `jeux/kaz-vecue/marche.js` (hauteur du sol selon l'étage où l'on est). Après un changement : `python3 outils/kaz-blender/generer_kaz.py etage villa`, puis `python3 tests/kaz-vecue-browser.py etage villa`.
