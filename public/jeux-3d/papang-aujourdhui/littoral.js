@@ -26,7 +26,7 @@ export async function chargerLittoral(S) {
   const l = { id: 'littoral', nom: 'Route du Littoral', lit: true, ville: false, o, th, c, s, y0: 0, Z, D: {}, loc, km, portee: 3, leger, sobre };
   // sur la chaussée seulement (à pied ou au volant), même là où la ville dessine son propre sol
   l.chaussee = (X, Zz, haut) => {
-    const [x, z] = loc(X, Zz), p = Z.proche(x, z, null, 14); if (!p) return null;
+    const [x, z] = loc(X, Zz), p = Z.proche(x, z, null, 14); if (!p) { const a = Z.ancienneSol(x, z); return a == null || haut != null && haut < S * a / 1000 - .006 ? null : S * a / 1000; } // l'ancienne route au pied de la falaise
     const r = Z.routes[p.q], lon = (x - r.x[p.i]) * r.tx[p.i] + (z - r.z[p.i]) * r.tz[p.i]; if (p.i === 0 && lon < -.6 || p.i === r.n - 1 && lon > .6) return null; // au-delà de son bout, la route relevée n'existe plus : elle portait encore 14 m plus loin et trouait le giratoire de l'entrée (30 déc. 2026)
     const off = (x - r.x[p.i]) * -r.tz[p.i] + (z - r.z[p.i]) * r.tx[p.i], b = Z.bords(r, p.i); if (off < b[0] - .4 || off > b[1] + .4) return null;
     const y = S * Z.chaussee(p.q, p.i, off)[1] / 1000; return haut != null && haut < y - .006 ? null : y;
