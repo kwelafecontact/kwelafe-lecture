@@ -27,7 +27,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.2', G = 9.81, PI2 = Math.PI * 2, RAD = Math.PI / 180;
+  var VERSION = '1.3', G = 9.81, PI2 = Math.PI * 2, RAD = Math.PI / 180;
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function alea(g) { var s = (g >>> 0) || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function param(n) { try { return new URLSearchParams(global.location.search).get(n); } catch (e) { return null; } }
@@ -177,11 +177,11 @@
     'float kwF(vec2 p){ return kwB(p)*.5 + kwB(p*2.03 + 7.1)*.3 + kwB(p*4.1 + 3.7)*.2; }'
   ].join('\n');
   var COMMUN = [
-    'uniform vec4 uOndeA[NB]; uniform vec4 uOndeB[NB]; uniform float uTemps, uRaideur, uHs, uKp, uWp; uniform sampler2D tFond; uniform sampler2D tRetard; uniform vec4 uFondBoite; uniform float uFondActif;',
+    'uniform vec4 uOndeA[NB]; uniform vec4 uOndeB[NB]; uniform float uTemps, uRaideur, uHs, uKp, uWp; uniform sampler2D tFond; uniform sampler2D tRetard; uniform vec4 uFondBoite; uniform float uFondActif; uniform float uLarge;',
     '/* le fond sous un point : x = profondeur en mètres, y = nature, z = hauteur des vagues sur place, w = écume laissée par le déferlement.',
-    '   Hors de la carte du fond, le bord se prolonge : la côte continue tout droit. */',
+    '   Hors de la carte du fond, le bord se prolonge : la côte continue tout droit. Avec uLarge (en mètres), c\'est le large qui prend la suite, en autant de mètres. */',
     'vec2 kwUv(vec2 p){ return clamp((p - uFondBoite.xy) / uFondBoite.zw, vec2(.002), vec2(.998)); }',
-    'vec4 kwFond(vec2 p){ if (uFondActif < .5) return vec4(400., 0., uHs, 0.); vec4 t = texture2D(tFond, kwUv(p)); return vec4(t.r*t.r*64., t.g, t.b*t.b*16., t.a*t.a*4.); }',
+    'vec4 kwFond(vec2 p){ if (uFondActif < .5) return vec4(400., 0., uHs, 0.); vec4 t = texture2D(tFond, kwUv(p)); vec4 f = vec4(t.r*t.r*64., t.g, t.b*t.b*16., t.a*t.a*4.); if (uLarge < 1.) return f; vec2 h = max(uFondBoite.xy - p, p - uFondBoite.xy - uFondBoite.zw); return mix(f, vec4(60., f.y, uHs, 0.), smoothstep(0., uLarge, max(h.x, h.y))); }',
     'float kwRetard(vec2 p){ return uFondActif < .5 ? 0. : texture2D(tRetard, kwUv(p)).r; }',
     '/* ce que le fond fait à la houle : la part de sa hauteur du large qui arrive ici */',
     'float kwFacteur(vec4 f){ return f.z / max(uHs, .02) * smoothstep(0., .12, f.x); }',
@@ -319,7 +319,7 @@
     var geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setAttribute('maille', new T3.BufferAttribute(mail, 1)); geo.setIndex(idx); libere.push(geo);
     var U = T3.UniformsUtils.merge([T3.UniformsLib.fog, {}]), oa = new Float32Array(NB * 4), ob = new Float32Array(NB * 4);
     U.uOndeA = { value: oa }; U.uOndeB = { value: ob }; U.uTemps = { value: 0 }; U.uRaideur = { value: 0.9 }; U.uHs = { value: 1 }; U.uKp = { value: 0.05 }; U.uCentre = { value: new T3.Vector2() }; U.uNiveau = { value: +o.niveau || 0 }; U.uEch = { value: +o.echelle || 1 }; U.uDec = { value: new T3.Vector2(o.decalage ? +o.decalage[0] : 0, o.decalage ? +o.decalage[1] : 0) };
-    U.tFond = { value: null }; U.tRetard = { value: null }; U.uWp = { value: 1 }; U.uFondBoite = { value: new T3.Vector4(0, 0, 1, 1) }; U.uFondActif = { value: 0 };
+    U.tFond = { value: null }; U.tRetard = { value: null }; U.uWp = { value: 1 }; U.uFondBoite = { value: new T3.Vector4(0, 0, 1, 1) }; U.uFondActif = { value: 0 }; U.uLarge = { value: Math.max(0, +o.large || 0) };
     U.uSoleilDir = { value: new T3.Vector3(0.3, 0.8, 0.4).normalize() }; U.uSoleilCol = { value: new T3.Vector3(1.4, 1.3, 1.15) }; U.uCielHaut = { value: new T3.Vector3(0.2, 0.42, 0.8) }; U.uCielBas = { value: new T3.Vector3(0.62, 0.76, 0.92) };
     U.uEauLarge = { value: new T3.Vector3(0.012, 0.07, 0.16) }; U.uEauClaire = { value: new T3.Vector3(0.05, 0.42, 0.44) }; U.uVent = { value: 0.2 }; U.uJour = { value: 1 }; U.uSeuil = { value: 0.8 }; var da = new Float32Array(ND * 4), db = new Float32Array(ND * 4);
     U.uDetA = { value: da }; U.uDetB = { value: db }; U.uSigV = { value: 0.1 }; U.uMssFin = { value: 0.001 }; U.uSeuilM = { value: 3 }; U.uCouvM = { value: 0 }; U.uVentDir = { value: new T3.Vector2(1, 0) }; U.uEcume = { value: 1 }; U.uGain = { value: 1 };
@@ -341,13 +341,16 @@
       retards = new Uint16Array(F.l * F.h * 4); texRet = new T3.DataTexture(retards, F.l, F.h, T3.RGBAFormat, T3.HalfFloatType); texRet.magFilter = texRet.minFilter = T3.LinearFilter; texRet.wrapS = texRet.wrapT = T3.ClampToEdgeWrapping; libere.push(texRet); U.tRetard.value = texRet;
       U.tFond.value = texFond; U.uFondBoite.value.set(F.origine[0], F.origine[1], (F.l - 1) * F.pas, (F.h - 1) * F.pas); U.uFondActif.value = 1;
     }
-    function fondSous(x, z) { if (!F) return 400; var u = borne(Math.round((x - F.origine[0]) / F.pas), 0, F.l - 1), v = borne(Math.round((z - F.origine[1]) / F.pas), 0, F.h - 1); return -F.z[v * F.l + u]; }
+    /* option large : de 0 (sur la carte) à 1 (plus loin que o.large mètres du bord), comme dans le shader */
+    function auLarge(x, z) { var L = U.uLarge.value, h, t; if (!F || L < 1) return 0; h = Math.max(F.origine[0] - x, x - F.origine[0] - (F.l - 1) * F.pas, F.origine[1] - z, z - F.origine[1] - (F.h - 1) * F.pas); t = borne(h / L, 0, 1); return t * t * (3 - 2 * t); }
+    function fondSous(x, z) { if (!F) return 400; var e = auLarge(x, z); if (e >= 1) return 60; return surCarte(x, z) * (1 - e) + 60 * e; }
+    function surCarte(x, z) { var u = borne(Math.round((x - F.origine[0]) / F.pas), 0, F.l - 1), v = borne(Math.round((z - F.origine[1]) / F.pas), 0, F.h - 1); return -F.z[v * F.l + u]; }
     function case_(x, z) { return borne(Math.round((z - F.origine[1]) / F.pas), 0, F.h - 1) * F.l + borne(Math.round((x - F.origine[0]) / F.pas), 0, F.l - 1); }
-    function facteur(x, z) { if (!F || !A) return 1; return A.hauteur[case_(x, z)] / Math.max(E.hs(), 0.02); }
+    function facteur(x, z) { if (!F || !A) return 1; var e = auLarge(x, z); return A.hauteur[case_(x, z)] / Math.max(E.hs(), 0.02) * (1 - e) + e; }
     /* le niveau de l'eau telle qu'elle est dessinée : les mêmes trains, la même hauteur sur place, le même retard sur les petits fonds */
     function niveau(x, z) {
       var fa = 1, ret = 0, wp = PI2 / E.reglages.periode, q = E.raideur, u = x, v = z, y = 0, ox, oz, p, i, g, ph, ho;
-      if (F && A) { i = case_(x, z); fa = A.hauteur[i] / Math.max(E.hs(), 0.02); ret = A.retard[i]; }
+      if (F && A) { i = case_(x, z); fa = facteur(x, z); ret = A.retard[i]; }
       for (p = 0; p < 3; p++) { y = 0; ox = 0; oz = 0;
         for (i = 0; i < trains.length; i++) { g = trains[i]; ho = g.type === 'vent' ? 0 : 1; ph = g.k * (g.dx * u + g.dz * v) + ret * (g.w / wp) * ho - g.w * temps + g.phase; y += g.a * fa * Math.cos(ph); ox -= q * g.a * fa * g.dx * Math.sin(ph); oz -= q * g.a * fa * g.dz * Math.sin(ph); }
         u = x - ox; v = z - oz; }
