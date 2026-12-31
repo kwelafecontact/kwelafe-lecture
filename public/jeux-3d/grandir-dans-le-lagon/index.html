@@ -18,6 +18,9 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 #repos{left:max(22px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom) + 54px);opacity:.55}#repos i{opacity:.7}
 .haut-bas{position:fixed;z-index:6;right:max(27px,calc(env(safe-area-inset-right) + 9px));width:64px;height:64px;border-radius:50%;padding:0;font-size:24px;touch-action:none;-webkit-touch-callout:none}
 #monter{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 166px)}#descendre{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 92px)}.haut-bas.tenu{background:var(--jaune);color:#2a2300}
+#elan::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--jaune) var(--s,360deg),rgba(255,255,255,.14) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));pointer-events:none}#elan.vide{color:rgba(241,250,252,.5)}
+.bulle.lettre i{display:flex;align-items:center;justify-content:center;font:800 22px/1 inherit;font-style:normal;font-size:22px;font-weight:800;background:rgba(4,30,50,.55);color:#fff}
+#savoir{position:fixed;z-index:6;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);width:min(760px,calc(100vw - 24px));background:var(--verre);border:1px solid var(--trait);border-radius:16px;padding:7px 10px 9px;text-align:center}#savoir b{display:block;font-size:15px;line-height:1.25}#savoir p{margin:4px 0 0;font-size:14px;line-height:1.3;color:var(--doux)}#savoir div{display:flex;gap:7px;margin-top:6px}#savoir button{flex:1;display:flex;align-items:center;gap:8px;text-align:left;font-size:13px;line-height:1.15;min-height:44px;padding:5px 9px;border-color:var(--c)}#savoir button i{flex:0 0 24px;height:24px;border-radius:50%;background:var(--c);color:#08263b;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}@media (min-width:621px) and (max-width:960px){#savoir{width:calc(100vw - 200px)}}@media (max-width:620px){#savoir div{flex-direction:column}}
 #elan{touch-action:none;-webkit-touch-callout:none}
 #jauge{position:fixed;z-index:5;left:max(16px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:min(280px,calc(100vw - 150px));height:16px;border-radius:9px;background:rgba(0,0,0,.45);box-shadow:0 0 0 2px var(--trait);overflow:hidden;pointer-events:none}#jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fd6a8,var(--jaune));transition:width .2s}
 #bulles{position:fixed;inset:0;z-index:3;pointer-events:none}
@@ -32,15 +35,15 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 .big,.alt{display:block;width:100%;margin:8px 0 0;font-weight:800;min-height:52px}.big{background:var(--jaune);color:#2a2300;font-size:19px;border-color:transparent}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .vies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.vies button{line-height:1.2;min-height:60px}.vies small{display:block;color:var(--doux);font-size:12px}
-.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.etapes button{font-size:13px;line-height:1.15;min-height:58px;padding:6px}.etapes b{display:block;color:var(--jaune);letter-spacing:2px}
-button:disabled{opacity:.4}#expl:empty{display:none}.stars{font-size:36px;color:var(--jaune);letter-spacing:6px}a{color:var(--jaune)}
+button:disabled{opacity:.4}a{color:var(--jaune)}
 @media (min-width:700px) and (min-height:700px){#manette,#repos{width:168px;height:168px}#manette i,#repos i{width:74px;height:74px;margin:-37px 0 0 -37px}#elan{width:104px;height:104px;font-size:19px}.haut-bas{width:82px;height:82px;font-size:30px;right:max(29px,calc(env(safe-area-inset-right) + 11px))}#monter{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 214px)}#descendre{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 120px)}}
-@media (max-height:460px){.reps{display:flex;gap:8px}.reps>button{flex:1;font-size:14px;line-height:1.2;padding:6px}.card{padding:10px 14px}.card h1{font-size:24px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}#mission b{font-size:13px}#elan{width:70px;height:70px}}
+@media (max-height:460px){.card{padding:10px 14px}.card h1{font-size:24px}.card p{font-size:14px;margin:4px 0 6px}.big{min-height:46px;font-size:17px}.alt{min-height:44px;margin-top:6px}#mission b{font-size:13px}#elan{width:70px;height:70px}}
 </style></head><body>
 <div id="scene"><canvas id="c3" aria-label="Le lagon en 3D"></canvas><div id="voile"></div></div>
 <div id="bulles"><div id="fleche" hidden></div></div>
 <header id="haut" hidden><button type="button" id="bMenu" aria-label="Menu">☰</button><div id="mission"><b id="tT">Grandir dans le lagon</b><span id="tS" aria-live="polite"></span></div><div id="letchis" aria-label="Letchis"><img src="img/letchi-precieux.webp" alt=""><span id="nLetchis">0</span></div></header>
 <div id="dit" aria-live="polite"></div>
+<section id="savoir" aria-live="polite" hidden></section>
 <div id="jauge" hidden><i></i></div>
 <div id="repos" hidden aria-hidden="true"><i></i></div>
 <div id="manette" hidden aria-hidden="true"><i></i></div>
