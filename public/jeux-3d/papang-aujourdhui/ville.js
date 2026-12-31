@@ -887,7 +887,7 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const COUL=NU&&!autre.couleurs?{}:await fetch(base+'couleurs.json').then(r=>r.json()).catch(()=>({}));
   const ASSISE=asseoir({BAT,DX,X0,Z0,LX,LZ,solNu}); // plus de maison ni de fenêtre dans la terre (assise.js)
   BAT.forEach((L,k)=>L.forEach((b,ib)=>{if(b.nu||b.cache||b.us===8||b.us===5||b.us===6)return;const x=X0+(k%DX)*LX+b.bb[0]*.001,z=Z0+(k/DX|0)*LZ+b.bb[1]*.001;b.kit=true}));
-  const KIT=await creerKit({sc,air,U,donnees:paquet(commun+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,solNu,sol,toitEn,chaussee,decrire,petit});
+  const KIT=await creerKit({sc,air,U,donnees:paquet(commun+'kit3d.png'),BAT,DX,X0,Z0,LX,LZ,solNu,sol,toitEn,chaussee,decrire,petit,tablette,pc});
   progres(.76,'La flore du labo des plantes');
   const devantKal=(x,z)=>{const c=Math.cos(-1.2796),s=Math.sin(-1.2796),a=(x+7.76065)*1000,d=(z+26.9977)*1000,u=a*c-d*s,v=-(a*s+d*c);return u>-7.6&&u<13&&v>-9.6&&v<.6}; // la cour devant la maison Kalidas : on n'y plante rien, les photos montrent la façade dégagée
   const murBad=(x,z)=>{const c=Math.cos(.3081),s=Math.sin(.3081),a=(x+7.85686)*1000,d=(z+27.28387)*1000,u=a*c-d*s,v=-(a*s+d*c);return u>-8.2&&u<10.4&&v>-1.6&&v<9.4}; // pavillon Badat : ses murs sont modelés, le trait de la parcelle ne passe pas devant les vitrines
