@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { poseur, affiche, plaqueRue } from '../voirie-labo/objets/poser.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { conduite } from './conduite.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), PAUSE = Q.get('pause') === '1', PENTE = .0092, borne = (n, a, b) => Math.max(a, Math.min(b, n));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .12, 16000), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: PAUSE });
 document.body.prepend(R.domElement); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;
@@ -98,7 +99,7 @@ async function montagnes() {
 /* ---- les voitures du labo Véhicules, une dans chaque sens (imaginées) ---- */
 let P = null; const AUTOS = [];
 async function voitures() {
-  const K = window.KwFX_VEHICULES; if (!K) return; const modeles = await K.charger({ THREE, GLTFLoader, base: '../vehicules-labo/modeles/', ids: ['citadine', 'compacte', 'suv'] }); P = K.creer({ THREE, scene, modeles });
+  const K = window.KwFX_VEHICULES; if (!K) return; const modeles = await K.charger({ THREE, GLTFLoader, base: '../vehicules-labo/modeles/', ids: ['citadine', 'compacte', 'suv', 'moto-roadster', 'moto-trail'] }); P = K.creer({ THREE, scene, modeles });
   for (const [id, x, z, c, s, v] of [['citadine', 34, -2.35, 'zoizo', -1, 7], ['suv', 88, -2.35, 'large', -1, 7.5], ['compacte', -58, 2.1, 'letchi', 1, 7]]) { const a = P.ajouter(id, { x, z, cap: s > 0 ? Math.PI / 2 : -Math.PI / 2, couleur: c }); Object.assign(a, { s, vit: v }); AUTOS.push(a); }
 }
 function rouleVoitures(dt) { for (const a of AUTOS) { const d = cam.position.x - a.x, gene = d * a.s > 0 && d * a.s < 9 && Math.abs(cam.position.z - a.z) < 2.2; a.va = (a.va == null ? a.vit : a.va) + ((gene ? 0 : a.vit) - (a.va == null ? a.vit : a.va)) * Math.min(1, dt * 2.5); a.x += a.s * a.va * dt; a.tours = (a.tours || 0) + a.va * dt / .31; if (a.x > 125) a.x = -92; if (a.x < -92) a.x = 125; a.y = PENTE * a.x - .06; } if (P) P.maj(dt, cam); }
@@ -109,7 +110,7 @@ let lx = 0, ly = 0, mode = '', vit = 0, lieu = 0, haut = 1.65;
 function aller(i) { lieu = (i + LIEUX.length) % LIEUX.length; const l = LIEUX[lieu]; cam.position.set(l[0], 0, l[1]); lx = l[2]; ly = l[3]; haut = 1.65; $('etat').textContent = l[4]; vise(); }
 function vise() { cam.position.y = PENTE * cam.position.x + haut; cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.cos(lx) * Math.cos(ly), cam.position.y + Math.sin(ly), cam.position.z + Math.sin(lx) * Math.cos(ly)); }
 function modeDe(m) { mode = mode === m ? '' : m; avant(false); for (const k of ['marcher', 'rouler']) $(k).setAttribute('aria-pressed', String(mode === k)); if (mode === 'rouler') { if (cam.position.x > 50) { cam.position.x = -84; } lx = 0; ly = .02; } }
-{ let q = null; const el = R.domElement; el.addEventListener('pointerdown', e => { q = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); avant(false); }); el.addEventListener('pointermove', e => { if (!q) return; const k = 1.9 / Math.max(500, innerHeight); lx -= (e.clientX - q[0]) * k; ly = borne(ly + (e.clientY - q[1]) * k, -.9, 1.1); q = [e.clientX, e.clientY]; }); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { q = null; }); }
+{ let q = null; const el = R.domElement; el.addEventListener('pointerdown', e => { if (C && C.S.actif) return; q = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); avant(false); }); el.addEventListener('pointermove', e => { if (!q) return; const k = 1.9 / Math.max(500, innerHeight); lx -= (e.clientX - q[0]) * k; ly = borne(ly + (e.clientY - q[1]) * k, -.9, 1.1); q = [e.clientX, e.clientY]; }); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { q = null; }); }
 function bouge(dt) {
   const but = mode === 'rouler' ? 8.5 : mode === 'marcher' ? 1.5 : 0; vit += (but - vit) * Math.min(1, dt * 2); haut += ((mode === 'rouler' ? 1.05 : 1.65) - haut) * Math.min(1, dt * 3);
   if (vit > .01) { if (mode === 'rouler') { cam.position.x += vit * dt; cam.position.z += (2.1 - cam.position.z) * Math.min(1, dt); if (cam.position.x > 112) { cam.position.x = -84; } } else { cam.position.x = borne(cam.position.x + Math.cos(lx) * vit * dt, -88, 118); cam.position.z = borne(cam.position.z + Math.sin(lx) * vit * dt, -7.0, 6.1); } } vise();
@@ -118,9 +119,11 @@ function avant(o) { const i = $('avant'); if (o && !i.src) i.src = 'avant.jpg'; 
 
 const VOUTE = new THREE.HemisphereLight(0xffd9b4, 0xb08a62, 1); scene.add(VOUTE);
 function jour(h) { const s = soleil(h), bas = 1 - borne((s[1] - .10) / .45, 0, 1), ci = chaine && chaine.plateau && chaine.plateau.ciel; VOUTE.intensity = .5 + 1.15 * bas; if (ci) { const u = ci.material.uniforms; u.turbidity.value = 2.4 + 10 * bas; u.rayleigh.value = 1.35 + 2.1 * bas; u.mieCoefficient.value = .004 + .007 * bas; u.mieDirectionalG.value = .80; } if (chaine) chaine.regler({ heure: h, soleil: { direction: s } }); if (chaine && chaine.soleil) { const c = chaine.soleil; c.color.setRGB(1, .97 - .37 * bas, .92 - .66 * bas); c.intensity *= 1 + .55 * bas; } US.jour.value = borne(s[1] * 5, .15, 1); }
-function image(dt) { US.t.value += dt; bouge(dt); rouleVoitures(dt); if (chaine) { chaine.cadrer(v3(cam.position.x + Math.cos(lx) * 17, 2, cam.position.z + Math.sin(lx) * 6), 34); chaine.maj(dt); chaine.rendre(); } else R.render(scene, cam); }
+let C = null;
+function image(dt) { US.t.value += dt; if (!C || !C.S.actif) bouge(dt); rouleVoitures(dt); if (C) { C.maj(dt); if (P && C.S.actif) P.maj(0, cam); } if (chaine) { chaine.cadrer(C && C.S.actif ? v3(C.S.x + 10, 2, 0) : v3(cam.position.x + Math.cos(lx) * 17, 2, cam.position.z + Math.sin(lx) * 6), 34); chaine.maj(dt); chaine.rendre(); } else R.render(scene, cam); }
 function taille() { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 72 : 58; cam.updateProjectionMatrix(); if (chaine && chaine.taille) chaine.taille(innerWidth, innerHeight); }
 $('marcher').onclick = () => modeDe('marcher'); $('rouler').onclick = () => modeDe('rouler'); $('compare').onclick = () => avant($('avant').hidden); $('lieu').onclick = () => { avant(false); if (mode) modeDe(mode); vit = 0; aller(lieu + 1); };
+$('conduire').onclick = () => { if (!C) return; const o = !C.S.actif; avant(false); if (mode) modeDe(mode); vit = 0; C.activer(o); $('conduire').setAttribute('aria-pressed', String(o)); $('conduire').textContent = o ? 'Quitter' : 'Conduire'; if (!o) aller(lieu); };
 $('heure').oninput = e => jour(+e.target.value); $('bDetail').onclick = () => { const o = $('plus').hidden; $('plus').hidden = !o; $('bDetail').textContent = o ? 'Fermer' : 'Les sources'; $('bDetail').setAttribute('aria-expanded', String(o)); };
 addEventListener('resize', taille);
 /* les deux plaques de rue que montrent les photos Panoramax cb32cca0 (mur du musée) et 96500f9e (maison à balcon), etalab-2.0 : objet du labo « Rue péi », nom écrit ici, blason non repris */
@@ -133,7 +136,7 @@ const E = window.KwRueParis = { cam, scene, R, chaine, pret: false, erreur: null
   try {
     const L = new GLTFLoader(), [r, v] = await Promise.all([L.loadAsync('modeles/rue.glb'), L.loadAsync('modeles/voisins.glb')]); vetir(r.scene); vetir(v.scene); scene.add(r.scene); v.scene.updateMatrixWorld(true);
     for (const o of [...v.scene.children]) { const p = VILLAS[o.name]; if (p) { const [x, z] = loc(p[0], p[1]); o.position.set(x, p[3] - Y0, z); o.quaternion.setFromAxisAngle(AY, cap(p[2])).multiply(new THREE.Quaternion()); scene.add(o); } else if (o.name === 'lampadaire-paris') semer(o, LAMPES.map(l => { const [x, z] = loc(l[0], l[1]); return [x, z < 0 ? Math.min(z, -5.75) : Math.max(z, 4.75), 1, cap(l[2])]; })); else if (o.name === 'palmier-colonne') semer(o, [[38.6, 9.6, .62, 0], [33.0, 10.2, .66, 2], [30.6, 13.5, .6, 4], [40.6, 13.8, .64, 1], [-24.6, -8.9, .42, 3]]); }
-    await Promise.all([flore(), montagnes(), voitures(), Q.get('plaques') === '0' ? 0 : plaques()]); taille(); jour(18.05); aller(+(Q.get('lieu') || 0)); $('att').hidden = true; E.pret = true;
+    await Promise.all([flore(), montagnes(), voitures(), Q.get('plaques') === '0' ? 0 : plaques()]); C = E.conduite = conduite({ scene, cam, R, parc: () => P, autres: AUTOS, vetir, matiere: n => { let m = MATS.get(n); if (!m) MATS.set(n, m = habiller({ name: n, color: new THREE.Color(n === 'SO_TRO' ? .44 : n === 'SO_HER' ? .07 : .3, n === 'SO_TRO' ? .41 : n === 'SO_HER' ? .12 : .3, n === 'SO_TRO' ? .37 : n === 'SO_HER' ? .04 : .3), roughness: .9 })); return m; }, cacher: o => AUTOS.forEach(a => a.visible = !o) }); taille(); jour(18.05); aller(+(Q.get('lieu') || 0)); $('att').hidden = true; E.pret = true;
     if (!PAUSE) { let a = performance.now(); const b = t => { const dt = Math.min(.1, (t - a) / 1000); a = t; if ($('avant').hidden) image(dt); requestAnimationFrame(b); }; requestAnimationFrame(b); }
   } catch (e) { E.erreur = String(e && e.stack || e); $('att').textContent = 'La rue n’a pas pu se charger. Vérifie la connexion, puis recharge la page.'; console.error(e); }
 })();
