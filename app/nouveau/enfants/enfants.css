@@ -1,0 +1,111 @@
+/* Coin des enfants : un monde de jeu, ciel, soleil, collines, gros boutons en relief.
+   Tout est limité à .ce-monde pour ne pas toucher les autres écrans. */
+.ce-monde{--fred:"Fredoka","DM Sans",system-ui,sans-serif;position:relative;overflow:hidden;min-height:100vh;padding:0 0 150px;
+  background:linear-gradient(180deg,#3cb8f5 0%,#7fd6fb 38%,#c8f0ff 70%,#fff6d6 100%);font-family:var(--fred)}
+.ce-monde::after{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:170px;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 100% at 20% 100%,#5fd068 0 60%,transparent 61%),
+             radial-gradient(ellipse 70% 100% at 75% 100%,#3fb55a 0 58%,transparent 59%),
+             radial-gradient(ellipse 50% 70% at 48% 100%,#8be27a 0 60%,transparent 61%)}
+.ce-monde > *{position:relative;z-index:1}
+
+/* Décor du ciel */
+.ce-monde > .ce-soleil{position:absolute;z-index:0;top:-50px;right:-50px;width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle,#fff6a8 0 30%,#ffd83a 31% 55%,rgba(255,216,58,.35) 56% 70%,transparent 71%)}
+.ce-monde > .ce-nuage{position:absolute;z-index:0;height:34px;width:110px;border-radius:99px;background:#fff;opacity:.95}
+.ce-nuage::before,.ce-nuage::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.ce-nuage::before{width:52px;height:52px;left:16px;top:-26px}
+.ce-nuage::after{width:40px;height:40px;left:56px;top:-18px}
+.ce-monde > .ce-n1{top:150px;left:-30px}
+.ce-monde > .ce-n2{top:300px;right:-20px;transform:scale(.8)}
+.ce-monde > .ce-n3{top:620px;left:10%;transform:scale(.7);opacity:.8}
+
+/* Barre du haut */
+.ce-haut2{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0}
+.ce-rond2{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#ff8a1f;border:3px solid #fff;
+  box-shadow:0 5px 0 #c9590a,0 8px 14px rgba(0,0,0,.18);text-decoration:none}
+.ce-marque{font-weight:700;font-size:18px;color:#fff;text-shadow:0 2px 0 rgba(0,90,160,.45);letter-spacing:.02em}
+
+/* Bonjour de la mascotte */
+.ce-accueil2{display:flex;align-items:center;gap:6px;padding:8px 18px 4px}
+.ce-mascotte{width:130px;height:auto;flex:none;filter:drop-shadow(0 8px 6px rgba(0,80,140,.25))}
+.ce-bulle{position:relative;background:#fff;border-radius:26px;padding:14px 20px;box-shadow:0 6px 0 rgba(0,100,170,.18);flex:1}
+.ce-bulle::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+.ce-bulle h1{margin:0;font-family:var(--fred);font-weight:700;font-size:34px;line-height:1;color:#f0620f}
+.ce-bulle p{margin:4px 0 0;font-size:19px;font-weight:500;color:#2a5b86;line-height:1.25}
+
+/* Les trois grandes étapes : boutons en relief */
+.ce-monde .ce-portails{display:grid;gap:18px;margin:14px 16px 6px}
+.ce-monde .ce-portail{position:relative;display:flex;align-items:center;gap:14px;min-height:124px;padding:14px 16px 14px 14px;border-radius:32px;
+  color:#fff;text-decoration:none;border:4px solid rgba(255,255,255,.85);overflow:hidden;transition:transform .12s ease,box-shadow .12s ease}
+.ce-monde .ce-portail::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;border-radius:28px 28px 60% 60%/28px 28px 24px 24px;
+  background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,0));pointer-events:none}
+.ce-monde .ce-t1{background:linear-gradient(160deg,#4bdc7c,#1fa653);box-shadow:0 9px 0 #14723a,0 16px 22px rgba(0,60,30,.25)}
+.ce-monde .ce-t2{background:linear-gradient(160deg,#ffb23a,#f2661a);box-shadow:0 9px 0 #b3440a,0 16px 22px rgba(120,40,0,.25)}
+.ce-monde .ce-t3{background:linear-gradient(160deg,#ab7bff,#6a3ddb);box-shadow:0 9px 0 #45209b,0 16px 22px rgba(50,20,120,.25)}
+.ce-monde .ce-portail:active{transform:translateY(7px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.ce-monde .ce-portail img{position:relative;width:96px;height:96px;flex:none;border-radius:50%;object-fit:cover;border:5px solid #fff;background:#fff;
+  box-shadow:0 5px 10px rgba(0,0,0,.25)}
+.ce-monde .ce-portail-texte{position:relative;display:grid;gap:3px;flex:1;min-width:0}
+.ce-monde .ce-portail-texte b{font-family:var(--fred);font-weight:700;font-size:27px;line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.22)}
+.ce-monde .ce-portail-texte small{font-size:17px;font-weight:500;line-height:1.25;color:#fff;opacity:1;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.ce-monde .ce-etoile{position:absolute;left:4px;top:4px;z-index:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:#ffd83a;color:#8a4a00;font-weight:700;font-size:19px;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.ce-monde .ce-jouer{position:relative;display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.3);border:3px solid #fff}
+
+/* La carte au trésor */
+.ce-monde .ce-titre-carte{margin:26px 20px 10px;font-family:var(--fred);font-weight:700;font-size:28px;color:#fff;text-shadow:0 3px 0 rgba(0,90,160,.4)}
+.ce-monde .ce-carte{margin:0 16px;border-radius:32px;border:5px solid #fff;box-shadow:0 8px 0 rgba(0,80,140,.25),0 14px 20px rgba(0,60,120,.2)}
+.ce-monde .ce-pin b{width:60px;height:60px;font-size:28px;font-family:var(--fred);font-weight:700;border:4px solid #fff}
+.ce-monde .ce-pin span{font-family:var(--fred);font-weight:600;font-size:16px;padding:4px 13px}
+.ce-monde .ce-depart{font-family:var(--fred);font-weight:600;font-size:16px}
+
+/* Étagère de livres */
+.ce-monde .v2-lecture{margin-top:22px}
+.ce-monde .lire-etagere{margin:0 16px;padding:14px 0 10px;border-radius:30px;background:rgba(255,255,255,.92);border:4px solid #fff;box-shadow:0 7px 0 rgba(0,80,140,.18)}
+.ce-monde .lire-etagere-tete h2{font-family:var(--fred);font-weight:700;font-size:25px}
+
+/* Deux boutons de plus */
+.ce-monde .ce-aussi{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 16px 6px}
+.ce-monde .ce-aussi a{display:flex;align-items:center;justify-content:center;min-height:84px;padding:10px;border-radius:26px;text-align:center;
+  font-family:var(--fred);font-weight:700;font-size:21px;line-height:1.1;color:#fff;text-decoration:none;border:4px solid #fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 7px 0 color-mix(in srgb,var(--c) 60%,#000),0 12px 16px rgba(0,0,0,.18);
+  text-shadow:0 2px 0 rgba(0,0,0,.22)}
+.ce-monde .ce-aussi a:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.ce-monde .ce-aussi a:nth-child(1){--c:#e0409a !important}
+.ce-monde .ce-aussi a:nth-child(2){--c:#1a9fd6 !important}
+
+@media(max-width:380px){.ce-mascotte{width:100px}.ce-bulle h1{font-size:28px}.ce-bulle p{font-size:17px}
+  .ce-monde .ce-portail img{width:80px;height:80px}.ce-monde .ce-portail-texte b{font-size:23px}}
+@media(min-width:760px){.ce-monde .ce-portails{grid-template-columns:repeat(3,1fr);max-width:1040px;margin-inline:auto}
+  .ce-monde .ce-portail{flex-direction:column;text-align:center;min-height:250px;padding-top:28px}
+  .ce-monde .ce-portail img{width:120px;height:120px}.ce-monde .ce-jouer{display:none}
+  .ce-monde .ce-carte,.ce-monde .ce-aussi,.ce-monde .lire-etagere{max-width:1040px;margin-inline:auto}
+  .ce-accueil2,.ce-haut2{max-width:1040px;margin-inline:auto}.ce-mascotte{width:160px}}
+
+@media(prefers-reduced-motion:no-preference){
+  .ce-mascotte{animation:ce-vol 3.2s ease-in-out infinite}
+  .ce-monde > .ce-nuage{animation:ce-derive 26s ease-in-out infinite alternate}
+  .ce-monde .ce-t2 img{animation:ce-flotte 3.4s ease-in-out infinite .4s}
+  .ce-monde .ce-t1 img{animation:ce-flotte 3.4s ease-in-out infinite}
+  .ce-monde .ce-t3 img{animation:ce-flotte 3.4s ease-in-out infinite .8s}
+  @keyframes ce-vol{50%{transform:translateY(-9px) rotate(-2deg)}}
+  @keyframes ce-flotte{50%{transform:translateY(-5px)}}
+  @keyframes ce-derive{to{margin-left:40px}}
+}
+
+/* Les rayons : Je crée, J'écoute, Je joue, Mon coin à moi */
+.ce-monde .ce-rayon{margin:26px 16px 0}
+.ce-monde .ce-rayon-titre{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0 0 12px;font-family:var(--fred);font-weight:700;font-size:30px;line-height:1.05;
+  color:#fff;text-shadow:0 3px 0 color-mix(in srgb,var(--c) 75%,#000)}
+.ce-monde .ce-rayon-titre::before{content:"";display:block;width:64px;height:10px;border-radius:99px;margin-bottom:8px;background:var(--c);border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.ce-monde .ce-rayon-titre small{font-size:17px;font-weight:500;color:#1e4f78;text-shadow:none;margin-top:3px}
+.ce-monde .ce-rayon-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.ce-monde .ce-mini{display:flex;align-items:center;gap:12px;min-height:104px;padding:10px 14px 10px 10px;border-radius:26px;background:#fff;color:#1f2d3d;text-decoration:none;
+  border:4px solid color-mix(in srgb,var(--c) 55%,#fff);box-shadow:0 7px 0 color-mix(in srgb,var(--c) 70%,#000),0 12px 16px rgba(0,60,120,.16);transition:transform .12s ease,box-shadow .12s ease}
+.ce-monde .ce-mini:active{transform:translateY(5px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 70%,#000)}
+.ce-monde .ce-mini img{width:84px;height:84px;flex:none;border-radius:50%;object-fit:cover;background:color-mix(in srgb,var(--c) 14%,#fff);border:3px solid var(--c)}
+.ce-monde .ce-mini span{display:grid;gap:2px;min-width:0}
+.ce-monde .ce-mini b{font-family:var(--fred);font-weight:700;font-size:21px;line-height:1.1;color:var(--c);filter:brightness(.82)}
+.ce-monde .ce-mini small{font-size:16px;font-weight:500;line-height:1.25;color:#46586b}
+@media(min-width:760px){.ce-monde .ce-rayon{max-width:1040px;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.ce-monde .ce-mini:active{transform:none}}
