@@ -33,6 +33,11 @@ async function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin
   await pause();
   const V=H.creer({THREE:T,scene:sc,etat:etat(ciel),fond,fil:true,terre:false,large:250,qualite:1,rayon:RAYON,niveau:.45,echelle:.001,decalage:[DX,DZ]});
   if(!V)return{maj(){},temps(){},hauteur:null,pres:()=>false,cacher(){}};
+  // la nuit, les lampadaires du rivage se reflètent dans la mer (KwFX Spectacle) ; le ciel et le soleil y étaient déjà
+  const SPEC=window.KwFX_SPECTACLE,LM=ville.outils&&ville.outils.U.uLM;
+  if(SPEC&&LM&&new URLSearchParams(location.search).get('miroir')!=='0')V.groupe.traverse(o=>{const m=o.material;if(!m||!m.fragmentShader||m.fragmentShader.indexOf('vec3 c = mix(corps, reflet, fres)')<0)return;
+    m.uniforms.uLM=LM;const fin='gl_FragColor = vec4(c * uGain, 1.);';
+    m.fragmentShader=(/uniform[^;]*\buDec\b/.test(m.fragmentShader)?'':'uniform vec2 uDec;uniform float uEch;\n')+SPEC.GLSL_EAU+m.fragmentShader.replace(fin,'c += kwsLampesEau((vMonde + vec3(uDec.x, 0., uDec.y))*uEch, cameraPosition, n) * (1. - clamp(ecume, 0., 1.));\n  '+fin);m.needsUpdate=true});
   V.groupe.renderOrder=4; // après les véhicules (3) : le couvercle invisible de la barque est déjà écrit, l'eau n'entre pas dans la coque
   let courant=ciel,lum=null;
   return{
@@ -43,7 +48,10 @@ async function uneMer({T,sc,cam,ile,ville,sol,mer:M={origine:[-8000,-28000],coin
     maj(dt){const voit=cam.position.y<HAUT;V.groupe.visible=voit;K.kSansMer.value=voit?RAYON*.001-.08:0;if(!voit)return;
       // la même lumière que l'île : soleil, ciel, et plus sombre quand le ciel se couvre
       const s=K.kSol.value,c=K.kLum.value,ho=K.kHor.value,ze=K.kZen.value,cle=c.r+c.g*3+ho.b*7+courant;
-      if(cle!==lum){lum=cle;const k=[1,.8,.62,.75,.42][courant];V.soleil([s.x,s.y,s.z],[c.r,c.g,c.b],.72*k);V.ciel([ze.r,ze.g,ze.b],[ho.r,ho.g,ho.b]);
+      if(cle!==lum){lum=cle;const k=[1,.8,.62,.75,.42][courant];V.soleil([s.x,s.y,s.z],[c.r,c.g,c.b],.72*k);
+        // sous le plafond d'orage (KwFX Spectacle), la mer renvoie un ciel sombre et non le ciel clair de l'heure
+        const cv=window.KwFX_SPECTACLE?Math.max(0,Math.min(1,([0,.45,.7,.35,1][courant]-.3)/.55)):0,mel=(a,b)=>a+(b-a)*cv*.85,g=.3*c.r+.55*c.g+.15*c.b;
+        V.ciel([mel(ze.r,.22*g),mel(ze.g,.27*g),mel(ze.b,.34*g)],[mel(ho.r,.46*g),mel(ho.g,.52*g),mel(ho.b,.60*g)]);
         V.regler({jour:1-K.kNuit.value,eauLarge:courant>2?[.03,.075,.1]:[.012,.07,.16],eauClaire:courant>2?[.06,.22,.23]:[.04,.3,.34]})}
       V.maj(dt,cam.position.x*1000-DX,cam.position.z*1000-DZ)},
     // le niveau de l'eau sous une barque : X, Z en kilomètres de la carte ; rend des mètres

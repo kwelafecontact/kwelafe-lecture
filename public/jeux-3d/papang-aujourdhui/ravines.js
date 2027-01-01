@@ -56,6 +56,9 @@ export async function chargerRavines(cad, base = 'donnees/', o = {}) {
         {float bb=.16+.22*rvN(vec2(vRv.y*.12,vRv.x*.5)),bord=smoothstep(0.,bb,vRv.x)*smoothstep(1.,1.-bb,vRv.x),v=.6+vPente*6.,f=rvN(vec2(vRv.x*3.,vRv.y*.35-uT*v))*.6+rvN(vec2(vRv.x*7.,vRv.y*.9-uT*v*1.7))*.4;
          float ecume=smoothstep(.62,.9,f)*clamp(vPente*9.,0.,1.)+ (1.-bord)*.35*smoothstep(.4,.8,f);
          diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.6*f),vec3(.86,.9,.88),clamp(ecume,0.,.85));diffuseColor.a*=bord*vFin;}`); };
+    // l'eau fait miroir (KwFX Spectacle) : ciel, soleil, lampes la nuit ; l'écume reste mate ; ?miroir=0 la rend comme avant
+    const SPEC = globalThis.KwFX_SPECTACLE, miroir = m => { if (SPEC && ville.outils && ville.outils.U.uLM && new URLSearchParams(location.search).get('miroir') !== '0') SPEC.miroirEau(m, { K, lampes: ville.outils.U.uLM, uT: U.uT, couvert: ville.outils.U.uCouv }); };
+    miroir(M);
     const mesh = new T.Mesh(g, M); mesh.name = 'ravines'; mesh.renderOrder = 2; mesh.frustumCulled = false; scene.add(mesh);
     if (l.eaux) for (const e of l.eaux) { // l'eau calme d'un étang (Saint-Paul) : un plan à la hauteur relevée, plusieurs fois découpé pour que la brume le suive
       const S = new T.Shape(e.c.map(q => new T.Vector2(q[0], -q[1]))), ge = new T.ShapeGeometry(S); ge.rotateX(-Math.PI / 2); ge.translate(0, e.y / 1000 + .00012, 0);
@@ -64,6 +67,7 @@ export async function chargerRavines(cad, base = 'donnees/', o = {}) {
         s.fragmentShader = 'uniform float uT;varying vec3 vEw;\nfloat eN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);\n#define eH(q) fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453)\nreturn mix(mix(eH(i),eH(i+vec2(1,0)),f.x),mix(eH(i+vec2(0,1)),eH(i+1.),f.x),f.y);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
           {vec3 v=normalize(cameraPosition-vEw);vec2 q=vEw.xz*1000.;float pr=1.-smoothstep(.05,.5,distance(cameraPosition,vEw)),o=(eN(q*.9+vec2(uT*.25,uT*.13))+eN(q*2.3-vec2(uT*.3,-uT*.2)))*.5-.5;
            float f=.03+.97*pow(1.-clamp(v.y+o*.12*pr,0.,1.),4.);diffuseColor.rgb=mix(diffuseColor.rgb*(.9+.25*o*pr),vec3(.62,.72,.80),f*.75);diffuseColor.a=mix(.82,.97,f);}`); };
+      miroir(me); me.depthWrite = true; // la surface compte pour le miroir de l'image « film »
       const m2 = new T.Mesh(ge, me); m2.name = 'etang'; m2.renderOrder = 2; scene.add(m2); }
     if (EA) { // l'eau des rivières larges : une nappe de cases de 4 m, coins partagés, bord adouci
       const PAS = .004, C = new Map(), P2 = [], F2 = [], U2 = [], I2 = [], coin = (a, b, y) => { const c = a * 65536 + b; let q = C.get(c); if (!q) { C.set(c, q = { k: C.size, y: 0, n: 0, a, b }); } q.y += y; q.n++; return q.k; };
@@ -74,15 +78,24 @@ export async function chargerRavines(cad, base = 'donnees/', o = {}) {
       mE.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'attribute float aFin;varying float vFin;varying vec3 vE;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin=aFin;vE=position*1000.;');
         s.fragmentShader = 'uniform float uT;varying float vFin;varying vec3 vE;\nfloat eH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float eN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(eH(i),eH(i+vec2(1,0)),f.x),mix(eH(i+vec2(0,1)),eH(i+1.),f.x),f.y);}\n' +
           s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.82+.36*eN(vE.xz*.09);diffuseColor.a*=vFin;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{float pr=1.-smoothstep(30.,260.,length(vViewPosition)*1000.);vec2 q=vE.xz;float a=eN(q*.8+uT*vec2(.35,.2))+.5*eN(q*2.1-uT*vec2(.3,.5))-.75,b=eN(q.yx*.9-uT*vec2(.25,.3))+.5*eN(q.yx*2.3+uT*vec2(.4,.2))-.75;normal=normalize(normal+(viewMatrix*vec4(a,0.,b,0.)).xyz*.16*pr);}'); };
+      miroir(mE); mE.depthWrite = true;
       const e = new T.Mesh(ge, mE); e.name = 'eaux'; e.renderOrder = 2; e.receiveShadow = true; scene.add(e); l.nappe = e; }
     // les cascades (outils/papang-aujourdhui/chutes.py) : le voile de KwFX_PAYSAGES posé sur le relief laser, une brume au pied
     const PAYS = globalThis.KwFX_PAYSAGES, VO = [];
     if (CH && PAYS) CH.forEach((c, i) => { const q = c.p.map(a => a.slice()), la = c.l / 1000; let L = 0; for (let k = 1; k < q.length; k++) L += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1], q[k][2] - q[k - 1][2]);
       const V2 = PAYS.voile(T, { chemin: q.map(a => [a[0], h(a[0], a[1]) + .0005, a[1]]), large: la, brins: 3 + Math.round(la * 260), graine: i * 1.7, petit: true, roche: .62, berge: 1.45, sol: (a, b) => h(a, b) + .0004 });
       const z = new T.Group(), f = q[q.length - 1], t = brume(), m = new T.Sprite(t); m.position.set(f[0], h(f[0], f[1]) + Math.min(.006, L * .12), f[1]); const e = Math.max(.006, Math.min(.03, L * .5)); m.scale.set(e * 1.5, e, 1); m.renderOrder = 4;
-      z.add(V2.roche, V2.eau, m); z.name = 'cascade'; scene.add(z); VO.push({ V: V2, z, m, x: f[0], zz: f[1] }); });
+      z.add(V2.roche, V2.eau, m); z.name = 'cascade'; scene.add(z); let G = null;
+      if (SPEC && new URLSearchParams(location.search).get('gouttes') !== '0') { G = SPEC.cascade({ THREE: T, unite: .001, soleil: K.kSol, large: c.l, gouttes: window.__leger ? 500 : 1400, vapeur: window.__leger ? 60 : 150, chemin: q.map(a => [a[0], h(a[0], a[1]) + .0009, a[1]]) }); z.add(G.mesh); }
+      VO.push({ V: V2, G, z, m, x: f[0], zz: f[1] }); });
     l.chutes = VO;
-    l.mesh = mesh; l.maj = (dt, oeil) => { U.uT.value += dt; for (const c of VO) { const v = !oeil || Math.hypot(oeil.x - c.x, oeil.z - c.zz) < 5; c.z.visible = v; if (v) c.V.maj(U.uT.value, 0); } if (l.tEtang) l.tEtang.value += dt; }; l.sommets = nv;
+    // où est l'eau douce : ses sommets rangés par cases de 100 m
+    const OU = new Map();
+    for (const o of [mesh, ...scene.children.filter(o => o.name === 'etang' || o.name === 'eaux')]) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i += 2) { const x = P.getX(i) + o.position.x, y = P.getY(i) + o.position.y, z = P.getZ(i) + o.position.z, k = Math.round(x * 10) + ',' + Math.round(z * 10); let q = OU.get(k); if (!q) OU.set(k, q = []); q.push(x, y, z); } }
+    /** la hauteur de l'eau douce la plus proche, à moins de 90 m ; null s'il n'y en a pas */
+    l.eauPres = (x, z) => { let best = .0081, y = null; const a = Math.round(x * 10), b = Math.round(z * 10);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = OU.get((a + i) + ',' + (b + j)); if (q) for (let n = 0; n < q.length; n += 3) { const d = (q[n] - x) ** 2 + (q[n + 2] - z) ** 2; if (d < best) { best = d; y = q[n + 1]; } } } return y; };
+    l.mesh = mesh; l.maj = (dt, oeil) => { U.uT.value += dt; for (const c of VO) { const v = !oeil || Math.hypot(oeil.x - c.x, oeil.z - c.zz) < 5; c.z.visible = v; if (v) { c.V.maj(U.uT.value, 0); if (c.G) c.G.maj(U.uT.value, K.kLum.value); } } if (l.tEtang) l.tEtang.value += dt; }; l.sommets = nv;
     return mesh;
   };
   return l;
