@@ -42,9 +42,9 @@
   function has(i, j, k) { var h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); h = Math.imul(h ^ (h >>> 15), 1597334677); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function bruit(x, z, k) { var i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (has(i, j, k) * (1 - u) + has(i + 1, j, k) * u) * (1 - v) + (has(i, j + 1, k) * (1 - u) + has(i + 1, j + 1, k) * u) * v; }
   function choisir(id, sol, alt, bord, plaque) {
-    var p = PLANTES[id]; if (!p) return 0; var a = ss(p.alt[0] - 1, p.alt[0] + (p.alt[0] < 0 ? 0 : 150), alt) * (1 - ss(p.alt[1] - 150, p.alt[1], alt)); if (a <= 0) return 0;
+    var p = PLANTES[id]; if (!p || sol === 'enrobe') return 0; /* jamais sur le goudron, même au pied d'un mur (demande du 1er janvier 2027) */ var a = ss(p.alt[0] - 1, p.alt[0] + (p.alt[0] < 0 ? 0 : 150), alt) * (1 - ss(p.alt[1] - 150, p.alt[1], alt)); if (a <= 0) return 0;
     var c = p.ou[sol] || 0, pl = 1 - p.plaque + p.plaque * 2.2 * ss(.42, .68, plaque == null ? 1 : plaque);
-    if (sol !== 'sable' && sol !== 'sable-noir' && sol !== 'galets-plage') c += p.bord * (bord || 0) * (sol === 'enrobe' || sol === 'beton' ? .55 : 1);
+    if (sol !== 'sable' && sol !== 'sable-noir' && sol !== 'galets-plage') c += p.bord * (bord || 0) * (sol === 'beton' ? .55 : 1);
     return Math.min(1, c * pl * a);
   }
   function voulu() { try { return !(global.location && new URLSearchParams(global.location.search).get('herbes') === '0'); } catch (e) { return true; } }
