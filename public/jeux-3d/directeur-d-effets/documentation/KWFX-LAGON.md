@@ -245,3 +245,6 @@ Vu, image par image, jamais copié : [lagon de l'Hermitage, avril 2016, Reef Che
 
 ## Version 1.9 : emmener des compagnons (31 décembre 2026)
 `L.vie.accompagner(i, { x, y, z, v, cap, fond })`, à redonner à chaque image : le poisson `i` rejoint cette place (vitesse `v` au plus, en m/s), suit la vitesse `fond` du groupe dans le sens `cap`, et garde ses virages, l'évitement du corail et des voisins. `accompagner(i, null)` lui rend sa vie. Sans appel, rien ne change. Premier usage : « ton banc » de Grandir dans le lagon.
+
+## Version 1.10 : la marée et la houle qu'on règle (1er janvier 2027)
+`L.maree(h)` déplace le niveau de la mer de h mètres (garder h entre -0,18 et 0,30), `L.maree()` le rend ; `L.houler(k)` grossit le clapot. Surface, poissons, herbes, plancton et caméra suivent (`KwFX_EAU_VIVE` 1.4 : `A.maree`, `A.houler`). Sans ces appels, rien ne change pour les autres labos. Ce n'est pas un calcul de marée. Premier usage : Grandir dans le lagon.
