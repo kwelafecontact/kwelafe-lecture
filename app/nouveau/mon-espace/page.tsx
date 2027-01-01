@@ -7,6 +7,7 @@ import Entete from "@/components/v2/Entete";
 import BarreBasse from "@/components/v2/BarreBasse";
 import { Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
+import "./mon-espace.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mon espace · Kwélafé" };
@@ -25,7 +26,7 @@ export default async function MonEspace() {
   );
 
   return (
-    <>
+    <div className="me-monde">
       <Entete titre="Mon espace" retour="/nouveau" />
 
       {/* Le compte */}
@@ -44,7 +45,7 @@ export default async function MonEspace() {
       </div>
 
       {/* Les chiffres, les vrais */}
-      <div className="v2-encadre" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      <div className="v2-encadre me-chiffres" style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <Chiffre n={commences} quoi={commences > 1 ? "livres ouverts" : "livre ouvert"} />
         <span style={{ width: 1, alignSelf: "stretch", background: "var(--v2-bord)" }} />
         <Chiffre n={finis} quoi={finis > 1 ? "livres finis" : "livre fini"} />
@@ -54,7 +55,7 @@ export default async function MonEspace() {
       {favorisLivres.length > 0 && (
         <section className="v2-section">
           <div className="v2-section-tete"><h2>Mes favoris</h2><i /></div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, marginTop: 11 }}>
+          <div className="me-favoris" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, marginTop: 11 }}>
             {favorisLivres.map((l) => (
               <Link key={l.id} href={`/nouveau/livre/${l.slug}`} aria-label={l.titre}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -83,6 +84,6 @@ export default async function MonEspace() {
         <a href="/auth/logout" style={{ fontSize: 13, color: "var(--v2-doux)", textDecoration: "underline" }}>Se déconnecter</a>
       </div>
       <BarreBasse ici="/nouveau" />
-    </>
+    </div>
   );
 }
