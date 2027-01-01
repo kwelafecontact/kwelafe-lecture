@@ -10,7 +10,9 @@
  *
  *   KwFX_HERBES.creer({ THREE, renderer, scene, sols: S, base, unite, sol, obstacle, habiller, qualite: 0|1|2 }) -> Promise<H>
  *     sol(mesh)      -> { map, largeur } si l'objet est un sol à matières (KwFX_SOLS), sinon rien ; la photo et les mètres qu'elle couvre
+ *     interdit(x, z) -> vrai si rien ne doit pousser là (x, z en mètres) ; facultatif
  *     obstacle(mesh) -> vrai si l'objet couvre le sol (rue, mur, eau)
+ *     fixe(mesh)     -> vrai pour le sol et les rues du décor : s'il en arrive après le semis, on ressème ; facultatif, jamais un véhicule ni un être vivant
  *     habiller(materiau, cle) -> le matériau branché sur la lumière et la brume du jeu (facultatif)
  *   H.maj(camera, temps, vitesse) à chaque image ; H.vent(force) ; H.visible(bool) ; H.refaire() ; H.etat() ; H.liberer()
  *   KwFX_HERBES.choisir(plante, sol, alt, bord, plaque) -> chance 0..1 (calcul pur, pour les tests)
@@ -40,9 +42,9 @@
   function has(i, j, k) { var h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); h = Math.imul(h ^ (h >>> 15), 1597334677); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function bruit(x, z, k) { var i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (has(i, j, k) * (1 - u) + has(i + 1, j, k) * u) * (1 - v) + (has(i, j + 1, k) * (1 - u) + has(i + 1, j + 1, k) * u) * v; }
   function choisir(id, sol, alt, bord, plaque) {
-    var p = PLANTES[id]; if (!p) return 0; var a = ss(p.alt[0] - 1, p.alt[0] + (p.alt[0] < 0 ? 0 : 150), alt) * (1 - ss(p.alt[1] - 150, p.alt[1], alt)); if (a <= 0) return 0;
+    var p = PLANTES[id]; if (!p || sol === 'enrobe') return 0; /* jamais sur le goudron, même au pied d'un mur (demande du 1er janvier 2027) */ var a = ss(p.alt[0] - 1, p.alt[0] + (p.alt[0] < 0 ? 0 : 150), alt) * (1 - ss(p.alt[1] - 150, p.alt[1], alt)); if (a <= 0) return 0;
     var c = p.ou[sol] || 0, pl = 1 - p.plaque + p.plaque * 2.2 * ss(.42, .68, plaque == null ? 1 : plaque);
-    if (sol !== 'sable' && sol !== 'sable-noir' && sol !== 'galets-plage') c += p.bord * (bord || 0) * (sol === 'enrobe' || sol === 'beton' ? .55 : 1);
+    if (sol !== 'sable' && sol !== 'sable-noir' && sol !== 'galets-plage') c += p.bord * (bord || 0) * (sol === 'beton' ? .55 : 1);
     return Math.min(1, c * pl * a);
   }
   function voulu() { try { return !(global.location && new URLSearchParams(global.location.search).get('herbes') === '0'); } catch (e) { return true; } }
@@ -99,10 +101,35 @@
         TERRES.set(mesh.material, m); return m;
       }
       var D = new Float32Array(N * N * 4), bordure = new Float32Array(N * N), etat = { vue: 0, attente: false, cx: 1e9, cz: 1e9, h0: 0, pret: false, ms: 0, msVue: 0 }, voulue = true, actif = true, faire = null;
+      /* le sol qui arrive après le semis (rues construites par tranches) : on compare ce qui est là avec ce qui a été regardé, et on ressème. Avant le 1er janvier 2027,
+         l'herbe semée avant les rues restait au milieu de la chaussée tant que le joueur ne bougeait pas. */
+      var semee = '', derniere = '', controle = 0, change = 0, centre = new T.Vector3();
+      function signature(x, z) {
+        var n = 0, s = 0, port = PORTEE / u;
+        (function voir(ob) {
+          if (!ob.visible || ob === G) return;
+          if (ob.isMesh && o.fixe(ob)) {
+            var g = ob.geometry, b = g.boundingSphere, p = g.attributes.position, pres = !b;
+            if (b) { centre.copy(b.center).applyMatrix4(ob.matrixWorld); pres = Math.hypot(centre.x - x, centre.z - z) - b.radius * ob.matrixWorld.getMaxScaleOnAxis() < port; }
+            if (pres) { n++; s = (s + Math.imul(g.id, 2654435761) + (p ? p.count : 0)) >>> 0; }
+          }
+          for (var i = 0; i < ob.children.length; i++) voir(ob.children[i]);
+        })(o.scene);
+        return n + ':' + s;
+      }
+      function guetter(x, z) {
+        var t = performance.now(); if (!o.fixe || !semee || etat.sale || t - controle < 1000) return;
+        controle = t; var v = signature(x, z);
+        if (v === semee) { change = 0; derniere = v; return; }
+        if (!change) change = t;
+        if (v === derniere || t - change > 4000) { etat.sale = true; change = 0; }  /* dès que ça ne bouge plus, ou toutes les 4 s si la ville n'a pas fini */
+        derniere = v;
+      }
       function regarder(x, z, y) {
         var t0 = performance.now(), pris = [], dem = PORTEE / u, pasPx = 2 * dem / N; x = Math.round(x / pasPx) * pasPx; z = Math.round(z / pasPx) * pasPx; uH0.value = y; cam.position.set(x, y + 200 / u, z); cam.near = 1 / u; cam.far = 420 / u; cam.lookAt(x, y, z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         (function voir(ob) { if (!ob.visible || ob === G) return; if (ob.isMesh && ob.material) { var d = o.sol(ob), k = !d && o.obstacle(ob); if (d || k) { if (ob.geometry.boundingSphere === null && !ob.isInstancedMesh) ob.geometry.computeBoundingSphere(); pris.push([ob, ob.material, d ? terre(d, ob) : mur, ob.layers.mask]); } } for (var i = 0; i < ob.children.length; i++) voir(ob.children[i]); })(o.scene);
         if (!pris.some(function (p) { return p[2] !== mur; })) return false;
+        if (o.fixe) { semee = derniere = signature(x, z); change = 0; }
         pris.forEach(function (p) { p[0].material = p[2]; p[0].layers.enable(COUCHE); });
         var rt = R.getRenderTarget(), om = R.shadowMap.autoUpdate, xr = R.xr.enabled, au = R.autoClear, al = R.getClearAlpha(), bg = o.scene.background, en = o.scene.environment, fg = o.scene.fog, ob = o.scene.onBeforeRender, oa = o.scene.onAfterRender, inf = R.info.autoReset; R.getClearColor(vieille);
         R.shadowMap.autoUpdate = false; R.autoClear = true; R.info.autoReset = false; o.scene.background = null; o.scene.fog = null; o.scene.onBeforeRender = function () { }; o.scene.onAfterRender = function () { }; R.setClearColor(noir, 0);
@@ -124,7 +151,7 @@
           var C = L[l], P = C.P, pas = P.pas, ray = C.ray, n0 = 0, n1 = 0, A0 = C.lots[0].g.getAttribute('iA').array, B0 = C.lots[0].g.getAttribute('iB').array, A1 = C.lots[1].g.getAttribute('iA').array, B1 = C.lots[1].g.getAttribute('iB').array, c0 = C.lots[0].cap, c1 = C.lots[1].cap;
           var a0 = Math.floor((mx - ray) / pas), a1 = Math.ceil((mx + ray) / pas), b0 = Math.floor((mz - ray) / pas), b1 = Math.ceil((mz + ray) / pas), rr = ray * ray, pr = P.pres * P.pres * (q ? 1 : .5);
           for (var b = b0; b <= b1; b++) { for (var a = a0; a <= a1; a++) {
-            var h1 = has(a, b, l * 7 + 1), x = (a + .08 + .84 * has(a, b, l * 7 + 2)) * pas, z = (b + .08 + .84 * has(a, b, l * 7 + 3)) * pas, dx = x - mx, dz = z - mz, d2 = dx * dx + dz * dz; if (d2 > rr) continue;
+            var h1 = has(a, b, l * 7 + 1), x = (a + .08 + .84 * has(a, b, l * 7 + 2)) * pas, z = (b + .08 + .84 * has(a, b, l * 7 + 3)) * pas, dx = x - mx, dz = z - mz, d2 = dx * dx + dz * dz; if (d2 > rr) continue; if (o.interdit && o.interdit(x, z)) continue;
             var fx = (x - x0) * pp - .5, fz = (z0 - z) * pp - .5, ix = Math.round(fx), iz = Math.round(fz); if (ix < 1 || iz < 1 || ix > N - 2 || iz > N - 2) continue; k = iz * N + ix; var code = D[k * 4 + 1]; if (D[k * 4 + 3] < .5 || code < 0) continue;
             var db = (bordure[k] - .5) / pp; if (db < P.marge) continue; var co = Math.floor(code), t2 = (code - co) / 1.98, s = SOLS[has(a, b, l * 7 + 4) < t2 ? co >> 4 : co & 15], hs = D[k * 4], alt = etat.h0 * u + hs;
             var c = choisir(C.id, s, alt, P.bord ? 1 - ss(.25, .9, db) : 0, bruit(x / 4.2 + l * 13, z / 4.2, l + 40) * .7 + bruit(x / 1.3, z / 1.3 + l * 5, l + 60) * .3) * Dk; if (h1 > c) continue;
@@ -143,7 +170,7 @@
         maj: function (camera, temps, vitesse, hauteur) {
           var p = camera.position; W.uHt.value = temps || 0; W.uHm.value.set(p.x * u, p.y * u, p.z * u); var haut = hauteur != null && hauteur > 45; G.visible = voulue && actif && !haut && etat.pret; if (!voulue || !actif || haut) return;
           if (faire) { if (faire.next().done) faire = null; return; }
-          if (etat.attente) return; var d = Math.hypot(p.x - etat.cx, p.z - etat.cz) * u; if (d > ((vitesse || 0) > 12 ? 12 : 4) || etat.sale) { etat.ms = 0; if (regarder(p.x, p.z, p.y - Math.min(hauteur || 0, 60) / u)) etat.sale = false; }
+          if (etat.attente) return; guetter(etat.cx, etat.cz); var d = Math.hypot(p.x - etat.cx, p.z - etat.cz) * u; if (d > ((vitesse || 0) > 12 ? 12 : 4) || etat.sale) { etat.ms = 0; if (regarder(p.x, p.z, p.y - Math.min(hauteur || 0, 60) / u)) etat.sale = false; }
         },
         vent: function (f) { W.uHv.value = Math.max(0, Math.min(1.6, f)); }, visible: function (v) { voulue = !!v; G.visible = voulue; }, refaire: function () { etat.sale = true; },
         etat: function () { var r = { pret: etat.pret, vues: etat.vue, plantes: etat.total || 0, triangles: etat.triangles || 0, msSemis: +etat.ms.toFixed(1), msVue: +etat.msVue.toFixed(1), par: {} }; L.forEach(function (c) { r.par[c.id] = c.n; }); return r; },

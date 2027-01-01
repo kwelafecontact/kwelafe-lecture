@@ -24,7 +24,8 @@
  *   rebond de lumière approché) ; reflets (0..1,5 : reflets d'écran sur les surfaces à plat, le rayon marche dans l'image déjà rendue),
  *   refletsF0 (réflexion de face, 0,06), refletsSol (pente minimale, 0,9 = presque à plat), refletsY ([bas, haut] en hauteur du monde),
  *   flaques (0..1 : part du sol couverte de flaques après la pluie, seules les flaques reflètent), flaquesEchelle, refletsCiel ([r, v, b] :
- *   la couleur rendue quand le rayon sort de l'image), refletsLoin (distance où les reflets s'éteignent, 90). Sans ces options, même image qu'avant.
+ *   la couleur rendue quand le rayon sort de l'image), refletsLoin (distance où les reflets s'éteignent, 90),
+ *   refletsEtale (0 : miroir ; 0,2 à 0,4 : eau qui remue, le reflet s'étale et s'efface avec la distance de l'objet). Sans ces options, même image qu'avant.
  *   v1.3 : taa (true : anti-crénelage temporel. La caméra tremble d'une fraction de pixel à chaque image, suite de Halton sur 8 images, et
  *   les images s'accumulent dans un historique relu là où le point se trouvait, d'après la profondeur ; l'historique est ramené dans la
  *   boîte des 9 voisins. Il remplace alors l'anti-crénelage du moteur (MSAA) et le FXAA. Seul le mouvement de la caméra est compensé :
@@ -255,7 +256,7 @@
     'uniform float uBloom; uniform float uAO; uniform float uAORayon; uniform float uBrume; uniform vec3 uBrumeCoul; uniform vec3 uSoleilCoul;',
     'uniform float uRayons; uniform float uMise; uniform float uOuverture; uniform float uFlouMax;',
     'uniform float uMouv; uniform float uMouvNet; uniform float uUnite; uniform float uReflObj; uniform float uAOLoin; uniform float uAberr; uniform mat4 uInvVP; uniform mat4 uVPPrec;',
-    'uniform mat4 uProj; uniform mat3 uCamMonde; uniform float uRefl; uniform float uReflF0; uniform float uReflSol; uniform vec2 uReflY; uniform float uFlaques; uniform float uFlaqEch; uniform vec3 uReflCiel; uniform float uReflLoin;',
+    'uniform mat4 uProj; uniform mat3 uCamMonde; uniform float uRefl; uniform float uReflF0; uniform float uReflSol; uniform vec2 uReflY; uniform float uFlaques; uniform float uFlaqEch; uniform vec3 uReflCiel; uniform float uReflLoin; uniform float uReflEtale;',
     'uniform float uNet; uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uCielHdr; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
     'float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }',
     'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
@@ -431,6 +432,15 @@
     '      }',
     '      float bord = smoothstep(0.0, 0.07, huv.x) * smoothstep(1.0, 0.93, huv.x) * smoothstep(0.0, 0.07, huv.y) * smoothstep(1.0, 0.93, huv.y);',
     '      vec3 vu = texture2D(tCouleur, huv).rgb;',
+    '      if (uReflEtale > 0.0 && touche > 0.5) {   // une eau qui remue n\'est pas un miroir : plus l\'objet est loin du point touché, plus son reflet s\'étale (en hauteur surtout) et s\'efface',
+    '        float lg = length(p - P), et = min(0.09, uReflEtale * lg / max(z0, 1e-6)), pd = 1.0;',
+    '        for (int i = 0; i < 14; i++) {',
+    '          float k = (float(i) + ign(uv * uRes + 5.0)) / 14.0, an = float(i) * 2.39996; vec2 su = huv + vec2(cos(an) * 0.45 / asp.x, sin(an)) * sqrt(k) * et;',
+    '          float ds = texture2D(tProf, su).r, g = step(ds, 0.99999) * step(abs(lin(ds) + p.z), lg + 0.5 * uUnite);   // seulement l\'objet reflété, pas le ciel ni l\'eau derrière lui',
+    '          vu += texture2D(tCouleur, su).rgb * g; pd += g;',
+    '        }',
+    '        vu /= pd; m *= mix(0.25, 1.0, (pd - 1.0) / 14.0) / (1.0 + uReflEtale * lg / uUnite);',
+    '      }',
     '      // un objet touché se fond près des bords ; le ciel, lui, est le même partout : on le prend tel quel, sinon le secours',
     '      vec3 refl = touche > 0.5 ? mix(uReflCiel, vu, bord) : (dsF > 0.99999 ? vu : uReflCiel);',
     '      if (uReflObj > 0.5) m *= touche * bord;   // l\'eau du jeu renvoie déjà le ciel : on n\'ajoute que le rivage',
@@ -507,7 +517,7 @@
       tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune'),
       aoFin: !!o.aoFin, reflets: borne(num(o.reflets, 0), 0, 1.5), refletsF0: num(o.refletsF0, 0.06), refletsSol: num(o.refletsSol, 0.9),
       taa: !!o.taa, net: borne(num(o.net, 0), 0, 1), taaBoite: num(o.taaBoite, 1.25), taaPoids: num(o.taaPoids, 0.93),
-      refletsObjets: !!o.refletsObjets, refletsY: o.refletsY || null, flaques: borne(num(o.flaques, 0), 0, 1), flaquesEchelle: num(o.flaquesEchelle, 0.35), refletsCiel: o.refletsCiel || null, refletsLoin: num(o.refletsLoin, 90)
+      refletsObjets: !!o.refletsObjets, refletsY: o.refletsY || null, flaques: borne(num(o.flaques, 0), 0, 1), flaquesEchelle: num(o.flaquesEchelle, 0.35), refletsCiel: o.refletsCiel || null, refletsLoin: num(o.refletsLoin, 90), refletsEtale: num(o.refletsEtale, 0)
     };
     if (Q && Q.get('taa') === '0') S.taa = false; else if (Q && Q.get('taa') === '1') S.taa = true;
     var heureMode = o.heure == null ? 'reelle' : o.heure;
@@ -564,7 +574,7 @@
           uBloom: { value: 0 }, uAO: { value: 0 }, uAORayon: { value: 0.1 }, uBrume: { value: 0 }, uBrumeCoul: { value: V(0.6, 0.75, 0.9) }, uSoleilCoul: { value: V(1, 0.9, 0.7) },
           uRayons: { value: 1 }, uMise: { value: 6 }, uOuverture: { value: 0.3 }, uFlouMax: { value: 8 },
           uMouv: { value: 0 }, uMouvNet: { value: 0 }, uUnite: { value: 1 }, uReflObj: { value: 0 }, uAOLoin: { value: 0 }, uAberr: { value: 0 }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() },
-          uProj: { value: new T.Matrix4() }, uCamMonde: { value: new T.Matrix3() }, uRefl: { value: 0 }, uReflF0: { value: 0.06 }, uReflSol: { value: 0.9 }, uReflY: { value: new T.Vector2(-1e6, 1e6) }, uFlaques: { value: 0 }, uFlaqEch: { value: 0.35 }, uReflCiel: { value: V(0.5, 0.6, 0.7) }, uReflLoin: { value: 90 },
+          uProj: { value: new T.Matrix4() }, uCamMonde: { value: new T.Matrix3() }, uRefl: { value: 0 }, uReflF0: { value: 0.06 }, uReflSol: { value: 0.9 }, uReflY: { value: new T.Vector2(-1e6, 1e6) }, uFlaques: { value: 0 }, uFlaqEch: { value: 0.35 }, uReflCiel: { value: V(0.5, 0.6, 0.7) }, uReflLoin: { value: 90 }, uReflEtale: { value: 0 },
           uNet: { value: 0 }, uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uCielHdr: { value: 0 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
         }
       });
@@ -665,7 +675,7 @@
         u.uChaud.value.set(G.chaud[0], G.chaud[1], G.chaud[2]); u.uFroid.value.set(G.froid[0], G.froid[1], G.froid[2]);
         u.uInvVP.value.copy(vpAct).invert(); u.uVPPrec.value.copy(vpPrec);
         if (u.uRefl) { u.uProj.value.copy(camera.projectionMatrix); u.uCamMonde.value.setFromMatrix4(camera.matrixWorld); u.uRefl.value = S.reflets * k; u.uReflF0.value = S.refletsF0; u.uReflSol.value = S.refletsSol;
-          var ry = S.refletsY; u.uReflY.value.set(ry ? +ry[0] : -1e6, ry ? +ry[1] : 1e6); u.uFlaques.value = S.flaques; u.uFlaqEch.value = S.flaquesEchelle; u.uReflLoin.value = S.refletsLoin;
+          var ry = S.refletsY; u.uReflY.value.set(ry ? +ry[0] : -1e6, ry ? +ry[1] : 1e6); u.uFlaques.value = S.flaques; u.uFlaqEch.value = S.flaquesEchelle; u.uReflLoin.value = S.refletsLoin; u.uReflEtale.value = S.refletsEtale;
           var rc = S.refletsCiel || (fc ? [fc.r, fc.g, fc.b] : [0.5, 0.6, 0.7]); u.uReflCiel.value.set(rc[0], rc[1], rc[2]); }
         u.uMouv.value = (n >= 2 && vpValide && !reduit) ? S.mouvement : 0; u.uMouvNet.value = S.mouvementNet; u.uUnite.value = S.unite; u.uAOLoin.value = S.aoLoin; u.uReflObj.value = S.refletsObjets ? 1 : 0; u.uAberr.value = n >= 1 ? S.aberration : 0;
         vpPrec.copy(vpAct); vpValide = true;
@@ -690,7 +700,7 @@
       niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, GV.max); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
       heure: function (hh) { heureMode = hh == null ? 'reelle' : hh; majHeure(); return C; },
       regler: function (r) {
-        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'mouvementNet', 'aoLoin', 'aberration', 'reflets', 'refletsF0', 'refletsSol', 'flaques', 'flaquesEchelle', 'refletsLoin', 'net', 'taaBoite', 'taaPoids'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'mouvementNet', 'aoLoin', 'aberration', 'reflets', 'refletsF0', 'refletsSol', 'flaques', 'flaquesEchelle', 'refletsLoin', 'refletsEtale', 'net', 'taaBoite', 'taaPoids'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
         if (r.aoFin != null) S.aoFin = !!r.aoFin; if (r.refletsObjets != null) S.refletsObjets = !!r.refletsObjets; if (r.taa != null) S.taa = !!r.taa; S.net = borne(S.net, 0, 1); if ('refletsY' in r) S.refletsY = r.refletsY || null; if ('refletsCiel' in r) S.refletsCiel = r.refletsCiel || null; S.reflets = borne(S.reflets, 0, 1.5); S.flaques = borne(S.flaques, 0, 1);
         S.intensite = borne(S.intensite, 0, 1.5); majHeure(); return C;
       },

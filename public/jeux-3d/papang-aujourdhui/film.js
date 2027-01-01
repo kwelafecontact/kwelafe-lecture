@@ -21,7 +21,7 @@ export function creerFilm({T,ren,sc,cam,soleil,apres,pc,Q,garde,force=false}){
   const monter=()=>{if(F.C||!possible())return;
     F.C=window.KwFX_CINEMA.installer({THREE:T,renderer:ren,scene:sc,camera:cam,soleil,apres,unite:.001,adaptatif:false,niveauMax:2,cielHDR:false,tonalite:'douce',
       heure:TEINTES[hi][0],intensite:1,bloom:.2,seuil:1.7,ao:.95,aoFin:true,aoRayon:.0022,brume:0,rayons:.55,vignette:.16,grain:.006,
-      reflets:0,refletsObjets:true,refletsF0:.05,refletsSol:.8,refletsY:[-.01,.0014],refletsLoin:2.4,mouvement:0,fxaa:false})};
+      reflets:0,refletsObjets:true,refletsF0:.05,refletsSol:.8,refletsY:[-.01,.0014],refletsLoin:2.4,refletsEtale:.3,mouvement:0,fxaa:false})};
   F.regler=(v,on)=>{F.voulu=v;if(on)garde.ecrire('papAuj_film',v);if(v)monter();F.actif=v&&!!F.C&&F.C.actif;F.niveau=2;F.lent=0;if(F.C&&F.C.niveau)F.C.niveau(2);F.kFilm.value=F.actif?1:0;F.heure(hi,cv)};
   // la teinte : KwFX Cinéma règle tout d'un coup par « intensite » ; on garde l'occlusion et le reflet entiers en les divisant d'autant
   // d : { h, soir 0..1, nuit 0..1 }, le mélange du moment quand l'heure avance ; sans lui, les quatre heures d'avant

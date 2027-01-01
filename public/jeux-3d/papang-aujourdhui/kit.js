@@ -6,6 +6,8 @@ import * as T from 'three';
 import {ACTIF,NU_,ouverture,seuil} from './assise.js';
 import {trous as porches} from './passages.js';
 const VOLETS=[0x5f8fb8,0x3f7a5a,0x7a4a34,0xe8e4d8,0xa8443a,0x6c8a98,0xc9a060],GARDES=[0xe8e6de,0x3a3c42,0x6a4636,0xd8d4c4],TOILES=[0xb83c34,0x2f7a6c,0x35588a,0xd9a441,0xe6e0d0],ALU=[0x3a3e44,0xe6e4dc,0x5a6068];
+// l'oeil du joueur (la caméra, posée par jeu.js) : les pièces d'un mur se trient d'après lui, pas d'après le centre du cercle
+export const OEIL={p:null};
 export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,toitEn,chaussee,decrire,petit,tablette,pc}){
   const D=await donnees,tete=JSON.parse(new TextDecoder().decode(new Uint8Array(D.buffer,D.byteOffset+4,D.getUint32(0,true))));let o=D.byteOffset+4+D.getUint32(0,true);
   const lire=(Type,n)=>{const v=new Type(D.buffer.slice(o,o+n*Type.BYTES_PER_ELEMENT));o+=Math.ceil(n*Type.BYTES_PER_ELEMENT/4)*4;return v};
@@ -43,10 +45,11 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,to
       const piece=(nom,u,z,sxp=1,syp=1,col=0xffffff,d=nom==='persiennes'?-.2:0)=>{if(PO.length&&pris(u,nom==='auvent'?D:nom==='persiennes'||nom==='voletsFermes'?2.2:1.2,nom==='auvent'?z-.6:z,nom==='dalle'?.1:1))return;const[x,w]=monde(u,d);pieces.push([nom,x,y0+z,w,Math.atan2(-tz,tx),sxp,syp,col,nx,nz])};
       const te=(u,l)=>{if(!ACTIF||!solNu)return NU_;let g=-90;for(const q of[-l/2,0,l/2])g=Math.max(g,solNu(...monde(u+q,.05))*1000-y0);return g}; // terrain au pied du mur, au-dessus de la base
       const ouvrir=(nom,u,z,l,h,lp,hp,col)=>{if(PO.length&&pris(u,l,z,h))return;if(z>.3){const o=ouverture(z,h,te(u,l));if(!o)return;if(o[0]>z&&(nom==='baie'||nom==='voletsFermes'||nom==='fenetre')){z=o[0];h=o[1]}}else{const g=te(u,l);if(g>z){z+=g;h-=g}}trous.push([u-l/2,u+l/2,z,z+h]);piece(nom,u,z,l/lp,h/hp,col)};
-      if(dehors&&D>2.2&&H>2.3){
+      if(D>2.2&&H>2.3){
+        // un voisin plus bas ne cache que les étages qu'il touche : au-dessus de son toit, le mur garde ses fenêtres (avant, il restait nu du haut en bas)
         const bw=(st===0?2.5:st===1?2.8:st===2?2.7:3.6)+hash(se,3)*.7,n=Math.max(1,Math.floor((D-.5)/bw)),pas=D/n;
         for(let f=0;f<Math.min(fl,9);f++){const base=f*fh;
-          for(let q=0;q<n;q++){const u=(q+.5)*pas,r0=hash(se+q*13.1+f*7.7,i+ib*.31),ok=f>0||seuil(te(u,1.2)),r=!ok&&r0<(n>2?.22:.34)?.5:r0,l=Math.min(pas-.45,2.4);if(l<.8)continue;
+          for(let q=0;q<n;q++){const u=(q+.5)*pas;if(!dehors){const t=toitEn(...monde(u,.7));if(t>0&&(f?base+.85:.3)<t*1000-y0)continue}const r0=hash(se+q*13.1+f*7.7,i+ib*.31),ok=f>0||seuil(te(u,1.2)),r=!ok&&r0<(n>2?.22:.34)?.5:r0,l=Math.min(pas-.45,2.4);if(l<.8)continue;
             if(f===0){
               if(rue&&ok&&(st===2||st===3||(st===1&&se%3<2)||(st===0&&se%7===0))&&l>1.3){
                 if(r<.3)ouvrir('vitrineMode',u,.04,l,Math.min(2.5,fh-.45),2.4,2.5,alu);else if(r<.55)ouvrir('vitrine',u,.04,l,Math.min(2.5,fh-.45),2.4,2.5,alu);else if(r<.85)ouvrir('rideau',u,0,l,Math.min(2.4,fh-.35),1,2.4,[0xa8acb0,0x8a929c,0xc8c6be,0x74808c][(se+q)%4]);else ouvrir('porte',u,.02,1,2.2,1,2.2,volet)}
@@ -58,7 +61,7 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,to
               else{const lf=Math.min(1.05,l),vf=(st===0||st===2)&&r>.72;if(vf)ouvrir('voletsFermes',u,zf,lf,hw,1,1.3,volet);else{ouvrir('fenetre',u,zf,lf,hw,1,1.3);if(st!==1&&pas>2.25&&te(u,l)<zf-.2)piece('persiennes',u,zf,lf,hw/1.3,volet)}}
               if(hash(q+f*3,se+i)<.07&&pas>2.7&&te(u,1)<zf-.4)piece('clim',u+pas*.36,zf-.1)}}
           // balcons filants sur la façade de la rue
-          if(f>0&&balc&&D>(rue?4:5.5)&&te(D/2,D-.3)<base-.3){const nb=Math.floor(D-.3),dec=(D-nb)/2;for(let q=0;q<nb;q++){piece('dalle',dec+q+.5,base,1,1,0xcfccc2);piece(se%5<2?'gardeCreole':'gardeFer',dec+q+.5,base,1,1,garde,.86)}}}
+          if(dehors&&f>0&&balc&&D>(rue?4:5.5)&&te(D/2,D-.3)<base-.3){const nb=Math.floor(D-.3),dec=(D-nb)/2;for(let q=0;q<nb;q++){piece('dalle',dec+q+.5,base,1,1,0xcfccc2);piece(se%5<2?'gardeCreole':'gardeFer',dec+q+.5,base,1,1,garde,.86)}}}
         if(rue&&fh>2.6&&te(D/2,D-.2)<.7&&((st===0&&se%4===1)||(st===2&&se%3<2)))piece('auvent',D/2,Math.min(fh+.05,2.95),D-.2,1,toile)}
       // ---------- le mur, découpé autour des ouvertures, avec ses quatre joues
       const som=(p,nn,col,kk)=>{P.push(p[0],p[1],p[2]);N.push(nn[0],nn[1],nn[2]);C.push(col[0]*kk,col[1]*kk,col[2]*kk)},quad=(pa,pb,pc,pd,nn,col,k4)=>{som(pa,nn,col,k4[0]);som(pb,nn,col,k4[1]);som(pc,nn,col,k4[2]);som(pa,nn,col,k4[0]);som(pc,nn,col,k4[2]);som(pd,nn,col,k4[3])}; // sans tableaux temporaires : 1,2 Go de déchets en 300 pas de marche avant
@@ -80,7 +83,7 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,to
   // une maille fixe par case de 60 m (31 déc. 2026) : avant, tous les murs étaient recopiés dans un seul tampon tous les 12 m, d'où des à-coups.
   // Une case n'est fabriquée qu'une fois, avant d'entrer dans le cercle, et la carte graphique ne dessine que celles que l'on voit.
   const CASES=new Map(),M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),S=new T.Vector3(),V=new T.Vector3();
-  let px=1e9,pz=1e9,pr=0,change=true,actif=false;
+  let px=1e9,pz=1e9,pr=0,pox=1e9,poz=1e9,change=true,actif=false;
   const loin=(l,x,z)=>{let d=1e9;for(const e of l){if(!e.b.absent)d=Math.min(d,Math.hypot(e.x-x,e.z-z)-e.r)}return d};
   function rendre(q){const k=CASES.get(q);if(!k)return;CASES.delete(q);if(k.m){sc.remove(k.m);k.m.geometry.dispose()}for(const e of k.l){e.v=null;e.pieces=null}change=true}
   function poserCase(q,l){const L=l.filter(e=>!e.b.absent&&e.v);let n=0;for(const e of L)n+=e.v.P.length;let m=null;
@@ -88,9 +91,9 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,to
       const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(N,3,true));G.setAttribute('color',new T.BufferAttribute(C,3,true));G.computeBoundingSphere();
       m=new T.Mesh(G,mPeint);m.name='kit-murs';m.receiveShadow=true;sc.add(m)}
     for(const e of l){e.pieces=e.v?e.v.pieces:[];e.v=null}CASES.set(q,{m,l});change=true}
-  function voirPieces(x,z,r){const L=[];for(const k of CASES.values())for(const e of k.l){if(e.b.absent)continue;const d=Math.hypot(e.x-x,e.z-z)-e.r;if(d<r+.012)L.push([d,e])}L.sort((p,q)=>p[0]-q[0]); // si une réserve est pleine, les plus loin manquent
+  function voirPieces(x,z,r,ox,oz){const L=[];for(const k of CASES.values())for(const e of k.l){if(e.b.absent)continue;const d=Math.hypot(e.x-x,e.z-z)-e.r;if(d<r+.012)L.push([d,e])}L.sort((p,q)=>p[0]-q[0]); // si une réserve est pleine, les plus loin manquent
     for(const p of Object.values(PIECES))p.n=0;
-    for(const[,e]of L)for(const[nom,qx,qy,qz,a,sx,sy,col,nx,nz]of e.pieces||[]){const d=Math.hypot(qx-x,qz-z);if(d>r+.002||(d>.02&&(x-qx)*nx+(z-qz)*nz<-.008))continue;const p=PIECES[nom];if(!p||p.n>=p.parts[0].im.instanceMatrix.count)continue;
+    for(const[,e]of L)for(const[nom,qx,qy,qz,a,sx,sy,col,nx,nz]of e.pieces||[]){const d=Math.hypot(qx-x,qz-z);if(d>r+.002||(Math.hypot(qx-ox,qz-oz)>.02&&(ox-qx)*nx+(oz-qz)*nz<-.008))continue; /* on n'enlève que les pièces des murs que la caméra ne peut pas voir */const p=PIECES[nom];if(!p||p.n>=p.parts[0].im.instanceMatrix.count)continue;
       M.compose(V.set(qx,qy,qz),Q.setFromAxisAngle(Y,a),S.set(.001*sx,.001*sy,.001));for(const w of p.parts){w.im.setMatrixAt(p.n,M);if(w.teinte)w.im.setColorAt(p.n,c.set(col))}p.n++}
     for(const p of Object.values(PIECES))for(const w of p.parts){w.im.count=p.n;w.im.visible=p.n>0;w.im.instanceMatrix.needsUpdate=true;if(w.im.instanceColor)w.im.instanceColor.needsUpdate=true}}
   function cacher(){actif=false;uK.value.z=0;for(const p of Object.values(PIECES))for(const w of p.parts)w.im.visible=false;for(const k of CASES.values())if(k.m)k.m.visible=false}
@@ -103,5 +106,6 @@ export async function creerKit({sc,air,U,donnees,BAT,DX,X0,Z0,LX,LZ,solNu,sol,to
     // quelques millisecondes de fabrication par image ; le cercle ne va jamais au-delà de la première case qui manque (le mur peint reste, sans trou)
     const t0=performance.now();let i=0;for(;i<F.length;i++){const[,q,l]=F[i];let fini=true;for(const e of l)if(!e.v&&!e.b.absent){if(budget&&performance.now()-t0>budget){fini=false;break}e.v=batir(e)}if(!fini)break;poserCase(q,l);if(budget&&performance.now()-t0>budget){i++;break}}
     const r=i<F.length?Math.max(0,Math.min(RAYON,F[i][0])):RAYON;uK.value.set(x,z,r);
-    if(change||Math.hypot(x-px,z-pz)>.012||Math.abs(r-pr)>.008){voirPieces(x,z,r);px=x;pz=z;pr=r;change=false}}
+    const ox=OEIL.p?OEIL.p.x:x,oz=OEIL.p?OEIL.p.z:z;
+    if(change||Math.hypot(x-px,z-pz)>.012||Math.abs(r-pr)>.008||Math.hypot(ox-pox,oz-poz)>.008){voirPieces(x,z,r,ox,oz);px=x;pz=z;pr=r;pox=ox;poz=oz;change=false}}
   return{voir,revoir(){for(const q of[...CASES.keys()])rendre(q);change=true}}}

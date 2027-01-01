@@ -115,7 +115,7 @@
   function creer(o) {
     const T = o.THREE, Z = o.zone, J = Z.J, N = Z.N, ql = o.qualite == null ? 1 : o.qualite, groupe = new T.Group(); o.scene.add(groupe);
     const sobre = !!o.sobre; // o.sobre : la même montagne pour un appareil à petite mémoire (finesse et plantes réduites, et rien n'est gardé derrière soi)
-    const U = { uT: { value: 0 }, uPluie: { value: 0 }, uEau: { value: o.eau == null ? .5 : o.eau } };
+    const U = { uNat: { value: o.nature ? 1 : 0 }, uT: { value: 0 }, uPluie: { value: 0 }, uEau: { value: o.eau == null ? .5 : o.eau } };
     const BRUIT = '\nfloat lh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float lb(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}\n';
     const habille = (m, cle, sommet, tete, corps) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vP,vNm;\n' + (sommet[0] || '') + s.vertexShader.replace('#include <project_vertex>', 'vec4 kI=vec4(transformed,1.);vec3 kM=objectNormal;\n#ifdef USE_INSTANCING\nkI=instanceMatrix*kI;kM=mat3(instanceMatrix)*(kM/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));\n#endif\nvP=(modelMatrix*kI).xyz;vNm=normalize(mat3(modelMatrix)*kM);' + (sommet[1] || '') + '\n#include <project_vertex>'); s.fragmentShader = 'uniform float uT,uPluie;varying vec3 vP,vNm;\n' + BRUIT + tete + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + corps); }; m.customProgramCacheKey = () => cle; return m; };
     // ---- relief
@@ -128,7 +128,7 @@
       for (const t of [o.falaise, o.roche]) { t.flipY = false; t.anisotropy = ql ? 8 : 2; t.needsUpdate = true; } o.falaise.colorSpace = T.SRGBColorSpace; o.roche.colorSpace = T.NoColorSpace;
       U.uFal = { value: o.falaise }; U.uCov = { value: tc }; U.uRoc = { value: o.roche }; U.uFa = { value: new T.Vector4(FA.s0, FA.s1 - FA.s0, FA.haut, FA.bandes) }; U.uFl = { value: FA.ligne }; { const A = FA.axe, k = Math.round(7150 / A.pas); U.uOu = { value: new T.Vector4(A.x[k], A.z[k], A.tx[k], A.tz[k]) }; }
     }
-    const TETE_ROC = `uniform sampler2D uFal,uCov,uRoc;uniform vec4 uFa,uOu;uniform float uFl;varying vec4 vF;vec3 kGrain;float kFace;
+    const TETE_ROC = `uniform float uNat;uniform sampler2D uFal,uCov,uRoc;uniform vec4 uFa,uOu;uniform float uFl;varying vec4 vF;vec3 kGrain;float kFace;
       vec3 rocC(vec2 q){vec2 g=fract(q);g.y=(g.y*.996+.002)*.5;vec3 c=textureGrad(uRoc,g,dFdx(q)*vec2(1.,.5),dFdy(q)*vec2(1.,.5)).rgb;return c*c*(c*.35+.65);}
       vec3 rocN(vec2 q){vec2 g=fract(q);g.y=(g.y*.996+.002)*.5+.5;return textureGrad(uRoc,g,dFdx(q)*vec2(1.,.5),dFdy(q)*vec2(1.,.5)).rgb;}
       /* la teinte de la vraie paroi près de La Possession, en gardant le dessin clair ou sombre */vec3 gris(vec3 c){float l=dot(c,vec3(.2126,.7152,.0722));return mix(c,vec3(.94,1.01,1.03)*(.030+l*.95),.85);}
@@ -148,7 +148,13 @@
         float vertP=smoothstep(.0,.035,c.g-c.r*.98),repl=smoothstep(.22,.62,n.y),tache=lb(vP.xz*.11+vP.y*.13)*.6+lb(vP.xz*.37-vP.y*.41)*.4;
         float herbe=smoothstep(.47,.57,tache*.8+gros*.25+repl*.55+vertP*.20-.10+(g1.b-.5)*.45+(g0.b-.5)*.4);vec3 vert=mix(vec3(.020,.036,.012),vec3(.066,.092,.026),lb(vP.xz*.8+vP.y*.7)*.5+tache*.4)*(.35+1.3*g1.b);
         float ouest=1.-smoothstep(-40.,40.,dot(vP.xz-uOu.xy,uOu.zw));roc=mix(roc,gris(roc),ouest);roc=mix(roc,vert,herbe*(.92-.30*ouest*pente*(1.-repl)));
-        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(-.25,.15,dot(n.xz,vF.zw));cov*=face;/* une paroi de travers à l'axe n'avance presque pas le long de la carte : la photo s'y étirait en rayures, on y laisse la roche calculée */cov*=smoothstep(.22,.6,fwidth(vF.x)/(length(fwidth(vP.xz))+1e-5));/* 31 déc. 2026, d'après des vidéos de la route : roche rousse et ocre, verdure vive */v=v*1.62+.006;v=max(mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.34),0.);v*=mix(vec3(1.06,1.,.95),vec3(.96,1.16,.86),smoothstep(-.004,.012,v.g-max(v.r,v.b)));v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.2,.7,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.2,.7,cov));}
+        if(vF.y>0.&&uNat<.5){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(-.25,.15,dot(n.xz,vF.zw));cov*=face;/* une paroi de travers à l'axe n'avance presque pas le long de la carte : la photo s'y étirait en rayures, on y laisse la roche calculée */cov*=smoothstep(.22,.6,fwidth(vF.x)/(length(fwidth(vP.xz))+1e-5));/* 31 déc. 2026, d'après des vidéos de la route : roche rousse et ocre, verdure vive */v=v*1.62+.006;v=max(mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.34),0.);v*=mix(vec3(1.06,1.,.95),vec3(.96,1.16,.86),smoothstep(-.004,.012,v.g-max(v.r,v.b)));v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.2,.7,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.2,.7,cov));}
+        if(uNat>.5){/* 1er janvier 2027, demande de KWélafé : le même aspect qu'au départ de la route (couleurs mates de la photo aérienne, bancs bruns, touffes), sur toute la longueur */
+          vec2 wa=vec2(vP.x,vP.y),wb=vec2(vP.z,vP.y);
+          float lit=mix(lb(wa*vec2(.012,.15)),lb(wb*vec2(.012,.15)+3.1),m),bloc=mix(lb(wa*vec2(.07,.11)),lb(wb*vec2(.07,.11)+5.7),m),fin=mix(lb(wa*vec2(.35,.5)),lb(wb*vec2(.35,.5)+1.3),m);
+          vec3 brun=mix(vec3(.050,.040,.028),vec3(.150,.112,.072),smoothstep(.32,.68,lit));brun=mix(brun,vec3(.105,.095,.078),smoothstep(.55,.75,bloc));roc=brun*(.62+.55*bloc+.35*fin);
+          float t1=mix(lb(wa*vec2(.055,.075)),lb(wb*vec2(.055,.075)+8.2),m),t2=mix(lb(wa*.23),lb(wb*.23+2.9),m),couv=smoothstep(.44,.56,t1*.68+t2*.32+repl*.30+vertP*.18-.06);
+          vec3 olive=mix(vec3(.040,.062,.018),vec3(.118,.140,.048),smoothstep(.3,.7,t2))*(.55+.9*fin);roc=mix(roc,olive,couv);herbe=couv;}
         float p1=1.-smoothstep(120.,520.,dc),p2=1.-smoothstep(18.,90.,dc);
         float net=1.-.72*smoothstep(.2,.7,kFace);roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe)*net)*mix(1.,.70+.60*g2.b,p2*.8*net);
         /* de près, la photo (environ 30 cm par point) est molle : on y ajoute les fines couches horizontales et les cailloux vus sur les photos (dessin calculé, niveau C) */
@@ -163,7 +169,7 @@
         float lr=dot(roc,vec3(.3,.6,.1));roc*=min(1.,(.20+max(0.,lr-.20)*.22)/max(lr,.001));
         diffuseColor.rgb=mix(sol,roc,pente);}`;
     const NORM_ROC = `#include <normal_fragment_maps>
-        {vec3 nw=normalize(vNm);/* le relief à 2 m fait sur les parois de minces rainures noires : la lumière suit un peu l'orientation d'ensemble de la falaise */if(vF.y>0.)nw=normalize(mix(nw,normalize(vec3(vF.z,.22,vF.w)),.68*kGrain.z/(.35+.65)));vec3 t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
+        {vec3 nw=normalize(vNm);/* le relief à 2 m fait sur les parois de minces rainures noires : la lumière suit un peu l'orientation d'ensemble de la falaise */if(vF.y>0.)nw=normalize(mix(nw,normalize(vec3(vF.z,.22,vF.w)),(.68+.18*uNat)*kGrain.z));vec3 t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
     const matT = o.planches.map(t => { if (!vraie) return habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), 'kwl-sol', [], '',
       `{float pente=1.-smoothstep(.55,.78,normalize(vNm).y);if(pente>0.){float a=(vP.x+vP.z)*.7;float pli=lb(vec2(a*.22,vP.y*.018))*.6+lb(vec2(a*.9,vP.y*.05))*.4;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.045,.040),vec3(.175,.150,.128),pli),pente);}}`);
       const m = habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), o.domaine ? 'kwl-montagne-d' : 'kwl-montagne', o.domaine ? ['attribute vec4 aF;attribute float aE;varying vec4 vF;varying float vE;\n', 'vF=aF;vE=aE;'] : ['attribute vec4 aF;varying vec4 vF;\n', 'vF=aF;'], o.domaine ? 'varying float vE;\n' + TETE_ROC : TETE_ROC, o.domaine ? '/* bord du relevé posé sur le sol du jeu : irrégulier, comme une lisière */if(vE<.25+2.6*(lb(vP.xz*.55)*.6+lb(vP.xz*2.1)*.4))discard;\n' + CORPS_ROC : CORPS_ROC), av = m.onBeforeCompile;
@@ -178,6 +184,7 @@
       /* 31 déc. 2026, d'après les photos libres prises depuis le viaduc : la paroi est faite de coulées empilées. Chaque couche d'environ 7 m avance
          ou recule à sa façon ; les fentes et piliers verticaux, qui masquaient les strates, sont réduits (formes calculées, niveau C) */
       const q = (y + b3(x * .015, 0, z * .015) * 5) / 7.5, c = Math.floor(q), t = Math.max(0, (q - c - .7) / .3), r0 = h3(7, c, 3), strate = r0 + (h3(7, c + 1, 3) - r0) * t * t * (3 - 2 * t);
+      if (o.nature) return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * .25 + (fin - .5) * .45; // sans les piliers verticaux
       return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * 1.2 - fente * .15 + (fin - .5) * .7;
     }
     function redecouper(P, UV, I, seuil, d) {
@@ -421,7 +428,7 @@
     function plants(x, pres) {
       const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? (sobre ? 2 : 1) : (ql ? 2 : sobre ? 5 : 3), res = [];
       for (let e = 0; e < 3; e++) {
-        const ids = []; for (let k = e; k < n; k += 3 * pas) if ((!o.domaine || o.domaine(Z.veg[(k0 + k) * 4] / 4, Z.veg[(k0 + k) * 4 + 1] / 4) > 7) && !(vraie && nu(k0 + k))) ids.push(k0 + k); if (!ids.length) continue;
+        const ids = []; for (let k = e; k < n; k += 3 * pas) if ((!o.domaine || o.domaine(Z.veg[(k0 + k) * 4] / 4, Z.veg[(k0 + k) * 4 + 1] / 4) > 7) && !(vraie && !o.nature && nu(k0 + k))) ids.push(k0 + k); if (!ids.length) continue;
         const m = new T.InstancedMesh(pres ? touffes[e] : lointaines[e], feuil, ids.length);
         ids.forEach((q, i) => { const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4, py = Z.veg[q * 4 + 2] / 20, h = Z.veg[q * 4 + 3] / 8, g = (q * .6180339887) % 1, l = Math.min(4, 1.5 + h * .4) * (.8 + .4 * g) * (pres && !sobre ? 1 : Math.sqrt(Math.min(3, pas)));
           // sur une paroi, un arbuste s'accroche : plus petit, enfoncé dans la pente, étalé vers le bas ; ce n'est pas une boule posée dans le vide

@@ -48,8 +48,9 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
     for(const g of A.values())g.sort((a,b)=>a.q-b.q);RB={D,T,G,A,ouvrir};for(const c of AUT)if(c.ligne){lacher(c);c.r=null;c.tr=null}return T.length}
   const surLigne=(k,i)=>{const q=RB.T[k].L[i];return q===undefined?null:[PARNUM.get(q>>1),q&1?0:1]};
   // le prochain arrêt de sa ligne : distance qui reste jusqu'à ce que l'avant du bus soit au poteau
-  function prochainArret(c){if(!c.tr||!RB)return null;const T=RB.T[c.tr.k],nz=nezDe(c);let i=c.tr.i,ou=c.d>0?c.s:c.r.L-c.s,base=-ou;if(c.k&&c.r===c.k.r)base=-(c.r.L-c.k.a*(1-c.u/c.k.l));for(let n=0;n<3;n++,i++){const q=T.L[i];if(q===undefined)return null;const r=PARNUM.get(q>>1);for(const o of RB.A.get(q)||[]){if(!o.l.has(T.l)||o===c.servi)continue;const d=base+Math.min(Math.max(o.q+.0012,nz+.003),r.L+nz*.5)-nz;if(d>-.0025){c.vaVers=o;return d}}base+=r.L;if(base>.09)return null}return null}
-  function suite(c){if(c.tr){const n=surLigne(c.tr.k,c.tr.i+1);if(n)return n;c.tr=null;if(PA&&PA.ligne)PA.ligne(c,null);if(!LIBRE[1].has(sens(c.r,c.d>0?1:0)))return null}let o=issues(c.r,c.d,c.bus);if(!o.length)return null;if(o.length>1){const f=(q,e,a)=>{const U=capsDe(q);return a?U[0]+(e?Math.PI:0):U[U.length-1]+(e?Math.PI:0)},h=c.d>0?f(c.r,false,false):f(c.r,true,true),p=o.filter(([q,e])=>Math.abs(ang((e?f(q,true,false):f(q,false,true))-h))<2.5);if(p.length)o=p} // presque un demi-tour : seulement s'il n'y a pas d'autre rue
+  function prochainArret(c){if(!c.tr||!RB)return null;const T=RB.T[c.tr.k],nz=nezDe(c);let i=c.tr.i,ou=c.d>0?c.s:c.r.L-c.s,base=-ou;if(c.k&&c.r===c.k.r)base=-(c.r.L-c.k.a*(1-c.u/c.k.l));for(let n=0;n<3;n++,i++){const q=T.L[i];if(q===undefined)return null;const r=PARNUM.get(q>>1);for(const o of RB.A.get(q)||[]){if(!o.l.has(T.l)||c.servis&&c.servis.includes(o))continue;const d=base+Math.min(Math.max(o.q+.0012,nz+.003),r.L+nz*.5)-nz;if(d>-.0025){c.vaVers=o;return d}}base+=r.L;if(base>.09)return null}return null}
+  function suite(c){if(c.plan)return c.plan.L[c.plan.i]||null;
+    if(c.tr){const n=surLigne(c.tr.k,c.tr.i+1);if(n)return n;c.tr=null;if(PA&&PA.ligne)PA.ligne(c,null);if(!LIBRE[1].has(sens(c.r,c.d>0?1:0)))return null}let o=issues(c.r,c.d,c.bus);if(!o.length)return null;if(o.length>1){const f=(q,e,a)=>{const U=capsDe(q);return a?U[0]+(e?Math.PI:0):U[U.length-1]+(e?Math.PI:0)},h=c.d>0?f(c.r,false,false):f(c.r,true,true),p=o.filter(([q,e])=>Math.abs(ang((e?f(q,true,false):f(q,false,true))-h))<2.5);if(p.length)o=p} // presque un demi-tour : seulement s'il n'y a pas d'autre rue
     const K=TR();if(!K)return o[Math.random()*o.length|0];
     const cap=(q,debut,sens)=>{const n=q.X.length-1,i=debut?0:n,j=debut?Math.min(n,2):Math.max(0,n-2);return Math.atan2((q.X[j]-q.X[i])*sens,(q.Z[j]-q.Z[i])*sens)};
     const fin=cap(c.r,c.d<0,c.d>0?-1:1);return o[K.choisir(o.map(([q,e])=>{let v=(e?cap(q,false,-1):cap(q,true,1))-fin;return{virage:Math.atan2(Math.sin(v),Math.cos(v)),rang:q.im||3}}),Math.random)]}
@@ -75,15 +76,18 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
   function touche(x,z,a,l,w,o,m){const dx=o.x-x,dz=o.z-z;if(dx*dx+dz*dz>(l+o.lg+w+o.la+m)**2)return false;const s=Math.sin(a),c=Math.cos(a),S=Math.sin(o.a),C=Math.cos(o.a),k=Math.abs(s*S+c*C),q=Math.abs(s*C-c*S);return Math.abs(dx*s+dz*c)<l+m+o.lg*k+o.la*q&&Math.abs(dx*c-dz*s)<w+m*.4+o.lg*q+o.la*k&&Math.abs(dx*S+dz*C)<o.lg+m+l*k+w*q&&Math.abs(dx*C-dz*S)<o.la+m*.4+l*q+w*k}
   const lacher=c=>{for(const n of c.tient)if(n.qui===c)n.qui=null;c.tient.length=0};
   // un bus de ligne naît sur le trajet d'une vraie ligne qui passe par là ; s'il n'y en a pas, il n'y a pas de bus
-  function semerLigne(c,x,z,loin){lacher(c);c.tr=null;c.servi=null;c.arretT=0;c.auArret=false;if(c.repos>performance.now())return false;for(let t=0;t<16;t++){const a=Math.random()*6.28,d=loin?Rm*(.6+Math.random()*.35):Rm*Math.sqrt(Math.random()),g=RB.G.get(Math.floor((x+Math.cos(a)*d)/.2)+','+Math.floor((z+Math.sin(a)*d)/.2));if(!g)continue;const[k,i]=g[Math.random()*g.length|0],q=RB.T[k].L[i],r=PARNUM.get(q>>1),dd=q&1?1:-1;if(r.L<.016)continue;
-      const s=c.lg+Math.random()*Math.max(0,r.L-2*c.lg);c.voie=.95;surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre||AUT.some(o=>o!==c&&o.tr&&o.r&&o.tr.k===k&&Math.hypot(o.x-P.x,o.z-P.z)<.3))continue;
+  // le Ti train est revenu (gare.js) : personne ne roule le long de sa voie, et l'on s'arrête au passage quand il approche
+  let VOIE=null,PASSE=null,LONGE=new WeakMap();
+  function longe(r){if(!VOIE)return false;let v=LONGE.get(r);if(v===undefined){let n=0;const o={};for(const f of[.2,.5,.8]){surRoute(r,r.L*f,1,o,0);if(VOIE(o.x,o.z,o.a))n++}v=n>1;LONGE.set(r,v)}return v}
+  function semerLigne(c,x,z,loin){lacher(c);c.tr=null;c.servi=null;c.servis=null;c.arretT=0;c.auArret=false;if(c.repos>performance.now())return false;for(let t=0;t<16;t++){const a=Math.random()*6.28,d=loin?Rm*(.6+Math.random()*.35):Rm*Math.sqrt(Math.random()),g=RB.G.get(Math.floor((x+Math.cos(a)*d)/.2)+','+Math.floor((z+Math.sin(a)*d)/.2));if(!g)continue;const[k,i]=g[Math.random()*g.length|0],q=RB.T[k].L[i],r=PARNUM.get(q>>1),dd=q&1?1:-1;if(r.L<.016)continue;
+      const s=c.lg+Math.random()*Math.max(0,r.L-2*c.lg);c.voie=.95;surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z)||VOIE&&(longe(r)||VOIE(P.x,P.z,P.a)))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre||AUT.some(o=>o!==c&&o.tr&&o.r&&o.tr.k===k&&Math.hypot(o.x-P.x,o.z-P.z)<.3))continue;
       partir(c,r,dd,s,P);c.ec=0;c.v=.004;c.att=0;c.ne=(c.ne||0)+1;c.tr={k,i};c.n=suite(c);if(PA&&PA.ligne)PA.ligne(c,RB.D,RB.T[k]);return true}c.repos=performance.now()+600;c.r=null;return false}
   function semer(c,x,z,loin){if(c.ligne&&RB)return semerLigne(c,x,z,loin);lacher(c);for(let t=0;t<16;t++){const a=Math.random()*6.28,d=loin?Rm*(.65+Math.random()*.3):Rm*Math.sqrt(Math.random()),q=GRR.get(Math.floor((x+Math.cos(a)*d)/.2)+','+Math.floor((z+Math.sin(a)*d)/.2));if(!q)continue;const r=q[Math.random()*q.length|0];if(c.bus&&(r.im>4||r.w<.0055)||r.L<.012)continue;if(TEMPS_ROUTE.grands&&t<12&&r.im>3&&Math.random()<TEMPS_ROUTE.grands)continue; // aux heures de pointe, on se retrouve sur les grands axes
-      const g=c.bus?1:0,o1=LIBRE[g].has(sens(r,1)),o0=LIBRE[g].has(sens(r,0));if(!o1&&!o0)continue;const dd=o1&&(!o0||Math.random()<.5)?1:-1,s=c.lg+Math.random()*(r.L-2*c.lg);surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre)continue;
+      const g=c.bus?1:0,o1=LIBRE[g].has(sens(r,1)),o0=LIBRE[g].has(sens(r,0));if(!o1&&!o0)continue;const dd=o1&&(!o0||Math.random()<.5)?1:-1,s=c.lg+Math.random()*(r.L-2*c.lg);surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z)||VOIE&&(longe(r)||VOIE(P.x,P.z,P.a)))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre)continue;
       partir(c,r,dd,s,P);c.ec=0;c.v=.004;c.att=0;c.ne=(c.ne||0)+1;c.n=suite(c);return true}c.r=null;return false}
   const cacher=c=>{if(PA)return PA.cacher(c);const m=c.bus?mC:mV;M4.makeScale(0,0,0);m.setMatrixAt(c.bus?c.i-NV:c.i,M4)};
   // distance libre devant, le long du chemin, jusqu'au véhicule o
-  function libre(c,o,vue){for(let a=.0015;a<vue;a+=.0018){if(!devant(c,a,P))return 1;if(touche(P.x,P.z,P.a,.001,c.la,o,.0003))return Math.max(0,a-.001-nezDe(c))}return 1}
+  function libre(c,o,vue){const ec=c.urg||c.cede?c.ec||0:0;for(let a=.0015;a<vue;a+=.0018){if(!devant(c,a,P))return 1;if(ec){P.x+=Math.cos(P.a)*ec;P.z-=Math.sin(P.a)*ec}if(touche(P.x,P.z,P.a,.001,c.la,o,.0003))return Math.max(0,a-.001-nezDe(c))}return 1}
   // le pas suivant, sans regarder les autres : l'essieu avant avance sur le chemin, l'arrière est tiré vers lui (le cap ne peut plus sauter)
   function avance(c,av){let r=c.r,d=c.d,n=c.n,k=c.k||null,u=c.u||0,ou=d>0?c.s:r.L-c.s,change=false;
     if(!k){ou+=av;const K=lienDe(c);if(K&&ou>r.L-K.a){k=K;u=ou-(r.L-K.a)}else if(ou>r.L)return null}else u+=av;
@@ -97,45 +101,64 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
   function partir(c,r,d,s,o){surRoute(r,s,d,o,c.voie);const e=essieu(c);c.r=r;c.d=d;c.s=s;c.k=null;c.u=0;c.passe=false;c.kn=null;c.a=o.a;c.x=o.x-Math.sin(o.a)*e;c.z=o.z-Math.cos(o.a)*e;c.y=o.y}
   function pas(dt,x,z,pieton){let vousGens=false;
     const nV=Math.ceil(NV*TEMPS_ROUTE.part),nC=Math.ceil(NC*Math.min(1,.25+.75*TEMPS_ROUTE.part));
-    for(const c of AUT){c.trop=c.bus?c.i-NV>=nC:c.i>=nV; /* moins de monde à cette heure : il disparaît une fois loin, jamais sous les yeux */
+    for(const c of AUT){if(c.special){c.trop=false;continue}c.trop=c.bus?c.i-NV>=nC:c.i>=nV; /* moins de monde à cette heure : il disparaît une fois loin, jamais sous les yeux */
       if(c.trop){if(c.r&&Math.hypot(c.x-x,c.z-z)>Rm*.62){lacher(c);c.r=null;cacher(c)}if(!c.r){c.x=x;c.z=z}continue}
       if(!c.r||Math.hypot(c.x-x,c.z-z)>Rm*1.15){if(!semer(c,x,z,!!c.vu)){c.x=x;c.z=z;c.r=null}c.vu=true}}
-    for(const c of AUT){const r=c.r;if(!r)continue;vousGens=false;const vue=c.lg+.006+c.v*1.4+c.v*c.v/(2*REGLES.frein)+.004;
+    // ceux qui appellent le passage : les secours avec leurs deux-tons, et nous quand la sirène est allumée
+    URG.length=0;for(const o of TOUS)if(o.urg&&(o.r||o.o))URG.push(o);
+    for(const c of AUT){const r=c.r;if(!r)continue;vousGens=false;
+      if(VOIE&&!c.special&&!c.passager){if(VOIE(c.x,c.z,c.a)){lacher(c);c.r=null;cacher(c);continue}for(let t=0;t<4&&c.n&&!c.k&&!c.tr&&longe(c.n.q||c.n[0]);t++)c.n=suite(c)}const urg=!!c.urg;if(!urg)ceder(c);else c.cede=0;
+      // personne ne reste rangé pour un véhicule de secours qui n'avance pas : au bout de six secondes, on repart
+      if(c.sourd>0){c.sourd-=dt;c.cede=0}else if(c.cede===1&&c.v<.0004){c.cedeT=(c.cedeT||0)+dt;if(c.cedeT>6){c.sourd=14;c.cedeT=0}}else c.cedeT=0;const vue=c.lg+.006+c.v*1.4+c.v*c.v/(2*REGLES.frein)+.004;
       let v0=(r.t===2?.022:r.im<=3?.0125:.0085)*(c.bus?.85:.9+.2*hash(c.i,3));
       // 50 km/h en ville, ou la limitation relevée dans la rue (elle vaut 400 m après le panneau)
       {const L=r.lim&&r.lim[c.d>0?1:0];if(L){c.lim=L;c.limD=0}if(c.lim&&(c.limD+=c.v*dt)>.4)c.lim=0}v0=Math.min(v0,(c.lim||50)/3600);
       v0=Math.min(v0,allure(c));
-      v0*=TEMPS_ROUTE.allure*TEMPS_ROUTE.jour;if(c.halte)v0=.0001;const elan=()=>c.v<=v0?1-(c.v/v0)**4:-Math.min((c.v-v0)/.4,.0030)/REGLES.acc;let acc=REGLES.acc*elan(),ret=null; // trop vite : on freine, on ne perd pas sa vitesse d'un coup
+      v0*=TEMPS_ROUTE.allure*TEMPS_ROUTE.jour;
+      // en urgence : plus vite (75 km/h au plus en ville), mais on freine toujours pour les courbes
+      if(urg){const av_=allure(c);v0=Math.min(r.im<=3?.0208:.0156,av_>=1?1:av_*1.3)}
+      if(c.cede===1){const place=droite(c);v0=Math.min(v0,Math.abs((c.ec||0)+place)>.00025?.0017:.00001)}else if(c.cede===2)v0=Math.min(v0,.0035);
+      if(c.halte)v0=.0001;const elan=()=>c.v<=v0?1-(c.v/v0)**4:-Math.min((c.v-v0)/.4,.0030)/REGLES.acc;let acc=REGLES.acc*elan(),ret=null; // trop vite : on freine, on ne perd pas sa vitesse d'un coup
 
+      // un passager, ou un véhicule de secours, ne reste jamais coincé : il finit par se faufiler entre les véhicules arrêtés (jamais à travers quelqu'un à pied)
+      if(c.fantome>0)c.fantome-=dt;else if((c.passager||c.special==='taxi'||c.special==='bus')&&c.att>12||c.urg&&c.att>5)c.fantome=4;
       const suivre=(g,dv,s0)=>{const st=s0+Math.max(0,c.v*REGLES.temps+c.v*dv/(2*Math.sqrt(REGLES.acc*REGLES.frein)));acc=Math.min(acc,REGLES.acc*(elan()-(st/Math.max(g,.0002))**2));if(g<s0)acc=Math.min(acc,-REGLES.frein)};
-      for(const o of TOUS){if(o===c||!o.r||o.corps)continue;/* corps : quelqu'un, où qu'il soit ; seul le dernier contrôle le regarde */const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>(vue+o.lg+.002)**2)continue;const g=libre(c,o,vue);if(o.attend&&g<c.v*c.v/.0044+.0025)continue;/* quelqu'un attend au passage : on s'arrête si on le peut sans à-coup */if(g<1){if(o.gens){suivre(g,c.v,.0022);if(g<.012)vousGens=true;continue}const k=Math.cos(o.a-c.a);suivre(g,c.v-o.v*k,k>.5?REGLES.ecart:.0018);ret=o}}
+      for(const o of TOUS){if(c.fantome>0&&!o.gens&&!(o.v>.001))continue;if(o===c||!o.r||o.corps||urg&&o.cede&&!o.urg&&o.v<c.v+.002&&Math.abs((o.x-c.x)*Math.cos(c.a)-(o.z-c.z)*Math.sin(c.a))>c.la+o.la*.7)continue;/* rangé sur le côté : l'urgence passe *//* corps : quelqu'un, où qu'il soit ; seul le dernier contrôle le regarde */const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>(vue+o.lg+.002)**2)continue;const g=libre(c,o,vue);if(o.attend&&g<c.v*c.v/.0044+.0025)continue;/* quelqu'un attend au passage : on s'arrête si on le peut sans à-coup */if(g<1){if(o.gens){suivre(g,c.v,.0022);if(g<.012)vousGens=true;continue}const k=Math.cos(o.a-c.a);suivre(g,c.v-o.v*k,k>.5?REGLES.ecart:.0018);ret=o}}
       if(pieton){const o={x,z,a:0,lg:.0006,la:.0006};if(Math.hypot(x-c.x,z-c.z)<vue+.002){const g=libre(c,o,vue);if(g<1)suivre(g,c.v,.002)}}
+      // un itinéraire (secours, taxi) : on s'arrête au point voulu, sur la dernière rue
+      if(c.plan&&c.plan.i>=c.plan.L.length&&!c.k){const reste=(c.plan.s-(c.d>0?c.s:r.L-c.s))-nezDe(c);if(reste<vue+.02){if(reste<.0012&&c.v<.0006){c.arrive=true;acc=-REGLES.frein*2}else suivre(Math.max(0,reste)+.0006,c.v,.0006)}}
       // bus de ligne : il s'arrête au poteau, laisse monter et descendre, puis repart
-      c.auArret=false;if(c.tr){const da=prochainArret(c);if(da!==null&&da<vue+.03){const o=c.vaVers;c.serre=da<.022;if(da<.0014&&c.v<.0005){c.arretT=(c.arretT||0)+dt;c.auArret=true;c.v=0;if(c.arretT>8+7*hash(c.i,o.q*1e3)){c.servi=o;c.arretT=0;c.auArret=false}else acc=-REGLES.frein*2}else suivre(Math.max(0,da)+.0006,c.v,.0006)}else c.serre=false}
+      c.auArret=false;if(c.tr){const da=prochainArret(c);if(da!==null&&da<vue+.03){const o=c.vaVers;c.serre=da<.022;if(da<.0014&&c.v<.0005){c.arretT=(c.arretT||0)+dt;c.auArret=true;/* il finit son freinage : le couper à 2 km/h faisait un à-coup (1er janv. 2027) */if(c.arretT>8+7*hash(c.i,o.q*1e3)){c.servi=o;(c.servis||(c.servis=[])).push(o);if(c.servis.length>4)c.servis.shift();/* deux poteaux au même endroit : sans cette mémoire le car tournait de l'un à l'autre sans repartir */c.arretT=0;c.auArret=false}else acc=-REGLES.frein*2}else suivre(Math.max(0,da)+.0006,c.v,.0006)}else c.serre=false}
       // carrefour : un seul véhicule à la fois ; les autres attendent avant la ligne
       const b=c.d>0?1:0,no=r.no[b],re=b?r.L-c.s:c.s,nez=nezDe(c);for(let k=c.tient.length-1;k>=0;k--){const[n,px,pz]=[c.tient[k],c.tient[k].x,c.tient[k].z];if(n!==no&&Math.hypot(c.x-px,c.z-pz)>c.lg+REGLES.carrefour){if(n.qui===c)n.qui=null;c.tient.splice(k,1)}}
-      if(no.L.length>2&&no.qui!==c){if(no.x===undefined){const e=b?r.X.length-1:0;no.x=r.X[e];no.z=r.Z[e]}const ligne=re-REGLES.carrefour-nez;if(ligne<Math.max(.004,c.v*c.v/(2*REGLES.frein)+.004)){if(!no.qui||!no.qui.r){no.qui=c;c.tient.push(no)}else if(ligne>-.004)suivre(Math.max(0,ligne)+.0006,c.v,.0006)}}
+      if(urg&&no.L.length>2&&re-REGLES.carrefour-nez<.03&&no.qui!==c){no.qui=c;if(!c.tient.includes(no))c.tient.push(no)}
+      if(!urg&&!(c.sourd>0)&&no.L.length>2&&URG.length&&no.x!==undefined){const ligne=re-REGLES.carrefour-nez;if(ligne>-.002&&ligne<vue)for(const u of URG){if(u===c)continue;const dx=no.x-u.x,dz=no.z-u.z;if(dx*dx+dz*dz<.0036&&dx*Math.sin(u.a)+dz*Math.cos(u.a)>0&&Math.abs(Math.cos(u.a-c.a))<.7){suivre(Math.max(0,ligne)+.0006,c.v,.0006);break}}}
+      if(no.L.length>2&&no.qui!==c){if(no.x===undefined){const e=b?r.X.length-1:0;no.x=r.X[e];no.z=r.Z[e]}const ligne=re-REGLES.carrefour-nez;if(ligne<Math.max(.004,c.v*c.v/(2*REGLES.frein)+.004)){if(!no.qui||!no.qui.r||c.fantome>0){no.qui=c;if(!c.tient.includes(no))c.tient.push(no)}else if(ligne>-.004)suivre(Math.max(0,ligne)+.0006,c.v,.0006)}}
       // feu : on s'arrête à la ligne au rouge ; à l'orange seulement si on peut encore freiner sans à-coup
-      const F=r.feu&&r.feu[b];c.auFeu=false;if(F){const e=etatFeu(F,temps()),ligne=re-F.recul-nez-.0004;if(e!=='vert'&&e!=='eteint'&&ligne>-.0015&&ligne<vue+.02&&(e==='rouge'||ligne>c.v*c.v/(2*REGLES.frein))){suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auFeu=ligne<.03}}
+      const F=r.feu&&r.feu[b];c.auFeu=false;if(F&&urg){const ligne=re-F.recul-nez;if(etatFeu(F,temps())==='rouge'&&ligne>0&&ligne<.018)acc=Math.min(acc,c.v>.0055?-REGLES.frein:0)}else if(F){const e=etatFeu(F,temps()),ligne=re-F.recul-nez-.0004;if(e!=='vert'&&e!=='eteint'&&ligne>-.0015&&ligne<vue+.02&&(e==='rouge'||ligne>c.v*c.v/(2*REGLES.frein))){suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auFeu=ligne<.03}}
       // stop : arrêt complet à la ligne, puis on repart
-      c.auStop=false;const RS=r.stop&&r.stop[b];if(RS&&TR()){const ligne=re-RS-nez-.0004;if(ligne>-.0015&&ligne<vue+.02){const M=c.memStop||(c.memStop={});const id=r.X[0]+','+r.Z[0]+','+b;
+      c.auStop=false;const RS=r.stop&&r.stop[b];if(RS&&TR()&&!urg){const ligne=re-RS-nez-.0004;if(ligne>-.0015&&ligne<vue+.02){const M=c.memStop||(c.memStop={});const id=r.X[0]+','+r.Z[0]+','+b;
           if(M.fait!==id){if(ligne<.0015&&!TR().stop(M,id,c.v*1000,dt)){}else{suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auStop=ligne<.02}}}}
+      if(PASSE&&!c.special)for(const a of[.003,.007])if(devant(c,a,P)&&PASSE(P.x,P.z)){suivre(Math.max(0,a-nez-.0015)+.0006,c.v,.0006);break}
       // nous : à pied, ils ralentissent, s'écartent, s'arrêtent et préviennent ; au volant, ils attendent derrière et klaxonnent
       c.klaxon=false;c.detresse=false;let ecart=0,vous=vousGens;
       if(TR()&&pieton&&Math.hypot(x-c.x,z-c.z)<vue+.02){const fx=Math.sin(c.a),fz=Math.cos(c.a),dx=(x-c.x)*1000,dz=(z-c.z)*1000,long=dx*fx+dz*fz-c.lg*1000,cote=dx*fz-dz*fx;
         const R=TR().reaction({v:c.v*1000,la:c.la*2000},{long,cote,pieton:true,bouge:false},c.att);
         if(R.vmax<Infinity){vous=true;v0=Math.min(v0,R.vmax/1000);acc=Math.min(acc,c.v>v0?-Math.min((c.v-v0)/.25,.0055):REGLES.acc*elan());ecart=R.ecart/1000;c.klaxon=R.klaxon;c.detresse=R.detresse;if(R.distance!=null)suivre(Math.max(.0002,R.distance/1000),c.v,.0003)}}
       if(ret&&ret.lg!==undefined&&!ret.tient&&c.v<.0004&&c.att>2.5){c.klaxon=true;vous=true} // arrêté derrière nous, resté au milieu
-      c.ec=(c.ec||0)+clamp(ecart-(c.ec||0),-.0007*dt,.0007*dt);
+      if(urg&&!vous){let devantNous=false;const sn=Math.sin(c.a),cs=Math.cos(c.a);for(const o of TOUS){if(o===c||!o.r||o.corps||o.gens)continue;const dx=o.x-c.x,dz=o.z-c.z,l=dx*sn+dz*cs;if(l>0&&l<.035&&Math.abs(dx*cs-dz*sn)<.004){devantNous=true;break}}c.doubleT=devantNous?1.6:Math.max(0,(c.doubleT||0)-dt);if(c.doubleT>0)ecart=(r.f&3)===0?.0021:Math.min(.0021,r.w*.3)}
+      if(c.cede===1)ecart=-droite(c);else if(c.cede===2)ecart=-Math.min(.0006,droite(c));
+      const ve=(urg||c.cede?.0015:.0007)*dt;c.ec=(c.ec||0)+clamp(ecart-(c.ec||0),-ve,ve);
       c.v=Math.max(0,c.v+Math.max(acc,-REGLES.frein*2.2)*dt);
       // le pas, puis la garantie : aucun véhicule n'entre dans un autre
-      const av=c.v*dt,m=avance(c,av);if(!m){lacher(c);c.r=null;cacher(c);continue}const{na,nx,nz}=m;let bloc=false;
+      const av=c.v*dt,m=avance(c,av);if(!m){if(c.plan)c.perdu=true;lacher(c);c.r=null;cacher(c);continue}const{na,nx,nz}=m;let bloc=false;
       for(const o of TOUS){if(o===c||!o.r||o.attend)continue;if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-o.x,nz-o.z)>Math.hypot(c.x-o.x,c.z-o.z))){bloc=true;break}}
+      if(c.fantome>0)bloc=false; // il se faufile entre les véhicules ; la règle du marcheur, juste après, reste entière
       // ni dans le marcheur : s'il surgit trop près pour freiner, on s'arrête net avant lui (personne n'est renversé)
       if(pieton&&!bloc){const o={x,z,a:0,lg:.0006,la:.0006};if(touche(nx,nz,na,c.lg,c.la,o,.0004)&&!(touche(c.x,c.z,c.a,c.lg,c.la,o,.0004)&&Math.hypot(nx-x,nz-z)>Math.hypot(c.x-x,c.z-z)))bloc=true}
-      if(bloc)c.v=0;else{prend(c,m);if(m.change){if(c.tr)c.tr.i++;c.n=suite(c)}}
+      if(bloc)c.v=0;else{prend(c,m);if(m.change){if(c.tr)c.tr.i++;if(c.plan){c.plan.i++;c.nlim=0}c.n=suite(c)}}
       // patience : bloqué trop longtemps, il repart d'ailleurs, loin des yeux si possible
-      c.att=c.v<.0004&&!c.halte&&!c.auFeu&&!c.auStop&&!c.auArret?c.att+dt:0;const D=Math.hypot(c.x-x,c.z-z);if(!vous&&c.att>REGLES.patience*(D>.09?1:D>.04?2.5:5)){lacher(c);if(c.trop||!semer(c,x,z,true)){c.r=null;cacher(c)}}
+      c.att=c.v<.0004&&!c.halte&&!c.auFeu&&!c.auStop&&!c.auArret?c.att+dt:0;const D=Math.hypot(c.x-x,c.z-z);if(c.special){if(c.att>45&&!c.passager){c.perdu=true;c.att=0}}else if(!vous&&c.att>REGLES.patience*(D>.09?1:D>.04?2.5:5)){lacher(c);if(c.trop||!semer(c,x,z,true)){c.r=null;cacher(c)}}
     }}
   function circuler(dt,x,z,pieton){dt=Math.min(dt,.1);if(PA){const E=PA.arrets(x,z);TOUS=E.length?AUT.concat(E):AUT}const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)pas(dt/n,x,z,pieton);
     if(PA){for(const c of AUT){if(!c.r){cacher(c);continue}
@@ -172,6 +195,29 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
       const rouler=g=>{const c={bus:2,ligne:true,tr:{},lg:.0062,la:.00132,voie:.95},etat={};partir(c,r,d,d>0?s0:r.L-s0,P);c.n=n;if(n)c.kn=lien(r,d,n,.95,2,g);for(let t=0;t<9000;t++){const m=avance(c,.0003);if(!m)return null;prend(c,m);const f=mauvais(c,etat);if(f)return[c.r===r&&!c.k?0:c.k?1:2,f]}return null};
       const g0=n?GENRE[2].get(u[0]*2097152+u[1])||0:0,f=rouler(g0);if(!f)continue;let ok=false;if(n&&f[0])for(const g of[0,1,2,3])if(g!==g0&&!rouler(g)){G.push([...u,g]);ok=true;break}if(!ok)M.push([...u,...f])}
     return{M,G,n:VL.length}}
+  // ---------- itinéraire : le plus court chemin par les rues ouvertes, dans le bon sens (Dijkstra)
+  function pres(x,z,bus){let m=1e9;const L=[];for(const q of ROUL){if(bus&&(q.im>4||q.w<.0055))continue;const n=q.X.length;if(Math.hypot(q.X[n>>1]-x,q.Z[n>>1]-z)>q.L/2+Math.min(m,.5)+.05)continue;let d=1e9,s=0;for(let i=1;i<n;i++){const ax=q.X[i-1],az=q.Z[i-1],dx=q.X[i]-ax,dz=q.Z[i]-az,l2=dx*dx+dz*dz||1e-12,t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),e=Math.hypot(ax+dx*t-x,az+dz*t-z);if(e<d){d=e;s=q.S[i-1]+(q.S[i]-q.S[i-1])*t}}const g=bus?1:0,o1=LIBRE[g].has(sens(q,1)),o0=LIBRE[g].has(sens(q,0));if(!o1&&!o0||q.L<.01)continue;L.push({q,s,d,o1,o0});if(d<m)m=d}return L.filter(o=>o.d<m+.012).sort((a,b)=>a.d-b.d)}
+  function trajet(r,d,x,z,bus){const but=pres(x,z,bus);if(!but.length)return null;const B=new Map();for(const o of but)for(const dd of[1,-1])if(dd>0?o.o1:o.o0){const k=sens(o.q,dd>0?1:0);if(!B.has(k))B.set(k,{s:clamp(dd>0?o.s:o.q.L-o.s,Math.min(.009,o.q.L*.6),Math.max(.006,o.q.L-.013)),o})}
+    const D=new Map(),H=[],pousser=e=>{H.push(e);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p].c<=H[i].c)break;[H[p],H[i]]=[H[i],H[p]];i=p}},tirer=()=>{const a=H[0],b=H.pop();if(H.length){H[0]=b;let i=0;for(;;){let j=2*i+1;if(j>=H.length)break;if(j+1<H.length&&H[j+1].c<H[j].c)j++;if(H[i].c<=H[j].c)break;[H[i],H[j]]=[H[j],H[i]];i=j}}return a};
+    pousser({r,d,c:0,de:null,n:null});D.set(sens(r,d>0?1:0),0);let trouve=null,prem=true;
+    while(H.length){const e=tirer(),k=sens(e.r,e.d>0?1:0);if(e.c>D.get(k))continue;if(B.has(k)&&!(prem&&B.get(k).s<.02)){trouve=e;break}prem=false;for(const n of issues(e.r,e.d,bus)){const dd=n[1]?-1:1,kk=sens(n[0],dd>0?1:0),cc=e.c+n[0].L*(n[0].im<=3?.8:1);if(cc<(D.has(kk)?D.get(kk):1e9)){D.set(kk,cc);pousser({r:n[0],d:dd,c:cc,de:e,n})}}}
+    if(!trouve)return null;const L=[];let long=0;for(let e=trouve;e.de;e=e.de){L.unshift(e.n);long+=e.r.L}const fin=B.get(sens(trouve.r,trouve.d>0?1:0));return{L,i:0,s:fin.s,long}}
+  // donner une destination à un véhicule à nous (il doit être sur la route, hors d'un tournant)
+  function aller(c,x,z){if(!c.r)return false;let r=c.r,d=c.d,devantK=null;if(c.k){devantK=c.k}const P_=trajet(devantK?devantK.q:r,devantK?devantK.e:d,x,z,c.bus);if(!P_)return false;if(devantK&&c.r!==devantK.q){P_.L.unshift(devantK.n)}c.plan=P_;c.arrive=false;c.perdu=false;c.halte=0;c.n=suite(c);c.kn=devantK;if(devantK)c.n=devantK.n;return true}
+  // ce qui reste à parcourir, en km
+  function reste(c){if(!c.plan||!c.r)return 0;const P_=c.plan;if(P_.i>=P_.L.length)return Math.max(0,P_.s-(c.d>0?c.s:c.r.L-c.s));let l=c.r.L-(c.d>0?c.s:c.r.L-c.s);for(let i=P_.i;i<P_.L.length-1;i++)l+=P_.L[i][0].L;return l+P_.s}
+  function ajouter(o){const bus=!!o.bus,c={i:1000+AUT.length+ajoutes++,bus,ligne:!!o.ligne,special:o.special||'nous',voulu:o.id||null,lg:bus?TC[0]:TV[0],la:bus?TC[1]:TV[1],r:null,n:null,s:0,d:1,v:0,x:0,z:0,a:0,k:null,u:0,att:0,tient:[],voie:.5};AUT.push(c);if(PA)PA.donner(c);return c}
+  let ajoutes=0;
+  function enlever(c){const i=AUT.indexOf(c);if(i<0)return;lacher(c);c.r=null;AUT.splice(i,1);if(PA&&PA.retirer)PA.retirer(c)}
+  // poser un véhicule à nous sur une rue, à la distance voulue d'un point
+  function semerPres(c,x,z,dmin,dmax){for(let t=0;t<60;t++){const a=Math.random()*6.28,d=dmin+Math.random()*(dmax-dmin),L=pres(x+Math.cos(a)*d,z+Math.sin(a)*d,c.bus);if(!L.length||L[0].d>.03)continue;const o=L[0],r=o.q;if(r.L<2.2*c.lg+.01)continue;const dd=o.o1&&(!o.o0||Math.random()<.5)?1:-1,s=clamp(o.s,c.lg,r.L-c.lg);surRoute(r,s,dd,P,c.voie);if(Math.hypot(P.x-x,P.z-z)<dmin*.8)continue;let ok=true;for(const q of TOUS)if(q!==c&&q.r&&Math.hypot(q.x-P.x,q.z-P.z)<.012){ok=false;break}if(!ok)continue;
+      lacher(c);c.plan=null;partir(c,r,dd,s,P);c.ec=0;c.v=.003;c.att=0;c.perdu=false;c.arrive=false;c.ne=(c.ne||0)+1;c.n=suite(c);if(!c.n){continue}return true}c.r=null;return false}
+  // un bus d'une vraie ligne, mis en route un peu avant l'arrêt a : il vient le desservir
+  function appelerBus(a,ligne){if(!RB)return null;const cand=[];RB.T.forEach((t,k)=>{if(!a.l.includes(t.l)||ligne!==undefined&&t.l!==ligne)return;const i=t.L.indexOf(a.sn);if(i>=0&&i<=t.L.length-3)cand.push([k,i])});if(!cand.length)return null;const[k,i]=cand[Math.random()*cand.length|0],T_=RB.T[k];let j=i,l=0;while(j>0&&l<.16){j--;l+=PARNUM.get(T_.L[j]>>1).L}
+    const c=ajouter({bus:true,ligne:true,special:'bus'}),q=T_.L[j],r=PARNUM.get(q>>1),dd=q&1?1:-1;c.voie=.95;let s=Math.min(c.lg,r.L*.5);if(j===i){const u=a.s-(r.dec||0);s=Math.max(Math.min(c.lg,r.L*.5),(a.sn&1?u:r.L-u)-.06)}surRoute(r,dd>0?s:r.L-s,dd,P,c.voie);partir(c,r,dd,dd>0?s:r.L-s,P);c.v=.004;c.att=0;c.ne=(c.ne||0)+1;c.tr={k,i:j};c.n=suite(c);if(PA&&PA.ligne)PA.ligne(c,RB.D,T_);return c}
+  const droite=c=>{const r=c.r,of=cote(r,c.voie),place=(r.f&3)===0?r.w/2-of:r.w/2+of;return clamp(place-c.la-.00015,0,.0012)};
+  const URG=[];
+  function ceder(c){c.cede=0;for(const u of URG){if(u===c||u.o===c)continue;const dx=c.x-u.x,dz=c.z-u.z,l=dx*Math.sin(u.a)+dz*Math.cos(u.a),t=Math.abs(dx*Math.cos(u.a)-dz*Math.sin(u.a)),k=Math.cos(c.a-u.a);if(t>.012)continue;if(k>.3&&l>-.006&&l<.09){c.cede=1;return}if(k<-.5&&l>0&&l<.07)c.cede=2}}
   const liberer=c=>{lacher(c);c.r=null;c.tr=null;c.halte=0;PA.donner(c)};
-  return{circuler,AUT,lignes,releverLignes,verifierLignes,get bus(){return RB},relever,reseau,LIBRE,ROUL,issues,touche,genantes,equiper,liberer};
+  return{circuler,AUT,trajet,aller,reste,ajouter,enlever,semerPres,appelerBus,pres,lignes,releverLignes,verifierLignes,get bus(){return RB},relever,reseau,LIBRE,ROUL,issues,touche,genantes,equiper,liberer,set voie(f){VOIE=f;LONGE=new WeakMap()},set passage(f){PASSE=f}};
 }

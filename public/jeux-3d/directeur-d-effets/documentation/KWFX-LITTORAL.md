@@ -106,3 +106,6 @@ Limites : le gain à l'écran est léger. Des traînées verticales claires rest
 
 ## Ce qu'on voit depuis la route (1er janvier 2027)
 Jugé dans Papang et non dans le labo seul. Au-delà du bout de la carte des photos, la paroi voisine prête son dessin en miroir (niveau C) ; une paroi de travers à l'axe garde la roche calculée, dont l'image est tassée en hauteur contre les rayures ; arbustes en grande partie retirés des parois raides ; cascades plus larges et plus blanches. Limites : quelques traînées verticales restent sur la paroi proche de l'entrée ; à l'arrivée, la montagne lointaine change peu. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone, iPad ni PC.
+
+## Un seul aspect sur toute la route (1er janvier 2027, demande de KWélafé)
+Dans Papang (option `nature`), la paroi garde l'aspect du départ : couleurs mates, bancs bruns, touffes, sans les photos à 360° étirées ; moins de piliers verticaux dans le relief ; tous les arbustes. Le labo garde les photos. Couleurs et formes calculées (niveau C). L'herbe n'est plus semée sur les chaussées (option `interdit` de KwFX Herbes). Mesuré dans Chromium (rendu logiciel), non testé sur iPhone, iPad ni PC.

@@ -33,7 +33,7 @@
   const QUI = {
     heroine: { nom: 'L’héroïne', fichier: 'modele', mesure: [1.655, -0.004], caractere: { taille: 1.70, allure: 1.05, curieux: 0.8, balance: 0.85 } },
     porteur: { nom: 'Le porteur de Mafate', fichier: 'porteur', demarche: true, mesure: [2.013, -0.001], tient: 'r', caractere: { taille: 1.78, allure: 1.1, voute: 0.05, balance: 0.85, bras: 0.9, souffle: 1.2, curieux: 0.55 } },
-    marchande: { nom: 'La marchande', fichier: 'marchande', demarche: true, mesure: [1.526, -0.004], tient: 'l', caractere: { taille: 1.64, allure: 0.72, bras: 0.9, balance: 1, curieux: 0.9 }, gestes: ['hanches', 'montrer', 'oui', 'saluer'] },
+    marchande: { nom: 'La marchande', fichier: 'marchande', demarche: true, mesure: [1.522, -0.0005], tient: 'l', caractere: { taille: 1.64, allure: 0.72, bras: 0.9, balance: 1, curieux: 0.9 }, gestes: ['hanches', 'montrer', 'oui', 'saluer'] },
     gramoun: { nom: 'Le gramoun', fichier: 'gramoun', demarche: true, trot: 1.15, mesure: [1.702, 0.031], caractere: { taille: 1.66, allure: 0.52, voute: 0.10, raideur: 0.22, balance: 0.9, bras: 1, souffle: 1.4, curieux: 0.6, vif: 0.65 }, gestes: ['oui', 'hanches', 'montrer'] },
     jeune: { nom: 'La jeune d’aujourd’hui', fichier: 'jeune', demarche: true, mesure: [1.599, -0.004], caractere: { taille: 1.67, allure: 1.12, voute: 0.03, bras: 1, balance: 0.9, curieux: 0.85, vif: 1.25 }, gestes: ['etirer', 'hanches', 'saluer', 'montrer'] }
   };

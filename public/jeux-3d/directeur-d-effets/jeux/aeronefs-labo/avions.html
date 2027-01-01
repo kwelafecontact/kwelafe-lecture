@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="data:,"><title>Aéronefs péi : les avions de balade</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#9cc4dc;color:#f4f7f6;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#p{position:fixed;left:14px;top:14px;width:min(330px,calc(100vw - 28px));background:rgba(9,24,34,.84);border-radius:14px;padding:12px 16px}#p b{font-size:18px}#p p{margin:4px 0}button,a.b{font:inherit;color:inherit;background:rgba(9,24,34,.84);border:1px solid rgba(190,220,228,.3);border-radius:12px;min-height:48px;padding:11px 15px;text-decoration:none;display:inline-block}#g{position:fixed;left:14px;right:14px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px}</style>
+<script type="importmap">{"imports":{"three":"../commun/three.module.js","three/addons/":"../commun/addons/"}}</script></head><body><canvas id="c"></canvas>
+<div id="p"><b>Les avions de balade</b><p>Deux avions inventés, faits dans Blender : un à aile haute, un à aile basse. Glisse le doigt pour tourner autour.</p></div>
+<div id="g"><button id="a">Autre avion</button><a class="b" href="index.html">Les hélicoptères</a></div>
+<script type="module">
+// Labo « Aéronefs péi », page des avions de balade (1er janvier 2027) : on regarde les deux modèles. Dans Papang ils volent entre l'aéroport et les montagnes.
+import*as T from'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';
+const $=i=>document.getElementById(i),ren=new T.WebGLRenderer({canvas:$('c'),antialias:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.1,500);sc.background=new T.Color(0x9cc4dc);ren.toneMapping=T.ACESFilmicToneMapping;
+const so=new T.DirectionalLight(0xfff1dc,2.6);so.position.set(8,12,6);sc.add(so,new T.HemisphereLight(0xcfe4ff,0x6a5a44,1.5));
+const sol=new T.Mesh(new T.CircleGeometry(40,64),new T.MeshStandardMaterial({color:0x6f7476,roughness:.95}));sol.rotation.x=-Math.PI/2;sc.add(sol);
+let n=0,az=.9,el=.22,p=null;const M=[],NOMS=['avion-haut','avion-bas'];
+for(const id of NOMS)new GLTFLoader().load('modeles/'+id+'.glb',g=>{const o=g.scene;o.getObjectByName('corps_loin').visible=false;const i=NOMS.indexOf(id);o.visible=i===n;M[i]=o;sc.add(o);window.__pret=M.filter(Boolean).length===2;});
+$('a').onclick=()=>{n=1-n;M.forEach((o,i)=>o.visible=i===n)};
+const c=$('c');c.onpointerdown=e=>{p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=()=>p=null;c.onpointermove=e=>{if(!p)return;az-=(e.clientX-p[0])*.007;el=Math.max(.02,Math.min(1.3,el+(e.clientY-p[1])*.005));p=[e.clientX,e.clientY]};
+window.__vue=(a,e,i)=>{az=a;el=e;n=i;M.forEach((o,k)=>o.visible=k===n)};
+ren.setAnimationLoop(t=>{const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();const d=w<h?34:18;cam.position.set(Math.sin(az)*Math.cos(el)*d,1.3+Math.sin(el)*d,Math.cos(az)*Math.cos(el)*d);cam.lookAt(0,1.3,0);const o=M[n];if(o){const h_=o.getObjectByName('helice');if(h_)h_.rotation.z=window.__fixe?0:t*.03;}ren.render(sc,cam)});
+</script></body></html>

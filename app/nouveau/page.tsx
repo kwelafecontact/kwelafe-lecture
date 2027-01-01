@@ -9,6 +9,7 @@ import BarreBasse from "@/components/v2/BarreBasse";
 import { Bande } from "@/components/v2/Scene";
 import IcoV2 from "@/components/v2/IcoV2";
 import HeroIle from "@/components/v2/HeroIle";
+import "./accueil.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kwélafé" };
