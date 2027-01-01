@@ -58,11 +58,13 @@ export function creerPose({$,E,pap,sol,toit,eau,libre,info}){
 
 // « Mode film » (31 déc. 2026) : le papangue vole tout seul d'un lieu à l'autre, la caméra change de plan,
 // l'écran n'a plus de boutons, et l'image du jeu s'enregistre en vidéo (sans le son) sur PC ou iPad.
+import{travelling,ressort}from'./proche.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tour=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // plans : angle autour de l'oiseau, distance et hauteur (km)
-const PLANS=[[0,.0068,.0022],[1.5,.0058,.001],[.45,.04,.022],[2.75,.0062,.0012],[-1.35,.009,.003],[0,.026,.012],[3.14,.0075,.0018],[-.5,.06,.034]];
+const PLANS=[[0,.0068,.0022],[.45,.04,.022],[1.5,.0058,.001],[2.75,.0062,.0012],[3.14,.0075,.0018],[-1.35,.009,.003],[-.5,.06,.034],[0,.026,.012]];
 export function creerModeFilm({$,E,ren,cam,pap,sol,toit,lieux,noms,entrer,sortir,pause,reprendre}){
-  let actif=false,cible=null,vus=new Set(),sens=1,temps=0,tourne=0,bat=0,plan=0,tPlan=0,az=0,dist=.007,haut=.0022,montre=0;
+  let actif=false,cible=null,vus=new Set(),sens=1,temps=0,tourne=0,bat=0,montre=0,oeil=null;
+  const V=travelling(PLANS);
   let rec=null,morceaux=[],toile=null,g=null,film=null,depart=0;
   const barre=$('filmBarre'),fini=$('filmFini');
   function choisir(){let L=lieux().filter(l=>!vus.has(l.n)&&Math.hypot(l.x-E.x,l.z-E.z)>.15);
@@ -84,9 +86,13 @@ export function creerModeFilm({$,E,ren,cam,pap,sol,toit,lieux,noms,entrer,sortir
     bat+=((v>.004||Math.sin(temps*.7)>.7?1:0)-bat)*Math.min(1,dt*3);
     pap.anime(dt,{bat});pap.o.position.set(E.x,E.y,E.z);pap.o.rotation.set(-E.tangage*.9,E.cap,E.roulis,'YXZ');
     if(cible&&d<.25){tourne+=Math.abs(w)*dt;if(tourne>3.8||temps>45)choisir()}else if(temps>90)choisir()}
-  function camera(dt){tPlan+=dt;if(tPlan>9){tPlan=0;plan=(plan+1)%PLANS.length}
-    const P=PLANS[plan],k=1-Math.exp(-dt*.9);az+=tour(P[0]+tPlan*.035-az)*k;dist*=Math.exp(Math.log(P[1]/dist)*k);haut*=Math.exp(Math.log(P[2]/haut)*k);
-    const a=E.cap+az,x=E.x-Math.sin(a)*dist,z=E.z-Math.cos(a)*dist;cam.position.set(x,Math.max(E.y+haut,appui(x,z)+.0015),z);
+  function camera(dt){const[az,dist,haut,avant]=V.pas(dt);
+    // l'oiseau change de virage d'un coup ; l'œil, lui, prend le virage en douceur
+    if(!oeil||Math.hypot(oeil.x-E.x,oeil.z-E.z)>.4)oeil={y:null,cap:E.cap};ressort(oeil,'cap',oeil.cap+tour(E.cap-oeil.cap),1.8,dt);oeil.x=E.x;oeil.z=E.z;
+    const a=oeil.cap+az,x=E.x-Math.sin(a)*dist,z=E.z-Math.cos(a)*dist;
+    // l'œil monte avant d'arriver sur un toit ou un relief, puis redescend lentement : jamais de saut
+    const b=oeil.cap+avant,y=Math.max(E.y+haut,appui(x,z)+.0015,appui(E.x-Math.sin(b)*dist,E.z-Math.cos(b)*dist)+.0015,appui(x+Math.sin(E.cap)*E.vit*1.5,z+Math.cos(E.cap)*E.vit*1.5)+.0015);
+    if(oeil.y==null){oeil.y=0;oeil.m=y-E.y}ressort(oeil,'m',y-E.y,2.2,dt);cam.position.set(x,Math.max(E.y+oeil.m,sol(x,z)+.001),z);
     const av=clamp((dist-.01)*.6,0,.04),vx=E.x-x,vz=E.z-z,n=Math.hypot(vx,vz)||1;cam.up.set(0,1,0);cam.lookAt(E.x+vx/n*av,E.y-haut*.25*clamp((dist-.008)*60,0,1),E.z+vz/n*av)}
   // ---------- enregistrement
   const TYPES=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
@@ -114,7 +120,7 @@ export function creerModeFilm({$,E,ren,cam,pap,sol,toit,lieux,noms,entrer,sortir
   function voirBarre(){barre.classList.remove('efface');clearTimeout(montre);montre=setTimeout(()=>barre.classList.add('efface'),4000)}
   for(const n of['pointerdown','pointermove','keydown'])addEventListener(n,()=>{if(actif)voirBarre()},{passive:true});
   $('fRec').onclick=()=>rec?arreter():demarrerRec();$('fQuitter').onclick=()=>{if(rec)arreter();else quitter()};
-  function demarrer(){entrer();actif=true;reprendre();cible=null;vus.clear();temps=0;tPlan=0;plan=0;az=0;dist=.007;haut=.0022;barre.hidden=false;$('fRec').hidden=!possible();voirBarre()}
+  function demarrer(){entrer();actif=true;reprendre();cible=null;vus.clear();temps=0;V.repartir();oeil=null;barre.hidden=false;$('fRec').hidden=!possible();voirBarre()}
   function quitter(){if(!actif)return;actif=false;if(rec)arreter();barre.hidden=true;clearTimeout(montre);sortir()}
-  return{get actif(){return actif},get enregistre(){return!!rec},demarrer,quitter,piloter,camera,capturer,etat:()=>({actif,cible:cible&&cible.n,plan,enregistre:!!rec,film:film&&{nom:film.name,taille:film.size,type:film.type}})};
+  return{get actif(){return actif},get enregistre(){return!!rec},demarrer,quitter,piloter,camera,capturer,etat:()=>({actif,cible:cible&&cible.n,plan:V.plan,enregistre:!!rec,film:film&&{nom:film.name,taille:film.size,type:film.type}})};
 }
