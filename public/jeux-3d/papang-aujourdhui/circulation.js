@@ -76,11 +76,14 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
   function touche(x,z,a,l,w,o,m){const dx=o.x-x,dz=o.z-z;if(dx*dx+dz*dz>(l+o.lg+w+o.la+m)**2)return false;const s=Math.sin(a),c=Math.cos(a),S=Math.sin(o.a),C=Math.cos(o.a),k=Math.abs(s*S+c*C),q=Math.abs(s*C-c*S);return Math.abs(dx*s+dz*c)<l+m+o.lg*k+o.la*q&&Math.abs(dx*c-dz*s)<w+m*.4+o.lg*q+o.la*k&&Math.abs(dx*S+dz*C)<o.lg+m+l*k+w*q&&Math.abs(dx*C-dz*S)<o.la+m*.4+l*q+w*k}
   const lacher=c=>{for(const n of c.tient)if(n.qui===c)n.qui=null;c.tient.length=0};
   // un bus de ligne naît sur le trajet d'une vraie ligne qui passe par là ; s'il n'y en a pas, il n'y a pas de bus
+  // le Ti train est revenu (gare.js) : personne ne roule le long de sa voie, et l'on s'arrête au passage quand il approche
+  let VOIE=null,PASSE=null,LONGE=new WeakMap();
+  function longe(r){if(!VOIE)return false;let v=LONGE.get(r);if(v===undefined){let n=0;const o={};for(const f of[.2,.5,.8]){surRoute(r,r.L*f,1,o,0);if(VOIE(o.x,o.z,o.a))n++}v=n>1;LONGE.set(r,v)}return v}
   function semerLigne(c,x,z,loin){lacher(c);c.tr=null;c.servi=null;c.servis=null;c.arretT=0;c.auArret=false;if(c.repos>performance.now())return false;for(let t=0;t<16;t++){const a=Math.random()*6.28,d=loin?Rm*(.6+Math.random()*.35):Rm*Math.sqrt(Math.random()),g=RB.G.get(Math.floor((x+Math.cos(a)*d)/.2)+','+Math.floor((z+Math.sin(a)*d)/.2));if(!g)continue;const[k,i]=g[Math.random()*g.length|0],q=RB.T[k].L[i],r=PARNUM.get(q>>1),dd=q&1?1:-1;if(r.L<.016)continue;
-      const s=c.lg+Math.random()*Math.max(0,r.L-2*c.lg);c.voie=.95;surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre||AUT.some(o=>o!==c&&o.tr&&o.r&&o.tr.k===k&&Math.hypot(o.x-P.x,o.z-P.z)<.3))continue;
+      const s=c.lg+Math.random()*Math.max(0,r.L-2*c.lg);c.voie=.95;surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z)||VOIE&&(longe(r)||VOIE(P.x,P.z,P.a)))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre||AUT.some(o=>o!==c&&o.tr&&o.r&&o.tr.k===k&&Math.hypot(o.x-P.x,o.z-P.z)<.3))continue;
       partir(c,r,dd,s,P);c.ec=0;c.v=.004;c.att=0;c.ne=(c.ne||0)+1;c.tr={k,i};c.n=suite(c);if(PA&&PA.ligne)PA.ligne(c,RB.D,RB.T[k]);return true}c.repos=performance.now()+600;c.r=null;return false}
   function semer(c,x,z,loin){if(c.ligne&&RB)return semerLigne(c,x,z,loin);lacher(c);for(let t=0;t<16;t++){const a=Math.random()*6.28,d=loin?Rm*(.65+Math.random()*.3):Rm*Math.sqrt(Math.random()),q=GRR.get(Math.floor((x+Math.cos(a)*d)/.2)+','+Math.floor((z+Math.sin(a)*d)/.2));if(!q)continue;const r=q[Math.random()*q.length|0];if(c.bus&&(r.im>4||r.w<.0055)||r.L<.012)continue;if(TEMPS_ROUTE.grands&&t<12&&r.im>3&&Math.random()<TEMPS_ROUTE.grands)continue; // aux heures de pointe, on se retrouve sur les grands axes
-      const g=c.bus?1:0,o1=LIBRE[g].has(sens(r,1)),o0=LIBRE[g].has(sens(r,0));if(!o1&&!o0)continue;const dd=o1&&(!o0||Math.random()<.5)?1:-1,s=c.lg+Math.random()*(r.L-2*c.lg);surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre)continue;
+      const g=c.bus?1:0,o1=LIBRE[g].has(sens(r,1)),o0=LIBRE[g].has(sens(r,0));if(!o1&&!o0)continue;const dd=o1&&(!o0||Math.random()<.5)?1:-1,s=c.lg+Math.random()*(r.L-2*c.lg);surRoute(r,s,dd,P,c.voie);if(arret&&arret(P.x,P.z)||VOIE&&(longe(r)||VOIE(P.x,P.z,P.a)))continue;let libre=true;for(const o of TOUS)if(o!==c&&o.r&&Math.hypot(o.x-P.x,o.z-P.z)<.011+o.lg+c.lg+(o.v||0)*3.5){libre=false;break}if(!libre)continue;
       partir(c,r,dd,s,P);c.ec=0;c.v=.004;c.att=0;c.ne=(c.ne||0)+1;c.n=suite(c);return true}c.r=null;return false}
   const cacher=c=>{if(PA)return PA.cacher(c);const m=c.bus?mC:mV;M4.makeScale(0,0,0);m.setMatrixAt(c.bus?c.i-NV:c.i,M4)};
   // distance libre devant, le long du chemin, jusqu'au véhicule o
@@ -103,7 +106,8 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
       if(!c.r||Math.hypot(c.x-x,c.z-z)>Rm*1.15){if(!semer(c,x,z,!!c.vu)){c.x=x;c.z=z;c.r=null}c.vu=true}}
     // ceux qui appellent le passage : les secours avec leurs deux-tons, et nous quand la sirène est allumée
     URG.length=0;for(const o of TOUS)if(o.urg&&(o.r||o.o))URG.push(o);
-    for(const c of AUT){const r=c.r;if(!r)continue;vousGens=false;const urg=!!c.urg;if(!urg)ceder(c);else c.cede=0;
+    for(const c of AUT){const r=c.r;if(!r)continue;vousGens=false;
+      if(VOIE&&!c.special&&!c.passager){if(VOIE(c.x,c.z,c.a)){lacher(c);c.r=null;cacher(c);continue}for(let t=0;t<4&&c.n&&!c.k&&!c.tr&&longe(c.n.q||c.n[0]);t++)c.n=suite(c)}const urg=!!c.urg;if(!urg)ceder(c);else c.cede=0;
       // personne ne reste rangé pour un véhicule de secours qui n'avance pas : au bout de six secondes, on repart
       if(c.sourd>0){c.sourd-=dt;c.cede=0}else if(c.cede===1&&c.v<.0004){c.cedeT=(c.cedeT||0)+dt;if(c.cedeT>6){c.sourd=14;c.cedeT=0}}else c.cedeT=0;const vue=c.lg+.006+c.v*1.4+c.v*c.v/(2*REGLES.frein)+.004;
       let v0=(r.t===2?.022:r.im<=3?.0125:.0085)*(c.bus?.85:.9+.2*hash(c.i,3));
@@ -135,6 +139,7 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
       // stop : arrêt complet à la ligne, puis on repart
       c.auStop=false;const RS=r.stop&&r.stop[b];if(RS&&TR()&&!urg){const ligne=re-RS-nez-.0004;if(ligne>-.0015&&ligne<vue+.02){const M=c.memStop||(c.memStop={});const id=r.X[0]+','+r.Z[0]+','+b;
           if(M.fait!==id){if(ligne<.0015&&!TR().stop(M,id,c.v*1000,dt)){}else{suivre(Math.max(0,ligne)+.0006,c.v,.0006);c.auStop=ligne<.02}}}}
+      if(PASSE&&!c.special)for(const a of[.003,.007])if(devant(c,a,P)&&PASSE(P.x,P.z)){suivre(Math.max(0,a-nez-.0015)+.0006,c.v,.0006);break}
       // nous : à pied, ils ralentissent, s'écartent, s'arrêtent et préviennent ; au volant, ils attendent derrière et klaxonnent
       c.klaxon=false;c.detresse=false;let ecart=0,vous=vousGens;
       if(TR()&&pieton&&Math.hypot(x-c.x,z-c.z)<vue+.02){const fx=Math.sin(c.a),fz=Math.cos(c.a),dx=(x-c.x)*1000,dz=(z-c.z)*1000,long=dx*fx+dz*fz-c.lg*1000,cote=dx*fz-dz*fx;
@@ -214,5 +219,5 @@ export function creerCirculation({sc,MOD,mMod,RU,sol,petit,arret,temps=()=>0,pla
   const URG=[];
   function ceder(c){c.cede=0;for(const u of URG){if(u===c||u.o===c)continue;const dx=c.x-u.x,dz=c.z-u.z,l=dx*Math.sin(u.a)+dz*Math.cos(u.a),t=Math.abs(dx*Math.cos(u.a)-dz*Math.sin(u.a)),k=Math.cos(c.a-u.a);if(t>.012)continue;if(k>.3&&l>-.006&&l<.09){c.cede=1;return}if(k<-.5&&l>0&&l<.07)c.cede=2}}
   const liberer=c=>{lacher(c);c.r=null;c.tr=null;c.halte=0;PA.donner(c)};
-  return{circuler,AUT,trajet,aller,reste,ajouter,enlever,semerPres,appelerBus,pres,lignes,releverLignes,verifierLignes,get bus(){return RB},relever,reseau,LIBRE,ROUL,issues,touche,genantes,equiper,liberer};
+  return{circuler,AUT,trajet,aller,reste,ajouter,enlever,semerPres,appelerBus,pres,lignes,releverLignes,verifierLignes,get bus(){return RB},relever,reseau,LIBRE,ROUL,issues,touche,genantes,equiper,liberer,set voie(f){VOIE=f;LONGE=new WeakMap()},set passage(f){PASSE=f}};
 }
