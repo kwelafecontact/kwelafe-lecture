@@ -8,6 +8,7 @@ import { COULEURS } from "@/lib/v2/scenes";
 import HeroSection from "@/components/v2/HeroSection";
 import BarreBasse from "@/components/v2/BarreBasse";
 import IcoV2 from "@/components/v2/IcoV2";
+import "./lecture.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lecture · Kwélafé" };

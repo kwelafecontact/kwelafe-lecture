@@ -1,0 +1,40 @@
+/* Lecture premium : couvertures en vrais livres, barre d'accès en verre, carte « Offert » dorée. */
+.v2 .v2-lecture-livre,.v2 .lire-couv{position:relative}
+.v2 .v2-lecture-livre img,.v2 .lire-couv img{border-radius:4px 11px 11px 4px;
+  box-shadow:3px 0 0 -1px #f1e8d2,5px 0 0 -2px #ddd0ae,0 14px 22px rgba(15,40,30,.34),0 3px 6px rgba(0,0,0,.18);
+  transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+/* Le dos du livre : pli, reflet et ombre au bord gauche, la tranche au bord droit */
+.v2 .v2-lecture-livre::before,.v2 .lire-couv::before{content:"";position:absolute;left:0;top:0;width:100%;aspect-ratio:2/3;border-radius:4px 11px 11px 4px;pointer-events:none;z-index:1;
+  background:linear-gradient(90deg,rgba(0,0,0,.38) 0,rgba(255,255,255,.22) 2.4%,rgba(0,0,0,.2) 4.4%,rgba(0,0,0,0) 9%,rgba(255,255,255,.06) 55%,rgba(0,0,0,.16) 100%),
+             linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 22%)}
+@media(hover:hover){
+  .v2 .v2-lecture-livre:hover img,.v2 .lire-couv:hover img{transform:translateY(-8px) rotate(-1.2deg);
+    box-shadow:3px 0 0 -1px #f1e8d2,5px 0 0 -2px #ddd0ae,0 24px 30px rgba(15,40,30,.38),0 4px 8px rgba(0,0,0,.2)}
+  .v2 .v2-lecture-livre:hover::before,.v2 .lire-couv:hover::before{transform:translateY(-8px) rotate(-1.2deg);transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+}
+.v2 .v2-lecture-livre strong{font-size:15px}
+
+/* Barre d'accès en verre */
+.v2 .lire-puces{position:sticky;top:10px;z-index:15;width:fit-content;max-width:100%;margin:calc(-1 * var(--e2)) auto var(--e2);padding:7px;border-radius:999px;
+  background:rgba(247,244,236,.82);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+  border:1px solid rgba(255,214,120,.5);box-shadow:0 10px 24px rgba(15,40,30,.16)}
+.v2 .lire-puces a{padding:11px 20px;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 8px rgba(0,0,0,.16)}
+
+/* Carte « Pour commencer · offert » */
+.v2 .v2-lecture-decouverte{position:relative;overflow:hidden;border-radius:30px;border:1px solid rgba(214,160,40,.55);
+  background:radial-gradient(70% 90% at 100% 0,rgba(255,214,120,.55),rgba(255,214,120,0) 60%),linear-gradient(150deg,#fff6d8,#ffe9a8);
+  box-shadow:0 18px 36px rgba(120,80,0,.2),inset 0 1px 0 rgba(255,255,255,.8)}
+.v2 .v2-lecture-decouverte h2{font-size:clamp(26px,4vw,38px);line-height:1.08}
+.v2 .v2-lecture-decouverte-image{border-radius:4px 12px 12px 4px;transform:rotate(3deg);
+  box-shadow:4px 0 0 -1px #f1e8d2,0 22px 34px rgba(60,40,0,.42),0 4px 8px rgba(0,0,0,.2)}
+.v2 .v2-lecture-action{min-height:56px;font-size:17px;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.22),0 10px 18px rgba(0,0,0,.16)}
+.v2 .v2-lecture-action:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+
+/* Reprendre ma lecture */
+.v2 .lire-reprise{border-radius:28px;border:1px solid rgba(255,214,120,.5);box-shadow:0 16px 30px rgba(15,40,30,.2)}
+.v2 .lire-reprise img{border-radius:4px 11px 11px 4px;box-shadow:3px 0 0 -1px #f1e8d2,0 14px 22px rgba(0,0,0,.34)}
+
+@media(prefers-reduced-motion:reduce){
+  .v2 .v2-lecture-livre:hover img,.v2 .lire-couv:hover img,.v2 .v2-lecture-livre:hover::before,.v2 .lire-couv:hover::before{transform:none}
+  .v2 .v2-lecture-action:active{transform:none}
+}
