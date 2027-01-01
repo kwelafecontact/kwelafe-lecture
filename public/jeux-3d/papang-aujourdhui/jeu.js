@@ -148,7 +148,7 @@ function campagne(){const oui=(enHeli()?AIR().pres():humain&&!enTrain()&&!enKaz(
     // arrivé dans un mur quand les maisons apparaissent : on sort au plus près
     if(!enHeli()&&CAMP.gene(E.x,E.z))for(let i=1;i<2000;i++){const r=.001*Math.sqrt(i),a=i*2.39996,x=E.x+r*Math.cos(a),z=E.z+r*Math.sin(a);if(!CAMP.gene(x,z)&&sol(x,z)>.0008){E.x=x;E.z=z;HM.ex=x;HM.ez=z;break}}}}
 let HB=null; // l'herbe et les friches (herbes.js) ; ?herbes=0 les retire
-const semis=import('./herbes.js').then(m=>m.creerHerbes({T,ren,sc,ville,petit,tablette})).then(h=>{HB=h;window.__herbes=true;if(h&&METEO)h.vent(.12+METEO.vent()/90)}).catch(e=>console.warn('herbes',e));
+const semis=import('./herbes.js').then(m=>m.creerHerbes({T,ren,sc,ville,petit,tablette,interdit:(x,z)=>!!RT&&[[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].some(([a,b])=>RT.chausseeLittoral((x+a)/1000,(z+b)/1000)!=null)})).then(h=>{HB=h;window.__herbes=true;if(h&&METEO)h.vent(.12+METEO.vent()/90)}).catch(e=>console.warn('herbes',e));
 let GENS=null; // les passants (passants.js) : des gens imaginés sur les vrais trottoirs ; ?passants=0 les retire
 const HM=creerHumain({T,scene:sc,solKm:sol,limites:{x:36,z:34},marche:.00034, // deux contremarches du grand escalier dans la même enjambée
   obstacle:(x,z)=>!ville.maison.zone(x,z)&&dansBat(x,z)||butes(x,z)||!!PARC&&PARC.bute(x,z)||!!KAZ&&KAZ.bute(x,z)||!!GENS&&GENS.bute(x,z)||!!DIM&&DIM.bute(x,z)||!!VIV&&VIV.bute(x,z)});
