@@ -61,6 +61,96 @@ export const MECANISMES = {
     noms: { tete: 'Tête, tenue dans la main', manivelle: 'Manivelle de fer', poignee: 'Poignée tournante', bague: 'Bague', ressort: 'Ressort', etui: 'Étui du ressort', 'mors-1': 'Les deux mors', manchon: 'Manchon à visser' },
     eclat: { manchon: [.165, 0, -.0094], 'mors-1': [.098, -.014, -.0056], 'mors-2': [.098, .014, -.0056], etui: [.082, 0, -.0047], ressort: [.060, 0, -.0034], bague: [0, 0, 0], tete: [-.05, 0, .0029], poignee: [0, 0, 0], manivelle: [0, 0, 0] }
   },
+  /* grilloir à manivelle : on voit au travers pendant qu'il travaille ; chaque grain est poussé par une palette, puis laissé derrière elle */
+  grilloir: {
+    duree: 28, tour: .22, tangage: .78, cadre: [.06, 0, .158, .25], quoi: 'Griller le café vert à la maison, sur la braise',
+    etapes: [[0, 'On pose le grilloir sur le foyer. On ouvre le clapet et on verse le café vert.'], [5, 'On referme. Le couvercle garde la chaleur, le long manche tient la main loin du feu.'], [7.5, 'On tourne la manivelle sans s’arrêter. Au fond, deux palettes poussent les grains pour qu’aucun ne brûle.'], [14, 'Le café vert jaunit, puis devient brun. Il gonfle et il craque.'], [22.5, 'Il est grillé : on le verse aussitôt, sinon il continue de cuire dans la tôle chaude.']],
+    jouer(t, J) {
+      const H = .0875, tt = ['cuve', 'couvercle', 'clapet', 'manivelle', 'bouton', 'palettes'], m = J.doux(t / 1.2), A = rad(-100), et = [-sin(A), cos(A), 0], N = 120;
+      J.mv(tt, 0, 0, H * m); J.vu('x-roches', t > .2); J.vu('x-braise', t > .2); J.mv(['x-roches', 'x-braise'], 0, 0, -.03 * (1 - m)); J.lueur('x-braise', .55 + .16 * sin(t * 2.3) + .09 * sin(t * 5.1), '#ff7a35');
+      const o = J.doux((t - 1.3) / .9) - J.doux((t - 5) / .9) + J.doux((t - 23) / 1), v = t - 7.6, f = -TAU * (v < 0 ? 0 : v < 1 ? .3 * v * v : .6 * Math.min(v, 14.6) - .3); J.tr('clapet', et, -1.75 * o);
+      J.tr(['manivelle', 'palettes'], 'z', f); J.tr('bouton', 'z', f, [0, 0, .2]); J.tr('bouton', 'z', -f);
+      /* la vue au travers : la moitié avant du couvercle et du clapet s'efface */
+      const c = J.doux((t - 7.2) / 1.4) - J.doux((t - 21.8) / 1); if (c > .001) { J.coupe('couvercle', 0, 1, 0, -.125 + .125 * c); J.coupe('clapet', 0, 1, 0, -.125 + .125 * c); } else { J.coupe('couvercle', 0, 1, 0, -1); J.coupe('clapet', 0, 1, 0, -1); }
+      const cuit = i => .618034 * i % 1, D = .85, P0 = PI + D, g0 = -rad(30);
+      const place = i => {
+        const a0 = i * OR, r = .010 + .050 * Math.sqrt((i + .5) / N), z = .0060 + .0052 * (i % 3) * (r < .05 ? 1 : .5), qq = -f - g0 + a0, k = Math.floor(qq / P0), e = qq - k * P0, a = a0 - k * D - Math.min(e, D), u = (t - 2.1 - i * .020) / .5; if (u <= 0) return null;
+        if (u < 1) { const w = u * u, l = .018 * sin(i * 2.1), xa = .062 * cos(A) + l * et[0], ya = .062 * sin(A) + l * et[1]; return [xa + (r * cos(a) - xa) * w, ya + (r * sin(a) - ya) * w, H * m + .155 + (z - .155) * w, i + u * 5, i * 2, 1]; }
+        const h = f < 0 && e < D ? .0045 * sin(PI * e / D) : 0, saut = t > 15 && t < 22 && frac(t * .9 + cuit(i) * 7) < .05 ? .012 : 0; return [r * cos(a), r * sin(a), H * m + z + h + saut, a * 1.5 + i, i * 2 + k + Math.min(e, D), 1 + .22 * J.doux((t - 15) / 5)];
+      };
+      const brun = i => t > 12.5 + 5.5 * cuit(i);
+      J.semer('x-vert', N, i => brun(i) ? null : place(i)); J.semer('x-brun', N, i => brun(i) ? place(i) : null);
+      if (v > 0 && v < 14.6) { const k = Math.floor(-f / TAU * 2); J.son('r' + k, S.broie, .05, 1.5); } if (t > 2.1 && t < 4) J.son('v', S.verse, .2, 1.2); if (t > .4) J.son('feu', S.feu, .16, 1);
+      if (t > 15 && t < 22) J.son('c' + Math.floor(t * 4), S.tic, .10, 1.5 + .3 * frac(t * 3.7));
+      if (t > 12) J.vapeur(.01, .03, H + .125, .05 * J.borne((t - 12) / 6, .2, 1)); J.or(t < 7 ? 'clapet' : 'bouton');
+    },
+    montage: 'La tige de la manivelle traverse le couvercle et descend jusqu’au fond, où elle porte les palettes. Le manche est rivé au couvercle. Les palettes sont faites d’après la description d’un grilloir pareil : sur la photo, on ne voit pas l’intérieur.',
+    noms: { bouton: 'Bouton de bois', manivelle: 'Manivelle et sa tige', clapet: 'Clapet', couvercle: 'Couvercle, manche', palettes: 'Les deux palettes', cuve: 'Cuve' },
+    eclat: { bouton: [0, 0, .20], manivelle: [0, 0, .145], clapet: [-.17, -.05, .05], couvercle: [0, 0, .07], palettes: [.13, -.03, -.01], cuve: [0, 0, -.085] }
+  },
+  /* balance romaine : un cran du haut = une livre, un cran du bas = un quart de livre ; le fléau penche selon les deux bras de levier */
+  romaine: {
+    duree: 34, tour: .2, tangage: .1, cadre: [.1, 0, .46, .325], quoi: 'Peser les sacs et les récoltes, au marché ou dans la cour',
+    etapes: [[0, 'On tient la balance par l’anneau du haut et on accroche le sac.'], [4, 'On fait glisser le poids, cran après cran, jusqu’à ce que le bras soit bien droit.'], [10.5, 'Le bras est droit : on compte les crans. Quatorze crans d’une livre, le sac pèse sept kilos.'], [14.5, 'Pour peser plus finement, on décroche tout et on retourne la balance. L’autre anneau passe en haut.'], [21, 'Le crochet est plus loin de l’anneau : le même sac demande de pousser le poids presque au bout.'], [28.5, 'Cinquante-six petits crans d’un quart de livre : toujours sept kilos, mais mesurés plus finement.']],
+    jouer(t, J) {
+      const H = .625, D1 = .10090, D2 = .11040, PC = [-.0135, .0008], PF = [0, .0072], PL = [.0301, -.0053], h1 = .00681, h2 = .00585, x0 = 30 * h1, d = J.doux, borne = J.borne;
+      /* retournement : autour du bras (th), la longue chape bascule derrière la palette (al) */
+      const th = -PI * d((t - 16.9) / 1.9), al = PI * d((t - 15.9) / 1.9), q = d((t - 15.7) / 1) * (1 - d((t - 18.6) / 1.1)), k = d((t - 17.2) / 1.5), fin = t > 17.8;
+      const nA = 30 - 16 * borne((t - 4.3) / 5.2, 0, 1), pas = n => { const e = Math.floor(n), r = n - e; return e + d(r * 1.6); }, n1 = 30 - pas(30 - nA), n2 = 14 + pas(42 * borne((t - 22) / 5.6, 0, 1));
+      const sac1 = d((t - .3) / 1.6) * (1 - d((t - 14.6) / 1)), sac2 = d((t - 19.8) / 1.3), sac = fin ? sac2 : sac1, porte = fin ? d((t - 21) / .5) : d((t - 1.9) / .5) * (1 - d((t - 14.5) / .3));
+      /* équilibre : charge x petit bras contre poids x grand bras */
+      const mo = fin ? (56 * porte - n2) / 56 * 1.15 : (14 * porte - n1) / 14 * .55, cale = d((t - 2.5) / .8), lib = fin ? d((t - 19.6) / .5) : cale * (1 - d((t - 14.5) / .5)), ph = -rad(13) * Math.tanh(mo * 2.2) * lib * (1 + .12 * sin(t * 5) * (Math.abs(mo) < .25 ? Math.abs(mo) * 4 : 1));
+      const ap = k < .5 ? PF : PL, ax = PL[0] * k, dx = -ax, dz = (PF[1] + D1 - D2 + PL[1]) * k, dy = -.11 * q, pv = [ax + dx, dy, H + dz + (k < .5 ? PF[1] : -PL[1])];
+      const B = (x, z) => { const y1 = -z * sin(th), z1 = z * cos(th); let X = x + dx, Z = H + z1 + dz; const c = cos(ph), s = sin(ph), rx = X - pv[0], rz = Z - pv[2]; return [pv[0] + rx * c + rz * s, y1 + dy, pv[2] - rx * s + rz * c]; };
+      J.tr('fleau', 'x', th, [0, 0, H]); J.mv('fleau', dx, dy, dz); J.tr('fleau', 'y', ph, pv);
+      const suit = (n, p, a) => { const w = B(p[0], p[1]); [].concat(n).forEach(m => { if (a) J.tr(m, 'y', a); J.tr(m, 'x', th); J.mv(m, w[0] - p[0], w[1], w[2] - H - p[1]); }); };
+      J.tr('anneau-forte', 'z', 1.35 * d((t - 16) / 1.4));
+      suit(['chape-forte', 'anneau-forte'], PF); suit(['chape-faible', 'anneau-faible'], PL); suit(['chape-charge', 'crochet'], PC, al);
+      const xc = fin ? PL[0] + n2 * h2 : n1 * h1, w = B(t > 15 && t < 20 ? n1 * h1 + (PL[0] + 14 * h2 - 14 * h1) * d((t - 15.5) / 1.5) : xc, 0); J.mv(['curseur', 'poids'], w[0] - x0, w[1], w[2] - H); J.tr('poids', 'y', .10 * sin(t * 6) * (frac(nA) > .02 && t > 4.3 && t < 9.6 ? .5 : 0));
+      const c = B(PC[0], PC[1]); J.vu('x-sac', sac > .01); J.mv('x-sac', c[0] - PC[0], c[1] - .30 * (1 - sac), c[2] - H - PC[1] + .012 * (1 - porte) * (sac > .99 ? 0 : 1)); J.ec('x-sac', Math.max(.01, d(sac * 3)), Math.max(.01, d(sac * 3)), Math.max(.01, d(sac * 3)));
+      J.mv('cale', 0, .16 * d((t - 2.5) / .8), 0);
+      if (t > 4.3 && t < 9.6) J.son('a' + Math.floor(30 - nA), S.tic, .16, .8); if (t > 22 && t < 27.6) J.son('b' + Math.floor(n2), S.tic, .10, 1.1); if (t > 1.9) J.son('s1', S.toc, .25, .7); if (t > 15.7) J.son('s2', S.clac, .2, .8); if (t > 19.7) J.son('s3', S.clac, .2, .8); if (t > 21.1) J.son('s4', S.toc, .25, .7); J.or(t > 14.5 && t < 21 ? 'chape-faible' : 'poids');
+    },
+    montage: 'Trois axes percent la palette : un pour le crochet, deux pour les anneaux. Plus l’anneau est loin du crochet, plus la mesure est fine. La valeur des crans est calculée d’après la photo, elle n’est pas écrite sur la balance. Le pied noir est le support du musée.',
+    noms: { fleau: 'Fléau à crans', 'anneau-forte': 'Anneau : lourd', 'chape-forte': 'Sa chape', 'anneau-faible': 'Anneau : léger', 'chape-faible': 'Sa chape', 'chape-charge': 'Chape du crochet', crochet: 'Crochet tournant', curseur: 'Curseur', poids: 'Poids de fonte', support: 'Support du musée' },
+    eclat: { 'anneau-forte': [-.02, 0, .06], 'chape-forte': [-.02, 0, .03], 'chape-faible': [.045, -.03, -.03], 'anneau-faible': [.075, -.03, -.055], 'chape-charge': [-.055, -.03, -.03], crochet: [-.055, -.03, -.085], curseur: [.02, -.02, .05], poids: [.02, -.02, -.05], fleau: [0, 0, 0], support: [0, .05, 0], cale: [0, .05, 0] }
+  },
+  /* réveil de 1910 : mm(u, v) = plan du mouvement (tourné de 39,9° dans le boîtier), NR = vers le visiteur ; nombres de dents en repère */
+  reveil: {
+    duree: 30, tour: .24, tangage: .14, cadre: [0, 0, .083, .162], quoi: 'Se lever avant le jour, sans attendre le coq', deforme: ['spiral'],
+    etapes: [[0, 'Au dos, deux clés. L’une tend le ressort des aiguilles, l’autre celui de la sonnerie.'], [4.3, 'Le bouton du haut règle l’heure du réveil, sur le petit cadran.'], [6.4, 'Ouvrons-le. À gauche le cadran, à droite ce qui le fait marcher.'], [8.6, 'On lève la platine avant. Au ralenti, le balancier va et vient. À chaque passage, l’ancre laisse filer une dent. Tic, tac.'], [14, 'Le temps passe en accéléré. Il est presque neuf heures, l’heure choisie.'], [19.4, 'C’est l’heure ! La roue du réveil avance un peu et libère la sonnerie. Le marteau frappe le dos du réveil, qui sert de timbre.'], [25.4, 'On referme, puis on remet les aiguilles à l’heure.']],
+    jouer(t, J) {
+      const NR = [0, -.99619, .08716], c = cos(rad(39.9)), s = sin(rad(39.9)), U = [c, .08716 * s, .99619 * s], W = [-s, .08716 * c, .99619 * c], mm = (u, v) => [0, 1, 2].map(i => (U[i] * u + W[i] * v) / 1000), n = (k, a) => J.tr(k, NR, a), av = (k, d) => J.mv(k, 0, NR[1] * d, NR[2] * d), croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      /* de dos, on remonte */
+      const pas = (d, k, l) => { const w = J.borne((t - d) / l, 0, k - .001); return Math.floor(w) + J.doux(frac(w) * 1.5); };
+      J.tout(0, 0, 0, 'z', PI * (J.doux((t - .2) / 1.3) - J.doux((t - 5.3) / 1.2)));
+      n('cle-heure', -PI * pas(1.6, 3, .46)); n('cle-reveil', -PI * pas(3.0, 3, .46)); n(['bouton-reveil', 'aiguille-reveil'], -TAU * J.doux((t - 4.4) / .9));
+      for (let k = 0; k < 18; k++) { const d = 1.66 + k * .153; if (t > d && t < d + .3) J.son('r' + k, S.tic, .14, .8); }
+      /* l'heure qui passe : m minutes écoulées ; E, l'angle de la roue d'échappement, mène tout le rouage */
+      const m = 42 * J.doux((t - 14) / 5), md = m - 42 * J.doux((t - 27.4) / 1.6), p = Math.max(0, t - 7) + J.borne(t - 14, 0, 5) * .8, n2 = 2 * p, nb = Math.floor(n2) + J.doux(frac(n2) * 5), al = 2.1 * J.doux((t - 6.6) / .5) * sin(PI * n2), E = nb * TAU / 30 + 90 * TAU * m / 60;
+      n('roue-echap', E); n('roue-4', -E / 4); n('roue-3', E / 18); n('roue-2', -E / 90); n('roue-1', E / 315);
+      n('balancier', al); n('ancre', -.10 * J.borne(al / .35, -1, 1));
+      const B = [-.02807, .01116, .04492]; if (t > 6.4 && t < 27) J.plie('spiral', (x, y, z) => { const a = [x - B[0], y - B[1], z - B[2]], h = a[0] * NR[0] + a[1] * NR[1] + a[2] * NR[2], r = Math.hypot(a[0] - h * NR[0], a[1] - h * NR[1], a[2] - h * NR[2]) * 1000, w = al * J.borne((8.4 - r) / 6.8, 0, 1), k = croix(NR, a), co = cos(w), si = sin(w); return [0, 1, 2].map(i => B[i] + a[i] * co + k[i] * si + NR[i] * h * (1 - co)); });
+      n(['aiguille-minutes', 'bouton-heure'], -TAU * md / 60); n('roue-renvoi', TAU * md / 216); n(['aiguille-heures', 'roue-heures'], -TAU * md / 720); n('roue-du-reveil', TAU * md / 720);
+      if (t > 8 && t < 19) { const k = Math.floor(n2), v = t > 14; J.son('t' + k, k % 2 ? S.toc : S.tic, v ? .12 : .22, v ? 1.5 : 1.25); }
+      /* l'heure du réveil : la roue avance de 0,8 mm, le ressort plat lâche le marteau */
+      const li = J.doux((t - 19.4) / .15) - J.doux((t - 25) / .3), force = J.borne((t - 19.6) / .2, 0, 1) * (1 - J.doux((t - 24.4) / .5)), F = 4 * J.borne(t - 19.6, 0, 5.2); av('roue-du-reveil', .0008 * li); J.tr('declencheur', croix(mm(-26.4, 43.6), NR), .016 * li);
+      n('etoile', TAU * F / 15); n('reveil-2', -TAU * F / 75); n('reveil-1', TAU * F / 450);
+      const de = force * (.008 + .047 * sin(TAU * F)), pivote = (P, O, a) => [O[0] + (P[0] - O[0]) * cos(a) - (P[1] - O[1]) * sin(a), O[1] + (P[0] - O[0]) * sin(a) + (P[1] - O[1]) * cos(a)], a0 = [12, 2.7], b0 = [28, -17], H = [17.6, -25], a1 = pivote(a0, [24.2, 29.6], de), ecart = x => { const b = pivote(b0, H, x); return Math.hypot(b[0] - a1[0], b[1] - a1[1]) - Math.hypot(16, 19.7); };
+      let fi = -2.04 * de; for (let i = 0; i < 4; i++) { const y = ecart(fi); fi -= y * 1e-4 / (ecart(fi + 1e-4) - y); }
+      const b1 = pivote(b0, H, fi); n('sonnerie-ancre', de); n('marteau', fi); n('bielle', Math.atan2(b1[1] - a1[1], b1[0] - a1[0]) - Math.atan2(-19.7, 16)); J.mv('bielle', ...mm(a1[0] - a0[0], a1[1] - a0[1]));
+      for (let k = 0; k < 5; k++) if (t > 19.65 + k) J.son('s' + k, S.sonnette, .34, 1.12);
+      /* le réveil s'ouvre en deux */
+      const AVT = ['lunette', 'verre', 'boitier', 'anneau', 'cadran', 'aiguille-heures', 'aiguille-minutes', 'aiguille-reveil'], f1 = J.doux((t - 6.4) / .9) - J.doux((t - 26.5) / .8), f2 = J.doux((t - 7) / 1.1) - J.doux((t - 25.5) / 1.1), f3 = J.doux((t - 7.5) / 1.1) - J.doux((t - 25.3) / 1);
+      Object.keys(this.eclat).forEach(k => { if (AVT.includes(k)) { av(k, .055 * f1 - .125 * f3); J.mv(k, -.074 * f2, 0, 0); } else J.mv(k, .062 * f2, -.15 * f3, -.012 * f3); });
+      /* la platine avant se lève, pour voir les roues */
+      const lv = J.doux((t - 8.7) / 1) - J.doux((t - 18) / 1.1); J.mv(['platine-avant', 'declencheur', 'roue-heures', 'roue-renvoi', 'roue-du-reveil'], .008 * lv, .03 * lv - .03 * sin(PI * lv), .118 * lv);
+      J.or(t < 3 ? 'cle-heure' : t < 4.4 ? 'cle-reveil' : t < 6 ? 'bouton-reveil' : t < 14 ? 'balancier' : t < 19.4 ? 'aiguille-minutes' : t < 25 ? 'marteau' : 'aiguille-minutes');
+    },
+    montage: 'Deux ressorts, deux trains de roues. L’un fait tourner les aiguilles, l’autre attend l’heure pour lancer le marteau. Le dos bombé fait la cloche.',
+    noms: { lunette: 'Lunette', cadran: 'Cadran', 'aiguille-reveil': 'Aiguille du réveil', boitier: 'Boîtier', 'platine-avant': 'Platine avant', declencheur: 'Lâche-marteau', 'ressort-heure': 'Ressort', 'ressort-reveil': 'Ressort', balancier: 'Balancier', ancre: 'Ancre', marteau: 'Marteau', timbre: 'Timbre', 'cle-heure': 'Clés' },
+    eclat: { verre: [-.152, -.05, .082], lunette: [-.152, -.015, .082], 'aiguille-minutes': [0, -.05, .082], 'aiguille-heures': [0, -.038, .082], 'aiguille-reveil': [0, -.026, .082], cadran: [0, 0, .082], anneau: [.185, 0, .088], boitier: [.185, 0, .078], 'roue-heures': [-.152, -.044, -.082], 'roue-du-reveil': [-.152, -.032, -.082], 'roue-renvoi': [-.152, -.026, -.082], declencheur: [-.152, -.014, -.082], 'platine-avant': [-.152, 0, -.082], marteau: [.0156, -.12, -.0732], bielle: [.0079, -.135, -.079], 'sonnerie-ancre': [-.0037, -.13, -.0663], etoile: [-.004, -.145, -.0697], 'reveil-2': [-.0062, -.135, -.0752], 'reveil-1': [-.0121, -.125, -.0781], 'ressort-reveil': [-.0121, -.108, -.0781], 'roue-3': [.0044, -.15, -.0872], 'roue-4': [.0003, -.14, -.0911], 'roue-echap': [-.0023, -.13, -.0951], ancre: [-.0056, -.14, -.0934], balancier: [-.0112, -.15, -.0907], spiral: [-.0112, -.13, -.0907], 'roue-2': [0, -.13, -.082], 'roue-1': [.0081, -.122, -.0768], 'ressort-heure': [.0081, -.106, -.0768], 'platine-arriere': [0, -.08, -.082], 'bouton-heure': [0, -.05, -.082], 'bouton-reveil': [0, -.05, -.082], timbre: [.185, 0, -.082], 'pied-arriere': [.185, .02, -.095], 'cle-heure': [.185, -.05, -.082], 'cle-reveil': [.185, -.05, -.082] }
+  },
   machine_ecrire: {
     duree: 11, tour: .32, tangage: .55, cadre: [0, -.01, .14, .235], quoi: 'Taper le courrier, les actes et les factures',
     etapes: [[0, 'On enfonce une touche : un levier lance la barre qui porte la lettre.'], [2.8, 'La lettre frappe le ruban encré contre le papier, puis le chariot avance d’un cran.'], [7.6, 'Au bout de la ligne, on pousse le levier : le chariot revient et le papier monte.']],
@@ -266,41 +356,6 @@ export const MECANISMES = {
     montage: 'Chaque partie se visse ou s’emboîte dans la suivante. La collerette s’enlève toute seule, pour gratter la cire.',
     noms: { bobeche: 'Collerette (bobèche)', binet: 'Douille de la bougie', fut: 'Fût tourné', eteignoir: 'Éteignoir', chaine: 'Téton de l’éteignoir', plateau: 'Plateau et son anse' },
     eclat: { bobeche: [0, 0, .105], binet: [0, 0, .066], fut: [0, 0, .030], eteignoir: [-.075, -.01, .055], chaine: [-.045, 0, .028], plateau: [0, 0, -.030] }
-  },
-  reveil: {
-    duree: 30, tour: .24, tangage: .14, cadre: [0, 0, .083, .162], quoi: 'Se lever avant le jour, sans attendre le coq', deforme: ['spiral'],
-    etapes: [[0, 'Au dos, deux clés. L’une tend le ressort des aiguilles, l’autre celui de la sonnerie.'], [4.3, 'Le bouton du haut règle l’heure du réveil, sur le petit cadran.'], [6.4, 'Ouvrons-le. À gauche le cadran, à droite ce qui le fait marcher.'], [8.6, 'On lève la platine avant. Au ralenti, le balancier va et vient. À chaque passage, l’ancre laisse filer une dent. Tic, tac.'], [14, 'Le temps passe en accéléré. Il est presque neuf heures, l’heure choisie.'], [19.4, 'C’est l’heure ! La roue du réveil avance un peu et libère la sonnerie. Le marteau frappe le dos du réveil, qui sert de timbre.'], [25.4, 'On referme, puis on remet les aiguilles à l’heure.']],
-    jouer(t, J) {
-      const NR = [0, -.99619, .08716], c = cos(rad(39.9)), s = sin(rad(39.9)), U = [c, .08716 * s, .99619 * s], W = [-s, .08716 * c, .99619 * c], mm = (u, v) => [0, 1, 2].map(i => (U[i] * u + W[i] * v) / 1000), n = (k, a) => J.tr(k, NR, a), av = (k, d) => J.mv(k, 0, NR[1] * d, NR[2] * d), croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-      /* de dos, on remonte */
-      const pas = (d, k, l) => { const w = J.borne((t - d) / l, 0, k - .001); return Math.floor(w) + J.doux(frac(w) * 1.5); };
-      J.tout(0, 0, 0, 'z', PI * (J.doux((t - .2) / 1.3) - J.doux((t - 5.3) / 1.2)));
-      n('cle-heure', -PI * pas(1.6, 3, .46)); n('cle-reveil', -PI * pas(3.0, 3, .46)); n(['bouton-reveil', 'aiguille-reveil'], -TAU * J.doux((t - 4.4) / .9));
-      for (let k = 0; k < 18; k++) { const d = 1.66 + k * .153; if (t > d && t < d + .3) J.son('r' + k, S.tic, .14, .8); }
-      /* l'heure qui passe : m minutes écoulées ; E, l'angle de la roue d'échappement, mène tout le rouage */
-      const m = 42 * J.doux((t - 14) / 5), md = m - 42 * J.doux((t - 27.4) / 1.6), p = Math.max(0, t - 7) + J.borne(t - 14, 0, 5) * .8, n2 = 2 * p, nb = Math.floor(n2) + J.doux(frac(n2) * 5), al = 2.1 * J.doux((t - 6.6) / .5) * sin(PI * n2), E = nb * TAU / 30 + 90 * TAU * m / 60;
-      n('roue-echap', E); n('roue-4', -E / 4); n('roue-3', E / 18); n('roue-2', -E / 90); n('roue-1', E / 315);
-      n('balancier', al); n('ancre', -.10 * J.borne(al / .35, -1, 1));
-      const B = [-.02807, .01116, .04492]; if (t > 6.4 && t < 27) J.plie('spiral', (x, y, z) => { const a = [x - B[0], y - B[1], z - B[2]], h = a[0] * NR[0] + a[1] * NR[1] + a[2] * NR[2], r = Math.hypot(a[0] - h * NR[0], a[1] - h * NR[1], a[2] - h * NR[2]) * 1000, w = al * J.borne((8.4 - r) / 6.8, 0, 1), k = croix(NR, a), co = cos(w), si = sin(w); return [0, 1, 2].map(i => B[i] + a[i] * co + k[i] * si + NR[i] * h * (1 - co)); });
-      n(['aiguille-minutes', 'bouton-heure'], -TAU * md / 60); n('roue-renvoi', TAU * md / 216); n(['aiguille-heures', 'roue-heures'], -TAU * md / 720); n('roue-du-reveil', TAU * md / 720);
-      if (t > 8 && t < 19) { const k = Math.floor(n2), v = t > 14; J.son('t' + k, k % 2 ? S.toc : S.tic, v ? .12 : .22, v ? 1.5 : 1.25); }
-      /* l'heure du réveil : la roue avance de 0,8 mm, le ressort plat lâche le marteau */
-      const li = J.doux((t - 19.4) / .15) - J.doux((t - 25) / .3), force = J.borne((t - 19.6) / .2, 0, 1) * (1 - J.doux((t - 24.4) / .5)), F = 4 * J.borne(t - 19.6, 0, 5.2); av('roue-du-reveil', .0008 * li); J.tr('declencheur', croix(mm(-26.4, 43.6), NR), .016 * li);
-      n('etoile', TAU * F / 15); n('reveil-2', -TAU * F / 75); n('reveil-1', TAU * F / 450);
-      const de = force * (.008 + .047 * sin(TAU * F)), pivote = (P, O, a) => [O[0] + (P[0] - O[0]) * cos(a) - (P[1] - O[1]) * sin(a), O[1] + (P[0] - O[0]) * sin(a) + (P[1] - O[1]) * cos(a)], a0 = [12, 2.7], b0 = [28, -17], H = [17.6, -25], a1 = pivote(a0, [24.2, 29.6], de), ecart = x => { const b = pivote(b0, H, x); return Math.hypot(b[0] - a1[0], b[1] - a1[1]) - Math.hypot(16, 19.7); };
-      let fi = -2.04 * de; for (let i = 0; i < 4; i++) { const y = ecart(fi); fi -= y * 1e-4 / (ecart(fi + 1e-4) - y); }
-      const b1 = pivote(b0, H, fi); n('sonnerie-ancre', de); n('marteau', fi); n('bielle', Math.atan2(b1[1] - a1[1], b1[0] - a1[0]) - Math.atan2(-19.7, 16)); J.mv('bielle', ...mm(a1[0] - a0[0], a1[1] - a0[1]));
-      for (let k = 0; k < 5; k++) if (t > 19.65 + k) J.son('s' + k, S.sonnette, .34, 1.12);
-      /* le réveil s'ouvre en deux */
-      const AVT = ['lunette', 'verre', 'boitier', 'anneau', 'cadran', 'aiguille-heures', 'aiguille-minutes', 'aiguille-reveil'], f1 = J.doux((t - 6.4) / .9) - J.doux((t - 26.5) / .8), f2 = J.doux((t - 7) / 1.1) - J.doux((t - 25.5) / 1.1), f3 = J.doux((t - 7.5) / 1.1) - J.doux((t - 25.3) / 1);
-      Object.keys(this.eclat).forEach(k => { if (AVT.includes(k)) { av(k, .055 * f1 - .125 * f3); J.mv(k, -.074 * f2, 0, 0); } else J.mv(k, .062 * f2, -.15 * f3, -.012 * f3); });
-      /* la platine avant se lève, pour voir les roues */
-      const lv = J.doux((t - 8.7) / 1) - J.doux((t - 18) / 1.1); J.mv(['platine-avant', 'declencheur', 'roue-heures', 'roue-renvoi', 'roue-du-reveil'], .008 * lv, .03 * lv - .03 * sin(PI * lv), .118 * lv);
-      J.or(t < 3 ? 'cle-heure' : t < 4.4 ? 'cle-reveil' : t < 6 ? 'bouton-reveil' : t < 14 ? 'balancier' : t < 19.4 ? 'aiguille-minutes' : t < 25 ? 'marteau' : 'aiguille-minutes');
-    },
-    montage: 'Deux ressorts, deux trains de roues. L’un fait tourner les aiguilles, l’autre attend l’heure pour lancer le marteau. Le dos bombé fait la cloche.',
-    noms: { lunette: 'Lunette', cadran: 'Cadran', 'aiguille-reveil': 'Aiguille du réveil', boitier: 'Boîtier', 'platine-avant': 'Platine avant', declencheur: 'Lâche-marteau', 'ressort-heure': 'Ressort', 'ressort-reveil': 'Ressort', balancier: 'Balancier', ancre: 'Ancre', marteau: 'Marteau', timbre: 'Timbre', 'cle-heure': 'Clés' },
-    eclat: { verre: [-.152, -.05, .082], lunette: [-.152, -.015, .082], 'aiguille-minutes': [0, -.05, .082], 'aiguille-heures': [0, -.038, .082], 'aiguille-reveil': [0, -.026, .082], cadran: [0, 0, .082], anneau: [.185, 0, .088], boitier: [.185, 0, .078], 'roue-heures': [-.152, -.044, -.082], 'roue-du-reveil': [-.152, -.032, -.082], 'roue-renvoi': [-.152, -.026, -.082], declencheur: [-.152, -.014, -.082], 'platine-avant': [-.152, 0, -.082], marteau: [.0156, -.12, -.0732], bielle: [.0079, -.135, -.079], 'sonnerie-ancre': [-.0037, -.13, -.0663], etoile: [-.004, -.145, -.0697], 'reveil-2': [-.0062, -.135, -.0752], 'reveil-1': [-.0121, -.125, -.0781], 'ressort-reveil': [-.0121, -.108, -.0781], 'roue-3': [.0044, -.15, -.0872], 'roue-4': [.0003, -.14, -.0911], 'roue-echap': [-.0023, -.13, -.0951], ancre: [-.0056, -.14, -.0934], balancier: [-.0112, -.15, -.0907], spiral: [-.0112, -.13, -.0907], 'roue-2': [0, -.13, -.082], 'roue-1': [.0081, -.122, -.0768], 'ressort-heure': [.0081, -.106, -.0768], 'platine-arriere': [0, -.08, -.082], 'bouton-heure': [0, -.05, -.082], 'bouton-reveil': [0, -.05, -.082], timbre: [.185, 0, -.082], 'pied-arriere': [.185, .02, -.095], 'cle-heure': [.185, -.05, -.082], 'cle-reveil': [.185, -.05, -.082] }
   },
   transistor: {
     duree: 34, tour: .30, tangage: .20, cadre: [0, 0, .125, .185], quoi: 'Écouter les nouvelles, les avis de cyclone et le séga, même sans courant',
