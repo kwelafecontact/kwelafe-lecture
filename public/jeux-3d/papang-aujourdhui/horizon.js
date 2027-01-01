@@ -72,6 +72,8 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
     for(;;){if(!gen){let m=VA,F_=null,k_=0;for(const F of FO.values()){const C=F.C;for(let k=0;k<C.DX*C.DZ;k++){const a=C.X0+(k%C.DX)*C.LX,b=C.Z0+(k/C.DX|0)*C.LZ,d=Math.hypot(clamp(x,a,a+C.LX)-x,clamp(z,b,b+C.LZ)-z);if(F.D.has(k)){if(d>VA+.8)oter(F,k)}else if(d<m){m=d;F_=F;k_=k}}}
         if(!F_)return!!semis;const F=F_,G=F.I?F.I.FL:ville.interne.FL,DO=internes();gen={F,k:k_,g:G.foret(F.V||null,k_,F.I?F.I.solDecor:ile.hMesh,F.I?null:(X,Z)=>!DO.some(I=>{const i=Math.floor((X-I.X0)/I.LX),j=Math.floor((Z-I.Z0)/I.LZ);return i>=0&&j>=0&&i<I.DX&&j<I.DZ&&!(I.DAL[j*I.DX+i]||{}).mer}),tard)}}
       const r=gen.g.next();if(!r.done)return true;const e=r.value||{};if(e.m){e.paliers=H.paliers(e.tailles);e.tailles=null;moA+=e.octets;e.x0=e.m.position.x;e.z0=e.m.position.z;e.x1=e.x0+gen.F.C.LX;e.z1=e.z0+gen.F.C.LZ}gen.F.D.set(gen.k,e);gen=null;if(tard())return true}}
+  /* avant de jouer : la forêt lointaine entière, au lieu de la voir se planter pendant la partie (1 à 2 Mo, la même qu'après quelques secondes de jeu) */
+  async function arbres(x,z,limite=15){const fin=performance.now()+limite*1000;let r=FORET;while(r&&performance.now()<fin){const t=performance.now();do r=planter(x,z,false);while(r&&!semis&&performance.now()-t<60);await new Promise(o=>setTimeout(o,0))}return!r}
   // ceux d'un point d'écran au moins ; près du joueur, les arbres de la ville (vent, feuilles, ombre fine)
   function voirArbres(){arb=0;if(!FORET)return;const c=cam.position,k=2000*Math.tan(cam.fov*Math.PI/360)/Math.max(300,ren.domElement.height)*(petit?1.7:tablette?1.35:1.15);
     for(const F of FO.values())for(const[q,e]of F.D){if(!e.m)continue;const pr=F.I&&F.I.DAL[q].arb,d=Math.hypot(loin(e,c.x,c.z),c.y*.7),n=pr&&pr!==1?0:d>VA+.8?0:H.nombre(e.paliers,d*k,e.total);e.m.visible=n>0;e.m.geometry.instanceCount=n;arb+=n}}
@@ -84,7 +86,7 @@ export function creerHorizon({racine='',ren,sc,cam,ile,ville,VI,CT,CM,petit,tabl
       for(const o of I.MONUM||[]){const m=o.userData.ombre||o.userData.loin||o;if(Math.hypot(o.position.x-x,o.position.z-z)<r)J.push({objet:m})}}
     for(const F of FO.values())for(const[q,e]of F.D)if(e.m&&!(F.I&&F.I.DAL[q].arb&&F.I.DAL[q].arb!==1)&&pr(e.x0,e.z0,e.x1,e.z1))J.push({objet:e.m,matiere:e.m.customDepthMaterial});
     for(const v of L)for(const e of v.dalles||[]){if(v.faite&&v.faite.DAL[e.k].bat||!pr(e.x0,e.z0,e.x1,e.z1))continue;J.push({objet:e.lot.murs,matiere:M.ombre})}return J}
-  return{L,M,CARTE,FO,arrivee,
+  return{L,M,CARTE,FO,arrivee,arbres,
     /* E : l'oiseau ; haut : km au-dessus du sol ; dehors : faux dans une maison ; couvert 0..1 ; pres : l'ombre fine du jeu {x,z,demi,allumee} */
     maj({E,haut,dehors,couvert,pres,temps,tout}){charger(E.x,E.z);voir();reste=planter(E.x,E.z,tout);voirArbres();if(!CARTE)return;const s=U.kSol.value,jour=clamp((s.y-.02)/.1,0,1);
       HZU.kwHs.value.set(s.x,s.y,s.z,clamp((haut-.012)/.07,0,1)*jour*(1-couvert)*(dehors?1:0));M.imprimee.uniforms.kwHf.value=.46*jour*(1-couvert);HZU.kwHn.value.x=temps*.0045;HZU.kwHn.value.y=temps*.0021;HZU.kwHn.value.z=Q.get('nuages')==='0'||!dehors?0:jour*(1-couvert)*.9;HZU.kwHp.value.set(pres.x,pres.z,pres.demi,pres.allumee?1:0);

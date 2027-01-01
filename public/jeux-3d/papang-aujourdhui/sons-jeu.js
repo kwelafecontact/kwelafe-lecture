@@ -29,7 +29,7 @@ export function creerSonsJeu({contexte,sonOui,cam,lieux=[],eaux=[],chutes=[],bas
   function maj(dt,o){T+=dt;const ac=contexte();if(!ac)return;if(!o.actif){if(bus&&sort===ac)bus.gain.setTargetAtTime(0,ac.currentTime,.12);hAv=o.heure;return}if(ac.state!=='running')return;ouvrir(ac);const E=o.E,nuit=o.hi===3?1:o.hi===2?.35:0;
     bus.gain.setTargetAtTime(sonOui()?(o.dehors?.9:.22):0,ac.currentTime,.2);if(!sonOui())return;
     // le papangue : une aile à chaque battement (3,19 par seconde), un cri de temps en temps ; un vrai papangue se tait souvent en vol
-    if(o.oiseau){if(o.bat>.45){aile+=dt*3.19;if(aile>=1){aile%=1;jouer('aile',{v:.16*o.bat,r:.86+h()*.14})}}else aile=.8;if((cri-=dt)<0){cri=28+h()*50;if(o.hi<3)jouer('cri-'+(1+Math.floor(h()*3)),{v:.2,r:.95+h()*.1})}}
+    if(o.oiseau){if(o.bat>.45){aile+=dt*3.19;if(aile>=1){aile%=1;jouer('aile',{v:.04*o.bat,r:.86+h()*.14,sourd:2600})}}else aile=.8;if((cri-=dt)<0){cri=28+h()*50;if(o.hi<3)jouer('cri-'+(1+Math.floor(h()*3)),{v:.2,r:.95+h()*.1})}}
     // les pas : l'enjambée s'allonge quand on court ; plus sourds dans l'herbe et le sable
     if(o.pied){const v=Math.abs(o.vPied);if(v>.25){const enj=v<2.3?.72:v<4.8?1.12:1.45;pas+=v*dt/enj;if(pas>=1){pas%=1;coteP^=1;const n=1+Math.floor(h()*4);jouer('pas-'+n,{v:(v<2.3?.13:.22)*(1-.35*o.mou),r:(.92+h()*.14)*(1-.22*o.mou),sourd:o.mou>.4?1500:0})}}else pas=.6;if(saut&&!o.saut)jouer('pas-2',{v:.34,r:.72});saut=!!o.saut}
     // la ville : une rumeur, le jour, près des rues ; elle s'éteint en montant
