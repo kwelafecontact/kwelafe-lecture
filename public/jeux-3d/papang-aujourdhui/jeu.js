@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {creerIle,LIEUX_ILE,PICS} from './ile.js';
 import {creerVille,paquet,octets} from './ville.js';
+import {OEIL} from './kit.js';
 import {chargerRoutes} from './routes.js';import {majSouterrains} from './souterrains.js';
 import {creerBourgs,BOURGS} from './bourg.js';
 import {lireCommunes,creerCommunes} from './communes.js';
@@ -47,7 +48,7 @@ const OPT={alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'
 const prIdeal=()=>pc?finesse():Math.min(devicePixelRatio||1,window.__leger?1.25:petit?2:tablette?1.5:1.75);let prMax=prIdeal();surveillerCoupure($('c'),()=>{ren.setAnimationLoop(null);son(false)},()=>{const i=ren.info,c=MEM.compression||{};return Math.round(performance.now()/1000)+' s, '+i.memory.textures+' images'+(c.actif?' dont '+c.images+' compressées':' ('+(c.pourquoi||'?')+')')+', '+i.memory.geometries+' formes, '+i.render.triangles+' triangles, '+VI.id});ren.setPixelRatio(prMax);
 MEM.compression=creerCompression(ren); // sans effet sur un appareil qui ne lit pas ce format (PC)
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false;
-const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.001,560);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.001,560);OEIL.p=cam.position;
 const taille=()=>{if(pc)ren.setPixelRatio(prMax=finesse());ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:60;cam.updateProjectionMatrix()};addEventListener('resize',()=>{const q=prIdeal();if(q!==prMax){prMax=q;ren.setPixelRatio(q)} /* fenêtre passée sur un autre écran */taille();if(PARC&&PARC.occupe())PARC.camera(0)});taille();
 const uvLL=(la,lo)=>[((lo+180)/360*8192-5351)/17,((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*8192-4580)/16];
 const W0=77.58784325419322,H0=73.02385247453478,xz=(la,lo)=>{const[u,v]=uvLL(la,lo);return[(u-.5)*W0,(v-.5)*H0]};
