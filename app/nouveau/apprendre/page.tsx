@@ -5,8 +5,9 @@ import { RAYONS_APPRENDRE } from "@/lib/v2/scenes";
 import { JEUX_ECOLE } from "@/lib/ecole-jeux";
 import HeroSection from "@/components/v2/HeroSection";
 import BarreBasse from "@/components/v2/BarreBasse";
-import JaugeApprendre from "@/components/v2/JaugeApprendre";
 import IcoV2 from "@/components/v2/IcoV2";
+import CheminApprendre from "@/components/v2/CheminApprendre";
+import "./apprendre.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Apprendre | Kwélafé" };
@@ -29,9 +30,9 @@ export default async function PortailApprendre() {
               <p>{liste.length} unités · Pour commencer : {liste[0]?.titre ?? "les salutations"}</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/apprendre/mascotte-detouree.webp" alt="" width={64} height={64} />
+            <img src="/apprendre/mascotte-detouree.webp" alt="" width={96} height={86} />
           </div>
-          <JaugeApprendre total={liste.length} cle="kw-apprendre-v1" />
+          <CheminApprendre unites={liste.slice(0, 8).map((u) => ({ id: u.id, titre: u.titre, couleur: u.couleur }))} cle="kw-apprendre-v1" total={liste.length} />
           {mot && (
             <div className="v2-mot">
               <span className="v2-mot-icone"><IcoV2 n="casque" t={24} c="#18432d" /></span>

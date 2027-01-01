@@ -1,0 +1,55 @@
+/* Apprendre premium : carte du parcours vert profond, chemin d'unités façon appli de langues, thèmes en relief. */
+.v2 .v2-apprendre .v2-cours{position:relative;overflow:hidden;border-radius:30px;padding:26px 20px 22px;color:#fff;border:1px solid rgba(255,214,120,.45);
+  background:radial-gradient(80% 60% at 100% 0,rgba(243,201,90,.2),rgba(243,201,90,0) 60%),linear-gradient(160deg,#1d6b4d,#0e3a29);
+  box-shadow:0 20px 40px rgba(10,50,35,.32),inset 0 1px 0 rgba(255,255,255,.18)}
+.v2 .v2-apprendre .v2-cours .v2-sur-titre{color:#f5cd62}
+.v2 .v2-apprendre .v2-cours h2{color:#fff;font-size:clamp(28px,5vw,38px)}
+.v2 .v2-apprendre .v2-cours-tete p{color:#d7e9df;font-size:15px}
+.v2 .v2-apprendre .v2-cours-tete img{width:96px;height:auto;filter:drop-shadow(0 10px 10px rgba(0,0,0,.35))}
+.v2 .v2-apprendre .v2-mot{background:rgba(255,255,255,.1);border:1px solid rgba(255,214,120,.3);border-radius:20px}
+.v2 .v2-apprendre .v2-mot small{color:#cfe3d8}.v2 .v2-apprendre .v2-mot strong{color:#fff}.v2 .v2-apprendre .v2-mot span{color:#e6f1ea}
+.v2 .v2-apprendre .v2-cours-action{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border-radius:22px;font-size:19px;font-weight:800;color:#4a3200;
+  background:linear-gradient(180deg,#ffd96a,#f0b429);box-shadow:0 6px 0 #b07d10,0 12px 20px rgba(0,0,0,.28);border:0}
+.v2 .v2-apprendre .v2-cours-action svg path{stroke:#4a3200}
+.v2 .v2-apprendre .v2-cours-action:active{transform:translateY(5px);box-shadow:0 1px 0 #b07d10}
+.v2 .v2-apprendre .v2-cours-rythme{color:#cfe3d8;font-size:14px}
+
+/* Série, points, unités */
+.v2-chemin{margin:16px 0 18px}
+.v2-chemin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v2-chemin-stats div{background:rgba(255,255,255,.09);border:1px solid rgba(255,214,120,.28);border-radius:18px;padding:12px 6px;text-align:center}
+.v2-chemin-stats strong{display:block;font-family:var(--v2-titre,Georgia,serif);font-size:30px;line-height:1.05;color:#f5cd62}
+.v2-chemin-stats strong i{font-style:normal;font-size:17px;color:#d7e9df}
+.v2-chemin-stats small{display:block;margin-top:3px;font-size:13px;color:#e6f1ea}
+
+/* Le chemin */
+.v2-chemin-liste{list-style:none;margin:22px 0 6px;padding:0;display:flex;flex-direction:column;align-items:center}
+.v2-chemin-liste li{transform:translateX(var(--dx,0));display:flex;flex-direction:column;align-items:center}
+.v2-chemin-liste li:not(:last-child)::after{content:"";display:block;height:26px;border-left:5px dotted rgba(255,255,255,.32);margin:6px 0 2px}
+.v2-chemin-etape{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:#fff;max-width:200px;text-align:center}
+.v2-noeud{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:#19503a;border:4px solid rgba(255,255,255,.2);box-shadow:0 7px 0 #0b2e20}
+.v2-chemin-etape.ici .v2-noeud{width:96px;height:96px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c));border-color:#fff;
+  box-shadow:0 8px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 0 8px rgba(255,255,255,.14),0 14px 26px rgba(0,0,0,.35)}
+.v2-chemin-etape.fait .v2-noeud{background:linear-gradient(180deg,#ffe07d,#f0b429);border-color:#fff3c4;box-shadow:0 7px 0 #b07d10}
+.v2-noeud-etoiles{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:15px;letter-spacing:2px;color:#ffd24a;
+  text-shadow:0 1px 0 #7a5200,0 0 6px rgba(0,0,0,.35)}
+.v2-noeud-texte{display:grid;gap:2px}
+.v2-noeud-texte b{font-size:16px;font-weight:700;line-height:1.2}
+.v2-noeud-texte small{display:inline-block;justify-self:center;padding:3px 12px;border-radius:99px;background:#f5cd62;color:#4a3200;font-size:13px;font-weight:800}
+.v2-chemin-etape.ferme{opacity:.6}
+.v2-chemin-etape.ici:active .v2-noeud{transform:translateY(5px)}
+.v2-chemin-suite{display:block;margin:14px auto 0;width:fit-content;color:#f5cd62;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px;padding:10px}
+
+/* Thèmes à explorer : cartes en relief */
+.v2 .v2-apprendre .v2-themes{gap:12px}
+.v2 .v2-apprendre .v2-theme{min-height:84px;border-radius:22px;border:1px solid rgba(24,67,45,.14);background:#fff;box-shadow:0 8px 0 rgba(24,67,45,.1),0 12px 22px rgba(24,67,45,.1);
+  transition:transform .12s ease,box-shadow .12s ease}
+.v2 .v2-apprendre .v2-theme:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(24,67,45,.12)}
+.v2 .v2-apprendre .v2-theme-num{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#ffe07d,#f0b429);color:#4a3200;font-weight:800}
+.v2 .v2-apprendre .v2-theme-texte strong{font-size:18px}
+.v2 .v2-apprendre .v2-theme-texte small{font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+  .v2-chemin-etape.ici .v2-noeud{animation:ap-pouls 2.2s ease-in-out infinite}
+  @keyframes ap-pouls{50%{transform:scale(1.06)}}
+}
+@media(prefers-reduced-motion:reduce){.v2 .v2-apprendre .v2-theme:active,.v2 .v2-apprendre .v2-cours-action:active{transform:none}}
