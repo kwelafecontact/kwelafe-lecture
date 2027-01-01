@@ -122,6 +122,12 @@ export default async function CoinEnfants() {
           <p>Écouter, lire, jouer, créer, apprendre. Sans publicité, et tout choisi par nous.</p>
         </header>
 
+        <nav className="enf-gestes" aria-label="Aller à une activité">
+          {ZONES.map((z) => (
+            <a key={z.id} href={`#${z.id}`} style={{ ["--c" as never]: z.c }}>{z.verbe}</a>
+          ))}
+        </nav>
+
         <QuiJoue />
 
         <section className="rdv-mercredi">
