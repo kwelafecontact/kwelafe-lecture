@@ -85,6 +85,7 @@ export default async function AccueilV2() {
             <Link key={p.href} href={p.href} className={`v2-imm-porte v2-imm-${p.classe}`}>
               <b>{p.nom}</b>
               <span>{p.texte}</span>
+              <em className="v2-portail-entrer" aria-hidden="true">Entrer</em>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.image} alt="" width={96} height={96} loading="eager" />
             </Link>
