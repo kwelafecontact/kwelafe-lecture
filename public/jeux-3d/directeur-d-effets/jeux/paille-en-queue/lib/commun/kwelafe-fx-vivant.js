@@ -3,7 +3,7 @@
    Ce module vise les mêmes points par le calcul : lumière dans la chair, reflet le long du cheveu, duvet et trame du tissu, œil mouillé, ombre là où deux choses se touchent.
    const V = KwFX_VIVANT.poser({ THREE, racine, os, qui, dossier: '../commun/peau/' }); V.force = 0..1; V.charge = true; V.maj() à chaque image ; V.retirer(). ?vivant=0 coupe. */
 (function (racine, fabrique) { const m = fabrique(); if (typeof module === 'object' && module.exports) module.exports = m; else racine.KwFX_VIVANT = m; })(typeof self !== 'undefined' ? self : this, function () {
-  'use strict'; const VERSION = '1.0', NB = 13;
+  'use strict'; const VERSION = '1.1', NB = 13;
   /* la matière se lit dans son nom ; un modèle inconnu peut donner sa propre fonction `genre` */
   const GENRES = [['peau', /\.?body(\.|$)|^peau/], ['oeil', /high-poly|^oeil/], ['rien', /eyelash|eyebrow|teeth|^or(\.|$)|laiton|cuir_dore/], ['cheveu', /boucle|ponytail|short0|braid|afro|poil|cheveu/], ['tresse', /vacoa|tresse|panier|paille|feutre|^bois/], ['tissu', /haut|bas(\.|$)|jean|fil_|frange|ruban|casquette|savate|chaussure|bride|semelle|tissu/]];
   function genre(nom) { for (const [g, r] of GENRES) if (r.test(nom || '')) return g; return 'autre'; }
@@ -15,14 +15,14 @@
   const SOMMET_P = '\nvKwM = (modelMatrix * vec4(transformed, 1.)).xyz; vKwL = (kwLocal * vec4(position, 1.)).xyz;\n';
   const TETE = `uniform float kwV0; uniform float kwCoupe;
 #define kwV (gl_FragCoord.x < kwCoupe ? 0. : kwV0)
- uniform float kwCharge; uniform vec4 kwA[${NB}]; uniform vec3 kwB[${NB}]; uniform float kwJour;
+ uniform float kwUnite; uniform float kwCharge; uniform vec4 kwA[${NB}]; uniform vec3 kwB[${NB}]; uniform float kwJour;
 varying vec3 vKwC; varying vec3 vKwT; varying vec3 vKwM; varying vec3 vKwL; vec3 kwN0; float kwAO = 1.; float kwAOs = 1.;
 float kwH1(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float kwBruit(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(kwH1(i), kwH1(i + vec3(1, 0, 0)), f.x), mix(kwH1(i + vec3(0, 1, 0)), kwH1(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(kwH1(i + vec3(0, 0, 1)), kwH1(i + vec3(1, 0, 1)), f.x), mix(kwH1(i + vec3(0, 1, 1)), kwH1(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 /* le relief d'une hauteur quelconque, d'après ses pentes à l'écran */
-vec3 kwBosse(vec3 n, float dx, float dy) { vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); return normalize(abs(d) * n - sign(d) * (dx * r1 + dy * r2)); }
+vec3 kwBosse(vec3 n, float dx, float dy) { vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), r1 = cross(b, n), r2 = cross(n, a); dx *= kwUnite; dy *= kwUnite; float d = dot(a, r1); return normalize(abs(d) * n - sign(d) * (dx * r1 + dy * r2)); }
 /* le ciel caché par la tête, les bras, les jambes : une sphère glissée le long de chaque os */
-float kwContact(vec3 p, vec3 n) { float o = 1.; for (int i = 0; i < ${NB}; i++) { vec3 a = kwA[i].xyz, ab = kwB[i] - a; float r = kwA[i].w; vec3 d = a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-5), 0., 1.) - p; float l2 = dot(d, d), l = sqrt(l2); if (l < r * 1.08) continue; o *= 1. - .85 * clamp(dot(n, d) / l * .9 + .1, 0., 1.) * min(1., r * r / l2); } return o; }
+float kwContact(vec3 p, vec3 n) { float o = 1.; for (int i = 0; i < ${NB}; i++) { vec3 a = kwA[i].xyz, ab = kwB[i] - a; float r = kwA[i].w; vec3 d = a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-14), 0., 1.) - p; float l2 = dot(d, d), l = sqrt(l2); if (l < r * 1.08) continue; o *= 1. - .85 * clamp(dot(n, d) / l * .9 + .1, 0., 1.) * min(1., r * r / l2); } return o; }
 `;
   /* ce que chaque matière fait d'une lampe, en plus du calcul ordinaire de three.js */
   const LAMPE = `
@@ -108,9 +108,9 @@ kwN0 = normal;
   async function lire(dossier, qui) {
     const cle = dossier + qui; if (!LUS.has(cle)) LUS.set(cle, (async () => { const va = async f => { const r = await fetch(dossier + f); if (!r.ok) throw new Error(f + ' : ' + r.status); return r; }; table = table || va('creux.json').then(r => r.json()).catch(e => { table = null; throw e; }); const [t, b] = await Promise.all([table, va(qui + '-creux.webp').then(r => r.blob())]), i = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); i.close(); const d = x.getImageData(0, 0, c.width, c.height).data; c.width = c.height = 0; return { liste: t[qui], d }; })().catch(e => { LUS.delete(cle); throw e; })); return LUS.get(cle);
   }
-  /** @param o { THREE, racine (le modèle), os: { nom: Bone }, qui, dossier, taille (m), force 0..1, genre(nom) } */
+  /** @param o { THREE, racine (le modèle), os: { nom: Bone }, qui, dossier, taille (m), force 0..1, genre(nom), unite : longueur d'un mètre dans la scène (1 ; 0,001 quand elle compte en kilomètres), taille suit la même unité } */
   function poser(o) {
-    const T = o.THREE, coupe = typeof location !== 'undefined' && /[?&]vivant=0/.test(location.search); let force = coupe ? 0 : o.force == null ? 1 : o.force, fini = false; const U = { kwV0: { value: force }, kwCoupe: { value: -1 }, kwCharge: { value: 1 }, kwJour: { value: 1 }, kwA: { value: Array.from({ length: NB }, () => new T.Vector4(0, -99, 0, 0.001)) }, kwB: { value: Array.from({ length: NB }, () => new T.Vector3(0, -99, 0)) } }, p = new T.Vector3(), faits = [], k = (o.taille || 1.7) / 1.7;
+    const T = o.THREE, coupe = typeof location !== 'undefined' && /[?&]vivant=0/.test(location.search); let force = coupe ? 0 : o.force == null ? 1 : o.force, fini = false; const U = { kwV0: { value: force }, kwCoupe: { value: -1 }, kwUnite: { value: o.unite || 1 }, kwCharge: { value: 1 }, kwJour: { value: 1 }, kwA: { value: Array.from({ length: NB }, () => new T.Vector4(0, -99, 0, 0.001)) }, kwB: { value: Array.from({ length: NB }, () => new T.Vector3(0, -99, 0)) } }, p = new T.Vector3(), faits = [], k = (o.taille || 1.7) / 1.7;
     const V = { version: VERSION, coupe, get force() { return force; }, set force(x) { force = coupe ? 0 : Math.max(0, Math.min(1, +x || 0)); U.kwV0.value = force; }, /** comparaison : à gauche de cette colonne (en points de l'image dessinée), l'ancien rendu ; -1 pour rien */ set coupure(x) { U.kwCoupe.value = x == null ? -1 : x; }, set charge(b) { U.kwCharge.value = b ? 1 : 0; }, /** force du soleil sur la peau fine : 0 la nuit ou sous la pluie */ set jour(x) { U.kwJour.value = Math.max(0, +x || 0); }, matieres: () => faits.map(f => [f.mesh.name, f.genre]),
       maj() { if (!force) return; VOLUMES.forEach(([a, b, r], i) => { const A = o.os[a], B = b && o.os[b]; if (!A) return; A.getWorldPosition(p); if (a === 'head') p.y += 0.085 * k; U.kwA.value[i].set(p.x, p.y, p.z, r * k); if (B) B.getWorldPosition(p); U.kwB.value[i].copy(p); }); },
       retirer() { fini = true; for (const f of faits) { f.mat.onBeforeCompile = f.av; f.mat.customProgramCacheKey = f.cle; f.mat.needsUpdate = true; } faits.length = 0; } };

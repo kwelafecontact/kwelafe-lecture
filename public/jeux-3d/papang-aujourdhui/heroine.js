@@ -2,12 +2,44 @@
 // lib/humain.js décide toujours où l'on va ; ici on choisit seulement le mouvement montré. Si le modèle ne charge pas, rien ne change.
 // Unité du monde : 1 u = 1 km, le modèle est en mètres.
 import { donnees } from './lib/octets.js';
+import './passants/kwelafe-fx-vivant.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 // Cinq personnages jouables (25 déc. 2026) : même squelette, mêmes mouvements, un modèle chacun.
 export const PERSOS=[{id:'heroine',nom:'L’héroïne',fichier:'modele',taille:1.70/1.659},{id:'porteur',nom:'Le porteur de Mafate',fichier:'porteur',taille:1.80/2.014,tient:'r'},{id:'marchande',nom:'La marchande',fichier:'marchande',taille:1.64/1.53,tient:'l'},
   {id:'gramoun',nom:'Le gramoun',fichier:'gramoun',taille:1.68/1.671,voute:.14},{id:'jeune',nom:'La jeune d’aujourd’hui',fichier:'jeune',taille:1.67/1.603}];
 const CHARGE=/^(vacoa|tresse|panier|bois|letchi\d|feuille)(\.\d+)?$/; // bertel, panier, bâton : posés avant de s'asseoir
+/* Cheveux en cartes (1er janv. 2027). Une carte n'a pas de dos : sa normale est celle de la masse de cheveux, on ne la retourne pas. Un cheveu n'a pas de face : il brille en travers de son fil
+   (Kajiya et Kay, 1989 ; deux reflets décalés, Marschner, 2003), et laisse passer un peu de soleil à contre-jour. Le fil suit le sens de l'image (v). */
+function cheveux(T,m){m.alphaToCoverage=true;if(m.map)m.map.anisotropy=8;
+  Object.assign(m,{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor}); // la part découpée ne troue pas l'image : sans cela, le fond de la page passe par le bord des mèches
+  m.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;'))
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   #ifdef USE_TANGENT
+   {vec3 t_=normalize(tbn[1]),e_=normalize(vViewPosition);float g_=diffuseColor.r*9.;
+   #if NUM_DIR_LIGHTS > 0
+    for(int i=0;i<1;i++){vec3 l_=directionalLights[0].direction,h_=normalize(l_+e_);float n_=smoothstep(-.25,.5,dot(normal,l_)),p_=dot(normalize(t_+normal*.10),h_),q_=dot(normalize(t_-normal*.14),h_);
+     reflectedLight.directSpecular+=directionalLights[0].color*n_*(pow(max(0.,1.-p_*p_),60.)*.014*vec3(1.,.95,.9)+pow(max(0.,1.-q_*q_),14.)*.030*g_*vec3(1.,.72,.5));
+     reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*pow(max(0.,dot(-l_,e_)),4.)*.35;}
+   #endif
+   }
+   #endif`)};m.customProgramCacheKey=()=>'kw-cheveux-1'}
+// Paupières, yeux et sourcils (repris de KwFX Personnages, 1er janv. 2027) : le modèle n'a ni os ni forme pour le visage. L'œil tourne sur son centre et la paupière glisse sur l'œil, dans le programme de dessin.
+function visage(T, sc, os) {
+  const V = () => new T.Vector3(), PI = Math.PI, doux = x => (x = Math.max(0, Math.min(1, x)), x * x * (3 - 2 * x)); let U = { kwCil: { value: 0 }, kwYeux: { value: new T.Vector2() }, kwSourcil: { value: new T.Vector2(0, 0.12) } }; let yx = null, tetes = [], sourcils = []; sc.traverse(m => { if (!m.isSkinnedMesh) return; if (/high-poly/.test(m.material.name)) yx = m; else if (/eyebrow/.test(m.material.name)) sourcils.push(m); else if (/\.?body|eyelashes/.test(m.material.name)) tetes.push(m); }); if (!yx) return null;
+  const inv = (m) => m.skeleton.boneInverses[m.skeleton.bones.indexOf(os.head)], bb = new T.Box3().setFromBufferAttribute(yx.geometry.attributes.position), r = (bb.max.y - bb.min.y) / 2, cx = (bb.max.x - bb.min.x) / 2 - r, mx = (bb.max.x + bb.min.x) / 2, my = (bb.max.y + bb.min.y) / 2, mz = bb.max.z - r; const g = new T.Vector3(mx + cx, my, mz), d = new T.Vector3(mx - cx, my, mz);
+  const greffe = (m, cle, tete, corpsV, uni) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U, uni); s.vertexShader = tete + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + corpsV); }; m.customProgramCacheKey = () => cle; m.needsUpdate = true; };
+  greffe(yx.material, 'kw-yeux', 'uniform vec2 kwYeux; uniform vec3 kwG; uniform vec3 kwD;\n', '{ vec3 c = transformed.x > (kwG.x + kwD.x) * .5 ? kwG : kwD; vec3 p = transformed - c; float a = kwYeux.y, b = kwYeux.x; p.yz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.yz; p.xz = mat2(cos(b), -sin(b), sin(b), cos(b)) * p.xz; transformed = c + p; }', { kwG: { value: g }, kwD: { value: d } });
+  /* sourcils : le bout intérieur se lève un peu (le modèle d'origine avait l'air fâché), et tout le sourcil monte quand on est surpris */
+  for (const m of sourcils) { if (!inv(m)) continue; const M = new T.Matrix4().copy(inv(yx)).invert().multiply(inv(m)), a = m.geometry.attributes.position, w = new Float32Array(a.count), p = V(), L_ = []; for (let i = 0; i < a.count; i++) L_.push(Math.abs(p.fromBufferAttribute(a, i).applyMatrix4(M).x - mx)); const n = Math.min(...L_), x = Math.max(...L_); L_.forEach((v, i) => { w[i] = 1 - 1.35 * (v - n) / (x - n || 1); }); m.geometry.setAttribute('kwLid', new T.BufferAttribute(w, 1)); const e = r / new T.Vector3().setFromMatrixScale(M).y; greffe(m.material, 'kw-sourcils', 'attribute float kwLid; uniform vec2 kwSourcil; uniform float kwE;\n', 'transformed.y += kwE * (kwSourcil.x + kwSourcil.y * kwLid); transformed.z -= kwE * .12 * kwSourcil.x;', { kwE: { value: e } }); }
+  for (const m of tetes) {
+    if (!inv(m)) continue; const M = new T.Matrix4().copy(inv(yx)).invert().multiply(inv(m)), Mi = M.clone().invert(), a = m.geometry.attributes.position, w = new Float32Array(a.count), p = V(); let n = 0;
+    for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(M); const c = p.x > mx ? g : d, x = (p.x - c.x) / r, y = (p.y - c.y) / r, z = (p.z - c.z) / r, R = Math.hypot(x, y, z); if (R > 1.7 || z < 0.05) continue; const e = Math.atan2(y, z) * 180 / PI, k = doux((e + 4) / 12) * (1 - doux((e - 34) / 38)) * (1 - doux((R - 1.2) / 0.5)) * (1 - doux((Math.abs(x) - 0.75) / 0.5)); if (k > 0.002) { w[i] = c === g ? k : -k; n++; } }
+    if (!n) continue; m.geometry.setAttribute('kwLid', new T.BufferAttribute(w, 1)); greffe(m.material, 'kw-cils', 'attribute float kwLid; uniform float kwCil; uniform vec3 kwG; uniform vec3 kwD;\n', 'if (abs(kwLid) > .001) { vec3 c = kwLid > 0. ? kwG : kwD; vec3 p = transformed - c; float a = abs(kwLid) * kwCil; p.yz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.yz; transformed = c + p * (1. + .04 * abs(kwLid) * max(kwCil, 0.)); }', { kwG: { value: g.clone().applyMatrix4(Mi) }, kwD: { value: d.clone().applyMatrix4(Mi) } });
+  }
+  return U;
+}
 export function creerHeroine({T,HM,sol,vu,libre,info,choix,mur=()=>null}){
   const H={t:1,y0:-.000052,ok:false,posture:'debout',passe:null,haut:1};
   const porte=new T.Group();porte.scale.setScalar(.001);porte.position.y=-.000064; // humain.js soulève son groupe de la semelle de l'ancienne silhouette
@@ -83,8 +115,10 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix,mur=()=>null}){
     viser(a,b,C2.clone().sub(A));viser(b,c,A.clone().addScaledVector(u,d).sub(C2))}
   // ---------- le maintien (1er janv. 2027) : par-dessus le mouvement capturé, le dos de chacun, la tête qui vit, des doigts souples, et le bâton vraiment tenu
   // Le bâton est fixé à la main : on place donc la main pour que sa pointe touche le sol, et elle avance avec le pied d'en face, comme quand on marche avec un bâton.
-  let tient=0,temps=Math.random()*60;const garde=n=>brut.push([n,os[n].quaternion.clone()]),BATON=1.144;
-  function soigner(dt,v){const P=H.perso||{},droit=H.posture==='debout'&&!H.passe;temps+=dt;if(!os.head||!os.pelvis)return;
+  let Y=null,cil=0,prochain=2,viseY=0,viseT=0,yx=0,yy=0;let tient=0,temps=Math.random()*60;const Y_=()=>Y;const garde=n=>brut.push([n,os[n].quaternion.clone()]),BATON=1.144;
+  function soigner(dt,v){const P=H.perso||{},droit=H.posture==='debout'&&!H.passe;temps+=dt;if(!os.head||!os.pelvis)return;if(H.rendu)H.rendu.maj();
+    // un clignement toutes les deux à six secondes ; le regard se pose ailleurs d'un coup, puis s'y tient
+    if(Y_()){prochain-=dt;if(prochain<=0){cil=1;prochain=2.2+3.6*((temps*.618)%1)}if(cil>0)cil=Math.max(0,cil-dt/.17);viseT-=dt;if(viseT<=0){viseT=.9+2.6*((temps*.377)%1);const a=(temps*7.13)%6.283,f=v<.2?1:.35;viseY=Math.sin(a)*.26*f;yy=Math.cos(a*1.7)*.07*f}const k=1-Math.exp(-dt*22);yx+=(viseY-yx)*k;const U=Y_();U.kwYeux.value.set(yx,yy);U.kwCil.value=.62*Math.sin(cil*Math.PI)}
     porte.updateWorldMatrix(true,true);const Qp=porte.getWorldQuaternion(new T.Quaternion()),u=porte.getWorldScale(v3).x,X=new T.Vector3(1,0,0).applyQuaternion(Qp),Y=new T.Vector3(0,1,0).applyQuaternion(Qp),Z=new T.Vector3(0,0,1).applyQuaternion(Qp),O=porte.getWorldPosition(new T.Vector3()),ax=(n,a,g)=>{garde(n);tourner(n,new T.Quaternion().setFromAxisAngle(a,g))};
     if(droit&&P.voute){const g=P.voute;ax('spine_01',X,g*.45);ax('spine_03',X,g*.55);ax('neck_01',X,-g*.25);ax('head',X,-g*.55)}
     if(droit&&v<.2){const a=temps*.37,l=Math.sin(a)*.6+Math.sin(a*2.3+1)*.4;ax('spine_02',X,Math.sin(temps*1.5)*.008);ax('neck_01',Y,l*.10);ax('head',Y,l*.16);if(!P.voute)ax('head',X,Math.sin(a*1.7)*.03)}
@@ -128,7 +162,9 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix,mur=()=>null}){
       A={};cour=null;for(const n in os)delete os[n];base.length=0;doigts.length=0;H.passe=null;H.posture='debout';pente=0}
     sc.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=!(/cheveux_\w*[12]$/.test(o.name)&&new URLSearchParams(location.search).get('ombres')!=='0');const m=o.material; // les trois couches de cheveux se recouvrent : une seule porte l'ombre
 
-      if(m.transparent&&!/high-poly/.test(m.name)){m.transparent=false;m.alphaTest=.35;m.depthWrite=true;m.side=T.DoubleSide}});
+      if(/eyebrow|eyelash/.test(m.name)){Object.assign(m,{transparent:true,alphaTest:.01,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,roughness:1,clearcoat:0,specularIntensity:0});if(/eyelash/.test(m.name))m.color.multiplyScalar(.1);o.castShadow=false} // poil à poil : la découpe nette en faisait un trait de feutre
+      else if(m.transparent&&!/high-poly/.test(m.name)){m.transparent=false;m.alphaTest=.35;m.depthWrite=true;m.side=T.DoubleSide}
+      if(/^cheveux_/.test(m.name))cheveux(T,m)});
     mix=new T.AnimationMixer(sc);for(const c of g.animations){const n=c.name.replace(/\.\d+$/,''),a=mix.clipAction(c);if(n in UNE){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}A[n]=a}
     if(!anciens){anciens=true;for(const o of HM.mesh.children)if(!(o.isMesh&&o.geometry.type==='CircleGeometry'))o.visible=false} // l'ancienne silhouette s'efface, l'ombre ronde reste
     // la pose de départ (debout) et des doigts refermés, pour tenir le volant
@@ -138,7 +174,9 @@ export function creerHeroine({T,HM,sol,vu,libre,info,choix,mur=()=>null}){
     // la taille de chacun, et la semelle posée au sol : mesurée dans la pose debout, les cinq modèles n'ont pas la même
     H.t=(H.perso&&H.perso.taille)||1;{for(const[b,p,q]of base){b.position.copy(p);b.quaternion.copy(q)}const op=sc.parent;op&&op.remove(sc);sc.updateMatrixWorld(true);let y=9;const p=new T.Vector3();sc.traverse(m=>{if(!m.isSkinnedMesh||!/body|chaussure_semelle|savate|semelle/.test(m.material.name))return;const g=m.geometry.attributes.position;m.skeleton.update();for(let i=0;i<g.count;i+=2){m.getVertexPosition(i,p).applyMatrix4(m.matrixWorld);if(p.y<y)y=p.y}});
       H.semelle=y<1?y:0;H.cheville=os.foot_l.getWorldPosition(p).y;H.y0=-.000052-H.semelle*H.t*.001;op&&op.add(sc)}
-    if(!H.voiture){porte.scale.setScalar(.001*H.t);porte.position.y=H.y0}if(porte.parent!==HM.mesh&&!H.voiture)HM.mesh.add(porte);H.ok=true;HM.heroine=true;H.actions=A;H.porte=porte;jouer('Repos',0)}
+    if(!H.voiture){porte.scale.setScalar(.001*H.t);porte.position.y=H.y0}if(porte.parent!==HM.mesh&&!H.voiture)HM.mesh.add(porte);H.ok=true;HM.heroine=true;if(H.rendu)H.rendu.retirer();H.rendu=null;Y=null;sc.updateMatrixWorld(true);try{Y=visage(T,sc,os)}catch(e){console.warn('visage',e)}
+    {const K=globalThis.KwFX_VIVANT,u=porte.getWorldScale(new T.Vector3()).x;if(K&&!globalThis.__leger)H.rendu=K.poser({THREE:T,racine:sc,os,qui:H.perso&&H.perso.id,dossier:'heroine/',taille:1.7*u,unite:u,force:.72,genre:n=>/^cheveux_|^jean_bleu/.test(n)?'rien':K.genre(n)});if(H.rendu)H.rendu.jour=.3} // chair, tissu, œil mouillé, ombre de contact ; ?vivant=0 coupe
+    H.actions=A;H.porte=porte;jouer('Repos',0)}
   // on ne change pas de personnage au volant : le choix attend d'être redescendu
   H.changer=id=>{const P=PERSOS.find(p=>p.id===id)||PERSOS[0];const moi=++demande;H.perso=P;
     return lire(P.fichier).then(b=>L.parseAsync(b,'heroine/')).then(async g=>{while(H.voiture)await new Promise(r=>setTimeout(r,300));if(moi===demande)installer(g)}).catch(e=>console.warn('personnage '+P.id,e))};
