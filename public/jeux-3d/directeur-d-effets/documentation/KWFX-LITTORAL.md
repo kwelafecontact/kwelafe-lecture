@@ -90,3 +90,19 @@ Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone/iPad ni 
 ### Choca vert sur les parois (31 décembre 2026)
 
 La plante du labo des plantes (Blender, `donnees/flore.*`, finesse légère) est accrochée à une partie des points de végétation en paroi (`o.choca`, Papang seulement). Furcraea foetida est présent sur les remparts ; sa place sur cette falaise est imaginée. Le bois de paille-en-queue, propre à ces falaises mais rare, n'est pas représenté. Non testé sur iPhone/iPad ni PC.
+
+## Les strates de la paroi (31 décembre 2026)
+
+Comparé à des photos 360° en Licence Ouverte prises depuis le viaduc (regardées, non copiées) : la vraie paroi est faite de coulées empilées, avec des taches ocre. Dans `creux()`, les fentes et piliers verticaux calculés sont réduits et chaque couche d'environ 7,5 m avance ou recule à sa façon (niveau C : ni la place ni l'épaisseur des coulées ne sont relevées). La photo de la falaise reste utilisée sur les côtés des reliefs, avec un peu plus de couleur.
+
+Limites : le gain à l'écran est léger. Des traînées verticales claires restent visibles sur certaines parois ; ce n'est pas la photo aérienne du sol (vérifié), leur cause n'est pas trouvée. Mesuré dans Chromium (rendu logiciel) seulement.
+
+### La paroi nette (31 décembre 2026, soir)
+
+- **Carte de la falaise** (`falaise/carte.py`) : une seule photo par portion de paroi (celle prise le plus en face, raccord de quelques mètres) au lieu d'un mélange, un peu de netteté sur la clarté, et la photo n'est plus gardée sur les pentes couchées, où elle s'étirait en traînées. Mêmes photos en Licence Ouverte ; 135 posées.
+- **Rendu** : roche plus rousse et verdure plus vive ; fines couches horizontales, cailloux et grain des feuilles ajoutés de près (dessin calculé, niveau C) ; la lumière suit un peu l'orientation d'ensemble de la paroi, ce qui efface presque les rainures noires du relief à 2 m.
+- **Références regardées, jamais copiées ni rangées** : vidéos publiques de la route (drone, voiture par temps de pluie).
+- Limites : de tout près la paroi reste douce (la photo vaut environ 30 cm par point). Comparé dans le labo seulement, en rendu logiciel ; non testé sur iPhone, iPad ni PC.
+
+## Ce qu'on voit depuis la route (1er janvier 2027)
+Jugé dans Papang et non dans le labo seul. Au-delà du bout de la carte des photos, la paroi voisine prête son dessin en miroir (niveau C) ; une paroi de travers à l'axe garde la roche calculée, dont l'image est tassée en hauteur contre les rayures ; arbustes en grande partie retirés des parois raides ; cascades plus larges et plus blanches. Limites : quelques traînées verticales restent sur la paroi proche de l'entrée ; à l'arrivée, la montagne lointaine change peu. Mesuré dans Chromium (rendu logiciel) seulement, non testé sur iPhone, iPad ni PC.

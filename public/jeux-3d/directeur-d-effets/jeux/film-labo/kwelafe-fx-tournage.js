@@ -34,7 +34,7 @@
     const boite = new o.Muxer({ target: cible, video: { codec: sorte, width: o.largeur, height: o.hauteur, frameRate: o.ips }, fastStart: 'in-memory' });
     let erreur = null, n = 0; const enc = new racine.VideoEncoder({ output: (m, meta) => boite.addVideoChunk(m, meta), error: e => { erreur = e; } }); enc.configure(reglage);
     return { codec: conf.codec, get images() { return n; },
-      async image(c) { if (erreur) throw erreur; const f = new racine.VideoFrame(c, { timestamp: Math.round(n * 1e6 / o.ips), duration: Math.round(1e6 / o.ips) }); enc.encode(f, { keyFrame: n % (o.ips * 2) === 0 }); f.close(); n++; while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4)); },
+      async image(c, cle) { if (erreur) throw erreur; const f = new racine.VideoFrame(c, { timestamp: Math.round(n * 1e6 / o.ips), duration: Math.round(1e6 / o.ips) }); enc.encode(f, { keyFrame: !!cle || n % (o.ips * 2) === 0 }); f.close(); n++; while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4)); },
       async finir() { await enc.flush(); if (erreur) throw erreur; enc.close(); boite.finalize(); return new Blob([cible.buffer], { type: 'video/mp4' }); },
       annuler() { try { enc.close(); } catch (e) { /* déjà fermé */ } } };
   }
