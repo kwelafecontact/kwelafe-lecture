@@ -52,3 +52,18 @@ export function creerManette(){
     M.x=ax(0);M.y=ax(1);M.rx=ax(2);M.ry=ax(3);M.vite=b(7)||b(5);M.neuf=i=>!!et[i]&&!p[i];return M};
   return M;
 }
+
+// ---------- Deux boutons en même temps (1er janvier 2027, signalé par KWélafé) : courir et sauter, avancer et monter…
+// Le navigateur ne fait un « clic » que pour le premier doigt posé : un bouton touché par le deuxième ne répondait pas.
+// On fait ici ce clic nous-mêmes, si le doigt se relève sur le même bouton sans avoir glissé.
+if(typeof addEventListener==='function')deuxiemeDoigt();
+function deuxiemeDoigt(){
+  const poses=new Map();let fait=null,quand=0;
+  const bouton=e=>e.target&&e.target.closest?e.target.closest('button,[role="button"]'):null;
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.isPrimary)return;const b=bouton(e);if(b)poses.set(e.pointerId,{b,x:e.clientX,y:e.clientY})},true);
+  addEventListener('pointerup',e=>{const p=poses.get(e.pointerId);if(!p)return;poses.delete(e.pointerId);if(p.b.disabled||!p.b.isConnected||Math.hypot(e.clientX-p.x,e.clientY-p.y)>18)return;
+    p.b.click();fait=p.b;quand=performance.now()},true);
+  addEventListener('pointercancel',e=>poses.delete(e.pointerId),true);
+  // un navigateur qui enverrait quand même son propre clic ne doit pas faire agir le bouton deux fois
+  addEventListener('click',e=>{if(e.isTrusted&&e.detail&&fait&&bouton(e)===fait&&performance.now()-quand<500){fait=null;e.stopImmediatePropagation();e.preventDefault()}},true);
+}

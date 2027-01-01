@@ -2,16 +2,17 @@
 // à pied, en voiture, en bateau, en train, en hélicoptère, en deltaplane, en cabine ou dans une maison,
 // le jeu se conduit seul et une caméra extérieure change de plan. Le papangue, lui, garde son vol (papangue.js).
 // Distances en mètres pour la conduite, en kilomètres pour la scène.
-import{planProche}from'./proche.js';
+import{planProche,travelling,ressort}from'./proche.js';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tour=a=>Math.atan2(Math.sin(a),Math.cos(a));
-// plans : angle autour du sujet (0 = derrière), recul et hauteur, en parts de la distance du genre
-const PLANS=[[0,1,.34],[1.35,.85,.2],[.5,2.2,.95],[2.6,.9,.22],[-1.45,1.1,.4],[0,1.7,.8],[3.14,1.05,.28],[-.6,2.6,1.3]];
+// plans : angle autour du sujet (0 = derrière), recul et hauteur, en parts de la distance du genre ; rangés pour tourner de proche en proche
+const PLANS=[[0,1,.34],[.5,2.2,.95],[1.35,.85,.2],[2.6,.9,.22],[3.14,1.05,.28],[-1.45,1.1,.4],[-.6,2.6,1.3],[0,1.7,.8]];
 // dans la rue, la caméra reste dans l'axe : de côté, elle se retrouvait derrière un mur ou un toit
-const RUE=[[0,1,.36],[.32,.85,.24],[.18,2,.8],[2.85,.9,.26],[-.34,1.1,.42],[0,1.7,.7],[3.14,1.05,.3],[-.2,2.4,1.1]];
+const RUE=[[0,1,.36],[.18,2,.8],[.32,.85,.24],[2.85,.9,.26],[3.14,1.05,.3],[-.34,1.1,.42],[-.2,2.4,1.1],[0,1.7,.7]];
 // distance (m), hauteur visée au-dessus du sujet (m)
 const GENRES={pied:[6,1.25],route:[11,1.3],rail:[24,2.2],mer:[17,1.4],heli:[34,1.6],delta:[20,0],cabine:[26,0],train:[24,2.2],bord:[8,1.2]};
 export function creerPiloteFilm(o){
-  const{E,cam,sol,toit,ville}=o;let t=0,tPlan=0,plan=0,az=0,dist=.008,haut=.003,genre=null,vise=null,memo=null,R=null,cible=null,neuf=true;
+  const{E,cam,sol,toit,ville}=o;let t=0,dist=.008,genre=null,vise=null,memo=null,R=null,cible=null,neuf=true;
+  const VR=travelling(RUE),VL=travelling(PLANS);
   // ---------- les rues : un parcours qui continue de carrefour en carrefour
   let G=null,GN=null;
   const cle=(x,z)=>Math.round(x*2e4)+','+Math.round(z*2e4);
@@ -64,7 +65,7 @@ export function creerPiloteFilm(o){
   let bas=0;const volDelta=P_=>{const c=but(.18),ec=tour(Math.atan2(c.x-E.x,c.z-E.z)-P_.cap);P_.commande.cote=clamp(-ec*1.2,-1,1);P_.commande.avant=0;bas=P_.haut<14?bas+1:0;if(bas>40){bas=0;o.DP().repartir()}};
   // ---------- ce que l'on filme
   function mode(){if(o.enDelta())return'delta';if(o.enHeli())return'heli';if(o.enKaz())return'maison';if(o.enTrain())return'train';if(o.enCab())return'cabine';const P_=o.parc();if(o.auVolant())return P_.J.c.rail?'rail':P_.J.c.bateau?'mer':'route';if(o.auBordEau())return'bord';if(o.aPied())return'pied';return'oiseau'}
-  function commencer(){t=0;tPlan=0;plan=0;az=0;R=null;cible=null;neuf=true;arret=recul=attente=0;ref=null;vise=null;memo={fov:cam.fov,near:cam.near};genre=mode();const G_=GENRES[genre];dist=(G_?G_[0]:8)*.001;haut=dist*.34;return genre}
+  function commencer(){t=0;VR.repartir();VL.repartir();R=null;cible=null;neuf=true;arret=recul=attente=0;ref=null;vise=null;memo={fov:cam.fov,near:cam.near};genre=mode();const G_=GENRES[genre];dist=(G_?G_[0]:8)*.001;return genre}
   function piloter(dt){t+=dt;genre=mode();const P_=o.parc();
     if(genre==='route'||genre==='rail'||genre==='mer'){const J=P_.J;J.arret=false;if(genre==='route')route(dt,P_,J);else if(genre==='rail')rail(dt,J);else mer(dt,J);P_.piloter(dt)}
     else if(genre==='pied')marche(dt);
@@ -75,17 +76,22 @@ export function creerPiloteFilm(o){
     else if(genre==='bord')o.bord(dt)}
   // ---------- la caméra : dehors, au-dessus des toits, jamais sous le sol
   function camera(dt){if(genre==='maison'){o.chez().camera();return}const G_=GENRES[genre]||GENRES.pied,d0=G_[0]*.001,P_=o.parc(),v=genre==='route'||genre==='rail'||genre==='mer'?P_.J.v:null;if(v&&P_.J.p)P_.J.p.sansTete=false;
-    tPlan+=dt;if(tPlan>8){tPlan=0;plan=(plan+1)%PLANS.length}const Q=(genre==='pied'||genre==='route'?RUE:PLANS)[plan],k=1-Math.exp(-dt*1.1);az+=tour(Q[0]+tPlan*.03-az)*k;dist+=(d0*Q[1]-dist)*k;haut+=(d0*Q[2]-haut)*k;
-    const y=E.y+G_[1]*.001;if(!vise||Math.hypot(vise.x-E.x,vise.z-E.z)>.03)vise={x:E.x,y,z:E.z,cap:E.cap,r:1,h:0};const s=1-Math.exp(-dt*9);vise.x+=(E.x-vise.x)*s;vise.y+=(y-vise.y)*s;vise.z+=(E.z-vise.z)*s;vise.cap+=tour(E.cap-vise.cap)*(1-Math.exp(-dt*2.2));
-    const a=vise.cap+az,enBas=genre==='pied'||genre==='route'||genre==='rail'||genre==='bord'||genre==='train',appui=(x,z)=>Math.max(sol(x,z),toit(x,z),0);
+    const rue=genre==='pied'||genre==='route',Q=(rue?VR:VL).pas(dt),y=E.y+G_[1]*.001;let az=Q[0],avant=Q[3];dist=d0*Q[1];const haut=d0*Q[2];
+    if(!vise||Math.hypot(vise.x-E.x,vise.z-E.z)>.03)vise={x:E.x,y,z:E.z,cap:E.cap,r:1,h:haut,br:1,bh:haut,ba:0,bc:0};
+    ressort(vise,'x',E.x,6,dt);ressort(vise,'y',y,5,dt);ressort(vise,'z',E.z,6,dt);ressort(vise,'cap',vise.cap+tour(E.cap-vise.cap),1.7,dt);
+    const enBas=rue||genre==='rail'||genre==='bord'||genre==='train',appui=(x,z)=>Math.max(sol(x,z),toit(x,z),0);
     // ce qui est entre l'œil et le sujet : on monte pour regarder par-dessus ; s'il faudrait monter trop haut, on se rapproche
-    let r=1,cy=vise.y+haut;const tunnel=ville.sousTerre&&ville.sousTerre(E.x,E.z,E.y+.0005)!=null;
-    if(tunnel){r=Math.min(1,.008/dist);az=0;cy=vise.y+.0012}
-    else if(enBas)for(let essai=0;essai<7;essai++){let besoin=vise.y+haut*r;for(let i=1;i<=12;i++){const f=i/12,x=vise.x-Math.sin(a)*dist*r*f,z=vise.z-Math.cos(a)*dist*r*f,mur=f>.15&&genre!=='rail'&&ville.bute(x,z)?sol(x,z)+.0019:0,h=Math.max(appui(x,z),mur);if(h>0)besoin=Math.max(besoin,vise.y+(h+.0006-vise.y)/f)}cy=besoin;if(besoin-vise.y<=dist*r*.85+.0015)break;r*=.78}
-    vise.r+=(r-vise.r)*(1-Math.exp(-dt*(r<vise.r?8:1.2)));vise.h+=(cy-vise.y-vise.h)*(1-Math.exp(-dt*(cy-vise.y>vise.h?6:1.2)));
-    const x=vise.x-Math.sin(a)*dist*vise.r,z=vise.z-Math.cos(a)*dist*vise.r;let h=vise.y+vise.h;if(!tunnel)h=Math.max(h,(enBas?sol(x,z):appui(x,z))+.0009);
+    let r=1,monte=haut;const tunnel=ville.sousTerre&&ville.sousTerre(E.x,E.z,E.y+.0005)!=null;
+    if(tunnel){r=Math.min(1,.008/dist);az=0;monte=.0012}
+    else if(enBas)for(let essai=0;essai<7;essai++){let besoin=vise.y+haut*r;for(const ang of[vise.cap+az,vise.cap+avant])for(let i=1;i<=12;i++){const f=i/12,x=vise.x-Math.sin(ang)*dist*r*f,z=vise.z-Math.cos(ang)*dist*r*f,mur=f>.15&&genre!=='rail'&&ville.bute(x,z)?sol(x,z)+.0019:0,h=Math.max(appui(x,z),mur);if(h>0)besoin=Math.max(besoin,vise.y+(h+.0006-vise.y)/f)}monte=besoin-vise.y;if(monte<=dist*r*.85+.0015)break;r*=.78}
+    // on se dégage vite mais on revient lentement, et seulement quand la voie est libre depuis un moment (pas de va-et-vient devant une grille)
+    if(r<=vise.br){vise.br=r;vise.ba=1.2}else if((vise.ba-=dt)<0)vise.br=Math.min(r,vise.br+dt*.25);
+    if(monte>=vise.bh){vise.bh=monte;vise.bc=1.2}else if((vise.bc-=dt)<0)vise.bh=Math.max(monte,vise.bh-dt*dist*.25);
+    ressort(vise,'r',vise.br,2.6,dt);ressort(vise,'h',vise.bh,2.6,dt);
+    const a=vise.cap+az,x=vise.x-Math.sin(a)*dist*vise.r,z=vise.z-Math.cos(a)*dist*vise.r;let h=vise.y+vise.h;if(!tunnel)h=Math.max(h,(enBas?sol(x,z):appui(x,z))+.0009);
+    if(vise.alt==null)vise.alt=h;ressort(vise,'alt',h,4,dt);h=Math.max(vise.alt,sol(x,z)+.0005);
     cam.position.set(x,h,z);cam.up.set(0,1,0);cam.lookAt(vise.x,vise.y,vise.z);
     const fov=cam.aspect<1?66:54,near=planProche({ville,sol,cam,base:.0005,sujet:dist*vise.r});if(Math.abs(cam.fov-fov)>.1||Math.abs(near-cam.near)/cam.near>.12){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}}
   function quitter(){const P_=o.parc();if(P_&&P_.J.auto){P_.J.auto=null;P_.vueNette()}const H=o.HE();if(H)H.auto=null;const D=o.DP();if(D)D.demo=null;if(memo){cam.fov=memo.fov;cam.near=memo.near;cam.updateProjectionMatrix()}}
-  return{commencer,piloter,camera,quitter,mode,get genre(){return genre},etat:()=>({genre,plan,rue:!!R})}
+  return{commencer,piloter,camera,quitter,mode,get genre(){return genre},etat:()=>({genre,plan:(genre==='pied'||genre==='route'?VR:VL).plan,rue:!!R})}
 }
