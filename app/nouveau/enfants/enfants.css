@@ -1,7 +1,7 @@
 /* Coin des enfants : un monde de jeu, ciel, soleil, collines, gros boutons en relief.
    Tout est limité à .ce-monde pour ne pas toucher les autres écrans. */
 .ce-monde{--fred:"Fredoka","DM Sans",system-ui,sans-serif;position:relative;overflow:hidden;min-height:100vh;padding:0 0 150px;
-  background:linear-gradient(180deg,#3cb8f5 0%,#7fd6fb 38%,#c8f0ff 70%,#fff6d6 100%);font-family:var(--fred)}
+  background:linear-gradient(180deg,#3cb8f5 0,#7fd6fb 560px,#a9e4ff 1200px,#a9e4ff 100%);font-family:var(--fred)}
 .ce-monde::after{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:170px;pointer-events:none;z-index:0;
   background:radial-gradient(ellipse 60% 100% at 20% 100%,#5fd068 0 60%,transparent 61%),
              radial-gradient(ellipse 70% 100% at 75% 100%,#3fb55a 0 58%,transparent 59%),
@@ -109,3 +109,9 @@
 .ce-monde .ce-mini small{font-size:16px;font-weight:500;line-height:1.25;color:#46586b}
 @media(min-width:760px){.ce-monde .ce-rayon{max-width:1040px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.ce-monde .ce-mini:active{transform:none}}
+
+/* Lisibilité : titres foncés sur le ciel clair, carte plus sage sur grand écran */
+.ce-monde .ce-rayon-titre{color:color-mix(in srgb,var(--c) 82%,#000);text-shadow:0 2px 0 #fff,0 0 12px rgba(255,255,255,.9)}
+.ce-monde .ce-titre-carte{color:#0d4f85;text-shadow:0 2px 0 #fff,0 0 12px rgba(255,255,255,.9)}
+.ce-monde .v2-lecture{margin-top:10px}
+@media(min-width:760px){.ce-monde .ce-carte{max-width:720px}.ce-monde .ce-titre-carte{max-width:720px;margin-inline:auto}}

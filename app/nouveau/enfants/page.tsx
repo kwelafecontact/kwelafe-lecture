@@ -56,7 +56,7 @@ export default async function PortailEnfants() {
       <i className="ce-nuage ce-n3" aria-hidden="true" />
 
       <header className="ce-haut2">
-        <Link href="/nouveau" className="ce-rond2" aria-label="Retour à l'accueil"><IcoV2 n="fleche" t={22} c="#fff" /></Link>
+        <Link href="/nouveau" className="ce-rond2" aria-label="Retour à l'accueil"><span style={{ display: "grid", transform: "scaleX(-1)" }}><IcoV2 n="fleche" t={22} c="#fff" /></span></Link>
         <span className="ce-marque">Kwélafé · Marmay</span>
         <Link href="/parents" className="ce-rond2" aria-label="Espace parents, protégé"><IcoV2 n="cadenas" t={20} c="#fff" /></Link>
       </header>
