@@ -92,7 +92,7 @@ async function filmerPlans(film, secondes) {
         image(w, P, u, t, s, 1000 / IPS); if (P.decor && !P.decor(w)) { if (!await decorPret(w, P, 600)) J.attentes++; image(w, P, u, t, s, .01); }
         prendre(w); if (tete[i]) { g.globalAlpha = 1 - (i + 1) / (tete.length + 1); g.drawImage(tete[i], 0, 0); g.globalAlpha = 1; }
         if (suite && i >= n - F) { queue.push(copie()); continue; }
-        habiller(film, cam.images / IPS, total); await cam.image(sortie); J.images = cam.images;
+        habiller(film, cam.images / IPS, total); await cam.image(sortie, i === 0 || i === tete.length); J.images = cam.images;
         debut ??= performance.now(); const fait = cam.images, r = (performance.now() - debut) / 1000 / fait * (N - fait); avance(fait / N); if (fait % 5 === 0) { dit(`${P.nom} : image ${fait} sur ${N}. Encore environ ${r > 90 ? Math.ceil(r / 60) + ' min' : Math.ceil(r) + ' s'}.`); await pause(0); } else await respire();
       }
       J.plans.push(P.id);

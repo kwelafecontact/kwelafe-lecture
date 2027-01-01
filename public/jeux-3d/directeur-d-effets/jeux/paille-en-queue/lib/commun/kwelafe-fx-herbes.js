@@ -10,6 +10,7 @@
  *
  *   KwFX_HERBES.creer({ THREE, renderer, scene, sols: S, base, unite, sol, obstacle, habiller, qualite: 0|1|2 }) -> Promise<H>
  *     sol(mesh)      -> { map, largeur } si l'objet est un sol à matières (KwFX_SOLS), sinon rien ; la photo et les mètres qu'elle couvre
+ *     interdit(x, z) -> vrai si rien ne doit pousser là (x, z en mètres) ; facultatif
  *     obstacle(mesh) -> vrai si l'objet couvre le sol (rue, mur, eau)
  *     habiller(materiau, cle) -> le matériau branché sur la lumière et la brume du jeu (facultatif)
  *   H.maj(camera, temps, vitesse) à chaque image ; H.vent(force) ; H.visible(bool) ; H.refaire() ; H.etat() ; H.liberer()
@@ -124,7 +125,7 @@
           var C = L[l], P = C.P, pas = P.pas, ray = C.ray, n0 = 0, n1 = 0, A0 = C.lots[0].g.getAttribute('iA').array, B0 = C.lots[0].g.getAttribute('iB').array, A1 = C.lots[1].g.getAttribute('iA').array, B1 = C.lots[1].g.getAttribute('iB').array, c0 = C.lots[0].cap, c1 = C.lots[1].cap;
           var a0 = Math.floor((mx - ray) / pas), a1 = Math.ceil((mx + ray) / pas), b0 = Math.floor((mz - ray) / pas), b1 = Math.ceil((mz + ray) / pas), rr = ray * ray, pr = P.pres * P.pres * (q ? 1 : .5);
           for (var b = b0; b <= b1; b++) { for (var a = a0; a <= a1; a++) {
-            var h1 = has(a, b, l * 7 + 1), x = (a + .08 + .84 * has(a, b, l * 7 + 2)) * pas, z = (b + .08 + .84 * has(a, b, l * 7 + 3)) * pas, dx = x - mx, dz = z - mz, d2 = dx * dx + dz * dz; if (d2 > rr) continue;
+            var h1 = has(a, b, l * 7 + 1), x = (a + .08 + .84 * has(a, b, l * 7 + 2)) * pas, z = (b + .08 + .84 * has(a, b, l * 7 + 3)) * pas, dx = x - mx, dz = z - mz, d2 = dx * dx + dz * dz; if (d2 > rr) continue; if (o.interdit && o.interdit(x, z)) continue;
             var fx = (x - x0) * pp - .5, fz = (z0 - z) * pp - .5, ix = Math.round(fx), iz = Math.round(fz); if (ix < 1 || iz < 1 || ix > N - 2 || iz > N - 2) continue; k = iz * N + ix; var code = D[k * 4 + 1]; if (D[k * 4 + 3] < .5 || code < 0) continue;
             var db = (bordure[k] - .5) / pp; if (db < P.marge) continue; var co = Math.floor(code), t2 = (code - co) / 1.98, s = SOLS[has(a, b, l * 7 + 4) < t2 ? co >> 4 : co & 15], hs = D[k * 4], alt = etat.h0 * u + hs;
             var c = choisir(C.id, s, alt, P.bord ? 1 - ss(.25, .9, db) : 0, bruit(x / 4.2 + l * 13, z / 4.2, l + 40) * .7 + bruit(x / 1.3, z / 1.3 + l * 5, l + 60) * .3) * Dk; if (h1 > c) continue;

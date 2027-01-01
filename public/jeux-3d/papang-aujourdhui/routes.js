@@ -1,4 +1,5 @@
 import { chargerLittoral } from './littoral.js';
+import { sousSnacks } from './snacks.js';
 import { creerLoin, degager } from './littoral-loin.js';
 // Les quatre lieux relevés par « Voirie péi » (KwFX Voirie, non modifié) posés sur la carte de Papang : boulevard du Barachois, rond-point
 // Jean Jaurès, viaduc des Trois-Bassins, tunnel de Peter Both. Chaque lieu garde sa scène en mètres ; une seconde caméra, image fidèle de
@@ -32,6 +33,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
     const D = await json(B + 'zone/' + l.id + '.json');
     const Z = l.id === 'troisbassins' ? K.lireViaduc(D) : l.id === 'peterboth' ? K.lireTunnel(D) : K.lire(D), c = Math.cos(l.th), s = Math.sin(l.th), y0 = (D.base || 0) / 1000;
     const a = { ...l, D, Z, y0, c, s, loc: (X, Z_) => { const u = (X - l.o[0]) * 1000 / S, v = (Z_ - l.o[1]) * 1000 / S; return [u * c + v * s, -u * s + v * c]; }, km: (x, y, z) => [l.o[0] + S * (x * c - z * s) / 1000, y0 + S * y / 1000, l.o[1] + S * (x * s + z * c) / 1000] };
+    if (l.id === 'barachois') { const pris = q => sousSnacks(...((k) => [k[0], k[2]])(a.km(q[0], 0, q[1]))), mil = P => P.reduce((m, q) => [m[0] + q[0] / P.length, m[1] + q[1] / P.length], [0, 0]); D.libre = (x, z) => pris([x, z]); D.batiments = D.batiments.filter(b => !pris(mil(b.p))); D.arbres.liste.forEach(b => { if (Math.hypot(b.x - 179.57, b.z + 146.13) < .3) b.oter = true; }); } // les snacks modelés (snacks.js) remplacent ces volumes ; le faux arbre était le mât d'éclairage
     if (l.ville) { // l'emprise : ce que le relevé redessine (chaussées, trottoirs, bâtiments)
       const bat = (D.batiments || []).map(b => { const xs = b.p.map(p => p[0]), zs = b.p.map(p => p[1]); return { p: b.p, b: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
       a.sol = (X, Zz) => { const [x, z] = a.loc(X, Zz), y = a.raccord.hauteur(x, z); return y == null ? null : y0 + S * y / 1000; };

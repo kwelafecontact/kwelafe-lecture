@@ -96,6 +96,10 @@
         if (da != null && da >= 0 && d < 0) { const t = da / (da - d), tx = A.tx[k - 1] + (A.tx[k] - A.tx[k - 1]) * t, tz = A.tz[k - 1] + (A.tz[k] - A.tz[k - 1]) * t, L = Math.hypot(tx, tz), lat = ((x - A.x[k - 1] - (A.x[k] - A.x[k - 1]) * t) * -tz + (z - A.z[k - 1] - (A.z[k] - A.z[k - 1]) * t) * tx) / L;
           if (lat > 0 && lat < mieux) { mieux = lat; res[0] = (k - 1 + t) * A.pas; res[1] = lat; res[2] = tz / L; res[3] = -tx / L; } }
         da = d; }
+      /* au-delà du bout est de l'axe, on le prolonge tout droit : sans cela un sommet « hors carte » (s = 0) voisinait un sommet à 14 km, et toute la carte se resserrait en rayures verticales */
+      if (da != null && da >= 0) { const k = k1, tx = A.tx[k], tz = A.tz[k], lat = (x - A.x[k]) * -tz + (z - A.z[k]) * tx; if (lat > 0 && lat < mieux) { res[0] = k * A.pas + da; res[1] = lat; res[2] = tz; res[3] = -tx; } }
+      // à l'entrée de Saint-Denis, les photos sont rasantes (dessin étiré en rayures) ou manquent : la paroi voisine, bien vue de face, lui prête son dessin, en miroir (niveau C)
+      if (res[1] >= 0 && res[0] > 12500) res[0] = 12500 - (res[0] - 12500);
       /* de La Grande Chaloupe à La Possession, aucune photo libre prise au pied : la même falaise, photographiée plus à l'est, y prête son dessin (niveau C, pas un relevé).
          Sa teinte, elle, est mesurée de loin (1 à 1,5 km) sur les photos en Licence Ouverte prises à La Possession le 16 mars 2026 : un gris bleuté, sans les ocres de l'est (niveau B) */
       if (res[1] >= 0 && res[0] < 7150) res[0] = 8650 + (7150 - res[0]);
@@ -111,7 +115,7 @@
   function creer(o) {
     const T = o.THREE, Z = o.zone, J = Z.J, N = Z.N, ql = o.qualite == null ? 1 : o.qualite, groupe = new T.Group(); o.scene.add(groupe);
     const sobre = !!o.sobre; // o.sobre : la même montagne pour un appareil à petite mémoire (finesse et plantes réduites, et rien n'est gardé derrière soi)
-    const U = { uT: { value: 0 }, uPluie: { value: 0 }, uEau: { value: o.eau == null ? .5 : o.eau } };
+    const U = { uNat: { value: o.nature ? 1 : 0 }, uT: { value: 0 }, uPluie: { value: 0 }, uEau: { value: o.eau == null ? .5 : o.eau } };
     const BRUIT = '\nfloat lh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float lb(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}\n';
     const habille = (m, cle, sommet, tete, corps) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vP,vNm;\n' + (sommet[0] || '') + s.vertexShader.replace('#include <project_vertex>', 'vec4 kI=vec4(transformed,1.);vec3 kM=objectNormal;\n#ifdef USE_INSTANCING\nkI=instanceMatrix*kI;kM=mat3(instanceMatrix)*(kM/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));\n#endif\nvP=(modelMatrix*kI).xyz;vNm=normalize(mat3(modelMatrix)*kM);' + (sommet[1] || '') + '\n#include <project_vertex>'); s.fragmentShader = 'uniform float uT,uPluie;varying vec3 vP,vNm;\n' + BRUIT + tete + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + corps); }; m.customProgramCacheKey = () => cle; return m; };
     // ---- relief
@@ -124,7 +128,7 @@
       for (const t of [o.falaise, o.roche]) { t.flipY = false; t.anisotropy = ql ? 8 : 2; t.needsUpdate = true; } o.falaise.colorSpace = T.SRGBColorSpace; o.roche.colorSpace = T.NoColorSpace;
       U.uFal = { value: o.falaise }; U.uCov = { value: tc }; U.uRoc = { value: o.roche }; U.uFa = { value: new T.Vector4(FA.s0, FA.s1 - FA.s0, FA.haut, FA.bandes) }; U.uFl = { value: FA.ligne }; { const A = FA.axe, k = Math.round(7150 / A.pas); U.uOu = { value: new T.Vector4(A.x[k], A.z[k], A.tx[k], A.tz[k]) }; }
     }
-    const TETE_ROC = `uniform sampler2D uFal,uCov,uRoc;uniform vec4 uFa,uOu;uniform float uFl;varying vec4 vF;vec3 kGrain;float kFace;
+    const TETE_ROC = `uniform float uNat;uniform sampler2D uFal,uCov,uRoc;uniform vec4 uFa,uOu;uniform float uFl;varying vec4 vF;vec3 kGrain;float kFace;
       vec3 rocC(vec2 q){vec2 g=fract(q);g.y=(g.y*.996+.002)*.5;vec3 c=textureGrad(uRoc,g,dFdx(q)*vec2(1.,.5),dFdy(q)*vec2(1.,.5)).rgb;return c*c*(c*.35+.65);}
       vec3 rocN(vec2 q){vec2 g=fract(q);g.y=(g.y*.996+.002)*.5+.5;return textureGrad(uRoc,g,dFdx(q)*vec2(1.,.5),dFdy(q)*vec2(1.,.5)).rgb;}
       /* la teinte de la vraie paroi près de La Possession, en gardant le dessin clair ou sombre */vec3 gris(vec3 c){float l=dot(c,vec3(.2126,.7152,.0722));return mix(c,vec3(.94,1.01,1.03)*(.030+l*.95),.85);}
@@ -137,17 +141,27 @@
         vec2 an=abs(n.xz);float m=smoothstep(.35,.65,an.x/(an.x+an.y+1e-4));vec2 qa=vec2(vP.x,-vP.y),qb=vec2(vP.z,-vP.y);
         vec3 g1=mix(rocN(qa/9.),rocN(qb/9.),m),g2=mix(rocN(rot(qa)/2.3),rocN(rot(qb)/2.3),m),g0=mix(rocN(qa/31.),rocN(qb/31.),m);
         float gros=lb(vec2(vP.x+vP.z,vP.y*1.6)*.021)*.6+lb(vec2(vP.x-vP.z,vP.y*2.)*.055)*.4;
-        vec3 roc=mix(rocC(qa/46.),rocC(qb/46.),m);roc=mix(roc,mix(rocC(rot(qa)/29.+.37),rocC(rot(qb)/29.+.37),m),smoothstep(.35,.65,lb(vP.xz*.03+vP.y*.021)));
+        /* l'image de la roche porte des traînées verticales : tassée en hauteur, elle donne des blocs et des lits au lieu de rayures */vec2 kh=vec2(1./34.,1./9.),kj=vec2(1./23.,1./6.5);vec3 roc=mix(rocC(qa*kh),rocC(qb*kh),m);roc=mix(roc,mix(rocC(qa*kj+.37),rocC(qb*kj+.37),m),smoothstep(.35,.65,lb(vP.xz*.03+vP.y*.021)));
         float coulee=lb(vec2(vP.y*.16+lb(vP.xz*.02)*3.,lb(vP.xz*.013)*2.));roc=roc*roc*7.+roc*.42;roc*=(.60+.95*gros)*(.72+.60*coulee)*(.40+1.2*g0.b);
         roc=mix(roc,roc*vec3(1.75,1.12,.72),smoothstep(.62,.80,lb(vec2(vP.y*.075+lb(vP.xz*.01)*2.5,3.7)))*.55); // couches rouges de scories
         // l'herbe et les fourrés accrochés : là où la photo du ciel est verte, et sur les replats
         float vertP=smoothstep(.0,.035,c.g-c.r*.98),repl=smoothstep(.22,.62,n.y),tache=lb(vP.xz*.11+vP.y*.13)*.6+lb(vP.xz*.37-vP.y*.41)*.4;
         float herbe=smoothstep(.47,.57,tache*.8+gros*.25+repl*.55+vertP*.20-.10+(g1.b-.5)*.45+(g0.b-.5)*.4);vec3 vert=mix(vec3(.020,.036,.012),vec3(.066,.092,.026),lb(vP.xz*.8+vP.y*.7)*.5+tache*.4)*(.35+1.3*g1.b);
         float ouest=1.-smoothstep(-40.,40.,dot(vP.xz-uOu.xy,uOu.zw));roc=mix(roc,gris(roc),ouest);roc=mix(roc,vert,herbe*(.92-.30*ouest*pente*(1.-repl)));
-        if(vF.y>0.){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(.10,.38,dot(n.xz,vF.zw));cov*=face;v=v*1.30+.006;v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.45,.9,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.45,.9,cov));}
+        if(vF.y>0.&&uNat<.5){float cov;vec3 v=vraiRoc(vec2(vF.x,vP.y),cov);float face=smoothstep(-.25,.15,dot(n.xz,vF.zw));cov*=face;/* une paroi de travers à l'axe n'avance presque pas le long de la carte : la photo s'y étirait en rayures, on y laisse la roche calculée */cov*=smoothstep(.22,.6,fwidth(vF.x)/(length(fwidth(vP.xz))+1e-5));/* 31 déc. 2026, d'après des vidéos de la route : roche rousse et ocre, verdure vive */v=v*1.62+.006;v=max(mix(vec3(dot(v,vec3(.2126,.7152,.0722))),v,1.34),0.);v*=mix(vec3(1.06,1.,.95),vec3(.96,1.16,.86),smoothstep(-.004,.012,v.g-max(v.r,v.b)));v=mix(v,gris(v),ouest*(1.-smoothstep(.0,.02,v.g-max(v.r,v.b)*1.02)));roc=mix(roc,v,smoothstep(.2,.7,cov));kFace=cov*pente;herbe=mix(herbe,smoothstep(.0,.02,v.g-v.r),smoothstep(.2,.7,cov));}
+        if(uNat>.5){/* 1er janvier 2027, demande de KWélafé : le même aspect qu'au départ de la route (couleurs mates de la photo aérienne, bancs bruns, touffes), sur toute la longueur */
+          vec2 wa=vec2(vP.x,vP.y),wb=vec2(vP.z,vP.y);
+          float lit=mix(lb(wa*vec2(.012,.15)),lb(wb*vec2(.012,.15)+3.1),m),bloc=mix(lb(wa*vec2(.07,.11)),lb(wb*vec2(.07,.11)+5.7),m),fin=mix(lb(wa*vec2(.35,.5)),lb(wb*vec2(.35,.5)+1.3),m);
+          vec3 brun=mix(vec3(.050,.040,.028),vec3(.150,.112,.072),smoothstep(.32,.68,lit));brun=mix(brun,vec3(.105,.095,.078),smoothstep(.55,.75,bloc));roc=brun*(.62+.55*bloc+.35*fin);
+          float t1=mix(lb(wa*vec2(.055,.075)),lb(wb*vec2(.055,.075)+8.2),m),t2=mix(lb(wa*.23),lb(wb*.23+2.9),m),couv=smoothstep(.44,.56,t1*.68+t2*.32+repl*.30+vertP*.18-.06);
+          vec3 olive=mix(vec3(.040,.062,.018),vec3(.118,.140,.048),smoothstep(.3,.7,t2))*(.55+.9*fin);roc=mix(roc,olive,couv);herbe=couv;}
         float p1=1.-smoothstep(120.,520.,dc),p2=1.-smoothstep(18.,90.,dc);
-        roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe))*mix(1.,.70+.60*g2.b,p2*.8);
-        kGrain=vec3((g1.rg-.5)*p1*1.5+(g2.rg-.5)*p2,pente);
+        float net=1.-.72*smoothstep(.2,.7,kFace);roc*=mix(1.,.66+.68*g1.b,p1*(1.-.5*herbe)*net)*mix(1.,.70+.60*g2.b,p2*.8*net);
+        /* de près, la photo (environ 30 cm par point) est molle : on y ajoute les fines couches horizontales et les cailloux vus sur les photos (dessin calculé, niveau C) */
+        { float pres=1.-smoothstep(70.,430.,dc);float lit=lb(vec2((vP.x+vP.z)*.09,vP.y*.9+lb(vP.xz*.07)*2.2)),fin=lb(vec2((vP.x-vP.z)*.4,vP.y*2.4+lit)),caill=lb(vec2((vP.x+vP.z)*.85,vP.y*1.25));
+          float det=(lit-.5)*.62+(fin-.5)*.42+(caill-.5)*.34,feuil=lb(vec2((vP.x+vP.z)*1.1,vP.y*1.5))-.5+(lb(vec2((vP.x-vP.z)*2.6,vP.y*3.1))-.5)*.6;
+          float vertv=smoothstep(.0,.012,roc.g-max(roc.r,roc.b)*.99);roc*=1.+mix(det,feuil*1.25,max(vertv,herbe*.8))*pres; }
+        kGrain=vec3((g1.rg-.5)*p1*1.5+(g2.rg-.5)*p2,pente*(.35+.65*net));
         // le sol moins raide : la photo aérienne, sa lumière ramenée à celle des photos prises d'en bas, et du grain d'herbe
         float fv=lb(vP.xz*.9)*.5+lb(vP.xz*2.7)*.5;vec3 sol=c*mix(1.,.62,vertP)*mix(vec3(1.),vec3(.86,.98,.80),vertP);sol*=mix(1.,.70+.60*fv,(1.-smoothstep(60.,420.,dc)))*(.86+.28*lb(vP.xz*.07));
         /* une photo aérienne très claire (éboulis, béton) devenait blanche au soleil */
@@ -155,7 +169,7 @@
         float lr=dot(roc,vec3(.3,.6,.1));roc*=min(1.,(.20+max(0.,lr-.20)*.22)/max(lr,.001));
         diffuseColor.rgb=mix(sol,roc,pente);}`;
     const NORM_ROC = `#include <normal_fragment_maps>
-        {vec3 nw=normalize(vNm),t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
+        {vec3 nw=normalize(vNm);/* le relief à 2 m fait sur les parois de minces rainures noires : la lumière suit un peu l'orientation d'ensemble de la falaise */if(vF.y>0.)nw=normalize(mix(nw,normalize(vec3(vF.z,.22,vF.w)),(.68+.18*uNat)*kGrain.z));vec3 t=normalize(vec3(-nw.z,0.,nw.x)+1e-4),b=cross(nw,t);vec3 np=normalize(nw+(t*kGrain.x+b*kGrain.y)*1.1*kGrain.z);normal=normalize((viewMatrix*vec4(np,0.)).xyz);}`;
     const matT = o.planches.map(t => { if (!vraie) return habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), 'kwl-sol', [], '',
       `{float pente=1.-smoothstep(.55,.78,normalize(vNm).y);if(pente>0.){float a=(vP.x+vP.z)*.7;float pli=lb(vec2(a*.22,vP.y*.018))*.6+lb(vec2(a*.9,vP.y*.05))*.4;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.050,.045,.040),vec3(.175,.150,.128),pli),pente);}}`);
       const m = habille(new T.MeshLambertMaterial({ map: t, side: T.DoubleSide }), o.domaine ? 'kwl-montagne-d' : 'kwl-montagne', o.domaine ? ['attribute vec4 aF;attribute float aE;varying vec4 vF;varying float vE;\n', 'vF=aF;vE=aE;'] : ['attribute vec4 aF;varying vec4 vF;\n', 'vF=aF;'], o.domaine ? 'varying float vE;\n' + TETE_ROC : TETE_ROC, o.domaine ? '/* bord du relevé posé sur le sol du jeu : irrégulier, comme une lisière */if(vE<.25+2.6*(lb(vP.xz*.55)*.6+lb(vP.xz*2.1)*.4))discard;\n' + CORPS_ROC : CORPS_ROC), av = m.onBeforeCompile;
@@ -167,7 +181,11 @@
       return L(L(L(h3(i, j, k), h3(i + 1, j, k), u), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w); };
     function creux(x, y, z) { // en mètres, vers l'extérieur
       const banc = b3(x * .012, y * .13 + b3(x * .02, 0, z * .02) * 2.4, z * .012), marche = Math.min(1, Math.max(0, (banc - .42) * 5)), pil = b3(x * .19, y * .022, z * .19), fente = Math.max(0, 1 - Math.abs(b3(x * .09, y * .012, z * .09) - .5) * 14), fin = b3(x * .55, y * .5, z * .55);
-      return (marche - .5) * 1.5 + (pil - .5) * 2.6 - fente * 1.5 + (fin - .5) * .8;
+      /* 31 déc. 2026, d'après les photos libres prises depuis le viaduc : la paroi est faite de coulées empilées. Chaque couche d'environ 7 m avance
+         ou recule à sa façon ; les fentes et piliers verticaux, qui masquaient les strates, sont réduits (formes calculées, niveau C) */
+      const q = (y + b3(x * .015, 0, z * .015) * 5) / 7.5, c = Math.floor(q), t = Math.max(0, (q - c - .7) / .3), r0 = h3(7, c, 3), strate = r0 + (h3(7, c + 1, 3) - r0) * t * t * (3 - 2 * t);
+      if (o.nature) return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * .25 + (fin - .5) * .45; // sans les piliers verticaux
+      return (marche - .5) * 1.1 + (strate - .5) * 2.4 + (pil - .5) * 1.2 - fente * .15 + (fin - .5) * .7;
     }
     function redecouper(P, UV, I, seuil, d) {
       const n0 = P.length / 3, Px = Array.from(P), Ux = Array.from(UV), H = new Float32Array(n0 * 3), Hx = [];
@@ -404,10 +422,13 @@
         axe.set(dz, 0, -dx); Q1.setFromAxisAngle(axe, .55 + .4 * g); Q2.setFromAxisAngle(H, q * 2.39996); D.position.set(x, y - .2, z); D.quaternion.multiplyQuaternions(Q1, Q2); D.scale.setScalar(l); D.updateMatrix(); m.setMatrixAt(i, D.matrix); });
       D.quaternion.identity(); m.computeBoundingSphere(); return m;
     }
+    // vrai si la plante est sur une paroi et qu'on l'y retire : les trois quarts là où la pente est forte
+    function nu(q) { const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4, T_ = Z.terrain, xa = T_(px - 2, pz), xb = T_(px + 2, pz), za = T_(px, pz - 2), zb = T_(px, pz + 2); if (xa == null || xb == null || za == null || zb == null) return false;
+      const raide = Math.min(1, Math.max(0, (Math.hypot(xb - xa, zb - za) / 4 - .8) / .8)); return (q * .5698402909) % 1 < .78 * raide; }
     function plants(x, pres) {
       const n = x.d.veg; if (!n) return null; const k0 = Z.debutVeg[x.k], pas = pres ? (sobre ? 2 : 1) : (ql ? 2 : sobre ? 5 : 3), res = [];
       for (let e = 0; e < 3; e++) {
-        const ids = []; for (let k = e; k < n; k += 3 * pas) if (!o.domaine || o.domaine(Z.veg[(k0 + k) * 4] / 4, Z.veg[(k0 + k) * 4 + 1] / 4) > 7) ids.push(k0 + k); if (!ids.length) continue;
+        const ids = []; for (let k = e; k < n; k += 3 * pas) if ((!o.domaine || o.domaine(Z.veg[(k0 + k) * 4] / 4, Z.veg[(k0 + k) * 4 + 1] / 4) > 7) && !(vraie && !o.nature && nu(k0 + k))) ids.push(k0 + k); if (!ids.length) continue;
         const m = new T.InstancedMesh(pres ? touffes[e] : lointaines[e], feuil, ids.length);
         ids.forEach((q, i) => { const px = Z.veg[q * 4] / 4, pz = Z.veg[q * 4 + 1] / 4, py = Z.veg[q * 4 + 2] / 20, h = Z.veg[q * 4 + 3] / 8, g = (q * .6180339887) % 1, l = Math.min(4, 1.5 + h * .4) * (.8 + .4 * g) * (pres && !sobre ? 1 : Math.sqrt(Math.min(3, pas)));
           // sur une paroi, un arbuste s'accroche : plus petit, enfoncé dans la pente, étalé vers le bas ; ce n'est pas une boule posée dans le vide
@@ -426,10 +447,10 @@
     // 31 déc. 2026 : roche mouillée et mousses autour de l'eau, filets qui se séparent, écume, embruns au pied
     const matC = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){float ondule=(lb(vec2(v.y*.06,3.1))-.5)*.5;float u=v.x*2.-1.-ondule;float f=lb(vec2(v.x*9.,v.y*.16-uT*3.2))*.6+lb(vec2(v.x*23.,v.y*.6-uT*7.4))*.4;float large=mix(.3,.92,uEau);float coeur=1.-smoothstep(large*.18,large*.55,abs(u));float filets=(1.-smoothstep(large*.5,large,abs(u)))*smoothstep(.52,.72,lb(vec2(v.x*13.+ondule*4.,v.y*.045)));float a=max(coeur,filets*.85)*smoothstep(.18,.72,f)*mix(.62,.97,uEau);if(a<.02)discard;gl_FragColor=vec4(mix(vec3(.70,.79,.82),vec3(.97,.98,.99),smoothstep(.45,.8,f)),a);}' });
+      fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){float ondule=(lb(vec2(v.y*.06,3.1))-.5)*.5;float u=v.x*2.-1.-ondule;float f=lb(vec2(v.x*9.,v.y*.16-uT*3.2))*.6+lb(vec2(v.x*23.,v.y*.6-uT*7.4))*.4;float large=mix(.62,.97,uEau);float coeur=1.-smoothstep(large*.18,large*.55,abs(u));float filets=(1.-smoothstep(large*.5,large,abs(u)))*smoothstep(.52,.72,lb(vec2(v.x*13.+ondule*4.,v.y*.045)));float a=max(coeur,filets*.85)*smoothstep(.02,.6,f)*mix(.86,.99,uEau);if(a<.02)discard;gl_FragColor=vec4(mix(vec3(.70,.79,.82),vec3(.97,.98,.99),smoothstep(.45,.8,f)),a);}' });
     const matH = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec2 v;' + BRUIT + 'void main(){float n=lb(vec2(v.x*6.,v.y*.11))*.65+lb(vec2(v.x*19.,v.y*.43))*.35;float bord=1.-smoothstep(.35,1.,abs(v.x*2.-1.)+(n-.5)*.9);float a=bord*.82;if(a<.03)discard;vec3 roche=vec3(.055,.062,.055),mousse=vec3(.07,.15,.035),vert=vec3(.14,.25,.05);vec3 c=mix(roche,mousse,smoothstep(.42,.58,n));c=mix(c,vert,smoothstep(.64,.8,n)*smoothstep(.2,.7,abs(v.x*2.-1.)));gl_FragColor=vec4(c,a);}' });
+      fragmentShader: 'varying vec2 v;' + BRUIT + 'void main(){float n=lb(vec2(v.x*6.,v.y*.11))*.65+lb(vec2(v.x*19.,v.y*.43))*.35;float bord=1.-smoothstep(.35,1.,abs(v.x*2.-1.)+(n-.5)*.9);float a=bord*.6;if(a<.03)discard;vec3 roche=vec3(.055,.062,.055),mousse=vec3(.07,.15,.035),vert=vec3(.14,.25,.05);vec3 c=mix(roche,mousse,smoothstep(.42,.58,n));c=mix(c,vert,smoothstep(.64,.8,n)*smoothstep(.2,.7,abs(v.x*2.-1.)));gl_FragColor=vec4(c,a);}' });
     const matE = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
       vertexShader: 'varying vec2 v;void main(){v=uv;vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float s=length(instanceMatrix[0].xyz);c.xy+=position.xy*s;gl_Position=projectionMatrix*c;}',
       fragmentShader: 'uniform float uT,uEau;varying vec2 v;' + BRUIT + 'void main(){vec2 q=v*2.-1.;float n=lb(q*2.6+vec2(0.,-uT*.9))*.6+lb(q*6.+vec2(uT*.4,-uT*1.7))*.4;float a=(1.-smoothstep(.15,1.,length(q)))*smoothstep(.25,.8,n)*mix(.3,.75,uEau);if(a<.02)discard;gl_FragColor=vec4(vec3(.90,.93,.95),a);}' });
@@ -440,11 +461,11 @@
         c.p.forEach((p, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * demi, nz = dx / L * demi; if (i) s += Math.hypot(p[0] - c.p[i - 1][0], p[1] - c.p[i - 1][1], p[2] - c.p[i - 1][2]);
           const e = 1.4 + sortie[i] - retrait, X = p[0] + dx / L * e, Y = p[2] + 1.3 + sortie[i] * .3 - retrait * .4, Z_ = p[1] + dz / L * e; P.push(X + nx, Y, Z_ + nz, X - nx, Y, Z_ - nz); UV.push(0, s, 1, s); if (i) { const n = i * 2; I.push(n - 2, n - 1, n, n - 1, n + 1, n); } });
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); const m = new T.Mesh(g, mat); m.renderOrder = ordre; groupe.add(m); };
-      ruban(9, .6, matH, 2); ruban(4, 0, matC, 3);
+      ruban(10, .6, matH, 2); ruban(7.5, 0, matC, 3);
       let bas = c.p[0]; for (const p of c.p) if (p[2] < bas[2]) bas = p;
       pieds.push(bas);
     });
-    if (pieds.length) { const E = new T.InstancedMesh(new T.PlaneGeometry(1, 1), matE, pieds.length * 3), M = new T.Matrix4(); pieds.forEach((p, i) => [[0, 3, 0, 13], [3, 2, 1, 8], [-3, 6, -1, 9]].forEach(([a, h, b, t], k) => E.setMatrixAt(i * 3 + k, M.makeScale(t, t, t).setPosition(p[0] + a, p[2] + h, p[1] + b)))); E.frustumCulled = false; E.renderOrder = 4; groupe.add(E); }
+    if (pieds.length) { const E = new T.InstancedMesh(new T.PlaneGeometry(1, 1), matE, pieds.length * 3), M = new T.Matrix4(); pieds.forEach((p, i) => [[0, 4, 0, 22], [5, 3, 2, 14], [-5, 9, -2, 16]].forEach(([a, h, b, t], k) => E.setMatrixAt(i * 3 + k, M.makeScale(t, t, t).setPosition(p[0] + a, p[2] + h, p[1] + b)))); E.frustumCulled = false; E.renderOrder = 4; groupe.add(E); }
     // ---- l'ancienne route au pied de la falaise, fermée depuis le viaduc (axe relevé sur la photo aérienne, outils/kwfx-littoral/ancienne.py) : posée sur le relief laser ; usure et marquages effacés dessinés
     if (J.ancienne) {
       const A = J.ancienne, W = A.larg / 2, NT = 9, P = [], UV = [], I = [], PP = [], PI = []; let s = 0, av = false, avP = false;
