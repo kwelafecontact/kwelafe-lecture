@@ -138,7 +138,7 @@ function traces(){if(enTrain()||!PARC||!humain||enKaz())return;const J=PARC.J,c=
 // la finition de l'image (film.js) : les routes relevées, dessinées par une seconde caméra, passent dedans elles aussi
 const FILM=creerFilm({T,ren,sc,cam,ile,soleil,pc,Q,garde,apres:()=>{if(ROUTES)ROUTES.dessiner(horl||0,jeu==='vol'?SAS:null)}});if(ile.film)ile.film(FILM.kFilm);film=FILM;FILM.heure(hi,0);
 const SAS=ARRET||Q.get('sas')==='0'||Q.get('prepa')==='0'?null:creerSas(ren);
-const rendre=()=>{gardeSol();if(HB)HB.maj(cam,horl||0,auVolant()&&PARC&&PARC.J.c&&PARC.J.c.etat?Math.abs(PARC.J.c.etat.v):E.vit*1000,Math.max(0,cam.position.y-sol(cam.position.x,cam.position.z))*1000);if(SAS&&jeu==='vol')SAS.avant(sc,cam);majSouterrains(cam.position);if(ROUTES)ROUTES.maj(horl||0,hi===3?1:0);const auto=!!PARC&&auVolant();
+const rendre=()=>{gardeSol();if(HB)HB.maj(cam,horl||0,auVolant()&&PARC&&PARC.J.c&&PARC.J.c.etat?Math.abs(PARC.J.c.etat.v):E.vit*1000,Math.max(0,cam.position.y-sol(cam.position.x,cam.position.z))*1000);if(SAS&&jeu==='vol')SAS.avant(sc,cam);majSouterrains(cam.position);if(ROUTES){ROUTES.voie=GR&&GR.voie?GR.efface:null;ROUTES.maj(horl||0,hi===3?1:0)}const auto=!!PARC&&auVolant();
   FILM.maj({sujet:auto||!humain?Math.hypot(cam.position.x-E.x,cam.position.y-E.y,cam.position.z-E.z):.004,vit:auto?0:E.vit /* au volant, pas de flou de vitesse : l'image doit rester nette (31 déc. 2026) */,mobile:jeu==='vol'&&(auto||!humain),eau:RV&&RV.eauPres?RV.eauPres(cam.position.x,cam.position.z):null});FILM.rendre()};
 const dansBat=(x,z)=>!sousT(x,z)&&ville.dans(x,z)&&ville.toitEn(x,z)>sol(x,z)+.0018||!!CAMP&&CAMP.gene(x,z)||!!EO&&EO.bute(x,z);
 // ---------- la campagne : hors de Saint-Denis et de Cilaos, à pied, les vraies données de l'île (./pres.js)

@@ -92,8 +92,23 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
       partages.add(rameaux); for (const t of [enrobe, enrobeN, pavage, pavageN, dalle, dalleN]) partages.add(t);
       return { rameaux, mob, pal, enrobe, enrobeN, pavage, pavageN, dalle, dalleN };
     })());
+    function degagerVoie(l, scene, F) {
+      const v = new T.Vector3(), M = new T.Matrix4(), rien = new T.Matrix4().makeScale(0, 0, 0), pris = () => { const k = l.km(v.x, 0, v.z); return F(k[0], k[2], 2.4); };
+      scene.updateMatrixWorld(); scene.traverse(o => {
+        if (!o.isMesh || !(o.name === 'troncs' || o.parent.name === 'arbres' || o.parent.name === 'feuillage')) return;
+        if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); v.setFromMatrixPosition(M.premultiply(o.matrixWorld)); if (pris()) o.setMatrixAt(i, rien); } o.instanceMatrix.needsUpdate = true; return; }
+        const P = o.geometry.attributes.position, J = o.geometry.index; if (!J) return; const N = [];
+        for (let i = 0; i < J.count; i += 3) { v.fromBufferAttribute(P, J.getX(i)).applyMatrix4(o.matrixWorld); if (!pris()) N.push(J.getX(i), J.getX(i + 1), J.getX(i + 2)); }
+        if (N.length < J.count) o.geometry.setIndex(N);
+      });
+    }
     async function construire(l) {
       const scene = new T.Scene(), sun = new T.DirectionalLight(), hemi = new T.HemisphereLight(); scene.add(sun, sun.target, hemi); let V;
+      if (l.ville) { // le Ti train est revenu : les arbres et palmiers relevés sur son ancienne voie s'effacent tant qu'elle est là
+        const F = api.voie, D = l.D, pris = (x, z, r) => { if (!F) return false; const k = l.km(x, 0, z); return F(k[0], k[2], Math.min(6, 1.5 + r)); }; l.avecVoie = !!F;
+        if (D.arbres) D.arbres.liste.forEach(a => { if (a.oter0 === undefined) a.oter0 = !!a.oter; a.oter = a.oter0 || pris(a.x, a.z, a.r * .85); });
+        if (D.palmiers) { D.palmiers.tout = D.palmiers.tout || D.palmiers.liste; D.palmiers.liste = D.palmiers.tout.filter(p => !pris(p.tx, p.tz, p.r * .85)); }
+      }
       if (l.lit) {
         const C = await l.textures();
         // dans Saint-Denis, la ville garde son sol ; on ne pose que la chaussée, ses glissières et ses ouvrages
@@ -116,6 +131,7 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         if (V && V.calques.mer) V.calque('mer', false); // la mer reste celle du jeu : la nappe du labo perçait la houle devant Saint-Leu
       }
       if (!V) return;
+      if (l.ville && api.voie) degagerVoie(l, scene, api.voie); // les troncs, branches et feuilles dessinés en bloc qui restent sur les rails
       if (l.ville) scene.environment = reflet;
       if (l.ville) { l.boite = new T.Box3().setFromObject(scene).expandByScalar(40); if (l.boite.max.x - l.boite.min.x > 4000) l.boite = null; }
       // la mer plate du relevé (9 km, 60 cm au-dessus de zéro) perçait les creux de la vraie mer du jeu : elle reste sous le relevé, plus basse
@@ -152,14 +168,15 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
       if (l.V.liberer) l.V.liberer(); l.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture && !partages.has(m[k])) m[k].dispose(); m.dispose(); } if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
       l.V = l.scene = l.sun = l.hemi = l.demande = null; l.pret = l.vu = false;
     }
-    return {
-      L, rendre,
+    const api = {
+      L, rendre, voie: null, // (X, Z, marge en m) sur la voie du Ti train, ou null quand elle n'est pas là
       async preparer(p) { await Promise.all(L.filter(l => !l.leger && !l.demande && proche(l, p)).map(l => (l.demande = construire(l).catch(e => console.warn('route ' + l.id, e))))); },
       loin: () => loin,
       pluie(k) { mouille = k; if (lit && lit.V) lit.V.regler({ pluie: k }); }, // les cascades de la falaise grossissent quand il pleut
       maj(t, nuit) {
         for (const l of L) {
           if (l.leger) continue;
+          if (l.ville && l.pret && l.avecVoie !== !!api.voie && l.V.liberer) rendre(l);
           if (!l.demande && proche(l, cam.position)) l.demande = construire(l).catch(e => console.warn('route ' + l.id, e));
           if (!l.pret) continue; l.vu = proche(l, cam.position); if (l.actif) l.actif.value = l.vu ? 1 : 0; if (!l.vu) { if (l.sobre && (l.guet = (l.guet || 0) + 1) % 60 === 0 && !l.proche(cam.position, 1200)) { relayer(); rendre(l); } else if (l.ville && l.V.liberer && Math.hypot(cam.position.x - l.o[0], cam.position.z - l.o[1]) > l.portee + .6) rendre(l); continue; }
           l.sun.color.copy(soleil.color); l.sun.intensity = soleil.intensity; v.copy(soleil.position).sub(soleil.target.position).applyAxisAngle(Y, l.th).multiplyScalar(100); l.sun.position.copy(v);
@@ -186,5 +203,6 @@ export async function chargerRoutes(avecVille = true) { // avecVille : les deux 
         ren.autoClear = auto;
       }
     };
+    return api;
   }
 }
