@@ -204,3 +204,23 @@ Signalé par KWélafé sur les captures : « problème avec les personnages ». 
 - Refaire : `outils/personnages/retouche/` (ordre en tête de `commun.cjs`, `pieces.blend` gardé), puis `faire.cjs`.
 - Artefact de Papang : faute de place, coq, poules, pigeons et chien noir n'y partent plus ; Studio et le site les gardent.
 - Limites : tailles, tenue du bâton et expressions réglées à l'œil ; mesuré dans Chromium (rendu logiciel) seulement, pas encore revu dans le jeu sur le PC.
+
+## L'héroïne, personnage pilote (1er janvier 2027)
+
+Chaîne dans `outils/personnages/coiffure/` : `retouche/sortir.cjs`, `images.py`, `boucles.py`, `peau.py`, `haut.py`, `poser.cjs`, puis `relever-formes.cjs` et `creux.py heroine` (copier `creux.json` et les `*-creux.webp` dans `jeux/papang-aujourdhui/heroine/`).
+- **Cheveux** : 92 rubans enroulés en vraies boucles et une calotte peignée, 33 000 triangles au lieu de 95 000. Un ruban suit son guide, sa bitangente suit le fil, sa normale n'est pas retournée au dos. Quatre os se partagent chaque point : la queue se courbe sans se casser.
+- **Haut** : serré de 16 à 9 mm du corps, maillage deux fois plus fin, fentes recousues, ourlets repliés, plis, col côtelé ; la peau cachée n'est plus dessinée.
+- **Carrure** : clavicule raccourcie de 17 %, haut du bras affiné de 13 %, buste de 5 %.
+- **Papang** : KwFX Vivant 1.1 (option `unite`), paupières, regard et sourcils (les cinq personnages) ; `?vivant=0` coupe.
+- **Morceaux** : 60 avant, 16 après.
+
+Second lot, même jour (`outils/personnages/corps/`) :
+- **Corps complet** : le modèle était un corps MakeHuman simplifié (bouche cassée, doigts en moufle). `ajuster.py` retrouve ses réglages (0,36 mm d'écart moyen), `corps.py` reprend le maillage entier avec les poids d'avant ; `visage.json` règle les traits avec les formes de MakeHuman (CC0). L'œil garde sa place : le clignement et le regard ne changent pas.
+- **Peau** (`peau_femme.py`) : image « young_african_female » de MakeHuman (CC0) au teint mesuré de l'ancienne, jamais plus claire. L'ancienne était une peau d'homme d'âge mûr (barbe, poils).
+- **Short** (`short.py`) : taillé sur le corps, deux jambes, ceinture, cinq passants, boutons, bas effiloché, toile sergée, poches et surpiqûres.
+- **Haut** : découpé dans la forme du corps, mêmes poids : il ne se déchire plus sous le bras.
+- **Boucles** : plus fines dehors, mèches légères tout autour.
+- **Mesures** : 96 272 triangles (137 083 au départ), 13 morceaux (60), 13 matières (19). Temps d'affichage non mesuré.
+- Ordre : `sortir.cjs`, `ajuster.py`, `corps.py`, `images.py`, `peau_femme.py`, `boucles.py`, `peau.py`, `short.py`, `haut.py`, `poser.cjs` (`KW_SRC` : sortie de `corps.py`), `relever-formes.cjs`, `creux.py heroine`. Règles : poser le corps avant de raccourcir la clavicule ; un vêtement se coupe dans le corps, il ne s'ajuste pas par-dessus ; regarder aussi l'image de peau à plat, pas seulement le rendu.
+- Dans l'artefact de Papang, chien fauve, chat, merle Maurice, paille-en-queue et trois papillons ne partent plus, faute de place.
+- Reste : quatre niveaux de détail, version légère à refaire, scène de présentation, essai sur iPad.

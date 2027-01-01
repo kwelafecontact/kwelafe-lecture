@@ -919,7 +919,6 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   /* rien ne pousse sous l'eau, ni là où les vagues montent (moins de 1,60 m au-dessus de la mer, à deux mailles du rivage) : gardes.js */
   const noye=(x,z)=>{const h=solNu(x,z);if(h<.0002)return true;if(h>.0016)return false;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(terreA(x+a*PX,z+b*PZ)<128)return true;return false};
   const FL=await creerFlore({cannes:V.cannes?await octets(base+'cannes.png').catch(()=>null):null,gabarit:tele&&tele.gabarit,vrai:autre?null:jardinTim,cache:(x,z)=>devantKal(x,z)||devantTim(x,z)||rueNu(x,z)||dansMon('nu',x,z)||dansMon('libre',x,z)||vide(x,z)||chuteNu(x,z)||GARDE&&(noye(x,z)||toitEn(x,z)>0),vus:VUS,chaussee:libre,sc,base:commun,semis:base,petit,tablette,air,paquet,U,sol,X0,Z0,LX,LZ,DX,DZ,aniso});
-  FL.ote=(x,z,r)=>!!gare&&gare.efface(x,z,r); // gare.js arrive après la ville : on le demande au moment voulu
   const CAN=autre&&autre.cannes?await creerCannes({base,octets,FL,solNu,cadre:C,petit,tablette,pc}):null; // la canne dans ses vrais champs, partout (cannes.js, Sainte-Suzanne)
   const M4=new T.Matrix4(),Q4=new T.Quaternion(),AY=new T.Vector3(0,1,0),v3=new T.Vector3(),s3=new T.Vector3(),kc=new T.Color();
   const kalidas=(x,z)=>{const c=Math.cos(-1.2796),s=Math.sin(-1.2796),a=(x+7.76065)*1000,d=(z+26.9977)*1000,u=a*c-d*s,v=-(a*s+d*c);return u>-16.5&&u<17&&v>-9.6&&v<24}; // la maison Kalidas a son propre mur : pas de second mur du cadastre devant
@@ -960,7 +959,6 @@ o.userData.axe=m.axe;o.userData.pres=m.pres}return o});
   const ARB=autre&&!autre.arrets?null:await creerArrets({sc,sol:(x,z)=>solMarche(x,z),chaussee,toitEn,cache:(x,z)=>cache(x,z)||vide(x,z),libre:(x,z)=>!FAC.bute(x,z),petit,tablette,base}).catch(e=>{console.warn('arrets',e);return null});
   // bacs, corbeilles, bancs et bornes à leur place relevée sur des photos libres (mobilier-rue.js, 29 déc. 2026)
   const MRU=autre&&!autre.mobilier?null:await creerMobilierRue({sc,sol:(x,z)=>solMarche(x,z),libre:(x,z)=>!chaussee(x,z,-.15)&&!(toitEn(x,z)>0)&&!(FAC.bute(x,z)),petit,tablette,base}).catch(e=>{console.warn('mobilier de rue',e);return null});
-  if(MRU)MRU.ote=(x,z)=>!!gare&&gare.efface(x,z,2.2);
   const OUV=NO_||autre&&autre.sansPonts?null:await creerOuvrages({sc,sol:CHA?solNu:sol,RU,base,air,MOD,rue:CHA?CHA.surface:null,barre}).catch(e=>{console.warn('ponts',e);return null}); // ponts et passerelles relevés (ponts.js, 27 déc. 2026)
   const EAU0=creerEauRoute({sc,sol,RU,U,chaussee}),MOUIL=new URLSearchParams(location.search).get('mouille')!=='0';
   const EAU={...(EAU0||{}),pluie(f){if(EAU0)EAU0.pluie(f);U.uMou.value=MOUIL?f:0}}; // flaques (eau-route.js) et chaussée mouillée // l'eau sur la chaussée par forte pluie (eau-route.js)
