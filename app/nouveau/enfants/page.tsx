@@ -30,7 +30,19 @@ export default async function PortailEnfants() {
           </Link>
         } />
 
-      <p className="ce-consigne"><b>Suis le chemin !</b> Touche un numéro sur la carte, ou une grande carte en dessous.</p>
+      {/* Les trois grandes étapes, tout en haut : faciles à toucher */}
+      <div className="ce-portails">
+        {ETAPES.map((e) => (
+          <Link key={e.n} href={e.href} className="ce-portail" style={{ ["--c" as never]: e.couleur }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={e.image} alt="" width={120} height={120} loading="lazy" />
+            <span className="ce-portail-texte"><i>Étape {e.n}</i><b>{e.nom}</b><small>{e.consigne}</small></span>
+            <span className="ce-portail-fleche" aria-hidden="true"><IcoV2 n="fleche" t={18} c="#fff" /></span>
+          </Link>
+        ))}
+      </div>
+
+      <p className="ce-consigne"><b>Voici le chemin de l'île.</b> Touche un numéro pour y aller.</p>
 
       {/* La carte : trois étapes, un chemin */}
       <section className="ce-carte" aria-label="Le chemin des enfants">
@@ -46,18 +58,6 @@ export default async function PortailEnfants() {
         ))}
         <span className="ce-depart">Départ</span>
       </section>
-
-      {/* Les trois portails */}
-      <div className="ce-portails">
-        {ETAPES.map((e) => (
-          <Link key={e.n} href={e.href} className="ce-portail" style={{ ["--c" as never]: e.couleur }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={e.image} alt="" width={120} height={120} loading="lazy" />
-            <span className="ce-portail-texte"><i>Étape {e.n}</i><b>{e.nom}</b><small>{e.consigne}</small></span>
-            <span className="ce-portail-fleche" aria-hidden="true"><IcoV2 n="fleche" t={18} c="#fff" /></span>
-          </Link>
-        ))}
-      </div>
 
       {jeunesse.length > 0 && (
         <main className="v2-lecture">
