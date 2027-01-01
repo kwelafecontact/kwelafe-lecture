@@ -8,6 +8,9 @@ export function creerMeteo({T,sc,cam,E,sonOui,abri,bord=()=>0,changer,info,bouto
   function audio(){if(ac){if(ac.state==='suspended')ac.resume();return}if(!sonOui())return;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);
     // les quatre boucles de « Véhicules péi » et leur durée utile (le fichier a 0,15 s de marge au début)
     Object.entries({pluie:7.985034,toit:8.026236,vent:8.023764,cyclone:8.009615,mer:0}).forEach(([n,duree])=>fetch('sons/meteo/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>{const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=b;s.loop=true;if(duree){s.loopStart=.15;s.loopEnd=.15+duree}f.type='lowpass';f.frequency.value=9000;g.gain.value=0;s.connect(f);f.connect(g);g.connect(bus);s.start(0,duree?.15:0);voix[n]={g,f}}).catch(e=>console.warn('météo',e)))}
+  // le tonnerre (KwFX Spectacle donne la distance et le retard) : les deux bruitages de la sonothèque, jamais créés ici
+  const TONNERRE={};function tonnerres(){if(!ac||TONNERRE.lu)return;TONNERRE.lu=true;for(const n of['proche','lointain'])fetch('sons/meteo/tonnerre-'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>{TONNERRE[n]=b}).catch(e=>console.warn('tonnerre',e))}
+  function tonnerre(dist,delai){if(!ac||!sonOui()||document.hidden)return;const b=TONNERRE[dist<2200?'proche':'lointain'];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=clamp(1.15-dist/6000,.25,.9)*(abri()?.4:1);s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+Math.min(12,delai))}
   function sons(actif){if(!ac)return;const c=ac.currentTime,[,,w,f]=TEMPS[i],sous=actif?abri():null,raf=1+.22*Math.sin(t*.7)*Math.sin(t*.23),et=sous?.35:1;
     bus.gain.setTargetAtTime(actif&&sonOui()&&!document.hidden?.8:0,c,.1);
     const G={pluie:f*(sous?.12:.55),toit:sous?f*.7:0,vent:clamp(w/80,0,1)*.55*raf*et,cyclone:clamp((w-70)/60,0,1)*.7*raf*et};
@@ -21,10 +24,10 @@ export function creerMeteo({T,sc,cam,E,sonOui,abri,bord=()=>0,changer,info,bouto
       // positions comptées depuis l'œil (l'objet le suit) : en kilomètres loin du centre, les traits trembleraient
       pluie.p.set([x*K,y*K,z*K,(x-vx*L)*K,(y+11*L)*K,(z-vz*L)*K],k*6)}
     pluie.m.position.copy(cam.position);pluie.m.geometry.setDrawRange(0,n*2);pluie.m.geometry.attributes.position.needsUpdate=true}
-  function choisir(k,muet){i=mod(k,TEMPS.length);const [nom,,w]=TEMPS[i];air.v=w/3.6;audio();bouton.textContent=nom;changer();if(!muet)info(i===0?'Le beau temps revient.':i===4?'Cyclone, essai de jeu : en vrai, on reste chez soi.':nom+(w?', vent à '+w+' km/h.':'.'))}
+  function choisir(k,muet){i=mod(k,TEMPS.length);const [nom,,w]=TEMPS[i];air.v=w/3.6;audio();tonnerres();bouton.textContent=nom;changer();if(!muet)info(i===0?'Le beau temps revient.':i===4?'Cyclone, essai de jeu : en vrai, on reste chez soi.':nom+(w?', vent à '+w+' km/h.':'.'))}
   bouton.onclick=()=>choisir(i+1);
   addEventListener('pointerdown',()=>{if(bord()>0)audio()},{passive:true});
-  return{air,choisir,audio,contexte:()=>ac,
+  return{air,choisir,audio,tonnerre,contexte:()=>ac,
     get temps(){return i},vent:()=>TEMPS[i][2],mouille:()=>TEMPS[i][1],couvert:()=>TEMPS[i][4],pluie:()=>TEMPS[i][3],houle:()=>TEMPS[i][5],allure:()=>1-.2*TEMPS[i][1]-Math.min(.35,TEMPS[i][2]/300),
     // le papangue en vol : porté par le vent et secoué par les rafales, sans jamais perdre la main
     porter(dt,place){if(!air.v)return;const r=air.v*(1+.26*Math.sin(t*.73)+.16*Math.sin(t*2.11+1.3)),k=(place?.08:.3)*.001*dt;E.x=clamp(E.x+Math.sin(air.cap)*r*k,-37,37);E.z=clamp(E.z+Math.cos(air.cap)*r*k,-35,35);E.roulis+=Math.sin(t*3.4)*air.v*.0009*Math.min(1,dt*30)},

@@ -28,8 +28,8 @@ export function creerFilm({T,ren,sc,cam,soleil,apres,pc,Q,garde,force=false}){
   F.heure=(i,couvert=0,d)=>{hi=i;cv=couvert;if(d)DM=d;else if(d===null||!DM||DM.i!==i)DM={i,h:TEINTES[i][0],soir:i===2?1:0,nuit:i===3?1:0};if(!F.C||!F.C.regler)return;const w=DM,v=(j,s,n)=>(j+(s-j)*w.soir)*(1-w.nuit)+n*w.nuit,k=v(.75,.4,.2);F.C.heure(v(borne(w.h,8.6,11.5),17.4,20.5));
     F.C.regler({intensite:k,ao:.95/k,bloom:v(.14,.35,.5)/k,seuil:v(1.7,1,.7),rayons:v(.5,.95,0)*(1-couvert)/k,vignette:v(.16,.16,.1)/k,grain:.006/k});F.k=k};
   // sujet : distance de la caméra à l'oiseau ou au véhicule ; vit : km/s ; mobile : vrai en vol et au volant
-  F.maj=({sujet=.01,vit=0,mobile=false,mer=true})=>{if(!F.actif)return;const h=cam.position.y,bas=mer&&h<.4,saut=la.distanceTo(cam.position)>.012;la.copy(cam.position); /* changer de lieu n'est pas aller vite */
-    F.C.regler({mouvement:mobile&&!saut?flouDe(vit):0,mouvementNet:mobile?sujet*1.35:0,reflets:bas?Math.min(1.5,(1-borne((h-.2)/.2,0,1))/(F.k||1)):0})};
+  F.maj=({sujet=.01,vit=0,mobile=false,mer=true,eau=null})=>{if(!F.actif)return;const h=cam.position.y,douce=eau!=null&&h>eau&&h-eau<.09,bas=!douce&&mer&&h<.4,saut=la.distanceTo(cam.position)>.012;la.copy(cam.position); /* changer de lieu n'est pas aller vite */
+    F.C.regler({mouvement:mobile&&!saut?flouDe(vit):0,mouvementNet:mobile?sujet*1.35:0,reflets:douce?Math.min(1.5,1/(F.k||1)):bas?Math.min(1.5,(1-borne((h-.2)/.2,0,1))/(F.k||1)):0,refletsF0:douce?.3:.05,refletsY:douce?[eau-.0016,eau+.0012]:[-.01,.0014]})};
   F.rendre=()=>{if(F.actif)F.C.rendre();else{ren.render(sc,cam);apres()}};
   // la cadence commande : si l'image ralentit, la finition s'allège avant que la netteté ne baisse. r : durée de l'image rapportée à la durée attendue
   F.noter=(r,d)=>{if(!F.actif)return false;F.lent=borne(F.lent+(r>1.25?d:-d*.5),0,3000);if(F.niveau>1&&F.lent>=1100){F.lent=0;F.niveau--;F.C.niveau(F.niveau)}return r>1.25&&F.niveau>1}; // jamais coupée toute seule en pleine partie : il faudrait refaire tous les shaders, au pire moment
