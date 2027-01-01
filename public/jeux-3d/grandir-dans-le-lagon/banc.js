@@ -26,7 +26,7 @@ export function creerBanc(o) {
     }
     /* l'œil doit toujours voir le joueur */
     const w = oeil(), X = m[0] - w.x, Y = m[1] - w.y, Z = m[2] - w.z, q = X * X + Y * Y + Z * Z || 1, h = ((x - w.x) * X + (y - w.y) * Y + (z - w.z) * Z) / q; if (h > -0.3 && h < 1.05) { const px = x - w.x - X * h, py = y - w.y - Y * h, pz = z - w.z - Z * h, d = Math.hypot(px, py, pz) || 1e-3, veut = 0.075 + l * 0.45; if (d < veut) { const k = (veut - d) / d; x += px * k; y += py * k * 0.5; z += pz * k; } }
-    a.q.x = x; a.q.z = z; a.q.y = borne(Math.max(y, toit(x, z) + 0.05), -9, -0.09); a.q.cap = cap; a.q.fond = ronde > 0 ? 0.95 * 0.24 * Math.abs(Math.sin(E.t * 0.95 + a.k / n * Math.PI * 2)) : V.vitesse[i]; a.q.v = Math.max(1.1, V.vitesse[i] * 1.5); return a.q;
+    a.q.x = x; a.q.z = z; a.q.y = borne(Math.max(y, toit(x, z) + 0.05), -9, E.mer - 0.09); a.q.cap = cap; a.q.fond = ronde > 0 ? 0.95 * 0.24 * Math.abs(Math.sin(E.t * 0.95 + a.k / n * Math.PI * 2)) : V.vitesse[i]; a.q.v = Math.max(1.1, V.vitesse[i] * 1.5); return a.q;
   }
   /* autour du joueur, d'un coup : au début d'une vie, ou quand un petit est resté loin derrière */
   function rejoindre(a, n) { a.cap = V.cap[E.moi]; const p = place(a, n, 1); poser(a, p.x, p.y, p.z); V.cap[a.i] = a.cap; V.accompagner(a.i, a.q); }

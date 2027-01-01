@@ -11,6 +11,7 @@ button{font:inherit;color:var(--texte);cursor:pointer;background:var(--verre);bo
 #bMenu{width:48px;flex:0 0 48px;padding:0;font-size:21px}
 #mission{flex:1;min-width:0;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:4px 12px;pointer-events:none}#mission b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mission span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.25;color:var(--jaune)}
 #letchis{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:var(--verre);border:1px solid var(--trait);border-radius:15px;padding:0 10px;font-weight:800;pointer-events:none}#letchis img{width:22px;height:22px;object-fit:contain}
+#maree{--h:50%;position:relative;flex:0 0 40px;overflow:hidden;background:var(--verre);border:1px solid var(--trait);border-radius:15px;pointer-events:none}#maree::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(#8fe9f2,#1d8fb4);transition:height .6s;border-top:2px solid #eafcff}#maree::after{content:"▲";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;text-shadow:0 1px 3px #02202f,0 0 2px #02202f}#maree.descend::after{content:"▼"}
 #dit{position:fixed;z-index:5;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 68px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));padding:8px 15px;border-radius:15px;background:var(--verre);border:1px solid var(--trait);text-align:center;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}#dit.vu{opacity:1}
 #elan{position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:80px;height:80px;border-radius:50%;padding:0;font-weight:800}
 #manette,#repos{position:fixed;width:128px;height:128px;border-radius:50%;border:2px solid rgba(220,245,255,.55);background:radial-gradient(circle,rgba(4,30,50,.18) 40%,rgba(4,30,50,.5));pointer-events:none;z-index:6}
@@ -49,7 +50,7 @@ button:disabled{opacity:.4}a{color:var(--jaune)}
 </style></head><body>
 <div id="scene"><canvas id="c3" aria-label="Le lagon en 3D"></canvas><div id="voile"></div></div>
 <div id="bulles"><div id="fleche" hidden></div></div>
-<header id="haut" hidden><button type="button" id="bMenu" aria-label="Menu">☰</button><div id="mission"><b id="tT">Grandir dans le lagon</b><span id="tS" aria-live="polite"></span></div><div id="letchis" aria-label="Letchis"><img src="img/letchi-precieux.webp" alt=""><span id="nLetchis">0</span></div></header>
+<header id="haut" hidden><button type="button" id="bMenu" aria-label="Menu">☰</button><div id="mission"><b id="tT">Grandir dans le lagon</b><span id="tS" aria-live="polite"></span></div><div id="maree" role="img" aria-label="Marée"></div><div id="letchis" aria-label="Letchis"><img src="img/letchi-precieux.webp" alt=""><span id="nLetchis">0</span></div></header>
 <div id="dit" aria-live="polite"></div>
 <div id="trouve" aria-live="polite"></div>
 <section id="savoir" aria-live="polite" hidden></section>

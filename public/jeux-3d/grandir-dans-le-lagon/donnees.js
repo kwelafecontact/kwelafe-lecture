@@ -40,13 +40,18 @@ export const PAGES = {
   f: { nom: 'Platier', dit: 'Là où l\'eau est la moins profonde.' },
   a: { nom: 'Grand abri', dit: 'Sous la voûte, les grands yeux attendent la nuit.' },
   h: { nom: 'Herbier', dit: 'La crèche du lagon.' },
-  r: { nom: 'Barrière', dit: 'Au bout du platier. Dans la vraie vie, on n\'y va pas : la houle y est dangereuse.' },
+  r: { nom: 'Barrière', dit: 'Au bout du platier : le passage s\'ouvre à marée haute. Dans la vraie vie, on n\'y va pas : la houle y est dangereuse.' },
   x: { nom: 'Rencontres', dit: 'Les grands visiteurs, entre deux moments de ta vie.', betes: {
     tortue: { nom: 'Tortue verte', latin: 'Chelonia mydas', indice: 'Elle traverse parfois le lagon. Nage dans son sillage.' },
     raie: { nom: 'Raie aigle', latin: 'Aetobatus ocellatus', indice: 'Elle vole dans l\'eau. Glisse à côté de son aile.' },
     requin: { nom: 'Requin corail', latin: 'Triaenodon obesus', indice: 'Il passe quand tu te caches dans le corail.', faits: ['Paisible, il dort le jour dans une cavité.', 'C\'est l\'un des rares requins qui respirent sans nager.', 'On le voit peu à La Réunion.'] } } }
 };
 export const PALIERS = [{ n: 10, nom: 'Curieux du lagon' }, { n: 25, nom: 'Bon observateur' }, { n: 50, nom: 'Ami du récif' }, { n: 80, nom: 'Naturaliste du lagon' }, { n: 120, nom: 'Mémoire du lagon' }, { n: 166, nom: 'Gardien de tout le lagon' }];
+/* ce que l'on apprend de la mer, après un festin ou des vagues. Marée : annuaires de marée de La Réunion (deux pleines mers par jour, de 10 à 80 cm environ) ; lagon : Cordier et coll., 2013. */
+export const MER_DITS = {
+  haute: ['La vraie mer monte et descend deux fois par jour. Ici, elle va bien plus vite.', 'À La Réunion, la mer ne monte que de quelques dizaines de centimètres. Sur le platier, cela change tout.', 'L\'eau du large entre par-dessus la barrière et apporte du plancton.', 'À la pleine lune et à la nouvelle lune, les marées sont plus fortes.'],
+  vague: ['La barrière casse la houle : ici, il n\'en reste qu\'une petite vague.', 'La houle pousse l\'eau vers la plage. Elle repart au large par les passes.', 'Les baigneurs restent loin des passes et de la barrière : le courant y est fort.']
+};
 /* les familles qui viennent à tour de rôle, selon le jour (lots de jeux/lagon-labo/modeles) */
 export const INVITES = { 'demoiselles-2': 'des demoiselles et des grégoires', balistes: 'des balistes et des bourses', nuit: 'des soldats et des apogons', fond: 'des gobies et des blennies', ballons: 'des ballons et des coffres', longs: 'des murènes et des trompettes', large: 'des carangues et des mulets', papillons: 'des papillons', 'labres-1': 'des labres', 'labres-2': 'des labres', chirurgiens: 'des chirurgiens', perroquets: 'des perroquets', merous: 'des mérous', 'demoiselles-1': 'des sergents-majors', capucins: 'des capucins' };
 /* [question, bonne réponse, deux autres, ce qu'il faut retenir] */
@@ -60,5 +65,7 @@ export const QUESTIONS = [
   ['Faut-il donner du pain aux poissons du lagon ?', 'Non, ils savent se nourrir seuls', ['Oui, tous les jours', 'Seulement le dimanche'], 'Le pain change leurs habitudes et salit l\'eau.'],
   ['Depuis quand La Réunion a-t-elle une réserve naturelle marine ?', 'Depuis 2007', ['Depuis 1807', 'Elle n\'en a pas'], 'La Réserve naturelle nationale marine de La Réunion protège une partie des récifs de l\'Ouest depuis 2007.'],
   ['À quoi sert la barrière de corail ?', 'Elle casse la houle et protège le lagon', ['Elle retient la pluie', 'Elle chauffe l\'eau'], 'Derrière la barrière l\'eau est calme : c\'est là que beaucoup de jeunes poissons grandissent.'],
+  ['Combien de fois par jour la mer monte-t-elle à La Réunion ?', 'Deux fois', ['Une fois par semaine', 'Jamais'], 'Deux marées hautes et deux marées basses, à un peu plus de six heures d\'écart. Ici, elles sont petites.'],
+  ['Qui fait monter et descendre la mer ?', 'La Lune et le Soleil, qui attirent l\'océan', ['Les baleines', 'Le vent du soir'], 'Quand ils tirent ensemble, à la pleine et à la nouvelle lune, les marées sont plus fortes.'],
   ['Que fait un poisson du jour quand la nuit tombe ?', 'Il se met à l\'abri et se repose', ['Il monte sur la plage', 'Il part en haute mer'], 'La nuit, d\'autres poissons sortent et chassent.']
 ];

@@ -1,11 +1,12 @@
-/* KwFX Aéronefs 1.2 (31 décembre 2026) : le deltaplane (.planeur, calcul pur ; .monterDelta, modèle deltaplane.glb).
+/* KwFX Aéronefs 1.3 (1er janvier 2027) : descente plus rapide (13 m/s au lieu de 7), freinage près du sol plus court, toucher toujours doux.
+ * 1.2 (31 décembre 2026) : le deltaplane (.planeur, calcul pur ; .monterDelta, modèle deltaplane.glb).
  * 1.1 (30 décembre 2026) : les appareils volants de La Réunion d'aujourd'hui. Lot 1 : l'hélicoptère de secours en montagne et l'Écureuil ; lot 2 : l'hélicoptère du SAMU (classe H135), qui se pose près de la personne ou sur un stade (pas de treuil).
  * Calcul pur (testable sous Node) : KwFX_AERONEFS.helico, .treuil, .mission. Rendu three.js : await KwFX_AERONEFS.charger(...), puis .monter(...).
  * Tout est en mètres, secondes et radians ; avant = (sin cap, cos cap) en (x, z), haut = +y, gauche = +x quand le cap est 0. Un jeu en kilomètres donne echelle: 0.001 et base: [x, y, z].
  * Ce n'est ni un simulateur de vol ni une formation au secours : les réglages sont des repères de jeu. */
 (function (global) {
   'use strict';
-  var VERSION = '1.2', G = 9.81, PHI = (1 + Math.sqrt(5)) / 2;
+  var VERSION = '1.3', G = 9.81, PHI = (1 + Math.sqrt(5)) / 2;
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; } function lisse(a, b, x) { var t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); } function vers(v, c, k) { return v + (c - v) * Math.min(1, k); } function angle(d) { return Math.atan2(Math.sin(d), Math.cos(d)); } function or(n) { var x = n / PHI; return x - Math.floor(x); }
   /* cotes publiées (voir documentation/KWFX-AERONEFS.md) ; points mobiles relevés dans les modèles Blender */
   var TYPES = {
@@ -63,8 +64,8 @@
         /* le pas général : effet de sol près du sol, montée qui faiblit en altitude, posé freiné */
         /* l'élan : quand le joueur tient la montée ou la descente, la vitesse verticale grandit (jusqu'à 2,6 fois), sinon les remparts sont trop longs à passer */
         C.tenu = c.elan && Math.abs(c.monte) > .6 ? (C.tenu || 0) + dt : 0; var elan = 1 + 1.6 * lisse(.4, 2, C.tenu);
-        var alt = C.y, air = borne(1 - Math.max(0, alt - 2600) / 2600, .15, 1), vm = c.monte > 0 ? c.monte * (precis && C.tenu < 1 ? 2.6 : T.monte) * air * elan : c.monte * (precis && C.tenu < 1 ? 2.2 : 7) * elan, es = haut < 7 ? (1 - haut / 7) * .55 : 0; if (vm < 0) vm = -Math.min(-vm, Math.max(.55, haut * .38)); if (M.plafond && haut > M.plafond) vm = Math.min(vm, -.8);
-        var ay = (vm + (c.monte < -.05 ? 0 : es) + (precis ? asc * .25 : asc) - C.vy) * 2.1 + bruit(C.t, 3) * tur * .55; var am = c.elan ? 9 : 5; C.ay = borne(ay, -am, am); C.vy += C.ay * dt;
+        var alt = C.y, air = borne(1 - Math.max(0, alt - 2600) / 2600, .15, 1), vm = c.monte > 0 ? c.monte * (precis && C.tenu < 1 ? 2.6 : T.monte) * air * elan : c.monte * (precis && C.tenu < 1 ? 4.5 : 13) * elan, es = haut < 7 ? (1 - haut / 7) * .55 : 0; if (vm < 0) vm = -Math.min(-vm, Math.max(.9, haut * 1.0)); if (M.plafond && haut > M.plafond) vm = Math.min(vm, -.8);
+        var ay = (vm + (c.monte < -.05 ? 0 : es) + (precis ? asc * .25 : asc) - C.vy) * 2.1 + bruit(C.t, 3) * tur * .55; var am = c.elan ? 9 : 5; C.ay = borne(ay, -am, am); C.vy += C.ay * dt; /* filet : près du sol la chute est toujours freinée, même lancée de haut */ if (C.vy < 0) C.vy = Math.max(C.vy, -Math.max(.95, haut * 1.3));
       } else {
         C.r = vers(C.r, 0, dt * 6); C.vx *= Math.exp(-dt * 7); C.vz *= Math.exp(-dt * 7); C.ax = C.az = C.ay = 0; if (C.sol) { C.vy = 0; if (porte >= 1 && c.monte > .1) { C.sol = false; C.vy = .5; } } else C.vy -= G * .3 * dt; th *= Math.exp(-dt * 5); ph *= Math.exp(-dt * 5); C.dt_ = C.dr_ = 0;
       }
