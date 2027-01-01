@@ -193,3 +193,14 @@ p.paume('d');      // le creux de la main, pour y poser un objet
 - Prises : `p.prises()` (dessus, anses, tendue, pince, montre, poche). La main monte avant d'avancer, part et arrive en douceur.
 - Pieds : posé, un pied reste où il est ; pour tourner ou se décaler, la personne lève le pied et le repose. `P.ancrage = false` rend l'ancien comportement.
 - Limites : un point hors de portée n'est pas atteint (la main s'arrête au plus près) ; la main n'évite que ce que dit `haut(x, z, marge)`. Mesuré dans Chromium seulement.
+
+## Les cinq personnages retouchés (1er janvier 2027)
+Signalé par KWélafé sur les captures : « problème avec les personnages ». Modèles détaillés et légers refaits, mêmes squelettes et mêmes mouvements.
+- **Bertel** : bretelles refaites, de l'épaule à la poitrine, sous le bras, jusqu'au bas du bertel (elles s'arrêtaient dans le vide).
+- **Porteur** : bâton refait, tenu dans la main, pointe au sol ; il avance avec le pied gauche. Dans Papang seulement : le labo garde le bras de la capture.
+- **Visages** : sourcils et coins des lèvres adoucis, peau en 2048 points et moins rouge, relief léger ; mèche de la marchande et plaque de cheveux du gramoun retirées.
+- **Chaussures** : baskets et chaussures de cuir avec semelle, lacets et chaussettes (le pied de la jeune ne touchait pas sa chaussure) ; savates arrondies ; casquette à six pans.
+- **Papang** (`heroine.js`) : taille de chacun (porteur 1,80 m au lieu de 2 m, marchande 1,64 m), semelles posées au sol, mains au repos, tête qui bouge un peu, dos du gramoun penché.
+- Refaire : `outils/personnages/retouche/` (ordre en tête de `commun.cjs`, `pieces.blend` gardé), puis `faire.cjs`.
+- Artefact de Papang : faute de place, coq, poules, pigeons et chien noir n'y partent plus ; Studio et le site les gardent.
+- Limites : tailles, tenue du bâton et expressions réglées à l'œil ; mesuré dans Chromium (rendu logiciel) seulement, pas encore revu dans le jeu sur le PC.
