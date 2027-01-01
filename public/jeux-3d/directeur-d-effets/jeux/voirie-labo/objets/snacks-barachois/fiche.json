@@ -1,0 +1,107 @@
+{
+ "etat": "ebauche",
+ "id": "snacks-barachois",
+ "nom": "Snacks du Barachois",
+ "nomCreole": "",
+ "epoque": "aujourd'hui",
+ "origine": "Saint-Denis, front de mer du Barachois",
+ "matieres": "béton peint, toile, tôle, basalte, bois",
+ "description": "La petite rue de snacks du Barachois : huit cuisines, un kiosque à pizza, chapiteaux, tables et chaises jaunes, pergola et massif de basalte.",
+ "usages": [
+  "jeux",
+  "labos",
+  "livres"
+ ],
+ "references": [
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=dc4bede4-9f8e-4321-9ab0-e44db34e331e",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax dc4bede4-9f8e-4321-9ab0-e44db34e331e, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=dfa5bbfc-b095-439e-a8d5-715928f1a501",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax dfa5bbfc-b095-439e-a8d5-715928f1a501, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=38d32b15-9a0a-4cfa-84ef-01a3718445bc",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax 38d32b15-9a0a-4cfa-84ef-01a3718445bc, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=65e2c1d6-7919-42c9-afdc-fcb76050d378",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax 65e2c1d6-7919-42c9-afdc-fcb76050d378, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=182a5f98-4a76-47bd-8f6f-a9d96a3eade8",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax 182a5f98-4a76-47bd-8f6f-a9d96a3eade8, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=c5e7d517-7e3c-493d-9c45-27e2dc4bf041",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax c5e7d517-7e3c-493d-9c45-27e2dc4bf041, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=2130af56-117f-4015-b4d1-096f9edc63ba",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax 2130af56-117f-4015-b4d1-096f9edc63ba, cinor sig, 2026-10-22, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=b146f4fb-5bc1-490a-acc7-ae65f8155afb",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax b146f4fb-5bc1-490a-acc7-ae65f8155afb, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=99b56d70-8bc1-4345-8a98-5252cd12100b",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax 99b56d70-8bc1-4345-8a98-5252cd12100b, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d2015433-770b-4272-bd69-cd9bf2f25f18",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax d2015433-770b-4272-bd69-cd9bf2f25f18, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=1392b5dd-fe5f-406a-a72a-c90939ef0e3b",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax 1392b5dd-fe5f-406a-a72a-c90939ef0e3b, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f27a0215-d0ce-4407-83da-2ca10300a83e",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax f27a0215-d0ce-4407-83da-2ca10300a83e, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=c4d13bbb-4866-4e7e-87af-7b55cb08f94a",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax c4d13bbb-4866-4e7e-87af-7b55cb08f94a, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=ef78df34-00bf-4336-957a-e2f1f20e1b0c",
+   "vue": "rue",
+   "provenance": "Vue de rue Panoramax ef78df34-00bf-4336-957a-e2f1f20e1b0c, gds, 2026-01-26, Licence Ouverte 2.0 (etalab-2.0) : regardée, ni copiée ni publiée"
+  },
+  {
+   "lien": "https://geoservices.ign.fr/bdortho",
+   "vue": "dessus",
+   "provenance": "BD ORTHO et LiDAR HD © IGN, Licence Ouverte 2.0 : plan, hauteurs des toits"
+  }
+ ],
+ "releve": "Plan et hauteurs à 50 cm près (photo aérienne et laser de l'IGN), couleurs et formes d'après des photos de rue libres. Enseignes en mots ordinaires, fresques dessinées par nous à la place des vraies, aucune marque. Supposés : dedans des cuisines, cartes, arrière des bâtiments, place exacte de chaque chaise.",
+ "niveaux": {
+  "detail": {
+   "fichier": "detail.glb"
+  },
+  "jeu": {
+   "fichier": "jeu.glb"
+  }
+ },
+ "cree": "2027-01-01",
+ "dimensions": {
+  "largeur": 2940,
+  "hauteur": 950,
+  "profondeur": 4650
+ }
+}
