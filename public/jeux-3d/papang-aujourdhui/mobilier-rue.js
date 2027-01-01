@@ -49,7 +49,7 @@ export async function creerMobilierRue({ sc, sol, libre, petit = false, tablette
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), AY = new T.Vector3(0, 1, 0), V = new T.Vector3(), S = new T.Vector3(.001, .001, .001); let px = 1e9, pz = 1e9, prets = 0;
   function proches(x, z, force) { // la liste ne change que tous les 6 m
     if (!force && Math.hypot(x - px, z - pz) < .006) return; px = x; pz = z; const P = {};
-    for (const o of O) { const d = Math.hypot(o.x - x, o.z - z); if (d < R) (P[o.t] || (P[o.t] = [])).push([d, o]); }
+    for (const o of O) { const d = Math.hypot(o.x - x, o.z - z); if (d < R && !(api.ote && api.ote(o.x, o.z))) (P[o.t] || (P[o.t] = [])).push([d, o]); }
     for (const t in D.modeles) { const L = MOD[t], q = P[t];
       if (!L) { if (q && L === undefined) { MOD[t] = null; modele(t).then(l => { MOD[t] = l; prets++; proches(px, pz, true); }).catch(e => console.warn('mobilier', t, e)); } continue; }
       const n = q ? Math.min(MAX, q.length) : 0; if (n) q.sort((a, b) => a[0] - b[0]);
@@ -57,7 +57,7 @@ export async function creerMobilierRue({ sc, sol, libre, petit = false, tablette
   }
   const J = .00022; // la largeur du marcheur
   function bute(x, z) { const i = Math.round(x / .02), j = Math.round(z / .02);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of CASES.get((i + a) + ',' + (j + b)) || []) { const u = x - o.x, v = z - o.z, c = Math.cos(o.r), s = Math.sin(o.r); if (Math.abs(u * c - v * s) < o.l + J && Math.abs(u * s + v * c) < o.p + J) return true; }
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of CASES.get((i + a) + ',' + (j + b)) || []) { if (api.ote && api.ote(o.x, o.z)) continue; const u = x - o.x, v = z - o.z, c = Math.cos(o.r), s = Math.sin(o.r); if (Math.abs(u * c - v * s) < o.l + J && Math.abs(u * s + v * c) < o.p + J) return true; }
     return false; }
-  return { groupe: G, objets: O, compte: O.length, bute, proches, modeles: MOD, get prets() { return prets; } };
+  const api = { groupe: G, objets: O, compte: O.length, bute, proches, modeles: MOD, get prets() { return prets; } }; return api;
 }
