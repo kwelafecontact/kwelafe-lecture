@@ -1,7 +1,8 @@
 /* « Grandir dans le lagon » : on naît petit poisson du lagon de La Réunion et l'on vit sa journée, jusqu'à devenir grand.
    Le lagon, ses poissons et leur nage : kwelafe-fx-lagon.js . Ici : les missions. */
-import { VIES, MISSIONS, FINS, VISITES, PROIES, COULEURS, ZONES, LIEU, QUESTIONS, AMIS, POUVOIRS, AIDES } from './donnees.js';
+import { VIES, MISSIONS, FINS, VISITES, PROIES, COULEURS, ZONES, LIEU, QUESTIONS, AMIS, POUVOIRS, AIDES, INVITES } from './donnees.js';
 import { creerBanc } from './banc.js';
+import { creerCarnet, invitesDuJour } from './carnet.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), X = window.KwFX_LAGON, POI = window.KwLagonPoissons, TOUS = POI.concat(window.KwLagonFormes || []);
 const LABO = './voisins/lagon-labo/modeles/', ID = 'grandir-dans-le-lagon', NIV = VIES.length * MISSIONS.length, PF = window.KwFX_PERF, PL = window.KwFX_PLAISIR;
 const borne = (x, a, b) => Math.max(a, Math.min(b, x)), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -41,7 +42,7 @@ function addLetchis(n) { try { localStorage.setItem('kw_letchis', String((+local
 function majLetchis() { try { $('#nLetchis').textContent = String(+localStorage.getItem('kw_letchis') || 0); } catch (e) {} }
 
 /* ---------- la scène ---------- */
-let BANC = null, T3, r3, sc, cam, ciel, lampe, Sky, R = null, L = null, GLTF = null, pos, vise, centre = [99, 99], prof = 99, requin = null, sachet = null, chargerBete = null;
+let BANC = null, CARNET = null, T3, r3, sc, cam, ciel, lampe, Sky, R = null, L = null, GLTF = null, pos, vise, centre = [99, 99], prof = 99, requin = null, sachet = null, chargerBete = null;
 const E = { t: 0, moi: -1, vie: 0, etape: 0, jeu: null, eau: false, cap: 0, pente: 0, tenu: null, vert: 0, elan: 0, souffle: 1, finies: 0, nuit: false, pause: Q.get('pause') === '1', pret: false, complet: false, erreur: null, images: 0, touches: {} };
 function qualite() { const q = Q.get('qualite'); if (q != null) return +q; const c = navigator.hardwareConcurrency || 4, p = Math.min(innerWidth, innerHeight); return c <= 2 ? 0 : (c <= 4 || p < 500 ? 1 : 2); }
 const mel = (a, b, k) => a + (b - a) * k;
@@ -57,7 +58,7 @@ function nuit(v, vite) { E.nuit = v; if (L) L.heure(v ? 19.6 : 10.2); if (vite) 
 function crepuscule(dt) { const b = E.nuit ? 1 : 0; if (nf === b) return; nf = b > nf ? Math.min(b, nf + dt / 4.5) : Math.max(b, nf - dt / 4.5); nfT += dt; if (nfT > 0.3 || nf === b) { nfT = 0; lumiere(); } }
 async function tampon(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' : ' + r.status); return r.arrayBuffer(); }
 function taille() { if (!r3) return; const w = innerWidth, h = innerHeight, q = qualite(); r3.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][q]) * SC); r3.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 56; cam.updateProjectionMatrix(); }
-const LOTS_VIES = () => [...new Set(VIES.map(v => fiche(v[0]).lot))];
+const LOTS = [], LOTS_VIES = () => [...new Set(VIES.map(v => fiche(v[0]).lot))];
 /* l'aspect du lagon, relevé sur deux vidéos tournées à l'Hermitage (Reef Check France 2016, F. Ebi 2012) et une vue sous l'eau à L'Étang-Salé : fourrés de cornes bruns à bouts clairs, sable jonché de morceaux de corail, holothuries noires, reflets en fils, eau claire de près et bleu-vert au loin */
 const aspect = q => ({ nature: { fourres: q ? 260 : 120, debris: q ? 6500 : 1800, holothuries: q ? 90 : 60, brun: 1, gravats: 0.9 }, filets: 0.8, croute: 0.6, eauDe: { absorbe: [0.42, 0.30, 0.275], couleur: [0.032, 0.19, 0.232] } });
 async function monter() {
@@ -68,18 +69,21 @@ async function monter() {
   if (!R) { r3.toneMapping = T3.ACESFilmicToneMapping; } taille();
   const [coraux, fond, habitants, cote] = await Promise.all(['coraux', 'fond', 'habitants', 'cote'].map(n => tampon(LABO + n + '.glb')));
   L = X.creer({ THREE: T3, scene: sc, camera: cam, renderer: r3, fiches: TOUS, modeles: { coraux, fond, habitants, cote }, qualite: q, vent: 1.5, heure: 10.2, ...aspect(q) }); if (!L) throw new Error('rendu coupé'); const g = new Image(); g.src = LABO + 'grains.webp'; await g.decode(); L.grains(g);
-  for (const l of ['formes-jeunes', 'formes-adultes', ...LOTS_VIES()]) { try { L.poissons(await tampon(LABO + 'poissons-' + l + '.glb')); } catch (e) { E.erreur = String(e); console.error(e); } }
+  for (const l of ['formes-jeunes', 'formes-adultes', ...LOTS_VIES()]) { try { L.poissons(await tampon(LABO + 'poissons-' + l + '.glb')); LOTS.push(l); } catch (e) { E.erreur = String(e); console.error(e); } }
   /* le requin corail du Bestiaire, et le sachet (Blender : outils/grandir-lagon-blender/) */
   const charger = async (u, lg, large) => { const m = await new GLTF().parseAsync(await tampon(u), ''), o = m.scene; o.updateMatrixWorld(true); const bb = new T3.Box3(); o.traverse(x => { if (!x.isMesh) return; const n = (x.name + ' ' + (x.parent && x.parent.name)).toLowerCase(); x.visible = !/haut|loin/.test(n); if (!x.visible) return; x.frustumCulled = false; [].concat(x.material).forEach(w => { if (!w.userData.eau) { w.userData.eau = true; L.eau.baigner(w, { cle: 'g-' + u + w.name }); } }); bb.expandByObject(x); }); const sz = bb.getSize(new T3.Vector3()), k = lg / Math.max(large ? sz.x : Math.max(sz.z, sz.y), 0.001), G = new T3.Group(); o.scale.multiplyScalar(k); G.add(o); G.visible = false; G.rotation.order = 'YXZ'; sc.add(G); const mix = new T3.AnimationMixer(o); if (m.animations.length) mix.clipAction(m.animations.find(a => a.name === 'nage') || m.animations[0]).play(); const act = {}; let joue = 'nage'; return { G, mix, geste(n) { if (n === joue) return; const f = m.animations.find(a => a.name === n), d = m.animations.find(a => a.name === joue); if (!f) return; if (d) mix.clipAction(d).fadeOut(0.7); act[n] = mix.clipAction(f); act[n].reset().fadeIn(0.7).play(); joue = n; } }; };
   chargerBete = charger;
   requin = await charger('./voisins/bestiaire-reunion/modeles/requin-corail-adulte.glb', 1.2); sachet = await charger('modeles/sachet.glb', 0.32); air();
   BANC = creerBanc({ E, L, lire: lsGet, ecrire: lsSet, mpos, toit, oeil: () => pos });
+  CARNET = creerCarnet({ E, L, POI, lire: lsGet, ecrire: lsSet, mpos, projeter, esc, $, bulle, oter, letchis: addLetchis, occupe: () => ditT > 0 || !!(E.jeu && E.jeu.savoir) || !$('#screen').hidden, trouve: () => { if (E.t - evT > 0.6) ev('trouve'); vu('scene-carnet'); geste('richesse', 'Une espèce du lagon reconnue'); } }); LOTS.forEach(CARNET.lotPret);
   E.pret = true;
 }
 async function peupler() {
-  for (const k in VISITES) { const w = VISITES[k]; try { if (w.fichier) BETES[k] = await chargerBete('./voisins/bestiaire-reunion/modeles/' + w.fichier + '.glb', w.l, w.large); else { L.poissons(await tampon(LABO + 'poissons-capucins.glb')); BETES[k] = groupe(w.espece); } } catch (e) { console.warn('visiteur absent : ' + k, e); } }
-  if (qualite() < 2) { E.complet = true; return; }  /* sur les appareils modestes, on garde moins de poissons : c'est plus fluide */
-  for (const l of ['demoiselles-2', 'papillons', 'labres-1', 'labres-2', 'chirurgiens', 'perroquets', 'balistes', 'nuit', 'fond']) { if (LOTS_VIES().includes(l)) continue; try { L.poissons(await tampon(LABO + 'poissons-' + l + '.glb')); } catch (e) { console.warn('lot absent', l); } await new Promise(r => setTimeout(r, 120)); } E.complet = true; }
+  for (const k in VISITES) { const w = VISITES[k]; try { if (w.fichier) BETES[k] = await chargerBete('./voisins/bestiaire-reunion/modeles/' + w.fichier + '.glb', w.l, w.large); else { L.poissons(await tampon(LABO + 'poissons-capucins.glb')); LOTS.push('capucins'); CARNET.lotPret('capucins'); BETES[k] = groupe(w.espece); } } catch (e) { console.warn('visiteur absent : ' + k, e); } }
+  /* sur les appareils modestes, on garde moins de poissons : c'est plus fluide. Partout, une ou deux familles de plus viennent à tour de rôle, selon le jour */
+  const fixes = qualite() < 2 ? [] : ['demoiselles-2', 'papillons', 'labres-1', 'labres-2', 'chirurgiens', 'perroquets', 'balistes', 'nuit', 'fond'].filter(l => !LOTS.includes(l)), inv = invitesDuJour([...LOTS, 'capucins', ...fixes], qualite() < 2 ? 2 : 1, Q.get('jour') == null ? null : +Q.get('jour'));
+  for (const l of [...fixes, ...inv]) { try { L.poissons(await tampon(LABO + 'poissons-' + l + '.glb')); LOTS.push(l); CARNET.lotPret(l); } catch (e) { console.warn('lot absent', l); } await new Promise(r => setTimeout(r, 120)); }
+  CARNET.invites = inv.filter(l => LOTS.includes(l)).map(l => INVITES[l]).join(', '); E.complet = true; }
 
 /* ---------- le son du récif ---------- */
 const SON = { c: null, b: {}, recif: null,
@@ -129,8 +133,8 @@ function conduire(dt) {
     else { E.pente *= Math.exp(-dt * 3); allure = 0.02; }
     if (m[1] < toit(m[0], m[2]) + 0.04 + l * 0.3) E.pente = Math.max(E.pente, 0.25);
   }
-  /* on reste dans le lagon */
-  if (Math.abs(m[0]) > 19 || m[2] < -16 || m[2] > 28) { const u = Math.atan2(-m[0], 6 - m[2]); E.cap = V.cap[i] + borne(Math.atan2(Math.sin(u - V.cap[i]), Math.cos(u - V.cap[i])), -0.8, 0.8); }
+  /* on reste dans le lagon ; jusqu'à 32,6 m il y a encore un demi-mètre d'eau : c'est là que vivent les espèces de la barrière */
+  if (Math.abs(m[0]) > 19 || m[2] < -16 || m[2] > 32.6) { const u = Math.atan2(-m[0], 6 - m[2]); E.cap = V.cap[i] + borne(Math.atan2(Math.sin(u - V.cap[i]), Math.cos(u - V.cap[i])), -0.8, 0.8); }
   V.piloter(i, { cap: E.cap, pente: E.pente, allure, elan: E.elan > 0 });
 }
 /* pendant une rencontre, l'œil recule et regarde aussi l'animal : on voit les deux nager ensemble */
@@ -170,7 +174,7 @@ function placerBulles(cible) {
   const f = $('#fleche'); if (!cible || !sv.hidden) { f.hidden = true; return; } const q = projeter(cible); if (q.devant && q.x > 40 && q.x < W - 40 && q.y > 0 && q.y < H) { f.hidden = true; return; }
   let dx = q.x - W / 2, dy = q.y - H / 2; if (!q.devant) { dx = -dx; dy = Math.abs(dy) + H; } const k = Math.min((W / 2 - 46) / Math.abs(dx || 1e-3), (H / 2 - 150) / Math.abs(dy || 1e-3)); f.hidden = false; f.style.transform = 'translate(' + (W / 2 + dx * k) + 'px,' + (H / 2 + dy * k) + 'px) rotate(' + Math.atan2(dy, dx) + 'rad)';
 }
-let ditT = 0; function dire(t, s) { const d = $('#dit'); d.textContent = t; d.classList.add('vu'); ditT = s || 4; }
+let ditT = 0; function dire(t, s) { if (CARNET) CARNET.ceder(); const d = $('#dit'); d.textContent = t; d.classList.add('vu'); ditT = s || 4; }
 /* chaque quart de jauge franchi répond par quelques bulles d'air : on voit que l'on avance */
 let palier = 0; const but = t => { $('#tS').textContent = t; }, jauge = v => { const p = Math.floor(borne(v, 0, 1) * 4 + 1e-6); if (p > palier && p < 4 && E.moi >= 0) { souffler(mpos(), 5, 0.08); if (E.t - evT > 0.4) ev('trouve'); } palier = p; $('#jauge i').style.width = Math.round(borne(v, 0, 1) * 100) + '%'; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), distH = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -209,7 +213,7 @@ function creerMission(v, k, dur) {
       else if (phase !== 'calme') { j.cible = a.p; const cache = aLAbri(m) && immobile(); if (cache && cacheT > 0.5 && !a.vu) { a.vu = true; ev('trouve'); souffler(m, 5, 0.06); } cacheT = cache ? cacheT + dt : 0;
         if (phase === 'alerte' && cacheT > 0.8 && t < Tm - 4) t = Tm - 4;  /* bien caché tôt : on n'attend pas pour rien */
         if (t > Tm - 4) { if (!dir) { route(); vu('scene-requin'); } const s = (t - Tm) * V0, qx = a.p[0] + dir[0] * s + prof_[0] * 0.95, qz = a.p[2] + dir[1] * s + prof_[1] * 0.95; qy += (Math.min(-0.3, toit(qx, qz) + 0.3) - qy) * Math.min(1, dt * 1.8); requin.G.visible = true; requin.G.position.set(qx, qy, qz); requin.G.rotation.y = Math.atan2(dir[0], dir[1]); requin.mix.update(dt); peurT -= dt; if (peurT < 0) { peurT = 0.5; L.effrayer(qx, qy, qz, 1.4); } }
-        if (phase === 'alerte') { jauge(t / Tm); but(cache ? 'Caché ! Ne bouge plus.' : 'Cache-toi dans le corail (' + (j.fait + 1) + ' / ' + n + ')'); if (t >= Tm) { phase = 'passe'; if (cache) { j.fait++; ev('bonne'); souffler(m, 10, 0.12); dire('Il ne t\'a pas vu. Bravo !', 3); } else if (!j.serre && BANC.peut('masse')) { j.serre = true; j.fait++; BANC.serrer(); ev('bonne'); souffler(m, 14, 0.2); dire('Ton banc s\'est serré autour de toi : le requin n\'a pas su lequel regarder.', 4.5); } else { const parti = BANC.egarer(); j.fautes++; ev('erreur'); E.elan = 0.5; souffler(m, 16, 0.2); dire('Ouf, il t\'a frôlé ! ' + (parti ? parti + ' a filé de peur. Tu vas le retrouver.' : 'La prochaine fois, colle-toi au corail.'), 4.5); } } }
+        if (phase === 'alerte') { jauge(t / Tm); but(cache ? 'Caché ! Ne bouge plus.' : 'Cache-toi dans le corail (' + (j.fait + 1) + ' / ' + n + ')'); if (t >= Tm) { phase = 'passe'; if (!j.note) { j.note = true; CARNET.bete('requin'); } if (cache) { j.fait++; ev('bonne'); souffler(m, 10, 0.12); dire('Il ne t\'a pas vu. Bravo !', 3); } else if (!j.serre && BANC.peut('masse')) { j.serre = true; j.fait++; BANC.serrer(); ev('bonne'); souffler(m, 14, 0.2); dire('Ton banc s\'est serré autour de toi : le requin n\'a pas su lequel regarder.', 4.5); } else { const parti = BANC.egarer(); j.fautes++; ev('erreur'); E.elan = 0.5; souffler(m, 16, 0.2); dire('Ouf, il t\'a frôlé ! ' + (parti ? parti + ' a filé de peur. Tu vas le retrouver.' : 'La prochaine fois, colle-toi au corail.'), 4.5); } } }
         else if (t > Tm + 3.4) { requin.G.visible = false; SON.taire(false); if (j.bulle) oter(j.bulle); j.cible = null; phase = 'calme'; t = 0; jauge(0); if (j.fait < n) but('Regarde bien autour de toi…'); return j.fait >= n; } }
       return false; };
     j.fin = () => { requin.G.visible = false; SON.taire(false); };
@@ -285,7 +289,7 @@ function creerRencontre(k, apres) {
     const d = dist(m, p), avec = j.avec = d < 0.95; if (avec) { if (!b.suivi) { dire(w.avec, 3); ev('trouve'); } b.suivi += dt; j.fait += dt; if (b.phase === 'vient') b.phase = 'passe'; } j.b.e.classList.toggle('avec', avec); but(avec ? w.sillage : w.but); jauge(j.fait / n);
     if (b.pas < 1 && j.fait > n * 0.45) { b.pas = 1; b.pt = 3.2; ev('trouve'); if (w.pose) { dire(w.ditPose, 3.5); if (BETES[k].geste) BETES[k].geste(w.pose === 'fouille' ? 'fouille' : 'plane'); } } else if (b.pas === 1 && (b.pt -= dt) < 0) { b.pas = 2; if (BETES[k].geste) BETES[k].geste('nage'); }
     if (j.fait >= n) { j.gagne = true; return true; } return t > 24; };
-  j.fin = () => { b.phase = 'part'; b.pas = 2; if (BETES[k].geste) BETES[k].geste('nage'); if (j.gagne) { C[k] = (C[k] || 0) + 1; lsSet('kw:grandir:visites', C); } j.dit = w.faits[((C[k] || 1) - 1) % w.faits.length]; };
+  j.fin = () => { b.phase = 'part'; b.pas = 2; if (BETES[k].geste) BETES[k].geste('nage'); if (j.gagne) { C[k] = (C[k] || 0) + 1; lsSet('kw:grandir:visites', C); if (k !== 'banc') CARNET.bete(k); } j.dit = w.faits[((C[k] || 1) - 1) % w.faits.length]; };
   return j;
 }
 
@@ -368,19 +372,19 @@ function enchainer(dt) {
 }
 
 /* ---------- les écrans ---------- */
-function ecran_(h, act) { const s = $('#screen'); s.innerHTML = '<div class="card" data-kw-menu>' + h + '</div>'; s.hidden = false; E.eau = false; lacher(); montrerCommandes(false); $('#haut').hidden = true; $('#jauge').hidden = true; $('#savoir').hidden = true; $('#dit').classList.remove('vu'); ditT = 0; s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act[b.dataset.a](b); }); try { window.KwFX_DRAPEAU && KwFX_DRAPEAU.placer(); } catch (e) {} }
+function ecran_(h, act) { if (CARNET) CARNET.vider(); const s = $('#screen'); s.innerHTML = '<div class="card" data-kw-menu>' + h + '</div>'; s.hidden = false; E.eau = false; lacher(); montrerCommandes(false); $('#haut').hidden = true; $('#jauge').hidden = true; $('#savoir').hidden = true; $('#dit').classList.remove('vu'); ditT = 0; s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act[b.dataset.a](b); }); try { window.KwFX_DRAPEAU && KwFX_DRAPEAU.placer(); } catch (e) {} }
 function fermerEcran() { $('#screen').hidden = true; }
 function prochain() { const T = lireEtoiles(); for (let n = 1; n <= NIV; n++) if (!T[n]) return n; return NIV; }
 const reprendre = () => { const i = lsGet('kw:grandir:ici', null), n = prochain() - 1; return i && VIES[i[0]] && MISSIONS[i[1]] ? lancer(i[0], i[1]) : lancer(Math.floor(n / MISSIONS.length), n % MISSIONS.length); };
 function titre() { finMission(false); const n = prochain();
-  ecran_('<h1>Grandir dans le lagon</h1><p>Tu nais petit poisson. Mange, cache-toi, fais ta toilette et deviens grand.</p><button class="big" data-a="j">' + (n > 1 || lsGet('kw:grandir:ici', null) ? 'Continuer' : 'Plonger') + '</button><div class="row"><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="b">Ton banc</button><button class="alt" data-a="r">Réglages</button></div><p class="small">Pose ton pouce et pousse la manette pour nager. ▲ ▼ : monter et descendre.<br><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>', { j: reprendre, v: vies, b: banc, r: reglages }); }
+  ecran_('<h1>Grandir dans le lagon</h1><p>Tu nais petit poisson. Mange, cache-toi, fais ta toilette et deviens grand.</p><button class="big" data-a="j">' + (n > 1 || lsGet('kw:grandir:ici', null) ? 'Continuer' : 'Plonger') + '</button><div class="row"><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="b">Ton banc</button><button class="alt" data-a="k">Carnet</button><button class="alt" data-a="r">Réglages</button></div><p class="small">Pose ton pouce et pousse la manette pour nager. ▲ ▼ : monter et descendre.<br><a href="https://kwelafeproduction.com" target="_blank" rel="noopener">kwelafeproduction.com</a></p>', { j: reprendre, v: vies, b: banc, k: () => { finMission(false); CARNET.ecran(ecran_, titre); }, r: reglages }); }
 function banc() { finMission(false); const n = BANC.n;
   ecran_('<h2>Ton banc : ' + n + ' sur ' + AMIS.length + '</h2><p>' + (n ? 'Les petits que tu as aidés nagent avec toi.' : 'Aide les petits du lagon : ils nageront avec toi.') + '</p><div class="amis">' + AMIS.map((a, i) => '<span' + (i < n ? ' class="la"' : '') + '>' + (i < n ? esc(a) : i === n && BANC.egare ? esc(a) + ', égaré' : 'à trouver') + '</span>').join('') + '</div><div class="amis pouvoirs">' + Object.values(POUVOIRS).map(q => '<span' + (n >= q.n ? ' class="la"' : '') + '><b>' + q.n + '</b> ' + esc(q.nom) + '</span>').join('') + '</div>' + (BANC.bancs ? '<p class="small">Bancs élevés puis rendus au corail : ' + BANC.bancs + '</p>' : '') + '<button class="alt" data-a="t">Retour</button>', { t: titre }); }
 function vies() { finMission(false); const T = lireEtoiles(), max = prochain();
   ecran_('<h2>Les douze vies</h2><div class="vies">' + VIES.map((v, i) => { const n = i * MISSIONS.length, fait = MISSIONS.filter((_, m) => T[n + m + 1]).length; return '<button data-a="v" data-v="' + i + '"' + (n + 1 > max ? ' disabled' : '') + '>' + esc(adulte(i).nom) + '<small>' + (fait === 6 ? 'devenu grand ★' : fait + ' / 6 moments vécus') + '</small></button>'; }).join('') + '</div><p class="small">' + Object.keys(VISITES).map(k => esc(VISITES[k].nom) + ' : ' + ((lsGet('kw:grandir:visites', null) || {})[k] || 'à rencontrer')).join(' · ') + '</p><button class="alt" data-a="t">Retour</button>', { v: b => { const v = +b.dataset.v, m = MISSIONS.findIndex((_, i) => !T[v * MISSIONS.length + i + 1]); lancer(v, Math.max(0, m)); }, t: titre }); }
 function reglages() { const m = P ? P.mode() : 'trankil';
   ecran_('<h2>Réglages</h2><div class="row"><button class="alt" data-a="mode">' + (m === 'probleme' ? 'Mode : Mi rode problèm' : 'Mode : Mi vé zoué trankil') + '</button><button class="alt" data-a="son">Son : ' + (son ? 'oui' : 'non') + '</button></div><button class="big" data-a="t">Retour</button>', { mode: () => { if (P) P.regler(m === 'probleme' ? 'trankil' : 'probleme'); reglages(); }, son: () => { SON.regler(!son); reglages(); }, t: titre }); }
-function menu() { const v = E.vie, m = E.etape; ecran_('<h2>Pause</h2><button class="big" data-a="c">Continuer</button><div class="row"><button class="alt" data-a="rec">Recommencer</button><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="s">Son : ' + (son ? 'oui' : 'non') + '</button></div>', { c: () => { fermerEcran(); E.eau = true; $('#haut').hidden = false; montrerCommandes(true); $('#jauge').hidden = false; $('#savoir').hidden = !(E.jeu && E.jeu.savoir); }, rec: () => lancer(v, m), v: vies, s: () => { SON.regler(!son); menu(); } }); }
+function menu() { const v = E.vie, m = E.etape; ecran_('<h2>Pause</h2><button class="big" data-a="c">Continuer</button><div class="row"><button class="alt" data-a="rec">Recommencer</button><button class="alt" data-a="k">Carnet</button><button class="alt" data-a="v">Les vies</button><button class="alt" data-a="s">Son : ' + (son ? 'oui' : 'non') + '</button></div>', { c: () => { fermerEcran(); E.eau = true; $('#haut').hidden = false; montrerCommandes(true); $('#jauge').hidden = false; $('#savoir').hidden = !(E.jeu && E.jeu.savoir); }, rec: () => lancer(v, m), k: () => CARNET.ecran(ecran_, menu), v: vies, s: () => { SON.regler(!son); menu(); } }); }
 
 /* ---------- les gestes ---------- */
 /* la manette apparaît sous le pouce, où qu'il se pose ; un second doigt tient ▲ ▼ ou touche Élan */
@@ -422,7 +426,7 @@ $('#prec').addEventListener('click', () => { precVie = 0; $('#prec').hidden = tr
 function dessiner(dt, aveugle) {
   if (!L || !E.pret) return; E.t += dt; if (E.moi >= 0 && E.eau) conduire(dt); else if (E.moi >= 0) L.vie.piloter(E.moi, E.jeu || suite ? { cap: L.vie.cap[E.moi], pente: 0, allure: 0 } : { cap: L.vie.cap[E.moi] + 0.03, pente: 0, allure: 0.15 });  /* en pause, il attend sur place */
   const actif = E.eau || !$('#screen').hidden; if (actif) L.maj(dt); if (E.moi >= 0) poserCamera(false, dt || 0.0001);
-  if (E.eau) { pousser(dt); respiration(dt); crepuscule(dt); if (E.jeu) { if (E.jeu.maj(dt)) gagner(); } else enchainer(dt); majVisiteur(dt); BANC.maj(dt); } majAir(dt);
+  if (E.eau) { pousser(dt); respiration(dt); crepuscule(dt); if (E.jeu) { if (E.jeu.maj(dt)) gagner(); } else enchainer(dt); majVisiteur(dt); BANC.maj(dt); CARNET.maj(dt); } majAir(dt);
   const x = vise.x, z = vise.z, y = vise.y; if (Math.hypot(centre[0] - x, centre[1] - z) > 1.2 || Math.abs(prof - y) > 0.5) { centre = [x, z]; prof = y; if (R) R.cadrer([x, y, z], 5); else lampe.target.position.set(x, y, z); lumiere(); }
   if (!aveugle) { L.preparer(); if (R) { R.maj(dt); R.rendre(); } else r3.render(sc, cam); E.images++; }
   respirer(dt); if (E.eau) placerBulles(E.jeu && !E.jeu.avec && E.jeu.cible); if (ditT > 0) { ditT -= dt; if (ditT <= 0) $('#dit').classList.remove('vu'); } precLoop(dt);
@@ -431,6 +435,6 @@ let der = 0; function boucle(t) { requestAnimationFrame(boucle); if (E.pause || 
 addEventListener('resize', taille);
 (async () => { try { initFx(); majLetchis(); await monter(); const z = ZONES.j; etre(petit(0).id, z[0], z[1]); lumiere(); titre(); if (!E.pause) requestAnimationFrame(boucle); await peupler(); } catch (e) { E.erreur = String(e && e.stack || e); console.error(e); $('#screen').innerHTML = '<div class="card"><p>La scène 3D ne peut pas s\'ouvrir sur cet appareil.</p></div>'; } window.PRET = true; })();
 /* les tests passent par ici */
-window.__g = { pas: dt => { cam.updateMatrixWorld(); dessiner(dt, true); }, E, VIS, BETES, banc: () => BANC, ecranBanc: banc, aide: s => { finMission(false); E.jeu = creerAide(s, { v: E.vie, m: E.etape, t: 3 }); }, rencontre: k => { finMission(false); renvoyer(); E.jeu = creerRencontre(k, { v: E.vie, m: E.etape, t: 3 }); }, lancer, titre, vies, menu, gagner, niveaux: NIV, lagon: () => L, suite: () => suite, creerQuestion: v => { finMission(false); E.vie = v; E.jeu = creerQuestion(v); }, requin: () => requin.G, nf: () => nf, erreur: () => E.erreur, moi: () => E.moi >= 0 ? mpos() : null, ecranVisible: () => !$('#screen').hidden, cible: () => E.jeu && E.jeu.cible, avancerSans: n => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(0.1, true); } }, avancer: (n, dt) => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(dt || 0.05, true); } cam.updateMatrixWorld(); dessiner(0.016); }, tenir: (x, y) => { E.tenu = x == null ? null : { x, y }; },
+window.__g = { pas: dt => { cam.updateMatrixWorld(); dessiner(dt, true); }, E, VIS, BETES, banc: () => BANC, ecranBanc: banc, carnet: () => CARNET, ecranCarnet: () => CARNET.ecran(ecran_, titre), ficheCarnet: id => CARNET.fiche(id, ecran_, titre), invitesDuJour, dire, aide: s => { finMission(false); E.jeu = creerAide(s, { v: E.vie, m: E.etape, t: 3 }); }, rencontre: k => { finMission(false); renvoyer(); E.jeu = creerRencontre(k, { v: E.vie, m: E.etape, t: 3 }); }, lancer, titre, vies, menu, gagner, niveaux: NIV, lagon: () => L, suite: () => suite, creerQuestion: v => { finMission(false); E.vie = v; E.jeu = creerQuestion(v); }, requin: () => requin.G, nf: () => nf, erreur: () => E.erreur, moi: () => E.moi >= 0 ? mpos() : null, ecranVisible: () => !$('#screen').hidden, cible: () => E.jeu && E.jeu.cible, avancerSans: n => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(0.1, true); } }, avancer: (n, dt) => { for (let i = 0; i < n; i++) { cam.updateMatrixWorld(); dessiner(dt || 0.05, true); } cam.updateMatrixWorld(); dessiner(0.016); }, tenir: (x, y) => { E.tenu = x == null ? null : { x, y }; },
   /* le joueur automatique : il se dirige vers le but et lâche quand il y est */
   robot() { const j = E.jeu; if (!j || !j.cible) { E.tenu = null; return; } const m = mpos(), c = L.vie.cap[E.moi]; let t = j.cible; if (j.pousser) { const [p, b] = j.pousser(), g = Math.hypot(b[0] - p[0], b[2] - p[2]) || 1; t = distH(m, b) > distH(p, b) + 0.05 ? p : [p[0] - (b[0] - p[0]) / g * 0.35, p[1], p[2] - (b[2] - p[2]) / g * 0.35]; } const u = Math.atan2(t[0] - m[0], t[2] - m[2]), e = Math.atan2(Math.sin(u - c), Math.cos(u - c)), d = Math.hypot(t[0] - m[0], t[2] - m[2]); E.tenu = d < (j.pousser || j.savoir ? 0.05 : 0.7) ? null : { x: borne(e * -1.4, -1, 1), y: -1, v: borne((t[1] - m[1]) * 1.2, -1, 1) }; } };

@@ -33,6 +33,22 @@ export const AIDES = {
   cache: { voir: 'Quelqu\'un tremble dans le corail.', but: 'Va près du corail et ne bouge plus', pres: 'Ne bouge plus… il sort.', fait: 'Au moindre danger, tout le nuage de chromis rentre dans les branches du corail.' },
   coince: { voir: 'Un petit est coincé sous un sachet !', but: 'Pousse le sachet pour le libérer', pres: 'Pousse encore !', fait: 'Le meilleur sachet est celui qui n\'arrive jamais à la mer.' }
 };
+/* le carnet : une page par lieu du lagon (le premier lieu de la fiche), et les grandes rencontres. Requin corail : fiche du Bestiaire (jeux/bestiaire-reunion/fiches-requins.js). */
+export const PAGES = {
+  j: { nom: 'Jardin de corail', dit: 'Entre les branches, chacun a son étage.' },
+  s: { nom: 'Sable et patates', dit: 'Regarde au ras du sable et autour des gros blocs.' },
+  f: { nom: 'Platier', dit: 'Là où l\'eau est la moins profonde.' },
+  a: { nom: 'Grand abri', dit: 'Sous la voûte, les grands yeux attendent la nuit.' },
+  h: { nom: 'Herbier', dit: 'La crèche du lagon.' },
+  r: { nom: 'Barrière', dit: 'Au bout du platier. Dans la vraie vie, on n\'y va pas : la houle y est dangereuse.' },
+  x: { nom: 'Rencontres', dit: 'Les grands visiteurs, entre deux moments de ta vie.', betes: {
+    tortue: { nom: 'Tortue verte', latin: 'Chelonia mydas', indice: 'Elle traverse parfois le lagon. Nage dans son sillage.' },
+    raie: { nom: 'Raie aigle', latin: 'Aetobatus ocellatus', indice: 'Elle vole dans l\'eau. Glisse à côté de son aile.' },
+    requin: { nom: 'Requin corail', latin: 'Triaenodon obesus', indice: 'Il passe quand tu te caches dans le corail.', faits: ['Paisible, il dort le jour dans une cavité.', 'C\'est l\'un des rares requins qui respirent sans nager.', 'On le voit peu à La Réunion.'] } } }
+};
+export const PALIERS = [{ n: 10, nom: 'Curieux du lagon' }, { n: 25, nom: 'Bon observateur' }, { n: 50, nom: 'Ami du récif' }, { n: 80, nom: 'Naturaliste du lagon' }, { n: 120, nom: 'Mémoire du lagon' }, { n: 166, nom: 'Gardien de tout le lagon' }];
+/* les familles qui viennent à tour de rôle, selon le jour (lots de jeux/lagon-labo/modeles) */
+export const INVITES = { 'demoiselles-2': 'des demoiselles et des grégoires', balistes: 'des balistes et des bourses', nuit: 'des soldats et des apogons', fond: 'des gobies et des blennies', ballons: 'des ballons et des coffres', longs: 'des murènes et des trompettes', large: 'des carangues et des mulets', papillons: 'des papillons', 'labres-1': 'des labres', 'labres-2': 'des labres', chirurgiens: 'des chirurgiens', perroquets: 'des perroquets', merous: 'des mérous', 'demoiselles-1': 'des sergents-majors', capucins: 'des capucins' };
 /* [question, bonne réponse, deux autres, ce qu'il faut retenir] */
 export const QUESTIONS = [
   ['Le corail, c\'est quoi ?', 'Des animaux', ['Des cailloux', 'Des plantes'], 'Un corail est une colonie de tout petits animaux, les polypes. Ils fabriquent le squelette de pierre.'],
