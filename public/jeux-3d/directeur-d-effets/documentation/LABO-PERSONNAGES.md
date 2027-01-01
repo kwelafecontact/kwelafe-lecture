@@ -224,3 +224,5 @@ Second lot, même jour (`outils/personnages/corps/`) :
 - Ordre : `sortir.cjs`, `ajuster.py`, `corps.py`, `images.py`, `peau_femme.py`, `boucles.py`, `peau.py`, `short.py`, `haut.py`, `poser.cjs` (`KW_SRC` : sortie de `corps.py`), `relever-formes.cjs`, `creux.py heroine`. Règles : poser le corps avant de raccourcir la clavicule ; un vêtement se coupe dans le corps, il ne s'ajuste pas par-dessus ; regarder aussi l'image de peau à plat, pas seulement le rendu.
 - Dans l'artefact de Papang, chien fauve, chat, merle Maurice, paille-en-queue et trois papillons ne partent plus, faute de place.
 - Reste : quatre niveaux de détail, version légère à refaire, scène de présentation, essai sur iPad.
+
+Retouche vue dans la ville (1er janv. 2027, soir) : en course, un bout de cuisse perçait le bas du short. La peau qui reste sous la toile rentre maintenant de 12 mm au plus (`haut.py`), contrôlée sur neuf poses de course. Portrait du menu refait. La version légère (`modele-leger.png`, téléphone et tablette) montre encore l'ancienne héroïne : à refaire.
