@@ -347,3 +347,8 @@ Langue de belle-mère (*Dracaena trifasciata* 'Laurentii'), fougère de Boston (
 Corrigé dans `kwelafe-fx-plantes-rendu.js` : quand un jeu déplace le groupe d'une plante (`V.groupe.position`), le test « dans l'image » regardait l'ancienne place et ne dessinait presque plus de feuilles ; il suit maintenant le groupe.
 
 Limites : le dessous rouge du bégonia ne se voit pas (les pigments sont les mêmes des deux côtés) ; la fougère est pâle et raide de loin ; une seule canne par pied de bégonia (la kaz en plante trois par pot). Non testé sur iPhone/iPad.
+
+
+## Feuilles sans paillettes, ombres moins noires (2 janvier 2027)
+
+`KwFX_PLANTES_RENDU` : le grain de la feuille était plus fin qu'un point d'écran et cassait le reflet en paillettes ; il est quatre fois plus faible et la rudesse ne descend plus sous 0,30 à sec. Le feuillage à l'ombre garde 56 % de la lumière du ciel au lieu de 30 %. Les lichens de l'écorce ne sont plus des pois réguliers (deux bruits déformés au lieu d'une grille). Reste : rameaux anguleux vus de tout près, ligne d'arbres répétée au loin. Non testé sur iPhone/iPad.

@@ -288,3 +288,19 @@ Demande de KWélafé : chaque animal a son squelette réel, sur lequel on pose l
 
 ## Cinq poissons du large (29 décembre 2026)
 Thon jaune, thazard bâtard, bonite, dorade coryphène (mâle et femelle) et marlin bleu : `jeux/bestiaire-reunion/fiches-large.js`, modèles Blender `outils/bestiaire-blender/pelagique.py`, squelettes `os_poisson.py`, moteur de nage de `KwFX_BESTIAIRE_REQUINS` 1.1. Images regardées et créditées dans `references.json` : sept pour le thon, le thazard et la bonite, six pour le marlin (dont une naturalisation, un timbre et des images de l'Atlantique), **une seule pour la dorade**. Beaucoup de comportements restent des repères, la fiche le dit. Ils servent à la pêche du labo Véhicules. Non testé sur iPhone ni iPad.
+
+
+## Des décors vus de tout près (2 janvier 2027)
+
+Demande de KWélafé : ouvrir les plantes et le bestiaire, voir comment améliorer le réalisme. Constat : les animaux tenaient bien de près, c'est le décor qui trahissait (une seule écorce étirée sur tous les troncs, lichens en taches, feuilles de 128 points, sol en vagues molles, sol de sous-bois sans aucune image parce que la matière demandée n'existait pas).
+
+Module `KwFX_NATUREL` 1.0 (`jeux/paille-en-queue/lib/commun/kwelafe-fx-naturel.js`, option `naturel` du Cœur, `?naturel=0` rend l'ancien aspect), branché dans le Bestiaire, la Chaîne de la vie et la case « Vie sauvage » de la Simulation. Il ne change aucune forme :
+
+- cinq écorces (tamarin des Hauts, change-écorce, fanjan, palmier et vacoa, tronc lisse à lichens) et six feuilles, modelées par `outils/bestiaire-blender/vrai/ecorces.py` et `feuilles.py` (`blend/` gardé), rangées dans `modeles/vrai/` ;
+- une écorce a sa vraie grandeur : le shader mesure combien de mètres couvre la texture, un rameau ne porte plus l'écorce étirée du tronc ;
+- le soleil traverse les feuilles, les nervures l'arrêtent, l'ombre le coupe ;
+- le sol et la roche prennent les matières de KwFX Sols, avec une seconde lecture cinq fois plus petite à moins de 2,6 m.
+
+Aussi : reflet du ciel dans l'œil (`KwFX_FINESSE`), et « Tout près » sur la baleine, qui ne montrait que la mer, descend maintenant sous l'eau avec elle.
+
+Vrai ou repère : couleur et dessin du tamarin et du change-écorce d'après des photos regardées (`vrai/references.json`), aucune copiée ; taille des plaques, quantité de lichen, feuilles du manguier et du jardin en repères. Pas repris : frondes du fanjan et palmes (folioles raides, toujours les anciennes), bords en dents de scie des taches du tec-tec, buissons nus au loin, nuit trop claire dans le verger. Tests : `tests/kwfx-naturel.test.cjs`. Non Stable, coût non mesuré, non testé sur iPhone/iPad.
