@@ -1,4 +1,4 @@
-/* KwFX Routier 1.0 (26 décembre 2026) : l'ingénieur routier du labo Voirie péi.
+/* KwFX Routier 1.4 (26 décembre 2026 ; chaussée abîmée le 2 janvier 2027) : l'ingénieur routier du labo Voirie péi.
  *
  * Demande de KWélafé : « des routes agréables, avec les traits bien dessinés, tout le marquage au sol bien réalisé,
  * qui suivent la réalité », après des bosses, des successions de bosses, des raccords de pont mal faits et des lignes absentes.
@@ -19,6 +19,8 @@
  *   KwFX_ROUTIER.tracer(X, Z, S, rue, options) segments de peinture le long d'un axe, trous de la photo seulement si options.couvert
  *   KwFX_ROUTIER.couverture(X, Z, S, couvert, options) part de l'axe où la photo montre déjà une ligne (0 à 1) : une rue sans aucune ligne
  *        sur la photo n'en a sans doute pas en vrai, on n'y peint rien (sauf une rue principale)
+ *   KwFX_ROUTIER.degats({ graine, etat })    la chaussée abîmée : nids-de-poule, flaches, faïençage et rustines sur l'enrobé ; trous, ornières,
+ *        tôle ondulée, ravines et pierres sur la terre ; D.ligne(s, out, n, large) la rend point par point, D.niveau(eau) dit où l'eau reste
  *   KwFX_ROUTIER.structure(trafic)           les couches d'une chaussée, de la plate-forme au roulement
  *
  * Niveaux : « source » (valeur lue dans le texte cité), « calcul » (déduite d'une source par une formule écrite ici),
@@ -27,7 +29,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.3';
+  var VERSION = '1.4';
   var IISR = 'Instruction interministérielle sur la signalisation routière, 7e partie « Marques sur chaussée », version consolidée du 4 avril 2025 (Cerema)';
   var ARP = 'Cerema, « Aménagement des routes principales », édition août 2022 (chapitres 3 et 4, tableaux 8, 11 et 12)';
   var VIS = 'Cerema, « Conception des routes et autoroutes. Révision des règles sur la visibilité et sur les rayons en angle saillant du profil en long », octobre 2018';
@@ -493,6 +495,83 @@
     ] };
   }
 
+  /* ---------------- la chaussée abîmée ----------------
+     Une vraie route n'est pas lisse. Formes et profondeurs d'après les manuels d'entretien ; fréquence et place au hasard (toujours le même), à régler par « usure ». */
+  var LTPP = 'FHWA, « Distress Identification Manual for the LTPP », 5e édition, 2014 (nids-de-poule : 15 cm au moins ; faible jusqu\'à 25 mm de creux, moyen jusqu\'à 50 mm, fort au-delà)';
+  var PASER = 'Université du Wisconsin, « Gravel PASER Manual » (routes en gravier : trous de 5 à 10 cm, ornières de 2,5 à 7,5 cm, tôle ondulée de 2,5 à 5 cm, surtout dans les pentes, les virages et les carrefours)';
+  var TOLE = 'arXiv 2007.05109, « Corrugation of an unpaved road surface under vehicle weight » (quelques centimètres de haut, quelques dizaines de centimètres de long)';
+  CDC.sources.LTPP = LTPP; CDC.sources.PASER = PASER; CDC.sources.TOLE = TOLE;
+  CDC.degats = {
+    enrobe: { trou: { v: [0.03, 0.09], u: 'm de creux', n: 'source', s: LTPP }, largeur: { v: [0.4, 1.5], u: 'm', n: 'repère', s: 'au-delà du minimum de 15 cm, choisi pour se voir d\'une caméra haute' } },
+    terre: { trou: { v: [0.04, 0.11], u: 'm de creux', n: 'source', s: PASER }, orniere: { v: 0.025, u: 'm', n: 'source', s: PASER }, tole: { v: 0.025, u: 'm de crête à creux', n: 'source', s: PASER }, pas: { v: 0.7, u: 'm', n: 'source', s: TOLE } }
+  };
+  var CREUX = 0.07; /* ce que l'eau baisse entre « plein » et « sec », en mètres */
+  function degats(o) {
+    o = o || {}; var graine = (o.graine || 1) | 0, etat = o.etat, B = 12, blocs = new Map();
+    function b01(a, b) { var t = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + graine * 7919, 0xC2B2AE35); t = Math.imul(t ^ (t >>> 15), 0x2C1B3C6D); t = Math.imul(t ^ (t >>> 12), 0x297A2D39); return ((t ^ (t >>> 15)) >>> 0) / 4294967296; }
+    function suite(k) { var n = 0; return function () { return b01(k, ++n); }; }
+    function doux(a, b, x) { x = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return x * x * (3 - 2 * x); }
+    function bruit(x, y) { var i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (b01(i, j) * (1 - a) + b01(i + 1, j) * a) * (1 - b) + (b01(i, j + 1) * (1 - a) + b01(i + 1, j + 1) * a) * b; }
+    /* ce qu'il y a dans un tronçon de 12 m */
+    function bloc(n) {
+      var L = blocs.get(n); if (L) return L; L = []; var h = suite(n), s0 = n * B, E = etat(s0 + B / 2), u = E.usure, T = E.traces, k, m;
+      function mets(q) { var e = etat(q.s); if (e.usure * (e.calme == null ? 1 : e.calme) < 0.12 || (e.terre > 0.5) !== (E.terre > 0.5)) return; q.pente = Math.abs(e.pente || 0); q.terre = E.terre > 0.5; q.g = h() * 6.283; q.g2 = h() * 6.283;
+        /* dans une pente, l'eau déborde par le bas : le trou en garde moins */
+        if (q.p) q.r = q.p * (1 - 0.94 * Math.max(0.5, 1 - q.pente * q.a * 1.3 / q.p)); q.R = q.type === 'rustine' ? Math.hypot(q.a, q.b) : Math.max(q.a, q.b) * 1.75 + (q.halo || 0); L.push(q); }
+      function trace() { return T[Math.min(T.length - 1, Math.floor(h() * T.length))]; }
+      if (u > 0.02) {
+        if (E.terre > 0.5) {
+          if (h() < 0.85 * u) { k = 2 + Math.floor(h() * 3.6); m = s0 + h() * 5; var c = h() < 0.5 ? 0 : 1; for (; k > 0; k--) { mets({ type: 'trou', s: m, d: T[(c++) % T.length] + (h() - 0.5) * 0.5, a: 0.36 + h() * 0.5, b: 0.28 + h() * 0.34, p: 0.045 + h() * 0.065 }); m += 0.9 + h() * 1.7; } }
+          if (h() < 0.5 * u) mets({ type: 'cuvette', s: s0 + h() * B, d: trace() + (h() - 0.5) * 0.6, a: 0.9 + h() * 1.1, b: 0.45 + h() * 0.4, p: 0.03 + h() * 0.025 });
+          if (Math.abs(E.pente || 0) > 0.045 && h() < 0.8 * u) { var d0 = (h() - 0.5) * 1.4, sens = h() < 0.5 ? -1 : 1; mets({ type: 'ravine', s: s0 + h() * B, d: d0, a: 2.4 + h() * 2.6, b: 0.09 + h() * 0.1, p: 0.03 + h() * 0.035, biais: sens * (0.25 + h() * 0.35) }); }
+          k = Math.floor(h() * 9 * u); while (k-- > 0) { m = 0.05 + h() * h() * 0.1; mets({ type: 'pierre', s: s0 + h() * B, d: (h() - 0.5) * 4.6, a: m, b: m * (0.6 + h() * 0.4), haut: m * 0.34 }); }
+        } else {
+          if (h() < 0.9 * u) { k = 1 + Math.floor(h() * h() * 4); m = s0 + h() * 7; var d1 = h() < 0.2 ? (h() < 0.5 ? -1 : 1) * 2.45 : trace(); for (; k > 0; k--) { var a = 0.28 + h() * 0.46; mets({ type: 'trou', s: m, d: d1 + (h() - 0.5) * 0.3, a: a, b: a * (0.66 + h() * 0.34), p: 0.035 + h() * 0.05, halo: 0.3 + h() * 0.6 }); m += 0.8 + h() * 1.3; } }
+          if (h() < 0.4 * u) mets({ type: 'cuvette', s: s0 + h() * B, d: trace(), a: 0.8 + h() * 0.9, b: 0.35 + h() * 0.35, p: 0.014 + h() * 0.012 });
+          if (h() < 0.55 * u) mets({ type: 'rustine', s: s0 + h() * B, d: trace() + (h() - 0.5) * 0.3, a: 0.5 + h() * 1.5, b: 0.32 + h() * 0.36, haut: (h() - 0.45) * 0.014 });
+          if (h() < 0.7 * u) mets({ type: 'fissure', s: s0 + h() * B, d: trace() + (h() - 0.5) * 0.2, a: 1.5 + h() * 4, b: 0.16 + h() * 0.3 });
+        }
+      }
+      if (blocs.size > 400) blocs.clear(); blocs.set(n, L); return L;
+    }
+    /* une ligne en travers : pour chaque point, la hauteur (m, négative dans un trou), le niveau de débordement, la part fissurée, la rustine ou la pierre */
+    function ligne(s, out, n, large, de) {
+      de = de || 0; var E = etat(s), u = E.usure * (E.calme == null ? 1 : E.calme), T = E.terre, pas = large / n, j, k, d, nb = Math.floor(s / B), pte = Math.abs(E.pente || 0), cb = Math.abs(E.courbe || 0);
+      var tole = T * u * 0.0125 * doux(0.42, 0.75, bruit(s * 0.045, 31) + Math.min(0.35, pte * 2.2 + cb * 6)), NB = 32, bas = ligne.bas || (ligne.bas = new Float64Array(NB + 1)), TR = E.traces;
+      for (k = 0; k <= NB; k++) { d = (k / NB - 0.5) * large; var h = 0;
+        if (u > 0.01) {
+          h = (bruit(s * 0.31, d * 0.34 + 9) - 0.5) * (0.02 + 0.04 * T) + (bruit(s * 0.9, d * 1.1 + 40) - 0.5) * (0.005 + 0.027 * T);
+          if (T > 0.01) { var creux = 0; for (j = 0; j < TR.length; j++) creux = Math.max(creux, Math.exp(-Math.pow((d - TR[j]) / 0.3, 2))); h += T * (0.018 * Math.exp(-d * d / 0.12) - 0.024 * creux * (0.55 + 0.6 * bruit(s * 0.19, j + 3)));
+            if (tole > 1e-4) h += tole * Math.sin(s * 8.976 + Math.sin(d * 1.3) * 0.9 + bruit(s * 0.2, 7) * 3) * (1 - doux(1.7, 2.4, Math.abs(d))); }
+          h *= u * (1 - doux(2.5, 3, Math.abs(d)));
+        } bas[k] = h; }
+      for (j = 0; j < n; j++) { var x = (j + 0.5) / n * NB, i = Math.min(NB - 1, Math.floor(x)), f = x - i, q = de + j * 4; out[q] = bas[i] * (1 - f) + bas[i + 1] * f; out[q + 1] = 1; out[q + 2] = 0; out[q + 3] = 0; }
+      for (var b = nb - 1; b <= nb + 1; b++) { var L = bloc(b); for (k = 0; k < L.length; k++) { var o = L[k], ds = s - o.s; if (Math.abs(ds) > o.R) continue; poser(o, ds, out, n, large, pas, de); } }
+      return out;
+    }
+    function poser(o, ds, out, n, large, pas, de) {
+      var dc = o.d + (o.biais ? ds * o.biais : 0), R = o.type === 'ravine' ? o.b * 2.2 : o.R, j0 = Math.max(0, Math.floor((dc - R) / pas + n / 2)), j1 = Math.min(n - 1, Math.ceil((dc + R) / pas + n / 2));
+      for (var j = j0; j <= j1; j++) {
+        var d = ((j + 0.5) / n - 0.5) * large - dc, q = de + j * 4, v, w;
+        if (o.type === 'rustine') { var e = Math.max(Math.abs(ds) - o.a, Math.abs(d) - o.b); if (e > 0.03) continue; w = 1 - doux(-0.01, 0.03, e); out[q] += o.haut * w; out[q + 3] = Math.max(out[q + 3], e > -0.045 ? w : 0.6 * w); continue; }
+        if (o.type === 'ravine') { v = Math.abs(d) / o.b; if (v > 2.2) continue; out[q] += -o.p * Math.exp(-v * v * 1.6) * (1 - doux(0.6, 1, Math.abs(ds) / o.a)); continue; }
+        if (o.type === 'pierre') { v = Math.hypot(ds / o.a, d / o.b); if (v > 1.15) continue; out[q] += o.haut * Math.sqrt(Math.max(0, 1 - v * v / 1.3)); out[q + 3] = Math.max(out[q + 3], 1 - doux(0.85, 1.1, v)); continue; }
+        var t = Math.atan2(d / o.b, ds / o.a), rr = 1 + 0.13 * Math.sin(2 * t + o.g) + 0.1 * Math.sin(3 * t + o.g2) + (o.terre ? 0 : 0.055 * Math.sin(7 * t + o.g * 3) + 0.035 * Math.sin(11 * t + o.g2 * 2)); v = Math.hypot(ds / o.a, d / o.b) / rr;
+        if (o.type === 'fissure') { if (v < 1.3) out[q + 2] = Math.max(out[q + 2], 0.75 * (1 - doux(0.5, 1.25, v))); continue; }
+        if (o.halo) { w = (Math.hypot(ds, d) - Math.max(o.a, o.b) * 0.8) / o.halo; out[q + 2] = Math.max(out[q + 2], 1 - doux(0.3, 1, w)); }
+        if (v > 1.7) continue;
+        /* l'enrobé casse net, sur toute son épaisseur ; la terre se creuse en cuvette et fait un bourrelet */
+        if (o.type === 'cuvette') w = 1 - doux(0, 1, v); else if (o.terre) w = (1 - doux(0.18, 1, v)) - 0.1 * Math.exp(-Math.pow((v - 1.15) / 0.16, 2)); else w = (1 - doux(0.84, 1, v)) * (0.72 + 0.28 * (1 - v * v));
+        out[q] += -o.p * w; if (v < 1.3) out[q + 1] = Math.min(out[q + 1], o.r);
+      }
+    }
+    return { ligne: ligne, bloc: bloc, objets: function (a, b) { var L = []; for (var n = Math.floor(a / B) - 1; n <= Math.floor(b / B) + 1; n++) bloc(n).forEach(function (q) { if (q.s >= a && q.s < b) L.push(q); }); return L; } };
+  }
+  /* l'eau d'un trou : elle monte avec la pluie (eau de 0 à 1) et baisse partout d'autant ; les trous peu profonds sèchent les premiers. r : niveau de débordement rendu par ligne() */
+  degats.niveau = function (r, eau) { return r + (1 - eau) * CREUX; };
+  degats.profondeur = function (h, r, eau) { return Math.max(0, -h - degats.niveau(r, eau)); };
+  degats.CREUX = CREUX;
+
   var SAVOIR = {
     sujet: 'routier : l\'ingénieur routier (profil en long, raccords de ponts, marquage)', version: VERSION, date: '2026-12-26', moduleNom: 'kwelafe-fx-routier.js',
     resume: 'Une route se dessine, elle ne se pose pas sur le terrain : pentes droites et raccords paraboliques de grand rayon, terrain taillé ou rapporté pour la porter, raccord en S au bout d\'un pont, marquage au sol selon l\'IISR (largeur unité, modulations T1, T\'1, T2, T3, ligne continue quand la visibilité manque).',
@@ -514,10 +593,11 @@
       'Une rue très courte entre deux carrefours garde ses lignes transversales ; un panneau STOP se rattache au carrefour qui est devant lui, même quand son poteau ne trouve pas de place.',
       'Places de stationnement et lignes jaunes : seulement ce que la photo montre (traits vus au même pas, rien sous un toit) ; ne jamais en poser par règle.',
       'Pas de ligne axiale sous 5,20 m de chaussée ; ligne continue dans un virage où la visibilité est sous la distance de l\'IISR pour la vitesse.',
+      'Une chaussée abîmée se calcule par degats : la roue, l\'image et l\'eau lisent les mêmes creux ; les trous sont dans le passage des roues, jamais dans un carrefour, un gué ni sur un passage piéton ; l\'eau baisse partout d\'autant, les trous peu profonds sèchent les premiers ; une pente garde peu d\'eau.',
       'Toute valeur du CDC garde sa source et son niveau ; une valeur « repère » se fait valider avant une vente.'
     ]
   };
-  var API = { version: VERSION, CDC: CDC, categorie: categorie, profil: profil, audit: audit, raccordPont: raccordPont, marquage: marquage, tracer: tracer, couverture: couverture, reseau: reseau, CODES: CODES, structure: structure, visibilite: visibilite,
+  var API = { version: VERSION, CDC: CDC, categorie: categorie, profil: profil, audit: audit, raccordPont: raccordPont, marquage: marquage, tracer: tracer, couverture: couverture, reseau: reseau, CODES: CODES, structure: structure, degats: degats, visibilite: visibilite,
     regles: function () { return SAVOIR.regles.slice(); }, savoir: SAVOIR, etat: function () { return { version: VERSION }; } };
   global.KwFX_ROUTIER = API;
   if (global.KwFX) global.KwFX.routier = API;

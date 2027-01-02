@@ -1,5 +1,5 @@
 /* Les sons de la tournée : ceux du Studio (moteur et gravier du labo Véhicules, sonothèque du Directeur). Rien ne joue avant un toucher ; page cachée, silence. */
-const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade', 'ville', 'vent', 'grill'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade', 'ville', 'vent', 'grill'];
+const borne = (x, a, b) => x < a ? a : x > b ? b : x, NOMS = ['moteur', 'boue', 'klaxon', 'ferme', 'foret', 'gue', 'splat', 'letchi', 'cote', 'canne', 'volcan', 'cascade', 'ville', 'vent', 'grill', 'plouf', 'cahot'], AMB = ['cote', 'canne', 'foret', 'volcan', 'cascade', 'ville', 'vent', 'grill'];
 export function creerSons() {
   let ac = null, bus = null, actif = true; const S = {}, V = {}, dernier = {};
   function boucle(n, filtre) { const b = S[n]; if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = filtre || 9000; g.gain.value = 0; s.connect(f).connect(g).connect(bus); s.start(0, (n.length * .37) % 1 * b.duration); return { s, g, f }; }
@@ -9,7 +9,7 @@ export function creerSons() {
     bus = ac.createGain(); bus.gain.value = actif ? .8 : 0; bus.connect(ac.destination);
     Promise.all(NOMS.map(n => fetch('sons/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { S[n] = b; }).catch(e => console.warn('son', n, e.message)))).then(() => { V.moteur = boucle('moteur'); V.boue = boucle('boue', 5000); AMB.forEach(n => { V[n] = boucle(n); }); });
   }
-  function coup(n, vol, vit, repos) { if (!ac || !actif || !S[n]) return; const t = ac.currentTime; if (repos && t - (dernier[n] || -9) < repos) return; dernier[n] = t; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = S[n]; s.playbackRate.value = vit || 1; g.gain.value = vol; s.connect(g).connect(bus); s.start(); }
+  function coup(n, vol, vit, repos, grave) { if (!ac || !actif || !S[n]) return; const t = ac.currentTime; if (repos && t - (dernier[n] || -9) < repos) return; dernier[n] = t; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = S[n]; s.playbackRate.value = vit || 1; g.gain.value = vol; if (grave) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = grave; s.connect(f).connect(g).connect(bus); } else s.connect(g).connect(bus); s.start(); }
   /* le balai sur le verre mouillé : un souffle filtré qui monte puis redescend, et la butée (son fabriqué, aucun fichier) */
   let souffle = null;
   function essuie(T) {

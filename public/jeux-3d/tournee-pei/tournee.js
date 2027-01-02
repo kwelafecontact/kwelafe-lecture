@@ -1,6 +1,7 @@
 /* La tournée péi : un labo (ni score ni voix). Payanké, le car courant d'air, porte des letchis de kaz en kaz par un chemin de boue qui garde les traces de ses roues.
    Tout ce qui existe déjà est repris : véhicule et conduite (KwFX_VEHICULES, KwFX_CONDUITE), kaz faites dans Blender, plantes (KwFX_RESERVE, KwFX_PLANTES), image (KwFX_CHAINE).
    Le chemin et la forêt sont imaginés. ?pause=1 arrête la boucle (contrôles), ?qualite=0|1|2, ?chaine=0. */
+import { creerChaussee, usures, GLSL } from './chaussee.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -166,7 +167,9 @@ function pres(x, z, seul, sauf) {
   const ci = Math.floor(x / CASE), cj = Math.floor(z / CASE); let m = 64, b = -1;
   for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) { const L = grille.get(cle(ci + a, cj + c)); if (L) for (const i of L) { if ((seul != null && TR[i].t !== seul) || TR[i].t === sauf) continue; const d = (TR[i].x - x) ** 2 + (TR[i].z - z) ** 2; if (d < m) { m = d; b = i; } } }
   if (b < 0) return null; const q = TR[b], dx = x - q.x, dz = z - q.z;
-  return { i: b, t: q.t, s: Math.max(TRONCS[q.t].i0 * PASR, q.s + dx * q.tx + dz * q.tz), d: dx * q.tz - dz * q.tx, y: q.y };
+  /* la hauteur suit la pente entre deux points de la route : avec celle du point le plus proche, une côte devenait un escalier de 6 à 12 cm sous les roues */
+  const ds = dx * q.tx + dz * q.tz, v = TR[ds > 0 ? b + 1 : b - 1], y = v && v.t === q.t && Math.abs(v.s - q.s) < PASR * 2 ? q.y + (v.y - q.y) * Math.min(1, Math.abs(ds) / (Math.abs(v.s - q.s) || 1)) : q.y;
+  return { i: b, t: q.t, s: Math.max(TRONCS[q.t].i0 * PASR, q.s + ds), d: dx * q.tz - dz * q.tx, y };
 }
 const KAZ = [{ s: milieu('cote', 0.45), f: 'kaz-paillote', qui: 'Ti Jean, au bord du lagon' }, { s: milieu('village', 0.55), f: 'kaz-villa', qui: 'Madame Fontaine, au village' }, { s: milieu('canne', 0.5), f: 'kaz-pignon', qui: 'Mamie Rose, dans les cannes' }, { s: milieu('verger', 0.5), f: 'kaz-bois', qui: 'Tati Marie, aux vergers' }, { s: milieu('jardins', 0.55), f: 'kaz-etage', qui: 'Monsieur Hoarau, aux jardins' }, { s: milieu('hauts', 0.5), f: 'kaz-lambrequins', qui: 'Tonton Paul, dans les Hauts' }, { s: milieu('paturages', 0.5), f: 'kaz-pavillon', qui: 'La famille Payet, aux pâturages' }, { s: milieu('volcan', 0.45), f: 'kaz-tapenac', qui: 'Gardien Luc, au volcan' }, { s: milieu('etang', 0.5), f: 'kaz-tomi', qui: 'Gramoun Léon, près de l’étang' }, { s: milieu('hellbourg', .55), f: 'kaz-lambrequins', qui: 'Mamzel Aurore, à Hell-Bourg' }, { s: milieu('denis', .93), f: 'kaz-etage', qui: 'Tonton Guy, à Saint-Denis' }, { s: milieu('saintpierre', .88), f: 'kaz-etage', qui: 'Madame Técher, à Saint-Pierre' }, { s: milieu('saintleu', .86), f: 'kaz-tomi', qui: 'Tantine Marcelle, à Saint-Leu' }, { s: milieu('cilaos', .28), f: 'kaz-lambrequins', qui: 'Mamie Zélie, brodeuse à Cilaos' }, { s: milieu('sainteanne', .2), f: 'kaz-pignon', qui: 'Dada Émile, à Sainte-Anne' }, { s: milieu('plaine', .84), f: 'kaz-pavillon', qui: 'Mamie Lucette, à La Plaine-des-Palmistes' }, { s: milieu('saintbenoit', .5), f: 'kaz-ecran', qui: 'Tonton Régis, à Saint-Benoît' }, { s: milieu('saintpaul', .18), f: 'kaz-paillote', qui: 'Madame Boyer, à Saint-Paul' }, { s: milieu('saintemarie', .5), f: 'kaz-bois', qui: 'Tati Nadège, à Sainte-Marie' }, { s: milieu('saintandre', .62), f: 'kaz-lambrequins', qui: 'Papa Sinaman, à Saint-André' }];
 KAZ.forEach(k => { const i = Math.round(k.s * N) % N, q = TR[i]; k.s0 = q.s; k.i0 = i; k.fiche = [ZONES[zoneDe(q.s)].nom, ZONES[zoneDe(q.s)].dit]; k.porte = [q.x + q.tz * 2.7, q.z - q.tx * 2.7]; const r = k.f === 'kaz-villa' ? 22 : 17; k.x = q.x + q.tz * r; k.z = q.z - q.tx * r; k.cap = Math.atan2(q.x - k.x, q.z - k.z); k.sy = q.y; });
@@ -298,14 +301,18 @@ function graver(x, z, largeur, force, chemin) {
 function colonneNeuve(s) { const u = colonne(s); for (let v = 0; v < LV; v++) ORN[v * LU + u] = 0; for (const cote of [-1, 1]) { const c = cote * .74 + Math.sin(s * .23 + cote) * .09; for (let v = 0; v < LV; v++) { const d = (v / LV - .5) * LARGE, b = 1 - lisse(.08, .24, Math.abs(d - c)); if (b > 0) ORN[v * LU + u] = Math.max(ORN[v * LU + u], Math.round(125 * b * (.75 + .25 * Math.sin(s * 1.7) * Math.sin(s * .41 + cote)))); } } ornSale = true; }
 let neuf = null;
 function fenetre(s) { if (neuf == null || Math.abs(s + 140 - neuf) > 60) { for (let a = s - 55; a < s + 140; a += FEN / LU) colonneNeuve(a); neuf = s + 140; return; } while (neuf < s + 140) { colonneNeuve(neuf); neuf += FEN / LU; } }
-const sol = (x, z) => { const p = pres(x, z); return p ? sol0(x, z) - lireOrn(p) * .06 : H(x, z); };
+/* les trous, les ornières et l'eau : chaussee.js ; ?trous=0 rend la route d'avant */
+const TROUS = Q.get('trous') !== '0' && window.KwFX_ROUTIER && window.KwFX_ROUTIER.degats ? creerChaussee({ THREE, LARGE, FEN, qualite: QUALITE, etat: usures({ TR, PASR, N, LONG, ZONES, zoneDe, voieDe, faceDe, carrefours: [...CARREFOURS.map(c => TR[c.i]), ...TRONCS.slice(1).map(t => TR[t.suite])], passages: RAL, gues: GUES, tronc: i => TRONCS[TR[i].t] }) }) : null, lu = {};
+const sol = (x, z) => { const p = pres(x, z); return p ? sol0(x, z) - lireOrn(p) * .06 + (TROUS ? TROUS.lire(p.s, p.d, lu).h : 0) : H(x, z); };
+/* la hauteur où se pose un pneu du car : il enjambe un trou plus étroit que lui */
+const solPneu = (x, z) => { const p = pres(x, z); return p ? sol0(x, z) - lireOrn(p) * .06 + (TROUS ? TROUS.pneu(p.s, p.d, .42, lu) : 0) : H(x, z); };
 
 /* ---------------- la scène ---------------- */
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .25, 2400);
 const R = new THREE.WebGLRenderer({ canvas: $('c3'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: PAUSE });
 R.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.25, 1.6][QUALITE])); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;
 let chaine = null;
-const U = { uOrn: { value: orn }, uPluie: { value: 0 }, uT: { value: 0 } };
+const U = { uCiel: { value: new THREE.Color(0xa9bfc4) }, uOrn: { value: orn }, uPluie: { value: 0 }, uT: { value: 0 } };
 
 function inutile(nom, echelle, teinte) {
   const T = window.KwFX_TEXTURES;
@@ -331,22 +338,25 @@ function faireChemin() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aOrn', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aBord', new THREE.Float32BufferAttribute(B, 3)); g.setAttribute('aSol', new THREE.Float32BufferAttribute(S, 2)); g.setAttribute('aVoie', new THREE.Float32BufferAttribute(M2, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
   };
   for (const T0 of TRONCS) for (let t = 0, s0 = T0.i0 * PASR, s1 = (T0.i0 + T0.n) * PASR; s0 + t * TRONC < s1 - .01; t++) { const a = s0 + t * TRONC, b = Math.min(s1, a + TRONC); geos.push({ rapide: TR[Math.min(T0.i0 + T0.n - 1, Math.floor((a + b) / 2 / PASR))].r > .02, loin: troncon(T0, a, b, s1, true), fin: () => troncon(T0, a, b, s1, false) }); }
-  const m = new THREE.MeshStandardMaterial({ color: 0x8a5436, roughness: .92 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x8a5436, roughness: .92 }), G = TROUS && GLSL(FEN, LARGE, window.KwFX_ROUTIER.degats.CREUX); if (TROUS) Object.assign(U, TROUS.U);
   const T = window.KwFX_TEXTURES; const gen = T.generer('terre-rouge', { taille: 512, graine: 4 }), carte = new THREE.DataTexture(gen.data, gen.w, gen.h); carte.wrapS = carte.wrapT = THREE.RepeatWrapping; carte.colorSpace = THREE.SRGBColorSpace; carte.generateMipmaps = true; carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.anisotropy = 8; carte.needsUpdate = true; m.map = carte; m.color.set(0xffffff); m.vertexColors = true;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'attribute vec3 aVoie; varying vec3 vVoie; attribute vec2 aOrn, aSol; varying vec2 vSol; attribute vec3 aBord; varying vec3 vBord; uniform sampler2D uOrn; varying vec2 vOrn; varying vec3 vM;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOrn = aOrn; vSol = aSol; vVoie = aVoie; vBord = aBord; float o = texture2D(uOrn, aOrn).r; float bour = max(texture2D(uOrn, aOrn + vec2(0., .02)).r, texture2D(uOrn, aOrn - vec2(0., .02)).r); transformed.y += (-o * .075 + max(0., bour - o) * .035) * (1. - aSol.x); vM = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.vertexShader = 'attribute vec3 aVoie; varying vec3 vVoie; attribute vec2 aOrn, aSol; varying vec2 vSol; attribute vec3 aBord; varying vec3 vBord; uniform sampler2D uOrn; varying vec2 vOrn; varying vec3 vM;\n' + (G ? G.commun : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOrn = aOrn; vSol = aSol; vVoie = aVoie; vBord = aBord; float o = texture2D(uOrn, aOrn).r; float bour = max(texture2D(uOrn, aOrn + vec2(0., .02)).r, texture2D(uOrn, aOrn - vec2(0., .02)).r); transformed.y += (-o * .075 + max(0., bour - o) * .035) * (1. - aSol.x); ' + (G ? G.sommet : '') + ' vM = (modelMatrix * vec4(transformed, 1.)).xyz;');
     sh.fragmentShader = `uniform sampler2D uOrn; uniform float uPluie, uT; varying vec2 vOrn, vSol; varying vec3 vVoie; varying vec3 vM; varying vec3 vBord;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float bruit(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
 float creux(vec2 uv, vec2 w){ return -texture2D(uOrn, uv).r * .075 + (bruit(w*7.)*.6 + bruit(w*19.)*.4) * .022; }
-` + sh.fragmentShader
+` + (G ? G.commun + G.pixel : '') + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
   float o = texture2D(uOrn, vOrn).r, d = (vOrn.y - .5) * ${LARGE.toFixed(1)};
   float basse = bruit(vM.xz * .55) * .7 + bruit(vM.xz * 1.9) * .3 - o * .22 - .5 * exp(-pow((abs(d) - .82) * 2.6, 2.)) * .22;
-  float flaque = smoothstep(.27 + uPluie * .15, .2 + uPluie * .13, basse);
+  ${G ? `vec4 tr = trou(vOrn); float prof = max(0., -tr.r - niveau(tr.g)), eauT = smoothstep(.0005, .005, prof), pres0 = length(vViewPosition), nh = smoothstep(.01, .035, -tr.r); basse += tr.r * 2.5;
+  float flaque = smoothstep(.05 + uEau * .33, uEau * .29, basse);` : 'float flaque = smoothstep(.27 + uPluie * .15, .2 + uPluie * .13, basse);'}
   float humide = clamp(.45 + uPluie * .5 + o * .5 + bruit(vM.xz * .8) * .3 - .15, 0., 1.);
   diffuseColor.rgb *= mix(1.18, .74, humide) * (1. - o * .3) * (.78 + bruit(vM.xz * 23.) * .3 + bruit(vM.xz * 5.) * .24);
+  ${G ? `/* sur la terre : le fond des trous plus sombre, les pierres de basalte qui affleurent */
+  diffuseColor.rgb *= (1. - .38 * smoothstep(.0, .09, -tr.r)) * (1. + clamp(tr.r, 0., .04) * 4.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105, .1, .098) * (.7 + bruit(vM.xz * 47.) * .6), smoothstep(.3, .7, tr.a) * (1. - vSol.x));` : ''}
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .065, .032), flaque);
   { float s = vOrn.x * 200.; vec3 goudron = vec3(.082, .084, .088) * (.72 + bruit(vM.xz * 41.) * .34 + bruit(vM.xz * 2.3) * .22) * (1. - uPluie * .4);
     float axe = (1. - smoothstep(.05, .08, abs(d))) * step(fract(s / 6.5), .46), rive = 1. - smoothstep(.05, .09, abs(abs(d) - 2.45)), ds = vVoie.y, ad = abs(ds), rap = vVoie.x;
@@ -357,18 +367,28 @@ float creux(vec2 uv, vec2 w){ return -texture2D(uOrn, uv).r * .075 + (bruit(w*7.
     float mont = vVoie.z < 1.5 ? (2. - ad) / 1.5 : (3.3 - ad) / 1.1, dents = step(.5, vVoie.z) * step(vVoie.z, 2.5) * step(0., mont) * step(mont, 1.) * step(abs(fract(d / .92) - .5), .42 * (1. - mont)) * step(ds * d, 0.) * step(abs(d), 2.76) * step(.09, abs(d));
     float peint = mix(max(axe * (1. - pres), rive) * (1. - vSol.y), clamp(lr, 0., 1.), rap); peint = max(peint, max(bandes, dents) * 1.25);
     goudron = mix(goudron, vec3(.62, .61, .58), peint * (.62 + .38 * bruit(vM.xz * 17.)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, goudron, vSol.x); flaque *= mix(1., uPluie * .55, vSol.x); humide = mix(humide, uPluie * .8, vSol.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .034, .038), flaque * vSol.x); }
+    ${G ? `/* sur le goudron : gravillons, rustines plus sombres et leur joint, faïençage, et le gravier de la fondation au fond des trous */
+    float pz = smoothstep(.15, .5, tr.a), joint = smoothstep(.72, .95, tr.a), fi = smoothstep(.12, .6, tr.b); goudron *= .9 + .28 * step(.8, bruit(vM.xz * 83.)) * (1. - smoothstep(14., 34., pres0));
+    goudron = mix(goudron, vec3(.05, .051, .054) * (.75 + bruit(vM.xz * 61.) * .5) * (1. - uPluie * .3), pz * .85); goudron *= 1. - joint * .55;
+    if (fi > .01) { float fd = faience(vM.xz * 7.5 + bruit(vM.xz * 3.) * .8); goudron = mix(mix(goudron, vec3(.135, .128, .118) * (.7 + bruit(vM.xz * 9.) * .6) * (1. - uPluie * .4), fi * .55), vec3(.018, .017, .016), (1. - smoothstep(.03, .11 + pres0 * .003, fd)) * fi * .9); }
+    goudron = mix(goudron, vec3(.34, .29, .23) * (.45 + bruit(vM.xz * 31.) * .5 + bruit(vM.xz * 73.) * .35) * (1. - uPluie * .45), nh); goudron *= 1. - .35 * nh * smoothstep(.03, .08, -tr.r);` : ''}
+    diffuseColor.rgb = mix(diffuseColor.rgb, goudron, vSol.x); flaque *= mix(1., ${G ? '0.' : 'uPluie * .55'}, vSol.x); humide = mix(humide, uPluie * .8, vSol.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .034, .038), flaque * vSol.x); }
   float herbe = mix(smoothstep(2.0, 2.9, abs(d) + bruit(vM.xz * 3.) * .5), smoothstep(2.72, 2.9, abs(d) + bruit(vM.xz * 5.) * .16), vSol.x) * (1. - vSol.y) * (1. - vVoie.x);
   diffuseColor.rgb = mix(diffuseColor.rgb, vBord * (.6 + bruit(vM.xz * 11.) * .5 + bruit(vM.xz * 37.) * .5), herbe);
-  flaque *= 1. - herbe; humide *= 1. - herbe * .7;`)
+  flaque *= 1. - herbe; humide *= 1. - herbe * .7;
+  ${G ? `/* l'eau des trous : trouble, on devine le fond sur les bords ; brune sur la terre, grise sur le goudron */
+  { vec3 fond = diffuseColor.rgb * .55, eauC = mix(vec3(.125, .078, .042), vec3(.085, .078, .066), vSol.x); diffuseColor.rgb = mix(diffuseColor.rgb, mix(fond, eauC, max(flaque, smoothstep(.003, .022, prof))), eauT); flaque = max(flaque, eauT); humide = max(humide, smoothstep(.05, .0, abs(-tr.r - niveau(tr.g))) * step(tr.g, .5)); }` : ''}`)
+      .replace('#include <opaque_fragment>', `${G ? `{ float fr = .03 + .97 * pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 4.); outgoingLight = mix(outgoingLight, uCiel, clamp(fr * 1.5, 0., .8) * flaque); }` : ''}
+#include <opaque_fragment>`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(mix(.95, mix(.38, .3, vSol.x), humide), .04, flaque);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  { const float e = .05; vec2 du = vec2(e / ${FEN.toFixed(1)}, 0.), dv = vec2(0., e / ${LARGE.toFixed(1)});
+  { ${G ? 'vec2 ri = flaque > .05 ? rides(vM.xz, uT) * .13 * (1. - smoothstep(16., 40., pres0)) : vec2(0.);' : ''} const float e = .05; vec2 du = vec2(e / ${FEN.toFixed(1)}, 0.), dv = vec2(0., e / ${LARGE.toFixed(1)});
     float hs = creux(vOrn + du, vM.xz) - creux(vOrn - du, vM.xz), hd = creux(vOrn + dv, vM.xz) - creux(vOrn - dv, vM.xz);
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 ox = dFdx(vOrn * vec2(${FEN.toFixed(1)}, ${LARGE.toFixed(1)})), oy = dFdy(vOrn * vec2(${FEN.toFixed(1)}, ${LARGE.toFixed(1)}));
+    ${G ? `float vu = 1. - smoothstep(30., 62., pres0), ht = (trou(vOrn + du * .7).r - trou(vOrn - du * .7).r) / .7 * vu, hu = (trou(vOrn + dv * .7).r - trou(vOrn - dv * .7).r) / .7 * vu;` : 'float ht = 0., hu = 0.;'}
     float det = ox.x * oy.y - ox.y * oy.x; if (abs(det) > 1e-9) { vec3 ts = (px * oy.y - py * ox.y) / det, td = (py * ox.x - px * oy.x) / det;
-      vec3 n2 = normalize(normal - (normalize(ts) * hs + normalize(td) * hd) / (2. * e) * (1. - flaque) * (1. - vSol.x * .85)); normal = normalize(mix(n2, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), flaque * .92)); } }`);
+      vec3 n2 = normalize(normal - (normalize(ts) * (hs * (1. - vSol.x * .85) + ht) + normalize(td) * (hd * (1. - vSol.x * .85) + hu)) / (2. * e) * (1. - flaque)); normal = normalize(mix(n2, normalize((viewMatrix * vec4(${G ? '-ri.x, 1., -ri.y' : '0., 1., 0.'}, 0.)).xyz), flaque * .96)); } }`);
   };
   for (const { loin, fin, rapide } of geos) { const mesh = new THREE.Mesh(loin, m); mesh.receiveShadow = true; scene.add(mesh); chemins.push({ mesh, pres: null, loin, fin, rapide }); }
 }
@@ -783,7 +803,7 @@ async function faireCirculation() {
 const avant = i => { const T = TRONCS[TR[i].t]; return i > T.i0 ? i - 1 : TR[i].t ? T.de : N0 - 1; };
 function surVoie(f, d, o) { /* d mètres devant, dans leur sens (donc en remontant) */
   let i = Math.floor(f), k = f - i; const n = d / PASR; let g = k - n; while (g < 0) { i = avant(i); g += 1; } while (g >= 1) { i = suiv(i); g -= 1; }
-  const a = TR[i], b = TR[suiv(i)], l = lerp(faceDe(i), faceDe(suiv(i)), g), tx = lerp(a.tx, b.tx, g), tz = lerp(a.tz, b.tz, g); o.x = lerp(a.x, b.x, g) + tz * l; o.z = lerp(a.z, b.z, g) - tx * l; o.y = lerp(a.y, b.y, g) + bosse(a.ral, a.s + g * PASR, l); o.i = i; o.k = g; return o;
+  const a = TR[i], b = TR[suiv(i)], l = lerp(faceDe(i), faceDe(suiv(i)), g), tx = lerp(a.tx, b.tx, g), tz = lerp(a.tz, b.tz, g); o.x = lerp(a.x, b.x, g) + tz * l; o.z = lerp(a.z, b.z, g) - tx * l; o.y = lerp(a.y, b.y, g) + bosse(a.ral, a.s + g * PASR, l) + (TROUS ? (TROUS.pneu(a.s + g * PASR, l - .72, .33, lu) + TROUS.pneu(a.s + g * PASR, l + .72, .33, lu)) / 2 : 0); o.i = i; o.k = g; return o;
 }
 const pA = {}, pB = {}, pC = {};
 function majCirculation(dt) {
@@ -842,7 +862,7 @@ function enFace() { const c = C.centre(), s = Math.sin(C.cap()), k = Math.cos(C.
 let KV, Parc, van, C, toit = null;
 const monde = {
   sol(x, z, o) {
-    const e = .25; o.y = sol(x, z); const eau = dansGue(x, z); const gx = (sol0(x + e, z) - sol0(x - e, z)) / (2 * e), gz = (sol0(x, z + e) - sol0(x, z - e)) / (2 * e), n = Math.hypot(gx, 1, gz);
+    const e = .25; o.y = solPneu(x, z); const eau = dansGue(x, z); const gx = (sol0(x + e, z) - sol0(x - e, z)) / (2 * e), gz = (sol0(x, z + e) - sol0(x, z - e)) / (2 * e), n = Math.hypot(gx, 1, gz);
     o.nx = -gx / n; o.ny = 1 / n; o.nz = -gz / n; const boue = U.uPluie.value; o.mu = .72 - boue * .24 - (eau ? .12 : 0); o.freine = .03 + boue * .015 + (eau ? .06 : 0); o.mou = 1;
   },
   heurts(x, z, r) {
@@ -885,33 +905,74 @@ async function faireLetchis() {
 /* la même eau que dans le dessin du chemin : où sont les flaques, pour savoir quand une roue y entre */
 const fr = x => x - Math.floor(x), h21 = (x, y) => fr(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
 const bruitJS = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (h21(i, j) * (1 - a) + h21(i + 1, j) * a) * (1 - b) + (h21(i, j + 1) * (1 - a) + h21(i + 1, j + 1) * a) * b; };
-function dansFlaque(x, z) { const p = pres(x, z); if (!p || Math.abs(p.d) > 2) return false; const basse = bruitJS(x * .55, z * .55) * .7 + bruitJS(x * 1.9, z * 1.9) * .3 - lireOrn(p) * .22 - .11 * Math.exp(-(((Math.abs(p.d) - .82) * 2.6) ** 2)); return basse < (.25 + U.uPluie.value * .14); }
+function dansFlaque(x, z) { const p = pres(x, z); if (!p || Math.abs(p.d) > 2) return false; const basse = bruitJS(x * .55, z * .55) * .7 + bruitJS(x * 1.9, z * 1.9) * .3 - lireOrn(p) * .22 - .11 * Math.exp(-(((Math.abs(p.d) - .82) * 2.6) ** 2)); return TROUS ? basse + TROUS.lire(p.s, p.d, lu).h * 2.5 < U.uEau.value * .31 + .02 : basse < (.25 + U.uPluie.value * .14); }
+/* l'eau sous une roue, en mètres : celle d'un trou, ou la flaque plate d'un chemin de terre */
+function eauSous(x, z) { const p = pres(x, z); if (!p || Math.abs(p.d) > 2.9) return 0; const e = TROUS ? TROUS.lire(p.s, p.d, lu).eau : 0; return e > .003 ? e : TR[p.i].g < .5 && dansFlaque(x, z) ? .008 : 0; }
 const rond = (() => { const n = 32, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x - 15.5, y - 15.5) / 15.5, k = (y * n + x) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = 255 * (1 - lisse(.55, 1, r)); } const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 /* un jet de grains : chacun a sa taille, grossit ou retombe */
-function jet(NE, couleur, opacite, gravite, duree, plafond, carte) {
+/* file : l'eau part en filets, chaque goutte est étirée dans le sens où elle va */
+function jet(NE, couleur, opacite, gravite, duree, plafond, carte, file) {
+  const D = file ? new Float32Array(NE * 3) : null;
   const P = new Float32Array(NE * 3).fill(-99), T = new Float32Array(NE), A = new Float32Array(NE), V = []; for (let i = 0; i < NE; i++) V.push({ t: 9, x: 0, y: -99, z: 0 }); let n = 0;
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('kT', new THREE.BufferAttribute(T, 1)); g.setAttribute('kA', new THREE.BufferAttribute(A, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { carte: { value: carte || rond }, c: { value: new THREE.Color(couleur) }, px: { value: 800 } },
-    vertexShader: `attribute float kT,kA; uniform float px; varying float a; void main(){ a=kA; vec4 q=modelViewMatrix*vec4(position,1.); gl_PointSize=min(${plafond || 64}., kT*px/max(.5,-q.z)); gl_Position=projectionMatrix*q; }`,
-    fragmentShader: 'uniform sampler2D carte; uniform vec3 c; varying float a; void main(){ float k=texture2D(carte,gl_PointCoord).a*a; if(k<.02) discard; gl_FragColor=vec4(c,k);\n#include <colorspace_fragment>\n }' });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('kT', new THREE.BufferAttribute(T, 1)); g.setAttribute('kA', new THREE.BufferAttribute(A, 1)); if (file) g.setAttribute('kV', new THREE.BufferAttribute(D, 3));
+  const m = new THREE.ShaderMaterial({ defines: file ? { FILE: 1 } : {}, transparent: true, depthWrite: false, uniforms: { carte: { value: carte || rond }, c: { value: new THREE.Color(couleur) }, px: { value: 800 } },
+    vertexShader: `attribute float kT,kA; uniform float px; varying float a;
+#ifdef FILE
+ attribute vec3 kV; varying vec2 vD; varying float vL;
+#endif
+ void main(){ a=kA; vec4 q=modelViewMatrix*vec4(position,1.); float t=kT;
+#ifdef FILE
+ vec2 w=(mat3(modelViewMatrix)*kV).xy*.045; float l=length(w); vD=l>1e-4?vec2(w.x,-w.y)/l:vec2(0.,1.); vL=1.+l/max(kT,.01); t=kT*vL;
+#endif
+ gl_PointSize=min(${plafond || 64}., t*px/max(.5,-q.z)); gl_Position=projectionMatrix*q; }`,
+    fragmentShader: `uniform sampler2D carte; uniform vec3 c; varying float a;
+#ifdef FILE
+ varying vec2 vD; varying float vL;
+#endif
+ void main(){ 
+#ifdef FILE
+ vec2 o=gl_PointCoord-.5; float u=dot(o,vD), v=dot(o,vec2(-vD.y,vD.x))*vL; float k=smoothstep(.5,.05,abs(u))*smoothstep(.5,.0,abs(v))*a;
+#else
+ float k=texture2D(carte,gl_PointCoord).a*a;
+#endif
+ if(k<.004) discard; gl_FragColor=vec4(c,k);
+#include <colorspace_fragment>
+ }` });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
   return {
     mat: m, vivants: () => { let k = 0, mx = 0; for (let i = 0; i < NE; i++) if (A[i] > .05) { k++; mx = Math.max(mx, P[i * 3 + 1] - sol0(P[i * 3], P[i * 3 + 2])); } return [k, +mx.toFixed(2), m.uniforms.px.value]; },
     lancer(x, y, z, vx, vy, vz, taille, grossit) { const o = V[n = (n + 1) % NE]; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.vz = vz; o.s = taille; o.g = grossit || 0; o.t = 0; },
-    maj(dt) { for (let i = 0; i < NE; i++) { const o = V[i]; o.t += dt; const u = o.t / duree; if (u < 1) { o.vy -= gravite * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < sol0(o.x, o.z)) o.t = duree; } const on = o.t < duree, k = i * 3; P[k] = o.x; P[k + 1] = on ? o.y : -99; P[k + 2] = o.z; T[i] = on ? o.s * (1 + o.g * u) : 0; A[i] = on ? opacite * (1 - u * u) : 0; } g.attributes.position.needsUpdate = g.attributes.kT.needsUpdate = g.attributes.kA.needsUpdate = true; }
+    maj(dt) { for (let i = 0; i < NE; i++) { const o = V[i]; o.t += dt; const u = o.t / duree; if (u < 1) { o.vy -= gravite * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < sol0(o.x, o.z)) o.t = duree; } const on = o.t < duree, k = i * 3; P[k] = o.x; P[k + 1] = on ? o.y : -99; P[k + 2] = o.z; if (D && on) { D[k] = o.vx; D[k + 1] = o.vy; D[k + 2] = o.vz; } T[i] = on ? o.s * (1 + o.g * u) : 0; A[i] = on ? opacite * (1 - u * u) : 0; } g.attributes.position.needsUpdate = g.attributes.kT.needsUpdate = g.attributes.kA.needsUpdate = true; if (D) g.attributes.kV.needsUpdate = true; }
   };
 }
-const MOTTES = jet(QUALITE === 0 ? 500 : 1800, 0x6b3a1c, 1, 9.81, 1.2), GERBES = jet(QUALITE === 0 ? 450 : 1500, 0xb59a80, .6, 9, .75), BRUINE = jet(QUALITE === 0 ? 80 : 220, 0xa98d76, .13, .5, 1.1), EMBRUNS = jet(QUALITE === 0 ? 90 : 320, 0xe6f2f4, .34, 1.6, 1.5);
-const flou = (() => { const n = 48, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x - 23.5, y - 23.5) / 23.5, k = (y * n + x) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = 255 * Math.max(0, 1 - r) ** 1.6; } const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })(), FUMEE = jet([60, 120, 200][QUALITE], 0xd9dcdf, .2, -.12, 4.2, 180, flou);
-/* ce qu'une roue soulève : des mottes de boue ; dans une flaque, une gerbe d'eau de chaque côté */
+const MOTTES = jet(QUALITE === 0 ? 500 : 1800, 0x6b3a1c, 1, 9.81, 1.2), GERBES = jet([500, 1400, 2600][QUALITE], 0xb89c80, .72, 9.81, .9, 150, null, true), BRUINE = jet(QUALITE === 0 ? 80 : 220, 0xa98d76, .13, .5, 1.1), EAUGRISE = jet([500, 1400, 2600][QUALITE], 0xdfe5e6, .7, 9.81, .95, 150, null, true), EMBRUNS = jet(QUALITE === 0 ? 90 : 320, 0xe6f2f4, .34, 1.6, 1.5);
+const flou = (() => { const n = 48, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x - 23.5, y - 23.5) / 23.5, k = (y * n + x) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = 255 * Math.max(0, 1 - r) ** 1.6; } const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })(), VOILE = jet([60, 160, 320][QUALITE], 0xdfe3e0, .13, 2.2, .8, 220, flou), FUMEE = jet([60, 120, 200][QUALITE], 0xd9dcdf, .2, -.12, 4.2, 180, flou);
+/* la gerbe : l'eau que le pneu chasse part en nappe des deux côtés, surtout vers l'extérieur, et un peu devant. Plus on va vite et plus le trou est plein, plus elle est grande. */
+const entier = n => Math.floor(n) + (hasard() < n % 1 ? 1 : 0);
+function gerbe(x, y, z, vx, vz, cote, n, prof, terre) {
+  const v = Math.hypot(vx, vz), ax = vx / (v || 1), az = vz / (v || 1), J1 = terre ? GERBES : EAUGRISE, k0 = Math.min(1, .5 + prof * 14), large = Math.min(6.5, v * .7) * k0, haut = Math.min(6, 1 + v * .55) * k0;
+  for (let k = 0; k < n; k++) { const ext = hasard() < .74 ? cote : -cote, lx = az * ext, lz = -ax * ext, f = hasard(), l = large * (.35 + .65 * Math.sqrt(hasard())), m = .2 + f * .45; J1.lancer(x + lx * .14 + ax * (hasard() - .3) * .4, y, z + lz * .14 + az * (hasard() - .3) * .4, vx * m + lx * l, haut * (.25 + .75 * hasard()), vz * m + lz * l, .018 + hasard() * hasard() * .05, 1.2); }
+  /* et le voile de gouttelettes qui reste en l'air derrière */
+  for (let k = entier(n * (terre ? .07 : .2) * k0); k > 0; k--) VOILE.lancer(x + az * cote * (.2 + hasard() * .7) + ax * (hasard() - .5), y + .12 + hasard() * .2, z - ax * cote * (.2 + hasard() * .7) + az * (hasard() - .5), vx * .3 + az * cote * large * .5, haut * .45, vz * .3 - ax * cote * large * .5, .4 + hasard() * .4, 2.2);
+}
+/* ce qu'une roue soulève : des mottes de boue sur la terre ; dans un trou plein d'eau, une gerbe */
 function eclabousser(r, i, dt) {
-  const v = C.etat.v; if (v < 1) return; if (TR[J.i].g > .5) { /* sur le goudron, pas de boue : seulement l'eau quand il pleut */ if (U.uPluie.value > .5 && hasard() < dt * v * 6) { const cote = r.x >= 0 ? 1 : -1; GERBES.lancer(r.px, sol0(r.px, r.pz) + .08, r.pz, C.v[0] * .3 + (hasard() - .5) * 1.4, .5 + hasard() * v * .16, C.v[2] * .3 + (hasard() - .5) * 1.4 * cote, .04 + hasard() * .06, .7); } return; }
-  const x = r.px, z = r.pz, y = sol(x, z) + .1, vx = C.v[0], vz = C.v[2], n = Math.hypot(vx, vz) || 1, ax = vx / n, az = vz / n, cote = r.x >= 0 ? 1 : -1, lx = az * cote, lz = -ax * cote, eau = dansFlaque(x, z), arriere = r.z < 0;
-  let q = dt * v * (arriere ? 26 : 10); q = Math.floor(q) + (hasard() < q % 1 ? 1 : 0);
-  for (let k = 0; k < q; k++) { const f = hasard(), l = .6 + hasard() * 2.4; MOTTES.lancer(x - ax * .2 + lx * .08, y, z - az * .2 + lz * .08, vx * (.25 + f * .3) + lx * l, 1.6 + hasard() * 3, vz * (.25 + f * .3) + lz * l, .045 + hasard() * hasard() * .13); }
-  if (eau) { let w = dt * v * 55; w = Math.floor(w) + (hasard() < w % 1 ? 1 : 0); for (let k = 0; k < w; k++) { const f = hasard(), l = .8 + hasard() * v * .45; GERBES.lancer(x + lx * .12, y, z + lz * .12, vx * (.35 + f * .35) + lx * l, .8 + hasard() * v * .5, vz * (.35 + f * .35) + lz * l, .04 + hasard() * .09, .6); }
-    SON.coup('plouf', borne(v / 9, .15, .5), 1.1 + hasard() * .4, .9); }
+  const v = C.etat.v, x = r.px, z = r.pz, e = eauSous(x, z), avant2 = r.eau || 0; r.eau = e;
+  /* le cahot : la roue tombe dans un trou */
+  if (TROUS) { const p = pres(x, z), h = p ? TROUS.pneu(p.s, p.d, .42, lu) : 0; if (v > 2.5 && (r.h0 || 0) - h > .022 && r.z > 0) { J.cahots = (J.cahots || 0) + 1; SON.coup('cahot', borne(((r.h0 || 0) - h) * v * .9, .1, .38), .62 + hasard() * .14, .5, 420); } r.h0 = h; }
+  if (v < 1) return; const terre = TR[J.i].g < .5, y = sol(x, z) + .06, vx = C.v[0], vz = C.v[2], n = Math.hypot(vx, vz) || 1, ax = vx / n, az = vz / n, cote = r.x >= 0 ? 1 : -1, lx = az * cote, lz = -ax * cote, arriere = r.z < 0, fort = QUALITE === 0 ? .4 : 1;
+  if (e > 0) {
+    const entre = !avant2; gerbe(x, y + e, z, vx, vz, cote, entier(fort * (dt * v * (50 + Math.min(1, e / .03) * 170) + (entre ? 50 + v * 22 * Math.min(1, e / .03) : 0))), e, terre);
+    if (entre) { J.gerbes = (J.gerbes || 0) + 1; if (TROUS) TROUS.onde(x, z, U.uT.value); if (e > .006) SON.coup('plouf', borne(v / 11, .12, .6) * Math.min(1, .4 + e * 18), .85 + hasard() * .35, .22); if (vitre && v > 5 && e > .02 && hasard() < .5) vitre.arroser(Math.round(6 + v * 2), { pluie: .8 }); }
+  } else if (!terre && J.pluie && hasard() < dt * v * 6) gerbe(x, y, z, vx, vz, cote, 1, .002, false); /* la pellicule d'eau sur le goudron, quand il pleut */
+  if (!terre) return;
+  let q = entier(dt * v * (arriere ? 26 : 10) * (TROUS ? .25 + .75 * Math.max(U.uPluie.value, U.uEau.value * .6) : 1)); for (let k = 0; k < q; k++) { const f = hasard(), l = .6 + hasard() * 2.4; MOTTES.lancer(x - ax * .2 + lx * .08, y, z - az * .2 + lz * .08, vx * (.25 + f * .3) + lx * l, 1.6 + hasard() * 3, vz * (.25 + f * .3) + lz * l, .045 + hasard() * hasard() * .13); }
   if (arriere && hasard() < dt * v * 3) BRUINE.lancer(x - ax * .5, y + .1, z - az * .5, vx * .15 + lx * .4, .5, vz * .15 + lz * .4, .25, 2);
+}
+/* ceux d'en face roulent dans les mêmes trous, et nous arrosent quand on se croise */
+function arroserEnFace(dt) {
+  const c = C.centre(); for (const u of CIRC) { if (u.f < 0 || u.vit < 2 || Math.hypot(u.v.x - c[0], u.v.z - c[2]) > 75) { u.eaux = null; continue; } const s = Math.sin(u.v.cap), k = Math.cos(u.v.cap); u.eaux = u.eaux || [0, 0, 0, 0];
+    for (let w = 0; w < 4; w++) { const a = (w & 1 ? 1 : -1) * .72, b = (w & 2 ? .5 : -.5) * u.E, x = u.v.x + s * b + k * a, z = u.v.z + k * b - s * a, e = eauSous(x, z); if (e > 0) { gerbe(x, sol(x, z) + .06 + e, z, s * u.vit, k * u.vit, w & 1 ? 1 : -1, entier((QUALITE === 0 ? .4 : 1) * (dt * u.vit * 130 + (u.eaux[w] ? 0 : 40 + u.vit * 16))), e, TR[Math.floor(u.f)].g < .5); if (!u.eaux[w]) { if (TROUS) TROUS.onde(x, z, U.uT.value); const d = Math.hypot(u.v.x - c[0], u.v.z - c[2]); if (e > .006) SON.coup('plouf', .4 / (1 + d * .12), 1.1, .2); if (vitre && d < 5 && e > .015) vitre.arroser(40, { pluie: 1 }); } } u.eaux[w] = e; } }
 }
 const NP = 1400, PL = new Float32Array(NP * 6), gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.BufferAttribute(PL, 3));
 for (let i = 0; i < NP; i++) { const x = ((i * .7548776662) % 1 - .5) * 34, z = ((i * .5698402909) % 1 - .5) * 34, y = ((i * .6180339887) % 1) * 12; PL.set([x, y, z, x + .05, y + .8, z], i * 6); }
@@ -972,7 +1033,7 @@ function ciel(dt) {
   const e = meteo.maj(dt); lumiereBeau = Math.max(lumiereBeau, e.lumiere);
   J.pluie = e.pluie > .5; pluie.visible = e.pluie > .2; U.uPluie.value = e.sol;
   $('eclair').style.opacity = (e.eclair * .6).toFixed(2);
-  tCiel += dt; if (chaine && tCiel > 1) { const nu = Math.round((.2 + .75 * e.nuages) * 10) / 10, lu = Math.round(e.lumiere / lumiereBeau * 10) / 10, so = Math.round(e.sol * 5) / 5, cle = nu + '|' + lu + '|' + so + '|' + (ZONES[J.zone || 0].expo || 1); if (cle !== cielVu) { cielVu = cle; tCiel = 0; chaine.regler({ nuages: nu, exposition: .34 * (.55 + .45 * lu) * (ZONES[J.zone || 0].expo || 1) }); chaine.mouiller(so * .6, { solY: C ? C.p[1] : 0, marge: 7 }); } }
+  tCiel += dt; if (chaine && tCiel > 1) { const nu = Math.round((.2 + .75 * e.nuages) * 10) / 10, lu = Math.round(e.lumiere / lumiereBeau * 10) / 10, so = Math.round(e.sol * 5) / 5, cle = nu + '|' + lu + '|' + so + '|' + (ZONES[J.zone || 0].expo || 1); if (cle !== cielVu) { cielVu = cle; tCiel = 0; chaine.regler({ nuages: nu, exposition: .34 * (.55 + .45 * lu) * (ZONES[J.zone || 0].expo || 1) }); chaine.mouiller(so * .6, { solY: C ? C.p[1] : 0, marge: 7 }); if (TROUS && chaine.cinema && chaine.cinema.regler) chaine.cinema.regler({ flaques: 0, reflets: 0 }); } }
 }
 /* sur la grande route, on braque de ce que demande la courbe, puis on corrige l'écart à la voie et l'angle, amorti juste ce qu'il faut : un car lourd ne se met pas à louvoyer */
 function tenir(p, cap, v) {
@@ -1074,14 +1135,14 @@ let tOrn = 0, brumeB = 0; const vraieC = new THREE.Color(), PALE = new THREE.Col
 function pas(dt) {
   if (!J.pret) return; U.uT.value += dt;
   majTraversee(dt); majCirculation(dt); piloter(dt); majStands(dt); if (faireVille.voies) faireVille.voies.pluie.value = U.uPluie.value; C.pas(dt); C.poser(van, THREE.Quaternion);
-  if (J.p) J.s = Math.min(LONG - .01, J.p.s); if (TR[J.i].g < .5) fenetre(J.s); majFlore(J.s); paysage(dt); ecran(dt);
+  if (J.p) J.s = Math.min(LONG - .01, J.p.s); if (TR[J.i].g < .5) fenetre(J.s); if (TROUS) { const w = meteo.etat(); TROUS.maj(J.s); TROUS.eau(dt, w.pluie > .2 ? borne(w.n.pluie, .15, 1) : 0); arroserEnFace(dt); } majFlore(J.s); paysage(dt); ecran(dt);
   for (const r of C.roues) {
     if (!r.sol) continue; graver(r.px, r.pz, (r.l || .2) * 1.25, borne(.6 + (r.glis || 0) * .3 + U.uPluie.value * .2, 0, 1), C.t);
     eclabousser(r, 0, dt);
   }
   tOrn += dt; if (ornSale && tOrn > .033) { orn.needsUpdate = true; ornSale = false; tOrn = 0; }
   if (toit) { toit.position.set(van.x, van.y, van.z); if (van.quat) toit.quaternion.copy(van.quat); else toit.rotation.set(0, van.cap, 0); }
-  cadrer(dt); MOTTES.maj(dt); GERBES.maj(dt); BRUINE.maj(dt); majCascades(dt); EMBRUNS.maj(dt); FUMEE.maj(dt); SON.maj(C.etat.v, C.commande.gaz, J.pluie, ambiances());
+  cadrer(dt); MOTTES.maj(dt); GERBES.maj(dt); EAUGRISE.maj(dt); VOILE.maj(dt); BRUINE.maj(dt); majCascades(dt); EMBRUNS.maj(dt); FUMEE.maj(dt); SON.maj(C.etat.v, C.commande.gaz, J.pluie, ambiances());
   if (pluie.visible) { const w = meteo.etat(); pluie.material.opacity = .4 + .45 * Math.min(1, w.n.pluie); gP.setDrawRange(0, 2 * Math.round(NP * borne(w.n.pluie, .15, 1))); pluie.rotation.z = borne(w.rafale / 260, 0, .3); for (let i = 0; i < NP; i++) { const k = i * 6; let y = PL[k + 1] - dt * 11; if (y < 0) y += 12; PL[k + 1] = y; PL[k + 4] = y + .8; } gP.attributes.position.needsUpdate = true; const px = (cam.position.x + regard.x) / 2, pz = (cam.position.z + regard.z) / 2; pluie.position.set(px, sol0(px, pz), pz); }
   for (const b of betes) if (Math.hypot(b.k.x - cam.position.x, b.k.z - cam.position.z) < 120) b.h.maj(dt); /* seulement la kour qu'on voit : sa fumée relit toute la scène */
   majFaune(dt);
@@ -1096,7 +1157,7 @@ function image(dt) {
   for (const g of maisons) g.visible = cam.position.distanceTo(g.position) < 130; /* au-delà, la brume les couvre */
   if (Gens) Gens.maj(dt, cam); Parc.maj(dt, cam); for (const v of cascades) if (v.eau.visible) v.maj(U.uT.value, 0);
   for (const l of lointain) l.F.maj(dt, cam, { soleil: soleilV(), vent: 1 + meteo.etat().rafale / 30 }); for (const f of fanjans) f.v.maj(dt, cam);
-  if (chaine) { chaine.mise(tour > .3 ? cam.position.distanceTo(regard) : Math.min(cam.position.distanceTo(regard), Math.hypot(cam.position.x - van.x, cam.position.y - van.y, cam.position.z - van.z) + 1)); chaine.cadrer(regard, 42); chaine.maj(dt); const F = scene.fog, b = brumeB += (((ZONES[J.zone || 0].bancs || 0) * .8 - brumeB) * Math.min(1, dt)); vraieC.copy(F.color); if (b > .01) F.color.lerp(PALE, b); air(dt); chaine.rendre(); F.color.copy(vraieC); pluiePres(); } else { air(dt); R.render(scene, cam); }
+  if (chaine) { chaine.mise(tour > .3 ? cam.position.distanceTo(regard) : Math.min(cam.position.distanceTo(regard), Math.hypot(cam.position.x - van.x, cam.position.y - van.y, cam.position.z - van.z) + 1)); chaine.cadrer(regard, 42); chaine.maj(dt); const F = scene.fog, b = brumeB += (((ZONES[J.zone || 0].bancs || 0) * .8 - brumeB) * Math.min(1, dt)); vraieC.copy(F.color); U.uCiel.value.copy(F.color).multiplyScalar(1.15); if (b > .01) F.color.lerp(PALE, b); air(dt); chaine.rendre(); F.color.copy(vraieC); pluiePres(); } else { air(dt); R.render(scene, cam); }
   if (poste) poste.dessiner(C.commande.volant);
   if (essuie) essuie.maj(dt, meteo.etat().pluie, !!J.auGue || J.seche > 0);
   if (vitre) vitre.rendre(dt);
@@ -1104,7 +1165,7 @@ function image(dt) {
 const sv = new THREE.Vector3(.45, .62, .5).normalize(); let soleil = null;
 function soleilV() { if (soleil) sv.copy(soleil.position).sub(soleil.target.position).normalize(); return [sv.x, sv.y, sv.z]; }
 
-function taille() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); MOTTES.mat.uniforms.px.value = GERBES.mat.uniforms.px.value = BRUINE.mat.uniforms.px.value = FUMEE.mat.uniforms.px.value = EMBRUNS.mat.uniforms.px.value = h * R.getPixelRatio() * 1.6; cam.aspect = w / h; cam.fov = w < h ? borne(2 * Math.atan(Math.tan(18 * Math.PI / 180) / cam.aspect) * 180 / Math.PI, 40, 54) : 36; cam.updateProjectionMatrix(); }
+function taille() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); MOTTES.mat.uniforms.px.value = GERBES.mat.uniforms.px.value = EAUGRISE.mat.uniforms.px.value = VOILE.mat.uniforms.px.value = BRUINE.mat.uniforms.px.value = FUMEE.mat.uniforms.px.value = EMBRUNS.mat.uniforms.px.value = h * R.getPixelRatio() * 1.6; cam.aspect = w / h; cam.fov = w < h ? borne(2 * Math.atan(Math.tan(18 * Math.PI / 180) / cam.aspect) * 180 / Math.PI, 40, 54) : 36; cam.updateProjectionMatrix(); }
 function commandes() {
   const d = $('c3'); let x0 = 0;
   addEventListener('pointerdown', () => { SON.eveiller(); meteo.eveiller(); }, { capture: true }); addEventListener('keydown', () => { SON.eveiller(); meteo.eveiller(); });
@@ -1141,7 +1202,7 @@ async function demarrer() {
   dire('Les letchis et les kaz…'); await faireLetchis(); await faireKaz(); faireBoites();
   dire('Les grands arbres…'); await faireGrands(); await faireFanjans();
   garer();
-  J.pret = true; situer(); J.s = J.p.s; J.zone = zoneDe(J.s); majFlore(J.s, true); pas(.001); image(.001); $('voile').hidden = true;
+  J.pret = true; situer(); J.s = J.p.s; if (TROUS) TROUS.maj(J.s, true); J.zone = zoneDe(J.s); majFlore(J.s, true); pas(.001); image(.001); $('voile').hidden = true;
   if (!PAUSE) { let t0 = performance.now(); R.setAnimationLoop(t => { const dt = Math.min(.066, Math.max(.001, (t - t0) / 1000)); t0 = t; if (document.hidden) return; pas(dt); image(dt); }); }
 }
 /* contrôle : tout ce qui se trouve sur la chaussée, à hauteur du car, près de l'endroit courant */
@@ -1165,10 +1226,13 @@ function encombre() {
   scene.updateMatrixWorld(true); for (const o of scene.children) voir(o, o.type);
   return [...trouve.values()];
 }
-window.KwTourneePei = { air: () => ({ phares: phareV, volume: chaine && chaine.volume(), image: chaine && chaine.etat().image, reflets: chaine && chaine.cinema && chaine.cinema.etat().reglages.refletsY }), voirMonument: async (f, recul = 34, a = .75, h = 7) => { const b = VILLE.find(x => x.f === f); if (!b) return false; if (!b.m) await faireVille.poser(b); if (!b.pres) b.pres = await faireVille.pres(b); b.m.geometry = b.pres; b.m.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(b.m), c = bx.getCenter(new THREE.Vector3()), t = b.cap + a; cam.position.set(c.x + Math.sin(t) * recul, b.y + h, c.z + Math.cos(t) * recul); cam.lookAt(c.x, b.y + h * .8, c.z); cam.updateMatrixWorld(); if (chaine) { chaine.cadrer(c, 60); chaine.maj(.05); chaine.rendre(); } else R.render(scene, cam); return true; }, pilote: PIL, tourner: (a, h) => { tournerVue(true); vueA = a; vueH = h || 0; }, voies: () => ({ depart6: CARREFOUR4 * PASR, rapides: faireVille.voies && faireVille.voies.troncons, objets: faireVille.voies && faireVille.voies.n, passages: RAL.map(r => [r.zone, r.type, Math.round(r.s)]), stands: STANDS.map(b => [b.zid, b.id, Math.round(TR[b.i].s), b.c]) }), traversee: () => TRAV && { e: TRAV.e, m: +TRAV.m?.toFixed(1), d: +TRAV.d.toFixed(2), cede: TRAV.cede }, stand: () => faireVille.stands && faireVille.stands.etat(), rues: () => ({ n: RUE.bat.length, parVille: RUE.bat.reduce((a, b) => (a[b.zone] = (a[b.zone] || 0) + 1, a), {}), clotures: RUE.clot.length, objets: Object.fromEntries(Object.entries(RUE.objets).map(([k, v]) => [k, v.length])), rect: RUE.bat.map(b => [b.f.id, b.x, b.z, b.y, b.cap, b.u0, b.u1, b.v0, b.f.avant]), places: RUE.places.map(b => [b.nom, b.x, b.z, b.y, b.cap, b.u0, b.u1, b.v0, b.v1]), dessin: faireVille.rues && faireVille.rues.etat(), passants: Passants ? Passants.liste.map(u => { const p = pres(u.p.x, u.p.z); return [u.p.modele, u.p.visible, p && +p.d.toFixed(2), +u.p.v.toFixed(2)]; }) : [] }), circulation: () => ({ passes: J.nC || 0, voie: J.p ? voieDe(J.p.i) : 0, choc: C.etat.choc, L: CIRC.filter(u => u.f >= 0).map(u => { const p = pres(u.v.x, u.v.z, TR[Math.floor(u.f)].t), c = C.centre(); return { id: u.v.id, v: u.vit, d: p && p.d, t: TR[Math.floor(u.f)].t, loin: Math.hypot(u.v.x - c[0], u.v.z - c[2]) }; }) }), villes: () => VILLE.filter(b => b.m).map(b => [b.f, !!b.pres, b.m.visible]), charge: () => { R.info.autoReset = false; R.info.reset(); image(.03); const r = { appels: R.info.render.calls, triangles: R.info.render.triangles, geometries: R.info.memory.geometries }; R.info.autoReset = true; return r; }, suivi: () => ({ voie: voieDe(J.i), v: C.etat.v, d: J.p && J.p.d, s: J.s, t: J.t, choix: J.choix, fourche: versCarrefour(), arret: J.arret > 0, zone: ZONES[J.zone || 0].id, y: C.p[1] }),
-  bas: () => { const v = new THREE.Vector3(), r = []; maisons.forEach((g, n) => g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry.attributes.position || !(o.layers.mask & 1)) return; const P = o.geometry.attributes.position; let m = 9, y = 0, s = 0; for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const p = pres(v.x, v.z); if (p && Math.abs(p.d) < m) { m = Math.abs(p.d); y = v.y - p.y; s = p.s; } } if (m < 3 && y < 6) r.push([n, MAISONS[n].f, o.name, o.material.name, +m.toFixed(2), +y.toFixed(2), Math.round(s)]); })); return r; }, encombre, auLoin: () => auLoin.length, choisir, plan: () => ({ ville: VILLE.map(b => [b.f, b.x, b.z, b.y, b.cap, b.l, b.z0, b.z1]), kaz: MAISONS.map(k => [k.f, k.x, k.z, k.sy, !!k.qui]), tr: TR.filter((q, i) => i % 6 === 0).map(q => [q.x, q.z, q.y, q.t, zoneDe(q.s)]), g0: G0, gz0: GZ0, pas: PAS, ng: NG, ngz: NGZ, rel: Array.from(REL, v => Math.round(v * 10) / 10), cas: CASCADES.map(k => [k.nom, k.q.x + k.nx * 20, k.q.z + k.nz * 20]) }), routes: () => ({ carrefour3: CARREFOUR3 * PASR, carrefour: CARREFOUR * PASR, carrefour2: CARREFOUR2 * PASR, troncs: TRONCS.map(t => [t.nom, t.i0 * PASR, t.n * PASR]), zones: ZONES.map(z => [z.id, Math.round(z.debut * LONG), Math.round(Math.min(1, z.fin) * LONG)]) }), allerA: m => window.KwTourneePei.aller(m / LONG), halte, cascades: () => CASCADES.map(k => [k.nom, Math.round(k.q.s), k.c]), relief: () => { let m = 0, a = 1e9, b = -1e9; for (let i = 0; i < N; i++) { const q = TR[i], r = TR[plusLoin(i, 20, 0)]; m = Math.max(m, Math.abs(r.y - q.y) / 10); a = Math.min(a, q.y); b = Math.max(b, q.y); } return { pente: Math.round(m * 100), bas: a, haut: b }; }, zones: () => ZONES.map(z => [z.id, z.debut, Math.min(1, z.fin)]), gares: () => gares.length, aller: u => { const i = Math.round(u * N) % N, q = TR[i]; C.placer(q.x, q.z, Math.atan2(q.tx, q.tz), 6); C.poser(van, THREE.Quaternion); J.t = q.t; J.i = i; J.choix = q.t || null; J.p = pres(q.x, q.z, q.t); J.fait = -1; J.s = q.s; cascV = 0; J.zone = zoneDe(q.s); merV = J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0; neuve = true; neuf = null; J.arret = 0; vueL = ZONES[J.zone].regard ? (q.t === 1 ? q.v : 1) : 0; prochaine(); fenetre(J.s); majFlore(J.s, true); },
+window.KwTourneePei = { voiture: () => C, ecartSol: () => { majChemins(true); scene.updateMatrixWorld(); const r = new THREE.Raycaster(); return C.roues.map(w => { r.set(new THREE.Vector3(w.px, w.py + 4, w.pz), new THREE.Vector3(0, -1, 0)); const t = r.intersectObjects(chemins.map(c => c.mesh), false)[0]; return [t ? +(w.py - t.point.y).toFixed(3) : null, +(w.py - sol0(w.px, w.pz)).toFixed(3)]; }); }, chaussee: () => TROUS && Object.assign(TROUS.etat(), { gerbes: J.gerbes || 0, cahots: J.cahots || 0 }), eau: v => { U.uEau.value = v; }, trous: () => TROUS.D.objets(U.uFen.value.x, U.uFen.value.y),
+  voirCote: (c = 1, d = 7, h = 1.5) => { const o = C.centre(), a = C.cap() + c * 2.2; cam.position.set(o[0] + Math.sin(a) * d, o[1] + h, o[2] + Math.cos(a) * d); cam.lookAt(o[0], o[1] + .5, o[2]); cam.updateMatrixWorld(); majChemins(true); if (chaine) { chaine.mise(d); for (let k = 0; k < 6; k++) { chaine.maj(.03); chaine.rendre(); } } else R.render(scene, cam); },
+  /* de tout près : le plus beau trou devant le car */
+  voirSol: (type = 'trou', recul = 3.2, h = 1.9) => { const L = TROUS.D.objets(J.s + 6, J.s + 90).filter(q => q.type === type).sort((a, b) => b.p - a.p), q = L[0]; if (!q) return null; const i = Math.floor(q.s / PASR), a = TR[i], x = a.x + a.tz * q.d, z = a.z - a.tx * q.d; cam.position.set(x - a.tx * recul, a.y + h, z - a.tz * recul); cam.lookAt(x + a.tx * .6, a.y, z + a.tz * .6); cam.updateMatrixWorld(); majChemins(true); if (chaine) { chaine.mise(recul); chaine.cadrer(new THREE.Vector3(x, a.y, z), 12); for (let k = 0; k < 6; k++) { chaine.maj(.03); chaine.rendre(); } } else R.render(scene, cam); if (vitre) vitre.nettoyer(); return q; }, air: () => ({ phares: phareV, volume: chaine && chaine.volume(), image: chaine && chaine.etat().image, reflets: chaine && chaine.cinema && chaine.cinema.etat().reglages.refletsY }), voirMonument: async (f, recul = 34, a = .75, h = 7) => { const b = VILLE.find(x => x.f === f); if (!b) return false; if (!b.m) await faireVille.poser(b); if (!b.pres) b.pres = await faireVille.pres(b); b.m.geometry = b.pres; b.m.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(b.m), c = bx.getCenter(new THREE.Vector3()), t = b.cap + a; cam.position.set(c.x + Math.sin(t) * recul, b.y + h, c.z + Math.cos(t) * recul); cam.lookAt(c.x, b.y + h * .8, c.z); cam.updateMatrixWorld(); if (chaine) { chaine.cadrer(c, 60); chaine.maj(.05); chaine.rendre(); } else R.render(scene, cam); return true; }, pilote: PIL, tourner: (a, h) => { tournerVue(true); vueA = a; vueH = h || 0; }, voies: () => ({ depart6: CARREFOUR4 * PASR, rapides: faireVille.voies && faireVille.voies.troncons, objets: faireVille.voies && faireVille.voies.n, passages: RAL.map(r => [r.zone, r.type, Math.round(r.s)]), stands: STANDS.map(b => [b.zid, b.id, Math.round(TR[b.i].s), b.c]) }), traversee: () => TRAV && { e: TRAV.e, m: +TRAV.m?.toFixed(1), d: +TRAV.d.toFixed(2), cede: TRAV.cede }, stand: () => faireVille.stands && faireVille.stands.etat(), rues: () => ({ n: RUE.bat.length, parVille: RUE.bat.reduce((a, b) => (a[b.zone] = (a[b.zone] || 0) + 1, a), {}), clotures: RUE.clot.length, objets: Object.fromEntries(Object.entries(RUE.objets).map(([k, v]) => [k, v.length])), rect: RUE.bat.map(b => [b.f.id, b.x, b.z, b.y, b.cap, b.u0, b.u1, b.v0, b.f.avant]), places: RUE.places.map(b => [b.nom, b.x, b.z, b.y, b.cap, b.u0, b.u1, b.v0, b.v1]), dessin: faireVille.rues && faireVille.rues.etat(), passants: Passants ? Passants.liste.map(u => { const p = pres(u.p.x, u.p.z); return [u.p.modele, u.p.visible, p && +p.d.toFixed(2), +u.p.v.toFixed(2)]; }) : [] }), circulation: () => ({ passes: J.nC || 0, voie: J.p ? voieDe(J.p.i) : 0, choc: C.etat.choc, L: CIRC.filter(u => u.f >= 0).map(u => { const p = pres(u.v.x, u.v.z, TR[Math.floor(u.f)].t), c = C.centre(); return { id: u.v.id, v: u.vit, d: p && p.d, t: TR[Math.floor(u.f)].t, loin: Math.hypot(u.v.x - c[0], u.v.z - c[2]) }; }) }), villes: () => VILLE.filter(b => b.m).map(b => [b.f, !!b.pres, b.m.visible]), charge: () => { R.info.autoReset = false; R.info.reset(); image(.03); const r = { appels: R.info.render.calls, triangles: R.info.render.triangles, geometries: R.info.memory.geometries }; R.info.autoReset = true; return r; }, suivi: () => ({ voie: voieDe(J.i), v: C.etat.v, d: J.p && J.p.d, s: J.s, t: J.t, choix: J.choix, fourche: versCarrefour(), arret: J.arret > 0, zone: ZONES[J.zone || 0].id, y: C.p[1] }),
+  bas: () => { const v = new THREE.Vector3(), r = []; maisons.forEach((g, n) => g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry.attributes.position || !(o.layers.mask & 1)) return; const P = o.geometry.attributes.position; let m = 9, y = 0, s = 0; for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const p = pres(v.x, v.z); if (p && Math.abs(p.d) < m) { m = Math.abs(p.d); y = v.y - p.y; s = p.s; } } if (m < 3 && y < 6) r.push([n, MAISONS[n].f, o.name, o.material.name, +m.toFixed(2), +y.toFixed(2), Math.round(s)]); })); return r; }, encombre, auLoin: () => auLoin.length, choisir, plan: () => ({ ville: VILLE.map(b => [b.f, b.x, b.z, b.y, b.cap, b.l, b.z0, b.z1]), kaz: MAISONS.map(k => [k.f, k.x, k.z, k.sy, !!k.qui]), tr: TR.filter((q, i) => i % 6 === 0).map(q => [q.x, q.z, q.y, q.t, zoneDe(q.s)]), g0: G0, gz0: GZ0, pas: PAS, ng: NG, ngz: NGZ, rel: Array.from(REL, v => Math.round(v * 10) / 10), cas: CASCADES.map(k => [k.nom, k.q.x + k.nx * 20, k.q.z + k.nz * 20]) }), routes: () => ({ carrefour3: CARREFOUR3 * PASR, carrefour: CARREFOUR * PASR, carrefour2: CARREFOUR2 * PASR, troncs: TRONCS.map(t => [t.nom, t.i0 * PASR, t.n * PASR]), zones: ZONES.map(z => [z.id, Math.round(z.debut * LONG), Math.round(Math.min(1, z.fin) * LONG)]) }), allerA: m => window.KwTourneePei.aller(m / LONG), halte, cascades: () => CASCADES.map(k => [k.nom, Math.round(k.q.s), k.c]), relief: () => { let m = 0, a = 1e9, b = -1e9; for (let i = 0; i < N; i++) { const q = TR[i], r = TR[plusLoin(i, 20, 0)]; m = Math.max(m, Math.abs(r.y - q.y) / 10); a = Math.min(a, q.y); b = Math.max(b, q.y); } return { pente: Math.round(m * 100), bas: a, haut: b }; }, zones: () => ZONES.map(z => [z.id, z.debut, Math.min(1, z.fin)]), gares: () => gares.length, aller: u => { const i = Math.round(u * N) % N, q = TR[i]; C.placer(q.x, q.z, Math.atan2(q.tx, q.tz), 6); C.poser(van, THREE.Quaternion); J.t = q.t; J.i = i; J.choix = q.t || null; J.p = pres(q.x, q.z, q.t); J.fait = -1; J.s = q.s; cascV = 0; J.zone = zoneDe(q.s); merV = J.zone === 0 ? (cam.aspect < 1 ? .25 : .65) : 0; neuve = true; neuf = null; J.arret = 0; vueL = ZONES[J.zone].regard ? (q.t === 1 ? q.v : 1) : 0; prochaine(); fenetre(J.s); if (TROUS) TROUS.maj(J.s, true); majFlore(J.s, true); },
   voirBete: id => { const b = faune.find(x => x.id === id); if (!b) return false; const p = b.g.position; cam.position.set(p.x - b.u.tz * b.c * 2.2 + .8, p.y + 1.2, p.z + b.u.tx * b.c * 2.2 + .8); cam.lookAt(p.x, p.y + .2, p.z); if (foret) foret.maj(cam, .1, { force: true }); b.a.maj(.1); R.render(scene, cam); return true; },
-  jets: () => [MOTTES, GERBES, BRUINE].map(j => j.vivants()), son: () => SON.etat(), etat: () => ({ pret: J.pret, v: C && C.etat.v, x: C && C.p[0], z: C && C.p[2], y: C && C.p[1], reste: C && reste(), livres: J.livres, appels: R.info.render.calls, triangles: R.info.render.triangles, fanjans: fanjans.length, plantes: semees, longueur: Math.round(LONG), zone: ZONES[J.zone || 0].id, gue: !!J.auGue, boue: vitre && vitre.boueRestante(), betes: faune.length, ornieres: ORN.reduce((a, b) => a + (b > 40 ? 1 : 0), 0), camSol: cam.position.y - sol0(cam.position.x, cam.position.z) }),
+  jets: () => [MOTTES, GERBES, BRUINE, EAUGRISE, VOILE].map(j => j.vivants()), son: () => SON.etat(), etat: () => ({ pret: J.pret, v: C && C.etat.v, x: C && C.p[0], z: C && C.p[2], y: C && C.p[1], reste: C && reste(), livres: J.livres, appels: R.info.render.calls, triangles: R.info.render.triangles, fanjans: fanjans.length, plantes: semees, longueur: Math.round(LONG), zone: ZONES[J.zone || 0].id, gue: !!J.auGue, boue: vitre && vitre.boueRestante(), betes: faune.length, ornieres: ORN.reduce((a, b) => a + (b > 40 ? 1 : 0), 0), camSol: cam.position.y - sol0(cam.position.x, cam.position.z) }),
   diag: () => { let m = 1e18; for (let i = 0; i < N; i++) m = Math.min(m, (TR[i].x - C.p[0]) ** 2 + (TR[i].z - C.p[2]) ** 2); return { ecart: Math.sqrt(m), v: C.etat.v, x: C.p[0], z: C.p[2], zone: ZONES[J.zone || 0].id, arret: J.arret > 0 }; },
   commander: c => { J.auto = false; J.gaz = c.gaz || 0; J.frein = c.frein || 0; J.volant = c.volant || 0; J.touche = 0; },
   avancer: (n, dt) => { for (let i = 0; i < n; i++) pas(dt || 1 / 30); }, dessiner: (dt) => image(dt || .033), pluie: () => meteo.choisir('averse'), meteo: id => meteo.choisir(id), temps: () => meteo.etat(), essuie: () => essuie && essuie.etat(), image: dt => image(dt || .033) };
