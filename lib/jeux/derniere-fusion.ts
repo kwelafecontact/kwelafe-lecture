@@ -1,8 +1,9 @@
 // Généré par scripts/derniere-fusion-jeux.mjs : dernière fusion dans main touchant chaque jeu (clé « 3d:id » pour les jeux 3D).
 // Sert à classer « Jeux en cours de réalisation » dans Studio (administrateurs) : les plus récents d'abord.
 export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }> = {
+  "3d:musee-reunion": { date: "2027-01-02T10:21:00+01:00", pr: null },
+  "3d:tournee-pei": { date: "2027-01-02T10:21:00+01:00", pr: null },
   "3d:papang-aujourdhui": { date: "2027-01-01T22:08:00+01:00", pr: null },
-  "3d:musee-reunion": { date: "2027-01-01T09:41:00+01:00", pr: null },
   "3d:grandir-dans-le-lagon": { date: "2027-01-01T08:27:00+01:00", pr: null },
   "3d:banc-appareil": { date: "2026-12-31T12:44:00+01:00", pr: null },
   "3d:kaz-creoles": { date: "2026-12-31T02:29:00+01:00", pr: null },
@@ -16,7 +17,6 @@ export const DERNIERE_FUSION: Record<string, { date: string; pr: number | null }
   "3d:petit-train-lontan": { date: "2026-12-28T16:23:00+01:00", pr: null },
   "3d:iles-eparses": { date: "2026-12-27T18:07:00+01:00", pr: null },
   "3d:comprendre-l-ile": { date: "2026-12-27T18:07:00+01:00", pr: null },
-  "3d:tournee-pei": { date: "2026-12-27T04:33:00+01:00", pr: null },
   "3d:monuments-labo": { date: "2026-12-26T11:15:00+01:00", pr: null },
   "3d:carte-3d-madagascar": { date: "2026-12-25T11:16:00+01:00", pr: null },
   "3d:carte-3d-mayotte": { date: "2026-12-24T20:57:00+01:00", pr: null },

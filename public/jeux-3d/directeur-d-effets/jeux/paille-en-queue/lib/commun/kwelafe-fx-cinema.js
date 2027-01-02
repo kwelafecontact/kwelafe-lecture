@@ -1,5 +1,5 @@
 /*!
- * KwFX Cinéma v1.5 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
+ * KwFX Cinéma v1.6 « Cinéma » : le post-traitement premium des jeux three.js, en un seul passage final.
  * Kwélafé Production · kwelafeproduction.com
  *
  * Ce que les grands studios appellent « la chaîne d'image ». La scène est rendue en lumière réelle (HDR, avec profondeur), puis :
@@ -44,6 +44,14 @@
  *   aoLoin (0 = jamais : distance où l'occlusion fine s'éteint, pour une scène avec du brouillard). Sans ces options, même image qu'avant,
  *   sauf trois corrections : la normale relue est tournée vers l'œil (avant, un mur presque de profil au bord de l'image se rayait) ; l'occlusion fine lit la profondeur au centre du point ; une valeur de
  *   lumière impossible ne fait plus ni point noir ni tache.
+ *   v1.6 (2 janv. 2027) : volume, le brouillard en volume. L'air a une épaisseur : il est plus dense près du sol, il dérive en bancs, il se dore du
+ *   côté du soleil, et chaque lampe (phare, spot) y dessine son faisceau. Calculé à part, à la moitié de la finesse, puis remis sur l'image sans
+ *   déborder des objets. volume: { densite (par mètre, 0,02 = légère brume ; 0 coupe), base (hauteur du sol), hauteur (épaisseur de la nappe, m),
+ *   loin (m), bruit (0..1 : bancs), echelle, derive ([x, z] m/s), couleur ([r, v, b] en lumière réelle), soleil (0..2 : dorure face au soleil),
+ *   lampes: [{ p: [x, y, z], d: [x, y, z], c: [r, v, b], portee, ouvre (cosinus du bord), plein (cosinus du cœur) }] (six au plus) }.
+ *   C.volume({ ... }) change ce qu'on lui donne, à chaque image si besoin. ?volume=0 coupe. Sans l'option, même image qu'avant.
+ *   Limites : les lampes n'y portent pas d'ombre, et c'est un calcul d'écran de plus, non mesuré sur iPhone ou iPad.
+ *   refletsEpais (1,6 : épaisseur prêtée aux objets touchés par un reflet ; 4 dans un intérieur, où rien n'est mince : plus de grain dans le reflet).
  *   ?cine=0 coupe tout ; ?cine=2 fixe le niveau ; ?heure=18.5 force l'heure
  *
  * La qualité s'adapte toute seule : image trop lente pendant 2 s, on retire le flou, puis les rayons et l'ombre de contact, puis le
@@ -55,7 +63,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '1.5';
+  var VERSION = '1.6';
 
   function borne(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
@@ -247,6 +255,39 @@
     '}'
   ].join('\n');
 
+  // v1.6, l'air en volume : pour chaque point, la lumière que l'air renvoie (rgb) et ce qui passe encore à travers (a)
+  var NL = 6;
+  var FRAG_VOLUME = [
+    'precision highp float; varying vec2 vUv;',
+    'uniform sampler2D tProf; uniform mat4 uInvVP; uniform vec3 uOeil; uniform vec3 uSol; uniform vec4 uA; uniform vec4 uB; uniform vec3 uCoul; uniform vec3 uSoleilC; uniform float uT; uniform vec2 uDer; uniform vec2 uRes;',
+    'uniform int uN; uniform vec4 uLp[' + NL + ']; uniform vec4 uLd[' + NL + ']; uniform vec4 uLc[' + NL + '];   // place et portée ; axe et bord ; couleur et cœur',
+    'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }',
+    'float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+    'float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }',
+    '// uA : densité, base, hauteur, loin ; uB : bruit, échelle, soleil, libre',
+    'float nappe(float y){ return uA.x * exp(-max(y - uA.y, 0.0) / uA.z); }',
+    'void main(){',
+    '  float d = texture2D(tProf, vUv).r; vec4 w = uInvVP * vec4(vUv * 2.0 - 1.0, min(d, 0.99999) * 2.0 - 1.0, 1.0); vec3 V = w.xyz / w.w - uOeil; float L = length(V); V /= L; if (d > 0.99999) L = uA.w; L = min(L, uA.w);',
+    '  float j = ign(vUv * uRes), tr = 1.0, t0 = 0.0, mu = max(dot(V, uSol), 0.0); vec3 S = vec3(0.0), amb = uCoul + uSoleilC * uB.z * (0.12 + 1.4 * pow(mu, 5.0));',
+    '  for (int i = 0; i < PAS; i++) {',
+    '    float k = (float(i) + 1.0) / float(PAS), t1 = L * k * k; float t = mix(t0, t1, j); vec3 p = uOeil + V * t;',
+    '    float D = nappe(p.y); if (uB.x > 0.0) { vec3 q = p * uB.y + vec3(uDer.x, 0.0, uDer.y) * uT * uB.y; D *= max(0.0, 1.0 + uB.x * 2.4 * (n3(q) * 0.65 + n3(q * 2.3 + 7.1) * 0.35 - 0.5)); }',
+    '    float a = exp(-D * (t1 - t0)); S += tr * (1.0 - a) * amb; tr *= a; t0 = t1;',
+    '  }',
+    '  for (int l = 0; l < ' + NL + '; l++) {   // chaque lampe : seulement le bout du rayon qui traverse son faisceau',
+    '    if (l >= uN) break; vec3 o = uOeil - (uLp[l].xyz + uLd[l].xyz * uLp[l].w * 0.5); float R = uLp[l].w * 0.62, b = dot(o, V), c = dot(o, o) - R * R, q = b * b - c; if (q <= 0.0) continue; q = sqrt(q);',
+    '    float a0 = max(0.0, -b - q), a1 = min(L, -b + q); if (a1 <= a0) continue; float pas = (a1 - a0) / 9.0;',
+    '    for (int i = 0; i < 9; i++) {',
+    '      float t = a0 + pas * (float(i) + j); vec3 p = uOeil + V * t, e = p - uLp[l].xyz; float r = length(e); vec3 u = e / max(r, 1e-3);',
+    '      float f = smoothstep(uLd[l].w, uLc[l].w, dot(u, uLd[l].xyz)) * pow(max(0.0, 1.0 - r / uLp[l].w), 2.0) / (0.35 + r * r * 0.12);',
+    '      float D = nappe(p.y); S += uLc[l].rgb * f * D * pas * exp(-D * t) * (0.55 + 0.9 * pow(max(dot(u, -V), 0.0), 3.0));',
+    '    }',
+    '  }',
+    '  gl_FragColor = vec4(S, tr);',
+    '}'
+  ].join('\n');
+
   // passe finale : tout le reste, en une seule lecture de l'image
   var FRAG_FINAL = [
     'precision highp float;',
@@ -256,7 +297,8 @@
     'uniform float uBloom; uniform float uAO; uniform float uAORayon; uniform float uBrume; uniform vec3 uBrumeCoul; uniform vec3 uSoleilCoul;',
     'uniform float uRayons; uniform float uMise; uniform float uOuverture; uniform float uFlouMax;',
     'uniform float uMouv; uniform float uMouvNet; uniform float uUnite; uniform float uReflObj; uniform float uAOLoin; uniform float uAberr; uniform mat4 uInvVP; uniform mat4 uVPPrec;',
-    'uniform mat4 uProj; uniform mat3 uCamMonde; uniform float uRefl; uniform float uReflF0; uniform float uReflSol; uniform vec2 uReflY; uniform float uFlaques; uniform float uFlaqEch; uniform vec3 uReflCiel; uniform float uReflLoin; uniform float uReflEtale;',
+    'uniform mat4 uProj; uniform mat3 uCamMonde; uniform float uRefl; uniform float uReflF0; uniform float uReflSol; uniform vec2 uReflY; uniform float uFlaques; uniform float uFlaqEch; uniform vec3 uReflCiel; uniform float uReflLoin; uniform float uReflEtale; uniform float uReflEpais;',
+    'uniform sampler2D tVol; uniform vec2 uVolPx;',
     'uniform float uNet; uniform float uGlow; uniform float uExpo; uniform float uExpoCiel; uniform float uCielHdr; uniform float uTonal; uniform float uSat; uniform vec3 uChaud; uniform vec3 uFroid; uniform float uVig; uniform float uGrain; uniform float uTemps;',
     'float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }',
     'float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
@@ -410,7 +452,7 @@
     '      vec3 V = normalize(P);',
     '      vec3 Rv = reflect(V, n);',
     '      float F = uReflF0 + (1.0 - uReflF0) * pow(1.0 - max(dot(-V, n), 0.0), 5.0);',
-    '      float pas = max(z0 * 0.035, 0.04 * uUnite) * (0.75 + 0.5 * ign(uv * uRes + 17.0));',
+    '      float pas = max(z0 * 0.035, 0.04 * uUnite) * (uReflEpais > 3.0 ? 1.0 : 0.75 + 0.5 * ign(uv * uRes + 17.0));',
     '      vec3 p = P + n * (0.03 * uUnite + z0 * 0.004), avant = p; vec2 huv = uv; float touche = 0.0; float dsF = 1.0;',
     '      for (int i = 0; i < 26; i++) {',
     '        avant = p; p += Rv * pas; pas *= 1.13;',
@@ -420,7 +462,7 @@
     '        float ds = texture2D(tProf, su).r; huv = su; dsF = ds;',
     '        float dz = -p.z - (ds > 0.99999 ? uFar : lin(ds));',
     '        float biais = 0.03 * uUnite + 0.004 * (-p.z);   // la profondeur relue n\'est pas exacte : sans marge, le sol se touche lui-même',
-    '        if (dz > biais) { if (dz < pas * 1.6 + 0.4 * uUnite) touche = 1.0; break; }',
+    '        if (dz > biais) { if (dz < pas * uReflEpais + 0.4 * uUnite) touche = 1.0; break; }',
     '      }',
     '      if (touche > 0.5) {',
     '        for (int j = 0; j < 4; j++) {',
@@ -447,6 +489,13 @@
     '      if (uFlaques > 0.0) col *= mix(1.0, 0.62, m);   // le sol mouillé est plus sombre',
     '      col = mix(col, refl, clamp(m * F * uRefl, 0.0, 0.95));',
     '    }',
+    '  }',
+    '#endif',
+    '#ifdef VOLUME',
+    '  {   // l\'air revient sur l\'image : on ne mélange que des points à la même distance, sans quoi il déborde des objets',
+    '    vec4 v = vec4(0.0); float w = 0.0;',
+    '    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 su = uv + vec2(float(i), float(j)) * uVolPx; float ds = texture2D(tProf, su).r; float p = 1.0 / (0.03 + abs((ds > 0.99999 ? uFar : lin(ds)) - z0) / max(z0, 1e-3)); v += texture2D(tVol, su) * p; w += p; }',
+    '    v /= w; col = col * v.a + v.rgb;',
     '  }',
     '#endif',
     '#ifdef BLOOM',
@@ -517,8 +566,12 @@
       tonalite: o.tonalite || (renderer.toneMapping === T.ACESFilmicToneMapping ? 'aces' : 'aucune'),
       aoFin: !!o.aoFin, reflets: borne(num(o.reflets, 0), 0, 1.5), refletsF0: num(o.refletsF0, 0.06), refletsSol: num(o.refletsSol, 0.9),
       taa: !!o.taa, net: borne(num(o.net, 0), 0, 1), taaBoite: num(o.taaBoite, 1.25), taaPoids: num(o.taaPoids, 0.93),
-      refletsObjets: !!o.refletsObjets, refletsY: o.refletsY || null, flaques: borne(num(o.flaques, 0), 0, 1), flaquesEchelle: num(o.flaquesEchelle, 0.35), refletsCiel: o.refletsCiel || null, refletsLoin: num(o.refletsLoin, 90), refletsEtale: num(o.refletsEtale, 0)
+      refletsObjets: !!o.refletsObjets, refletsY: o.refletsY || null, flaques: borne(num(o.flaques, 0), 0, 1), flaquesEchelle: num(o.flaquesEchelle, 0.35), refletsCiel: o.refletsCiel || null, refletsLoin: num(o.refletsLoin, 90), refletsEtale: num(o.refletsEtale, 0), refletsEpais: num(o.refletsEpais, 1.6), volume: null
     };
+    var volCoupe = !!(Q && Q.get('volume') === '0'), vRT = null, matsVol = {};
+    function reglerVolume(v) { if (v === null) { S.volume = null; return; } if (!v) return; S.volume = Object.assign(S.volume || { densite: 0, base: 0, hauteur: 6, loin: 80, bruit: 0, echelle: 0.12, derive: [0.5, 0.2], couleur: [0.6, 0.65, 0.7], soleil: 0, lampes: [] }, v); }
+    reglerVolume(o.volume);
+    function volumeVu() { return !!S.volume && !volCoupe && S.volume.densite > 1e-5; }
     if (Q && Q.get('taa') === '0') S.taa = false; else if (Q && Q.get('taa') === '1') S.taa = true;
     var heureMode = o.heure == null ? 'reelle' : o.heure;
     if (Q && Q.get('heure') != null && isFinite(Number(Q.get('heure')))) heureMode = Number(Q.get('heure'));
@@ -553,32 +606,47 @@
       bA = cible(qw, qh, type, T.LinearFilter); bB = cible(qw, qh, type, T.LinearFilter);
       cA = cible(ow, oh, type, T.LinearFilter); cB = cible(ow, oh, type, T.LinearFilter);
       ldr = cible(W, H, T.UnsignedByteType, T.LinearFilter);
+      if (vRT) { vRT.dispose(); vRT = null; }
       w = W; h = H;
     }
     function liberCibles() {
-      [rt, bA, bB, cA, cB, ldr, hA, hB].forEach(function (r) { if (r) { if (r.depthTexture) r.depthTexture.dispose(); r.dispose(); } });
-      rt = bA = bB = cA = cB = ldr = hA = hB = null;
+      [rt, bA, bB, cA, cB, ldr, hA, hB, vRT].forEach(function (r) { if (r) { if (r.depthTexture) r.depthTexture.dispose(); r.dispose(); } });
+      rt = bA = bB = cA = cB = ldr = hA = hB = vRT = null;
     }
     function matFinal(n, fx) {
-      var fin = !!S.aoFin && NIVEAUX[n].ao, ssr = S.reflets > 0 && NIVEAUX[n].ao, net = !!S.taa && S.net > 0;
-      var cle = (net ? 'T' : '') + (fx ? 'X' : '') + (NIVEAUX[n].bloom ? 'B' : '') + (NIVEAUX[n].ao ? 'A' : '') + (NIVEAUX[n].rayons ? 'R' : '') + (NIVEAUX[n].flou ? 'F' : '') + (fin ? 'N' : '') + (ssr ? 'S' : '');
+      var fin = !!S.aoFin && NIVEAUX[n].ao, ssr = S.reflets > 0 && NIVEAUX[n].ao, net = !!S.taa && S.net > 0, vol = volumeVu();
+      var cle = (vol ? 'V' : '') + (net ? 'T' : '') + (fx ? 'X' : '') + (NIVEAUX[n].bloom ? 'B' : '') + (NIVEAUX[n].ao ? 'A' : '') + (NIVEAUX[n].rayons ? 'R' : '') + (NIVEAUX[n].flou ? 'F' : '') + (fin ? 'N' : '') + (ssr ? 'S' : '');
       if (mats[cle]) return mats[cle];
-      var def = {}; if (fx) def.FXAA = 1; if (NIVEAUX[n].bloom) def.BLOOM = 1; if (NIVEAUX[n].ao) def.AO = 1; if (NIVEAUX[n].rayons) def.RAYONS = 1; if (NIVEAUX[n].flou) def.FLOU = 1; if (fin) def.AOFIN = 1; if (ssr) def.SSR = 1; if (net) def.NET = 1;
+      var def = {}; if (fx) def.FXAA = 1; if (NIVEAUX[n].bloom) def.BLOOM = 1; if (NIVEAUX[n].ao) def.AO = 1; if (NIVEAUX[n].rayons) def.RAYONS = 1; if (NIVEAUX[n].flou) def.FLOU = 1; if (fin) def.AOFIN = 1; if (ssr) def.SSR = 1; if (net) def.NET = 1; if (vol) def.VOLUME = 1;
       var V = function (x, y, z) { return new T.Vector3(x, y, z); };
       mats[cle] = new T.ShaderMaterial({
         vertexShader: VERT, fragmentShader: FRAG_FINAL, defines: def, depthTest: false, depthWrite: false, toneMapped: false,
         uniforms: {
-          tCouleur: { value: null }, tProf: { value: null }, tBloomA: { value: null }, tBloomB: { value: null },
+          tCouleur: { value: null }, tProf: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tVol: { value: null }, uVolPx: { value: new T.Vector2() },
           uRes: { value: new T.Vector2(1, 1) }, uNear: { value: 0.1 }, uFar: { value: 100 }, uTanFov: { value: new T.Vector2(1, 1) },
           uSoleilVue: { value: V(0, 1, 0) }, uSoleilEcran: { value: new T.Vector2(0.5, 0.5) }, uSoleilVis: { value: 0 },
           uBloom: { value: 0 }, uAO: { value: 0 }, uAORayon: { value: 0.1 }, uBrume: { value: 0 }, uBrumeCoul: { value: V(0.6, 0.75, 0.9) }, uSoleilCoul: { value: V(1, 0.9, 0.7) },
           uRayons: { value: 1 }, uMise: { value: 6 }, uOuverture: { value: 0.3 }, uFlouMax: { value: 8 },
           uMouv: { value: 0 }, uMouvNet: { value: 0 }, uUnite: { value: 1 }, uReflObj: { value: 0 }, uAOLoin: { value: 0 }, uAberr: { value: 0 }, uInvVP: { value: new T.Matrix4() }, uVPPrec: { value: new T.Matrix4() },
-          uProj: { value: new T.Matrix4() }, uCamMonde: { value: new T.Matrix3() }, uRefl: { value: 0 }, uReflF0: { value: 0.06 }, uReflSol: { value: 0.9 }, uReflY: { value: new T.Vector2(-1e6, 1e6) }, uFlaques: { value: 0 }, uFlaqEch: { value: 0.35 }, uReflCiel: { value: V(0.5, 0.6, 0.7) }, uReflLoin: { value: 90 }, uReflEtale: { value: 0 },
+          uProj: { value: new T.Matrix4() }, uCamMonde: { value: new T.Matrix3() }, uRefl: { value: 0 }, uReflF0: { value: 0.06 }, uReflSol: { value: 0.9 }, uReflY: { value: new T.Vector2(-1e6, 1e6) }, uFlaques: { value: 0 }, uFlaqEch: { value: 0.35 }, uReflCiel: { value: V(0.5, 0.6, 0.7) }, uReflLoin: { value: 90 }, uReflEtale: { value: 0 }, uReflEpais: { value: 1.6 },
           uNet: { value: 0 }, uGlow: { value: 1 }, uExpo: { value: 1 }, uExpoCiel: { value: 1 }, uCielHdr: { value: 0 }, uTonal: { value: 1 }, uSat: { value: 1 }, uChaud: { value: V(1, 1, 1) }, uFroid: { value: V(1, 1, 1) }, uVig: { value: 0 }, uGrain: { value: 0 }, uTemps: { value: 0 }
         }
       });
       return mats[cle];
+    }
+    function passeVolume(n, now) {
+      var v = S.volume, ech = n >= 2 ? 2 : 3, pas = n >= 2 ? 16 : 10, lw = Math.max(2, Math.round(rt.width / ech)), lh = Math.max(2, Math.round(rt.height / ech)), i;
+      if (!vRT || vRT.width !== lw || vRT.height !== lh) { if (vRT) vRT.dispose(); vRT = cible(lw, lh, T.HalfFloatType, T.LinearFilter); }
+      var m = matsVol[pas], V4 = function () { var L = []; for (var k = 0; k < NL; k++) L.push(new T.Vector4(0, 0, 0, 1)); return L; };
+      if (!m) m = matsVol[pas] = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG_VOLUME, defines: { PAS: pas }, depthTest: false, depthWrite: false, toneMapped: false, uniforms: {
+        tProf: { value: null }, uInvVP: { value: new T.Matrix4() }, uOeil: { value: new T.Vector3() }, uSol: { value: new T.Vector3() }, uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uCoul: { value: new T.Vector3() }, uSoleilC: { value: new T.Vector3() },
+        uT: { value: 0 }, uDer: { value: new T.Vector2() }, uRes: { value: new T.Vector2() }, uN: { value: 0 }, uLp: { value: V4() }, uLd: { value: V4() }, uLc: { value: V4() } } });
+      var u = m.uniforms, L = v.lampes || [], c = v.couleur;
+      u.tProf.value = rt.depthTexture; u.uInvVP.value.copy(vpAct).invert(); u.uOeil.value.setFromMatrixPosition(camera.matrixWorld); u.uSol.value.copy(dirSoleil()); u.uRes.value.set(lw, lh);
+      u.uA.value.set(v.densite, v.base, Math.max(0.05, v.hauteur), v.loin); u.uB.value.set(v.bruit, v.echelle, v.soleil, 0); u.uCoul.value.set(c[0], c[1], c[2]); u.uSoleilC.value.set(c[0] * 1.25, c[1] * 0.98, c[2] * 0.68);
+      u.uT.value = (now * 0.001) % 3600; u.uDer.value.set(v.derive[0], v.derive[1]); u.uN.value = Math.min(NL, L.length);
+      for (i = 0; i < u.uN.value; i++) { var l = L[i]; u.uLp.value[i].set(l.p[0], l.p[1], l.p[2], l.portee || 10); tmp.set(l.d[0], l.d[1], l.d[2]).normalize(); u.uLd.value[i].set(tmp.x, tmp.y, tmp.z, l.ouvre == null ? 0.8 : l.ouvre); u.uLc.value[i].set(l.c[0], l.c[1], l.c[2], l.plein == null ? 0.97 : l.plein); }
+      passe(m, vRT); return ech;
     }
     function passe(mat, sortie) {
       quad.material = mat; renderer.setRenderTarget(sortie); renderer.render(qScene, qCam);
@@ -655,11 +723,13 @@
           matFlou.uniforms.tTexture.value = cA.texture; matFlou.uniforms.uDir.value.set(0, 1); passe(matFlou, cB);
           matFlou.uniforms.uPas.value.set(1 / cB.width, 1 / cB.height); matFlou.uniforms.uDir.value.set(1, 0); matFlou.uniforms.tTexture.value = cB.texture; passe(matFlou, cA);
         }
+        var volEch = volumeVu() ? passeVolume(n, now) : 0;
         var avecFxaa = fxaa && matFxaa && ldr && !taa, m = matFinal(n, avecFxaa), u = m.uniforms;
         var tanY = Math.tan((camera.fov || 55) * Math.PI / 360);
         sunView.copy(dirSoleil()).transformDirection(camera.matrixWorldInverse);
         var vis = lissage(0.0, 0.35, -sunView.z);
         u.tCouleur.value = src; u.uNet.value = taa ? S.net : 0; u.tProf.value = rt.depthTexture; u.tBloomA.value = bA.texture; u.tBloomB.value = cA.texture;
+        if (volEch) { u.tVol.value = vRT.texture; u.uVolPx.value.set(1 / vRT.width, 1 / vRT.height); }
         u.uRes.value.set(rt.width, rt.height); u.uNear.value = camera.near; u.uFar.value = camera.far; u.uTanFov.value.set(tanY * (camera.aspect || W / H), tanY);
         u.uSoleilVue.value.copy(sunView);
         u.uSoleilEcran.value.set(0.5 + 0.5 * sunView.x / Math.max(1e-3, -sunView.z) / (tanY * (camera.aspect || 1)), 0.5 + 0.5 * sunView.y / Math.max(1e-3, -sunView.z) / tanY);
@@ -675,7 +745,7 @@
         u.uChaud.value.set(G.chaud[0], G.chaud[1], G.chaud[2]); u.uFroid.value.set(G.froid[0], G.froid[1], G.froid[2]);
         u.uInvVP.value.copy(vpAct).invert(); u.uVPPrec.value.copy(vpPrec);
         if (u.uRefl) { u.uProj.value.copy(camera.projectionMatrix); u.uCamMonde.value.setFromMatrix4(camera.matrixWorld); u.uRefl.value = S.reflets * k; u.uReflF0.value = S.refletsF0; u.uReflSol.value = S.refletsSol;
-          var ry = S.refletsY; u.uReflY.value.set(ry ? +ry[0] : -1e6, ry ? +ry[1] : 1e6); u.uFlaques.value = S.flaques; u.uFlaqEch.value = S.flaquesEchelle; u.uReflLoin.value = S.refletsLoin; u.uReflEtale.value = S.refletsEtale;
+          var ry = S.refletsY; u.uReflY.value.set(ry ? +ry[0] : -1e6, ry ? +ry[1] : 1e6); u.uFlaques.value = S.flaques; u.uFlaqEch.value = S.flaquesEchelle; u.uReflLoin.value = S.refletsLoin; u.uReflEtale.value = S.refletsEtale; u.uReflEpais.value = S.refletsEpais;
           var rc = S.refletsCiel || (fc ? [fc.r, fc.g, fc.b] : [0.5, 0.6, 0.7]); u.uReflCiel.value.set(rc[0], rc[1], rc[2]); }
         u.uMouv.value = (n >= 2 && vpValide && !reduit) ? S.mouvement : 0; u.uMouvNet.value = S.mouvementNet; u.uUnite.value = S.unite; u.uAOLoin.value = S.aoLoin; u.uReflObj.value = S.refletsObjets ? 1 : 0; u.uAberr.value = n >= 1 ? S.aberration : 0;
         vpPrec.copy(vpAct); vpValide = true;
@@ -700,17 +770,19 @@
       niveau: function (n) { if (n === undefined) return GV.niveau; GV.fixe = n == null ? null : borne(n | 0, 0, GV.max); if (GV.fixe != null) GV.niveau = GV.fixe; return C; },
       heure: function (hh) { heureMode = hh == null ? 'reelle' : hh; majHeure(); return C; },
       regler: function (r) {
-        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'mouvementNet', 'aoLoin', 'aberration', 'reflets', 'refletsF0', 'refletsSol', 'flaques', 'flaquesEchelle', 'refletsLoin', 'refletsEtale', 'net', 'taaBoite', 'taaPoids'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        r = r || {}; ['bloom', 'ao', 'aoRayon', 'brume', 'rayons', 'flou', 'ouverture', 'flouMax', 'mise', 'vignette', 'grain', 'seuil', 'exposition', 'intensite', 'mouvement', 'mouvementNet', 'aoLoin', 'aberration', 'reflets', 'refletsF0', 'refletsSol', 'flaques', 'flaquesEchelle', 'refletsLoin', 'refletsEtale', 'refletsEpais', 'net', 'taaBoite', 'taaPoids'].forEach(function (c) { if (r[c] != null) S[c] = num(r[c], S[c]); });
+        if ('volume' in r) reglerVolume(r.volume);
         if (r.aoFin != null) S.aoFin = !!r.aoFin; if (r.refletsObjets != null) S.refletsObjets = !!r.refletsObjets; if (r.taa != null) S.taa = !!r.taa; S.net = borne(S.net, 0, 1); if ('refletsY' in r) S.refletsY = r.refletsY || null; if ('refletsCiel' in r) S.refletsCiel = r.refletsCiel || null; S.reflets = borne(S.reflets, 0, 1.5); S.flaques = borne(S.flaques, 0, 1);
         S.intensite = borne(S.intensite, 0, 1.5); majHeure(); return C;
       },
       mise: function (d) { if (d == null) return S.mise; S.mise = Math.max(1e-6, num(d, S.mise)); return C; },
+      volume: function (v) { if (v !== undefined) reglerVolume(v); return S.volume; },
       activer: function (b) { actif = b !== false; if (!actif) direct(); return C; },
       /* v1.3 : images à rendre encore après un changement pour que l'accumulation se pose (scènes rendues à la demande) */
       reprendre: function () { taaImages = 0; },
       affinage: function () { return (S.taa && matTaa && actif && !erreur && GV.niveau > 0) ? 8 : 0; },
       etat: function () { return { actif: actif && !erreur, taa: !!(S.taa && matTaa && hA), taaImages: taaImages, fxaa: !!fxaa && !(S.taa && matTaa), niveau: GV.niveau, adaptatif: GV.fixe == null, plafond: GV.max, verrou: GV.verrou, erreur: erreur ? String(erreur.message || erreur) : null, reglages: JSON.parse(JSON.stringify(S)), heure: heureMode, taille: [w, h], echelle: NIVEAUX[GV.niveau].echelle }; },
-      liberer: function () { vivant = false; liberCibles(); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); if (matBrillant) matBrillant.dispose(); if (matFlou) matFlou.dispose(); if (matFxaa) matFxaa.dispose(); if (matTaa) matTaa.dispose(); quad.geometry.dispose(); renderer.toneMapping = avantTM; }
+      liberer: function () { vivant = false; liberCibles(); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); Object.keys(matsVol).forEach(function (k) { matsVol[k].dispose(); }); if (matBrillant) matBrillant.dispose(); if (matFlou) matFlou.dispose(); if (matFxaa) matFxaa.dispose(); if (matTaa) matTaa.dispose(); quad.geometry.dispose(); renderer.toneMapping = avantTM; }
     };
     return C;
   }
@@ -728,6 +800,7 @@
       { id: 'champ', nom: 'Profondeur de champ', regle: 'Discrète, façon maquette : douze prises, rayon limité, retirée en premier si l\'image ralentit.' },
       { id: 'taa', nom: 'Anti-crénelage temporel (v1.3)', regle: 'La caméra tremble d\'une fraction de pixel (suite de Halton, 8 images), les images s\'accumulent dans un historique relu là où le point se trouvait (profondeur et caméra précédente), ramené dans la boîte des 9 voisins. Il remplace le MSAA et le FXAA. Seul le mouvement de la caméra est compensé.' },
       { id: 'pose', nom: 'Pose longue (v1.4)', regle: 'Scène immobile : taaBoite au-dessus de 50 coupe la boîte des voisins, taaPoids à 0,985 fait la moyenne exacte de 64 images. En déplaçant la lampe sur le disque du soleil à chaque image (KwFX_OMBRES_ILE.poseLongue), l\'ombre prend son vrai bord. C.reprendre() recommence.' },
+      { id: 'volume', nom: 'Brouillard en volume (v1.6)', regle: 'L\'air se calcule à part, à la moitié de la finesse : une nappe plus dense au sol, des bancs qui dérivent, et le faisceau des lampes. Il se remet sur l\'image après les reflets et avant le bloom, pour que la lumière dans la brume déborde.' },
       { id: 'qualite', nom: 'Qualité adaptative', regle: 'Niveau 3 (tout), 2 (sans flou), 1 (bloom et brume), 0 (rendu direct d\'origine) ; on baisse après 2 s lentes, on remonte après 14 s calmes.' }
     ],
     regles: [

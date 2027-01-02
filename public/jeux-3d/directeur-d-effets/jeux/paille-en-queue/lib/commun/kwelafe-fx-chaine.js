@@ -1,5 +1,5 @@
 /*!
- * KwFX Chaîne v1.3 : la chaîne de rendu commune des scènes three.js (21 décembre 2026)
+ * KwFX Chaîne v1.5 : la chaîne de rendu commune des scènes three.js (21 décembre 2026)
  * Kwélafé Production · kwelafeproduction.com
  *
  * Jusqu'ici chaque labo et chaque jeu 3D réglait son image à sa façon : l'un avait le ciel et l'étalonnage (KwFX Plateau), l'autre le
@@ -45,6 +45,9 @@
  *   (1,6 point par point, contours lissés) avec une carte d'ombres de 4096. R.ordinateur dit s'il est en service (pour semer plus d'herbe). La cadence
  *   est mesurée : si l'image ralentit, la finesse redescend seule. Un jeu n'est jamais concerné sans ?ordi=1 ou l'option ordinateur: true ; ?ordi=0 coupe.
  *
+ * v1.5 (2 janv. 2027) : R.volume({ ... }), le brouillard en volume de KwFX Cinéma 1.6, et mouiller(k, { solY, marge, etale }) : sur une route en montagne, solY suit la route et
+ *   marge dit de combien elle monte et descend autour (0,3 par défaut). Sans ces options, même image qu'avant.
+ *
  * ?chaine=bas|moyen|haut|cine force un profil. Ne pas empiler avec KwFX Perf (résolution dynamique), fx.rendu3d ni fx.superRes3d. À ne pas confondre avec l'extension v5.2 « Rendu » (fx.rendu2d, fx.rendu3d : kwelafe-fx-rendu.js).
  *
  * Honnêteté : ce module réunit et accorde les techniques du cœur. La v1.1 y ajoute les reflets d'écran et l'occlusion fine de KwFX
@@ -56,7 +59,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_CHAINE) return;
-  var VERSION = '1.4', derniere = null;
+  var VERSION = '1.5', derniere = null;
 
   var PROFILS = {
     bas:   { plateau: 'bas', carte: 1024, cinema: false, niveau: 0, fxaa: false, image: {} },
@@ -200,9 +203,11 @@
       /* Après la pluie. k de 0 (sec) à 1 (très mouillé) : part du sol en flaques et force des reflets. solY = hauteur du sol dans le monde. */
       mouiller: function (k, opt) {
         k = Math.max(0, Math.min(1, +k || 0)); opt = opt || {};
-        var y = opt.solY == null ? 0 : +opt.solY, im = { reflets: k > 0 ? 1.25 : 0, flaques: k > 0 ? 0.14 + 0.2 * k : 0, flaquesEchelle: opt.echelle || 0.3, refletsLoin: opt.loin || 90, refletsSol: 0.9, refletsY: [y - 0.4, y + 0.2] };
+        var y = opt.solY == null ? 0 : +opt.solY, im = { reflets: k > 0 ? 1.25 : 0, flaques: k > 0 ? 0.14 + 0.2 * k : 0, flaquesEchelle: opt.echelle || 0.3, refletsLoin: opt.loin || 90, refletsSol: 0.9, refletsY: opt.marge ? [y - opt.marge, y + opt.marge] : [y - 0.4, y + 0.2] }; if (opt.etale != null) im.refletsEtale = +opt.etale;
         return R.regler({ image: im });
       },
+      /* v1.5 : l'air en volume, gardé si le profil change. Sans chaîne d'image (profil bas), rien. */
+      volume: function (v) { if (v !== undefined) { image.volume = v && Object.assign({}, image.volume || {}, v); o.image = Object.assign({}, o.image || {}, { volume: image.volume }); if (C && C.volume) C.volume(v); } return C && C.volume ? C.volume() : null; },
       /* v1.2 */
       affinage: function () { return (C && !en_pause && C.affinage) ? C.affinage() : 0; },
       mise: function (d) { if (C && C.mise) C.mise(d); return R; },

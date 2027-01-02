@@ -1,5 +1,5 @@
 /*!
- * KwFX Allégé 1.0 : ne dessiner que ce que la caméra voit. © Kwélafé Production (2026)
+ * KwFX Allégé 1.1 : ne dessiner que ce que la caméra voit. © Kwélafé Production (2026)
  *
  * Mesuré le 28 décembre 2026 sur une vraie carte graphique : l'étang du Directeur envoyait dix millions de triangles par image, dont la
  * plus grande part derrière la caméra, puis une seconde fois pour les ombres. three.js écarte un objet hors de l'image, mais pas les
@@ -13,6 +13,9 @@
  *   const O = KwFX_ALLEGE.ombres(renderer);   // la carte d'ombres une image sur deux
  *   O.avant(); renderer.render(scene, camera); O.apres();   // O.refaire() après un changement d'heure ou de décor
  *
+ *   KwFX_ALLEGE.veiller(scene);      // ce qui est caché dort : le processeur ne recalcule plus sa place à chaque image
+ *   KwFX_ALLEGE.veiller(scene).etat() // { enfants, dorment }
+ *
  * L'image ne change pas : un exemplaire n'est écarté que s'il est entièrement hors du cadre, avec une marge pour le vent. Les ombres
  * gardent tous les exemplaires, même ceux qu'on ne voit pas. Un lot que le jeu réécrit à chaque image est laissé tel quel.
  * « ?allege=0 » coupe tout. Rien ne se règle selon l'appareil. Calcul du cadre pur, testé sous Node.
@@ -20,7 +23,7 @@
 (function (global) {
   'use strict';
   if (global.KwFX_ALLEGE) return;
-  var VERSION = '1.0', MIN_EX = 4, MIN_TRI = 3000, CAMERAS = 3, MARGE = 1.35;
+  var VERSION = '1.1', MIN_EX = 4, MIN_TRI = 3000, CAMERAS = 3, MARGE = 1.35;
   function param(n) { try { var m = new RegExp('[?&]' + n + '=([^&]*)').exec((global.location && global.location.search) || ''); return m ? m[1] : null; } catch (e) { return null; } }
   function voulu() { return param('allege') !== '0'; }
 
@@ -145,6 +148,25 @@
     branches.set(scene, V); derniere = V; return V;
   }
 
+  /* ---- ce qui est caché dort ----
+     three.js recalcule à chaque image la place de tous les objets de la scène, même cachés. Mesuré le 2 janvier 2027 sur un PC à RTX 5060,
+     dans La tournée péi : 76 745 objets dont 75 842 cachés (les os des passants et des bêtes de tout le tour), 10,5 ms par image sur un seul
+     coeur pendant que la carte graphique attendait. Un enfant direct de la scène qui est caché est sauté ; il est remis à jour à l'image où
+     il reparaît, avant d'être dessiné. Un nouvel objet est calculé une première fois même caché. scene.updateMatrixWorld(true) met tout à jour. */
+  function veiller(scene) {
+    if (!scene || param('veille') === '0') return { etat: function () { return { enfants: scene ? scene.children.length : 0, dorment: 0 }; }, liberer: function () {} };
+    if (scene.__kwVeille) return scene.__kwVeille;
+    var vus = new WeakSet(), dorment = 0, propre = Object.prototype.hasOwnProperty.call(scene, 'updateMatrixWorld') ? scene.updateMatrixWorld : null;
+    scene.updateMatrixWorld = function (force) {
+      if (this.matrixAutoUpdate) this.updateMatrix();
+      if (this.matrixWorldNeedsUpdate || force) { if (this.matrixWorldAutoUpdate === true) { if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix); } this.matrixWorldNeedsUpdate = false; }
+      var L = this.children, n = 0;
+      for (var i = 0; i < L.length; i++) { var c = L[i]; if (!c.visible && !force && vus.has(c)) { n++; continue; } vus.add(c); c.updateMatrixWorld(true); }
+      dorment = n;
+    };
+    return scene.__kwVeille = { etat: function () { return { enfants: scene.children.length, dorment: dorment }; }, liberer: function () { if (propre) scene.updateMatrixWorld = propre; else delete scene.updateMatrixWorld; delete scene.__kwVeille; } };
+  }
+
   /* ---- la carte d'ombres une image sur deux ---- */
   function ombres(renderer, o) {
     o = o || {}; var sm = renderer && renderer.shadowMap, n = 0, der = 0, force = 4, tenu = null, sur = o.sur || 2, coupe = !voulu() || param('ombres2') === '0';
@@ -164,11 +186,11 @@
   var SAVOIR = {
     sujet: 'ne dessiner que ce que la caméra voit', version: VERSION, date: '2026-12-28', moduleNom: 'kwelafe-fx-allege.js',
     resume: 'three.js envoie tous les exemplaires d\'un InstancedMesh dès que le lot est visible. Trier chaque exemplaire contre le cadre, garder le lot entier pour la carte d\'ombres, et refaire cette carte une image sur deux enlève une grande part des triangles sans changer l\'image.',
-    regles: ['Mesurer sur une vraie carte graphique (EXT_disjoint_timer_query_webgl2) avant et après : le rendu logiciel ne dit pas ce qui coûte.', 'Trier avec une marge : le vent et les vagues du shader déplacent la plante hors de sa boule.', 'Les ombres gardent tous les exemplaires.', 'Un lot dont le shader décide des places se marque userData.kwAllege = false.', 'Après un changement d\'heure ou de décor, refaire la carte d\'ombres.'],
+    regles: ['Quand la carte graphique attend et que le jeu rame, compter les objets cachés de la scène : three.js les recalcule tous à chaque image, squelettes compris ; veiller(scene) les fait dormir.', 'Mesurer sur une vraie carte graphique (EXT_disjoint_timer_query_webgl2) avant et après : le rendu logiciel ne dit pas ce qui coûte.', 'Trier avec une marge : le vent et les vagues du shader déplacent la plante hors de sa boule.', 'Les ombres gardent tous les exemplaires.', 'Un lot dont le shader décide des places se marque userData.kwAllege = false.', 'Après un changement d\'heure ou de décor, refaire la carte d\'ombres.'],
     pieges: ['Échanger les données d\'un lot pendant les ombres sans les avoir envoyées une première fois en entier.', 'Prendre le tremblement de l\'anti-crénelage temporel pour un mouvement de caméra : tout est retrié à chaque image.', 'Une forme qui a ses propres attributs par exemplaire (iNage, teinte) : elle est laissée telle quelle.'],
     sources: ['three.js r187, src/renderers/WebGLRenderer.js, WebGLObjects.js et WebGLShadowMap.js (lus dans le dépôt)']
   };
-  var API = { version: VERSION, voulu: voulu, plans: plans, trier: trier, boulesDe: boulesDe, brancher: brancher, ombres: ombres, detail: function () { return derniere ? derniere.detail() : []; }, etat: function () { return derniere ? derniere.etat() : null; }, savoir: SAVOIR };
+  var API = { version: VERSION, voulu: voulu, plans: plans, trier: trier, boulesDe: boulesDe, brancher: brancher, veiller: veiller, ombres: ombres, detail: function () { return derniere ? derniere.detail() : []; }, etat: function () { return derniere ? derniere.etat() : null; }, savoir: SAVOIR };
   global.KwFX_ALLEGE = API;
   if (global.KwFX_SAVOIRS) { try { global.KwFX_SAVOIRS.ajouter(SAVOIR, API); } catch (e) { /* iakwfx absent */ } }
   if (typeof module === 'object' && module.exports) module.exports = API;
